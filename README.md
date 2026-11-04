@@ -13,7 +13,8 @@
 
 | 항목 | 버전 |
 |------|------|
-| 엔진 | Unity 6 LTS (정확한 버전은 `ProjectSettings/ProjectVersion.txt` 기준) |
+| 엔진 | Unity 6.3 LTS **6000.3.28f1** (`ProjectSettings/ProjectVersion.txt`) |
+| 렌더 | URP 2D |
 | 언어 | C# |
 | 버전 관리 | Git + Git LFS |
 
@@ -24,7 +25,30 @@ git lfs install
 git clone https://github.com/peterchopg/talehold.git
 ```
 
-Unity Hub에서 **Add → 이 저장소 폴더**를 열면 된다. (Unity 프로젝트는 저장소 루트에 생성할 예정)
+Unity Hub에서 **Add → 이 저장소 폴더**를 열면 된다. 시작 씬은 `Assets/Scenes/Main.unity`.
+
+> Unity Hub는 unity.com의 일반 설치판을 권장한다. Microsoft Store/winget(MSIX) 버전은 라이선스 정보를 앱 전용 공간에 저장해서 명령줄(배치모드) 테스트가 라이선스를 찾지 못한다.
+
+### 코드 구조
+
+| 어셈블리 | 위치 | 역할 |
+|----------|------|------|
+| `Talehold.Sim` | `Assets/Talehold/Sim` | 시뮬레이션 (순수 C#, UnityEngine 참조 금지) |
+| `Talehold.Data` | `Assets/Talehold/Data` | JSON 정의와 로더 |
+| `Talehold.View` | `Assets/Talehold/View` | 화면, 입력, UI (MonoBehaviour) |
+| `Talehold.Tests.EditMode` | `Assets/Talehold/Tests/EditMode` | EditMode 테스트 |
+
+게임 데이터(JSON)는 `Assets/StreamingAssets/Data/`에 둔다.
+
+### 테스트
+
+Unity 에디터: **Window → General → Test Runner → EditMode → Run All**
+
+명령줄:
+
+```bash
+"C:/Program Files/Unity/Hub/Editor/6000.3.28f1/Editor/Unity.exe" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults TestResults.xml
+```
 
 ## 일정
 

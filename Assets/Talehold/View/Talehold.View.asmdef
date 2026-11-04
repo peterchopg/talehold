@@ -1,0 +1,20 @@
+{
+    "name": "Talehold.View",
+    "rootNamespace": "Talehold.View",
+    "references": [
+        "Talehold.Sim",
+        "Talehold.Data",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

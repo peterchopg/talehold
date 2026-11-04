@@ -1,0 +1,5 @@
+{
+  "secondsPerGameDay": 60,
+  "speedMultipliers": [1, 2, 4],
+  "startHour": 6
+}

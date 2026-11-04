@@ -1,0 +1,16 @@
+{
+    "name": "Talehold.Sim",
+    "rootNamespace": "Talehold.Sim",
+    "references": [
+        "Talehold.Data"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

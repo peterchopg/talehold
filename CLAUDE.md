@@ -18,6 +18,18 @@
 7. Sim 기능을 추가하면 EditMode 테스트를 함께 추가한다.
 8. 한 번의 작업은 한 시스템, 한두 파일 범위로 쪼갠다.
 
-## 폴더 구조 (예정)
+## 프로젝트
 
-`docs/spec/08-tech-architecture.md` 8.3 참조.
+- Unity 6.3 LTS 6000.3.28f1, URP 2D. 시작 씬 `Assets/Scenes/Main.unity`.
+- 어셈블리: `Talehold.Sim`(순수 C#) → `Talehold.Data`(JSON, Newtonsoft) ← `Talehold.View`(MonoBehaviour). 테스트는 `Talehold.Tests.EditMode`.
+- 게임 데이터: `Assets/StreamingAssets/Data/*.json`
+- 목표 폴더 구조: `docs/spec/08-tech-architecture.md` 8.3
+- Unity 에디터가 열려 있으면 배치모드 실행이 프로젝트 잠금 때문에 실패한다. 테스트 전에 에디터를 닫는다.
+
+## 테스트 실행
+
+```bash
+"C:/Program Files/Unity/Hub/Editor/6000.3.28f1/Editor/Unity.exe" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults TestResults.xml -logFile -
+```
+
+결과는 `TestResults.xml`(NUnit 형식). 새 `.cs`/`.asmdef`를 추가하면 Unity가 `.meta`를 만들므로 함께 커밋한다.

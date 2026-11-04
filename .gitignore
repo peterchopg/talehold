@@ -57,3 +57,6 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Test results
+TestResults.xml

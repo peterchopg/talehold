@@ -4,7 +4,7 @@
 
 | 항목 | 선택 | 비고 |
 |------|------|------|
-| 엔진 | Unity 6 LTS | |
+| 엔진 | Unity 6.3 LTS (6000.3.28f1) | |
 | 렌더 | URP 2D Renderer | 2D 조명은 선택(분위기용) |
 | 맵 | Tilemap, Grid 레이아웃 *Isometric Z as Y* | 정렬 축: Transparency Sort Mode = Custom Axis (0, 1, 0) |
 | 캐릭터 애니메이션 | 2D Animation + PSD Importer 패키지 | 본 리깅 페이퍼돌 (09 문서) |
