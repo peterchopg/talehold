@@ -113,9 +113,9 @@ void Update() {
 
 ## 8.7 이벤트 버스와 로그
 
-- Sim 내부 이벤트(`InteractionHappened`, `OrderRefused`, `CharacterDied` ...)는 `EventBus`로 발행한다.
-- `EventLog`는 버스를 구독해 `LogEntry`를 추가만 한다. 인과 링크(`causes`)는 발행 시점에 붙인다.
-- View는 같은 버스를 구독해 말풍선, 알림, 효과음을 띄운다.
+- 사실은 `EventLog.Record(...)`로 만든다. 원인 링크는 이 시점에 [12. 인과 기록](12-causality.md)의 다섯 경로 규칙으로 붙고, 이후 바뀌지 않는다.
+- 관계·충성·스트레스·자원 같은 추적 값은 **사실 ID를 인자로 받는 API로만** 바꿀 수 있다 (`relation.AddAffinity(entryId, delta)`). 이 제약이 인과 기록의 정확성을 보장한다.
+- 기록된 사실은 `EventBus`로 발행되고, View는 이를 구독해 말풍선, 알림, 효과음을 띄운다.
 
 ## 8.8 저장
 

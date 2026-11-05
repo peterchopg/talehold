@@ -14,7 +14,8 @@
 3. 무작위는 반드시 `Rng`의 용도별 스트림(AI, Social, Events, Combat, Generation)을 거친다. `System.Random`, `UnityEngine.Random` 직접 사용 금지.
 4. `Dictionary` 순회 순서에 의존하지 않는다. 처리 순서가 결과에 영향을 주면 ID 순으로 정렬한다.
 5. 게임 규칙과 수치는 `StreamingAssets/Data/*.json`에 둔다. 코드에 매직 넘버를 두지 않는다.
-6. 상태를 바꾸는 의미 있는 일은 원인(`causes`)과 함께 `EventLog`에 남긴다.
+6. 상태를 바꾸는 의미 있는 일은 원인(`causes`)과 함께 `EventLog`에 남긴다. 관계·충성·스트레스·자원 같은 추적 값은 사실 ID를 받는 API로만 바꾼다(`docs/spec/12-causality.md`).
+9. AI 행동을 추가·수정할 때는 `docs/spec/04-ai-behavior.md`의 행동 표와 `actions.json`을 함께 고친다. 선택 로직은 데이터, 실행 로직은 코드.
 7. Sim 기능을 추가하면 EditMode 테스트를 함께 추가한다.
 8. 한 번의 작업은 한 시스템, 한두 파일 범위로 쪼갠다.
 
