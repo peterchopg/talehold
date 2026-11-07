@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 수치 조정: 사교 감소 0(W4 전), 술자리 사교 +15, 농부 산출 2.0, 시작 금고 1800
-            [1] = "06602042d2ccccb5",
-            [2] = "b0ca2d0ff80f3d2c",
-            [3] = "7d2bde1664c0ce73",
+            // 수치 조정: 사교 감소 0(W4 전), 술자리 사교 +15, 농부 산출 2.0, 시작 금고 1800, 시설을 광장 둘레로
+            [1] = "816d60a9d78dc859",
+            [2] = "bcaee4478053f697",
+            [3] = "c0cf58866966c679",
         };
 
         static GameData _data;
