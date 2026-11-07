@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Talehold.Data
 {
@@ -11,6 +13,7 @@ namespace Talehold.Data
         public static void Validate(GameData data, List<DataError> errors)
         {
             if (data.Balance != null) ValidateBalance(data.Balance, errors);
+            ValidateCharacters(data, errors);
         }
 
         static void ValidateBalance(BalanceDef balance, List<DataError> errors)
@@ -39,6 +42,139 @@ namespace Talehold.Data
 
             if (balance.StartHour < 0 || balance.StartHour > 23)
                 errors.Add(new DataError(source, $"startHour {balance.StartHour}는 0~23이어야 합니다"));
+
+            var g = balance.Generation;
+            if (g == null)
+            {
+                errors.Add(new DataError(source, "generation이 없습니다"));
+                return;
+            }
+
+            if (g.StatMin < 1 || g.StatMax < g.StatMin)
+                errors.Add(new DataError(source, "generation.statMin/statMax 범위가 잘못됐습니다"));
+            foreach (var grade in FixedIds.PotentialGrades)
+            {
+                if (!g.PotentialGrowth.TryGetValue(grade, out var range) || range == null || range.Length != 2 || range[0] < 0 || range[1] < range[0])
+                    errors.Add(new DataError(source, $"generation.potentialGrowth.{grade}는 [최소, 최대] 형식이어야 합니다"));
+            }
+            if (g.StartingResidents < 1)
+                errors.Add(new DataError(source, "generation.startingResidents는 1 이상이어야 합니다"));
+            if (g.ValuePointsTotal > g.ValueMax * FixedIds.Values.Count)
+                errors.Add(new DataError(source, "generation.valuePointsTotal이 가치관 최대치 합보다 큽니다"));
+        }
+
+        static void ValidateCharacters(GameData data, List<DataError> errors)
+        {
+            var raceIds = UniqueIds("races.json", data.Races, r => r.Id, errors);
+            var ageIds = UniqueIds("ages.json", data.Ages, a => a.Id, errors);
+            var skillIds = UniqueIds("skills.json", data.Skills, s => s.Id, errors);
+            var traitIds = UniqueIds("traits.json", data.Traits, t => t.Id, errors);
+            UniqueIds("archetypes.json", data.Archetypes, a => a.Id, errors);
+            UniqueIds("heroes.json", data.Heroes.Fields, f => f.Id, errors);
+            var stats = new HashSet<string>(FixedIds.Stats);
+            var values = new HashSet<string>(FixedIds.Values);
+            var grades = new HashSet<string>(FixedIds.PotentialGrades);
+
+            foreach (var race in data.Races)
+            {
+                CheckKeys("races.json", race.Id, "statModifiers", race.StatModifiers.Keys, stats, errors);
+                CheckKeys("races.json", race.Id, "attitudes", race.Attitudes.Keys, raceIds, errors);
+            }
+
+            foreach (var age in data.Ages)
+            {
+                CheckKeys("ages.json", age.Id, "statModifiers", age.StatModifiers.Keys, stats, errors);
+                CheckKeys("ages.json", age.Id, "potentialChances", age.PotentialChances.Keys, grades, errors);
+                float sum = age.PotentialChances.Values.Sum();
+                if (Math.Abs(sum - 1f) > 0.001f)
+                    errors.Add(new DataError("ages.json", $"{age.Id}: potentialChances 합이 1이 아닙니다 ({sum})"));
+            }
+
+            var traitsById = data.Traits.Where(t => t.Id != null).GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.First());
+            foreach (var trait in data.Traits)
+            {
+                if (!string.IsNullOrEmpty(trait.Opposite))
+                {
+                    if (!traitsById.TryGetValue(trait.Opposite, out var opposite))
+                        errors.Add(new DataError("traits.json", $"{trait.Id}: opposite '{trait.Opposite}'가 없습니다"));
+                    else if (opposite.Opposite != trait.Id)
+                        errors.Add(new DataError("traits.json", $"{trait.Id}: opposite '{trait.Opposite}'가 서로를 가리키지 않습니다"));
+                }
+
+                CheckKeys("traits.json", trait.Id, "compat", trait.Compat.Keys, traitIds, errors);
+                foreach (var pair in trait.Compat)
+                {
+                    if (traitsById.TryGetValue(pair.Key, out var other) &&
+                        (!other.Compat.TryGetValue(trait.Id, out var back) || back != pair.Value))
+                        errors.Add(new DataError("traits.json", $"{trait.Id} ↔ {pair.Key}: compat이 대칭이 아닙니다"));
+                }
+
+                foreach (var pair in trait.ActionMultipliers)
+                    if (pair.Value < 0f)
+                        errors.Add(new DataError("traits.json", $"{trait.Id}: actionMultipliers.{pair.Key}는 0 이상이어야 합니다"));
+            }
+
+            var g = data.Balance?.Generation;
+            foreach (var a in data.Archetypes)
+            {
+                const string src = "archetypes.json";
+                if (!raceIds.Contains(a.Race)) errors.Add(new DataError(src, $"{a.Id}: 종족 '{a.Race}'가 없습니다"));
+                if (!ageIds.Contains(a.Age)) errors.Add(new DataError(src, $"{a.Id}: 나이대 '{a.Age}'가 없습니다"));
+
+                if (!traitsById.TryGetValue(a.CoreTrait ?? "", out var core))
+                    errors.Add(new DataError(src, $"{a.Id}: 핵심 특성 '{a.CoreTrait}'가 없습니다"));
+                else if (!core.Generated)
+                    errors.Add(new DataError(src, $"{a.Id}: 핵심 특성 '{a.CoreTrait}'는 런 중에 생기는 특성입니다"));
+
+                foreach (var stat in FixedIds.Stats)
+                {
+                    if (!a.BaseStats.TryGetValue(stat, out var v))
+                        errors.Add(new DataError(src, $"{a.Id}: baseStats.{stat}가 없습니다"));
+                    else if (g != null && (v < g.StatMin || v > g.StatMax))
+                        errors.Add(new DataError(src, $"{a.Id}: baseStats.{stat} {v}가 범위 밖입니다"));
+                }
+                CheckKeys(src, a.Id, "baseStats", a.BaseStats.Keys, stats, errors);
+                CheckKeys(src, a.Id, "baseSkills", a.BaseSkills.Keys, skillIds, errors);
+                CheckKeys(src, a.Id, "traitPool", a.TraitPool.Keys, traitIds, errors);
+                CheckKeys(src, a.Id, "bannedTraits", a.BannedTraits, traitIds, errors);
+                CheckKeys(src, a.Id, "valueBias", a.ValueBias.Keys, values, errors);
+                foreach (var pair in a.BaseSkills)
+                    if (pair.Value < 0 || pair.Value > 10)
+                        errors.Add(new DataError(src, $"{a.Id}: baseSkills.{pair.Key} {pair.Value}는 0~10이어야 합니다"));
+                if (g != null && a.ValueBias.Values.Sum() > g.ValuePointsTotal)
+                    errors.Add(new DataError(src, $"{a.Id}: valueBias 합이 가치관 총합보다 큽니다"));
+                if (!string.IsNullOrEmpty(a.Potential) && !grades.Contains(a.Potential))
+                    errors.Add(new DataError(src, $"{a.Id}: 잠재력 '{a.Potential}'가 없습니다"));
+            }
+
+            foreach (var field in data.Heroes.Fields)
+            {
+                CheckKeys("heroes.json", field.Id, "skills", field.Skills, skillIds, errors);
+                CheckKeys("heroes.json", field.Id, "stats", field.Stats, stats, errors);
+                if (field.Skills.Count == 0) errors.Add(new DataError("heroes.json", $"{field.Id}: skills가 비어 있습니다"));
+            }
+
+            if (g != null && data.Archetypes.Count > 0 && data.Archetypes.Count < g.StartingResidents)
+                errors.Add(new DataError("archetypes.json", $"원형이 {data.Archetypes.Count}명이라 시작 주민 {g.StartingResidents}명을 뽑을 수 없습니다"));
+        }
+
+        static HashSet<string> UniqueIds<T>(string source, IEnumerable<T> items, Func<T, string> id, List<DataError> errors)
+        {
+            var set = new HashSet<string>();
+            foreach (var item in items)
+            {
+                var value = id(item);
+                if (string.IsNullOrEmpty(value)) errors.Add(new DataError(source, "id가 비어 있는 항목이 있습니다"));
+                else if (!set.Add(value)) errors.Add(new DataError(source, $"id '{value}'가 중복됩니다"));
+            }
+            return set;
+        }
+
+        static void CheckKeys(string source, string ownerId, string field, IEnumerable<string> keys, HashSet<string> known, List<DataError> errors)
+        {
+            foreach (var key in keys)
+                if (!known.Contains(key))
+                    errors.Add(new DataError(source, $"{ownerId}: {field}의 '{key}'가 없는 ID입니다"));
         }
     }
 }

@@ -1,5 +1,27 @@
 {
   "secondsPerGameDay": 60,
   "speedMultipliers": [1, 2, 4],
-  "startHour": 6
+  "startHour": 6,
+  "generation": {
+    "startingResidents": 8,
+    "startingRerolls": 2,
+    "statMin": 1,
+    "statMax": 20,
+    "statJitter": 2,
+    "secondExtraTraitChance": 0.3,
+    "passionCount": 1,
+    "interestCount": 2,
+    "valuePointsTotal": 7,
+    "valueMax": 3,
+    "loyaltyBase": 50,
+    "loyaltyJitter": 10,
+    "loyaltyPerOrder": 3,
+    "potentialGrowth": {
+      "normal": [0, 1],
+      "gifted": [1, 3],
+      "exceptional": [3, 6]
+    },
+    "exceptionalFieldBonus": 2,
+    "exceptionalMinPotentialTotal": 72
+  }
 }

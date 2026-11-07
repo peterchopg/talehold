@@ -1,0 +1,29 @@
+[
+  {
+    "id": "human",
+    "name": "인간",
+    "statModifiers": { "cha": 1 },
+    "attitudes": { "elf": 0, "orc": 0, "dwarf": 0 }
+  },
+  {
+    "id": "elf",
+    "name": "엘프",
+    "statModifiers": { "int": 2, "agi": 2, "str": -2 },
+    "trustGainMultiplier": 0.7,
+    "attitudes": { "human": 0, "orc": -20, "dwarf": -10 }
+  },
+  {
+    "id": "orc",
+    "name": "오크",
+    "statModifiers": { "str": 3, "int": -2, "wil": -1 },
+    "moodFactorMultiplier": 1.2,
+    "attitudes": { "human": 0, "elf": -10, "dwarf": 0 }
+  },
+  {
+    "id": "dwarf",
+    "name": "드워프",
+    "statModifiers": { "dex": 2, "wil": 2, "agi": -2 },
+    "negativeMemoryDecayMultiplier": 0.5,
+    "attitudes": { "human": 0, "elf": -15, "orc": 0 }
+  }
+]

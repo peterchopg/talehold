@@ -1,6 +1,6 @@
 # 03. 캐릭터
 
-> 수치는 모두 **초기 튜닝값**이다. 값은 `archetypes.json`, `races.json`, `traits.json`, `traitRules.json`, `memories.json`, `balance.json`에 둔다.
+> 수치는 모두 **초기 튜닝값**이다. 값은 `archetypes.json`, `races.json`, `ages.json`(나이대 보정·잠재력 확률·성장 계수), `traits.json`, `traitRules.json`, `memories.json`, `balance.json`에 둔다.
 
 ## 3.1 캐릭터 구성 레이어
 

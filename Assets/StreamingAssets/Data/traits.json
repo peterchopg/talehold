@@ -1,0 +1,126 @@
+[
+  {
+    "id": "coward", "name": "겁쟁이", "opposite": "brave", "tags": ["fear"],
+    "description": "공포가 빨리 차오르고 도망치고 싶어 한다. 친한 동료 곁에서는 덜하다.",
+    "actionMultipliers": { "B2_Engage": 0.7, "B4_Rescue": 0.6, "B6_Retreat": 1.4, "B7_Flee": 1.6, "B9_Freeze": 1.3, "X2_Withdraw": 1.5 },
+    "fearGainMultiplier": 1.5,
+    "compat": { "kind": 5 }
+  },
+  {
+    "id": "brave", "name": "용맹", "opposite": "coward", "tags": ["fear"],
+    "description": "공포를 잘 견디고 위험한 명령도 받아들인다.",
+    "actionMultipliers": { "B2_Engage": 1.2, "B6_Retreat": 0.6, "B7_Flee": 0.5, "B9_Freeze": 0.3 },
+    "fearGainMultiplier": 0.6
+  },
+  {
+    "id": "kind", "name": "다정함", "opposite": "cold", "tags": ["social"],
+    "description": "위로하고 돕기를 좋아한다. 동료가 다치면 크게 괴로워한다.",
+    "actionMultipliers": { "L7_Socialize": 1.2, "L8_Help": 1.4, "L10_Treat": 1.2, "B4_Rescue": 1.3, "B5_TreatAlly": 1.2 },
+    "compat": { "coward": 5 }
+  },
+  {
+    "id": "cold", "name": "냉담", "opposite": "kind", "tags": ["social"],
+    "description": "남의 일에 무심하다. 동료의 죽음에도 덜 흔들린다.",
+    "actionMultipliers": { "L7_Socialize": 0.6, "L8_Help": 0.6, "B4_Rescue": 0.7, "X2_Withdraw": 1.5 },
+    "needDecay": { "social": 0.5 }
+  },
+  {
+    "id": "proud", "name": "자존심", "opposite": "humble", "tags": ["social"],
+    "description": "모욕에 민감하고 칭찬에 약하다. 하찮은 일을 싫어한다.",
+    "compat": { "sharp_tongue": -15 }
+  },
+  {
+    "id": "humble", "name": "겸손", "opposite": "proud", "tags": ["social"],
+    "description": "칭찬에 담담하고 어떤 일이든 마다하지 않는다. 배우는 자세가 좋다."
+  },
+  {
+    "id": "lazy", "name": "게으름", "opposite": "workaholic", "tags": ["work"],
+    "description": "일보다 쉬는 것을 좋아하지만 피로는 빨리 푼다.",
+    "actionMultipliers": { "L1_Work": 0.7, "L2_Train": 0.7, "L5_Rest": 1.3 }
+  },
+  {
+    "id": "workaholic", "name": "일 중독", "opposite": "lazy", "tags": ["work"],
+    "description": "쉬는 시간에도 일을 찾는다.",
+    "actionMultipliers": { "L1_Work": 1.4, "L2_Train": 1.2 }
+  },
+  {
+    "id": "drunkard", "name": "술꾼", "opposite": "teetotaler", "tags": ["drink"],
+    "description": "선술집을 사랑한다. 다음 날 아침은 조금 느리다.",
+    "actionMultipliers": { "L6_Drink": 1.8, "X1_Binge": 2.0 },
+    "compat": { "drunkard": 10 }
+  },
+  {
+    "id": "teetotaler", "name": "금주가", "opposite": "drunkard", "tags": ["drink"],
+    "description": "술을 마시지 않는다.",
+    "actionMultipliers": { "L6_Drink": 0.0, "X1_Binge": 0.0 }
+  },
+  {
+    "id": "honorable", "name": "명예 중시", "tags": ["combat"],
+    "description": "비겁한 명령을 싫어하고 위험 앞에서 물러서지 않는다.",
+    "actionMultipliers": { "B7_Flee": 0.7, "B8_Charge": 1.2 }
+  },
+  {
+    "id": "rebel", "name": "반골", "opposite": "loyal", "tags": ["order"],
+    "description": "명령이 잘 먹히지 않고 정책에 반발한다.",
+    "actionMultipliers": { "X4_Desert": 1.5 },
+    "orderObedience": 0.7
+  },
+  {
+    "id": "loyal", "name": "충직", "opposite": "rebel", "tags": ["order"],
+    "description": "영주를 믿고 따른다. 충성이 쉽게 꺾이지 않는다.",
+    "actionMultipliers": { "B1_Hold": 1.2, "X4_Desert": 0.3 },
+    "orderObedience": 1.3
+  },
+  {
+    "id": "sharp_tongue", "name": "독설가", "tags": ["social"],
+    "description": "말에 가시가 있다. 언쟁과 모욕을 자주 일으킨다.",
+    "actionMultipliers": { "X3_Outburst": 1.8 },
+    "compat": { "proud": -15 }
+  },
+  {
+    "id": "open_minded", "name": "개방적", "opposite": "bigoted", "tags": ["race"],
+    "description": "다른 종족에 대한 편견이 적다."
+  },
+  {
+    "id": "bigoted", "name": "편협", "opposite": "open_minded", "tags": ["race"],
+    "description": "다른 종족에 대한 편견이 강하다."
+  },
+  {
+    "id": "glutton", "name": "대식가", "tags": ["need"],
+    "description": "금방 배가 고프고 좋은 식사에 크게 기뻐한다.",
+    "actionMultipliers": { "L3_Eat": 1.3 },
+    "needDecay": { "hunger": 1.3 }
+  },
+  {
+    "id": "berserker", "name": "광전사", "tags": ["combat"],
+    "description": "다칠수록 거칠어지고 후퇴 명령을 무시하곤 한다.",
+    "actionMultipliers": { "B6_Retreat": 0.2, "B8_Charge": 2.0, "X3_Outburst": 1.8 }
+  },
+  {
+    "id": "night_owl", "name": "올빼미", "tags": ["schedule"],
+    "description": "늦게 자고 늦게 일어난다."
+  },
+  {
+    "id": "overcomer", "name": "극복한 자", "generated": false, "tags": ["fear"],
+    "description": "두려움을 이겨 낸 경험이 있다. 동료를 지키는 데 망설임이 없다.",
+    "actionMultipliers": { "B4_Rescue": 1.3, "B7_Flee": 0.5 },
+    "fearGainMultiplier": 0.7
+  },
+  {
+    "id": "war_trauma", "name": "전쟁 트라우마", "generated": false, "tags": ["stress"],
+    "description": "전투의 기억이 떠나지 않는다. 웨이브 전날이 특히 괴롭다."
+  },
+  {
+    "id": "cynic", "name": "냉소", "generated": false, "tags": ["order"],
+    "description": "영주의 결정을 더는 믿지 않는다.",
+    "orderObedience": 0.8
+  },
+  {
+    "id": "limp", "name": "다리를 저는", "generated": false, "tags": ["injury"],
+    "description": "오래된 부상으로 걸음이 느리다."
+  },
+  {
+    "id": "one_eyed", "name": "한쪽 눈을 잃은", "generated": false, "tags": ["injury"],
+    "description": "한쪽 눈을 잃어 거리를 가늠하기 어렵다."
+  }
+]
