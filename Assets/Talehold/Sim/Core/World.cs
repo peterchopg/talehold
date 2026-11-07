@@ -26,6 +26,16 @@ namespace Talehold.Sim.Core
         /// <summary>요새 맵. 맵을 쓰지 않는 시스템 테스트에서는 null이다.</summary>
         public FortressMap Map { get; private set; }
 
+        /// <summary>요새 경제 (13). 경제를 쓰지 않는 시스템 테스트에서는 null이다.</summary>
+        public Economy.EconomyState Economy { get; private set; }
+
+        public void AttachEconomy(Economy.EconomyState economy)
+        {
+            if (Economy != null) throw new InvalidOperationException("경제는 한 번만 붙인다");
+            Economy = economy;
+            Daily.At(0, 0, "economy-close-day", w => w.Economy.CloseDay(w)); // 하루치 세수 사실 (13.11)
+        }
+
         public void AttachMap(MapDef def)
         {
             if (Map != null) throw new InvalidOperationException("맵은 한 번만 붙인다");

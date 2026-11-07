@@ -3,6 +3,7 @@ using Talehold.Data;
 using Talehold.Sim.AI;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
+using Talehold.Sim.Economy;
 using Talehold.Sim.Fortress;
 
 namespace Talehold.Sim.Run
@@ -23,6 +24,7 @@ namespace Talehold.Sim.Run
 
             world.Pipeline.Register(TickStage.Decay, new CharacterStateSystem(data));
             world.Pipeline.Register(TickStage.ActionProgress, new LifeActionSystem(data));
+            world.Pipeline.Register(TickStage.ActionProgress, new ProductionSystem(data)); // 근무 구간 끝의 산출 확정 (13.5)
             world.Pipeline.Register(TickStage.Decisions, new DecisionSystem(data));
             world.Pipeline.Register(TickStage.Thresholds, new Log.ThresholdSystem(data));
             var movement = new MovementSystem(data);
@@ -38,6 +40,13 @@ namespace Talehold.Sim.Run
                 characters[i].Position = spots[i % spots.Count];
                 world.Characters.Add(characters[i]);
             }
+
+            // 경제 (13): 런 시작 자금과 주민 지갑. 외부에서 들어오는 돈이라 Mint. 지갑은 CharacterId 순, Generation 스트림.
+            var economy = new EconomyState(data.Economy, data.Balance.Log);
+            world.AttachEconomy(economy);
+            Silver.Mint(economy.Treasury, data.Economy.StartTreasury);
+            foreach (var c in world.Characters.All)
+                Silver.Mint(c.Wallet, rng.Range(data.Economy.StartWallet.Min, data.Economy.StartWallet.Max + 1));
             return world;
         }
     }

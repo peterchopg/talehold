@@ -342,6 +342,41 @@ class WageArrears {
 }
 ```
 
+### W3 기초 경제 1차 (13.15 단계 1~3)에서 정한 데이터
+```json
+// economy.json (1차에 쓰는 필드)
+{
+  "startTreasury": 500,
+  "startWallet": { "min": 20, "max": 60 },     // 런 생성 때 주민마다 Generation 스트림, CharacterId 순
+  "mealsPerDay": 3,
+  "prices": { "food": 2, "material": 3, "meal": 4, "drink": 4, "gift": 6, "gearDelivery": 12 },
+  "foodShortageMarkupMax": 1.0,
+  "targetFoodStockDays": 2,
+  "defaultTaxRate": 0.10,                      // policies.json(단계 6)이 생기면 정책 기본값으로 옮긴다
+  "production": {
+    "skillFactorBase": 0.5, "skillFactorPerLevel": 0.1,
+    "moodDivisor": 500, "efficiencyMin": 0.5, "efficiencyMax": 1.5,
+    "seasons": [ { "fromDay": 1, "toDay": 60, "factor": 1.0 }, { "fromDay": 61, "toDay": 75, "factor": 0.7 }, { "fromDay": 76, "toDay": 90, "factor": 0.4 } ]
+  }
+}
+```
+```json
+// jobs.json 산출 필드
+"output": {
+  "item": "food", "perHour": 1.4, "seasonal": true,
+  "input": "food", "inputPerOutput": 1,        // 가공 직무만. 선술집 주인은 0.5 (식량 1 → 술 2)
+  "stockCap": 12,                              // 그 품목 시장 재고 총량 상한 (가공품)
+  "statFactor": { "stat": "str", "base": 0.5, "perPoint": 0.05 },  // 기술 계수 대신 (채집꾼)
+  "requiresOrder": true                        // 제작 주문이 있을 때만 (대장장이, 단계 6 이후)
+},
+"wage": 12                                     // 고용 직무만
+```
+- **위치**: `Sim/Economy`. `World.Economy`(금고·시장·창고·세율·오늘 세수)는 `NewRun`이 만든다. 지갑은 캐릭터마다(`Character.Wallet`).
+- **은화 이동**: `Silver.Transfer(from, to, amount)`는 잔액이 모자라면 옮기지 않고 false. 외부에서 들어오고 나가는 돈(런 시작 자금, 노획, 상인)만 `Mint`·`Burn`. 내부 이동만 하면 `금고 + Σ지갑`이 변하지 않는다.
+- **시장**: 식량·자재·식사·술을 모두 한 위탁 재고(`Lot`)에 둔다. 사는 사람은 가진 돈만큼만 산다. 대금 중 `floor(대금 × 세율)`은 금고로, 나머지는 Lot 주인 지갑으로.
+- **하루 세수**: 판매마다 금고에 바로 들어가고, 24:00(다음 날 00:00)에 하루치를 임시 사실 `Economy/DailyTax`(중요도 1) 하나로 만들어 금고 장부에 적는다.
+- **생산**: 주민이 직무 행동을 수행하며 `Working`인 동안 분마다 진행도를 쌓고, `Working`에서 벗어나는 순간(근무 구간 끝) 정수만큼 확정한다. 원료는 시장에 위탁, 가공품은 재료를 자기 지갑으로 시장에서 사서 만든 만큼(재고 상한·재료·돈이 허락하는 만큼) 위탁한다. 남은 소수 진행도는 다음 구간으로 넘어간다. 협업 계수(05 5.4)·시설 계수는 1로 둔다.
+
 ## 13.15 구현 순서와 완료 기준
 
 | 단계 | 내용 | 완료 기준 (EditMode 테스트) |

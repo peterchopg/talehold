@@ -11,7 +11,7 @@ namespace Talehold.Sim.AI
 {
     /// <summary>
     /// 생활 중 행동 gate의 세계 (04 4.13 gate 어휘). 아직 시스템이 없는 값은 "없음"으로 둔다:
-    /// 지갑·가격 0(경제), 공포 0·부상 없음(전투·부상), 대화·도움·환자·적 수 0(W4 이후), 정책은 기본값.
+    /// 공포 0·부상 없음(전투·부상), 대화·도움·환자·적 수 0(W4 이후), 정책은 기본값.
     /// </summary>
     public sealed class LifeGateContext : IDslContext
     {
@@ -50,7 +50,7 @@ namespace Talehold.Sim.AI
                 case "training": return DslValue.Of(_c.TrainingSkill ?? "");
                 case "hasPassion": return DslValue.Of(_c.Skills.Exists(s => s.Interest == InterestLevel.Passion));
                 case "need": return DslValue.Of(_c.Need(path[2])); // 욕구는 장부가 없다 (03 3.9)
-                case "wallet": return DslValue.Of(0); // 지갑 (13.12)
+                case "wallet": return DslValue.Of(_c.Wallet.Balance); // 지갑 (13.12)
                 case "stress": return DslValue.Of(_c.Stress); // 장부 출처는 EventLog와 함께
                 case "loyalty": return DslValue.Of(_c.Loyalty);
                 case "fear": return DslValue.Of(0);
@@ -78,7 +78,10 @@ namespace Talehold.Sim.AI
                 case "canEat":
                     return DslValue.Of(true); // 13.7의 4번(굶음)까지 가기 전 방법은 경제와 함께
                 case "price":
-                    return DslValue.Of(0);
+                    // 경제가 없으면(시스템 테스트) 0. 재화가 아닌 값(gift 등)은 기본가.
+                    var econ = _world.Economy;
+                    if (econ == null) return DslValue.Of(0);
+                    return DslValue.Of(econ.Def.Prices.ContainsKey(args[0].Text) ? econ.Price(_world, args[0].Text) : 0);
                 case "count":
                     return DslValue.Of(Count(args[0].Text, args.Count > 1 ? args[1].Number : 0));
                 default:

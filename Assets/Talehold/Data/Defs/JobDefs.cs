@@ -23,5 +23,9 @@ namespace Talehold.Data
         public string Workplace { get; set; }
         /// <summary>주 기술 ID. 기술이 없는 직무(채집꾼, 무직)는 null.</summary>
         public string Skill { get; set; }
+        /// <summary>생업 직무의 산출 (13.5). 고용 직무·무직은 null.</summary>
+        public JobOutputDef Output { get; set; }
+        /// <summary>고용 직무의 하루 급여 (13.4). 생업은 0.</summary>
+        public int Wage { get; set; }
     }
 }

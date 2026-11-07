@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Talehold.Data;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Run;
+
+namespace Talehold.Sim.Economy
+{
+    /// <summary>
+    /// 생산 (13.5, 틱 4단계 행동 진행의 결과 처리). 생업 주민이 Working인 동안 분마다 진행도를 쌓고,
+    /// Working에서 벗어나는 순간(근무 구간 끝) 정수만큼 확정해 시장에 위탁한다.
+    /// 시간당 산출 = 기본 × (기술 계수 또는 능력치 계수) × 효율 × 계절 계수.
+    /// </summary>
+    public sealed class ProductionSystem : ITickSystem
+    {
+        readonly GameData _data;
+        readonly ProductionDef _p;
+        readonly Dictionary<string, JobDef> _jobs;
+
+        public ProductionSystem(GameData data)
+        {
+            _data = data;
+            _p = data.Economy.Production;
+            _jobs = data.Jobs.ToDictionary(j => j.Id);
+        }
+
+        public void Tick(World world)
+        {
+            if (world.Run.Phase != RunPhase.Life || world.Economy == null) return;
+            foreach (var c in world.Characters.Present())
+            {
+                if (c.Status != CharacterStatus.Active) continue;
+                if (!_jobs.TryGetValue(c.JobId ?? JobKinds.None, out var job) || job.Output == null || job.Output.RequiresOrder) continue;
+
+                if (c.Activity == Activity.Working)
+                    c.ProductionProgress += RatePerHour(world, c, job) / SimClock.MinutesPerHour;
+                else if (c.ProductionProgress >= 1f)
+                    Deliver(world, c, job.Output);
+            }
+        }
+
+        /// <summary>13.5 시간당 산출.</summary>
+        public float RatePerHour(World world, Character c, JobDef job)
+        {
+            var o = job.Output;
+            float factor = o.StatFactor != null
+                ? o.StatFactor.Base + c.Stats[StatBlock.Parse(o.StatFactor.Stat)] * o.StatFactor.PerPoint
+                : _p.SkillFactorBase + (c.Skill(job.Skill)?.Level ?? 0) * _p.SkillFactorPerLevel;
+            // 효율 = 기분 계수 × 시설 계수(1) × 협업 계수(1), 범위 제한.
+            float efficiency = Clamp(1f + c.Mood / _p.MoodDivisor, _p.EfficiencyMin, _p.EfficiencyMax);
+            float season = o.Seasonal ? SeasonFactor(world.Clock.Day) : 1f;
+            return o.PerHour * factor * efficiency * season;
+        }
+
+        public float SeasonFactor(int day)
+        {
+            foreach (var s in _p.Seasons)
+                if (day >= s.FromDay && day <= s.ToDay) return s.Factor;
+            return _p.Seasons.Count > 0 ? _p.Seasons[_p.Seasons.Count - 1].Factor : 1f; // 마지막 구간 뒤는 마지막 계수
+        }
+
+        /// <summary>정수만큼 확정해 위탁한다. 가공품은 재고 상한·재료·지갑이 허락하는 만큼만, 남는 진행도는 넘긴다.</summary>
+        void Deliver(World world, Character c, JobOutputDef o)
+        {
+            var econ = world.Economy;
+            int units = (int)Math.Floor(c.ProductionProgress);
+
+            if (o.StockCap > 0) units = Math.Min(units, Math.Max(0, o.StockCap - econ.Market.Stock(o.Item)));
+
+            if (o.Input != null && units > 0)
+            {
+                // 필요한 재료 = units × 재료 비율 − 이미 사 둔 몫. 모자란 만큼 자기 지갑으로 산다.
+                float need = units * o.InputPerOutput - c.InputCredit;
+                if (need > 0f)
+                {
+                    var bought = econ.Buy(world, c.Wallet, o.Input, (int)Math.Ceiling(need - 1e-4f));
+                    c.InputCredit += bought.Quantity;
+                }
+                units = Math.Min(units, (int)Math.Floor(c.InputCredit / o.InputPerOutput + 1e-4f));
+                c.InputCredit -= units * o.InputPerOutput;
+            }
+
+            if (units <= 0) return; // 진행도는 남겨 두고 다음 구간에 다시 시도
+            c.ProductionProgress -= units;
+            econ.Market.Deposit(world, c.Id, o.Item, units);
+        }
+
+        static float Clamp(float v, float min, float max) => v < min ? min : v > max ? max : v;
+    }
+}

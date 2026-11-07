@@ -1,0 +1,21 @@
+{
+  "startTreasury": 500,
+  "startWallet": { "min": 20, "max": 60 },
+  "mealsPerDay": 3,
+  "prices": { "food": 2, "material": 3, "meal": 4, "drink": 4, "gift": 6, "gearDelivery": 12 },
+  "foodShortageMarkupMax": 1.0,
+  "targetFoodStockDays": 2,
+  "defaultTaxRate": 0.10,
+  "production": {
+    "skillFactorBase": 0.5,
+    "skillFactorPerLevel": 0.1,
+    "moodDivisor": 500,
+    "efficiencyMin": 0.5,
+    "efficiencyMax": 1.5,
+    "seasons": [
+      { "fromDay": 1, "toDay": 60, "factor": 1.0 },
+      { "fromDay": 61, "toDay": 75, "factor": 0.7 },
+      { "fromDay": 76, "toDay": 90, "factor": 0.4 }
+    ]
+  }
+}
