@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 기초 경제 1차: 해시에 금고·지갑·시장 추가, 지갑 초기값(Generation 스트림), 생산 위탁
-            [1] = "56acdafd011fb8f3",
-            [2] = "de5ddc4d39ce4f41",
-            [3] = "1b3ea8c765e6f029",
+            // 기초 경제 2차: 식사 비용·굶음, 급여·체불 상태가 해시에 들어감
+            [1] = "afb6ed27bbcccee7",
+            [2] = "f4f286e990a1d001",
+            [3] = "06f8929f102e1100",
         };
 
         static GameData _data;
@@ -66,7 +66,7 @@ namespace Talehold.Tests
         [Test]
         public void Headless_MetricsAndReportsAreConsistent()
         {
-            var runs = new[] { HeadlessRun.Run(_data, 1UL, 1, Bots.Create("idle")), HeadlessRun.Run(_data, 2UL, 1, Bots.Create("basic")) };
+            var runs = new[] { HeadlessRun.Run(_data, 1UL, 1, Bots.Create("idle", _data)), HeadlessRun.Run(_data, 2UL, 1, Bots.Create("basic", _data)) };
             foreach (var r in runs)
             {
                 Assert.AreEqual(1.0, r.ActionMinutes.Keys.Sum(k => r.ActionShare(k)), 1e-9, "행동 비율 합 = 1");
@@ -78,7 +78,7 @@ namespace Talehold.Tests
             StringAssert.StartsWith("seed,bot,days", csv);
             StringAssert.Contains("share_L1_Work", csv);
             StringAssert.Contains("| 평균 스트레스 |", HeadlessRun.Summary(runs));
-            Assert.Throws<System.ArgumentException>(() => Bots.Create("genius"));
+            Assert.Throws<System.ArgumentException>(() => Bots.Create("genius", _data));
         }
     }
 }

@@ -6,6 +6,20 @@
   "foodShortageMarkupMax": 1.0,
   "targetFoodStockDays": 2,
   "defaultTaxRate": 0.10,
+  "payHour": 18,
+  "mealMethods": [
+    { "method": "canteen", "item": "meal", "moodFactor": "good_meal" },
+    { "method": "ration" },
+    { "method": "raw", "item": "food", "moodFactor": "rough_meal" },
+    { "method": "starve", "moodFactor": "missed_meal" }
+  ],
+  "arrears": [
+    { "fromDay": 1, "moodFactor": "wage_arrears_short", "loyaltyPerDay": 0 },
+    { "fromDay": 3, "moodFactor": "wage_arrears", "loyaltyPerDay": -1 },
+    { "fromDay": 7, "moodFactor": "wage_arrears_long", "loyaltyPerDay": -2 }
+  ],
+  "arrearsPaidMoodFactor": "arrears_paid",
+  "jobChange": { "adaptHours": 24, "adaptProductionFactor": 0.7, "churnDays": 3, "churnMoodFactor": "job_churn" },
   "production": {
     "skillFactorBase": 0.5,
     "skillFactorPerLevel": 0.1,

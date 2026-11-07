@@ -159,6 +159,9 @@ namespace Talehold.Sim.Characters
         /// <summary>가공 직무가 이미 사 둔 재료 몫.</summary>
         public float InputCredit { get; internal set; }
 
+        /// <summary>마지막으로 직무가 바뀐 틱 (13.4 적응·잦은 변경). 런 시작 직무는 −1.</summary>
+        public long JobChangedTick { get; internal set; } = -1;
+
         // ---- 행동 (04) ----
 
         /// <summary>진행 중인 행동. 결정 시스템이 시작하고 행동 진행 단계가 수행·완료한다.</summary>

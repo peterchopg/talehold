@@ -55,6 +55,50 @@ namespace Talehold.Data
         /// <summary>소득세 기본값. policies.json이 생기면 정책 기본값으로 옮긴다.</summary>
         public float DefaultTaxRate { get; set; }
         public ProductionDef Production { get; set; } = new ProductionDef();
+
+        /// <summary>급여 지급 시각 (13.8).</summary>
+        public int PayHour { get; set; } = 18;
+        /// <summary>식사 방법 순서 (13.7).</summary>
+        public List<MealMethodDef> MealMethods { get; set; } = new List<MealMethodDef>();
+        /// <summary>밀린 기간별 효과 (13.8). fromDay 오름차순.</summary>
+        public List<ArrearsStageDef> Arrears { get; set; } = new List<ArrearsStageDef>();
+        public string ArrearsPaidMoodFactor { get; set; }
+        public JobChangeDef JobChange { get; set; } = new JobChangeDef();
+    }
+
+    /// <summary>식사 방법 종류 (13.7).</summary>
+    public static class MealMethods
+    {
+        public const string Canteen = "canteen";
+        public const string Ration = "ration";
+        public const string Raw = "raw";
+        public const string Starve = "starve";
+
+        public static readonly IReadOnlyList<string> All = new[] { Canteen, Ration, Raw, Starve };
+    }
+
+    public sealed class MealMethodDef
+    {
+        public string Method { get; set; }
+        /// <summary>사는 품목 (식당 식사·날식량).</summary>
+        public string Item { get; set; }
+        public string MoodFactor { get; set; }
+    }
+
+    public sealed class ArrearsStageDef
+    {
+        public int FromDay { get; set; }
+        public string MoodFactor { get; set; }
+        public float LoyaltyPerDay { get; set; }
+    }
+
+    /// <summary>직무 변경 (13.4).</summary>
+    public sealed class JobChangeDef
+    {
+        public int AdaptHours { get; set; } = 24;
+        public float AdaptProductionFactor { get; set; } = 0.7f;
+        public int ChurnDays { get; set; } = 3;
+        public string ChurnMoodFactor { get; set; }
     }
 
     public sealed class StatFactorDef

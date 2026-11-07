@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
@@ -64,8 +65,13 @@ namespace Talehold.Sim.AI
     public sealed class LifeActionSystem : ITickSystem
     {
         readonly int _reevaluateMinutes;
+        readonly IReadOnlyList<MoodFactorDef> _moodFactors;
 
-        public LifeActionSystem(GameData data) => _reevaluateMinutes = data.Balance.Ai.ReevaluateMinutes;
+        public LifeActionSystem(GameData data)
+        {
+            _reevaluateMinutes = data.Balance.Ai.ReevaluateMinutes;
+            _moodFactors = data.MoodFactors;
+        }
 
         public void Tick(World world)
         {
@@ -93,13 +99,16 @@ namespace Talehold.Sim.AI
                     case ExecKinds.Wander: done = now - a.StartTick >= exec.DurationMinutes; break;
                     default: done = false; break; // stay: 재평가에서 다른 행동이 이길 때까지
                 }
-                if (done) Complete(c, a);
+                if (done) Complete(world, c, a);
             }
         }
 
-        static void Complete(Character c, ActionState a)
+        void Complete(World world, Character c, ActionState a)
         {
-            foreach (var pair in a.Def.Exec.Restore)
+            // 소비 (13.7): 식사는 식사 방법 순서로 먹고, 굶으면 회복이 없다. 경제가 없는 시스템 테스트에서는 먹은 것으로 친다.
+            bool consumed = a.Def.Exec.Consume != ExecConsumes.Meal || world.Economy == null || world.Economy.Eat(world, c, _moodFactors);
+            if (consumed)
+                foreach (var pair in a.Def.Exec.Restore)
             {
                 int i = IndexOfNeed(pair.Key);
                 c.Needs[i] = Math.Min(Character.NeedMax, c.Needs[i] + pair.Value);

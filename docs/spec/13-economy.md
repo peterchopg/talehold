@@ -377,6 +377,29 @@ class WageArrears {
 - **하루 세수**: 판매마다 금고에 바로 들어가고, 24:00(다음 날 00:00)에 하루치를 임시 사실 `Economy/DailyTax`(중요도 1) 하나로 만들어 금고 장부에 적는다.
 - **생산**: 주민이 직무 행동을 수행하며 `Working`인 동안 분마다 진행도를 쌓고, `Working`에서 벗어나는 순간(근무 구간 끝) 정수만큼 확정한다. 원료는 시장에 위탁, 가공품은 재료를 자기 지갑으로 시장에서 사서 만든 만큼(재고 상한·재료·돈이 허락하는 만큼) 위탁한다. 남은 소수 진행도는 다음 구간으로 넘어간다. 협업 계수(05 5.4)·시설 계수는 1로 둔다.
 
+### W3 기초 경제 2차 (13.15 단계 4~5)에서 정한 데이터와 규칙
+```json
+// economy.json 추가 필드
+"payHour": 18,
+"mealMethods": [                                // 13.7 순서. method: canteen · ration · raw · starve
+  { "method": "canteen", "item": "meal", "moodFactor": "good_meal" },
+  { "method": "ration" },                       // 배급 정책(단계 6) 대상만. 그 전까지는 항상 건너뜀
+  { "method": "raw", "item": "food", "moodFactor": "rough_meal" },
+  { "method": "starve", "moodFactor": "missed_meal" }
+],
+"arrears": [                                    // 13.8 밀린 기간별 (fromDay 이상)
+  { "fromDay": 1, "moodFactor": "wage_arrears_short", "loyaltyPerDay": 0 },
+  { "fromDay": 3, "moodFactor": "wage_arrears", "loyaltyPerDay": -1 },
+  { "fromDay": 7, "moodFactor": "wage_arrears_long", "loyaltyPerDay": -2 }
+],
+"arrearsPaidMoodFactor": "arrears_paid",
+"jobChange": { "adaptHours": 24, "adaptProductionFactor": 0.7, "churnDays": 3, "churnMoodFactor": "job_churn" }
+```
+- **식사**: 행동 `exec.consume: "meal"`(L3)이 완료될 때 위 순서로 처음 가능한 방법을 쓴다. 굶음이면 `restore`(배고픔 +40)를 적용하지 않는다. 식사 기분 요인은 출처 없는 요인이다(욕구와 같은 생리 상태). gate `canEat(self)` = 방법 1~3 중 하나가 지금 가능.
+- **급여** (매일 `payHour`): ① 금고 < (밀린 급여 합 + 오늘 급여 합)이고 아직 "부족" 상태가 아니면 `TreasuryLow` 사실(경로 D, 원인 = 금고 장부의 상위 지출 기여자 3) ② 밀린 급여를 가장 오래된 것부터(동률이면 ID 순) 갚을 수 있는 만큼 갚는다. 다 갚으면 기록을 닫고 `ArrearsPaid` 사실(계기 = `WageArrearsStarted`)과 기분 `arrears_paid` ③ 오늘 급여: 모자라면 각자 floor(급여 × 금고 / 오늘 합)을 주고 못 준 만큼을 밀린 급여로. 새로 밀리면 `WageArrearsStarted`(영구, 원인 = 그 `TreasuryLow`) ④ 열린 기록마다 밀린 일수 단계의 기분 요인(출처 = `WageArrearsStarted`)과 충성 변화(같은 사실 ID로 장부) ⑤ 오늘 낸 총액을 임시 사실 `Economy/DailyPayroll` 하나로 금고 장부에 − 로 ⑥ 금고 ≥ 내일 급여 합이면 "부족" 상태를 푼다.
+- **직무 배치** `AssignJob(주민, 직무)` (07 7.11, `Life`·`Muster`): 거절 `err.no_character` · `err.unknown_job` · `err.same_job` · `err.wrong_phase`. 정원(시설, 단계 6)은 `facilities.json`과 함께. 바꾸면 명령 사실이 원인이 되고, 직무 작업장으로 가는 행동 중이면 그 행동을 끝내 다시 고르게 한다. 바꾼 뒤 `adaptHours` 동안 생산 ×`adaptProductionFactor`. `churnDays` 안에 다시 바꾸면 기분 `job_churn`(출처 = 이번 명령 사실).
+- 직무별 근무 시간(요리사 06–20 등)과 성 밖 근무(`Away`)는 정책·일과 작업(단계 6)에서 붙인다.
+
 ## 13.15 구현 순서와 완료 기준
 
 | 단계 | 내용 | 완료 기준 (EditMode 테스트) |

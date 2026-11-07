@@ -26,23 +26,81 @@ namespace Talehold.Sim.Run
     }
 
     /// <summary>
-    /// 기본 봇 (08 8.9 basic). 규칙에 필요한 Command(AssignJob 등)가 생길 때마다 규칙을 켠다.
-    /// v1에는 보낼 수 있는 규칙 Command가 없어 idle과 같다.
+    /// 기본 봇 (08 8.9 basic). 매일 06:00에 규칙을 위에서부터 판단해 Command를 보낸다.
+    /// 지금 켜진 규칙: 1 식량(농부 수), 2 군인(병사 2명). 나머지는 그 Command가 생길 때 켠다.
+    /// 직무 ID는 봇의 운영 방침이다(게임 규칙 코드가 아니다).
     /// </summary>
     public sealed class BasicBot : IBot
     {
+        const string Farmer = "farmer", Soldier = "soldier", Knight = "knight", None = "none", Gatherer = "gatherer";
+        const int SoldiersWanted = 2;
+        const int DecisionMinute = 6 * SimClock.MinutesPerHour;
+
+        readonly GameData _data;
+        readonly float _farmerDailyEstimate;
+
         public string Name => "basic";
-        public void BeforeTick(World world) { }
+
+        public BasicBot(GameData data)
+        {
+            _data = data;
+            // 농부 1인 하루 산출 추정 = 시간당 산출 × 기본 일과 근무 시간 × 기술 5의 계수(1.0).
+            var p = data.Economy.Production;
+            float workHours = data.Schedule.Variants[data.Schedule.DefaultVariant]
+                .Where(b => b.Slot == SlotIds.Work).Sum(b => b.To - b.From);
+            _farmerDailyEstimate = data.Job(Farmer).Output.PerHour * workHours * (p.SkillFactorBase + 5 * p.SkillFactorPerLevel);
+        }
+
+        public void BeforeTick(World world)
+        {
+            if (world.Run.Phase != RunPhase.Life || world.Clock.MinuteOfDay != DecisionMinute) return;
+            var people = world.Characters.Present().Where(c => c.Status == CharacterStatus.Active).ToList();
+            var assigned = new HashSet<CharacterId>();
+
+            // 규칙 1: 필요한 농부 수 = ceil(인구 × 하루 식사 수 / 추정치). 무직 → 채집꾼 → 생업 직무 순, 농업이 높은 사람부터.
+            int need = (int)Math.Ceiling(people.Count * _data.Economy.MealsPerDay / _farmerDailyEstimate);
+            int farmers = people.Count(c => c.JobId == Farmer);
+            foreach (var c in people.Where(c => c.JobId != Farmer && IsFarmCandidate(c))
+                         .OrderBy(FarmGroup).ThenByDescending(c => c.Skill("farming")?.Level ?? 0).ThenBy(c => c.Id.Value))
+            {
+                if (farmers >= need) break;
+                world.Enqueue(new Economy.AssignJobCommand(c.Id, Farmer));
+                assigned.Add(c.Id);
+                farmers++;
+            }
+
+            // 규칙 2: 병사 2명 유지(근접전 + 사격이 가장 높은 주민). 기사·농부는 건드리지 않는다.
+            int soldiers = people.Count(c => c.JobId == Soldier);
+            foreach (var c in people.Where(c => c.JobId != Soldier && c.JobId != Knight && c.JobId != Farmer && !assigned.Contains(c.Id))
+                         .OrderByDescending(c => (c.Skill("melee")?.Level ?? 0) + (c.Skill("ranged")?.Level ?? 0)).ThenBy(c => c.Id.Value))
+            {
+                if (soldiers >= SoldiersWanted) break;
+                world.Enqueue(new Economy.AssignJobCommand(c.Id, Soldier));
+                soldiers++;
+            }
+        }
+
+        bool IsFarmCandidate(Character c)
+        {
+            string job = c.JobId ?? None;
+            return job == None || job == Gatherer || _data.Job(job)?.Kind == JobKinds.Livelihood;
+        }
+
+        int FarmGroup(Character c)
+        {
+            string job = c.JobId ?? None;
+            return job == None ? 0 : job == Gatherer ? 1 : 2;
+        }
     }
 
     public static class Bots
     {
-        public static IBot Create(string name)
+        public static IBot Create(string name, GameData data)
         {
             switch (name)
             {
                 case "idle": return new IdleBot();
-                case "basic": return new BasicBot();
+                case "basic": return new BasicBot(data);
                 default: throw new ArgumentException($"알 수 없는 봇 '{name}' (idle, basic)", nameof(name));
             }
         }
@@ -67,6 +125,18 @@ namespace Talehold.Sim.Run
         public int ImportantFacts;
         public SortedDictionary<string, int> Decisions = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public int ThresholdFacts;
+
+        // 경제 (13.13)
+        /// <summary>첫 급여 체불일. 없으면 −1.</summary>
+        public int FirstArrearsDay = -1;
+        /// <summary>빈털터리(지갑 &lt; 식사 가격) 주민 수의 하루 평균 (매일 00:00 표본).</summary>
+        public double BrokeAverage;
+        /// <summary>은화 총량이 시작과 달랐던 날 수 (보존 위반, 0이어야 한다).</summary>
+        public int ConservationViolationDays;
+        /// <summary>70일 시점 식량(시장). 70일 미만이면 −1.</summary>
+        public int FoodDay70 = -1;
+        public int TreasuryEnd;
+        public SortedDictionary<string, int> MealsByMethod = new SortedDictionary<string, int>(StringComparer.Ordinal);
 
         public double ImportantPerDay => Days == 0 ? 0 : (double)ImportantFacts / Days;
 
@@ -108,10 +178,23 @@ namespace Talehold.Sim.Run
             double stressSum = 0;
             long stressSamples = 0;
             long ticks = (long)days * SimClock.MinutesPerDay;
+            long silverStart = world.Economy?.TotalSilver(world) ?? 0;
+            long brokeSum = 0;
+            int brokeSamples = 0;
             for (long t = 0; t < ticks; t++)
             {
                 bot.BeforeTick(world);
                 world.Tick();
+
+                var econ = world.Economy;
+                if (econ != null && world.Clock.MinuteOfDay == 0)
+                {
+                    if (econ.TotalSilver(world) != silverStart) m.ConservationViolationDays++;
+                    int mealPrice = econ.Price(world, ItemIds.Meal);
+                    brokeSum += world.Characters.Present().Count(c => c.Wallet.Balance < mealPrice);
+                    brokeSamples++;
+                    if (world.Clock.Day == 70) m.FoodDay70 = econ.Market.Stock(ItemIds.Food) + econ.Stockpile.Food;
+                }
 
                 foreach (var c in world.Characters.Present())
                 {
@@ -127,6 +210,13 @@ namespace Talehold.Sim.Run
             }
 
             m.StressAverage = stressSamples == 0 ? 0 : stressSum / stressSamples;
+            if (world.Economy != null)
+            {
+                m.BrokeAverage = brokeSamples == 0 ? 0 : (double)brokeSum / brokeSamples;
+                m.FirstArrearsDay = world.Economy.FirstArrearsDay ?? -1;
+                m.TreasuryEnd = world.Economy.Treasury.Balance;
+                foreach (var pair in world.Economy.MealsByMethod) m.MealsByMethod[pair.Key] = pair.Value;
+            }
             m.FinalPhase = world.Run.Phase.ToString();
             m.StateHash = StateHasher.HashText(world);
             return m;
@@ -146,11 +236,14 @@ namespace Talehold.Sim.Run
             var decisions = runs.SelectMany(r => r.Decisions.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
 
             var sb = new StringBuilder();
-            var header = new List<string> { "seed", "bot", "days", "residents", "final_phase", "state_hash", "stress_avg", "stress_max", "important_per_day", "threshold_facts" };
+            var meals = runs.SelectMany(r => r.MealsByMethod.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
+            var header = new List<string> { "seed", "bot", "days", "residents", "final_phase", "state_hash", "stress_avg", "stress_max", "important_per_day", "threshold_facts",
+                "first_arrears_day", "broke_avg", "conservation_violation_days", "food_day70", "treasury_end" };
             header.AddRange(NeedIds.All.Select(n => "critical_min_" + n));
             header.AddRange(actions.Select(a => "share_" + a));
             header.AddRange(facts.Select(f => "facts_" + f));
             header.AddRange(decisions.Select(d => "decision_" + d));
+            header.AddRange(meals.Select(x => "meals_" + x));
             sb.Append(string.Join(",", header)).Append('\n');
 
             foreach (var r in runs)
@@ -160,11 +253,14 @@ namespace Talehold.Sim.Run
                     r.Seed.ToString(Inv), r.Bot, r.Days.ToString(Inv), r.Residents.ToString(Inv), r.FinalPhase, r.StateHash,
                     r.StressAverage.ToString("0.###", Inv), r.StressMax.ToString("0.###", Inv), r.ImportantPerDay.ToString("0.###", Inv),
                     r.ThresholdFacts.ToString(Inv),
+                    r.FirstArrearsDay.ToString(Inv), r.BrokeAverage.ToString("0.###", Inv), r.ConservationViolationDays.ToString(Inv),
+                    r.FoodDay70.ToString(Inv), r.TreasuryEnd.ToString(Inv),
                 };
                 row.AddRange(r.CriticalNeedMinutes.Select(v => v.ToString(Inv)));
                 row.AddRange(actions.Select(a => r.ActionShare(a).ToString("0.####", Inv)));
                 row.AddRange(facts.Select(f => (r.FactsByType.TryGetValue(f, out var v) ? v : 0).ToString(Inv)));
                 row.AddRange(decisions.Select(d => (r.Decisions.TryGetValue(d, out var v) ? v : 0).ToString(Inv)));
+                row.AddRange(meals.Select(x => (r.MealsByMethod.TryGetValue(x, out var v) ? v : 0).ToString(Inv)));
                 sb.Append(string.Join(",", row)).Append('\n');
             }
             return sb.ToString();
@@ -197,6 +293,16 @@ namespace Talehold.Sim.Run
             }
             foreach (var d in runs.SelectMany(r => r.Decisions.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal))
                 Row($"결정 {d}", r => r.Decisions.TryGetValue(d, out var v) ? v : 0);
+
+            // 경제 (13.13)
+            var arrears = runs.Where(r => r.FirstArrearsDay >= 0).Select(r => r.FirstArrearsDay).ToList();
+            sb.Append($"| 첫 급여 체불일 (체불이 난 {arrears.Count}/{runs.Count}개 시드) | {(arrears.Count > 0 ? arrears.Average().ToString("0.#", Inv) : "-")} | | {(arrears.Count > 0 ? arrears.Min().ToString(Inv) : "-")} | {(arrears.Count > 0 ? arrears.Max().ToString(Inv) : "-")} |\n");
+            Row("빈털터리 주민 (하루 평균)", r => r.BrokeAverage);
+            Row("은화 보존 위반 일수", r => r.ConservationViolationDays);
+            Row("마지막 금고", r => r.TreasuryEnd);
+            if (runs.All(r => r.FoodDay70 >= 0)) Row("70일 식량", r => r.FoodDay70);
+            foreach (var x in runs.SelectMany(r => r.MealsByMethod.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal))
+                Row($"식사 {x} (런 합)", r => r.MealsByMethod.TryGetValue(x, out var v) ? v : 0);
 
             sb.Append("\n## 행동별 시간 비율\n\n| 행동 | 평균 | 최소 | 최대 |\n|------|------|------|------|\n");
             foreach (var a in runs.SelectMany(r => r.ActionMinutes.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal))

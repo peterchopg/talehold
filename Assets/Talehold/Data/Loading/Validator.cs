@@ -55,6 +55,38 @@ namespace Talehold.Data
                 if (p.Seasons.Count == 0) errors.Add(new DataError(src, "production.seasons가 비어 있습니다"));
             }
 
+            // 2차: 급여·식사 방법·밀린 급여·직무 변경
+            var moods = new HashSet<string>(data.MoodFactors.Select(m => m.Id));
+            void Mood(string what, string id, bool required)
+            {
+                if (id == null) { if (required) errors.Add(new DataError(src, $"{what}: 기분 요인이 필요합니다")); return; }
+                if (!moods.Contains(id)) errors.Add(new DataError(src, $"{what}: 기분 요인 '{id}'가 moodFactors.json에 없습니다"));
+            }
+            if (e.PayHour < 0 || e.PayHour > 23) errors.Add(new DataError(src, "payHour는 0~23이어야 합니다"));
+            for (int i = 0; i < e.MealMethods.Count; i++)
+            {
+                var m = e.MealMethods[i];
+                if (!MealMethods.All.Contains(m.Method ?? "")) { errors.Add(new DataError(src, $"mealMethods[{i}]: 방법 '{m.Method}'가 없습니다")); continue; }
+                bool buys = m.Method == MealMethods.Canteen || m.Method == MealMethods.Raw;
+                if (buys != (m.Item != null) || (m.Item != null && !e.Prices.ContainsKey(m.Item)))
+                    errors.Add(new DataError(src, $"mealMethods[{i}]: 식당·날식량만 가격이 있는 item이 필요합니다"));
+                Mood($"mealMethods[{i}]", m.MoodFactor, false);
+            }
+            if (e.MealMethods.Count == 0 || e.MealMethods[e.MealMethods.Count - 1].Method != MealMethods.Starve)
+                errors.Add(new DataError(src, "mealMethods는 마지막이 starve여야 합니다 (13.7)"));
+            for (int i = 0; i < e.Arrears.Count; i++)
+            {
+                if (e.Arrears[i].FromDay < 1 || (i > 0 && e.Arrears[i].FromDay <= e.Arrears[i - 1].FromDay))
+                    errors.Add(new DataError(src, $"arrears[{i}]: fromDay는 1 이상 오름차순이어야 합니다"));
+                Mood($"arrears[{i}]", e.Arrears[i].MoodFactor, true);
+            }
+            if (e.Arrears.Count == 0 || e.Arrears[0].FromDay != 1) errors.Add(new DataError(src, "arrears는 1일부터 시작해야 합니다"));
+            Mood("arrearsPaidMoodFactor", e.ArrearsPaidMoodFactor, true);
+            var jc = e.JobChange;
+            if (jc == null || jc.AdaptHours < 0 || jc.AdaptProductionFactor <= 0f || jc.ChurnDays < 0)
+                errors.Add(new DataError(src, "jobChange: adaptHours·churnDays는 0 이상, adaptProductionFactor는 양수"));
+            else Mood("jobChange.churnMoodFactor", jc.ChurnMoodFactor, true);
+
             const string jobsSrc = "jobs.json";
             var stats = new HashSet<string>(FixedIds.Stats);
             foreach (var j in data.Jobs)
@@ -216,6 +248,8 @@ namespace Talehold.Data
                 if (pair.Value <= 0f) errors.Add(new DataError(src, $"{at}: {pair.Key} 회복량은 양수여야 합니다"));
             }
             if (e.Restore.Count > 0 && e.Kind != ExecKinds.Timed) errors.Add(new DataError(src, $"{at}: restore는 완료가 있는 timed에만 씁니다"));
+            if (e.Consume != null && (e.Consume != ExecConsumes.Meal || e.Kind != ExecKinds.Timed))
+                errors.Add(new DataError(src, $"{at}: consume은 timed 행동의 'meal'만 됩니다"));
             if (a.Target != null) errors.Add(new DataError(src, $"{at}: 대상이 있는 행동의 실행은 대상 선택(W4)과 함께 만듭니다"));
 
             string place = e.Place ?? ExecPlaces.Here;
