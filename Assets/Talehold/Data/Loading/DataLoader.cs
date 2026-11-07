@@ -29,6 +29,7 @@ namespace Talehold.Data
         public List<TraitDef> Traits { get; set; } = new List<TraitDef>();
         public List<ArchetypeDef> Archetypes { get; set; } = new List<ArchetypeDef>();
         public HeroesDef Heroes { get; set; } = new HeroesDef();
+        public List<MoodFactorDef> MoodFactors { get; set; } = new List<MoodFactorDef>();
     }
 
     public sealed class DataLoadResult
@@ -84,6 +85,7 @@ namespace Talehold.Data
             ["ages.json"] = new Loader(true, (path, data) => data.Ages = JsonData.LoadFile<List<AgeDef>>(path)),
             ["skills.json"] = new Loader(true, (path, data) => data.Skills = JsonData.LoadFile<List<SkillDef>>(path)),
             ["traits.json"] = new Loader(true, (path, data) => data.Traits = JsonData.LoadFile<List<TraitDef>>(path)),
+            ["moodFactors.json"] = new Loader(true, (path, data) => data.MoodFactors = JsonData.LoadFile<List<MoodFactorDef>>(path)),
             ["archetypes.json"] = new Loader(true, (path, data) => data.Archetypes = JsonData.LoadFile<List<ArchetypeDef>>(path)),
             ["heroes.json"] = new Loader(true, (path, data) => data.Heroes = JsonData.LoadFile<HeroesDef>(path)),
         };

@@ -18,6 +18,9 @@ namespace Talehold.Data
 
         /// <summary>캐릭터 생성 규칙 (03 3.4, 3.7).</summary>
         public GenerationBalance Generation { get; set; } = new GenerationBalance();
+
+        /// <summary>욕구·피로·기분·스트레스 (03 3.9).</summary>
+        public StateBalance State { get; set; } = new StateBalance();
     }
 
     public sealed class GenerationBalance

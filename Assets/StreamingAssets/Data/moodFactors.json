@@ -1,0 +1,18 @@
+[
+  { "id": "hunger_low", "name": "배고픔", "value": -5, "need": "hunger", "below": 30 },
+  { "id": "hunger_critical", "name": "굶주림", "value": -12, "need": "hunger", "below": 10 },
+  { "id": "sleep_low", "name": "졸림", "value": -5, "need": "sleep", "below": 30 },
+  { "id": "sleep_critical", "name": "극도의 졸림", "value": -10, "need": "sleep", "below": 10 },
+  { "id": "recreation_low", "name": "쉬고 싶음", "value": -4, "need": "recreation", "below": 30 },
+  { "id": "recreation_critical", "name": "지쳐 버림", "value": -8, "need": "recreation", "below": 10 },
+  { "id": "social_low", "name": "외로움", "value": -3, "need": "social", "below": 30 },
+  { "id": "social_critical", "name": "고립감", "value": -6, "need": "social", "below": 10 },
+
+  { "id": "good_meal", "name": "제대로 된 식사", "value": 3, "durationHours": 6 },
+  { "id": "rough_meal", "name": "거친 끼니", "value": -3, "durationHours": 6 },
+  { "id": "missed_meal", "name": "끼니를 거름", "value": -6, "durationHours": 6 },
+  { "id": "loved_work", "name": "좋아하는 일을 함", "value": 8 },
+  { "id": "disliked_work", "name": "하기 싫은 일", "value": -5 },
+  { "id": "pleasant_chat", "name": "즐거운 대화", "value": 5, "durationHours": 12 },
+  { "id": "friend_died", "name": "친구가 죽음", "value": -25, "durationHours": 240, "stackable": true, "maxStacks": 5 }
+]

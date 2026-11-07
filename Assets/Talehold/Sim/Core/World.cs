@@ -1,3 +1,5 @@
+using Talehold.Sim.Characters;
+
 namespace Talehold.Sim.Core
 {
     /// <summary>
@@ -13,6 +15,7 @@ namespace Talehold.Sim.Core
         public EventBus Events { get; } = new EventBus();
         public TickPipeline Pipeline { get; } = new TickPipeline();
         public DailySchedule Daily { get; } = new DailySchedule();
+        public CharacterRegistry Characters { get; } = new CharacterRegistry();
 
         /// <summary>이번 틱에서 자동 일시정지를 요청했는가 (07 7.7). 매 틱 시작 때 지워진다.</summary>
         public bool RequestsPause { get; private set; }

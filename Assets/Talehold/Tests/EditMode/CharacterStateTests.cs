@@ -1,0 +1,234 @@
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using Talehold.Data;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using UnityEngine;
+
+namespace Talehold.Tests
+{
+    public class CharacterStateTests
+    {
+        static GameData _data;
+
+        [OneTimeSetUp]
+        public void LoadData()
+        {
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
+            _data = result.Data;
+        }
+
+        static MoodFactorDef Factor(string id) => _data.MoodFactors.First(f => f.Id == id);
+
+        /// <summary>능력치·특성을 직접 정한 단순 캐릭터.</summary>
+        static (World world, Character c, CharacterStateSystem system) Setup(string race = "human", int will = 10, params string[] traits)
+        {
+            var world = new World(1UL);
+            var c = new Character(world.Ids.NextCharacter(), "test", "테스트", race, "adult");
+            for (int i = 0; i < 6; i++) c.Stats[(StatId)i] = 10;
+            c.Stats[StatId.Wil] = will;
+            c.Traits.AddRange(traits);
+            world.Characters.Add(c);
+            var system = new CharacterStateSystem(_data);
+            world.Pipeline.Register(TickStage.Decay, system);
+            return (world, c, system);
+        }
+
+        static void RunHours(World world, float hours)
+        {
+            int ticks = (int)(hours * SimClock.MinutesPerHour);
+            for (int i = 0; i < ticks; i++) world.Tick();
+        }
+
+        // ---------- 욕구 ----------
+
+        [Test]
+        public void Needs_DecayAtSpecRates()
+        {
+            var (world, c, _) = Setup();
+            RunHours(world, 4);
+            Assert.AreEqual(100 - 4 * 5, c.Need(NeedIds.Hunger), 0.01);
+            Assert.AreEqual(100 - 4 * 4, c.Need(NeedIds.Sleep), 0.01);
+            Assert.AreEqual(100 - 4 * 3, c.Need(NeedIds.Recreation), 0.01);
+            Assert.AreEqual(100 - 4 * 2.5, c.Need(NeedIds.Social), 0.01);
+        }
+
+        [Test]
+        public void Needs_TraitMultiplierApplies()
+        {
+            var (world, c, _) = Setup("human", 10, "glutton");
+            RunHours(world, 4);
+            Assert.AreEqual(100 - 4 * 5 * 1.3, c.Need(NeedIds.Hunger), 0.01, "대식가는 배고픔 ×1.3");
+        }
+
+        [Test]
+        public void Needs_SleepingRestoresSleepAndFatigue()
+        {
+            var (world, c, _) = Setup();
+            c.Needs[1] = 20f;
+            c.Fatigue = 60f;
+            c.Activity = Activity.Sleeping;
+            RunHours(world, 2);
+            Assert.AreEqual(20 + 2 * 12, c.Need(NeedIds.Sleep), 0.01);
+            Assert.AreEqual(60 - 2 * 15, c.Fatigue, 0.01);
+        }
+
+        [Test]
+        public void Needs_PausedDuringBattle()
+        {
+            var (world, c, system) = Setup();
+            system.NeedsRunning = false;
+            RunHours(world, 3);
+            Assert.AreEqual(100f, c.Need(NeedIds.Hunger));
+        }
+
+        [Test]
+        public void Fatigue_RisesWhileWorkingAndStaysInRange()
+        {
+            var (world, c, _) = Setup();
+            c.Activity = Activity.Working;
+            RunHours(world, 5);
+            Assert.AreEqual(30f, c.Fatigue, 0.01);
+            RunHours(world, 20);
+            Assert.AreEqual(100f, c.Fatigue, 0.01);
+        }
+
+        // ---------- 기분 요인 ----------
+
+        [Test]
+        public void NeedFactors_OnlyTheWorstOneApplies()
+        {
+            var (world, c, _) = Setup();
+            c.Needs[0] = 25f; // 배고픔 30 미만
+            world.Tick();
+            Assert.IsTrue(c.MoodFactors.Has("hunger_low"));
+            Assert.AreEqual(-5, c.Mood);
+
+            c.Needs[0] = 5f; // 10 미만
+            world.Tick();
+            Assert.IsFalse(c.MoodFactors.Has("hunger_low"));
+            Assert.IsTrue(c.MoodFactors.Has("hunger_critical"));
+            Assert.AreEqual(-12, c.Mood);
+
+            c.Needs[0] = 90f;
+            world.Tick();
+            Assert.IsFalse(c.MoodFactors.Has("hunger_critical"));
+            Assert.AreEqual(0, c.Mood);
+        }
+
+        [Test]
+        public void MoodFactor_SameIdRefreshesAndKeepsLargerValue()
+        {
+            var list = new MoodFactorList();
+            list.Add(Factor("rough_meal"), 0);
+            list.Add(Factor("rough_meal"), 100, 2f);
+            Assert.AreEqual(1, list.Count("rough_meal"));
+            Assert.AreEqual(-6, list.Items[0].Value, "절댓값이 큰 값");
+            Assert.AreEqual(100 + 6 * 60, list.Items[0].ExpiresAt, "기간 갱신");
+        }
+
+        [Test]
+        public void MoodFactor_StackablePerKeyUpToMax()
+        {
+            var list = new MoodFactorList();
+            var def = Factor("friend_died");
+            for (int key = 1; key <= 7; key++) list.Add(def, key * 10, 1f, key);
+            Assert.AreEqual(def.MaxStacks, list.Count("friend_died"));
+            Assert.IsFalse(list.Items.Any(f => f.StackKey == 1 || f.StackKey == 2), "넘치면 가장 먼저 끝나는 것부터 바뀐다");
+
+            list.Add(def, 1000, 1f, 7);
+            Assert.AreEqual(def.MaxStacks, list.Count("friend_died"), "같은 키는 쌓이지 않고 갱신");
+        }
+
+        [Test]
+        public void MoodFactor_ExpiresOnTime()
+        {
+            var (world, c, _) = Setup();
+            c.MoodFactors.Add(Factor("pleasant_chat"), world.Clock.Tick);
+            RunHours(world, 11);
+            Assert.IsTrue(c.MoodFactors.Has("pleasant_chat"));
+            RunHours(world, 1);
+            Assert.IsFalse(c.MoodFactors.Has("pleasant_chat"), "12시간 뒤 만료");
+        }
+
+        [Test]
+        public void MoodFactor_OrcFeelsStronger()
+        {
+            var (world, c, system) = Setup("orc");
+            c.Needs[0] = 5f;
+            world.Tick();
+            Assert.AreEqual(-14, c.Mood, "굶주림 −12 × 1.2 = −14.4 → −14");
+            Assert.AreEqual(1.2f, system.MoodMultiplier(c), 0.0001);
+        }
+
+        [Test]
+        public void Mood_IsClampedToRange()
+        {
+            var (world, c, _) = Setup();
+            var def = Factor("friend_died");
+            for (int key = 1; key <= 5; key++) c.MoodFactors.Add(def, world.Clock.Tick, 1f, key);
+            world.Tick();
+            Assert.AreEqual(-100, c.Mood);
+        }
+
+        // ---------- 스트레스 ----------
+
+        [Test]
+        public void Stress_RisesWithNegativeMoodScaledByWill()
+        {
+            var (world, c, _) = Setup("human", 10);
+            var def = Factor("friend_died");
+            c.MoodFactors.Add(def, world.Clock.Tick, 2f, 1); // −50
+            RunHours(world, 2);
+            Assert.AreEqual(-50, c.Mood);
+            Assert.AreEqual(2 * 50 * 0.03 * 1.0, c.Stress, 0.05, "기분 −50, 의지 10 → 시간당 +1.5");
+
+            var (world2, strong, _) = Setup("human", 20);
+            strong.MoodFactors.Add(def, world2.Clock.Tick, 2f, 1);
+            RunHours(world2, 2);
+            Assert.Less(strong.Stress, c.Stress, "의지가 높으면 덜 쌓인다");
+        }
+
+        [Test]
+        public void Stress_RecoversFasterWhileSleeping()
+        {
+            var (world, awake, _) = Setup();
+            awake.Stress = 50f;
+            RunHours(world, 4);
+
+            var (world2, sleeper, _) = Setup();
+            sleeper.Stress = 50f;
+            sleeper.Activity = Activity.Sleeping;
+            RunHours(world2, 4);
+
+            Assert.AreEqual(50 - 4 * 0.5, awake.Stress, 0.05);
+            Assert.AreEqual(50 - 4 * 0.5 * 1.5, sleeper.Stress, 0.05);
+        }
+
+        [Test]
+        public void Stress_DoesNotGoBelowZero()
+        {
+            var (world, c, _) = Setup();
+            RunHours(world, 3);
+            Assert.AreEqual(0f, c.Stress);
+        }
+
+        // ---------- 레지스트리 ----------
+
+        [Test]
+        public void Registry_KeepsIdOrderAndSkipsDeparted()
+        {
+            var world = new World(1UL);
+            var a = new Character(world.Ids.NextCharacter(), "a", "A", "human", "adult");
+            var b = new Character(world.Ids.NextCharacter(), "b", "B", "human", "adult") { Status = CharacterStatus.Dead };
+            world.Characters.Add(a);
+            world.Characters.Add(b);
+
+            Assert.Throws<System.InvalidOperationException>(() => world.Characters.Add(a));
+            CollectionAssert.AreEqual(new[] { a }, world.Characters.Present().ToArray());
+            Assert.AreSame(b, world.Characters.Get(b.Id));
+        }
+    }
+}
