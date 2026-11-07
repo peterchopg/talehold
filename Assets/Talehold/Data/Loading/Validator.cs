@@ -14,6 +14,38 @@ namespace Talehold.Data
         {
             if (data.Balance != null) ValidateBalance(data.Balance, errors);
             ValidateCharacters(data, errors);
+            ValidateState(data, errors);
+        }
+
+        static void ValidateState(GameData data, List<DataError> errors)
+        {
+            var needs = new HashSet<string>(NeedIds.All);
+            UniqueIds("moodFactors.json", data.MoodFactors, m => m.Id, errors);
+
+            foreach (var f in data.MoodFactors)
+            {
+                const string src = "moodFactors.json";
+                if (f.DurationHours < 0) errors.Add(new DataError(src, $"{f.Id}: durationHours는 0 이상이어야 합니다"));
+                if (f.MaxStacks < 1) errors.Add(new DataError(src, $"{f.Id}: maxStacks는 1 이상이어야 합니다"));
+                if (!f.Stackable && f.MaxStacks != 1) errors.Add(new DataError(src, $"{f.Id}: 쌓이지 않는 요인의 maxStacks는 1이어야 합니다"));
+                if (!string.IsNullOrEmpty(f.Need))
+                {
+                    if (!needs.Contains(f.Need)) errors.Add(new DataError(src, $"{f.Id}: 욕구 '{f.Need}'가 없습니다"));
+                    if (f.Below <= 0 || f.Below > 100) errors.Add(new DataError(src, $"{f.Id}: below는 0~100이어야 합니다"));
+                    if (f.DurationHours != 0) errors.Add(new DataError(src, $"{f.Id}: 욕구 조건형 요인은 지속 시간을 갖지 않습니다"));
+                }
+            }
+
+            foreach (var t in data.Traits)
+                CheckKeys("traits.json", t.Id, "needDecay", t.NeedDecay.Keys, needs, errors);
+
+            var state = data.Balance?.State;
+            if (state == null) return;
+            foreach (var need in NeedIds.All)
+                if (!state.NeedDecayPerHour.TryGetValue(need, out var rate) || rate < 0)
+                    errors.Add(new DataError("balance.json", $"state.needDecayPerHour.{need}가 없거나 음수입니다"));
+            if (state.MoodMin >= state.MoodMax)
+                errors.Add(new DataError("balance.json", "state.moodMin은 moodMax보다 작아야 합니다"));
         }
 
         static void ValidateBalance(BalanceDef balance, List<DataError> errors)

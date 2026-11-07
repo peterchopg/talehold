@@ -23,5 +23,20 @@
     },
     "exceptionalFieldBonus": 2,
     "exceptionalMinPotentialTotal": 72
+  },
+  "state": {
+    "needDecayPerHour": { "hunger": 5, "sleep": 4, "recreation": 3, "social": 2.5 },
+    "sleepRestorePerHour": 12,
+    "fatigueWorkPerHour": 6,
+    "fatigueRestPerHour": -8,
+    "fatigueSleepPerHour": -15,
+    "moodMin": -100,
+    "moodMax": 100,
+    "stressNegativeMoodRate": 0.03,
+    "stressRecoveryBase": 0.5,
+    "stressRecoveryMoodRate": 0.01,
+    "stressSleepRecoveryMultiplier": 1.5,
+    "stressCoefficientBase": 1.2,
+    "stressCoefficientPerWill": 0.02
   }
 }

@@ -16,6 +16,12 @@ namespace Talehold.Sim.Characters
 
     public enum CharacterStatus { Active, Away, Dead, Deserted, Exiled }
 
+    /// <summary>
+    /// 지금 하는 일의 종류. 욕구·피로 변화가 이것으로 정해진다 (03 3.9).
+    /// 행동 시스템(04)이 행동을 시작할 때 설정한다.
+    /// </summary>
+    public enum Activity { Idle, Working, Training, Eating, Resting, Socializing, Sleeping, Battle }
+
     /// <summary>능력치 6개 묶음. 순서는 08 8.6 정식 ID 표(str, agi, int, wil, cha, dex).</summary>
     public sealed class StatBlock
     {
@@ -97,6 +103,33 @@ namespace Talehold.Sim.Characters
 
         public string JobId { get; set; }
         public CharacterStatus Status { get; set; } = CharacterStatus.Active;
+
+        // ---- 상태 (03 3.9) ----
+
+        public const float NeedMax = 100f;
+
+        /// <summary>욕구 0~100, 높을수록 충족. NeedIds.All 순서.</summary>
+        public float[] Needs { get; } = { NeedMax, NeedMax, NeedMax, NeedMax };
+
+        /// <summary>피로 0~100.</summary>
+        public float Fatigue { get; set; }
+
+        public Activity Activity { get; set; } = Activity.Idle;
+
+        public MoodFactorList MoodFactors { get; } = new MoodFactorList();
+
+        /// <summary>기분 요인 합 (-100~100). 상태 시스템이 매 틱 갱신한다.</summary>
+        public int Mood { get; set; }
+
+        /// <summary>스트레스 0~100. 출처 장부(12.6)는 인과 기록(W3)을 붙일 때 연결한다.</summary>
+        public float Stress { get; set; }
+
+        public float Need(string needId)
+        {
+            for (int i = 0; i < NeedIds.All.Count; i++)
+                if (NeedIds.All[i] == needId) return Needs[i];
+            throw new ArgumentException($"Unknown need id '{needId}'", nameof(needId));
+        }
 
         public Character(CharacterId id, string archetypeId, string name, string raceId, string ageId)
         {
