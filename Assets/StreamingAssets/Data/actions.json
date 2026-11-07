@@ -97,7 +97,7 @@
     "exec": { "kind": "wander", "place": "here", "activity": "Idle", "durationMinutes": 15, "radius": 6 }
   },
   {
-    "id": "X1_Binge", "category": "breakdown", "base": 40, "minCommitMinutes": 180, "labelKey": "action.binge",
+    "id": "X1_Binge", "category": "breakdown", "base": 40, "minCommitMinutes": 180, "logImportance": 4, "labelKey": "action.binge",
     "exec": { "kind": "stay", "place": "tavern", "activity": "Resting" },
     "gate": ["self.stress >= 70", "facilityOpen('tavern')", "self.wallet >= price('drink')"],
     "considerations": [
@@ -105,7 +105,7 @@
     ]
   },
   {
-    "id": "X2_Withdraw", "category": "breakdown", "base": 40, "minCommitMinutes": 240, "labelKey": "action.withdraw",
+    "id": "X2_Withdraw", "category": "breakdown", "base": 40, "minCommitMinutes": 240, "logImportance": 4, "labelKey": "action.withdraw",
     "exec": { "kind": "stay", "place": "quarters", "activity": "Idle" },
     "gate": ["self.stress >= 70"],
     "considerations": [
@@ -113,7 +113,7 @@
     ]
   },
   {
-    "id": "X3_Outburst", "category": "breakdown", "target": "resident", "base": 40, "minCommitMinutes": 30, "labelKey": "action.outburst",
+    "id": "X3_Outburst", "category": "breakdown", "target": "resident", "base": 40, "minCommitMinutes": 30, "logImportance": 4, "labelKey": "action.outburst",
     "gate": ["self.stress >= 70", "count('residentsNear', 4) >= 1"],
     "considerations": [
       { "input": "self.stress", "curve": "logistic", "mid": 0.85, "steepness": 12 },
@@ -123,7 +123,7 @@
     "memoryBonus": { "Insulted": 10 }
   },
   {
-    "id": "X4_Desert", "category": "breakdown", "base": 45, "labelKey": "action.desert",
+    "id": "X4_Desert", "category": "breakdown", "base": 45, "logImportance": 4, "labelKey": "action.desert",
     "gate": ["self.stress >= 90", "self.loyalty < 30", "phase != 'Battle'"],
     "considerations": [
       { "input": "self.stress", "curve": "logistic", "mid": 0.9, "steepness": 15 },
@@ -153,7 +153,7 @@
     "gate": ["self.abilityReady"]
   },
   {
-    "id": "B4_Rescue", "category": "battle", "target": "ally", "base": 50, "minCommitMinutes": 0, "labelKey": "action.rescue",
+    "id": "B4_Rescue", "category": "battle", "target": "ally", "base": 50, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.rescue",
     "gate": ["ally.inSight && ally.danger >= 0.5"],
     "considerations": [
       { "input": "target.danger", "curve": "linear" },
@@ -183,7 +183,7 @@
     "valueBonus": { "survival": 4 }
   },
   {
-    "id": "B7_Flee", "category": "battle", "base": 30, "minCommitMinutes": 0, "labelKey": "action.flee",
+    "id": "B7_Flee", "category": "battle", "base": 30, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.flee",
     "gate": ["self.fear >= 70"],
     "considerations": [
       { "input": "self.fear", "curve": "logistic", "mid": 0.85, "steepness": 12 }
@@ -191,7 +191,7 @@
     "valueBonus": { "honor": -6 }
   },
   {
-    "id": "B8_Charge", "category": "battle", "base": 25, "minCommitMinutes": 0, "labelKey": "action.charge",
+    "id": "B8_Charge", "category": "battle", "base": 25, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.charge",
     "gate": ["count('enemiesNearZone') >= 1"],
     "considerations": [
       { "input": "self.hpRatio", "curve": "linear" },
@@ -200,7 +200,7 @@
     "valueBonus": { "honor": 4 }
   },
   {
-    "id": "B9_Freeze", "category": "battle", "base": 35, "minCommitMinutes": 0, "labelKey": "action.freeze",
+    "id": "B9_Freeze", "category": "battle", "base": 35, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.freeze",
     "gate": ["self.fear >= 90"],
     "considerations": [
       { "input": "self.fear", "curve": "logistic", "mid": 0.92, "steepness": 15 }

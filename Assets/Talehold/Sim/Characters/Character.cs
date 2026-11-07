@@ -130,6 +130,17 @@ namespace Talehold.Sim.Characters
         public Log.TrackedValue StressTrack { get; }
         public float Stress => StressTrack.Value;
 
+        /// <summary>장부 종류(Log.LedgerKind)로 추적 값을 찾는다. 없으면 null.</summary>
+        public Log.TrackedValue Tracked(int ledgerKind)
+        {
+            switch (ledgerKind)
+            {
+                case Log.LedgerKind.Loyalty: return LoyaltyTrack;
+                case Log.LedgerKind.Stress: return StressTrack;
+                default: return null;
+            }
+        }
+
         // ---- 위치 (08 8.4) ----
 
         /// <summary>지금 서 있는 칸. 이동 중이면 떠나 온 칸.</summary>

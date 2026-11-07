@@ -4,6 +4,7 @@ using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
+using Talehold.Sim.Log;
 
 namespace Talehold.Sim.AI
 {
@@ -11,6 +12,9 @@ namespace Talehold.Sim.AI
     public interface IInputSource
     {
         float Get(ConsiderationDef consideration);
+
+        /// <summary>그 입력의 출처 (04 4.11): 장부가 있는 값은 Ledger, 욕구·일과는 Need, 모르면 None.</summary>
+        SourceRef SourceOf(ConsiderationDef consideration) => SourceRef.None;
     }
 
     /// <summary>
@@ -36,19 +40,21 @@ namespace Talehold.Sim.AI
         public ActionScore Score(ActionDef action, Character c, IInputSource inputs, Pcg32 ai, bool isCurrent,
             IReadOnlyList<ScoreFactor> extras = null, CharacterId? target = null)
         {
-            // 곱셈 항목
+            // 곱셈 항목. 각 고려 요소의 "평소 수준(기준 입력)이었다면" 값도 같이 구해 둔다 (04 4.11).
             int n = action.Considerations.Count;
             var comps = new float[n];
+            var reference = new float[n];
             for (int i = 0; i < n; i++)
             {
                 var cons = action.Considerations[i];
                 comps[i] = Curves.Compensate(Curves.Evaluate(cons, inputs.Get(cons)), n);
+                reference[i] = Curves.Compensate(Curves.Evaluate(cons, _b.FactorReferenceInput), n);
             }
 
-            var traitMults = new List<(string trait, float mult)>();
-            foreach (var t in c.Traits)
-                if (_traits.TryGetValue(t, out var def) && def.ActionMultipliers.TryGetValue(action.Id, out var m))
-                    traitMults.Add((t, m));
+            var traitMults = new List<(string trait, int index, float mult)>();
+            for (int ti = 0; ti < c.Traits.Count; ti++)
+                if (_traits.TryGetValue(c.Traits[ti], out var def) && def.ActionMultipliers.TryGetValue(action.Id, out var m))
+                    traitMults.Add((c.Traits[ti], ti, m));
 
             // 가산 항목
             var additive = new List<ScoreFactor>();
@@ -65,25 +71,30 @@ namespace Talehold.Sim.AI
             float addSum = 0f;
             foreach (var f in additive) addSum += f.Delta;
 
-            float Final(int skipComp, int skipTrait)
+            // referenceComp: 이 고려 요소를 기준 입력 값으로 바꾼다. skipTrait: 이 특성 배수를 1로 바꾼다.
+            float Final(int referenceComp, int skipTrait)
             {
                 float product = action.Base;
-                for (int i = 0; i < n; i++) if (i != skipComp) product *= comps[i];
+                for (int i = 0; i < n; i++) product *= i == referenceComp ? reference[i] : comps[i];
                 for (int i = 0; i < traitMults.Count; i++) if (i != skipTrait) product *= traitMults[i].mult;
                 return Clamp(product + addSum);
             }
 
             float score = Final(-1, -1);
 
-            // 요인 분해 (04 4.11): 곱셈 항목은 그 항목을 1로 바꿨을 때와의 차이, 가산 항목은 값 그대로.
+            // 요인 분해 (04 4.11): 고려 요소는 "평소였다면"과의 차이, 특성 배수는 1이었다면과의 차이, 가산 항목은 값 그대로.
             var factors = new List<ScoreFactor>();
             for (int i = 0; i < n; i++)
             {
                 var cons = action.Considerations[i];
-                factors.Add(new ScoreFactor(FactorKind.Consideration, "input." + cons.Input, score - Final(i, -1), cons.Input));
+                factors.Add(new ScoreFactor(FactorKind.Consideration, "input." + cons.Input, score - Final(i, -1), cons.Input, inputs.SourceOf(cons)));
             }
             for (int i = 0; i < traitMults.Count; i++)
-                factors.Add(new ScoreFactor(FactorKind.Trait, "trait." + traitMults[i].trait, score - Final(-1, i), traitMults[i].trait));
+            {
+                var (trait, index, _) = traitMults[i];
+                factors.Add(new ScoreFactor(FactorKind.Trait, "trait." + trait, score - Final(-1, i), trait,
+                    new SourceRef(SourceType.Trait, c.Id.Value, index)));
+            }
             factors.AddRange(additive);
 
             return new ActionScore(action.Id, target, score, factors);

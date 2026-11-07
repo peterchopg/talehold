@@ -145,6 +145,9 @@ namespace Talehold.Data
         /// <summary>최소 지속 시간(게임분). null이면 행동이 끝날 때까지.</summary>
         public int? MinCommitMinutes { get; set; }
         public string LabelKey { get; set; }
+        /// <summary>의미 있는 결정의 중요도 (04 4.10). 0이면 결정 사실을 남기지 않는다.</summary>
+        public int LogImportance { get; set; }
+
         /// <summary>실행 (04 4.13). 없으면 아직 실행이 없어 후보에서 빠진다.</summary>
         public ExecDef Exec { get; set; }
     }
@@ -161,6 +164,9 @@ namespace Talehold.Data
         public float ScoreMin { get; set; } = 0f;
         public float ScoreMax { get; set; } = 100f;
         public int TraceBufferSize { get; set; } = 20;
+
+        /// <summary>요인 분해에서 고려 요소의 비교 기준 입력 ("평소였다면", 04 4.11).</summary>
+        public float FactorReferenceInput { get; set; } = 0.5f;
 
         /// <summary>self.skill 입력 정규화: 기술 레벨 / 이 값 (04 4.4).</summary>
         public float SkillInputMax { get; set; } = 10f;

@@ -193,7 +193,9 @@ TopContributors(ledger, n, sign):
 | Need / None | 링크 없음, 라벨만 | — |
 | 위협 상황(전투) | 그 위협을 만든 사실(예: 브론 부상) | Trigger |
 
-3. share = 해당 요인 delta / 양(+) 요인 delta 합.
+3. share = 해당 요인 delta / 양(+) 요인 delta 합. 원인 링크가 없는 요인(욕구, 노이즈, 타고난 특성)도 분모에는 들어간다(그만큼 다른 원인의 비중이 줄어든다).
+4. 장부 출처는 `TopContributors(2, 방향)`의 각 기여자에 `요인 share × 기여자 share`를 준다(방향은 04 4.11).
+5. 선택된 행동에 1 미만의 특성 배수가 하나라도 걸려 있으면 `CounterTrait`(12.9).
 
 ### 경로 C. 행동의 결과 (Outcome)
 행동이 끝나서 상태가 바뀌거나 사건이 생기면 결과 사실을 만든다.

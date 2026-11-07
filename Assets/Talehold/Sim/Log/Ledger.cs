@@ -6,6 +6,13 @@ using Talehold.Sim.Core;
 
 namespace Talehold.Sim.Log
 {
+    /// <summary>캐릭터 장부 종류. SourceRef(Ledger)의 Key (04 4.11). 관계는 W4에서 대상 ID로 붙인다.</summary>
+    public static class LedgerKind
+    {
+        public const int Loyalty = 1;
+        public const int Stress = 2;
+    }
+
     /// <summary>장부 항목: 이 사실이 값을 얼마나 바꿨나 (12.3).</summary>
     public readonly struct Contribution
     {

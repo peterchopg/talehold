@@ -27,14 +27,18 @@ namespace Talehold.Sim.AI
         public readonly FactorKind Kind;
         public readonly string LabelKey;
         public readonly float Delta;
+        /// <summary>표시용 출처 이름(입력 이름, 특성 ID, 가치관 ID).</summary>
         public readonly string Source;
+        /// <summary>원인 사실로 바꿀 출처 (12.7 경로 B).</summary>
+        public readonly Log.SourceRef Ref;
 
-        public ScoreFactor(FactorKind kind, string labelKey, float delta, string source)
+        public ScoreFactor(FactorKind kind, string labelKey, float delta, string source, Log.SourceRef sourceRef = default)
         {
             Kind = kind;
             LabelKey = labelKey;
             Delta = delta;
             Source = source;
+            Ref = sourceRef;
         }
 
         public override string ToString() => $"{LabelKey} {Delta:+0.0;-0.0}";
