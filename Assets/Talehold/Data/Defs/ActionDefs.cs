@@ -95,8 +95,11 @@ namespace Talehold.Data
     {
         public string Id { get; set; }
         public string Category { get; set; }
-        /// <summary>후보 조건. 05 5.7 DSL 식. 파서가 생기기 전까지는 평가하지 않는다.</summary>
+        /// <summary>후보 조건. 05 5.7 DSL 조건식. 모두 참이어야 후보.</summary>
         public List<string> Gate { get; set; } = new List<string>();
+
+        /// <summary>Gate를 파싱한 식. 검증기가 로드 직후 채운다(파싱에 실패한 식이 있으면 비어 있다).</summary>
+        [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslExpr> ParsedGate { get; set; } = new List<Dsl.DslExpr>();
         public string Target { get; set; }
         public float Base { get; set; }
         public List<ConsiderationDef> Considerations { get; set; } = new List<ConsiderationDef>();

@@ -1,0 +1,207 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Talehold.Data.Dsl
+{
+    /// <summary>
+    /// 한 맥락(행동 gate, 스토리렛 …)에서 쓸 수 있는 경로와 함수. 로드 시 식을 이것으로 검사한다(08 8.6).
+    /// 경로 패턴의 {이름} 자리는 placeholder 검사기로 ID를 확인한다(검사기가 없으면 아무 이름이나 받는다).
+    /// </summary>
+    public sealed class DslVocabulary
+    {
+        sealed class PathRule
+        {
+            public string[] Segments;
+            public DslKind Kind;
+        }
+
+        public sealed class FunctionRule
+        {
+            public string Name;
+            public DslKind[] Params;
+            public int RequiredParams;
+            public DslKind Returns;
+            /// <summary>첫 인자가 문자열 리터럴이어야 하고 이 목록 안에 있어야 한다(null이면 검사 안 함).</summary>
+            public IReadOnlyCollection<string> FirstArgValues;
+        }
+
+        readonly List<PathRule> _paths = new List<PathRule>();
+        readonly Dictionary<string, FunctionRule> _functions = new Dictionary<string, FunctionRule>();
+        readonly Dictionary<string, Func<string, bool>> _placeholders = new Dictionary<string, Func<string, bool>>();
+
+        public DslVocabulary Path(string pattern, DslKind kind)
+        {
+            _paths.Add(new PathRule { Segments = pattern.Split('.'), Kind = kind });
+            return this;
+        }
+
+        public DslVocabulary Placeholder(string name, Func<string, bool> isValid)
+        {
+            _placeholders[name] = isValid;
+            return this;
+        }
+
+        public DslVocabulary Function(string name, DslKind returns, int required, IReadOnlyCollection<string> firstArgValues, params DslKind[] parameters)
+        {
+            _functions[name] = new FunctionRule { Name = name, Returns = returns, RequiredParams = required, Params = parameters, FirstArgValues = firstArgValues };
+            return this;
+        }
+
+        /// <summary>식이 참/거짓을 내는 조건식인지, 어휘 안의 경로·함수만 쓰는지, 종류가 맞는지 검사한다. 문제를 모두 모은다.</summary>
+        public List<string> CheckCondition(DslExpr expr)
+        {
+            var problems = new List<string>();
+            var kind = KindOf(expr, problems);
+            if (kind != DslKind.Bool && kind != DslKind.Unknown) problems.Add($"조건식은 참/거짓이어야 하는데 {Name(kind)}입니다");
+            return problems;
+        }
+
+        DslKind KindOf(DslExpr e, List<string> problems)
+        {
+            switch (e)
+            {
+                case DslLiteral lit:
+                    return lit.Kind;
+                case DslPath path:
+                    return PathKind(path, problems);
+                case DslCall call:
+                    return CallKind(call, problems);
+                case DslNot not:
+                    Require(KindOf(not.Operand, problems), DslKind.Bool, "'!'의 피연산자", not.Position, problems);
+                    return DslKind.Bool;
+                case DslBinary bin:
+                    var l = KindOf(bin.Left, problems);
+                    var r = KindOf(bin.Right, problems);
+                    if (bin.IsLogical)
+                    {
+                        Require(l, DslKind.Bool, "&&·||의 피연산자", bin.Position, problems);
+                        Require(r, DslKind.Bool, "&&·||의 피연산자", bin.Position, problems);
+                    }
+                    else if (bin.IsOrdering)
+                    {
+                        Require(l, DslKind.Number, "크기 비교의 피연산자", bin.Position, problems);
+                        Require(r, DslKind.Number, "크기 비교의 피연산자", bin.Position, problems);
+                    }
+                    else if (l != DslKind.Unknown && r != DslKind.Unknown && l != r)
+                    {
+                        problems.Add($"{Name(l)}와 {Name(r)}는 같은지 비교할 수 없습니다 (위치 {bin.Position})");
+                    }
+                    return DslKind.Bool;
+                default:
+                    throw new ArgumentException("알 수 없는 식 노드", nameof(e));
+            }
+        }
+
+        DslKind PathKind(DslPath path, List<string> problems)
+        {
+            foreach (var rule in _paths)
+            {
+                if (rule.Segments.Length != path.Segments.Count) continue;
+                bool match = true;
+                string badId = null;
+                for (int i = 0; i < rule.Segments.Length && match; i++)
+                {
+                    string pattern = rule.Segments[i], seg = path.Segments[i];
+                    if (pattern.StartsWith("{", StringComparison.Ordinal))
+                    {
+                        string ph = pattern.Substring(1, pattern.Length - 2);
+                        if (_placeholders.TryGetValue(ph, out var isValid) && !isValid(seg)) badId = $"{ph} '{seg}'";
+                    }
+                    else
+                    {
+                        match = pattern == seg;
+                    }
+                }
+                if (!match) continue;
+                if (badId != null) problems.Add($"경로 {path.Text}: 없는 {badId}");
+                return rule.Kind;
+            }
+            problems.Add($"알 수 없는 경로 '{path.Text}' (위치 {path.Position})");
+            return DslKind.Unknown;
+        }
+
+        DslKind CallKind(DslCall call, List<string> problems)
+        {
+            if (!_functions.TryGetValue(call.Name, out var fn))
+            {
+                problems.Add($"알 수 없는 함수 '{call.Name}' (위치 {call.Position})");
+                foreach (var a in call.Args) KindOf(a, problems);
+                return DslKind.Unknown;
+            }
+            if (call.Args.Count < fn.RequiredParams || call.Args.Count > fn.Params.Length)
+                problems.Add($"{call.Name}의 인자는 {fn.RequiredParams}~{fn.Params.Length}개여야 하는데 {call.Args.Count}개입니다");
+            for (int i = 0; i < call.Args.Count; i++)
+            {
+                var k = KindOf(call.Args[i], problems);
+                if (i < fn.Params.Length) Require(k, fn.Params[i], $"{call.Name}의 인자 {i + 1}", call.Position, problems);
+            }
+            if (fn.FirstArgValues != null && call.Args.Count > 0)
+            {
+                if (!(call.Args[0] is DslLiteral lit) || lit.Kind != DslKind.String)
+                    problems.Add($"{call.Name}의 첫 인자는 문자열 리터럴이어야 합니다");
+                else if (!fn.FirstArgValues.Contains(lit.Text))
+                    problems.Add($"{call.Name}: '{lit.Text}'는 쓸 수 없습니다 (가능: {string.Join(", ", fn.FirstArgValues)})");
+            }
+            if (call.Member != null) problems.Add($"{call.Name}의 결과에는 필드 '{call.Member}'가 없습니다");
+            return fn.Returns;
+        }
+
+        static void Require(DslKind actual, DslKind expected, string what, int pos, List<string> problems)
+        {
+            if (actual != DslKind.Unknown && actual != expected)
+                problems.Add($"{what}는 {Name(expected)}여야 하는데 {Name(actual)}입니다 (위치 {pos})");
+        }
+
+        static string Name(DslKind k)
+        {
+            switch (k)
+            {
+                case DslKind.Number: return "숫자";
+                case DslKind.String: return "문자열";
+                case DslKind.Bool: return "참/거짓";
+                case DslKind.Entity: return "개체";
+                default: return "알 수 없음";
+            }
+        }
+
+        // ---------- 맥락별 어휘 ----------
+
+        /// <summary>count 함수의 필터 (04 4.13 gate 어휘).</summary>
+        public static readonly IReadOnlyCollection<string> GateCountFilters = new[]
+        {
+            "talkable", "needsHelp", "patients", "residentsNear", "enemiesInReach", "injuredAllies", "enemiesNearZone",
+        };
+
+        /// <summary>행동 gate의 어휘 (04 4.13). 기술 ID는 skills.json과 대조한다.</summary>
+        public static DslVocabulary ForActionGates(GameData data)
+        {
+            var skills = new HashSet<string>(data.Skills.Select(s => s.Id));
+            return new DslVocabulary()
+                .Placeholder("skill", skills.Contains)
+                .Path("self", DslKind.Entity)
+                .Path("self.job", DslKind.String)
+                .Path("self.training", DslKind.String)
+                .Path("self.hasPassion", DslKind.Bool)
+                .Path("self.wallet", DslKind.Number)
+                .Path("self.stress", DslKind.Number)
+                .Path("self.loyalty", DslKind.Number)
+                .Path("self.fear", DslKind.Number)
+                .Path("self.injury", DslKind.Number)
+                .Path("self.treated", DslKind.Bool)
+                .Path("self.skill.{skill}", DslKind.Number)
+                .Path("self.zone", DslKind.String)
+                .Path("self.abilityReady", DslKind.Bool)
+                .Path("self.moveOrder", DslKind.Bool)
+                .Path("ally.inSight", DslKind.Bool)
+                .Path("ally.danger", DslKind.Number)
+                .Path("policy.{policy}", DslKind.String)
+                .Path("phase", DslKind.String)
+                .Function("facilityOpen", DslKind.Bool, 1, null, DslKind.String)
+                .Function("workplaceOpen", DslKind.Bool, 1, null, DslKind.String)
+                .Function("canEat", DslKind.Bool, 1, null, DslKind.Entity)
+                .Function("price", DslKind.Number, 1, null, DslKind.String)
+                .Function("count", DslKind.Number, 1, GateCountFilters, DslKind.String, DslKind.Number);
+        }
+    }
+}

@@ -34,6 +34,7 @@ namespace Talehold.Data
             var axes = new HashSet<string>(RelationAxes.All);
             var memories = new HashSet<string>(MemoryTypeIds.All);
             var values = new HashSet<string>(FixedIds.Values);
+            var gateVocabulary = Dsl.DslVocabulary.ForActionGates(data);
 
             foreach (var a in data.Actions)
             {
@@ -45,7 +46,23 @@ namespace Talehold.Data
                     errors.Add(new DataError(src, $"{at}: base {a.Base}가 점수 범위 밖입니다"));
                 if (a.MinCommitMinutes < 0) errors.Add(new DataError(src, $"{at}: minCommitMinutes는 0 이상이어야 합니다"));
                 if (string.IsNullOrEmpty(a.LabelKey)) errors.Add(new DataError(src, $"{at}: labelKey가 없습니다"));
-                if (a.Gate.Any(string.IsNullOrWhiteSpace)) errors.Add(new DataError(src, $"{at}: 빈 gate 식이 있습니다"));
+                // gate: 05 5.7 조건식으로 파싱하고 04 4.13 gate 어휘로 검사한다. 모두 통과해야 ParsedGate를 채운다.
+                var parsed = new List<Dsl.DslExpr>();
+                foreach (var g in a.Gate)
+                {
+                    try
+                    {
+                        var expr = Dsl.DslParser.Parse(g);
+                        var problems = gateVocabulary.CheckCondition(expr);
+                        foreach (var p in problems) errors.Add(new DataError(src, $"{at}: gate \"{g}\": {p}"));
+                        if (problems.Count == 0) parsed.Add(expr);
+                    }
+                    catch (Dsl.DslParseException e)
+                    {
+                        errors.Add(new DataError(src, $"{at}: gate \"{g}\": {e.Message}"));
+                    }
+                }
+                a.ParsedGate = parsed.Count == a.Gate.Count ? parsed : new List<Dsl.DslExpr>();
 
                 for (int i = 0; i < a.Considerations.Count; i++)
                 {
