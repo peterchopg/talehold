@@ -408,7 +408,34 @@ margin = Score(bestCompliant) - Score(bestNonCompliant)   // 가정마다 계산
 - `target`: 없음(생략) · `resident` · `ally` · `enemy`.
 - `minCommitMinutes`: 생략하면 "끝날 때까지"(치료받기, 탈영 시도 등). 전투 행동은 0.
 - **고려 요소** 필드: `input`(4.4의 입력 이름), `curve`(4.5), 곡선 인자 `min`(range) · `threshold`(step) · `mid`, `steepness`(logistic), 입력 인자 `arg`(예: `self.interest`의 기술 — 기술 ID, 또는 `job` 직무 기술 · `training` 훈련 기술).
-- **`gate`**: 05 5.7 DSL 식 목록(모두 참이어야 후보). DSL 파서가 생기기 전까지는 문자열로 읽어 두기만 하고 평가하지 않는다.
+- **`gate`**: 05 5.7 DSL 조건식 목록(모두 참이어야 후보). 로드 시 파싱하고 아래 어휘로 검사한다.
+
+#### gate 어휘
+| 경로 | 값 | 뜻 |
+|------|----|----|
+| `self.job` | 문자열 | 직무 ID (`none`이면 무직) |
+| `self.training` | 문자열 | 훈련 방침 기술 ID, 없으면 `''` |
+| `self.hasPassion` | 참/거짓 | 열정 기술이 있음 |
+| `self.wallet` | 숫자 | 지갑 은화 |
+| `self.stress` · `self.loyalty` · `self.fear` | 숫자 | 0~100 |
+| `self.injury` | 숫자 | 0~1 (4.4와 같은 정규화) |
+| `self.treated` | 참/거짓 | 지금 부상이 치료됨 |
+| `self.skill.<기술 ID>` | 숫자 | 기술 레벨 |
+| `self.zone` | 문자열 | 배치 구역 ID, 없으면 `''` |
+| `self.abilityReady` · `self.moveOrder` | 참/거짓 | 쓸 수 있는 능력이 있음 · 구역 이동 명령이 있음 |
+| `ally.inSight` · `ally.danger` | 참/거짓 · 숫자 | 대상 아군 후보(시야 안, 위험도 0~1) |
+| `policy.<정책 ID>` | 문자열 | 정책 선택지 |
+| `phase` | 문자열 | 런 단계 (`Life`, `Battle` …) |
+
+| 함수 | 인자 | 값 |
+|------|------|----|
+| `facilityOpen('시설 ID')` | 문자열 1 | 그 시설을 쓸 수 있음 |
+| `workplaceOpen(직무)` | 문자열 1 | 그 직무의 작업장을 쓸 수 있음 |
+| `canEat(개체)` | 개체 1 | 13.7 식사 방법 1~3 중 하나 가능 |
+| `price('재화 ID')` | 문자열 1 | 1단위 값(은화) |
+| `count('필터', 반경?)` | 문자열 1 + 숫자 0~1 | 필터에 맞는 대상 수. 필터: `talkable` · `needsHelp` · `patients` · `residentsNear` · `enemiesInReach` · `injuredAllies` · `enemiesNearZone` |
+
+- 검증기는 `self.skill.<기술 ID>`의 기술 ID를 `skills.json`과 대조한다. 시설·정책·재화 ID는 해당 정의 파일(`facilities.json` 등)이 생기면 대조한다.
 - 점수 공식의 수치(관성 +8, 노이즈 ±3, 근소 차이 5점, 재평가 30분, 점수 범위 0~100, DecisionTrace 보관 20개)는 `balance.json`의 `ai` 블록에 둔다.
 
 - 행동의 **실행 로직**(이동, 수행, 결과)은 코드에, **선택 로직**(조건, 점수)은 데이터에 둔다.

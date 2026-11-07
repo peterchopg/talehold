@@ -66,6 +66,7 @@ Assets/
     Data/                   (Talehold.Data.asmdef)
       Defs/                 정의 클래스 (TraitDef, ActionDef ...)
       Loading/              JsonData, DefLoader, Validator
+      Dsl/                  DSL 토큰·파서·식 트리·어휘 검사 (05 5.7)
       Save/                 SaveData DTO, SaveSerializer
       Text/                 Strings, Josa (조사 처리, 07 7.12)
     View/                   (Talehold.View.asmdef)
@@ -212,7 +213,7 @@ void Update() {
 
 ### 규칙
 - 게임 규칙은 가능한 한 JSON 데이터로 정의한다: 특성, 행동과 고려 곡선, 상호작용, 스토리렛, 대사, 적, 웨이브, 캠페인, 정책, 경제.
-- 조건식과 효과는 작은 DSL로 쓴다. 문법은 05 5.7. 파서는 Sim의 `Events/Dsl`에 두고, 검증기는 로드 직후 모든 식을 파싱해 본다.
+- 조건식과 효과는 작은 DSL로 쓴다. 문법은 05 5.7. 문법(파서·식 트리)과 어휘 검사는 `Talehold.Data`의 `Dsl/`에 두고(검증기가 로드 직후 모든 식을 파싱해 본다), 평가기는 Sim의 `Events/Dsl`에 둔다.
 - **핫 리로드(에디터 전용)**: 디버그 패널의 [데이터 다시 읽기]. 수치만 바뀐 경우 진행 중인 런에 바로 반영한다. ID가 추가·삭제되면 반영하지 않고 "새 런에서 적용" 경고를 띄운다.
 
 ## 8.7 이벤트 버스와 로그
