@@ -14,6 +14,25 @@ namespace Talehold.Sim.Core
 
         /// <summary>큐에 들어온 시점의 틱.</summary>
         public long EnqueuedTick { get; internal set; }
+
+        /// <summary>
+        /// 명령 사실(12.7 경로 A)의 중요도. 0이면 사실로 남기지 않는다(진행 확인, 디버그 Command).
+        /// 기본 3(개인의 전환점, 05 5.8). 큰 결정은 4로 올린다.
+        /// </summary>
+        public virtual int LogImportance => 3;
+
+        /// <summary>명령 사실의 세부 종류. 기본은 타입 이름에서 "Command"를 뺀 것.</summary>
+        public virtual string LogSubType
+        {
+            get
+            {
+                string name = GetType().Name;
+                return name.EndsWith("Command", StringComparison.Ordinal) ? name.Substring(0, name.Length - "Command".Length) : name;
+            }
+        }
+
+        /// <summary>이 Command의 명령 사실. 아직 없으면 무효 ID.</summary>
+        public EntryId Fact { get; internal set; }
     }
 
     public readonly struct CommandResult
@@ -106,6 +125,8 @@ namespace Talehold.Sim.Core
                 CommandResult result = _handlers.TryGetValue(command.GetType(), out var handler)
                     ? handler(world, command)
                     : CommandResult.Reject("err.unknown_command");
+
+                if (result.Accepted) world.CommandFact(command); // 경로 A. 처리기가 이미 만들었으면 그대로
 
                 var record = new CommandRecord(world.Clock.Tick, command, result);
                 _history.Add(record);

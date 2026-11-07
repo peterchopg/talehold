@@ -18,12 +18,13 @@ namespace Talehold.Sim.Run
         {
             var map = data.Map(mapId) ?? throw new ArgumentException($"맵 '{mapId}'가 없습니다", nameof(mapId));
 
-            var world = new World(seed, (long)data.Balance.StartHour * SimClock.MinutesPerHour, initialPhase);
+            var world = new World(seed, (long)data.Balance.StartHour * SimClock.MinutesPerHour, initialPhase, data.Balance.Log);
             world.AttachMap(map);
 
             world.Pipeline.Register(TickStage.Decay, new CharacterStateSystem(data));
             world.Pipeline.Register(TickStage.ActionProgress, new LifeActionSystem(data));
             world.Pipeline.Register(TickStage.Decisions, new DecisionSystem(data));
+            world.Pipeline.Register(TickStage.Thresholds, new Log.ThresholdSystem(data));
             var movement = new MovementSystem(data);
             world.Pipeline.Register(TickStage.Movement, movement);
             movement.RegisterCommands(world);

@@ -98,8 +98,9 @@ namespace Talehold.Sim.Characters
         /// <summary>가치관 0~3. FixedIds.Values 순서.</summary>
         public int[] Values { get; } = new int[FixedIds.Values.Count];
 
-        /// <summary>충성 0~100. 인과 장부는 W3에서 붙인다 (12.6).</summary>
-        public int Loyalty { get; set; }
+        /// <summary>충성 0~100. 출처 추적 값: 사실 ID를 받는 API로만 바꾼다 (12.6).</summary>
+        public Log.TrackedValue LoyaltyTrack { get; }
+        public float Loyalty => LoyaltyTrack.Value;
 
         public string JobId { get; set; }
 
@@ -125,8 +126,9 @@ namespace Talehold.Sim.Characters
         /// <summary>기분 요인 합 (-100~100). 상태 시스템이 매 틱 갱신한다.</summary>
         public int Mood { get; set; }
 
-        /// <summary>스트레스 0~100. 출처 장부(12.6)는 인과 기록(W3)을 붙일 때 연결한다.</summary>
-        public float Stress { get; set; }
+        /// <summary>스트레스 0~100. 출처 추적 값 (12.6).</summary>
+        public Log.TrackedValue StressTrack { get; }
+        public float Stress => StressTrack.Value;
 
         // ---- 위치 (08 8.4) ----
 
@@ -150,13 +152,17 @@ namespace Talehold.Sim.Characters
             throw new ArgumentException($"Unknown need id '{needId}'", nameof(needId));
         }
 
-        public Character(CharacterId id, string archetypeId, string name, string raceId, string ageId)
+        /// <param name="log">장부 크기·규칙. 없으면 명세 기본값(LogBalance 기본).</param>
+        public Character(CharacterId id, string archetypeId, string name, string raceId, string ageId, LogBalance log = null)
         {
             Id = id;
             ArchetypeId = archetypeId;
             Name = name;
             RaceId = raceId;
             AgeId = ageId;
+            log = log ?? new LogBalance();
+            LoyaltyTrack = new Log.TrackedValue(0f, 100f, log.LedgerSizes["loyalty"], log);
+            StressTrack = new Log.TrackedValue(0f, 100f, log.LedgerSizes["stress"], log);
         }
 
         public string CoreTrait => Traits.Count > 0 ? Traits[0] : null;

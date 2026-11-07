@@ -21,6 +21,14 @@ namespace Talehold.Data
             ValidateJobs(data, errors);
         }
 
+        static bool IsSorted(float[] values, bool ascending)
+        {
+            if (values == null || values.Length == 0) return false;
+            for (int i = 1; i < values.Length; i++)
+                if (ascending ? values[i] <= values[i - 1] : values[i] >= values[i - 1]) return false;
+            return true;
+        }
+
         // ---------- 직무 (13.4) ----------
 
         static void ValidateJobs(GameData data, List<DataError> errors)
@@ -424,6 +432,16 @@ namespace Talehold.Data
                 errors.Add(new DataError(source, "ai의 momentum·noiseAmplitude·nearTieMargin은 0 이상, reevaluateMinutes·traceBufferSize는 양수여야 합니다"));
             else if (ai.SkillInputMax <= 0f || ai.InterestInputs == null || ai.InterestInputs.Length != 3 || ai.InterestInputs.Any(v => v < 0f || v > 1f))
                 errors.Add(new DataError(source, "ai.skillInputMax는 양수, interestInputs는 0~1 값 3개(없음·흥미·열정)여야 합니다"));
+
+            var log = balance.Log;
+            if (log == null || log.VolatileDays <= 0 || log.VolatileMax <= 0 || log.MaxCausesStored < log.CausesShown || log.CausesShown <= 0
+                || log.MinShare < 0f || log.PlayerMinShare < 0f || log.PlayerMinShare > log.MinShare || log.LedgerMinDelta < 0f || log.HalfLifeDays <= 0f
+                || log.PermanentImportance < 1 || log.PermanentImportance > 5)
+                errors.Add(new DataError(source, "log: 보관 기간·한도·반감기는 양수, maxCausesStored ≥ causesShown, playerMinShare ≤ minShare, permanentImportance 1~5여야 합니다"));
+            else if (log.LedgerSizes.Values.Any(v => v <= 0) || !log.LedgerSizes.ContainsKey("loyalty") || !log.LedgerSizes.ContainsKey("stress"))
+                errors.Add(new DataError(source, "log.ledgerSizes: 크기는 양수, loyalty·stress가 있어야 합니다"));
+            else if (!IsSorted(log.Thresholds.Stress, ascending: true) || !IsSorted(log.Thresholds.LoyaltyBelow, ascending: false) || log.Thresholds.Hysteresis < 0f)
+                errors.Add(new DataError(source, "log.thresholds: stress는 오름차순, loyaltyBelow는 내림차순, hysteresis는 0 이상이어야 합니다"));
 
             var g = balance.Generation;
             if (g == null)

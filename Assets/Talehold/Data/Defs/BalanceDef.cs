@@ -27,6 +27,40 @@ namespace Talehold.Data
 
         /// <summary>Utility AI 점수·선택 (04 4.2, 4.3).</summary>
         public AiBalance Ai { get; set; } = new AiBalance();
+
+        /// <summary>인과 기록 (12).</summary>
+        public LogBalance Log { get; set; } = new LogBalance();
+    }
+
+    /// <summary>balance.json의 log 블록 (12.5, 12.6, 12.8, 12.12). 기본값은 명세 값.</summary>
+    public sealed class LogBalance
+    {
+        public int VolatileDays { get; set; } = 7;
+        public int VolatileMax { get; set; } = 2000;
+        /// <summary>이 중요도 이상은 처음부터 영구.</summary>
+        public int PermanentImportance { get; set; } = 3;
+        public int MaxCausesStored { get; set; } = 5;
+        public int CausesShown { get; set; } = 3;
+        public float MinShare { get; set; } = 0.15f;
+        /// <summary>성주 우선: 이 비중 이상인 명령은 표시 개수 안에 넣는다.</summary>
+        public float PlayerMinShare { get; set; } = 0.10f;
+        public float LedgerMinDelta { get; set; } = 0.5f;
+        public float HalfLifeDays { get; set; } = 10f;
+        /// <summary>추적 값 이름 → 장부 크기 (12.6 표).</summary>
+        public Dictionary<string, int> LedgerSizes { get; set; } = new Dictionary<string, int> { ["loyalty"] = 12, ["stress"] = 8 };
+        public ThresholdBalance Thresholds { get; set; } = new ThresholdBalance();
+        public int PhaseImportance { get; set; } = 3;
+    }
+
+    public sealed class ThresholdBalance
+    {
+        /// <summary>스트레스가 이 값 이상으로 오르면 사실 (오름차순).</summary>
+        public float[] Stress { get; set; } = { 70f, 90f };
+        /// <summary>충성이 이 값 미만으로 내려가면 사실 (내림차순).</summary>
+        public float[] LoyaltyBelow { get; set; } = { 30f, 20f };
+        /// <summary>나오는 값은 들어가는 값보다 이만큼 반대쪽 (12.7 경로 D).</summary>
+        public float Hysteresis { get; set; } = 5f;
+        public int Importance { get; set; } = 3;
     }
 
     public sealed class MovementBalance

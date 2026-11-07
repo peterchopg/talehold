@@ -2,6 +2,7 @@ using System;
 using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Fortress;
+using Talehold.Sim.Log;
 using Talehold.Sim.Run;
 
 namespace Talehold.Sim.Core
@@ -34,13 +35,19 @@ namespace Talehold.Sim.Core
         /// <summary>이번 틱에서 자동 일시정지를 요청했는가 (07 7.7). 매 틱 시작 때 지워진다.</summary>
         public bool RequestsPause { get; private set; }
 
+        /// <summary>이벤트 로그 (12). 사실은 추가만 된다.</summary>
+        public EventLog Log { get; }
+
         /// <param name="initialPhase">새 런은 Prologue로 시작한다. 기본값 Life는 시스템 테스트용 "이미 돌아가는 세계"다.</param>
-        public World(ulong seed, long startTick = 0, RunPhase initialPhase = RunPhase.Life)
+        /// <param name="log">로그 수치. 없으면 명세 기본값.</param>
+        public World(ulong seed, long startTick = 0, RunPhase initialPhase = RunPhase.Life, LogBalance log = null)
         {
             Rng = new Rng(seed);
             Clock = new SimClock(startTick);
+            Log = new EventLog(log, Ids, Raise);
             Run = new RunState(initialPhase);
             Run.RegisterCommands(this);
+            Daily.At(0, 0, "log-prune", w => w.Log.Prune(w.Clock.Tick)); // 임시 사실 정리 (12.5)
 
             Pipeline.Register(TickStage.Commands, new CommandStep());
             Pipeline.Register(TickStage.Clock, new ClockStep());
@@ -54,6 +61,19 @@ namespace Talehold.Sim.Core
         public void Raise(SimEvent simEvent) => Events.Raise(simEvent, Clock.Tick);
 
         public void RequestPause() => RequestsPause = true;
+
+        /// <summary>
+        /// 이 Command의 명령 사실(12.7 경로 A). 처리기 안에서 원인으로 쓸 때 먼저 불러도 된다. 같은 Command는 사실 하나.
+        /// 중요도 0인 Command는 사실이 없고 무효 ID를 돌려준다.
+        /// </summary>
+        public EntryId CommandFact(Command command)
+        {
+            if (command.Fact.IsValid || command.LogImportance <= 0) return command.Fact;
+            var entry = Log.Record(Clock.Tick, LogType.Command, command.LogSubType, command.LogImportance, null,
+                textKey: "log.command." + command.LogSubType);
+            command.Fact = entry.Id;
+            return entry.Id;
+        }
 
         /// <summary>게임 1분 진행. 시계가 멈춘 단계에서는 Command 처리와 이벤트 발행만 한다.</summary>
         public void Tick()

@@ -55,6 +55,9 @@ namespace Talehold.Sim.Fortress
     /// <summary>개발용: 주민을 목적지로 걷게 한다 (08 8.10). AI(W3) 전 화이트박스용.</summary>
     public sealed class DebugMoveCommand : Command
     {
+        /// <summary>디버그 Command는 명령 사실을 남기지 않는다. 대신 런에 디버그 사용 표시 (08 8.10).</summary>
+        public override int LogImportance => 0;
+
         public CharacterId Character { get; }
         public Tile Destination { get; }
 
@@ -84,7 +87,9 @@ namespace Talehold.Sim.Fortress
                 if (w.Run.Phase != RunPhase.Life && w.Run.Phase != RunPhase.Muster) return CommandResult.Reject("err.wrong_phase");
                 var c = w.Characters.Get(cmd.Character);
                 if (c == null || c.Status != CharacterStatus.Active) return CommandResult.Reject("err.no_character");
-                return StartMove(w, c, cmd.Destination) ? CommandResult.Ok() : CommandResult.Reject("err.unreachable");
+                if (!StartMove(w, c, cmd.Destination)) return CommandResult.Reject("err.unreachable");
+                w.Run.MarkDebugUsed();
+                return CommandResult.Ok();
             });
         }
 

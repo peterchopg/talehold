@@ -296,6 +296,8 @@ void Update() {
 |----------------|------|-------------|---------|
 | `DebugMove` | 주민, 목적지 칸 | `Life`, `Muster` | `err.no_character` · `err.wrong_phase` · `err.unreachable` |
 
+- 디버그 Command는 명령 사실(12.7 경로 A)을 만들지 않는다. 대신 수락되면 `RunState.DebugUsed`를 켠다.
+
 - `DebugMove`는 Utility AI(W3) 전에 화이트박스에서 이동을 보려고 쓴다. AI가 들어온 뒤에는 AI가 같은 이동 API를 부른다.
 
 ## 8.11 성능 목표
