@@ -49,6 +49,15 @@ namespace Talehold.Sim.Run
                       .Append(l.Quantity).Append(' ').Append(l.DepositTick).Append('\n');
             }
 
+            foreach (var r in world.Relations.All)
+            {
+                sb.Append("rel ").Append(r.From.Value).Append(' ').Append(r.To.Value).Append(' ').Append(r.Label ?? "-")
+                  .Append(' ').Append(r.LastInteractionTick).Append('\n');
+                Tracked(sb, "aff", r.Affinity);
+                Tracked(sb, "trust", r.Trust);
+                Tracked(sb, "respect", r.Respect);
+            }
+
             foreach (var e in world.Log.Permanent) Entry(sb, e);
             foreach (var e in world.Log.Volatile) Entry(sb, e);
             return sb.ToString();

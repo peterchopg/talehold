@@ -28,6 +28,9 @@ namespace Talehold.Data
         /// <summary>Utility AI 점수·선택 (04 4.2, 4.3).</summary>
         public AiBalance Ai { get; set; } = new AiBalance();
 
+        /// <summary>관계 (05 5.1, 5.2).</summary>
+        public RelationsBalance Relations { get; set; } = new RelationsBalance();
+
         /// <summary>인과 기록 (12).</summary>
         public LogBalance Log { get; set; } = new LogBalance();
     }

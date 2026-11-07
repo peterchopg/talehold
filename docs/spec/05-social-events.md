@@ -33,12 +33,37 @@
 | 절친 | 호감 70+, 신뢰 70+ | 호감 < 65 또는 신뢰 < 65 | 4 |
 | 친구 | 호감 40+, 신뢰 40+ | 호감 < 35 또는 신뢰 < 35 | 3 |
 | 라이벌 | 호감 -20~+20, 존경 50+ | 범위를 5 이상 벗어남 | 3 |
-| 서먹함 | 호감 -20~0 | 범위를 5 이상 벗어남 | 1 |
+| 서먹함 | 호감 -20~-5 | 범위를 5 이상 벗어남 | 1 |
 | 적대 | 호감 -40 이하 | 호감 > -35 | 3 |
 | 원수 | 호감 -70 이하 + 상대 관련 핵심 기억 | 호감 > -65 | 4 |
 
 - 위에서부터 처음 맞는 하나가 라벨이다. 라벨은 상호작용이 끝날 때와 00:00에 다시 계산한다.
 - 라벨이 바뀌면 사실을 남긴다(12.7 경로 D, 원인 = 그 축 장부의 상위 기여자). "친구 이상"은 절친·친구를 뜻한다.
+
+#### 라벨 데이터와 판정 (W4 구현)
+`balance.json`의 `relations.labels`에 위 표를 순서대로 둔다. 축 범위는 `[최소, 최대]`(null은 제한 없음), 나오는 여유는 `exitMargin`(5).
+```json
+"relations": {
+  "decayStartDays": 3, "decayPerDay": 0.2, "decayExemptAbsAffinity": 40,
+  "firstImpression": { "charismaBase": 10, "charismaPerPoint": 1.5, "noise": 10, "trust": 10, "respectBase": 10, "respectPerSkillLevel": 2 },
+  "labels": [
+    { "id": "best_friend", "affinity": [70, null], "trust": [70, null], "importance": 4 },
+    { "id": "friend",      "affinity": [40, null], "trust": [40, null], "importance": 3 },
+    { "id": "rival",       "affinity": [-20, 20],  "respect": [50, null], "importance": 3 },
+    { "id": "awkward",     "affinity": [-20, -5],  "importance": 1 },
+    { "id": "hostile",     "affinity": [null, -40], "importance": 3 },
+    { "id": "nemesis",     "affinity": [null, -70], "requiresCoreMemory": true, "importance": 4 }
+  ],
+  "exitMargin": 5,
+  "templates": [ ... ], "startingTemplatePairs": 2
+}
+```
+- 판정: 위에서부터 보면서, **지금 라벨이면 범위를 `exitMargin`만큼 넓혀서**, 다른 라벨이면 범위 그대로 맞는지 본다. 처음 맞는 것이 라벨이다(하나도 없으면 라벨 없음). 그래서 친구가 호감 72·신뢰 72가 되면 절친으로 오르고, 절친은 호감 66이어도 절친으로 남는다.
+- 서먹함은 호감 −20~−5다. 처음에는 −20~0이었는데, 교류가 끊겨 호감이 감쇠로 0이 된 "그냥 아는 사이"까지 서먹함이 되어 라벨 변화 사실이 크게 늘었다(헤드리스). 호감 0 근처는 라벨 없음이다.
+- 원수의 핵심 기억 조건은 기억 시스템(W4 후반) 전까지 항상 거짓이다.
+- 라벨이 바뀌면 `Threshold/LabelChanged` 사실(행위자 = 관찰자·대상). 중요도 = 새 라벨의 중요도(라벨이 없어지면 잃은 라벨의 중요도). 원인 = 그 라벨 조건에 쓰인 축마다 장부 상위 기여자 3개(최소만 있는 축은 올린 기여자, 최대만 있는 축은 깎은 기여자, 범위 축은 호감이 0보다 크면 올린 쪽), 축 수로 비중을 나눈다.
+- 런 생성 때 정해진 라벨은 사실 없이 둔다(시작 상태는 변화가 아니다, 12.7 경로 D와 같음).
+- 엘프의 신뢰 증가 ×0.7(03 3.5)은 신뢰를 **올리는** 변화에만 곱한다.
 
 ### 특수 관계 (사건으로만 생김, 영구)
 | 관계 | 조건 |
@@ -60,6 +85,17 @@
 ```
 
 예: 술꾼↔술꾼 +10, 독설가↔자존심 -15, 다정함↔겁쟁이 +5. 시작 관계 템플릿(03 3.4)은 이 위에 더한다.
+
+- 종족 태도(관찰자 → 대상 종족) = `races.json`의 기본 태도 × 관찰자 특성의 `raceAttitudeMultiplier` 곱(개방적 0.5, 편협 1.5, 03 3.5). 같은 종족이면 0.
+- 첫인상은 런 생성 때 모든 방향 쌍(관찰자 ID → 대상 ID 순)에 `Social` 스트림으로 정한다. 초기값이라 장부에 적지 않는다.
+- **시작 관계 템플릿**(03 3.4): 겹치지 않는 두 쌍과 각 쌍의 템플릿을 `Generation` 스트림으로 고른다. 쌍마다 영구 사실 `StateChange/Backstory`(행위자 = 두 사람, 템플릿 ID)를 만들고, 템플릿의 변화를 그 사실 ID로 적는다. "왜 둘이 친한가?"의 답이 "어릴 적 친구"가 된다.
+```json
+"templates": [
+  { "id": "childhood_friends", "aToB": { "affinity": 40, "trust": 30 }, "bToA": { "affinity": 40, "trust": 30 } },
+  { "id": "debt",              "aToB": { "trust": 20 },                 "bToA": { "affinity": -10 } },
+  { "id": "rivals",            "aToB": { "affinity": -30, "respect": 20 }, "bToA": { "affinity": -30, "respect": 20 } }
+]
+```
 
 ## 5.3 일상 상호작용
 
