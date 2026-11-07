@@ -24,6 +24,9 @@ namespace Talehold.Data
 
         /// <summary>생활 이동 (03 3.7, 08 8.4).</summary>
         public MovementBalance Movement { get; set; } = new MovementBalance();
+
+        /// <summary>Utility AI 점수·선택 (04 4.2, 4.3).</summary>
+        public AiBalance Ai { get; set; } = new AiBalance();
     }
 
     public sealed class MovementBalance

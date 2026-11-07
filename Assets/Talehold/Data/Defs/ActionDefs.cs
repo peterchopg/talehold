@@ -1,0 +1,131 @@
+using System.Collections.Generic;
+
+namespace Talehold.Data
+{
+    // 행동 정의 (docs/spec/04-ai-behavior.md 4.6, 4.7, 4.13). 선택 로직은 데이터, 실행 로직은 코드.
+
+    public static class ActionCategories
+    {
+        public const string Life = "life";
+        public const string Breakdown = "breakdown";
+        public const string Battle = "battle";
+
+        public static readonly IReadOnlyList<string> All = new[] { Life, Breakdown, Battle };
+    }
+
+    public static class ActionTargets
+    {
+        public const string Resident = "resident";
+        public const string Ally = "ally";
+        public const string Enemy = "enemy";
+
+        public static readonly IReadOnlyList<string> All = new[] { Resident, Ally, Enemy };
+    }
+
+    /// <summary>곡선 ID (04 4.5).</summary>
+    public static class CurveIds
+    {
+        public const string Linear = "linear";
+        public const string Quadratic = "quadratic";
+        public const string Sqrt = "sqrt";
+        public const string Inverse = "inverse";
+        public const string Step = "step";
+        public const string Logistic = "logistic";
+        public const string Range = "range";
+
+        public static readonly IReadOnlyList<string> All = new[] { Linear, Quadratic, Sqrt, Inverse, Step, Logistic, Range };
+    }
+
+    /// <summary>고려 요소 입력 이름 (04 4.4). 모두 0~1로 정규화된 값이다.</summary>
+    public static class InputIds
+    {
+        public const string Interest = "self.interest";
+        public const string Skill = "self.skill";
+
+        /// <summary>arg가 필요한 입력. arg는 기술 ID 또는 ArgJob · ArgTraining.</summary>
+        public static readonly IReadOnlyList<string> WithSkillArg = new[] { Interest, Skill };
+        public const string ArgJob = "job";
+        public const string ArgTraining = "training";
+
+        public static readonly IReadOnlyList<string> All = new[]
+        {
+            "self.need.hunger", "self.need.sleep", "self.need.recreation", "self.need.social",
+            "self.fatigue", "self.hpRatio", "self.injury", "self.mood", "self.stress", "self.fear",
+            "self.loyalty", "self.wallet", "self.arrears", Interest, Skill,
+            "schedule.work", "schedule.train", "schedule.meal", "schedule.free", "schedule.sleep",
+            "target.affinity", "target.trust", "target.respect", "target.danger", "target.stress",
+            "target.mood", "target.injury", "target.threat", "target.score", "target.need",
+            "distance", "zone.threat", "battle.momentum",
+        };
+    }
+
+    /// <summary>기억 타입 (08 8.6 정식 ID 표). 코드의 enum과 같은 이름.</summary>
+    public static class MemoryTypeIds
+    {
+        public static readonly IReadOnlyList<string> All = new[]
+        {
+            "SavedBy", "Saved", "FoughtTogether", "Abandoned", "WitnessedDeath", "FriendDied", "Taught", "LearnedFrom",
+            "Insulted", "Fought", "Reconciled", "Comforted", "GiftReceived", "Punished", "WishGranted", "WishDenied",
+        };
+    }
+
+    /// <summary>관계 가산 축 (04 4.8).</summary>
+    public static class RelationAxes
+    {
+        public static readonly IReadOnlyList<string> All = new[] { "affinity", "trust", "respect" };
+    }
+
+    public sealed class ConsiderationDef
+    {
+        public string Input { get; set; }
+        public string Curve { get; set; }
+        /// <summary>입력 인자. self.interest · self.skill의 기술 (기술 ID, job, training).</summary>
+        public string Arg { get; set; }
+        /// <summary>range 곡선의 최솟값.</summary>
+        public float? Min { get; set; }
+        /// <summary>step 곡선의 기준값.</summary>
+        public float? Threshold { get; set; }
+        /// <summary>logistic 곡선의 중심 m과 기울기 k.</summary>
+        public float? Mid { get; set; }
+        public float? Steepness { get; set; }
+    }
+
+    /// <summary>actions.json 항목. 특성 배수는 traits.json의 actionMultipliers에 있다.</summary>
+    public sealed class ActionDef
+    {
+        public string Id { get; set; }
+        public string Category { get; set; }
+        /// <summary>후보 조건. 05 5.7 DSL 식. 파서가 생기기 전까지는 평가하지 않는다.</summary>
+        public List<string> Gate { get; set; } = new List<string>();
+        public string Target { get; set; }
+        public float Base { get; set; }
+        public List<ConsiderationDef> Considerations { get; set; } = new List<ConsiderationDef>();
+        public Dictionary<string, float> RelationBonus { get; set; } = new Dictionary<string, float>();
+        /// <summary>기억 유형 → 가산 (× 기억 강도/100).</summary>
+        public Dictionary<string, float> MemoryBonus { get; set; } = new Dictionary<string, float>();
+        /// <summary>가치관 → 단계당 가산.</summary>
+        public Dictionary<string, float> ValueBonus { get; set; } = new Dictionary<string, float>();
+        /// <summary>최소 지속 시간(게임분). null이면 행동이 끝날 때까지.</summary>
+        public int? MinCommitMinutes { get; set; }
+        public string LabelKey { get; set; }
+    }
+
+    /// <summary>balance.json의 ai 블록 (04 4.2, 4.3, 4.11).</summary>
+    public sealed class AiBalance
+    {
+        public float Momentum { get; set; } = 8f;
+        /// <summary>노이즈는 ±이 값의 균등분포 (AI 스트림).</summary>
+        public float NoiseAmplitude { get; set; } = 3f;
+        /// <summary>1·2위 차이가 이 값 미만이면 점수 비례로 고른다.</summary>
+        public float NearTieMargin { get; set; } = 5f;
+        public int ReevaluateMinutes { get; set; } = 30;
+        public float ScoreMin { get; set; } = 0f;
+        public float ScoreMax { get; set; } = 100f;
+        public int TraceBufferSize { get; set; } = 20;
+
+        /// <summary>self.skill 입력 정규화: 기술 레벨 / 이 값 (04 4.4).</summary>
+        public float SkillInputMax { get; set; } = 10f;
+        /// <summary>self.interest 입력: [없음, 흥미, 열정] (04 4.4).</summary>
+        public float[] InterestInputs { get; set; } = { 0f, 0.5f, 1f };
+    }
+}

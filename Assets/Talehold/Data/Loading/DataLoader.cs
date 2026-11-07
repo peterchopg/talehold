@@ -31,6 +31,8 @@ namespace Talehold.Data
         public HeroesDef Heroes { get; set; } = new HeroesDef();
         public List<MoodFactorDef> MoodFactors { get; set; } = new List<MoodFactorDef>();
         public ScheduleDef Schedule { get; set; } = new ScheduleDef();
+        /// <summary>Utility AI 행동 (04). 파일 순서 그대로.</summary>
+        public List<ActionDef> Actions { get; set; } = new List<ActionDef>();
         /// <summary>maps 폴더의 맵. 파일 이름 순.</summary>
         public List<MapDef> Maps { get; set; } = new List<MapDef>();
 
@@ -92,6 +94,7 @@ namespace Talehold.Data
             ["skills.json"] = new Loader(true, (path, data) => data.Skills = JsonData.LoadFile<List<SkillDef>>(path)),
             ["traits.json"] = new Loader(true, (path, data) => data.Traits = JsonData.LoadFile<List<TraitDef>>(path)),
             ["moodFactors.json"] = new Loader(true, (path, data) => data.MoodFactors = JsonData.LoadFile<List<MoodFactorDef>>(path)),
+            ["actions.json"] = new Loader(true, (path, data) => data.Actions = JsonData.LoadFile<List<ActionDef>>(path)),
             ["archetypes.json"] = new Loader(true, (path, data) => data.Archetypes = JsonData.LoadFile<List<ArchetypeDef>>(path)),
             ["heroes.json"] = new Loader(true, (path, data) => data.Heroes = JsonData.LoadFile<HeroesDef>(path)),
             ["maps"] = new Loader(true, (path, data) => data.Maps.Add(LoadMap(path))),

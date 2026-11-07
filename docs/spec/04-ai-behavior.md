@@ -118,6 +118,8 @@ Comp(s)  = s + (1 - s) × mod × s
 | `target.stress` / `target.mood` | 대상의 상태 |
 | `target.injury` | 대상 부상 정도 |
 | `target.threat` | 적 대상의 위협도 (공격력 × 근접도, 아군을 공격 중이면 +0.3) |
+| `target.score` | 고른 대상의 대상 점수 (4.8 사교·교전 대상 선택), 0~1로 자름 |
+| `target.need` | 도울 대상의 필요도 (미치료 부상 = 부상 정도, 작업 과부하 = 과부하 비율) |
 | `distance` | 0타일 → 1, 20타일 이상 → 0 (inverse) |
 | `zone.threat` | 배치 구역 안 적 압력 |
 | `battle.momentum` | 아군 우세 1 ~ 열세 0 |
@@ -396,11 +398,18 @@ margin = Score(bestCompliant) - Score(bestNonCompliant)   // 가정마다 계산
   "relationBonus": { "affinity": 25, "trust": 10, "respect": 5 },
   "memoryBonus": { "SavedBy": 15, "LearnedFrom": 8, "FoughtTogether": 6, "Abandoned": -12 },
   "valueBonus": { "bond": 5 },
-  "traitMultipliers": { "kind": 1.3, "coward": 0.6, "cold": 0.7 },
   "minCommitMinutes": 0,
   "labelKey": "action.rescue"
 }
 ```
+
+- **특성 배수는 `traits.json`의 `actionMultipliers`에만 둔다**(특성 → 행동 ID → 배수). 행동 데이터에는 두지 않는다. 한 특성의 성격이 한 곳에 모여 있어야 특성을 추가·조정하기 쉽다. 검증기는 `actionMultipliers`의 행동 ID가 `actions.json`에 있는지 본다.
+- `category`: `life` · `breakdown` · `battle`. 강제 행동 M1·M2는 점수 경쟁이 없으므로 `actions.json`에 두지 않는다.
+- `target`: 없음(생략) · `resident` · `ally` · `enemy`.
+- `minCommitMinutes`: 생략하면 "끝날 때까지"(치료받기, 탈영 시도 등). 전투 행동은 0.
+- **고려 요소** 필드: `input`(4.4의 입력 이름), `curve`(4.5), 곡선 인자 `min`(range) · `threshold`(step) · `mid`, `steepness`(logistic), 입력 인자 `arg`(예: `self.interest`의 기술 — 기술 ID, 또는 `job` 직무 기술 · `training` 훈련 기술).
+- **`gate`**: 05 5.7 DSL 식 목록(모두 참이어야 후보). DSL 파서가 생기기 전까지는 문자열로 읽어 두기만 하고 평가하지 않는다.
+- 점수 공식의 수치(관성 +8, 노이즈 ±3, 근소 차이 5점, 재평가 30분, 점수 범위 0~100, DecisionTrace 보관 20개)는 `balance.json`의 `ai` 블록에 둔다.
 
 - 행동의 **실행 로직**(이동, 수행, 결과)은 코드에, **선택 로직**(조건, 점수)은 데이터에 둔다.
 - 새 행동을 추가할 때는 코드에 실행 상태 하나 + 데이터에 정의 하나를 추가한다.

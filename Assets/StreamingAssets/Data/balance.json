@@ -43,5 +43,16 @@
     "lifeSpeedBase": 0.2,
     "lifeSpeedPerAgi": 0.01,
     "diagonalStepLength": 1.4
+  },
+  "ai": {
+    "momentum": 8,
+    "noiseAmplitude": 3,
+    "nearTieMargin": 5,
+    "reevaluateMinutes": 30,
+    "scoreMin": 0,
+    "scoreMax": 100,
+    "traceBufferSize": 20,
+    "skillInputMax": 10,
+    "interestInputs": [0, 0.5, 1]
   }
 }
