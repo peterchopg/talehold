@@ -208,9 +208,10 @@ namespace Talehold.Tests
             var prod = new ProductionSystem(_data);
             world.Enqueue(new AssignJobCommand(c.Id, "farmer"));
             world.Tick();
-            Assert.AreEqual(1.4f * 0.7f, prod.RatePerHour(world, c, _data.Job("farmer")), 1e-4, "적응 중 ×0.7");
+            float baseRate = _data.Job("farmer").Output.PerHour;
+            Assert.AreEqual(baseRate * 0.7f, prod.RatePerHour(world, c, _data.Job("farmer")), 1e-4, "적응 중 ×0.7");
             for (int i = 0; i < 24 * 60; i++) world.Clock.Advance();
-            Assert.AreEqual(1.4f, prod.RatePerHour(world, c, _data.Job("farmer")), 1e-4);
+            Assert.AreEqual(baseRate, prod.RatePerHour(world, c, _data.Job("farmer")), 1e-4);
         }
 
         // ---------- 봇과 헤드리스 ----------
@@ -226,7 +227,7 @@ namespace Talehold.Tests
                 world.Tick();
             }
             var people = world.Characters.All;
-            int need = (int)System.Math.Ceiling(people.Count * 3 / (1.4f * 9f));
+            int need = (int)System.Math.Ceiling(people.Count * 3 / (_data.Job("farmer").Output.PerHour * 9f));
             Assert.GreaterOrEqual(people.Count(c => c.JobId == "farmer"), need, string.Join(", ", people.Select(c => c.JobId)));
             Assert.GreaterOrEqual(people.Count(c => c.JobId == "soldier"), 2);
         }

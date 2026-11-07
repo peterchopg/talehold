@@ -47,7 +47,7 @@
   },
   {
     "id": "L6_Drink", "category": "life", "base": 35, "minCommitMinutes": 60, "labelKey": "action.drink",
-    "exec": { "kind": "stay", "place": "tavern", "activity": "Resting" },
+    "exec": { "kind": "timed", "place": "tavern", "activity": "Resting", "durationMinutes": 60, "restore": { "social": 15 }, "consume": "drink" },
     "gate": ["facilityOpen('tavern')", "policy.drinking != 'banned'", "self.wallet >= price('drink')"],
     "considerations": [
       { "input": "self.need.recreation", "curve": "linear" },

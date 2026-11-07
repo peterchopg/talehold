@@ -125,6 +125,17 @@ namespace Talehold.Sim.Run
         public int ImportantFacts;
         public SortedDictionary<string, int> Decisions = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public int ThresholdFacts;
+        /// <summary>걷고 있던 주민·분 (생활 이동이 일과를 얼마나 먹는지).</summary>
+        public long WalkingMinutes;
+
+        public double WalkingShare
+        {
+            get
+            {
+                long total = ActionMinutes.Values.Sum();
+                return total == 0 ? 0 : (double)WalkingMinutes / total;
+            }
+        }
 
         // 경제 (13.13)
         /// <summary>첫 급여 체불일. 없으면 −1.</summary>
@@ -201,6 +212,7 @@ namespace Talehold.Sim.Run
                     if (c.Status != CharacterStatus.Active) continue;
                     string action = c.Action == null || c.Action.Completed ? "-" : c.Action.Def.Id;
                     m.ActionMinutes[action] = (m.ActionMinutes.TryGetValue(action, out var v) ? v : 0) + 1;
+                    if (c.Move.Moving) m.WalkingMinutes++;
                     for (int i = 0; i < c.Needs.Length; i++)
                         if (c.Needs[i] < critical) m.CriticalNeedMinutes[i]++;
                     stressSum += c.Stress;
@@ -216,6 +228,7 @@ namespace Talehold.Sim.Run
                 m.FirstArrearsDay = world.Economy.FirstArrearsDay ?? -1;
                 m.TreasuryEnd = world.Economy.Treasury.Balance;
                 foreach (var pair in world.Economy.MealsByMethod) m.MealsByMethod[pair.Key] = pair.Value;
+                foreach (var pair in world.Economy.Consumed) m.MealsByMethod["consumed_" + pair.Key] = pair.Value;
             }
             m.FinalPhase = world.Run.Phase.ToString();
             m.StateHash = StateHasher.HashText(world);
@@ -238,7 +251,7 @@ namespace Talehold.Sim.Run
             var sb = new StringBuilder();
             var meals = runs.SelectMany(r => r.MealsByMethod.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
             var header = new List<string> { "seed", "bot", "days", "residents", "final_phase", "state_hash", "stress_avg", "stress_max", "important_per_day", "threshold_facts",
-                "first_arrears_day", "broke_avg", "conservation_violation_days", "food_day70", "treasury_end" };
+                "first_arrears_day", "broke_avg", "conservation_violation_days", "food_day70", "treasury_end", "walking_share" };
             header.AddRange(NeedIds.All.Select(n => "critical_min_" + n));
             header.AddRange(actions.Select(a => "share_" + a));
             header.AddRange(facts.Select(f => "facts_" + f));
@@ -254,7 +267,7 @@ namespace Talehold.Sim.Run
                     r.StressAverage.ToString("0.###", Inv), r.StressMax.ToString("0.###", Inv), r.ImportantPerDay.ToString("0.###", Inv),
                     r.ThresholdFacts.ToString(Inv),
                     r.FirstArrearsDay.ToString(Inv), r.BrokeAverage.ToString("0.###", Inv), r.ConservationViolationDays.ToString(Inv),
-                    r.FoodDay70.ToString(Inv), r.TreasuryEnd.ToString(Inv),
+                    r.FoodDay70.ToString(Inv), r.TreasuryEnd.ToString(Inv), r.WalkingShare.ToString("0.####", Inv),
                 };
                 row.AddRange(r.CriticalNeedMinutes.Select(v => v.ToString(Inv)));
                 row.AddRange(actions.Select(a => r.ActionShare(a).ToString("0.####", Inv)));
@@ -286,6 +299,7 @@ namespace Talehold.Sim.Run
             Row("최대 스트레스", r => r.StressMax);
             Row("하루 중요도 3+ 사실", r => r.ImportantPerDay);
             Row("임계 사실", r => r.ThresholdFacts);
+            Row("걷는 시간 비율", r => r.WalkingShare);
             for (int i = 0; i < NeedIds.All.Count; i++)
             {
                 int idx = i;

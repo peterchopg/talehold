@@ -52,7 +52,7 @@ namespace Talehold.Tests
             Assert.AreEqual(100 - 4 * 5, c.Need(NeedIds.Hunger), 0.01);
             Assert.AreEqual(100 - 4 * 4, c.Need(NeedIds.Sleep), 0.01);
             Assert.AreEqual(100 - 4 * 3, c.Need(NeedIds.Recreation), 0.01);
-            Assert.AreEqual(100 - 4 * 2.5, c.Need(NeedIds.Social), 0.01);
+            Assert.AreEqual(100 - 4 * _data.Balance.State.NeedDecayPerHour[NeedIds.Social], c.Need(NeedIds.Social), 0.01, "사교 감소는 튜닝값 (W4 전까지 0)");
         }
 
         [Test]

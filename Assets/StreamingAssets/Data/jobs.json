@@ -1,6 +1,6 @@
 [
   { "id": "farmer", "name": "농부", "kind": "livelihood", "workplace": "farm", "skill": "farming",
-    "output": { "item": "food", "perHour": 1.4, "seasonal": true } },
+    "output": { "item": "food", "perHour": 2.0, "seasonal": true } },
   { "id": "cook", "name": "요리사", "kind": "livelihood", "workplace": "canteen", "skill": "cooking",
     "output": { "item": "meal", "perHour": 4, "input": "food", "inputPerOutput": 1, "stockCap": 12 } },
   { "id": "innkeeper", "name": "선술집 주인", "kind": "livelihood", "workplace": "tavern", "skill": "cooking",

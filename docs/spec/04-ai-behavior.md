@@ -462,6 +462,7 @@ margin = Score(bestCompliant) - Score(bestNonCompliant)   // 가정마다 계산
 | `place` | `here`(지금 자리) · `workplace`(직무의 작업장, `jobs.json`) · 시설 ID(맵 `workplaces`의 키). 시설에 지점이 여럿이면 `CharacterId % 지점 수`번째 |
 | `activity` | 수행 중 `Activity`(03 3.9 욕구·피로 변화를 정함): `Idle` · `Working` · `Training` · `Eating` · `Resting` · `Socializing` · `Sleeping` · `Battle`. 이동 중에는 `Idle` |
 | `restore` | 완료할 때 채우는 욕구(욕구 ID → 양) |
+| `consume` | 완료할 때의 소비. `meal`이면 식사 방법 순서(13.7), 품목 ID(`drink` 등)면 그 품목 1개를 시장에서 산다. 소비하지 못하면 `restore`를 적용하지 않는다 |
 
 - `exec`가 없는 행동은 아직 실행을 만들지 않은 것이라 후보에서 빠진다(전투 행동은 전투 시뮬레이션이 실행한다).
 - **대상이 있는 행동**(`target`)은 대상 선택(4.8)을 구현할 때까지 후보에서 빠진다(W4).
