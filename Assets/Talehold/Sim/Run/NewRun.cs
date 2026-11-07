@@ -45,6 +45,9 @@ namespace Talehold.Sim.Run
             var economy = new EconomyState(data.Economy, data.Balance.Log);
             world.AttachEconomy(economy);
             Silver.Mint(economy.Treasury, data.Economy.StartTreasury);
+            var payroll = new Payroll(data);
+            world.Daily.At(data.Economy.PayHour, 0, "payroll", payroll.Run); // 급여 (13.8)
+            JobAssignment.RegisterCommands(world, data);
             foreach (var c in world.Characters.All)
                 Silver.Mint(c.Wallet, rng.Range(data.Economy.StartWallet.Min, data.Economy.StartWallet.Max + 1));
             return world;

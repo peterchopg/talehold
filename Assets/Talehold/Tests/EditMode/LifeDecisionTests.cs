@@ -37,6 +37,10 @@ namespace Talehold.Tests
             c.TrainingSkill = null;
             for (int i = 0; i < StatBlock.Count; i++) c.Stats[(StatId)i] = 10;
             foreach (var s in c.Skills) s.Interest = InterestLevel.None;
+            // 리듬 테스트는 경제와 무관하게: 식사 재고와 돈을 넉넉히 둔다(맵 밖 주민이 맡긴 것).
+            var supplier = world.Characters.All[1];
+            world.Economy.Market.Deposit(world, supplier.Id, Talehold.Data.ItemIds.Meal, 100);
+            Talehold.Sim.Economy.Silver.Mint(c.Wallet, 1000);
 
             // 시작 시각까지 시계만 돌린다(시스템이 돌기 전 상태로 맞춘다).
             while (world.Clock.Hour != startHour) world.Clock.Advance();

@@ -44,7 +44,7 @@ namespace Talehold.Tools
             var watch = Stopwatch.StartNew();
             for (int i = 1; i <= seeds; i++)
             {
-                var m = HeadlessRun.Run(load.Data, (ulong)i, days, Bots.Create(botName));
+                var m = HeadlessRun.Run(load.Data, (ulong)i, days, Bots.Create(botName, load.Data));
                 runs.Add(m);
                 Debug.Log($"[Headless] 시드 {i}/{seeds} 완료 · 해시 {m.StateHash} · 스트레스 평균 {m.StressAverage:0.0} · {watch.Elapsed.TotalSeconds:0.0}s");
             }

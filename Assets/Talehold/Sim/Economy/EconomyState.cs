@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Characters;
@@ -29,6 +30,16 @@ namespace Talehold.Sim.Economy
         public float TaxRate { get; set; }
         /// <summary>오늘 원천징수한 세금. 00:00에 하루치 사실로 묶는다.</summary>
         public int TaxToday { get; private set; }
+
+        // ---- 급여 (13.8) ----
+
+        /// <summary>열린 밀린 급여 기록. 주민마다 하나.</summary>
+        public List<WageArrears> Arrears { get; } = new List<WageArrears>();
+        /// <summary>금고 부족 상태. 켜져 있는 동안에는 TreasuryLow 사실을 다시 만들지 않는다.</summary>
+        public bool TreasuryLowActive { get; internal set; }
+        public EntryId TreasuryLowFact { get; internal set; }
+        /// <summary>처음 급여가 밀린 날 (헤드리스 지표).</summary>
+        public int? FirstArrearsDay { get; internal set; }
 
         public EconomyDef Def => _def;
 
@@ -69,6 +80,63 @@ namespace Talehold.Sim.Economy
                 textKey: "log.economy.DailyTax", textArgs: TaxToday.ToString());
             Treasury.Ledger.Add(fact.Id, TaxToday, world.Clock.Tick);
             TaxToday = 0;
+        }
+
+        // ---------- 식사 (13.7) ----------
+
+        /// <summary>식사 방법별 횟수 (헤드리스 지표).</summary>
+        public SortedDictionary<string, int> MealsByMethod { get; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
+        /// <summary>방법이 지금 가능한가. 배급은 정책(단계 6) 전까지 항상 불가.</summary>
+        bool Possible(World world, Character c, MealMethodDef m)
+        {
+            switch (m.Method)
+            {
+                case MealMethods.Canteen:
+                case MealMethods.Raw:
+                    return Market.Stock(m.Item) > 0 && c.Wallet.Balance >= Price(world, m.Item);
+                case MealMethods.Starve:
+                    return true;
+                default:
+                    return false; // ration: 배급 정책 대상이 생기면
+            }
+        }
+
+        /// <summary>gate canEat: 굶음이 아닌 방법 중 하나가 지금 가능하다 (13.12).</summary>
+        public bool CanEat(World world, Character c)
+        {
+            foreach (var m in _def.MealMethods)
+                if (m.Method != MealMethods.Starve && Possible(world, c, m)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// 식사 (13.7): 순서대로 처음 가능한 방법으로 먹는다. 먹었으면 true, 굶었으면 false.
+        /// 방법의 기분 요인은 출처 없는 요인(생리 상태)이다.
+        /// </summary>
+        public bool Eat(World world, Character c, IReadOnlyList<MoodFactorDef> moodFactors)
+        {
+            foreach (var m in _def.MealMethods)
+            {
+                if (!Possible(world, c, m)) continue;
+                bool ate = m.Method == MealMethods.Starve || Buy(world, c.Wallet, m.Item, 1).Quantity == 1;
+                if (!ate) continue;
+                MealsByMethod[m.Method] = (MealsByMethod.TryGetValue(m.Method, out var n) ? n : 0) + 1;
+                if (m.MoodFactor != null)
+                {
+                    var def = FindFactor(moodFactors, m.MoodFactor);
+                    if (def != null) c.MoodFactors.Add(def, world.Clock.Tick);
+                }
+                return m.Method != MealMethods.Starve;
+            }
+            return false;
+        }
+
+        static MoodFactorDef FindFactor(IReadOnlyList<MoodFactorDef> defs, string id)
+        {
+            foreach (var d in defs)
+                if (d.Id == id) return d;
+            return null;
         }
 
         public static int Population(World world) => world.Characters.Present().Count();

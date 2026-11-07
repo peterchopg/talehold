@@ -51,7 +51,11 @@ namespace Talehold.Sim.Economy
             // 효율 = 기분 계수 × 시설 계수(1) × 협업 계수(1), 범위 제한.
             float efficiency = Clamp(1f + c.Mood / _p.MoodDivisor, _p.EfficiencyMin, _p.EfficiencyMax);
             float season = o.Seasonal ? SeasonFactor(world.Clock.Day) : 1f;
-            return o.PerHour * factor * efficiency * season;
+            // 직무를 바꾼 직후 적응 (13.4).
+            var jc = _data.Economy.JobChange;
+            float adapt = c.JobChangedTick >= 0 && world.Clock.Tick - c.JobChangedTick < (long)jc.AdaptHours * SimClock.MinutesPerHour
+                ? jc.AdaptProductionFactor : 1f;
+            return o.PerHour * factor * efficiency * season * adapt;
         }
 
         public float SeasonFactor(int day)

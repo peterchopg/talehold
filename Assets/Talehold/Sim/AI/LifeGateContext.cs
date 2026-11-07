@@ -76,7 +76,8 @@ namespace Talehold.Sim.AI
                     var job = _data.Job(args[0].Text);
                     return DslValue.Of(map != null && job?.Workplace != null && map.Workplaces.ContainsKey(job.Workplace));
                 case "canEat":
-                    return DslValue.Of(true); // 13.7의 4번(굶음)까지 가기 전 방법은 경제와 함께
+                    // 13.7 방법 1~3 중 하나라도 지금 가능 (13.12). 경제가 없는 시스템 테스트에서는 참.
+                    return DslValue.Of(_world.Economy == null || _world.Economy.CanEat(_world, _c));
                 case "price":
                     // 경제가 없으면(시스템 테스트) 0. 재화가 아닌 값(gift 등)은 기본가.
                     var econ = _world.Economy;

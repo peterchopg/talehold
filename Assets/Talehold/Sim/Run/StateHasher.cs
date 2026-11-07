@@ -41,6 +41,9 @@ namespace Talehold.Sim.Run
                   .Append(" taxRate ").Append(F(econ.TaxRate)).Append(" stock ").Append(econ.Stockpile.Food).Append(',').Append(econ.Stockpile.Material);
                 foreach (var x in econ.Treasury.Ledger.Items) sb.Append(" [").Append(x.Entry.Value).Append(' ').Append(F(x.Delta)).Append(']');
                 sb.Append('\n');
+                sb.Append("low ").Append(econ.TreasuryLowActive).Append(' ').Append(econ.TreasuryLowFact.Value).Append('\n');
+                foreach (var r in econ.Arrears)
+                    sb.Append("arrears ").Append(r.Who.Value).Append(' ').Append(r.Amount).Append(' ').Append(r.SinceDay).Append(' ').Append(r.StartFact.Value).Append('\n');
                 foreach (var l in econ.Market.Lots)
                     sb.Append("lot ").Append(l.Id.Value).Append(' ').Append(l.Item).Append(' ').Append(l.Owner.Value).Append(' ')
                       .Append(l.Quantity).Append(' ').Append(l.DepositTick).Append('\n');
@@ -60,7 +63,7 @@ namespace Talehold.Sim.Run
               .Append(" fat ").Append(F(c.Fatigue)).Append(" needs");
             foreach (var n in c.Needs) sb.Append(' ').Append(F(n));
             sb.Append(" traits ").Append(string.Join(",", c.Traits))
-              .Append(" wallet ").Append(c.Wallet.Balance).Append(" prod ").Append(F(c.ProductionProgress)).Append(' ').Append(F(c.InputCredit)).Append('\n');
+              .Append(" wallet ").Append(c.Wallet.Balance).Append(" jobAt ").Append(c.JobChangedTick).Append(" prod ").Append(F(c.ProductionProgress)).Append(' ').Append(F(c.InputCredit)).Append('\n');
 
             var m = c.Move;
             sb.Append(" move ").Append(m.Moving).Append(' ').Append(m.Next).Append(' ').Append(F(m.Progress));

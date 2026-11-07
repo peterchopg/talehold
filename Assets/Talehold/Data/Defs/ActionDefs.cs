@@ -54,6 +54,13 @@ namespace Talehold.Data
         public int Radius { get; set; }
         /// <summary>완료할 때 채우는 욕구 (욕구 ID → 양).</summary>
         public Dictionary<string, float> Restore { get; set; } = new Dictionary<string, float>();
+        /// <summary>완료할 때의 소비 (13.7). "meal"이면 식사 방법 순서로 먹고, 굶으면 restore를 적용하지 않는다.</summary>
+        public string Consume { get; set; }
+    }
+
+    public static class ExecConsumes
+    {
+        public const string Meal = "meal";
     }
 
     /// <summary>곡선 ID (04 4.5).</summary>

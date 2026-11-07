@@ -21,7 +21,7 @@
   },
   {
     "id": "L3_Eat", "category": "life", "base": 65, "minCommitMinutes": 30, "labelKey": "action.eat",
-    "exec": { "kind": "timed", "place": "canteen", "activity": "Eating", "durationMinutes": 30, "restore": { "hunger": 40 } },
+    "exec": { "kind": "timed", "place": "canteen", "activity": "Eating", "durationMinutes": 30, "restore": { "hunger": 40 }, "consume": "meal" },
     "gate": ["canEat(self)"],
     "considerations": [
       { "input": "self.need.hunger", "curve": "linear" },
