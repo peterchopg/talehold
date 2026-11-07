@@ -22,6 +22,12 @@ namespace Talehold.Sim.AI
         /// <summary>이 행동을 고른 결정 사실 (의미 있는 결정일 때만). 결과 사실의 계기가 된다 (12.7 경로 C).</summary>
         public EntryId DecisionFact { get; internal set; }
 
+        /// <summary>대상 행동의 대상 (04 4.8).</summary>
+        public CharacterId? Target { get; internal set; }
+
+        /// <summary>상호작용이 끝나는 틱 (interact). 시작 전에는 −1.</summary>
+        public long InteractUntil { get; internal set; } = -1;
+
         public bool Performing => PerformStartTick >= 0;
 
         public ActionState(ActionDef def, long startTick)
@@ -66,11 +72,15 @@ namespace Talehold.Sim.AI
     {
         readonly int _reevaluateMinutes;
         readonly IReadOnlyList<MoodFactorDef> _moodFactors;
+        readonly Social.InteractionSystem _interactions;
+        readonly float _approach;
 
-        public LifeActionSystem(GameData data)
+        public LifeActionSystem(GameData data, Social.InteractionSystem interactions = null)
         {
             _reevaluateMinutes = data.Balance.Ai.ReevaluateMinutes;
             _moodFactors = data.MoodFactors;
+            _interactions = interactions ?? new Social.InteractionSystem(data);
+            _approach = data.Balance.Interactions.ApproachDistance;
         }
 
         public void Tick(World world)
@@ -82,6 +92,14 @@ namespace Talehold.Sim.AI
                 var a = c.Action;
                 if (c.Status != CharacterStatus.Active || a == null || a.Completed) continue;
                 var exec = a.Def.Exec;
+
+                if (exec.Kind == ExecKinds.Interact)
+                {
+                    StepInteract(world, c, a, now);
+                    continue;
+                }
+                // 남의 상호작용에 묶인 동안은 하던 행동이 멈춘다 (05 5.3 구현 규칙).
+                if (c.BusyUntilTick > now) continue;
 
                 if (!a.Performing && !c.Move.Moving)
                 {
@@ -103,6 +121,39 @@ namespace Talehold.Sim.AI
             }
         }
 
+        /// <summary>
+        /// interact (05 5.3 구현 규칙): 대상에게 걸어가, 접근 거리 안에서 대상이 대화 가능하면 상호작용을 시작한다.
+        /// 대상이 대화할 수 없거나 걸음을 마쳤는데 멀어졌으면 아무 일 없이 끝난다. 시작하면 끝나는 틱까지 수행.
+        /// </summary>
+        void StepInteract(World world, Character c, ActionState a, long now)
+        {
+            if (a.Performing)
+            {
+                if (now >= a.InteractUntil) Finish(c, a);
+                return;
+            }
+            var target = a.Target.HasValue ? world.Characters.Get(a.Target.Value) : null;
+            if (target == null) { Finish(c, a); return; }
+
+            if (Social.InteractionSystem.Distance(c, target) <= _approach)
+            {
+                c.Move.Clear();
+                long? until = _interactions.IsTalkable(world, target) ? _interactions.Interact(world, c, target) : null;
+                if (!until.HasValue) { Finish(c, a); return; }
+                a.PerformStartTick = now;
+                a.InteractUntil = until.Value;
+                c.Activity = Activity.Socializing;
+                return;
+            }
+            if (!c.Move.Moving) Finish(c, a); // 도착했는데 대상이 떠났다
+        }
+
+        static void Finish(Character c, ActionState a)
+        {
+            c.Activity = Activity.Idle;
+            a.Completed = true;
+        }
+
         void Complete(World world, Character c, ActionState a)
         {
             // 소비 (13.7): 식사는 식사 방법 순서로 먹고, 굶으면 회복이 없다. 경제가 없는 시스템 테스트에서는 먹은 것으로 친다.
@@ -121,13 +172,15 @@ namespace Talehold.Sim.AI
         }
 
         /// <summary>새 행동을 시작한다: 장소를 정하고 걷기 시작한다. 이동 중에는 Idle.</summary>
-        public static ActionState Start(World world, Character c, ActionDef def, GameData data)
+        public static ActionState Start(World world, Character c, ActionDef def, GameData data, CharacterId? actionTarget = null)
         {
-            var state = new ActionState(def, world.Clock.Tick);
+            var state = new ActionState(def, world.Clock.Tick) { Target = actionTarget };
             c.Action = state;
             c.Activity = Activity.Idle;
 
-            var target = Destination(world, c, def.Exec, data);
+            var target = def.Exec.Kind == ExecKinds.Interact
+                ? (actionTarget.HasValue ? world.Characters.Get(actionTarget.Value)?.Position : null)
+                : Destination(world, c, def.Exec, data);
             if (target.HasValue && target.Value != c.Position && MovementSystem.StartMove(world, c, target.Value)) return state;
             c.Move.Clear(); // 지금 자리에서 수행
             return state;

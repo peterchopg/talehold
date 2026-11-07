@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 관계 (05 5.1, 5.2): 첫인상(Social 스트림)·시작 템플릿·라벨이 해시에 들어감
-            [1] = "42562982d0e07396",
-            [2] = "827b76ccc295d15e",
-            [3] = "b2a3d9a04d10a395",
+            // 상호작용 (05 5.3): 사교 행동·상호작용 결과·사교 감소 2.5 복원
+            [1] = "8387d279c873f5cf",
+            [2] = "781f33c65525c80b",
+            [3] = "f75eb417e0e61180",
         };
 
         static GameData _data;

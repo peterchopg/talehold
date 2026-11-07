@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+
+namespace Talehold.Data
+{
+    // 상호작용 정의 (docs/spec/05-social-events.md 5.3, 구현 규칙).
+
+    public static class EffectWho
+    {
+        public const string Both = "both";
+        public const string Self = "self";
+        public const string Target = "target";
+        public const string SelfToTarget = "selfToTarget";
+        public const string TargetToSelf = "targetToSelf";
+
+        public static readonly IReadOnlyList<string> All = new[] { Both, Self, Target, SelfToTarget, TargetToSelf };
+    }
+
+    /// <summary>
+    /// 결과 효과 하나. axis+delta(관계) · moodFactor · stress · need+delta 중 하나.
+    /// 관계에서 both는 두 방향, target은 대상→시도자, self는 시도자→대상.
+    /// </summary>
+    public sealed class InteractionEffectDef
+    {
+        public string Who { get; set; }
+        public string Axis { get; set; }
+        public float Delta { get; set; }
+        public string MoodFactor { get; set; }
+        public float? Stress { get; set; }
+        public string Need { get; set; }
+        /// <summary>영향을 받는 쪽(관계면 관찰자)의 특성 배수.</summary>
+        public Dictionary<string, float> TraitMultipliers { get; set; } = new Dictionary<string, float>();
+    }
+
+    public sealed class TendencyDef
+    {
+        public float Base { get; set; }
+        /// <summary>시도자 사교 결핍(0~1) × 이 값을 더한다.</summary>
+        public float SocialDeficit { get; set; }
+        public Dictionary<string, float> TraitMultipliers { get; set; } = new Dictionary<string, float>();
+    }
+
+    public sealed class EscalateDef
+    {
+        public string To { get; set; }
+        public float Chance { get; set; }
+        public string Condition { get; set; }
+        public Dictionary<string, float> TraitMultipliers { get; set; } = new Dictionary<string, float>();
+
+        [Newtonsoft.Json.JsonIgnore] public Dsl.DslExpr ParsedCondition { get; set; }
+    }
+
+    /// <summary>interactions.json 항목.</summary>
+    public sealed class InteractionDef
+    {
+        public string Id { get; set; }
+        public int Importance { get; set; }
+        public int DurationMinutes { get; set; }
+        public float CooldownHours { get; set; }
+        /// <summary>false면 직접 고르지 않는다(주먹다짐: 악화로만).</summary>
+        public bool Selectable { get; set; } = true;
+        /// <summary>DSL 조건식. 없으면 항상 가능.</summary>
+        public string Condition { get; set; }
+        public TendencyDef Tendency { get; set; } = new TendencyDef();
+        /// <summary>기본 성공 확률. 없으면 자동 성공.</summary>
+        public float? SuccessChance { get; set; }
+        /// <summary>true면 5.3 성공 판정 보정을 하지 않는다 (언쟁의 해결 확률).</summary>
+        public bool FixedChance { get; set; }
+        public List<InteractionEffectDef> Success { get; set; } = new List<InteractionEffectDef>();
+        public List<InteractionEffectDef> Failure { get; set; } = new List<InteractionEffectDef>();
+        public EscalateDef Escalate { get; set; }
+
+        [Newtonsoft.Json.JsonIgnore] public Dsl.DslExpr ParsedCondition { get; set; }
+    }
+
+    /// <summary>balance.json의 interactions 블록.</summary>
+    public sealed class InteractionsBalance
+    {
+        public List<string> InterruptibleActivities { get; set; } = new List<string> { "Idle", "Resting", "Socializing" };
+        /// <summary>상호작용 1회의 사교 욕구 회복 (03 3.9).</summary>
+        public float SocialRestore { get; set; } = 10f;
+        public int DailyPairCap { get; set; } = 6;
+        public float ApproachDistance { get; set; } = 2f;
+        public float TargetRange { get; set; } = 20f;
+        public float SamePlaceDistance { get; set; } = 4f;
+        // 성공 판정 (5.3)
+        public float CharismaBase { get; set; } = 10f;
+        public float SuccessPerCharisma { get; set; } = 0.02f;
+        public float SuccessPerAffinity { get; set; } = 0.002f;
+        public float SuccessPerMood { get; set; } = 0.001f;
+        public float SuccessMin { get; set; } = 0.05f;
+        public float SuccessMax { get; set; } = 0.95f;
+        // 사교 대상 점수 (04 4.8)
+        public float TargetAffinityWeight { get; set; } = 0.4f;
+        public float TargetSamePlaceWeight { get; set; } = 0.2f;
+        public float TargetDistanceWeight { get; set; } = 0.2f;
+        public float TargetTalkableWeight { get; set; } = 0.2f;
+        public float ComfortStressThreshold { get; set; } = 0.6f;
+    }
+}

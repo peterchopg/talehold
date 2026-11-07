@@ -57,6 +57,8 @@
   },
   {
     "id": "L7_Socialize", "category": "life", "target": "resident", "base": 45, "minCommitMinutes": 20, "labelKey": "action.socialize",
+    "targetSelector": "social",
+    "exec": { "kind": "interact", "activity": "Socializing" },
     "gate": ["count('talkable') >= 1"],
     "considerations": [
       { "input": "self.need.social", "curve": "linear" },

@@ -13,6 +13,13 @@ namespace Talehold.Data
         public static readonly IReadOnlyList<string> All = new[] { Life, Breakdown, Battle };
     }
 
+    public static class TargetSelectors
+    {
+        public const string Social = "social";
+
+        public static readonly IReadOnlyList<string> All = new[] { Social };
+    }
+
     public static class ActionTargets
     {
         public const string Resident = "resident";
@@ -28,8 +35,10 @@ namespace Talehold.Data
         public const string Stay = "stay";
         public const string Timed = "timed";
         public const string Wander = "wander";
+        /// <summary>대상에게 가서 상호작용 (05 5.3 구현 규칙). 시간은 상호작용이 정한다.</summary>
+        public const string Interact = "interact";
 
-        public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander };
+        public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander, Interact };
     }
 
     /// <summary>exec.place의 특별한 값. 그 밖의 값은 시설 ID(맵 workplaces 키).</summary>
@@ -152,6 +161,9 @@ namespace Talehold.Data
         /// <summary>최소 지속 시간(게임분). null이면 행동이 끝날 때까지.</summary>
         public int? MinCommitMinutes { get; set; }
         public string LabelKey { get; set; }
+        /// <summary>대상 선택기 (04 4.8). 대상이 있는 행동은 선택기가 있어야 후보가 된다. 예: social.</summary>
+        public string TargetSelector { get; set; }
+
         /// <summary>의미 있는 결정의 중요도 (04 4.10). 0이면 결정 사실을 남기지 않는다.</summary>
         public int LogImportance { get; set; }
 

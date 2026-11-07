@@ -125,6 +125,8 @@ namespace Talehold.Sim.Run
         public int ImportantFacts;
         public SortedDictionary<string, int> Decisions = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public int ThresholdFacts;
+        /// <summary>상호작용 종류별 횟수 (05 5.3).</summary>
+        public SortedDictionary<string, int> Interactions = new SortedDictionary<string, int>(StringComparer.Ordinal);
         /// <summary>걷고 있던 주민·분 (생활 이동이 일과를 얼마나 먹는지).</summary>
         public long WalkingMinutes;
 
@@ -182,6 +184,7 @@ namespace Talehold.Sim.Run
                     if (e.Importance >= 3) m.ImportantFacts++;
                     if (e.Type == LogType.Decision) Increment(m.Decisions, e.SubType);
                     if (e.Type == LogType.Threshold) m.ThresholdFacts++;
+                    if (e.Type == LogType.Interaction) Increment(m.Interactions, e.SubType);
                 }
             });
 
@@ -300,6 +303,8 @@ namespace Talehold.Sim.Run
             Row("하루 중요도 3+ 사실", r => r.ImportantPerDay);
             Row("임계 사실", r => r.ThresholdFacts);
             Row("걷는 시간 비율", r => r.WalkingShare);
+            foreach (var k in runs.SelectMany(r => r.Interactions.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                Row($"상호작용 {k} (런 합)", r => r.Interactions.TryGetValue(k, out var v) ? v : 0);
             for (int i = 0; i < NeedIds.All.Count; i++)
             {
                 int idx = i;

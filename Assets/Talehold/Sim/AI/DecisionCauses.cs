@@ -30,7 +30,13 @@ namespace Talehold.Sim.AI
                 {
                     case SourceType.Ledger:
                         var owner = r.OwnerId == c.Id.Value ? c : world.Characters.Get(new CharacterId(r.OwnerId));
-                        var tracked = owner?.Tracked(r.Key);
+                        TrackedValue tracked;
+                        if (Social.RelationLedgerKey.Is(r.Key))
+                        {
+                            var (to, axis) = Social.RelationLedgerKey.Decode(r.Key);
+                            tracked = world.Relations.Get(new CharacterId(r.OwnerId), new CharacterId(to))?.Axis(axis);
+                        }
+                        else tracked = owner?.Tracked(r.Key);
                         if (tracked == null) break;
                         int sign = DirectionOf(def, f) ;
                         foreach (var (entry, s) in tracked.Ledger.TopContributors(2, sign, now))

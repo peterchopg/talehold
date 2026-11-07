@@ -58,6 +58,9 @@ namespace Talehold.Sim.Run
                 Tracked(sb, "respect", r.Respect);
             }
 
+            foreach (var kv in world.Interactions.LastTicks) sb.Append("ilast ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
+            foreach (var kv in world.Interactions.TodayCounts) sb.Append("itoday ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
+
             foreach (var e in world.Log.Permanent) Entry(sb, e);
             foreach (var e in world.Log.Volatile) Entry(sb, e);
             return sb.ToString();
@@ -72,7 +75,7 @@ namespace Talehold.Sim.Run
               .Append(" fat ").Append(F(c.Fatigue)).Append(" needs");
             foreach (var n in c.Needs) sb.Append(' ').Append(F(n));
             sb.Append(" traits ").Append(string.Join(",", c.Traits))
-              .Append(" wallet ").Append(c.Wallet.Balance).Append(" jobAt ").Append(c.JobChangedTick).Append(" prod ").Append(F(c.ProductionProgress)).Append(' ').Append(F(c.InputCredit)).Append('\n');
+              .Append(" wallet ").Append(c.Wallet.Balance).Append(" jobAt ").Append(c.JobChangedTick).Append(" busy ").Append(c.BusyUntilTick).Append(" prod ").Append(F(c.ProductionProgress)).Append(' ').Append(F(c.InputCredit)).Append('\n');
 
             var m = c.Move;
             sb.Append(" move ").Append(m.Moving).Append(' ').Append(m.Next).Append(' ').Append(F(m.Progress));

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Talehold.Data;
 using Talehold.Data.Dsl;
 using Talehold.Sim.Characters;
@@ -19,14 +20,17 @@ namespace Talehold.Sim.AI
         readonly Character _c;
         readonly GameData _data;
         readonly Schedule _schedule;
+        readonly Social.InteractionSystem _interactions;
 
         /// <param name="schedule">schedule.slot을 읽을 때 쓴다. 없으면 기본 일과표.</param>
-        public LifeGateContext(World world, Character c, GameData data, Schedule schedule = null)
+        /// <param name="interactions">count('talkable')의 대화 가능 판정. 없으면 새로 만든다.</param>
+        public LifeGateContext(World world, Character c, GameData data, Schedule schedule = null, Social.InteractionSystem interactions = null)
         {
             _world = world;
             _c = c;
             _data = data;
             _schedule = schedule ?? new Schedule(data.Schedule);
+            _interactions = interactions;
         }
 
         public DslValue Resolve(IReadOnlyList<string> path, List<SourceRef> sources)
@@ -92,7 +96,12 @@ namespace Talehold.Sim.AI
 
         int Count(string filter, double radius)
         {
-            if (filter != DslVocabularyFilters.ResidentsNear) return 0; // 대화·도움·환자(W4·W5), 적(전투)
+            if (filter == "talkable")
+            {
+                var interactions = _interactions ?? new Social.InteractionSystem(_data);
+                return _world.Characters.Present().Count(o => o.Id != _c.Id && interactions.IsTalkable(_world, o));
+            }
+            if (filter != DslVocabularyFilters.ResidentsNear) return 0; // 도움·환자(W4·W5), 적(전투)
             int n = 0;
             foreach (var other in _world.Characters.Present())
             {
