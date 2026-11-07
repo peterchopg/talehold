@@ -95,6 +95,8 @@ Comp(s)  = s + (1 - s) × mod × s
 | `self.stress` | 0 | 100 | |
 | `self.fear` | 0 | 100 | 전투 중만 |
 | `self.loyalty` | 0 | 100 | |
+| `self.wallet` | 빈털터리 | 여유 | clamp(지갑 / (하루 생활비 × 3)), 13.12 |
+| `self.arrears` | 없음 | 7일 이상 밀림 | 밀린 급여 일수 / 7, 최대 1 (13.8) |
 | `self.interest(skill)` | 없음 | 열정 | 없음 0, 흥미 0.5, 열정 1 |
 | `self.skill(skill)` | 0 | 10 | |
 
@@ -139,10 +141,10 @@ Comp(s)  = s + (1 - s) × mod × s
 |----|------|-----------|------|--------------------------|-----------|------|
 | L1 | **직무** | 직무 배정됨, 작업장 사용 가능 | 55 | schedule.work → linear · fatigue → inverse · interest(직무 기술) → range(0.6) | 일 중독 1.4 · 게으름 0.7 | 60 |
 | L2 | **훈련** | 훈련 방침 있음 또는 열정 기술 있음, 훈련장 사용 가능 | 45 | schedule.train → linear · fatigue → inverse · interest(훈련 기술) → range(0.5) | 일 중독 1.2 · 게으름 0.7 | 60 |
-| L3 | **식사** | 식당에 음식 있음 | 65 | need.hunger → quadratic · schedule.meal → linear | 대식가 1.3 | 30 |
+| L3 | **식사** | 13.7의 식사 방법 1~3 중 하나 가능 (식당 식사·배급·날식량) | 65 | need.hunger → quadratic · schedule.meal → linear | 대식가 1.3 | 30 |
 | L4 | **수면** | 숙소 사용 가능 | 75 | need.sleep → quadratic · schedule.sleep → linear | 올빼미: 수면 시간대 판정 2시간 늦춤 | 240 |
 | L5 | **휴식** | — | 45 | need.recreation → linear · schedule.free → linear | 게으름 1.3 | 60 |
-| L6 | **음주** | 선술집 열림, 음주 정책 허용 | 35 | need.recreation → linear · schedule.free → linear · stress → sqrt | 술꾼 1.8 · 금주가 0 | 60 |
+| L6 | **음주** | 선술집 열림, 음주 정책 허용, 술값 있음 | 35 | need.recreation → linear · schedule.free → linear · stress → sqrt | 술꾼 1.8 · 금주가 0 | 60 |
 | L7 | **사교** | 대화 가능한 대상 1명 이상 (4.8) | 45 | need.social → linear · schedule.free → linear · 최고 대상 점수 → linear | 다정함 1.2 · 냉담 0.6 | 20 |
 | L8 | **돕기** | 8타일 안에 도움이 필요한 주민 (미치료 부상, 작업 과부하) | 40 | 대상 필요도 → linear · distance → linear | 다정함 1.4 · 냉담 0.6 | 30 |
 | L9 | **치료받기** | 경상 이상, 미치료, 의무실 사용 가능 | 60 | injury → step(0.4) | — | 치료 완료까지 |
@@ -154,10 +156,10 @@ Comp(s)  = s + (1 - s) × mod × s
 
 | ID | 행동 | 추가 조건 | 기본 | 고려 요소 | 특성 배수 | 최소 |
 |----|------|-----------|------|-----------|-----------|------|
-| X1 | **폭음** | 선술집 열림 | 40 | stress → logistic(0.85, 12) | 술꾼 2.0 | 180 |
+| X1 | **폭음** | 선술집 열림, 술값 1잔 이상 | 40 | stress → logistic(0.85, 12) | 술꾼 2.0 | 180 |
 | X2 | **은둔** (직무 거부, 숙소에 틀어박힘) | — | 40 | stress → logistic(0.85, 12) | 겁쟁이 1.5 · 냉담 1.5 | 240 |
 | X3 | **폭발** (가까운 주민과 다툼) | 4타일 안에 주민 | 40 | stress → logistic(0.85, 12) · 최저 호감 대상 → inverse | 독설가 1.8 · 광전사 1.8 | 30 |
-| X4 | **탈영 시도** | 스트레스 90 이상, 충성 30 미만, 전투 중 아님 | 45 | stress → logistic(0.9, 15) · loyalty → inverse | 반골 1.5 · 충직 0.3 | 실행까지 |
+| X4 | **탈영 시도** | 스트레스 90 이상, 충성 30 미만, 전투 중 아님 | 45 | stress → logistic(0.9, 15) · loyalty → inverse · arrears → sqrt | 반골 1.5 · 충직 0.3 | 실행까지 |
 
 - 붕괴 행동이 선택되면 항상 **의미 있는 결정**(4.10)으로 기록된다.
 - 탈영 시도는 성문까지 이동하는 동안 다른 주민에게 발견될 수 있고, 발견되면 설득·방관·보고 상호작용이 일어난다(스토리렛).

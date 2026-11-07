@@ -9,36 +9,41 @@
 | 맵 | Tilemap, Grid 레이아웃 *Isometric Z as Y* | 정렬 축: Transparency Sort Mode = Custom Axis (0, 1, 0) |
 | 캐릭터 애니메이션 | 2D Animation + PSD Importer 패키지 | 본 리깅 페이퍼돌 (09 문서) |
 | 데이터 | JSON (`com.unity.nuget.newtonsoft-json`) | LLM이 쓰고 사람이 diff 보기 쉬움 |
-| UI | uGUI (또는 UI Toolkit) | 둘 중 하나로 통일. 바이브코딩 레퍼런스가 많은 uGUI 권장 |
+| UI | uGUI + TextMeshPro (확정) | 월드 공간 UI 포함 전부 uGUI. 07 문서 |
+| 입력 | Input System 패키지 | |
 | 테스트 | Unity Test Framework (EditMode) | 시뮬레이션 로직 위주 |
 | 버전 관리 | Git + Git LFS (이미지·오디오) | `.gitattributes`에 png/psd/wav/ogg LFS 지정 |
 
 ## 8.2 가장 중요한 원칙: 시뮬레이션과 화면의 분리
 
 ```
-┌────────────────────────────┐
-│ Talehold.View (MonoBehaviour)│  렌더, 애니메이션, UI, 입력, 카메라, 사운드
-│   - 시뮬레이션 상태를 읽고 그림  │
-│   - 플레이어 입력을 Command로 변환│
-└──────────────┬─────────────┘
-               │ 읽기 + Command 전달 + 이벤트 구독
-┌──────────────▼─────────────┐
-│ Talehold.Sim (순수 C#)        │  시간, 캐릭터, AI, 관계, 사건, 전투, 로그
-│   - UnityEngine 참조 금지      │
-│   - 결정론적                   │
-└──────────────┬─────────────┘
-               │ 정의 데이터 로드
-┌──────────────▼─────────────┐
-│ Talehold.Data (정의 + 로더)    │  JSON → 불변 정의 객체
-└────────────────────────────┘
+┌──────────────────────────────┐
+│ Talehold.View (MonoBehaviour)  │  렌더, 애니메이션, UI, 입력, 카메라, 사운드
+│   - ISimView로 상태를 읽고 그림   │
+│   - 입력을 Command로 변환         │
+└───────┬───────────────┬──────┘
+        │ 읽기·Command·구독 │ 정의·텍스트 읽기
+┌───────▼──────────┐    │
+│ Talehold.Sim      │    │       시간, 캐릭터, AI, 관계, 사건, 경제, 전투, 로그
+│  (순수 C#, 결정론) │    │
+└───────┬──────────┘    │
+        │ 정의 참조       │
+┌───────▼───────────────▼──────┐
+│ Talehold.Data                  │  JSON → 불변 정의 객체, 검증기, 저장 DTO 직렬화, 텍스트 테이블
+└──────────────────────────────┘
 ```
 
-- `Talehold.Sim` 어셈블리는 **UnityEngine을 참조하지 않는다**(asmdef의 `noEngineReferences: true`). 그래서:
-  - 화면 없이 수백 일을 빠르게 돌릴 수 있다(헤드리스 검증, 8.7)
-  - 단위 테스트가 쉽다
-  - 바이브코딩 시 AI가 수정 범위를 명확히 이해한다
-- View는 Sim을 **읽기만** 한다. 상태 변경은 반드시 `Command`(예: `AssignJobCommand`, `IssueOrderCommand`)를 통해 Sim에 전달한다.
+| 어셈블리 | 참조 | 금지 |
+|----------|------|------|
+| `Talehold.Data` | Newtonsoft.Json | UnityEngine (`noEngineReferences`), Sim |
+| `Talehold.Sim` | Data | UnityEngine (`noEngineReferences`), Newtonsoft |
+| `Talehold.View` | Sim, Data, Input System, uGUI, TMP | — |
+| `Talehold.Tests.EditMode` | Sim, Data, NUnit | View (Sim 테스트에 MonoBehaviour를 쓰지 않는다) |
+
+- View는 Sim을 **읽기만** 한다. 상태 변경은 반드시 `Command`를 통해 Sim에 전달한다. 전체 목록은 07 7.11.
+- View가 쓰는 Sim 인터페이스는 두 가지다: 상태를 읽는 `ISimView`(읽기 전용), 상태를 바꾸지 않는 가정 계산(예상 영향, 거부 위험)을 하는 `ISimQuery`.
 - 수학 타입은 Sim 내부에 자체 `Int2`/`Vec2`를 둔다(Unity 타입 의존 회피).
+- Sim은 **단일 스레드**다. View의 메인 스레드에서 `Tick()`을 부르고, 같은 프레임 안에서 읽는다.
 
 ## 8.3 폴더 구조
 
@@ -46,41 +51,58 @@
 Assets/
   Talehold/
     Sim/                    (Talehold.Sim.asmdef, noEngineReferences)
-      Core/                 World, SimClock, Rng, CommandQueue, EventBus
-      Characters/           Character, Stats, Skills, Traits, Needs, Mood, Memory
+      Core/                 World, SimClock, Rng, CommandQueue, EventBus, Ids, TickPipeline
+      Characters/           Character, Stats, Skills, Traits, Needs, Mood, Memory, Health
       AI/                   Schedule, UtilityScorer, Considerations, Actions, DecisionTrace
-      Social/               Relationship, Interactions, Prejudice
-      Events/               Storylet, RoleBinder, EffectDsl, Storyteller
-      Combat/               BattleSim, Squads, Fear, EnemyAI, Orders
-      Fortress/             Map, Zones, Workplaces, Resources, Policies, Structures
-      Log/                  EventLog, LogEntry, Chronicle
-      Save/                 Serializer
-    Data/                   (Talehold.Data.asmdef) 정의 클래스, JSON 로더, 검증기
+      Social/               Relationship, Interactions, Prejudice, FortressMetrics
+      Events/               Storylet, RoleBinder, Dsl, Storyteller, Decisions
+      Combat/               BattleSim, Squads, Fear, EnemyAI, Orders, Scouting
+      Fortress/             Map, Zones, Workplaces, Policies, Structures
+      Economy/              Treasury, Wallet, Stockpile, Market, Production, Payroll (13 문서)
+      Run/                  RunPhase, Campaign, RunFactory, Ending (02 문서)
+      Log/                  EventLog, LogEntry, Ledger, Chronicle (12 문서)
+      Save/                 SaveBuilder (Sim 상태 ↔ SaveData DTO)
+      Query/                ISimView, ISimQuery 구현
+    Data/                   (Talehold.Data.asmdef)
+      Defs/                 정의 클래스 (TraitDef, ActionDef ...)
+      Loading/              JsonData, DefLoader, Validator
+      Save/                 SaveData DTO, SaveSerializer
+      Text/                 Strings, Josa (조사 처리, 07 7.12)
     View/                   (Talehold.View.asmdef)
-      Map/  Characters/  Bubbles/  UI/  Camera/  Audio/
-    Tools/                  헤드리스 러너, 디버그 패널 (Editor 전용 포함)
-    Tests/                  EditMode 테스트
+      Map/  Characters/  Bubbles/  UI/  Camera/  Audio/  SimRunner
+    Tools/                  헤드리스 러너, 봇, 맵 내보내기, 디버그 패널 (Editor 전용 포함)
+    Tests/EditMode/         테스트
   StreamingAssets/
     Data/
-      traits.json  skills.json  races.json  archetypes.json
+      balance.json  schedule.json  races.json  traits.json  traitRules.json  skills.json
+      archetypes.json  memories.json  moodFactors.json  titles.json
       actions.json  interactions.json  storylets/*.json  lines/*.json
-      enemies.json  campaigns/first_winter.json  policies.json
+      economy.json  jobs.json  facilities.json  policies.json
+      weapons.json  abilities.json  enemies.json
+      maps/first_winter.json  campaigns/first_winter.json  campaigns/demo.json
+      strings/ko.json
 docs/
   spec/                     이 명세
-CLAUDE.md                   바이브코딩 규칙 (8.10)
+CLAUDE.md                   바이브코딩 규칙 (8.13)
 ```
+
+- 저장 직렬화는 Data에 있다. Sim은 Newtonsoft를 모르므로 `SaveBuilder`가 Sim 상태를 Data의 `SaveData` DTO(평범한 클래스)로 옮기고, Data의 `SaveSerializer`가 JSON으로 쓴다.
 
 ## 8.4 시뮬레이션 루프
 
+### View 쪽
 ```csharp
-// View 쪽 (MonoBehaviour)
+// SimRunner (MonoBehaviour)
 void Update() {
     accumulator += Time.unscaledDeltaTime * speedMultiplier;   // 0, 1, 2, 4
-    while (accumulator >= secondsPerTick) {
-        sim.Tick();                 // 생활: 1틱 = 게임 1분
+    int n = 0;
+    while (accumulator >= secondsPerTick && n < maxTicksPerFrame) {
+        sim.Tick();                 // 생활: 1틱 = 게임 1분 / 전투: 1스텝 = 0.05초
         accumulator -= secondsPerTick;
+        if (sim.RequestsPause) { speedMultiplier = 0; accumulator = 0; break; }
+        n++;
     }
-    view.Sync(sim.State);           // 보간 렌더
+    view.Sync(sim.View);            // 보간 렌더
 }
 ```
 
@@ -89,71 +111,146 @@ void Update() {
 | 생활 틱 | 1틱 = 게임 1분, 하루 1440틱 |
 | 1× 속도 | 1일 60초 → 초당 24틱 |
 | 4× 속도 | 초당 96틱 |
-| 전투 | `BattleSim`으로 전환, 고정 스텝 0.05초 (초당 20스텝 × 배속) |
+| 전투 | `BattleSim`, 고정 스텝 0.05초 (초당 20스텝 × 배속) |
+| 한 프레임 최대 처리 | 240틱 (넘치면 남은 시간을 버린다) |
 
-- 비싼 작업(Utility 평가)은 매 틱이 아니라 **결정 시점에만** 한다(04 문서 4.2).
+- `RequestsPause`는 Sim이 자동 일시정지(07 7.7)를 요청하는 플래그다. 그 틱까지만 처리하고 멈춘다.
+
+### Sim 쪽: 한 틱의 처리 순서 (고정)
+`TickPipeline`이 아래 순서를 **코드 한 곳**에 적는다. 단계를 추가할 때는 이 표를 먼저 고친다.
+
+| # | 단계 | 내용 |
+|---|------|------|
+| 1 | Command 적용 | 큐에 들어온 순서대로. 검증 실패는 거절 사유 기록 |
+| 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보 |
+| 3 | 상태 감쇠 | 욕구·피로·체력 회복·기분 요인 만료·스트레스 (03 3.9) |
+| 4 | 행동 진행 | 진행 중 행동의 남은 시간 감소, 끝난 행동의 결과 처리(생산, 상호작용 결과, 치료) |
+| 5 | 의사결정 | 결정 시점이 된 캐릭터만(04 4.2), `CharacterId` 순 |
+| 6 | 이동 | 경로 진행 |
+| 7 | 정시 처리 (분 = 0일 때만) | 수동 상호작용(05 5.4), 요새 지표(05 5.6), 스토리렛 `hourly` 판정(05 5.7), 결정 기한 만료 |
+| 8 | 임계값 검사 | 12.7 경로 D (라벨 변화, 빈털터리, 밀린 급여 등) |
+| 9 | `onFact` 처리 | 이 틱에 기록된 사실에 걸린 스토리렛. 그 안에서 생긴 사실은 같은 단계에서 이어 처리하되 **깊이 3까지** |
+| 10 | 상태 전환 검사 | 함락·경보·전투 시작 (02 2.3) |
+| 11 | 이벤트 발행 | 이 틱에 기록된 사실을 `EventBus`로 View에 한꺼번에 보낸다 |
+
+- 전투 스텝의 순서는 06 6.6.
+- 비싼 작업(Utility 평가)은 매 틱이 아니라 **결정 시점에만** 한다(04 4.2).
 - 캐릭터 이동은 Sim에서 타일 단위 경로 + 진행률로 관리하고, View가 보간한다.
-- 경로 탐색: 48×48 그리드 A* 직접 구현 (규모가 작아 외부 에셋 불필요).
+- 경로 탐색: 48×48 그리드 8방향 A* 직접 구현. 같은 비용이면 정해진 방향 순서로 고른다(결정론).
 
 ## 8.5 결정론과 난수
 
 - 모든 무작위는 `Rng` 클래스 하나를 거친다. `System.Random`이나 `UnityEngine.Random`을 직접 쓰지 않는다.
-- 알고리즘: PCG32 또는 xorshift128+ 직접 구현 (버전·플랫폼에 따라 결과가 바뀌지 않도록).
+- 알고리즘: PCG32 직접 구현 (구현 완료, `Sim/Core/Rng.cs`).
 - **용도별 스트림 분리**: `AI`, `Social`, `Events`, `Combat`, `Generation`. 한 시스템을 고쳐도 다른 시스템의 난수 흐름이 밀리지 않게 한다.
-- 순회 순서 고정: `Dictionary` 순회 결과에 의존하지 말고 ID 순으로 정렬해 처리한다.
-- 같은 머신에서 같은 시드 + 같은 Command 기록이면 같은 결과가 나와야 한다. 이를 테스트로 보장한다.
-  (부동소수점 때문에 플랫폼 간 완전 일치는 목표로 하지 않는다.)
+
+| 스트림 | 쓰는 곳 |
+|--------|---------|
+| `AI` | 근소한 차이 비례 선택(04 4.3), 노이즈 |
+| `Social` | 첫인상, 상호작용 종류·성공, 구경꾼, 대사 |
+| `Events` | 스토리렛 배역·추첨, 스토리텔러, 장비 품질 |
+| `Combat` | 명중, 부상 판정, 정찰, 웨이브 구성 |
+| `Generation` | 런 생성, 합류 주민 변이, 지갑 |
+
+- **금지 목록** (Sim 안): `Dictionary`/`HashSet` 순회 결과에 의존, `DateTime.Now`, `Guid.NewGuid`, `GetHashCode()`를 정렬·저장에 사용, 스레드·`Task`, 정적 가변 상태.
+- 정렬은 항상 ID 기준. LINQ `OrderBy`는 안정 정렬이라 써도 되지만 키가 같을 때의 보조 키(ID)를 반드시 준다.
+- `float`는 써도 된다. 같은 머신·같은 빌드에서 같은 결과면 된다. 플랫폼 간 완전 일치는 목표로 하지 않는다.
+- **상태 해시**: `StateHasher`가 저장 DTO를 정규화한 JSON의 FNV-1a 64비트 해시를 낸다. 결정론 테스트와 디버그 패널이 쓴다.
+- 같은 시드 + 같은 Command 기록 → 같은 상태 해시. 이를 테스트로 보장한다(8.12).
 
 ## 8.6 데이터 정의
 
-- 게임 규칙은 가능한 한 JSON 데이터로 정의한다: 특성, 행동과 고려 곡선, 상호작용, 스토리렛, 대사, 적, 웨이브, 캠페인, 정책.
-- 로드 시 **검증기**가 참조 무결성(없는 특성 ID, 잘못된 조건식)을 검사하고 오류를 콘솔에 모아서 보여준다.
-- 조건식과 효과는 작은 DSL로 쓴다. 예: `"relation(learner, mentor).affinity >= 40"`, `"learner.mood += 15 (5d)"`. 파서는 최소 기능만 (비교, and/or, 함수 몇 개).
-- 런타임 중 JSON 핫 리로드(에디터 전용)를 지원해 튜닝 속도를 높인다.
+### 로딩
+1. `StreamingAssets/Data/`의 파일을 정해진 순서로 읽는다: balance → schedule → races → skills → traits → moodFactors → memories → weapons → abilities → jobs → facilities → policies → economy → actions → interactions → traitRules → archetypes → titles → enemies → maps → campaigns → storylets → lines → strings.
+2. 파일마다 정의 객체로 바꾼다(`MissingMemberHandling.Error`, 이미 구현된 `JsonData`).
+3. **검증기**가 전체를 한 번에 검사하고 오류를 **모아서** 보여준다: 없는 ID 참조, 상반 특성 불일치, 잘못된 DSL 식, 범위 밖 수치, 중복 ID.
+4. 오류가 하나라도 있으면 런을 시작하지 않는다(개발 빌드는 오류 목록 화면, 릴리스 빌드는 "데이터 오류" 화면).
+
+### ID
+- 정의 데이터는 문자열 ID(`"coward"`)를 쓴다. 로드할 때 정의 종류별로 정수 핸들(`TraitRef`, `ActionRef` 같은 `readonly struct`)로 바꿔 Sim은 핸들만 쓴다.
+- 런 안의 개체는 타입별 정수 ID: `CharacterId`, `EntryId`(로그), `MemoryId`, `EnemyId`, `LotId`. 생성 순서대로 1부터 증가하고 재사용하지 않는다.
+- 저장 파일에는 정의를 **문자열 ID**로 쓴다(데이터 순서가 바뀌어도 저장이 깨지지 않게).
+
+### 규칙
+- 게임 규칙은 가능한 한 JSON 데이터로 정의한다: 특성, 행동과 고려 곡선, 상호작용, 스토리렛, 대사, 적, 웨이브, 캠페인, 정책, 경제.
+- 조건식과 효과는 작은 DSL로 쓴다. 문법은 05 5.7. 파서는 Sim의 `Events/Dsl`에 두고, 검증기는 로드 직후 모든 식을 파싱해 본다.
+- **핫 리로드(에디터 전용)**: 디버그 패널의 [데이터 다시 읽기]. 수치만 바뀐 경우 진행 중인 런에 바로 반영한다. ID가 추가·삭제되면 반영하지 않고 "새 런에서 적용" 경고를 띄운다.
 
 ## 8.7 이벤트 버스와 로그
 
 - 사실은 `EventLog.Record(...)`로 만든다. 원인 링크는 이 시점에 [12. 인과 기록](12-causality.md)의 다섯 경로 규칙으로 붙고, 이후 바뀌지 않는다.
 - 관계·충성·스트레스·자원 같은 추적 값은 **사실 ID를 인자로 받는 API로만** 바꿀 수 있다 (`relation.AddAffinity(entryId, delta)`). 이 제약이 인과 기록의 정확성을 보장한다.
-- 기록된 사실은 `EventBus`로 발행되고, View는 이를 구독해 말풍선, 알림, 효과음을 띄운다.
+- 기록된 사실은 틱 끝(8.4 단계 11)에 `EventBus`로 한꺼번에 발행된다. View는 이를 구독해 말풍선, 알림, 효과음을 띄운다.
+- Sim은 View의 콜백을 틱 도중에 부르지 않는다. View는 받은 사실로 Sim을 바꾸지 않는다(바꾸려면 Command).
 
 ## 8.8 저장
 
-- 저장 = Sim 상태 전체를 JSON으로 직렬화 + 시드 + 런 메타데이터.
-- 자동 저장: 매일 06시, 웨이브 직전, 웨이브 직후.
-- 이야기 보관소: 런이 끝나면 연대기 데이터만 별도 파일로 저장 (`Application.persistentDataPath/Chronicles/`).
-- 저장 포맷에 `version` 필드를 둔다.
+| 항목 | 규칙 |
+|------|------|
+| 내용 | Sim 상태 전체 + 시드 + 모든 `Rng` 스트림 상태 + 런 메타데이터(캠페인, 날짜, 플레이 시간) |
+| 위치 | `Application.persistentDataPath/Saves/run.json` (슬롯 하나, 02 2.9) |
+| 쓰기 | 임시 파일에 쓴 뒤 이름 바꾸기(쓰다가 꺼져도 이전 저장이 남게) |
+| 버전 | 정수 `version`. **버전이 다르면 불러오지 않는다**("이 저장은 이전 버전에서 만들어졌습니다"). 대회 기간에는 마이그레이션을 만들지 않는다 |
+| 자동 저장 | 02 2.9 |
+| 이야기 보관소 | 런이 끝나면 연대기 데이터만 `persistentDataPath/Chronicles/{날짜}_{시드}.json` |
+| 설정 | `persistentDataPath/settings.json` (07 7.14) |
 
 ## 8.9 헤드리스 검증 (창발 측정기)
 
 창발 게임은 "재미있는 일이 실제로 일어나는가"를 **측정**해야 밸런싱할 수 있다.
 
-- `HeadlessRunner`: 화면 없이 시드 N개 × 90일을 돌린다. 성주 입력은 간단한 자동 정책(봇)으로 대체한다.
-- 실행: 에디터 메뉴 또는 배치모드
+- `HeadlessRunner`: 화면 없이 시드 N개 × 90일을 돌린다. 성주 입력은 **봇**이 Command로 대신 보낸다(View와 같은 경로).
+- 실행: 에디터 메뉴 `Talehold/Headless Run` 또는 배치모드
   ```
-  Unity.exe -batchmode -projectPath . -executeMethod Talehold.Tools.HeadlessRunner.Run -seeds 200 -days 90 -quit
+  Unity.exe -batchmode -projectPath . -executeMethod Talehold.Tools.HeadlessRunner.Run -seeds 200 -days 90 -bot basic -quit
   ```
-- 출력 (CSV + 요약):
 
-| 지표 | 의미 |
-|------|------|
-| 우정·적대 성립 수 | 관계가 움직이는가 |
-| 명령 거부 수 / 경고 동반 비율 | 4.6의 가드레일 |
-| 특성 변화 수 | 경험이 사람을 바꾸는가 |
-| 영웅 탄생 수, 탄생자의 시작 직무 | "평범한 주민이 영웅이 되는가" |
-| 사건 카테고리별 발생 수 | 사건 편중 확인 |
-| 인과 사슬 길이 분포 | 사건들이 서로 이어지는가 |
-| 사망·함락 시점 분포 | 난이도 |
-| 동일 시드 재실행 결과 해시 | 결정론 확인 |
+### 봇
+| 봇 | 목적 | 행동 |
+|----|------|------|
+| `idle` (방치) | 하한선 | 아무 Command도 보내지 않는다. 결정은 전부 기한 만료·기본 선택, 배치는 기본값(군인만) |
+| `basic` (기본) | **모든 밸런스 목표의 기준** | 아래 규칙 |
+
+`basic` 봇 규칙 (매일 06:00과 경보 때 판단, 위에서부터):
+1. **식량**: 농부 1인 하루 산출 추정치로 필요한 농부 수 = ceil(인구 × 3 / 추정치). 모자라면 무직 → 채집꾼 → 생업 직무 순으로 농업이 가장 높은 주민을 농부로.
+2. **군인**: 병사 2명 유지(근접전 + 사격이 가장 높은 주민). 기사는 원형 기본값 그대로.
+3. **정찰**: 웨이브 D-6에 사격·지휘가 가장 높은 비군인 1명을 정찰병으로, D-2에 원래 직무로.
+4. **비축**: 상인 방문일 또는 60일 이후, 창고 식량 < 인구 × 3 × 10이면 금고의 30%까지 식량 구매.
+5. **건설**: 금고 > 300이고 자재 ≥ 20이면 망루를 남쪽부터 하나씩.
+6. **결정**: `urgent`는 주민 반응 합(3.11)이 가장 큰 선택지. `request`는 반응 합 ≥ 0이면 수락, 아니면 기한 만료.
+7. **배치**: 군인은 기본 구역. 남은 슬롯은 정찰 주공 방향 구역부터, 전투 점수(근접전 + 사격 + 근력/4)가 높은 순으로 채운다. 분대장은 지휘 최고. 교전 방침은 유연. 나머지는 대피.
+8. **전투**: 긴급 명령은 쓰지 않는다. 일반 명령도 보내지 않는다.
+9. **정책**: 기본값 유지.
+
+### 출력
+- `HeadlessResults/{날짜}/runs.csv`: 시드별 한 줄. `summary.md`: 지표별 평균·중앙값·분포.
+
+| 지표 | 의미 | 목표 출처 |
+|------|------|-----------|
+| 함락 여부·시점, 엔딩 | 난이도 | 06 6.13 |
+| 사망·부상 수 (웨이브별) | 런당 2~4명 | 03 3.9, 06 6.13 |
+| 우정·적대 성립 수 | 관계가 움직이는가 | 05 |
+| 하루 중요도 3+ 사건 수, 성주 결정 사건 간격 | 사건 밀도 | 05 5.7 |
+| 명령 거부 수 / 경고 동반 비율 | 거부 가드레일 | 04 4.12 |
+| 특성 변화 수 | 경험이 사람을 바꾸는가 | 03 3.10 |
+| 영웅 탄생 수, 탄생자의 시작 직무 | "평범한 주민이 영웅이 되는가" | 03 3.13 |
+| 기술 상승량 (주민별) | 런당 +4~5 | 03 3.8 |
+| 첫 급여 체불일, 빈털터리 수, 겨울 식량 | 경제 | 13.13 |
+| 사건 카테고리별 발생 수 | 사건 편중 확인 | 05 |
+| 인과 사슬 길이 분포 | 사건들이 서로 이어지는가 | 12 |
+| 전투 길이 | 3~6분 | 06 6.13 |
+| 동일 시드 재실행 결과 해시 | 결정론 확인 | 8.5 |
 
 - 중간발표 때 이 통계를 "창발 가설 검증" 근거로 쓸 수 있다.
 
 ## 8.10 디버그 도구 (인게임, 개발 빌드 전용)
 
-- `~` 키로 디버그 패널: 시간 점프, 자원 조작, 사건 강제 발생, 웨이브 즉시 시작
+- `~` 키로 디버그 패널: 시간 점프, 자원 조작, 사건 강제 발생, 웨이브 즉시 시작, 데이터 다시 읽기, 되돌리기(직전 자동 저장 불러오기)
+- 상태 해시와 시드 표시·복사
 - 캐릭터 선택 시 Utility 점수표 실시간 오버레이
 - 관계 수치 직접 수정, 특성 부여·제거
-- 이벤트 로그 원본 보기 (causes 링크 포함)
+- 이벤트 로그 원본 보기 (causes 링크 포함), 선택한 사실의 인과 그래프
+- 디버그 조작도 Command(`Debug*`)로 보내 기록에 남긴다. 디버그 Command가 하나라도 있는 런은 연대기에 표시한다.
 
 ## 8.11 성능 목표
 
@@ -163,14 +260,35 @@ void Update() {
 | 주민 수 | 최대 16 + 적 최대 40 |
 | 4× 속도에서 | 틱 처리 프레임당 2ms 이하 |
 | 헤드리스 90일 1회 | 5초 이내 |
+| 이벤트 로그 | 90일 영구 사실 5,000개 이하, 임시 사실은 7일 창 유지 (12) |
+| GC | 틱 처리 중 할당 최소화. 매 틱 LINQ·람다 캡처 금지(결정 시점 처리에서는 허용) |
 
-## 8.12 바이브코딩 운영 규칙 (CLAUDE.md에 들어갈 내용)
+## 8.12 테스트 규칙
+
+- **이름**: `시스템_조건_기대` (예: `Payroll_TreasuryShort_PaysProRata`).
+- **픽스처**: `TestWorldBuilder`로 필요한 정의만 인라인 JSON으로 만든다. 실제 `StreamingAssets` 데이터에 의존하는 테스트는 `DataIntegrityTests` 하나에 모은다(전체 데이터 로드 + 검증기 오류 0).
+- **골든 시드 테스트**: 고정 시드 3개로 10일을 돌린 상태 해시를 기록해 둔다. 해시가 바뀌면 테스트가 실패한다. 의도한 변경이면 PR 설명에 이유를 적고 해시를 갱신한다.
+- **결정론 테스트**: 같은 시드 두 번 실행, 저장 → 불러오기 후 이어 실행이 같은 해시.
+- 각 문서의 "구현 순서와 완료 기준" 표가 그 시스템의 최소 테스트 목록이다.
+- PR 전에 EditMode 테스트 전체를 로컬 배치모드로 돌린다(CLAUDE.md의 명령).
+
+## 8.13 협업과 Git (확정)
+
+- 인원은 2명이지만 **일정은 1인 + AI 기준**으로 짠다(10 문서). 두 번째 인원은 여유분으로 본다.
+- **브랜치**: `main`에 직접 커밋하지 않는다. `feat/`, `fix/`, `docs/`, `art/`, `data/` 접두어 + 짧은 이름.
+- **PR**: 무엇을 왜 바꿨는지, 고친 명세 절, 테스트 결과(통과 수/전체)를 적는다. 리뷰는 선택, 테스트 통과는 필수.
+- **커밋**: 새 `.cs`/`.asmdef`/에셋의 `.meta`를 함께 커밋한다. 바이너리 에셋은 LFS.
+- **충돌 줄이기**: 씬(`Main.unity`)과 큰 프리팹은 한 번에 한 사람만 고친다. 기능은 가능하면 별도 프리팹으로 만들어 씬에는 끼우기만 한다. 데이터 JSON은 파일을 기능별로 쪼개 같은 파일을 동시에 고치지 않게 한다.
+- **CI**: 지금은 두지 않는다(로컬 테스트). 중간발표 뒤 필요하면 GameCI로 EditMode 테스트를 붙인다(11 Q18).
+
+## 8.14 바이브코딩 운영 규칙 (CLAUDE.md와 같은 내용)
 
 1. 이 명세(`docs/spec/`)를 진실의 원천으로 삼는다. 명세와 다르게 구현하면 명세를 먼저 고친다.
 2. `Talehold.Sim`에 `UnityEngine`을 쓰지 않는다.
 3. 무작위는 반드시 `Rng` 스트림을 거친다.
-4. 새 규칙은 하드코딩보다 JSON 데이터와 고려 곡선으로 추가한다.
-5. 상태를 바꾸는 모든 의미 있는 일은 `EventLog`에 원인과 함께 남긴다.
-6. Sim 기능을 추가하면 EditMode 테스트를 함께 추가한다.
-7. 한 번의 작업 요청은 한 시스템, 한두 파일 범위로 쪼갠다.
-8. 수치는 `Balance.json` 같은 데이터로 빼고 코드에 매직 넘버를 두지 않는다.
+4. 순회 순서에 의존하지 않는다. ID로 정렬한다.
+5. 새 규칙은 하드코딩보다 JSON 데이터와 고려 곡선으로 추가한다. 수치는 데이터로 빼고 코드에 매직 넘버를 두지 않는다.
+6. 상태를 바꾸는 모든 의미 있는 일은 `EventLog`에 원인과 함께 남긴다. 추적 값은 사실 ID를 받는 API로만 바꾼다.
+7. 틱 처리 순서(8.4)와 Command 목록(07 7.11)을 바꾸면 명세 표를 먼저 고친다.
+8. Sim 기능을 추가하면 EditMode 테스트를 함께 추가한다.
+9. 한 번의 작업 요청은 한 시스템, 한두 파일 범위로 쪼갠다.
