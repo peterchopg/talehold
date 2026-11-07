@@ -17,13 +17,16 @@ namespace Talehold.Sim.AI
         readonly Schedule _schedule;
         readonly int _minuteOfDay;
         readonly AiBalance _b;
+        readonly GameData _data;
 
-        public CharacterInputs(Character c, Schedule schedule, int minuteOfDay, AiBalance balance)
+        /// <param name="data">직무 기술(self.interest의 job 인자)을 찾을 때 쓴다. 없으면 job 인자는 지원하지 않는다.</param>
+        public CharacterInputs(Character c, Schedule schedule, int minuteOfDay, AiBalance balance, GameData data = null)
         {
             _c = c;
             _schedule = schedule;
             _minuteOfDay = minuteOfDay;
             _b = balance;
+            _data = data;
         }
 
         public float Get(ConsiderationDef cons)
@@ -57,12 +60,16 @@ namespace Talehold.Sim.AI
             return skill == null ? _b.InterestInputs[0] : _b.InterestInputs[(int)skill.Interest];
         }
 
-        /// <summary>arg를 기술 ID로. training은 훈련 방침, job은 직무 기술(직무 정의가 생기면).</summary>
+/// <summary>arg를 기술 ID로. training은 훈련 방침(없으면 열정 기술, 04 L2), job은 직무의 주 기술(jobs.json).</summary>
         string SkillOf(string arg)
         {
-            if (arg == InputIds.ArgTraining) return _c.TrainingSkill;
+            if (arg == InputIds.ArgTraining)
+                return _c.TrainingSkill ?? _c.Skills.Find(s => s.Interest == InterestLevel.Passion)?.Id;
             if (arg == InputIds.ArgJob)
-                throw new NotSupportedException("직무 기술은 jobs.json(W3 경제)과 함께 추가합니다");
+            {
+                if (_data == null) throw new NotSupportedException("직무 기술을 찾으려면 GameData가 필요합니다");
+                return _data.Job(_c.JobId ?? JobKinds.None)?.Skill;
+            }
             return arg;
         }
     }

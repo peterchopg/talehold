@@ -1,10 +1,6 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
-using Talehold.Data;
-using Talehold.Sim.Core;
+using Talehold.Sim.AI;
 using Talehold.Sim.Fortress;
-using Talehold.Sim.Run;
 using Talehold.View.Characters;
 using Talehold.View.Map;
 using UnityEngine;
@@ -13,21 +9,20 @@ using UnityEngine.InputSystem;
 namespace Talehold.View
 {
     /// <summary>
-    /// 화이트박스 화면(W2): 맵과 캐릭터를 그리고, 카메라·속도·디버그 이동을 다룬다.
-    /// 정식 UI(07)가 들어오면 역할별로 나눈다.
+    /// 화이트박스 화면(W2~W3): 맵과 캐릭터를 그리고, 카메라·속도·디버그 이동을 다룬다.
+    /// 주민은 Utility AI(04)가 움직인다. 정식 UI(07)가 들어오면 역할별로 나눈다.
     ///
-    /// 조작: 좌클릭 주민 선택 · 우클릭 선택한 주민을 그 칸으로 이동(DebugMove) · WASD/방향키 카메라 이동 · 휠 확대
-    ///       Space 일시정지 · 1/2/3 속도 · Tab 자동 배회 켜고 끄기
+    /// 조작: 좌클릭 주민 선택 · 우클릭 선택한 주민을 그 칸으로 이동(DebugMove, 다음 결정 때 AI가 다시 고른다)
+    ///       WASD/방향키 카메라 이동 · 휠 확대 · Space 일시정지 · 1/2/3 속도
     /// </summary>
     [RequireComponent(typeof(SimRunner))]
     public sealed class WhiteboxBootstrap : MonoBehaviour
     {
-        [Tooltip("AI(W3) 전까지 주민이 작업장을 돌아다니게 한다. 이동은 DebugMove Command로 보낸다.")]
-        [SerializeField] bool autoWander = true;
-        [SerializeField] int wanderDwellMinutes = 45;
         [SerializeField] float panSpeed = 12f;
         [SerializeField] float minZoom = 3f;
         [SerializeField] float maxZoom = 16f;
+        [Tooltip("상태 표시줄에 보여줄 결정 요인 수")]
+        [SerializeField] int factorsShown = 3;
 
         SimRunner _runner;
         WhiteboxMapView _map;
@@ -35,12 +30,6 @@ namespace Talehold.View
         Camera _camera;
         MovementSystem _speed;
         bool _built;
-
-        // 자동 배회 상태 (View 쪽 개발용. Sim에는 Command만 보낸다)
-        List<string> _workplaceKeys;
-        readonly Dictionary<CharacterId, int> _visits = new Dictionary<CharacterId, int>();
-        readonly Dictionary<CharacterId, long> _nextAt = new Dictionary<CharacterId, long>();
-        long _lastDriveTick = -1;
 
         public Camera Camera => _camera;
         public CharacterMarkers Markers => _markers;
@@ -64,7 +53,6 @@ namespace Talehold.View
             _markers.Build(world, _map.Grid);
 
             _speed = new MovementSystem(_runner.Data); // 표시용 속도 계산만 쓴다
-            _workplaceKeys = world.Map.Def.Workplaces.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
 
             _camera = Camera.main;
             if (_camera != null)
@@ -87,38 +75,11 @@ namespace Talehold.View
         {
             if (!_built) return;
             HandleInput();
-            if (autoWander) Wander();
             Refresh();
         }
 
         /// <summary>그리기만. 에디터 도구가 틱을 직접 돌린 뒤 부른다.</summary>
         public void Refresh() => _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
-
-        /// <summary>
-        /// 쉬고 있는 주민에게 다음 작업장을 정해 DebugMove를 보낸다. 작업장은 이름 순으로 돌고, 주민마다 시작점이 다르다.
-        /// </summary>
-        public void Wander()
-        {
-            var world = _runner.World;
-            if (world.Run.Phase != RunPhase.Life || _workplaceKeys.Count == 0) return;
-            long tick = world.Clock.Tick;
-            if (tick == _lastDriveTick) return;
-            _lastDriveTick = tick;
-
-            foreach (var c in world.Characters.Present())
-            {
-                if (c.Move.Moving) continue;
-                if (_nextAt.TryGetValue(c.Id, out var at) && tick < at) continue;
-
-                _visits.TryGetValue(c.Id, out var visits);
-                var key = _workplaceKeys[(c.Id.Value + visits) % _workplaceKeys.Count];
-                var points = world.Map.Def.Workplaces[key];
-                var target = Tile.From(points[(c.Id.Value + visits) % points.Count]);
-                world.Enqueue(new DebugMoveCommand(c.Id, target));
-                _visits[c.Id] = visits + 1;
-                _nextAt[c.Id] = tick + wanderDwellMinutes + c.Id.Value * 5;
-            }
-        }
 
         void HandleInput()
         {
@@ -131,7 +92,6 @@ namespace Talehold.View
                 if (keyboard.digit1Key.wasPressedThisFrame) _runner.SpeedIndex = 0;
                 if (keyboard.digit2Key.wasPressedThisFrame) _runner.SpeedIndex = 1;
                 if (keyboard.digit3Key.wasPressedThisFrame) _runner.SpeedIndex = 2;
-                if (keyboard.tabKey.wasPressedThisFrame) autoWander = !autoWander;
 
                 if (_camera != null)
                 {
@@ -155,12 +115,7 @@ namespace Talehold.View
                 _markers.Selected = _markers.Pick(world);
 
             if (mouse.rightButton.wasPressedThisFrame && _markers.Selected.HasValue)
-            {
-                var id = _markers.Selected.Value;
-                _runner.World.Enqueue(new DebugMoveCommand(id, IsoMapping.WorldToTile(_map.Grid, world)));
-                // 직접 보낸 주민은 한동안 자동 배회에서 뺀다.
-                _nextAt[id] = _runner.World.Clock.Tick + wanderDwellMinutes * 4;
-            }
+                _runner.World.Enqueue(new DebugMoveCommand(_markers.Selected.Value, IsoMapping.WorldToTile(_map.Grid, world)));
         }
 
         void OnGUI()
@@ -170,19 +125,28 @@ namespace Talehold.View
             GUI.skin.font = WhiteboxSprites.Font;
 
             string speed = _runner.Paused ? "일시정지" : $"×{_runner.SpeedMultiplier}";
-            string text = $"{world.Clock} · {world.Run.Phase} · {speed} · 자동 배회 {(autoWander ? "켬" : "끔")}";
+            string text = $"{world.Clock} · {world.Run.Phase} · {speed}";
 
             if (_markers.Selected.HasValue)
             {
                 var c = world.Characters.Get(_markers.Selected.Value);
                 if (c != null)
-                    text += $"\n{c.Name} · {c.Position} → {(c.Move.Destination?.ToString() ?? "-")} · 속도 {_speed.SpeedOf(c):0.0}타일/분";
+                {
+                    string action = c.Action == null ? "-" : c.Action.Def.Id + (c.Action.Performing ? "" : " (이동 중)");
+                    text += $"\n{c.Name} · {action} · {c.Position} → {(c.Move.Destination?.ToString() ?? "-")} · 속도 {_speed.SpeedOf(c):0.0}타일/분";
+                    var t = c.Traces?.Latest;
+                    if (t != null)
+                    {
+                        var top = t.Chosen.Factors.OrderByDescending(f => System.Math.Abs(f.Delta)).Take(factorsShown);
+                        text += $"\n왜? {t.Chosen} (2위 {t.RunnerUp?.ToString() ?? "-"}) · {string.Join(" · ", top)}";
+                    }
+                }
             }
 
             foreach (var r in world.Commands.LastRejections) text += $"\n거절: {r.Result.ErrorKey}";
-            text += "\n좌클릭 선택 · 우클릭 이동 · WASD 카메라 · 휠 확대 · Space 정지 · 1/2/3 속도 · Tab 배회";
+            text += "\n좌클릭 선택 · 우클릭 이동 · WASD 카메라 · 휠 확대 · Space 정지 · 1/2/3 속도";
 
-            GUI.Label(new Rect(12, 8, 900, 120), text);
+            GUI.Label(new Rect(12, 8, 1000, 140), text);
         }
     }
 }

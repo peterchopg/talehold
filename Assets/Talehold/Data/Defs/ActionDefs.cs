@@ -22,6 +22,40 @@ namespace Talehold.Data
         public static readonly IReadOnlyList<string> All = new[] { Resident, Ally, Enemy };
     }
 
+    /// <summary>실행 종류 (04 4.13 exec).</summary>
+    public static class ExecKinds
+    {
+        public const string Stay = "stay";
+        public const string Timed = "timed";
+        public const string Wander = "wander";
+
+        public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander };
+    }
+
+    /// <summary>exec.place의 특별한 값. 그 밖의 값은 시설 ID(맵 workplaces 키).</summary>
+    public static class ExecPlaces
+    {
+        public const string Here = "here";
+        public const string Workplace = "workplace";
+    }
+
+    /// <summary>Sim의 Activity 열거형 이름과 같다(테스트가 일치를 확인한다).</summary>
+    public static class ActivityIds
+    {
+        public static readonly IReadOnlyList<string> All = new[] { "Idle", "Working", "Training", "Eating", "Resting", "Socializing", "Sleeping", "Battle" };
+    }
+
+    public sealed class ExecDef
+    {
+        public string Kind { get; set; }
+        public string Place { get; set; } = ExecPlaces.Here;
+        public string Activity { get; set; } = "Idle";
+        public int DurationMinutes { get; set; }
+        public int Radius { get; set; }
+        /// <summary>완료할 때 채우는 욕구 (욕구 ID → 양).</summary>
+        public Dictionary<string, float> Restore { get; set; } = new Dictionary<string, float>();
+    }
+
     /// <summary>곡선 ID (04 4.5).</summary>
     public static class CurveIds
     {
@@ -111,6 +145,8 @@ namespace Talehold.Data
         /// <summary>최소 지속 시간(게임분). null이면 행동이 끝날 때까지.</summary>
         public int? MinCommitMinutes { get; set; }
         public string LabelKey { get; set; }
+        /// <summary>실행 (04 4.13). 없으면 아직 실행이 없어 후보에서 빠진다.</summary>
+        public ExecDef Exec { get; set; }
     }
 
     /// <summary>balance.json의 ai 블록 (04 4.2, 4.3, 4.11).</summary>

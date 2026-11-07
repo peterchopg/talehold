@@ -106,7 +106,7 @@ Comp(s)  = s + (1 - s) × mod × s
 |------|----|
 | `schedule.work` | 근무 시간대 1, 훈련 시간대 0.5, 자유 0.2, 수면·식사 0 |
 | `schedule.train` | 훈련 시간대 1, 자유 0.4, 그 외 0 |
-| `schedule.meal` | 식사 시간대 1, 그 외 0.5 |
+| `schedule.meal` | 식사 시간대 1, 그 외 0.3 |
 | `schedule.free` | 자유 시간대 1, 식사 0.5, 근무 0.15, 수면 0 |
 | `schedule.sleep` | 수면 시간대 1, 그 외 0.3 |
 
@@ -144,8 +144,8 @@ Comp(s)  = s + (1 - s) × mod × s
 |----|------|-----------|------|--------------------------|-----------|------|
 | L1 | **직무** | 직무 배정됨, 작업장 사용 가능 | 55 | schedule.work → linear · fatigue → inverse · interest(직무 기술) → range(0.6) | 일 중독 1.4 · 게으름 0.7 | 60 |
 | L2 | **훈련** | 훈련 방침 있음 또는 열정 기술 있음, 훈련장 사용 가능 | 45 | schedule.train → linear · fatigue → inverse · interest(훈련 기술) → range(0.5) | 일 중독 1.2 · 게으름 0.7 | 60 |
-| L3 | **식사** | 13.7의 식사 방법 1~3 중 하나 가능 (식당 식사·배급·날식량) | 65 | need.hunger → quadratic · schedule.meal → linear | 대식가 1.3 | 30 |
-| L4 | **수면** | 숙소 사용 가능 | 75 | need.sleep → quadratic · schedule.sleep → linear | 올빼미: 수면 시간대 판정 2시간 늦춤 | 240 |
+| L3 | **식사** | 13.7의 식사 방법 1~3 중 하나 가능 (식당 식사·배급·날식량) | 65 | need.hunger → linear · schedule.meal → linear | 대식가 1.3 | 30 |
+| L4 | **수면** | 숙소 사용 가능, 수면 시간대이거나 졸림 욕구 30 미만 | 75 | need.sleep → range(0.4) · schedule.sleep → linear | 올빼미: 수면 시간대 판정 2시간 늦춤 | 240 |
 | L5 | **휴식** | — | 45 | need.recreation → linear · schedule.free → linear | 게으름 1.3 | 60 |
 | L6 | **음주** | 선술집 열림, 음주 정책 허용, 술값 있음 | 35 | need.recreation → linear · schedule.free → linear · stress → sqrt | 술꾼 1.8 · 금주가 0 | 60 |
 | L7 | **사교** | 대화 가능한 대상 1명 이상 (4.8) | 45 | need.social → linear · schedule.free → linear · 최고 대상 점수 → linear | 다정함 1.2 · 냉담 0.6 | 20 |
@@ -153,6 +153,8 @@ Comp(s)  = s + (1 - s) × mod × s
 | L9 | **치료받기** | 경상 이상, 미치료, 의무실 사용 가능 | 60 | injury → step(0.4) | — | 치료 완료까지 |
 | L10 | **치료하기** | 치유 기술 1 이상 또는 치유사 직무, 환자 있음 | 55 | 대상 injury → linear · skill(치유) → range(0.4) | 다정함 1.2 | 치료 시간 |
 | L11 | **배회** | 항상 | 10 | — | — | 15 |
+
+- L3·L4 곡선 조정(W3 2단계, 24시간 시뮬레이션): 배고픔을 `quadratic`으로 두면 적당히 배고픈 식사 시간에 점수가 배회 수준(8~10)이라 끼니를 거르고 밤중에 먹었다. `linear`로 식사 시간대에 확실히 먹게 했다. 졸림을 `quadratic`으로 두면 몇 시간 자고 나서 점수가 0 근처로 떨어져 새벽에 깼다. `range(0.4)`로 수면 시간대에는 졸림이 덜해도 계속 자게 했다. 그러자 할 일이 없는 아침에 푹 잔 주민의 수면(5~6점)이 배회(10점)와 근소 차이가 되어 비례 추첨으로 수면이 뽑히고, 최소 지속 240분 동안 아침 내내 잤다. 점수를 낮춰도 노이즈 때문에 확률만 줄어서, **L4 gate에 "수면 시간대이거나 졸림 욕구 30 미만"** 을 넣어 푹 쉰 주민은 낮에 수면을 아예 고려하지 않게 했다. 또 저녁에 배부른데 간식을 먹어서 `schedule.meal`의 시간대 밖 값을 0.5→0.3으로 낮췄다. 대신 굶주려도 다음 식사 시간대(최대 5시간 뒤)까지는 일을 계속한다.
 
 ### 4.6.1 강제 행동 (점수 경쟁 없음)
 런 단계(02 2.3)가 정하는 행동이다. Utility 선택을 거치지 않고 할당되며, 거부도 없다. 거부는 전투가 시작된 뒤 B 행동에서 일어난다.
@@ -419,6 +421,8 @@ margin = Score(bestCompliant) - Score(bestNonCompliant)   // 가정마다 계산
 | `self.wallet` | 숫자 | 지갑 은화 |
 | `self.stress` · `self.loyalty` · `self.fear` | 숫자 | 0~100 |
 | `self.injury` | 숫자 | 0~1 (4.4와 같은 정규화) |
+| `self.need.<욕구 ID>` | 숫자 | 욕구 0~100 (높을수록 충족) |
+| `schedule.slot` | 문자열 | 지금 일과 칸 (`meal` · `work` · `train` · `free` · `sleep`, 02 2.4) |
 | `self.treated` | 참/거짓 | 지금 부상이 치료됨 |
 | `self.skill.<기술 ID>` | 숫자 | 기술 레벨 |
 | `self.zone` | 문자열 | 배치 구역 ID, 없으면 `''` |
@@ -439,7 +443,29 @@ margin = Score(bestCompliant) - Score(bestNonCompliant)   // 가정마다 계산
 - 점수 공식의 수치(관성 +8, 노이즈 ±3, 근소 차이 5점, 재평가 30분, 점수 범위 0~100, DecisionTrace 보관 20개)는 `balance.json`의 `ai` 블록에 둔다.
 
 - 행동의 **실행 로직**(이동, 수행, 결과)은 코드에, **선택 로직**(조건, 점수)은 데이터에 둔다.
-- 새 행동을 추가할 때는 코드에 실행 상태 하나 + 데이터에 정의 하나를 추가한다.
+- 실행 로직은 행동 ID가 아니라 **실행 종류**로 나눈다(CLAUDE.md 규칙 12). 행동은 `exec`로 실행 종류와 인자를 고른다. 새 행동은 대부분 데이터만 추가하면 되고, 새 실행 방식이 필요할 때만 코드에 실행 종류를 하나 더한다.
+
+#### 실행 (`exec`)
+```json
+"exec": { "kind": "timed", "place": "canteen", "activity": "Eating", "durationMinutes": 30, "restore": { "hunger": 40 } }
+```
+| 필드 | 뜻 |
+|------|----|
+| `kind` | `stay`: 장소로 가서 머문다. 끝나지 않고 재평가에서 다른 행동이 이기면 바뀐다 · `timed`: 장소로 가서 `durationMinutes` 동안 수행한 뒤 **완료**한다 · `wander`: `radius` 타일 안의 걸을 수 있는 칸(AI 스트림)으로 가서(성 안에 있으면 성 안 칸만, 06 6.2 `gatePassage`) `durationMinutes`가 지나면 완료한다 |
+| `place` | `here`(지금 자리) · `workplace`(직무의 작업장, `jobs.json`) · 시설 ID(맵 `workplaces`의 키). 시설에 지점이 여럿이면 `CharacterId % 지점 수`번째 |
+| `activity` | 수행 중 `Activity`(03 3.9 욕구·피로 변화를 정함): `Idle` · `Working` · `Training` · `Eating` · `Resting` · `Socializing` · `Sleeping` · `Battle`. 이동 중에는 `Idle` |
+| `restore` | 완료할 때 채우는 욕구(욕구 ID → 양) |
+
+- `exec`가 없는 행동은 아직 실행을 만들지 않은 것이라 후보에서 빠진다(전투 행동은 전투 시뮬레이션이 실행한다).
+- **대상이 있는 행동**(`target`)은 대상 선택(4.8)을 구현할 때까지 후보에서 빠진다(W4).
+
+#### 결정 시스템 (틱 5단계)
+- 생활 단계(`Life`)에서 `Active` 주민마다 `CharacterId` 순으로 다음 중 하나면 결정한다: 진행 중인 행동이 없음 · 행동이 완료됨 · 재평가 시각이 됨 · 인터럽트(4.2).
+- 후보 = `life`·`breakdown` 범주 중 `exec`가 있고 대상이 없고 gate가 모두 참인 행동. 점수(4.3) → 선택 → `DecisionTrace`를 캐릭터의 기록 버퍼에 넣는다.
+- 고른 행동이 지금 행동과 같으면 계속한다(다음 재평가 시각만 갱신). 다르면 새 행동을 시작하고 `ActionStarted`(이유: 처음 · 완료 · 재평가 · 인터럽트) 이벤트를 낸다.
+- 재평가 시각: **수행 시작(도착)** + `minCommitMinutes`(0이면 `reevaluateMinutes`), 그 뒤 `reevaluateMinutes`(30)마다. `minCommitMinutes`가 없으면 완료나 인터럽트 때만 다시 고른다.
+- **이동 중에는 재평가하지 않는다**(인터럽트만). 최소 지속 시간은 이동 시간을 빼고 센다. 생활 이동이 느려(0.3타일/분) 먼 시설까지 1시간 넘게 걸리므로, 가는 도중 재평가로 되돌아가면 식사·수면을 끝내지 못하고 길에서 시간을 버린다.
+- 생활 중 인터럽트는 지금 "욕구가 위급(10 미만)으로 떨어짐"만 있다. 떨어지는 순간 한 번만 걸린다(위급 상태가 계속된다고 매 틱 걸리지 않는다).
 
 ## 4.14 디버그 도구 (개발용)
 

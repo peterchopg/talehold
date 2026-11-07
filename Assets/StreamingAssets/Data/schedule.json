@@ -35,7 +35,7 @@
   "inputs": {
     "work":  { "work": 1, "train": 0.5, "free": 0.2, "meal": 0, "sleep": 0 },
     "train": { "work": 0, "train": 1, "free": 0.4, "meal": 0, "sleep": 0 },
-    "meal":  { "work": 0.5, "train": 0.5, "free": 0.5, "meal": 1, "sleep": 0.5 },
+    "meal":  { "work": 0.3, "train": 0.3, "free": 0.3, "meal": 1, "sleep": 0.3 },
     "free":  { "work": 0.15, "train": 0.15, "free": 1, "meal": 0.5, "sleep": 0 },
     "sleep": { "work": 0.3, "train": 0.3, "free": 0.3, "meal": 0.3, "sleep": 1 }
   }

@@ -94,9 +94,12 @@ MAP = {
         "market": [[24, 28]],
         "infirmary": [[12, 36]],
         "keep": [[24, 40]],
+        # 성 밖 작업장으로 나가는 출구(성문 안쪽). 닿으면 Away가 되는 처리는 기초 경제 작업에서.
+        "gather_site": [[24, 43]],
     },
     "keep": {"area": [[21, 37], [27, 42]], "hp": 300},
     "spawn": [24, 30],
+    "gatePassage": [[x, SOUTH_WALL + 1] for x in GATE_OPENING],
     "outside": {"gather": [-6, 20]},
 }
 

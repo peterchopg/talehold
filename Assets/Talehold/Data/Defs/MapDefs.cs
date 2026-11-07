@@ -77,6 +77,8 @@ namespace Talehold.Data
         public KeepDef Keep { get; set; } = new KeepDef();
         /// <summary>런 시작 때 주민이 서는 곳 (06 6.2).</summary>
         public int[] Spawn { get; set; }
+        /// <summary>성문 통로 칸. 막고 성채에서 닿는 칸이 성 안 (06 6.2).</summary>
+        public List<int[]> GatePassage { get; set; } = new List<int[]>();
         public Dictionary<string, int[]> Outside { get; set; } = new Dictionary<string, int[]>();
 
         /// <summary>walkable을 풀어 둔 격자. 로더가 채운다.</summary>
@@ -157,10 +159,16 @@ namespace Talehold.Data
         }
 
         /// <summary>start에서 걸어서 닿는 칸 표시. start가 막혀 있으면 모두 false.</summary>
-        public bool[] Reachable(Tile start)
+        public bool[] Reachable(Tile start) => Reachable(start, null);
+
+        /// <summary>blocked 칸을 막힌 것으로 치고 start에서 닿는 칸 표시 (성문을 닫은 성 안 계산 등).</summary>
+        public bool[] Reachable(Tile start, ICollection<Tile> blocked)
         {
             var seen = new bool[_cells.Length];
-            if (!IsWalkable(start)) return seen;
+            if (!IsWalkable(start) || (blocked != null && blocked.Contains(start))) return seen;
+            if (blocked != null)
+                foreach (var b in blocked)
+                    if (InBounds(b)) seen[Index(b)] = true; // 이미 본 것으로 표시해 들어가지 않게 하고, 끝에서 지운다
             var queue = new Queue<Tile>();
             seen[Index(start)] = true;
             queue.Enqueue(start);
@@ -177,6 +185,9 @@ namespace Talehold.Data
                     queue.Enqueue(n);
                 }
             }
+            if (blocked != null)
+                foreach (var b in blocked)
+                    if (InBounds(b)) seen[Index(b)] = false;
             return seen;
         }
     }

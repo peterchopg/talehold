@@ -89,7 +89,7 @@ namespace Talehold.Tests
             var inputs = new FakeInputs(new Dictionary<string, float> { ["self.need.hunger"] = 0.8f, ["schedule.meal"] = 1f });
 
             var plain = scorer.Score(Action("L3_Eat"), Person(), inputs, Ai(), false);
-            float hunger = 0.64f + 0.36f * 0.5f * 0.64f; // quadratic 후 보정(n = 2)
+            float hunger = 0.8f + 0.2f * 0.5f * 0.8f; // linear 후 보정(n = 2)
             Assert.AreEqual(65f * hunger, plain.Score, 1e-3);
 
             var glutton = scorer.Score(Action("L3_Eat"), Person("glutton"), inputs, Ai(), false);

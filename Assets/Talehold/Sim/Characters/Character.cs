@@ -135,6 +135,14 @@ namespace Talehold.Sim.Characters
 
         public Fortress.MoveState Move { get; } = new Fortress.MoveState();
 
+        // ---- 행동 (04) ----
+
+        /// <summary>진행 중인 행동. 결정 시스템이 시작하고 행동 진행 단계가 수행·완료한다.</summary>
+        public AI.ActionState Action { get; set; }
+
+        /// <summary>최근 DecisionTrace (04 4.11). 첫 결정 때 만든다.</summary>
+        public AI.DecisionTraceBuffer Traces { get; set; }
+
         public float Need(string needId)
         {
             for (int i = 0; i < NeedIds.All.Count; i++)

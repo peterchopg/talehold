@@ -27,6 +27,8 @@
   "state": {
     "needDecayPerHour": { "hunger": 5, "sleep": 4, "recreation": 3, "social": 2.5 },
     "sleepRestorePerHour": 12,
+    "recreationRestorePerHour": 20,
+    "criticalNeedBelow": 10,
     "fatigueWorkPerHour": 6,
     "fatigueRestPerHour": -8,
     "fatigueSleepPerHour": -15,

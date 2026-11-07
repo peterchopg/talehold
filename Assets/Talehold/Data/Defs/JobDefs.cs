@@ -1,0 +1,27 @@
+using System.Collections.Generic;
+
+namespace Talehold.Data
+{
+    // 직무 정의 (docs/spec/13-economy.md 13.4, 13.14). W3 2단계는 AI에 필요한 필드만 둔다.
+
+    public static class JobKinds
+    {
+        public const string Livelihood = "livelihood";
+        public const string Employed = "employed";
+        public const string None = "none";
+
+        public static readonly IReadOnlyList<string> All = new[] { Livelihood, Employed, None };
+    }
+
+    /// <summary>jobs.json 항목.</summary>
+    public sealed class JobDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Kind { get; set; }
+        /// <summary>작업장 시설 ID. 무직은 null.</summary>
+        public string Workplace { get; set; }
+        /// <summary>주 기술 ID. 기술이 없는 직무(채집꾼, 무직)는 null.</summary>
+        public string Skill { get; set; }
+    }
+}

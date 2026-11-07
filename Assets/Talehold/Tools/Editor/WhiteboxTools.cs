@@ -55,7 +55,6 @@ namespace Talehold.Tools.Editor
             var runner = bootstrap.GetComponent<SimRunner>();
             for (int i = 0; i < ticks; i++)
             {
-                bootstrap.Wander();
                 runner.World.Tick();
                 bootstrap.Refresh();
             }
@@ -78,7 +77,15 @@ namespace Talehold.Tools.Editor
             File.WriteAllBytes(path, tex.EncodeToPNG());
             Debug.Log($"[Whitebox] {runner.World.Clock} 스냅샷 저장: {Path.GetFullPath(path)}");
             foreach (var c in runner.World.Characters.All)
-                Debug.Log($"[Whitebox] {c.Id.Value} {c.Name} {c.Position} 이동 중 {c.Move.Moving}");
+            {
+                Debug.Log($"[Whitebox] {c.Id.Value} {c.Name} {c.JobId} [{string.Join(",", c.Traits)}] {c.Position} {c.Action?.Def.Id ?? "-"} 이동 중 {c.Move.Moving}");
+                if (c.Traces == null) continue;
+                for (int i = 0; i < c.Traces.Count; i++)
+                {
+                    var trace = c.Traces[i];
+                    Debug.Log($"[Whitebox]   {trace.Tick % 1440 / 60:00}:{trace.Tick % 60:00} {trace.Chosen} / {trace.RunnerUp} · {string.Join(", ", trace.Chosen.Factors)}");
+                }
+            }
         }
 
         static string Arg(string name)

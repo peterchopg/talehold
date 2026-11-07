@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using Talehold.Data;
+using Talehold.Data.Dsl;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Events.Dsl;
+using Talehold.Sim.Log;
+
+namespace Talehold.Sim.AI
+{
+    /// <summary>
+    /// 생활 중 행동 gate의 세계 (04 4.13 gate 어휘). 아직 시스템이 없는 값은 "없음"으로 둔다:
+    /// 지갑·가격 0(경제), 공포 0·부상 없음(전투·부상), 대화·도움·환자·적 수 0(W4 이후), 정책은 기본값.
+    /// </summary>
+    public sealed class LifeGateContext : IDslContext
+    {
+        readonly World _world;
+        readonly Character _c;
+        readonly GameData _data;
+        readonly Schedule _schedule;
+
+        /// <param name="schedule">schedule.slot을 읽을 때 쓴다. 없으면 기본 일과표.</param>
+        public LifeGateContext(World world, Character c, GameData data, Schedule schedule = null)
+        {
+            _world = world;
+            _c = c;
+            _data = data;
+            _schedule = schedule ?? new Schedule(data.Schedule);
+        }
+
+        public DslValue Resolve(IReadOnlyList<string> path, List<SourceRef> sources)
+        {
+            switch (path[0])
+            {
+                case "self": return Self(path);
+                case "policy": return DslValue.Of(""); // 정책 시스템(13.9)이 생기면 선택지
+                case "phase": return DslValue.Of(_world.Run.Phase.ToString());
+                case "schedule": return DslValue.Of(_schedule.SlotAt(_c, _world.Clock.MinuteOfDay)); // schedule.slot
+                default: throw new NotSupportedException($"생활 gate에는 '{string.Join(".", path)}'가 없습니다");
+            }
+        }
+
+        DslValue Self(IReadOnlyList<string> path)
+        {
+            if (path.Count == 1) return DslValue.OfEntity(_c.Id.Value);
+            switch (path[1])
+            {
+                case "job": return DslValue.Of(_c.JobId ?? "none");
+                case "training": return DslValue.Of(_c.TrainingSkill ?? "");
+                case "hasPassion": return DslValue.Of(_c.Skills.Exists(s => s.Interest == InterestLevel.Passion));
+                case "need": return DslValue.Of(_c.Need(path[2])); // 욕구는 장부가 없다 (03 3.9)
+                case "wallet": return DslValue.Of(0); // 지갑 (13.12)
+                case "stress": return DslValue.Of(_c.Stress); // 장부 출처는 EventLog와 함께
+                case "loyalty": return DslValue.Of(_c.Loyalty);
+                case "fear": return DslValue.Of(0);
+                case "injury": return DslValue.Of(0);
+                case "treated": return DslValue.Of(true);
+                case "skill": return DslValue.Of(_c.Skill(path[2])?.Level ?? 0);
+                case "zone": return DslValue.Of("");
+                case "abilityReady":
+                case "moveOrder":
+                    return DslValue.Of(false);
+                default: throw new NotSupportedException($"생활 gate에는 'self.{path[1]}'가 없습니다");
+            }
+        }
+
+        public DslValue Call(string name, IReadOnlyList<DslValue> args, string member, List<SourceRef> sources)
+        {
+            var map = _world.Map?.Def;
+            switch (name)
+            {
+                case "facilityOpen":
+                    return DslValue.Of(map != null && map.Workplaces.ContainsKey(args[0].Text));
+                case "workplaceOpen":
+                    var job = _data.Job(args[0].Text);
+                    return DslValue.Of(map != null && job?.Workplace != null && map.Workplaces.ContainsKey(job.Workplace));
+                case "canEat":
+                    return DslValue.Of(true); // 13.7의 4번(굶음)까지 가기 전 방법은 경제와 함께
+                case "price":
+                    return DslValue.Of(0);
+                case "count":
+                    return DslValue.Of(Count(args[0].Text, args.Count > 1 ? args[1].Number : 0));
+                default:
+                    throw new NotSupportedException($"생활 gate에는 함수 '{name}'가 없습니다");
+            }
+        }
+
+        int Count(string filter, double radius)
+        {
+            if (filter != DslVocabularyFilters.ResidentsNear) return 0; // 대화·도움·환자(W4·W5), 적(전투)
+            int n = 0;
+            foreach (var other in _world.Characters.Present())
+            {
+                if (other.Id == _c.Id || other.Status != CharacterStatus.Active) continue;
+                int dx = other.Position.X - _c.Position.X, dy = other.Position.Y - _c.Position.Y;
+                if (dx * dx + dy * dy <= radius * radius) n++;
+            }
+            return n;
+        }
+    }
+
+    /// <summary>count 필터 이름 중 생활에서 실제로 세는 것.</summary>
+    static class DslVocabularyFilters
+    {
+        public const string ResidentsNear = "residentsNear";
+    }
+}

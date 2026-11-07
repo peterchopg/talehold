@@ -18,6 +18,31 @@ namespace Talehold.Data
             ValidateSchedule(data, errors);
             ValidateMaps(data, errors);
             ValidateActions(data, errors);
+            ValidateJobs(data, errors);
+        }
+
+        // ---------- 직무 (13.4) ----------
+
+        static void ValidateJobs(GameData data, List<DataError> errors)
+        {
+            const string src = "jobs.json";
+            var ids = new HashSet<string>();
+            var kinds = new HashSet<string>(JobKinds.All);
+            var skills = new HashSet<string>(data.Skills.Select(s => s.Id));
+            foreach (var j in data.Jobs)
+            {
+                if (!ids.Add(j.Id ?? "")) errors.Add(new DataError(src, $"직무 ID '{j.Id}'가 중복됩니다"));
+                if (!kinds.Contains(j.Kind ?? "")) errors.Add(new DataError(src, $"{j.Id}: kind '{j.Kind}'가 없습니다"));
+                if (j.Skill != null && !skills.Contains(j.Skill)) errors.Add(new DataError(src, $"{j.Id}: 기술 '{j.Skill}'가 없습니다"));
+                if ((j.Kind == JobKinds.None) != (j.Workplace == null))
+                    errors.Add(new DataError(src, $"{j.Id}: 무직만 작업장이 없고, 나머지는 작업장이 있어야 합니다"));
+                // 작업장 시설은 모든 맵에 지점이 있어야 한다 (13.14).
+                if (j.Workplace != null)
+                    foreach (var map in data.Maps.Where(m => !m.Workplaces.ContainsKey(j.Workplace)))
+                        errors.Add(new DataError(src, $"{j.Id}: 작업장 '{j.Workplace}'가 맵 {map.Id}의 workplaces에 없습니다"));
+            }
+            foreach (var a in data.Archetypes.Where(a => a.DefaultJob != null && !ids.Contains(a.DefaultJob)))
+                errors.Add(new DataError("archetypes.json", $"{a.Id}: 기본 직무 '{a.DefaultJob}'가 jobs.json에 없습니다"));
         }
 
         // ---------- 행동 (04 4.13) ----------
@@ -95,6 +120,8 @@ namespace Talehold.Data
                     errors.Add(new DataError(src, $"{at}: 기억 타입 '{key}'가 없습니다 (08 8.6)"));
                 foreach (var key in a.ValueBonus.Keys.Where(k => !values.Contains(k)))
                     errors.Add(new DataError(src, $"{at}: 가치관 '{key}'가 없습니다"));
+
+                if (a.Exec != null) ValidateExec(a, data, errors);
             }
 
             // 특성 배수는 traits.json에만 있다. 거기서 가리키는 행동이 있어야 한다.
@@ -105,6 +132,31 @@ namespace Talehold.Data
                         errors.Add(new DataError("traits.json", $"{t.Id}: actionMultipliers의 행동 '{pair.Key}'가 actions.json에 없습니다"));
                     if (pair.Value < 0f) errors.Add(new DataError("traits.json", $"{t.Id}: {pair.Key} 배수는 0 이상이어야 합니다"));
                 }
+        }
+
+        /// <summary>exec (04 4.13): 실행 종류·활동·시간·반경·회복 욕구, 장소가 모든 맵에 있는지.</summary>
+        static void ValidateExec(ActionDef a, GameData data, List<DataError> errors)
+        {
+            const string src = "actions.json";
+            var e = a.Exec;
+            string at = $"{a.Id} exec";
+            if (!ExecKinds.All.Contains(e.Kind ?? "")) errors.Add(new DataError(src, $"{at}: kind '{e.Kind}'가 없습니다"));
+            if (!ActivityIds.All.Contains(e.Activity ?? "")) errors.Add(new DataError(src, $"{at}: activity '{e.Activity}'가 없습니다"));
+            if ((e.Kind == ExecKinds.Timed || e.Kind == ExecKinds.Wander) && e.DurationMinutes <= 0)
+                errors.Add(new DataError(src, $"{at}: {e.Kind}는 양수 durationMinutes가 필요합니다"));
+            if (e.Kind == ExecKinds.Wander && e.Radius <= 0) errors.Add(new DataError(src, $"{at}: wander는 양수 radius가 필요합니다"));
+            foreach (var pair in e.Restore)
+            {
+                if (!NeedIds.All.Contains(pair.Key)) errors.Add(new DataError(src, $"{at}: 욕구 '{pair.Key}'가 없습니다"));
+                if (pair.Value <= 0f) errors.Add(new DataError(src, $"{at}: {pair.Key} 회복량은 양수여야 합니다"));
+            }
+            if (e.Restore.Count > 0 && e.Kind != ExecKinds.Timed) errors.Add(new DataError(src, $"{at}: restore는 완료가 있는 timed에만 씁니다"));
+            if (a.Target != null) errors.Add(new DataError(src, $"{at}: 대상이 있는 행동의 실행은 대상 선택(W4)과 함께 만듭니다"));
+
+            string place = e.Place ?? ExecPlaces.Here;
+            if (place != ExecPlaces.Here && place != ExecPlaces.Workplace)
+                foreach (var map in data.Maps.Where(m => !m.Workplaces.ContainsKey(place)))
+                    errors.Add(new DataError(src, $"{at}: 장소 '{place}'가 맵 {map.Id}의 workplaces에 없습니다"));
         }
 
         // ---------- 맵 (06 6.2) ----------
@@ -204,6 +256,22 @@ namespace Talehold.Data
             }
             if (map.Keep.Hp <= 0) errors.Add(new DataError(src, "keep.hp는 양수여야 합니다"));
             Point("spawn", map.Spawn);
+
+            // 성문 통로: 맵 안의 걸을 수 있는 칸이고, 막으면 성 안과 접근로가 끊겨야 한다 (06 6.2).
+            var passage = new List<Tile>();
+            if (map.GatePassage.Count == 0) errors.Add(new DataError(src, "gatePassage가 없습니다"));
+            for (int i = 0; i < map.GatePassage.Count; i++)
+                if (Point($"성문 통로 {i}", map.GatePassage[i], reach: false)) passage.Add(Tile.From(map.GatePassage[i]));
+            if (keepStart.HasValue && passage.Count == map.GatePassage.Count && passage.Count > 0)
+            {
+                var inside = grid.Reachable(keepStart.Value, passage);
+                foreach (var key in map.Approaches.Keys.OrderBy(k => k, StringComparer.Ordinal))
+                {
+                    var last = map.Approaches[key].Where(p => p != null && p.Length == 2).Select(Tile.From).Where(grid.IsWalkable).LastOrDefault();
+                    if (grid.IsWalkable(last) && inside[grid.Index(last)])
+                        errors.Add(new DataError(src, $"접근로 {key}: 성문 통로를 막아도 성 안과 이어집니다 (다른 틈이 있음)"));
+                }
+            }
 
             // 도달 가능성: 성채에서 모든 지점에 걸어서 닿아야 한다.
             if (keepStart.HasValue)

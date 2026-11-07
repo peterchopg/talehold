@@ -207,11 +207,7 @@ namespace Talehold.Tests
             var b = NewRun.Create(_data, 7UL, "first_winter", RunPhase.Life);
             CollectionAssert.AreEqual(a.Characters.All.Select(c => c.Name), b.Characters.All.Select(c => c.Name));
 
-            var farm = Tile.From(_data.Map("first_winter").Workplaces["farm"][0]);
-            foreach (var w in new[] { a, b })
-                foreach (var c in w.Characters.All)
-                    w.Enqueue(new DebugMoveCommand(c.Id, farm));
-            // spawn에서 농장까지 30타일 안팎. 가장 느린 0.21타일/분이어도 4시간이면 닿는다(50타일).
+            // 주민은 결정 시스템(04)이 움직인다. 같은 시드면 같은 곳으로 간다.
             const int ticks = 240;
             for (int i = 0; i < ticks; i++)
             {
@@ -219,7 +215,7 @@ namespace Talehold.Tests
                 b.Tick();
             }
             CollectionAssert.AreEqual(a.Characters.All.Select(c => c.Position), b.Characters.All.Select(c => c.Position));
-            Assert.IsTrue(a.Characters.All.All(c => c.Position == farm), "모두 농장에 도착");
+            Assert.IsTrue(a.Characters.All.Any(c => c.Position != a.Map.Spawn), "주민이 스스로 움직였다");
             Assert.AreEqual(_data.Balance.StartHour * 60 + ticks, a.Clock.Tick, "주민 상태 시스템과 함께 시계가 흐른다");
         }
     }
