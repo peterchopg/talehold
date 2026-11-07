@@ -17,6 +17,77 @@ namespace Talehold.Data
             ValidateState(data, errors);
             ValidateSchedule(data, errors);
             ValidateMaps(data, errors);
+            ValidateActions(data, errors);
+        }
+
+        // ---------- 행동 (04 4.13) ----------
+
+        static void ValidateActions(GameData data, List<DataError> errors)
+        {
+            const string src = "actions.json";
+            var ids = new HashSet<string>();
+            var categories = new HashSet<string>(ActionCategories.All);
+            var targets = new HashSet<string>(ActionTargets.All);
+            var curves = new HashSet<string>(CurveIds.All);
+            var inputs = new HashSet<string>(InputIds.All);
+            var skillArgs = new HashSet<string>(data.Skills.Select(s => s.Id)) { InputIds.ArgJob, InputIds.ArgTraining };
+            var axes = new HashSet<string>(RelationAxes.All);
+            var memories = new HashSet<string>(MemoryTypeIds.All);
+            var values = new HashSet<string>(FixedIds.Values);
+
+            foreach (var a in data.Actions)
+            {
+                string at = a.Id ?? "(id 없음)";
+                if (!ids.Add(a.Id ?? "")) errors.Add(new DataError(src, $"행동 ID '{a.Id}'가 중복됩니다"));
+                if (!categories.Contains(a.Category ?? "")) errors.Add(new DataError(src, $"{at}: category '{a.Category}'가 없습니다"));
+                if (a.Target != null && !targets.Contains(a.Target)) errors.Add(new DataError(src, $"{at}: target '{a.Target}'가 없습니다"));
+                if (a.Base < data.Balance?.Ai.ScoreMin || a.Base > data.Balance?.Ai.ScoreMax)
+                    errors.Add(new DataError(src, $"{at}: base {a.Base}가 점수 범위 밖입니다"));
+                if (a.MinCommitMinutes < 0) errors.Add(new DataError(src, $"{at}: minCommitMinutes는 0 이상이어야 합니다"));
+                if (string.IsNullOrEmpty(a.LabelKey)) errors.Add(new DataError(src, $"{at}: labelKey가 없습니다"));
+                if (a.Gate.Any(string.IsNullOrWhiteSpace)) errors.Add(new DataError(src, $"{at}: 빈 gate 식이 있습니다"));
+
+                for (int i = 0; i < a.Considerations.Count; i++)
+                {
+                    var c = a.Considerations[i];
+                    string where = $"{at} 고려 요소 {i}";
+                    if (!inputs.Contains(c.Input ?? "")) errors.Add(new DataError(src, $"{where}: 입력 '{c.Input}'가 없습니다 (04 4.4)"));
+                    bool needsArg = InputIds.WithSkillArg.Contains(c.Input);
+                    if (needsArg && !skillArgs.Contains(c.Arg ?? ""))
+                        errors.Add(new DataError(src, $"{where}: {c.Input}의 arg '{c.Arg}'는 기술 ID, job, training 중 하나여야 합니다"));
+                    if (!needsArg && c.Arg != null) errors.Add(new DataError(src, $"{where}: {c.Input}는 arg를 받지 않습니다"));
+
+                    if (!curves.Contains(c.Curve ?? ""))
+                    {
+                        errors.Add(new DataError(src, $"{where}: 곡선 '{c.Curve}'가 없습니다 (04 4.5)"));
+                        continue;
+                    }
+                    if (c.Curve == CurveIds.Range && !(c.Min >= 0f && c.Min <= 1f))
+                        errors.Add(new DataError(src, $"{where}: range 곡선은 0~1의 min이 필요합니다"));
+                    if (c.Curve == CurveIds.Step && !(c.Threshold >= 0f && c.Threshold <= 1f))
+                        errors.Add(new DataError(src, $"{where}: step 곡선은 0~1의 threshold가 필요합니다"));
+                    if (c.Curve == CurveIds.Logistic && (!(c.Mid >= 0f && c.Mid <= 1f) || !(c.Steepness > 0f)))
+                        errors.Add(new DataError(src, $"{where}: logistic 곡선은 0~1의 mid와 양수 steepness가 필요합니다"));
+                }
+
+                foreach (var key in a.RelationBonus.Keys.Where(k => !axes.Contains(k)))
+                    errors.Add(new DataError(src, $"{at}: relationBonus 축 '{key}'가 없습니다"));
+                if (a.RelationBonus.Count > 0 && a.Target == null)
+                    errors.Add(new DataError(src, $"{at}: 대상이 없는 행동에 relationBonus가 있습니다"));
+                foreach (var key in a.MemoryBonus.Keys.Where(k => !memories.Contains(k)))
+                    errors.Add(new DataError(src, $"{at}: 기억 타입 '{key}'가 없습니다 (08 8.6)"));
+                foreach (var key in a.ValueBonus.Keys.Where(k => !values.Contains(k)))
+                    errors.Add(new DataError(src, $"{at}: 가치관 '{key}'가 없습니다"));
+            }
+
+            // 특성 배수는 traits.json에만 있다. 거기서 가리키는 행동이 있어야 한다.
+            foreach (var t in data.Traits)
+                foreach (var pair in t.ActionMultipliers)
+                {
+                    if (!ids.Contains(pair.Key))
+                        errors.Add(new DataError("traits.json", $"{t.Id}: actionMultipliers의 행동 '{pair.Key}'가 actions.json에 없습니다"));
+                    if (pair.Value < 0f) errors.Add(new DataError("traits.json", $"{t.Id}: {pair.Key} 배수는 0 이상이어야 합니다"));
+                }
         }
 
         // ---------- 맵 (06 6.2) ----------
@@ -260,6 +331,14 @@ namespace Talehold.Data
                 errors.Add(new DataError(source, "movement.lifeSpeedBase는 양수, lifeSpeedPerAgi는 0 이상이어야 합니다"));
             else if (m.DiagonalStepLength < 1f || m.DiagonalStepLength > 2f)
                 errors.Add(new DataError(source, $"movement.diagonalStepLength {m.DiagonalStepLength}는 1~2여야 합니다"));
+
+            var ai = balance.Ai;
+            if (ai == null || ai.ScoreMax <= ai.ScoreMin)
+                errors.Add(new DataError(source, "ai.scoreMax는 scoreMin보다 커야 합니다"));
+            else if (ai.Momentum < 0f || ai.NoiseAmplitude < 0f || ai.NearTieMargin < 0f || ai.ReevaluateMinutes <= 0 || ai.TraceBufferSize <= 0)
+                errors.Add(new DataError(source, "ai의 momentum·noiseAmplitude·nearTieMargin은 0 이상, reevaluateMinutes·traceBufferSize는 양수여야 합니다"));
+            else if (ai.SkillInputMax <= 0f || ai.InterestInputs == null || ai.InterestInputs.Length != 3 || ai.InterestInputs.Any(v => v < 0f || v > 1f))
+                errors.Add(new DataError(source, "ai.skillInputMax는 양수, interestInputs는 0~1 값 3개(없음·흥미·열정)여야 합니다"));
 
             var g = balance.Generation;
             if (g == null)
