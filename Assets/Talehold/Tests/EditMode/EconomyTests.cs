@@ -136,10 +136,11 @@ namespace Talehold.Tests
             c.Skills.Add(new SkillState("farming", 5));
             var farmer = _data.Job("farmer");
             var prod = Production();
-            Assert.AreEqual(1.4f * (0.5f + 0.5f), prod.RatePerHour(world, c, farmer), 1e-5, "기술 5 → 계수 1.0");
+            float baseRate = farmer.Output.PerHour; // 튜닝값은 데이터에서
+            Assert.AreEqual(baseRate * (0.5f + 0.5f), prod.RatePerHour(world, c, farmer), 1e-5, "기술 5 → 계수 1.0");
 
             c.Mood = -50; // 상태 시스템 없이 기분만 정한다
-            Assert.AreEqual(1.4f * 1.0f * 0.9f, prod.RatePerHour(world, c, farmer), 1e-4, "기분 −50 → 효율 0.9");
+            Assert.AreEqual(baseRate * 1.0f * 0.9f, prod.RatePerHour(world, c, farmer), 1e-4, "기분 −50 → 효율 0.9");
 
             Assert.AreEqual(1f, prod.SeasonFactor(60));
             Assert.AreEqual(0.7f, prod.SeasonFactor(61));
@@ -161,12 +162,14 @@ namespace Talehold.Tests
             world.Pipeline.Register(TickStage.ActionProgress, prod);
 
             c.Activity = Activity.Working;
-            for (int i = 0; i < 4 * 60; i++) world.Tick(); // 4시간 × 1.4 = 5.6
+            // 3.25시간치: 정수 경계에서 떨어지게 해 분 단위 누적의 부동소수점 오차에 걸리지 않게 한다.
+            float expected = 3.25f * prod.RatePerHour(world, c, _data.Job("farmer"));
+            for (int i = 0; i < 195; i++) world.Tick();
             Assert.AreEqual(0, world.Economy.Market.Stock(ItemIds.Food), "근무 중에는 확정하지 않는다");
             c.Activity = Activity.Idle;
             world.Tick();
-            Assert.AreEqual(5, world.Economy.Market.Stock(ItemIds.Food), "정수만 확정해 시장에 위탁");
-            Assert.AreEqual(0.6f, c.ProductionProgress, 1e-3, "남은 진행도는 넘긴다");
+            Assert.AreEqual((int)System.Math.Floor(expected), world.Economy.Market.Stock(ItemIds.Food), "정수만 확정해 시장에 위탁");
+            Assert.AreEqual(expected - (float)System.Math.Floor(expected), c.ProductionProgress, 1e-3, "남은 진행도는 넘긴다");
             Assert.AreEqual(c.Id, world.Economy.Market.Lots.Single().Owner);
         }
 

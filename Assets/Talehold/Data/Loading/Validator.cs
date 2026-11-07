@@ -248,8 +248,9 @@ namespace Talehold.Data
                 if (pair.Value <= 0f) errors.Add(new DataError(src, $"{at}: {pair.Key} 회복량은 양수여야 합니다"));
             }
             if (e.Restore.Count > 0 && e.Kind != ExecKinds.Timed) errors.Add(new DataError(src, $"{at}: restore는 완료가 있는 timed에만 씁니다"));
-            if (e.Consume != null && (e.Consume != ExecConsumes.Meal || e.Kind != ExecKinds.Timed))
-                errors.Add(new DataError(src, $"{at}: consume은 timed 행동의 'meal'만 됩니다"));
+            if (e.Consume != null && (e.Kind != ExecKinds.Timed
+                || (e.Consume != ExecConsumes.Meal && !(ItemIds.All.Contains(e.Consume) && data.Economy.Prices.ContainsKey(e.Consume)))))
+                errors.Add(new DataError(src, $"{at}: consume은 timed 행동의 'meal' 또는 가격이 있는 품목 ID여야 합니다"));
             if (a.Target != null) errors.Add(new DataError(src, $"{at}: 대상이 있는 행동의 실행은 대상 선택(W4)과 함께 만듭니다"));
 
             string place = e.Place ?? ExecPlaces.Here;

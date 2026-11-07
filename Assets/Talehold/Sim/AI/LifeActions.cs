@@ -106,7 +106,10 @@ namespace Talehold.Sim.AI
         void Complete(World world, Character c, ActionState a)
         {
             // 소비 (13.7): 식사는 식사 방법 순서로 먹고, 굶으면 회복이 없다. 경제가 없는 시스템 테스트에서는 먹은 것으로 친다.
-            bool consumed = a.Def.Exec.Consume != ExecConsumes.Meal || world.Economy == null || world.Economy.Eat(world, c, _moodFactors);
+            // 품목 소비(음주 등)는 그 품목 1개를 산다.
+            string consume = a.Def.Exec.Consume;
+            bool consumed = consume == null || world.Economy == null
+                || (consume == ExecConsumes.Meal ? world.Economy.Eat(world, c, _moodFactors) : world.Economy.Consume(world, c, consume));
             if (consumed)
                 foreach (var pair in a.Def.Exec.Restore)
             {

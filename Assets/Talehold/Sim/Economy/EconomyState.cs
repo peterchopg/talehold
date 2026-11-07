@@ -132,6 +132,17 @@ namespace Talehold.Sim.Economy
             return false;
         }
 
+        /// <summary>품목 소비 횟수 (헤드리스 지표).</summary>
+        public SortedDictionary<string, int> Consumed { get; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
+        /// <summary>행동 완료 때의 품목 소비 (04 4.13 exec.consume): 시장에서 1개를 산다. 못 사면 false.</summary>
+        public bool Consume(World world, Character c, string item)
+        {
+            if (Buy(world, c.Wallet, item, 1).Quantity != 1) return false;
+            Consumed[item] = (Consumed.TryGetValue(item, out var n) ? n : 0) + 1;
+            return true;
+        }
+
         static MoodFactorDef FindFactor(IReadOnlyList<MoodFactorDef> defs, string id)
         {
             foreach (var d in defs)

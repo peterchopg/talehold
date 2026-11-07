@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 기초 경제 2차: 식사 비용·굶음, 급여·체불 상태가 해시에 들어감
-            [1] = "afb6ed27bbcccee7",
-            [2] = "f4f286e990a1d001",
-            [3] = "06f8929f102e1100",
+            // 수치 조정: 사교 감소 0(W4 전), 술자리 사교 +15, 농부 산출 2.0, 시작 금고 1800
+            [1] = "06602042d2ccccb5",
+            [2] = "b0ca2d0ff80f3d2c",
+            [3] = "7d2bde1664c0ce73",
         };
 
         static GameData _data;

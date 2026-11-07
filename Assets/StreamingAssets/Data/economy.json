@@ -1,5 +1,5 @@
 {
-  "startTreasury": 500,
+  "startTreasury": 1800,
   "startWallet": { "min": 20, "max": 60 },
   "mealsPerDay": 3,
   "prices": { "food": 2, "material": 3, "meal": 4, "drink": 4, "gift": 6, "gearDelivery": 12 },

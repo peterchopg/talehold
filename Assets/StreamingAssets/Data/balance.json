@@ -25,7 +25,7 @@
     "exceptionalMinPotentialTotal": 72
   },
   "state": {
-    "needDecayPerHour": { "hunger": 5, "sleep": 4, "recreation": 3, "social": 2.5 },
+    "needDecayPerHour": { "hunger": 5, "sleep": 4, "recreation": 3, "social": 0 },
     "sleepRestorePerHour": 12,
     "recreationRestorePerHour": 20,
     "criticalNeedBelow": 10,
