@@ -115,6 +115,7 @@ namespace Talehold.Data
                 if (ok && a.X <= b.X && a.Y <= b.Y) keepStart = a;
             }
             if (map.Keep.Hp <= 0) errors.Add(new DataError(src, "keep.hp는 양수여야 합니다"));
+            Point("spawn", map.Spawn);
 
             // 도달 가능성: 성채에서 모든 지점에 걸어서 닿아야 한다.
             if (keepStart.HasValue)
@@ -253,6 +254,12 @@ namespace Talehold.Data
 
             if (balance.StartHour < 0 || balance.StartHour > 23)
                 errors.Add(new DataError(source, $"startHour {balance.StartHour}는 0~23이어야 합니다"));
+
+            var m = balance.Movement;
+            if (m == null || m.LifeSpeedBase <= 0f || m.LifeSpeedPerAgi < 0f)
+                errors.Add(new DataError(source, "movement.lifeSpeedBase는 양수, lifeSpeedPerAgi는 0 이상이어야 합니다"));
+            else if (m.DiagonalStepLength < 1f || m.DiagonalStepLength > 2f)
+                errors.Add(new DataError(source, $"movement.diagonalStepLength {m.DiagonalStepLength}는 1~2여야 합니다"));
 
             var g = balance.Generation;
             if (g == null)

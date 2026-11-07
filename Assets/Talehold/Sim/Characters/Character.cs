@@ -128,6 +128,13 @@ namespace Talehold.Sim.Characters
         /// <summary>스트레스 0~100. 출처 장부(12.6)는 인과 기록(W3)을 붙일 때 연결한다.</summary>
         public float Stress { get; set; }
 
+        // ---- 위치 (08 8.4) ----
+
+        /// <summary>지금 서 있는 칸. 이동 중이면 떠나 온 칸.</summary>
+        public Tile Position { get; set; }
+
+        public Fortress.MoveState Move { get; } = new Fortress.MoveState();
+
         public float Need(string needId)
         {
             for (int i = 0; i < NeedIds.All.Count; i++)

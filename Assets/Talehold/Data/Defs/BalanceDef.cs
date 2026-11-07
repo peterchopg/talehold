@@ -8,7 +8,7 @@ namespace Talehold.Data
     public sealed class BalanceDef
     {
         /// <summary>1× 속도에서 게임 하루가 걸리는 실제 초. (docs/spec/02-game-structure.md 2.4)</summary>
-        public float SecondsPerGameDay { get; set; } = 60f;
+        public float SecondsPerGameDay { get; set; } = 90f;
 
         /// <summary>배속 단계. 일시정지는 별도.</summary>
         public int[] SpeedMultipliers { get; set; } = { 1, 2, 4 };
@@ -21,6 +21,19 @@ namespace Talehold.Data
 
         /// <summary>욕구·피로·기분·스트레스 (03 3.9).</summary>
         public StateBalance State { get; set; } = new StateBalance();
+
+        /// <summary>생활 이동 (03 3.7, 08 8.4).</summary>
+        public MovementBalance Movement { get; set; } = new MovementBalance();
+    }
+
+    public sealed class MovementBalance
+    {
+        /// <summary>생활 이동 속도(타일/게임분) = 기본 + 민첩 × 계수.</summary>
+        public float LifeSpeedBase { get; set; } = 0.2f;
+        public float LifeSpeedPerAgi { get; set; } = 0.01f;
+
+        /// <summary>대각선 한 칸의 길이(직선 한 칸 = 1).</summary>
+        public float DiagonalStepLength { get; set; } = 1.4f;
     }
 
     public sealed class GenerationBalance

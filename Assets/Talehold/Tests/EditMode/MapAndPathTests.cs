@@ -57,6 +57,7 @@ namespace Talehold.Tests
                 },
                 Approaches = new Dictionary<string, List<int[]>> { ["east"] = new List<int[]> { new[] { 10, 3 }, new[] { 6, 3 } } },
                 Keep = new KeepDef { Area = new List<int[]> { new[] { 0, 4 }, new[] { 1, 5 } }, Hp = 50 },
+                Spawn = new[] { 1, 3 },
             };
         }
 

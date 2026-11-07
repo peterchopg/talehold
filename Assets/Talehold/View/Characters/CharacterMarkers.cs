@@ -1,0 +1,110 @@
+using System.Collections.Generic;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Fortress;
+using Talehold.View.Map;
+using UnityEngine;
+
+namespace Talehold.View.Characters
+{
+    /// <summary>
+    /// 캐릭터 화이트박스 표식(원 + 이름). Sim의 연속 좌표를 틱 사이에서 보간한다 (08 8.4).
+    /// Sim 상태를 읽기만 한다.
+    /// </summary>
+    public sealed class CharacterMarkers : MonoBehaviour
+    {
+        sealed class Marker
+        {
+            public Character Character;
+            public Transform Root;
+            public SpriteRenderer Body;
+            public TextMesh Name;
+            public Vector2 From;
+            public Vector2 To;
+        }
+
+        readonly List<Marker> _markers = new List<Marker>();
+        Grid _grid;
+        long _lastTick = -1;
+
+        public CharacterId? Selected { get; set; }
+
+        public void Build(World world, Grid grid)
+        {
+            _grid = grid;
+            var sprite = WhiteboxSprites.Disc();
+            foreach (var c in world.Characters.All)
+            {
+                var root = new GameObject($"Character {c.Id.Value} {c.Name}").transform;
+                root.SetParent(transform, false);
+
+                var body = new GameObject("Body").AddComponent<SpriteRenderer>();
+                body.transform.SetParent(root, false);
+                body.sprite = sprite;
+                body.color = ColorOf(c.Id);
+
+                var name = WhiteboxSprites.Label(root, c.Name, new Vector3(0f, 0.45f, 0f), Color.white, SortingOrders.CharacterLabels, 0.1f);
+                var p = Position(c);
+                _markers.Add(new Marker { Character = c, Root = root, Body = body, Name = name, From = p, To = p });
+            }
+        }
+
+        /// <summary>새 틱이 지났으면 보간 구간을 갱신하고, alpha(0~1)만큼 보간해 그린다.</summary>
+        public void Refresh(World world, float alpha)
+        {
+            bool newTick = world.Clock.Tick != _lastTick;
+            _lastTick = world.Clock.Tick;
+
+            foreach (var m in _markers)
+            {
+                bool present = m.Character.Status == CharacterStatus.Active;
+                m.Root.gameObject.SetActive(present);
+                if (!present) continue;
+
+                if (newTick)
+                {
+                    // 직전 구간의 끝점에서 이번 틱의 Sim 위치까지 보간한다.
+                    m.From = m.To;
+                    m.To = Position(m.Character);
+                }
+                var p = Vector2.Lerp(m.From, m.To, alpha);
+                var world3 = IsoMapping.ToWorld(_grid, p.x, p.y);
+                m.Root.position = world3;
+
+                int order = SortingOrders.Characters - Mathf.RoundToInt(world3.y * 100f);
+                m.Body.sortingOrder = order;
+                bool selected = Selected.HasValue && Selected.Value == m.Character.Id;
+                m.Root.localScale = selected ? Vector3.one * 1.35f : Vector3.one;
+                m.Name.color = selected ? new Color(1f, 0.9f, 0.4f) : Color.white;
+            }
+        }
+
+        /// <summary>월드 좌표에서 가장 가까운 캐릭터(반경 안).</summary>
+        public CharacterId? Pick(Vector3 world, float radius = 0.4f)
+        {
+            CharacterId? best = null;
+            float bestDist = radius;
+            foreach (var m in _markers)
+            {
+                if (!m.Root.gameObject.activeSelf) continue;
+                var center = m.Root.position + new Vector3(0f, 0.15f, 0f);
+                float d = Vector2.Distance(world, center);
+                if (d < bestDist)
+                {
+                    bestDist = d;
+                    best = m.Character.Id;
+                }
+            }
+            return best;
+        }
+
+        static Vector2 Position(Character c)
+        {
+            var (x, y) = MovementSystem.ContinuousPosition(c);
+            return new Vector2(x, y);
+        }
+
+        /// <summary>ID로 정해지는 색. 화이트박스에서 사람을 구분하는 용도.</summary>
+        static Color ColorOf(CharacterId id) => Color.HSVToRGB((id.Value * 0.137f) % 1f, 0.55f, 0.95f);
+    }
+}

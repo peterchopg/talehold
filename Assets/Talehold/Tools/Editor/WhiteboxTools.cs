@@ -1,0 +1,92 @@
+using System;
+using System.IO;
+using Talehold.View;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Talehold.Tools.Editor
+{
+    /// <summary>
+    /// 화이트박스 장면 도구. 배치모드에서도 부를 수 있다.
+    ///   Unity.exe -batchmode -projectPath . -executeMethod Talehold.Tools.Editor.WhiteboxTools.SetupMainScene -quit
+    ///   Unity.exe -batchmode -projectPath . -executeMethod Talehold.Tools.Editor.WhiteboxTools.Snapshot -quit -snapshotPath out.png -snapshotTicks 120
+    /// </summary>
+    public static class WhiteboxTools
+    {
+        const string MainScene = "Assets/Scenes/Main.unity";
+        const string RunnerName = "Talehold";
+
+        /// <summary>Main 장면에 SimRunner + WhiteboxBootstrap 오브젝트를 둔다. 이미 있으면 그대로 둔다.</summary>
+        [MenuItem("Talehold/화이트박스/Main 장면에 러너 추가")]
+        public static void SetupMainScene()
+        {
+            var scene = EditorSceneManager.OpenScene(MainScene, OpenSceneMode.Single);
+            if (UnityEngine.Object.FindAnyObjectByType<SimRunner>() == null)
+            {
+                var go = new GameObject(RunnerName);
+                go.AddComponent<SimRunner>();
+                go.AddComponent<WhiteboxBootstrap>();
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                Debug.Log("[Whitebox] Main 장면에 러너를 추가했습니다");
+            }
+            else
+            {
+                Debug.Log("[Whitebox] 러너가 이미 있습니다");
+            }
+        }
+
+        /// <summary>
+        /// 장면을 저장하지 않고 열어 화면을 만들고, 정해진 틱만큼 돌린 뒤 카메라 화면을 PNG로 저장한다.
+        /// 명령줄 인자: -snapshotPath 경로 (기본 Temp/whitebox.png), -snapshotTicks 틱 수 (기본 120).
+        /// </summary>
+        [MenuItem("Talehold/화이트박스/스냅샷")]
+        public static void Snapshot()
+        {
+            string path = Arg("-snapshotPath") ?? Path.Combine("Temp", "whitebox.png");
+            int ticks = int.TryParse(Arg("-snapshotTicks"), out var t) ? t : 120;
+
+            EditorSceneManager.OpenScene(MainScene, OpenSceneMode.Single);
+            var bootstrap = UnityEngine.Object.FindAnyObjectByType<WhiteboxBootstrap>();
+            if (bootstrap == null) throw new InvalidOperationException("Main 장면에 WhiteboxBootstrap이 없습니다. SetupMainScene을 먼저 부르세요");
+            if (!bootstrap.Build()) throw new InvalidOperationException("런을 만들지 못했습니다(데이터 오류)");
+
+            var runner = bootstrap.GetComponent<SimRunner>();
+            for (int i = 0; i < ticks; i++)
+            {
+                bootstrap.Wander();
+                runner.World.Tick();
+                bootstrap.Refresh();
+            }
+            bootstrap.Refresh();
+
+            var camera = bootstrap.Camera;
+            const int width = 1600, height = 900;
+            var rt = new RenderTexture(width, height, 24);
+            camera.targetTexture = rt;
+            camera.aspect = (float)width / height;
+            camera.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            tex.Apply();
+            camera.targetTexture = null;
+            RenderTexture.active = null;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Debug.Log($"[Whitebox] {runner.World.Clock} 스냅샷 저장: {Path.GetFullPath(path)}");
+            foreach (var c in runner.World.Characters.All)
+                Debug.Log($"[Whitebox] {c.Id.Value} {c.Name} {c.Position} 이동 중 {c.Move.Moving}");
+        }
+
+        static string Arg(string name)
+        {
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == name) return args[i + 1];
+            return null;
+        }
+    }
+}

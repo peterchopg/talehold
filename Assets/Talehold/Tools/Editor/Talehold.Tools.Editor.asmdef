@@ -1,0 +1,20 @@
+{
+    "name": "Talehold.Tools.Editor",
+    "rootNamespace": "Talehold.Tools.Editor",
+    "references": [
+        "Talehold.Sim",
+        "Talehold.Data",
+        "Talehold.View"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

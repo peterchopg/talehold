@@ -1,4 +1,7 @@
+using System;
+using Talehold.Data;
 using Talehold.Sim.Characters;
+using Talehold.Sim.Fortress;
 using Talehold.Sim.Run;
 
 namespace Talehold.Sim.Core
@@ -18,6 +21,15 @@ namespace Talehold.Sim.Core
         public DailySchedule Daily { get; } = new DailySchedule();
         public CharacterRegistry Characters { get; } = new CharacterRegistry();
         public RunState Run { get; }
+
+        /// <summary>요새 맵. 맵을 쓰지 않는 시스템 테스트에서는 null이다.</summary>
+        public FortressMap Map { get; private set; }
+
+        public void AttachMap(MapDef def)
+        {
+            if (Map != null) throw new InvalidOperationException("맵은 한 번만 붙인다");
+            Map = new FortressMap(def);
+        }
 
         /// <summary>이번 틱에서 자동 일시정지를 요청했는가 (07 7.7). 매 틱 시작 때 지워진다.</summary>
         public bool RequestsPause { get; private set; }

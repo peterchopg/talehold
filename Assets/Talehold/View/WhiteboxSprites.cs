@@ -1,0 +1,76 @@
+using UnityEngine;
+
+namespace Talehold.View
+{
+    /// <summary>
+    /// 화이트박스용으로 코드에서 만드는 스프라이트와 글꼴 (09 9.6 "단색 마름모, 이름이 적힌 상자").
+    /// 실제 아트가 들어오면 이 클래스를 쓰는 곳을 바꾼다.
+    /// </summary>
+    public static class WhiteboxSprites
+    {
+        /// <summary>타일 규격 128×64 px, Grid 셀 (1, 0.5)에 맞는 흰 마름모 (09 9.5).</summary>
+        public static Sprite Diamond(int width = 128, int height = 64)
+        {
+            var tex = NewTexture(width, height);
+            var pixels = new Color32[width * height];
+            float cx = (width - 1) / 2f, cy = (height - 1) / 2f;
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    float d = Mathf.Abs(x - cx) / (width / 2f) + Mathf.Abs(y - cy) / (height / 2f);
+                    // 가장자리를 살짝 어둡게 해 칸 경계가 보이게 한다.
+                    byte v = d <= 0.94f ? (byte)255 : d <= 1f ? (byte)200 : (byte)0;
+                    pixels[y * width + x] = new Color32(v, v, v, d <= 1f ? (byte)255 : (byte)0);
+                }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), width);
+        }
+
+        /// <summary>캐릭터 표식: 흰 원. 지름 = size / pixelsPerUnit.</summary>
+        public static Sprite Disc(int size = 64, float pixelsPerUnit = 160f)
+        {
+            var tex = NewTexture(size, size);
+            var pixels = new Color32[size * size];
+            float c = (size - 1) / 2f, r = size / 2f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / r;
+                    byte v = d <= 0.8f ? (byte)255 : (byte)40;
+                    pixels[y * size + x] = new Color32(v, v, v, d <= 1f ? (byte)255 : (byte)0);
+                }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.2f), pixelsPerUnit);
+        }
+
+        static Font _font;
+
+        /// <summary>한글이 나오는 OS 글꼴. 정식 UI 글꼴(07 7.12)이 정해지면 바꾼다.</summary>
+        public static Font Font =>
+            _font != null ? _font : _font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 32);
+
+        public static TextMesh Label(Transform parent, string text, Vector3 localPos, Color color, int sortingOrder, float size = 0.05f)
+        {
+            var go = new GameObject("Label");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            var tm = go.AddComponent<TextMesh>();
+            tm.font = Font;
+            tm.fontSize = 32;
+            tm.characterSize = size;
+            tm.anchor = TextAnchor.LowerCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.color = color;
+            tm.text = text;
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = Font.material;
+            mr.sortingOrder = sortingOrder;
+            return tm;
+        }
+
+        static Texture2D NewTexture(int w, int h) =>
+            new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+    }
+}
