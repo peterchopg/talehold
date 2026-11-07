@@ -32,13 +32,22 @@ namespace Talehold.View
 
         void Awake()
         {
-            _balance = JsonData.LoadFile<BalanceDef>(Path.Combine(Application.streamingAssetsPath, "Data", "balance.json"));
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            if (!result.IsValid)
+            {
+                // 데이터 오류가 있으면 런을 시작하지 않는다 (08 8.6). 오류 목록 화면은 W2 이후.
+                foreach (var error in result.Errors) Debug.LogError($"[Data] {error}");
+                enabled = false;
+                return;
+            }
+
+            _balance = result.Data.Balance;
             World = new World((ulong)seed, (long)_balance.StartHour * SimClock.MinutesPerHour);
         }
 
         void Update()
         {
-            if (Paused) return;
+            if (Paused || World == null) return;
 
             double secondsPerTick = _balance.SecondsPerGameDay / SimClock.MinutesPerDay;
             _accumulator += Time.unscaledDeltaTime * SpeedMultiplier;
@@ -49,6 +58,14 @@ namespace Talehold.View
                 World.Tick();
                 _accumulator -= secondsPerTick;
                 ticks++;
+
+                // Sim이 자동 일시정지를 요청하면 그 틱까지만 처리하고 멈춘다 (07 7.7).
+                if (World.RequestsPause)
+                {
+                    Paused = true;
+                    _accumulator = 0;
+                    return;
+                }
             }
 
             if (ticks == maxTicksPerFrame) _accumulator = 0;

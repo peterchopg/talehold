@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace Talehold.Data
+{
+    /// <summary>데이터 로드·검증 오류 하나. 오류는 던지지 않고 모아서 보여준다 (08 8.6).</summary>
+    public readonly struct DataError
+    {
+        public readonly string Source;
+        public readonly string Message;
+
+        public DataError(string source, string message)
+        {
+            Source = source;
+            Message = message;
+        }
+
+        public override string ToString() => $"{Source}: {Message}";
+    }
+
+    /// <summary>로드된 정의 데이터 전체. 정의 종류가 늘면 여기에 속성을 추가한다.</summary>
+    public sealed class GameData
+    {
+        public BalanceDef Balance { get; set; }
+    }
+
+    public sealed class DataLoadResult
+    {
+        public GameData Data { get; }
+        public IReadOnlyList<DataError> Errors { get; }
+
+        /// <summary>오류가 하나라도 있으면 런을 시작하지 않는다 (08 8.6).</summary>
+        public bool IsValid => Errors.Count == 0;
+
+        public DataLoadResult(GameData data, IReadOnlyList<DataError> errors)
+        {
+            Data = data;
+            Errors = errors;
+        }
+    }
+
+    /// <summary>
+    /// StreamingAssets/Data의 정의 파일을 정해진 순서로 읽고, 검증기를 돌려 오류를 모은다.
+    /// </summary>
+    public static class DataLoader
+    {
+        /// <summary>
+        /// 08 8.6의 로딩 순서. 뒤의 정의가 앞의 정의를 참조할 수 있다.
+        /// 확장자가 없는 이름은 폴더(그 안의 *.json 전부)다.
+        /// </summary>
+        public static readonly IReadOnlyList<string> LoadOrder = new[]
+        {
+            "balance.json", "schedule.json", "races.json", "skills.json", "traits.json",
+            "moodFactors.json", "memories.json", "weapons.json", "abilities.json", "jobs.json",
+            "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json",
+            "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json",
+            "maps", "campaigns", "storylets", "lines", "strings",
+        };
+
+        sealed class Loader
+        {
+            public readonly bool Required;
+            public readonly Action<string, GameData> Load;
+
+            public Loader(bool required, Action<string, GameData> load)
+            {
+                Required = required;
+                Load = load;
+            }
+        }
+
+        // 아직 정의 클래스가 없는 항목은 등록하지 않는다. 시스템을 구현할 때 여기에 추가한다.
+        static readonly Dictionary<string, Loader> Loaders = new Dictionary<string, Loader>
+        {
+            ["balance.json"] = new Loader(true, (path, data) => data.Balance = JsonData.LoadFile<BalanceDef>(path)),
+        };
+
+        /// <summary>등록된 로더가 있는 항목. LoadOrder 순서를 따른다.</summary>
+        public static IEnumerable<string> RegisteredNames
+        {
+            get
+            {
+                foreach (var name in LoadOrder)
+                    if (Loaders.ContainsKey(name)) yield return name;
+            }
+        }
+
+        public static DataLoadResult LoadAll(string dataDirectory)
+        {
+            var data = new GameData();
+            var errors = new List<DataError>();
+
+            if (!Directory.Exists(dataDirectory))
+            {
+                errors.Add(new DataError(dataDirectory, "데이터 폴더가 없습니다"));
+                return new DataLoadResult(data, errors);
+            }
+
+            foreach (var name in LoadOrder)
+            {
+                if (!Loaders.TryGetValue(name, out var loader)) continue;
+
+                var path = Path.Combine(dataDirectory, name);
+                if (!File.Exists(path))
+                {
+                    if (loader.Required) errors.Add(new DataError(name, "필수 파일이 없습니다"));
+                    continue;
+                }
+
+                try
+                {
+                    loader.Load(path, data);
+                }
+                catch (InvalidDataException e)
+                {
+                    errors.Add(new DataError(name, e.Message));
+                }
+                catch (IOException e)
+                {
+                    errors.Add(new DataError(name, e.Message));
+                }
+            }
+
+            Validator.Validate(data, errors);
+            return new DataLoadResult(data, errors);
+        }
+    }
+}
