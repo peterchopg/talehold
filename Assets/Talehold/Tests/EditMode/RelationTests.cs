@@ -112,9 +112,11 @@ namespace Talehold.Tests
         {
             var (w, sys, ab, _) = Pair();
             var f = Fact(w);
+            sys.RefreshLabel(w, ab);
+            Assert.IsNull(ab.Label, "호감 0 근처는 그냥 아는 사이 (라벨 없음)");
             ab.AddAffinity(f.Id, -10f, 0);
             sys.RefreshLabel(w, ab);
-            Assert.AreEqual("awkward", ab.Label, "호감 −20~0");
+            Assert.AreEqual("awkward", ab.Label, "호감 −20~−5");
             ab.AddRespect(f.Id, 45f, 0); // 55
             sys.RefreshLabel(w, ab);
             Assert.AreEqual("rival", ab.Label, "위에서부터: 라이벌이 서먹함보다 먼저");

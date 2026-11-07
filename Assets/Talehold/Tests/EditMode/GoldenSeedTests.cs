@@ -21,9 +21,9 @@ namespace Talehold.Tests
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
             // 관계 (05 5.1, 5.2): 첫인상(Social 스트림)·시작 템플릿·라벨이 해시에 들어감
-            [1] = "91027cda100f7c3b",
-            [2] = "95a7fd5dbeefb293",
-            [3] = "9947c3399209e320",
+            [1] = "42562982d0e07396",
+            [2] = "827b76ccc295d15e",
+            [3] = "b2a3d9a04d10a395",
         };
 
         static GameData _data;

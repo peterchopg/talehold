@@ -67,7 +67,7 @@
       { "id": "best_friend", "affinity": [70, null], "trust": [70, null], "importance": 4 },
       { "id": "friend", "affinity": [40, null], "trust": [40, null], "importance": 3 },
       { "id": "rival", "affinity": [-20, 20], "respect": [50, null], "importance": 3 },
-      { "id": "awkward", "affinity": [-20, 0], "importance": 1 },
+      { "id": "awkward", "affinity": [-20, -5], "importance": 1 },
       { "id": "hostile", "affinity": [null, -40], "importance": 3 },
       { "id": "nemesis", "affinity": [null, -70], "requiresCoreMemory": true, "importance": 4 }
     ],
