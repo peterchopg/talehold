@@ -15,14 +15,23 @@
 4. `Dictionary` 순회 순서에 의존하지 않는다. 처리 순서가 결과에 영향을 주면 ID 순으로 정렬한다.
 5. 게임 규칙과 수치는 `StreamingAssets/Data/*.json`에 둔다. 코드에 매직 넘버를 두지 않는다.
 6. 상태를 바꾸는 의미 있는 일은 원인(`causes`)과 함께 `EventLog`에 남긴다. 관계·충성·스트레스·자원 같은 추적 값은 사실 ID를 받는 API로만 바꾼다(`docs/spec/12-causality.md`).
-9. AI 행동을 추가·수정할 때는 `docs/spec/04-ai-behavior.md`의 행동 표와 `actions.json`을 함께 고친다. 선택 로직은 데이터, 실행 로직은 코드.
-7. Sim 기능을 추가하면 EditMode 테스트를 함께 추가한다.
-8. 한 번의 작업은 한 시스템, 한두 파일 범위로 쪼갠다.
+7. AI 행동을 추가·수정할 때는 `docs/spec/04-ai-behavior.md`의 행동 표와 `actions.json`을 함께 고친다. 선택 로직은 데이터, 실행 로직은 코드.
+8. 틱 처리 순서(`docs/spec/08-tech-architecture.md` 8.4)나 Command 목록(`docs/spec/07-ui-ux.md` 7.11)을 바꾸면 명세 표를 먼저 고친다.
+9. Sim 안에서 `DateTime.Now`, `Guid`, `GetHashCode()` 기반 정렬, 스레드, 정적 가변 상태를 쓰지 않는다(8.5).
+10. Sim 기능을 추가하면 EditMode 테스트를 함께 추가한다. 각 명세 문서의 "구현 순서와 완료 기준" 표가 최소 테스트 목록이다.
+11. 한 번의 작업은 한 시스템, 한두 파일 범위로 쪼갠다.
+12. 특성·직무·행동 ID로 분기하는 코드(`if (trait == "coward")`)를 쓰지 않는다. 효과는 데이터 필드로 표현한다.
+
+## Git
+
+- `main`에 직접 커밋하지 않는다. 브랜치 접두어 `feat/` `fix/` `docs/` `art/` `data/`.
+- PR에는 바꾼 이유, 고친 명세 절, EditMode 테스트 결과(통과 수/전체)를 적는다.
+- 골든 시드 해시가 바뀌면 PR에 이유를 적고 해시를 갱신한다(8.12).
 
 ## 프로젝트
 
 - Unity 6.3 LTS 6000.3.28f1, URP 2D. 시작 씬 `Assets/Scenes/Main.unity`.
-- 어셈블리: `Talehold.Sim`(순수 C#) → `Talehold.Data`(JSON, Newtonsoft) ← `Talehold.View`(MonoBehaviour). 테스트는 `Talehold.Tests.EditMode`.
+- 어셈블리: `Talehold.Sim`(순수 C#)이 `Talehold.Data`(정의·JSON·저장 DTO, Newtonsoft)를 참조하고, `Talehold.View`(MonoBehaviour)가 둘 다 참조한다. Sim은 Newtonsoft를 모른다. 테스트는 `Talehold.Tests.EditMode`.
 - 게임 데이터: `Assets/StreamingAssets/Data/*.json`
 - 목표 폴더 구조: `docs/spec/08-tech-architecture.md` 8.3
 - Unity 에디터가 열려 있으면 배치모드 실행이 프로젝트 잠금 때문에 실패한다. 테스트 전에 에디터를 닫는다.
