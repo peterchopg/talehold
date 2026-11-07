@@ -16,6 +16,137 @@ namespace Talehold.Data
             ValidateCharacters(data, errors);
             ValidateState(data, errors);
             ValidateSchedule(data, errors);
+            ValidateMaps(data, errors);
+        }
+
+        // ---------- 맵 (06 6.2) ----------
+
+        static void ValidateMaps(GameData data, List<DataError> errors)
+        {
+            foreach (var dup in data.Maps.GroupBy(m => m.Id).Where(g => g.Count() > 1))
+                errors.Add(new DataError("maps", $"맵 ID '{dup.Key}'가 중복됩니다"));
+            foreach (var map in data.Maps)
+                if (map.Grid != null) ValidateMap(map, errors);
+        }
+
+        /// <summary>좌표 규칙, 구역 정의, 도달 가능성. 작업장 키는 facilities.json이 생기면 그 ID와 대조한다.</summary>
+        public static void ValidateMap(MapDef map, List<DataError> errors)
+        {
+            string src = "maps/" + map.Id + ".json";
+            var grid = map.Grid;
+            var mustReach = new List<(string what, Tile tile)>();
+
+            // 맵 안의 걸을 수 있는 칸이어야 하는 좌표. 통과하면 도달 검사 대상으로 모은다.
+            bool Point(string what, int[] p, bool reach = true)
+            {
+                if (p == null || p.Length != 2)
+                {
+                    errors.Add(new DataError(src, $"{what}: 좌표는 [x, y]여야 합니다"));
+                    return false;
+                }
+                var t = Tile.From(p);
+                if (!grid.InBounds(t))
+                {
+                    errors.Add(new DataError(src, $"{what} {t}: 맵 밖입니다"));
+                    return false;
+                }
+                if (!grid.IsWalkable(t))
+                {
+                    errors.Add(new DataError(src, $"{what} {t}: 걸을 수 없는 칸입니다"));
+                    return false;
+                }
+                if (reach) mustReach.Add((what, t));
+                return true;
+            }
+
+            var kinds = new HashSet<string>(ZoneKinds.All);
+            var zoneIds = new HashSet<string>();
+            foreach (var z in map.Zones)
+            {
+                if (!zoneIds.Add(z.Id ?? "")) errors.Add(new DataError(src, $"구역 ID '{z.Id}'가 중복됩니다"));
+                if (!kinds.Contains(z.Kind ?? "")) errors.Add(new DataError(src, $"구역 {z.Id}: kind '{z.Kind}'가 없습니다"));
+                if (z.Slots.Count == 0) errors.Add(new DataError(src, $"구역 {z.Id}: 슬롯이 없습니다"));
+                for (int i = 0; i < z.Slots.Count; i++) Point($"구역 {z.Id} 슬롯 {i}", z.Slots[i]);
+                if (z.Fallback != null) Point($"구역 {z.Id} 후퇴 지점", z.Fallback);
+                if ((z.Kind == ZoneKinds.Gate) != (z.GateHp.HasValue))
+                    errors.Add(new DataError(src, $"구역 {z.Id}: gateHp는 성문 구역에만, 성문 구역에는 반드시 있어야 합니다"));
+                if (z.GateHp.HasValue && z.GateHp.Value <= 0) errors.Add(new DataError(src, $"구역 {z.Id}: gateHp는 양수여야 합니다"));
+            }
+            if (!map.Zones.Any(z => z.Kind == ZoneKinds.Gate)) errors.Add(new DataError(src, "성문 구역이 없습니다"));
+
+            foreach (var t in map.Towers)
+            {
+                if (!zoneIds.Add(t.Id ?? "")) errors.Add(new DataError(src, $"망루 ID '{t.Id}'가 구역·망루와 중복됩니다"));
+                Point($"망루 {t.Id}", t.Pos);
+                if (t.Slots <= 0) errors.Add(new DataError(src, $"망루 {t.Id}: 슬롯 수는 양수여야 합니다"));
+            }
+
+            foreach (var key in map.LadderPoints.Keys.OrderBy(k => k, StringComparer.Ordinal))
+            {
+                var zone = map.Zones.Find(z => z.Id == key);
+                if (zone == null || zone.Kind != ZoneKinds.Wall)
+                    errors.Add(new DataError(src, $"ladderPoints '{key}'는 성벽 구역이 아닙니다"));
+                var points = map.LadderPoints[key];
+                for (int i = 0; i < points.Count; i++) Point($"사다리 {key} {i}", points[i], reach: false);
+            }
+
+            foreach (var key in map.Workplaces.Keys.OrderBy(k => k, StringComparer.Ordinal))
+            {
+                var points = map.Workplaces[key];
+                if (points.Count == 0) errors.Add(new DataError(src, $"작업장 {key}: 좌표가 없습니다"));
+                for (int i = 0; i < points.Count; i++) Point($"작업장 {key} {i}", points[i]);
+            }
+
+            // 성채: 두 모서리 안의 칸이 모두 걸을 수 있어야 한다. 도달 검사의 출발점이다.
+            Tile? keepStart = null;
+            if (map.Keep.Area.Count != 2 || map.Keep.Area.Any(p => p == null || p.Length != 2))
+            {
+                errors.Add(new DataError(src, "keep.area는 [[x0, y0], [x1, y1]]이어야 합니다"));
+            }
+            else
+            {
+                var a = Tile.From(map.Keep.Area[0]);
+                var b = Tile.From(map.Keep.Area[1]);
+                if (a.X > b.X || a.Y > b.Y) errors.Add(new DataError(src, "keep.area는 왼쪽 위, 오른쪽 아래 순서여야 합니다"));
+                bool ok = true;
+                for (int y = a.Y; y <= b.Y && ok; y++)
+                    for (int x = a.X; x <= b.X && ok; x++)
+                        ok = Point("성채", new[] { x, y });
+                if (ok && a.X <= b.X && a.Y <= b.Y) keepStart = a;
+            }
+            if (map.Keep.Hp <= 0) errors.Add(new DataError(src, "keep.hp는 양수여야 합니다"));
+
+            // 도달 가능성: 성채에서 모든 지점에 걸어서 닿아야 한다.
+            if (keepStart.HasValue)
+            {
+                var fromKeep = grid.Reachable(keepStart.Value);
+                foreach (var (what, tile) in mustReach)
+                    if (!fromKeep[grid.Index(tile)])
+                        errors.Add(new DataError(src, $"{what} {tile}: 성채에서 걸어서 닿지 않습니다"));
+            }
+
+            // 접근로: 첫 지점만 맵 밖이어도 된다. 맵 안 마지막 지점에서 성문 슬롯에 닿아야 한다.
+            var gateSlots = map.Zones.Where(z => z.Kind == ZoneKinds.Gate).SelectMany(z => z.Slots)
+                .Where(p => p != null && p.Length == 2).Select(Tile.From).Where(grid.IsWalkable).ToList();
+            foreach (var key in map.Approaches.Keys.OrderBy(k => k, StringComparer.Ordinal))
+            {
+                var points = map.Approaches[key];
+                Tile? last = null;
+                for (int i = 0; i < points.Count; i++)
+                {
+                    var p = points[i];
+                    if (i == 0 && p != null && p.Length == 2 && !grid.InBounds(Tile.From(p))) continue;
+                    if (Point($"접근로 {key} {i}", p, reach: false)) last = Tile.From(p);
+                }
+                if (last == null)
+                {
+                    errors.Add(new DataError(src, $"접근로 {key}: 맵 안 지점이 없습니다"));
+                    continue;
+                }
+                var fromApproach = grid.Reachable(last.Value);
+                if (gateSlots.Count > 0 && !gateSlots.Any(g => fromApproach[grid.Index(g)]))
+                    errors.Add(new DataError(src, $"접근로 {key}: 성문에 닿지 않습니다"));
+            }
         }
 
         static void ValidateSchedule(GameData data, List<DataError> errors)

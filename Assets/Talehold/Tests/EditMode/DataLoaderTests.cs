@@ -28,8 +28,12 @@ namespace Talehold.Tests
         /// <summary>실제 데이터를 임시 폴더에 복사한다. 테스트는 그중 한 파일만 바꿔 쓴다.</summary>
         void CopyRealData()
         {
-            foreach (var file in Directory.GetFiles(RealDataDir, "*.json"))
-                File.Copy(file, Path.Combine(_dir, Path.GetFileName(file)));
+            foreach (var file in Directory.GetFiles(RealDataDir, "*.json", SearchOption.AllDirectories))
+            {
+                var target = Path.Combine(_dir, file.Substring(RealDataDir.Length + 1));
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.Copy(file, target);
+            }
         }
 
         void Write(string name, string json) => File.WriteAllText(Path.Combine(_dir, name), json);
@@ -110,6 +114,25 @@ namespace Talehold.Tests
             var result = DataLoader.LoadAll(_dir);
             Assert.IsTrue(result.Errors.Any(e => e.Message.Contains("cowardly")), ErrorsOf(result));
             Assert.IsTrue(result.Errors.Any(e => e.Message.Contains("goblin")), ErrorsOf(result));
+        }
+
+        [Test]
+        public void Loader_MissingMapsFolderIsAnError()
+        {
+            CopyRealData();
+            Directory.Delete(Path.Combine(_dir, "maps"), true);
+            var result = DataLoader.LoadAll(_dir);
+            Assert.IsTrue(result.Errors.Any(e => e.Source == "maps"), ErrorsOf(result));
+        }
+
+        [Test]
+        public void Loader_MapIdMustMatchFileName()
+        {
+            CopyRealData();
+            var path = Path.Combine(_dir, "maps", "first_winter.json");
+            File.Move(path, Path.Combine(_dir, "maps", "second_winter.json"));
+            var result = DataLoader.LoadAll(_dir);
+            Assert.IsTrue(result.Errors.Any(e => e.Source == "maps/second_winter.json" && e.Message.Contains("first_winter")), ErrorsOf(result));
         }
 
         [Test]

@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json;
+
+namespace Talehold.Data
+{
+    // 요새 맵 정의 (docs/spec/06-defense.md 6.2). 좌표는 [x, y], 원점 왼쪽 위, y는 아래로 증가.
+
+    /// <summary>타일 좌표.</summary>
+    public readonly struct Tile : IEquatable<Tile>
+    {
+        public readonly int X;
+        public readonly int Y;
+
+        public Tile(int x, int y)
+        {
+            X = x;
+            Y = y;
+        }
+
+        public static Tile From(int[] p) => new Tile(p[0], p[1]);
+
+        public bool Equals(Tile other) => X == other.X && Y == other.Y;
+        public override bool Equals(object obj) => obj is Tile t && Equals(t);
+        public override int GetHashCode() => X * 397 ^ Y;
+        public static bool operator ==(Tile a, Tile b) => a.Equals(b);
+        public static bool operator !=(Tile a, Tile b) => !a.Equals(b);
+        public override string ToString() => $"[{X},{Y}]";
+    }
+
+    public static class ZoneKinds
+    {
+        public const string Wall = "wall";
+        public const string Gate = "gate";
+        public const string Reserve = "reserve";
+
+        public static readonly IReadOnlyList<string> All = new[] { Wall, Gate, Reserve };
+    }
+
+    public sealed class ZoneDef
+    {
+        public string Id { get; set; }
+        public string Kind { get; set; }
+        public List<int[]> Slots { get; set; } = new List<int[]>();
+        /// <summary>유연 방어의 후퇴 지점. 예비대는 없다.</summary>
+        public int[] Fallback { get; set; }
+        /// <summary>성문 구역만.</summary>
+        public int? GateHp { get; set; }
+    }
+
+    public sealed class TowerDef
+    {
+        public string Id { get; set; }
+        public int[] Pos { get; set; }
+        public int Slots { get; set; }
+    }
+
+    public sealed class KeepDef
+    {
+        /// <summary>두 모서리 [왼쪽 위, 오른쪽 아래], 양 끝 포함.</summary>
+        public List<int[]> Area { get; set; } = new List<int[]>();
+        public int Hp { get; set; }
+    }
+
+    /// <summary>maps/*.json 하나.</summary>
+    public sealed class MapDef
+    {
+        public string Id { get; set; }
+        public int[] Size { get; set; }
+        public string Walkable { get; set; }
+        public List<ZoneDef> Zones { get; set; } = new List<ZoneDef>();
+        public List<TowerDef> Towers { get; set; } = new List<TowerDef>();
+        public Dictionary<string, List<int[]>> LadderPoints { get; set; } = new Dictionary<string, List<int[]>>();
+        public Dictionary<string, List<int[]>> Approaches { get; set; } = new Dictionary<string, List<int[]>>();
+        public Dictionary<string, List<int[]>> Workplaces { get; set; } = new Dictionary<string, List<int[]>>();
+        public KeepDef Keep { get; set; } = new KeepDef();
+        public Dictionary<string, int[]> Outside { get; set; } = new Dictionary<string, int[]>();
+
+        /// <summary>walkable을 풀어 둔 격자. 로더가 채운다.</summary>
+        [JsonIgnore] public WalkableGrid Grid { get; set; }
+    }
+
+    /// <summary>
+    /// 걸을 수 있는 칸 격자와 이동 규칙(08 8.4). 검증기의 도달 가능성 검사와 Sim의 A*가 같은 규칙을 쓴다.
+    /// </summary>
+    public sealed class WalkableGrid
+    {
+        /// <summary>이웃 순서: 북 · 동 · 남 · 서 · 북동 · 남동 · 남서 · 북서. 앞의 4개가 직선.</summary>
+        public static readonly IReadOnlyList<Tile> Directions = new[]
+        {
+            new Tile(0, -1), new Tile(1, 0), new Tile(0, 1), new Tile(-1, 0),
+            new Tile(1, -1), new Tile(1, 1), new Tile(-1, 1), new Tile(-1, -1),
+        };
+
+        public const int StraightDirections = 4;
+
+        readonly bool[] _cells;
+
+        public int Width { get; }
+        public int Height { get; }
+
+        public WalkableGrid(int width, int height, bool[] cells)
+        {
+            if (cells.Length != width * height) throw new ArgumentException("cells 길이가 폭 × 높이와 다릅니다");
+            Width = width;
+            Height = height;
+            _cells = (bool[])cells.Clone();
+        }
+
+        /// <summary>base64 비트맵을 푼다. 형식이 틀리면 InvalidDataException.</summary>
+        public static WalkableGrid Decode(int width, int height, string base64)
+        {
+            if (width <= 0 || height <= 0) throw new InvalidDataException($"맵 크기 {width}×{height}가 잘못됐습니다");
+            byte[] bytes;
+            try
+            {
+                bytes = Convert.FromBase64String(base64 ?? "");
+            }
+            catch (FormatException)
+            {
+                throw new InvalidDataException("walkable이 base64가 아닙니다");
+            }
+
+            int expected = (width * height + 7) / 8;
+            if (bytes.Length != expected)
+                throw new InvalidDataException($"walkable이 {bytes.Length}바이트입니다 ({expected}바이트여야 함)");
+
+            var cells = new bool[width * height];
+            for (int i = 0; i < cells.Length; i++) cells[i] = (bytes[i / 8] & (1 << (i % 8))) != 0;
+            return new WalkableGrid(width, height, cells);
+        }
+
+        public string Encode()
+        {
+            var bytes = new byte[(_cells.Length + 7) / 8];
+            for (int i = 0; i < _cells.Length; i++)
+                if (_cells[i]) bytes[i / 8] |= (byte)(1 << (i % 8));
+            return Convert.ToBase64String(bytes);
+        }
+
+        public int Index(Tile t) => t.Y * Width + t.X;
+        public Tile At(int index) => new Tile(index % Width, index / Width);
+
+        public bool InBounds(Tile t) => t.X >= 0 && t.Y >= 0 && t.X < Width && t.Y < Height;
+        public bool IsWalkable(Tile t) => InBounds(t) && _cells[Index(t)];
+
+        /// <summary>from에서 dir 방향으로 한 칸 갈 수 있는가. 대각선은 양옆 직선 칸이 둘 다 걸을 수 있어야 한다.</summary>
+        public bool CanStep(Tile from, int dir)
+        {
+            var d = Directions[dir];
+            if (!IsWalkable(new Tile(from.X + d.X, from.Y + d.Y))) return false;
+            if (dir < StraightDirections) return true;
+            return IsWalkable(new Tile(from.X + d.X, from.Y)) && IsWalkable(new Tile(from.X, from.Y + d.Y));
+        }
+
+        /// <summary>start에서 걸어서 닿는 칸 표시. start가 막혀 있으면 모두 false.</summary>
+        public bool[] Reachable(Tile start)
+        {
+            var seen = new bool[_cells.Length];
+            if (!IsWalkable(start)) return seen;
+            var queue = new Queue<Tile>();
+            seen[Index(start)] = true;
+            queue.Enqueue(start);
+            while (queue.Count > 0)
+            {
+                var t = queue.Dequeue();
+                for (int dir = 0; dir < Directions.Count; dir++)
+                {
+                    if (!CanStep(t, dir)) continue;
+                    var n = new Tile(t.X + Directions[dir].X, t.Y + Directions[dir].Y);
+                    int i = Index(n);
+                    if (seen[i]) continue;
+                    seen[i] = true;
+                    queue.Enqueue(n);
+                }
+            }
+            return seen;
+        }
+    }
+}
