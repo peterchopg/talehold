@@ -1,6 +1,7 @@
 using System;
 using Talehold.Data;
 using Talehold.Sim.Characters;
+using Talehold.Sim.Log;
 
 namespace Talehold.Sim.AI
 {
@@ -50,6 +51,21 @@ namespace Talehold.Sim.AI
                 default:
                     throw new NotSupportedException($"입력 '{input}'은 아직 제공하지 않습니다 (해당 시스템 구현 때 추가)");
             }
+        }
+
+        /// <summary>입력의 출처 (04 4.11): 스트레스·충성은 장부, 욕구·피로·일과는 Need, 나머지는 None.</summary>
+        public SourceRef SourceOf(ConsiderationDef cons)
+        {
+            int owner = _c.Id.Value;
+            switch (cons.Input)
+            {
+                case "self.stress": return new SourceRef(SourceType.Ledger, owner, LedgerKind.Stress);
+                case "self.loyalty": return new SourceRef(SourceType.Ledger, owner, LedgerKind.Loyalty);
+                case "self.fatigue": return new SourceRef(SourceType.Need, owner, 0);
+            }
+            if (cons.Input.StartsWith(NeedPrefix, StringComparison.Ordinal) || cons.Input.StartsWith(SchedulePrefix, StringComparison.Ordinal))
+                return new SourceRef(SourceType.Need, owner, 0);
+            return SourceRef.None;
         }
 
         float Interest(string arg)

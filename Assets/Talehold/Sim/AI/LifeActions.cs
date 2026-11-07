@@ -18,6 +18,9 @@ namespace Talehold.Sim.AI
         public long NextReevalTick { get; internal set; } = long.MaxValue;
         public bool Completed { get; internal set; }
 
+        /// <summary>이 행동을 고른 결정 사실 (의미 있는 결정일 때만). 결과 사실의 계기가 된다 (12.7 경로 C).</summary>
+        public EntryId DecisionFact { get; internal set; }
+
         public bool Performing => PerformStartTick >= 0;
 
         public ActionState(ActionDef def, long startTick)

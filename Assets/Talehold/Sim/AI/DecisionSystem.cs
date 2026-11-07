@@ -18,6 +18,7 @@ namespace Talehold.Sim.AI
         readonly AiBalance _b;
         readonly UtilityScorer _scorer;
         readonly List<ActionDef> _candidates;
+        readonly Dictionary<string, TraitDef> _traits;
         /// <summary>캐릭터마다 위급(10 미만) 욕구 비트. 떨어지는 순간만 인터럽트로 친다.</summary>
         readonly Dictionary<CharacterId, int> _criticalMask = new Dictionary<CharacterId, int>();
 
@@ -30,6 +31,7 @@ namespace Talehold.Sim.AI
             _b = data.Balance.Ai;
             _scorer = new UtilityScorer(data);
             Schedule = new Schedule(data.Schedule);
+            _traits = data.Traits.ToDictionary(t => t.Id);
             // 후보: 생활·붕괴 범주, 실행이 있고, 대상이 없는 행동 (대상 선택은 W4).
             _candidates = data.Actions
                 .Where(a => (a.Category == ActionCategories.Life || a.Category == ActionCategories.Breakdown) && a.Exec != null && a.Target == null)
@@ -89,8 +91,18 @@ namespace Talehold.Sim.AI
             }
 
             string previous = c.Action?.Def.Id;
-            LifeActionSystem.Start(world, c, def0, _data);
+            var state = LifeActionSystem.Start(world, c, def0, _data);
             world.Raise(new ActionStarted(c.Id, def0.Id, previous, reason));
+
+            // 의미 있는 결정은 사실로 남긴다 (04 4.10, 12.7 경로 B). 새 행동을 시작할 때만.
+            if (def0.LogImportance > 0)
+            {
+                var flags = DecisionCauses.IsCounterTrait(c, def0, _traits) ? Log.LogFlags.CounterTrait : Log.LogFlags.None;
+                if (flags != Log.LogFlags.None) trace.Flags |= DecisionFlags.CounterTrait;
+                var fact = world.Log.Record(now, Log.LogType.Decision, def0.Id, def0.LogImportance, new[] { c.Id },
+                    DecisionCauses.Build(world, c, chosen, def0), flags, "log.decision." + def0.Id, c.Name);
+                state.DecisionFact = fact.Id;
+            }
             return trace;
         }
 

@@ -55,7 +55,8 @@
     "scoreMax": 100,
     "traceBufferSize": 20,
     "skillInputMax": 10,
-    "interestInputs": [0, 0.5, 1]
+    "interestInputs": [0, 0.5, 1],
+    "factorReferenceInput": 0.5
   },
   "log": {
     "volatileDays": 7,

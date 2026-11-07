@@ -78,6 +78,7 @@ namespace Talehold.Data
                 if (a.Base < data.Balance?.Ai.ScoreMin || a.Base > data.Balance?.Ai.ScoreMax)
                     errors.Add(new DataError(src, $"{at}: base {a.Base}가 점수 범위 밖입니다"));
                 if (a.MinCommitMinutes < 0) errors.Add(new DataError(src, $"{at}: minCommitMinutes는 0 이상이어야 합니다"));
+                if (a.LogImportance < 0 || a.LogImportance > 5) errors.Add(new DataError(src, $"{at}: logImportance는 0~5여야 합니다"));
                 if (string.IsNullOrEmpty(a.LabelKey)) errors.Add(new DataError(src, $"{at}: labelKey가 없습니다"));
                 // gate: 05 5.7 조건식으로 파싱하고 04 4.13 gate 어휘로 검사한다. 모두 통과해야 ParsedGate를 채운다.
                 var parsed = new List<Dsl.DslExpr>();
