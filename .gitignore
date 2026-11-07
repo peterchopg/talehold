@@ -60,3 +60,6 @@ desktop.ini
 
 # Test results
 TestResults.xml
+
+# 헤드리스 러너 결과 (08 8.9)
+/HeadlessResults/

@@ -1,0 +1,83 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using Talehold.Data;
+using Talehold.Sim.Core;
+using Talehold.Sim.Run;
+using UnityEngine;
+
+namespace Talehold.Tests
+{
+    /// <summary>
+    /// 결정론 지킴이 (08 8.5, 8.12). 고정 시드 3개 × 10일(idle 봇, first_winter, 생활 단계 시작)의 상태 해시.
+    /// 해시가 바뀌면 실패한다. 의도한 변경이면 PR에 이유를 적고 아래 표를 실패 메시지의 새 해시로 갱신한다.
+    /// </summary>
+    public class GoldenSeedTests
+    {
+        const int GoldenDays = 10;
+
+        /// <summary>시드 → 10일 뒤 상태 해시.</summary>
+        static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
+        {
+            [1] = "9f360cc37e245627",
+            [2] = "3b24d94749b0cd6b",
+            [3] = "22f4ba045de3293b",
+        };
+
+        static GameData _data;
+
+        [OneTimeSetUp]
+        public void LoadData()
+        {
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
+            _data = result.Data;
+        }
+
+        [Test]
+        public void Golden_TenDayHashesUnchanged([Values(1UL, 2UL, 3UL)] ulong seed)
+        {
+            var m = HeadlessRun.Run(_data, seed, GoldenDays, new IdleBot());
+            Assert.AreEqual(Golden[seed], m.StateHash,
+                $"시드 {seed}의 10일 상태 해시가 바뀌었다. 의도한 변경이면 PR에 이유를 적고 GoldenSeedTests 표를 \"{m.StateHash}\"로 갱신한다 (08 8.12).");
+        }
+
+        [Test]
+        public void Determinism_SameSeedSameHash()
+        {
+            var a = HeadlessRun.Run(_data, 7UL, 2, new IdleBot());
+            var b = HeadlessRun.Run(_data, 7UL, 2, new IdleBot());
+            Assert.AreEqual(a.StateHash, b.StateHash);
+            Assert.AreNotEqual(a.StateHash, HeadlessRun.Run(_data, 8UL, 2, new IdleBot()).StateHash, "시드가 다르면 다르다");
+        }
+
+        [Test]
+        public void Hash_SeesSmallStateChanges()
+        {
+            var w = HeadlessRun.Create(_data, 1UL);
+            string before = StateHasher.HashText(w);
+            w.Characters.All[0].Needs[0] -= 0.0001f;
+            Assert.AreNotEqual(before, StateHasher.HashText(w), "실수는 비트 그대로 해시한다");
+            Assert.AreEqual(0xaf63dc4c8601ec8cUL, StateHasher.Fnv1a64(new[] { (byte)'a' }), "FNV-1a 64 표준 값");
+        }
+
+        [Test]
+        public void Headless_MetricsAndReportsAreConsistent()
+        {
+            var runs = new[] { HeadlessRun.Run(_data, 1UL, 1, Bots.Create("idle")), HeadlessRun.Run(_data, 2UL, 1, Bots.Create("basic")) };
+            foreach (var r in runs)
+            {
+                Assert.AreEqual(1.0, r.ActionMinutes.Keys.Sum(k => r.ActionShare(k)), 1e-9, "행동 비율 합 = 1");
+                Assert.AreEqual(r.Residents * (long)SimClock.MinutesPerDay, r.ActionMinutes.Values.Sum(), "모든 주민·분을 센다");
+                Assert.AreEqual("Life", r.FinalPhase);
+            }
+            string csv = HeadlessRun.Csv(runs);
+            Assert.AreEqual(3, csv.Trim().Split('\n').Length, "머리글 + 시드 2줄");
+            StringAssert.StartsWith("seed,bot,days", csv);
+            StringAssert.Contains("share_L1_Work", csv);
+            StringAssert.Contains("| 평균 스트레스 |", HeadlessRun.Summary(runs));
+            Assert.Throws<System.ArgumentException>(() => Bots.Create("genius"));
+        }
+    }
+}
