@@ -1,0 +1,42 @@
+{
+  "defaultVariant": "default",
+  "variants": {
+    "default": [
+      { "from": 6, "to": 8, "slot": "meal" },
+      { "from": 8, "to": 12, "slot": "work" },
+      { "from": 12, "to": 13, "slot": "meal" },
+      { "from": 13, "to": 18, "slot": "work" },
+      { "from": 18, "to": 19, "slot": "meal" },
+      { "from": 19, "to": 22, "slot": "free" },
+      { "from": 22, "to": 30, "slot": "sleep" }
+    ],
+    "short": [
+      { "from": 6, "to": 8, "slot": "meal" },
+      { "from": 8, "to": 12, "slot": "work" },
+      { "from": 12, "to": 13, "slot": "meal" },
+      { "from": 13, "to": 16, "slot": "work" },
+      { "from": 16, "to": 17, "slot": "meal" },
+      { "from": 17, "to": 22, "slot": "free" },
+      { "from": 22, "to": 30, "slot": "sleep" }
+    ],
+    "long": [
+      { "from": 6, "to": 7, "slot": "meal" },
+      { "from": 7, "to": 12, "slot": "work" },
+      { "from": 12, "to": 13, "slot": "meal" },
+      { "from": 13, "to": 19, "slot": "work" },
+      { "from": 19, "to": 20, "slot": "meal" },
+      { "from": 20, "to": 22, "slot": "free" },
+      { "from": 22, "to": 30, "slot": "sleep" }
+    ]
+  },
+  "trainingHours": 2,
+  "lateSleeperTrait": "night_owl",
+  "lateSleeperShiftHours": 2,
+  "inputs": {
+    "work":  { "work": 1, "train": 0.5, "free": 0.2, "meal": 0, "sleep": 0 },
+    "train": { "work": 0, "train": 1, "free": 0.4, "meal": 0, "sleep": 0 },
+    "meal":  { "work": 0.5, "train": 0.5, "free": 0.5, "meal": 1, "sleep": 0.5 },
+    "free":  { "work": 0.15, "train": 0.15, "free": 1, "meal": 0.5, "sleep": 0 },
+    "sleep": { "work": 0.3, "train": 0.3, "free": 0.3, "meal": 0.3, "sleep": 1 }
+  }
+}

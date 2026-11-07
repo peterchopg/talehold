@@ -30,6 +30,7 @@ namespace Talehold.Data
         public List<ArchetypeDef> Archetypes { get; set; } = new List<ArchetypeDef>();
         public HeroesDef Heroes { get; set; } = new HeroesDef();
         public List<MoodFactorDef> MoodFactors { get; set; } = new List<MoodFactorDef>();
+        public ScheduleDef Schedule { get; set; } = new ScheduleDef();
     }
 
     public sealed class DataLoadResult
@@ -81,6 +82,7 @@ namespace Talehold.Data
         static readonly Dictionary<string, Loader> Loaders = new Dictionary<string, Loader>
         {
             ["balance.json"] = new Loader(true, (path, data) => data.Balance = JsonData.LoadFile<BalanceDef>(path)),
+            ["schedule.json"] = new Loader(true, (path, data) => data.Schedule = JsonData.LoadFile<ScheduleDef>(path)),
             ["races.json"] = new Loader(true, (path, data) => data.Races = JsonData.LoadFile<List<RaceDef>>(path)),
             ["ages.json"] = new Loader(true, (path, data) => data.Ages = JsonData.LoadFile<List<AgeDef>>(path)),
             ["skills.json"] = new Loader(true, (path, data) => data.Skills = JsonData.LoadFile<List<SkillDef>>(path)),

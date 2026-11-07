@@ -102,6 +102,10 @@ namespace Talehold.Sim.Characters
         public int Loyalty { get; set; }
 
         public string JobId { get; set; }
+
+        /// <summary>훈련 방침 (SetTraining, 02 2.4). null이면 훈련 칸이 없다.</summary>
+        public string TrainingSkill { get; set; }
+
         public CharacterStatus Status { get; set; } = CharacterStatus.Active;
 
         // ---- 상태 (03 3.9) ----

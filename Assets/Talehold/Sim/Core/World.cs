@@ -1,4 +1,5 @@
 using Talehold.Sim.Characters;
+using Talehold.Sim.Run;
 
 namespace Talehold.Sim.Core
 {
@@ -16,14 +17,18 @@ namespace Talehold.Sim.Core
         public TickPipeline Pipeline { get; } = new TickPipeline();
         public DailySchedule Daily { get; } = new DailySchedule();
         public CharacterRegistry Characters { get; } = new CharacterRegistry();
+        public RunState Run { get; }
 
         /// <summary>이번 틱에서 자동 일시정지를 요청했는가 (07 7.7). 매 틱 시작 때 지워진다.</summary>
         public bool RequestsPause { get; private set; }
 
-        public World(ulong seed, long startTick = 0)
+        /// <param name="initialPhase">새 런은 Prologue로 시작한다. 기본값 Life는 시스템 테스트용 "이미 돌아가는 세계"다.</param>
+        public World(ulong seed, long startTick = 0, RunPhase initialPhase = RunPhase.Life)
         {
             Rng = new Rng(seed);
             Clock = new SimClock(startTick);
+            Run = new RunState(initialPhase);
+            Run.RegisterCommands(this);
 
             Pipeline.Register(TickStage.Commands, new CommandStep());
             Pipeline.Register(TickStage.Clock, new ClockStep());
@@ -38,7 +43,7 @@ namespace Talehold.Sim.Core
 
         public void RequestPause() => RequestsPause = true;
 
-        /// <summary>게임 1분 진행.</summary>
+        /// <summary>게임 1분 진행. 시계가 멈춘 단계에서는 Command 처리와 이벤트 발행만 한다.</summary>
         public void Tick()
         {
             RequestsPause = false;
