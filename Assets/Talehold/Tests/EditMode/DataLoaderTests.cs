@@ -45,7 +45,7 @@ namespace Talehold.Tests
         {
             var result = DataLoader.LoadAll(RealDataDir);
             Assert.IsTrue(result.IsValid, ErrorsOf(result));
-            Assert.AreEqual(60f, result.Data.Balance.SecondsPerGameDay);
+            Assert.AreEqual(90f, result.Data.Balance.SecondsPerGameDay);
             Assert.AreEqual(12, result.Data.Archetypes.Count);
         }
 
@@ -73,7 +73,7 @@ namespace Talehold.Tests
         {
             CopyRealData();
             var balance = File.ReadAllText(Path.Combine(_dir, "balance.json"))
-                .Replace("\"secondsPerGameDay\": 60", "\"secondsPerGameDay\": 10")
+                .Replace("\"secondsPerGameDay\": 90", "\"secondsPerGameDay\": 10")
                 .Replace("\"speedMultipliers\": [1, 2, 4]", "\"speedMultipliers\": [2, 1]")
                 .Replace("\"startHour\": 6", "\"startHour\": 30");
             Write("balance.json", balance);

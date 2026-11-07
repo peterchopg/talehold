@@ -66,9 +66,9 @@ namespace Talehold.Tests
             var movement = new MovementSystem(_data);
             var c = new Character(new CharacterId(1), "t", "T", "human", "adult");
             c.Stats[StatId.Agi] = 10;
-            Assert.AreEqual(0.6f, movement.SpeedOf(c), 0.0001, "03 3.7: 0.4 + 민첩 × 0.02");
+            Assert.AreEqual(0.3f, movement.SpeedOf(c), 0.0001, "03 3.7: 0.2 + 민첩 × 0.01");
             c.Stats[StatId.Agi] = 20;
-            Assert.AreEqual(0.8f, movement.SpeedOf(c), 0.0001);
+            Assert.AreEqual(0.4f, movement.SpeedOf(c), 0.0001);
         }
 
         [Test]
@@ -211,8 +211,8 @@ namespace Talehold.Tests
             foreach (var w in new[] { a, b })
                 foreach (var c in w.Characters.All)
                     w.Enqueue(new DebugMoveCommand(c.Id, farm));
-            // spawn에서 농장까지 30타일 안팎. 0.4타일/분이 가장 느려도 2시간이면 닿는다.
-            const int ticks = 120;
+            // spawn에서 농장까지 30타일 안팎. 가장 느린 0.21타일/분이어도 4시간이면 닿는다(50타일).
+            const int ticks = 240;
             for (int i = 0; i < ticks; i++)
             {
                 a.Tick();

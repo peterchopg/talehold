@@ -1,5 +1,5 @@
 {
-  "secondsPerGameDay": 60,
+  "secondsPerGameDay": 90,
   "speedMultipliers": [1, 2, 4],
   "startHour": 6,
   "generation": {
@@ -40,8 +40,8 @@
     "stressCoefficientPerWill": 0.02
   },
   "movement": {
-    "lifeSpeedBase": 0.4,
-    "lifeSpeedPerAgi": 0.02,
+    "lifeSpeedBase": 0.2,
+    "lifeSpeedPerAgi": 0.01,
     "diagonalStepLength": 1.4
   }
 }
