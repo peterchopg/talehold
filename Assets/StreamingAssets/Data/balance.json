@@ -38,5 +38,10 @@
     "stressSleepRecoveryMultiplier": 1.5,
     "stressCoefficientBase": 1.2,
     "stressCoefficientPerWill": 0.02
+  },
+  "movement": {
+    "lifeSpeedBase": 3,
+    "lifeSpeedPerAgi": 0.1,
+    "diagonalStepLength": 1.4
   }
 }

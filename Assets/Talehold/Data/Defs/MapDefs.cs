@@ -75,6 +75,8 @@ namespace Talehold.Data
         public Dictionary<string, List<int[]>> Approaches { get; set; } = new Dictionary<string, List<int[]>>();
         public Dictionary<string, List<int[]>> Workplaces { get; set; } = new Dictionary<string, List<int[]>>();
         public KeepDef Keep { get; set; } = new KeepDef();
+        /// <summary>런 시작 때 주민이 서는 곳 (06 6.2).</summary>
+        public int[] Spawn { get; set; }
         public Dictionary<string, int[]> Outside { get; set; } = new Dictionary<string, int[]>();
 
         /// <summary>walkable을 풀어 둔 격자. 로더가 채운다.</summary>

@@ -1,0 +1,40 @@
+using System;
+using Talehold.Data;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Fortress;
+
+namespace Talehold.Sim.Run
+{
+    /// <summary>
+    /// 새 런의 World를 만든다: 맵, 틱 시스템, 시작 주민 배치.
+    /// 런 준비 화면(StartRun, 07 7.11)이 생기면 그 화면이 고른 원형으로 이 함수를 부른다.
+    /// 지금은 시작 주민 후보를 그대로 쓴다(다시 뽑기 없음).
+    /// </summary>
+    public static class NewRun
+    {
+        public static World Create(GameData data, ulong seed, string mapId, RunPhase initialPhase = RunPhase.Prologue)
+        {
+            var map = data.Map(mapId) ?? throw new ArgumentException($"맵 '{mapId}'가 없습니다", nameof(mapId));
+
+            var world = new World(seed, (long)data.Balance.StartHour * SimClock.MinutesPerHour, initialPhase);
+            world.AttachMap(map);
+
+            world.Pipeline.Register(TickStage.Decay, new CharacterStateSystem(data));
+            var movement = new MovementSystem(data);
+            world.Pipeline.Register(TickStage.Movement, movement);
+            movement.RegisterCommands(world);
+
+            var rng = world.Rng[RngStream.Generation];
+            var roster = StartingRoster.Draw(data, rng);
+            var characters = roster.CreateCharacters(new CharacterGenerator(data), world.Ids, rng);
+            var spots = world.Map.NearbyWalkable(world.Map.Spawn, characters.Count);
+            for (int i = 0; i < characters.Count; i++)
+            {
+                characters[i].Position = spots[i % spots.Count];
+                world.Characters.Add(characters[i]);
+            }
+            return world;
+        }
+    }
+}
