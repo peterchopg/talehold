@@ -31,6 +31,7 @@ namespace Talehold.Sim.Core
     /// <summary>
     /// 단계 순서대로 시스템을 실행한다. 같은 단계 안에서는 등록한 순서대로 실행한다.
     /// Hourly 단계는 분이 0일 때만 실행한다.
+    /// 런 단계의 시계가 멈춰 있으면(02 2.3) Commands와 PublishEvents만 실행한다.
     /// </summary>
     public sealed class TickPipeline
     {
@@ -56,7 +57,11 @@ namespace Talehold.Sim.Core
         {
             for (int i = 0; i < Order.Length; i++)
             {
-                if (Order[i] == TickStage.Hourly && world.Clock.Minute != 0) continue;
+                var stage = Order[i];
+                bool alwaysRuns = stage == TickStage.Commands || stage == TickStage.PublishEvents;
+                // Commands 단계에서 단계가 바뀔 수 있으므로 매 단계마다 다시 확인한다.
+                if (!alwaysRuns && !world.Run.ClockRuns) continue;
+                if (stage == TickStage.Hourly && world.Clock.Minute != 0) continue;
                 foreach (var system in _systems[i]) system.Tick(world);
             }
         }

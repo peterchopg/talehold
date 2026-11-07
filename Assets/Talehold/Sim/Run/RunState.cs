@@ -1,0 +1,122 @@
+using System;
+using System.Collections.Generic;
+using Talehold.Sim.Core;
+
+namespace Talehold.Sim.Run
+{
+    /// <summary>런 단계 (docs/spec/02-game-structure.md 2.3).</summary>
+    public enum RunPhase
+    {
+        Prologue,
+        Life,
+        WaveAlert,
+        Muster,
+        Battle,
+        BattleResult,
+        Ending,
+        Fallen,
+        Chronicle,
+        Over,
+    }
+
+    /// <summary>단계가 바뀔 때 View에 알린다. 인과 기록(LogType.Phase)은 W3에서 붙인다.</summary>
+    public sealed class PhaseChanged : SimEvent
+    {
+        public RunPhase From { get; }
+        public RunPhase To { get; }
+
+        public PhaseChanged(RunPhase from, RunPhase to)
+        {
+            From = from;
+            To = to;
+        }
+    }
+
+    /// <summary>프롤로그·전투 보고서·연대기를 확인했다 (07 7.11).</summary>
+    public sealed class AcknowledgeCommand : Command { }
+
+    /// <summary>배치를 확정하고 집결을 시작한다 (07 7.11). 배치 내용은 전투 시스템에서 붙인다.</summary>
+    public sealed class ConfirmDeploymentCommand : Command { }
+
+    /// <summary>
+    /// 런 상태 기계. 전환은 Sim 안에서만 일어나고, 표 2.3에 없는 전환은 예외다.
+    /// </summary>
+    public sealed class RunState
+    {
+        static readonly Dictionary<RunPhase, RunPhase[]> Allowed = new Dictionary<RunPhase, RunPhase[]>
+        {
+            [RunPhase.Prologue] = new[] { RunPhase.Life },
+            [RunPhase.Life] = new[] { RunPhase.WaveAlert, RunPhase.Fallen },
+            [RunPhase.WaveAlert] = new[] { RunPhase.Muster },
+            [RunPhase.Muster] = new[] { RunPhase.Battle },
+            [RunPhase.Battle] = new[] { RunPhase.BattleResult, RunPhase.Fallen },
+            [RunPhase.BattleResult] = new[] { RunPhase.Life, RunPhase.Ending },
+            [RunPhase.Ending] = new[] { RunPhase.Chronicle },
+            [RunPhase.Fallen] = new[] { RunPhase.Chronicle },
+            [RunPhase.Chronicle] = new[] { RunPhase.Over },
+            [RunPhase.Over] = new RunPhase[0],
+        };
+
+        /// <summary>들어가면 자동 일시정지를 요청하는 단계 (07 7.7 "항상 멈추는 것").</summary>
+        static readonly HashSet<RunPhase> PauseOnEnter = new HashSet<RunPhase>
+        {
+            RunPhase.WaveAlert, RunPhase.BattleResult, RunPhase.Ending, RunPhase.Fallen,
+        };
+
+        public RunPhase Phase { get; private set; }
+
+        /// <summary>마지막 웨이브(최종전)가 끝났는가. 전투 보고서 확인 뒤 엔딩으로 갈지 정한다.</summary>
+        public bool FinalBattleDone { get; set; }
+
+        public RunState(RunPhase initial) => Phase = initial;
+
+        /// <summary>생활 시계가 흐르는 단계 (02 2.3 표의 "시계" 열).</summary>
+        public bool ClockRuns => Phase == RunPhase.Life || Phase == RunPhase.Muster || Phase == RunPhase.Battle;
+
+        /// <summary>전투 중에는 욕구가 줄지 않는다 (02 2.8).</summary>
+        public bool NeedsPaused => Phase == RunPhase.Battle;
+
+        public bool CanTransitionTo(RunPhase next) => Array.IndexOf(Allowed[Phase], next) >= 0;
+
+        public void TransitionTo(World world, RunPhase next)
+        {
+            if (!CanTransitionTo(next))
+                throw new InvalidOperationException($"{Phase} → {next} 전환은 허용되지 않습니다 (02 2.3)");
+
+            var from = Phase;
+            Phase = next;
+            world.Raise(new PhaseChanged(from, next));
+            if (PauseOnEnter.Contains(next)) world.RequestPause();
+        }
+
+        /// <summary>런 단계 Command의 처리기를 등록한다.</summary>
+        public void RegisterCommands(World world)
+        {
+            world.Commands.Register<AcknowledgeCommand>((w, _) => Acknowledge(w));
+            world.Commands.Register<ConfirmDeploymentCommand>((w, _) =>
+            {
+                if (Phase != RunPhase.WaveAlert) return CommandResult.Reject("err.wrong_phase");
+                TransitionTo(w, RunPhase.Muster);
+                return CommandResult.Ok();
+            });
+        }
+
+        CommandResult Acknowledge(World world)
+        {
+            switch (Phase)
+            {
+                case RunPhase.Prologue:
+                    TransitionTo(world, RunPhase.Life);
+                    return CommandResult.Ok();
+                case RunPhase.BattleResult:
+                    TransitionTo(world, FinalBattleDone ? RunPhase.Ending : RunPhase.Life);
+                    return CommandResult.Ok();
+                case RunPhase.Chronicle:
+                    TransitionTo(world, RunPhase.Over);
+                    return CommandResult.Ok();
+                default:
+                    return CommandResult.Reject("err.wrong_phase");
+            }
+        }
+    }
+}

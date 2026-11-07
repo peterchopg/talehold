@@ -78,10 +78,13 @@ namespace Talehold.Tests
         [Test]
         public void Needs_PausedDuringBattle()
         {
-            var (world, c, system) = Setup();
-            system.NeedsRunning = false;
+            var (world, c, _) = Setup();
+            world.Run.TransitionTo(world, Talehold.Sim.Run.RunPhase.WaveAlert);
+            world.Run.TransitionTo(world, Talehold.Sim.Run.RunPhase.Muster);
+            world.Run.TransitionTo(world, Talehold.Sim.Run.RunPhase.Battle);
             RunHours(world, 3);
-            Assert.AreEqual(100f, c.Need(NeedIds.Hunger));
+            Assert.AreEqual(100f, c.Need(NeedIds.Hunger), "전투 중에는 욕구가 줄지 않는다");
+            Assert.AreEqual(3 * SimClock.MinutesPerHour, world.Clock.Tick, "시계는 흐른다");
         }
 
         [Test]

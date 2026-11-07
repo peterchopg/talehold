@@ -19,9 +19,6 @@ namespace Talehold.Sim.Characters
         readonly Dictionary<string, RaceDef> _races;
         readonly Dictionary<string, List<MoodFactorDef>> _needFactors;
 
-        /// <summary>false면 욕구 감소를 멈춘다 (전투 중, 02 2.8). 런 단계 시스템이 설정한다.</summary>
-        public bool NeedsRunning { get; set; } = true;
-
         public CharacterStateSystem(GameData data)
         {
             _b = data.Balance.State;
@@ -37,9 +34,10 @@ namespace Talehold.Sim.Characters
         public void Tick(World world)
         {
             long now = world.Clock.Tick;
+            bool needsRunning = !world.Run.NeedsPaused; // 전투 중 욕구 정지 (02 2.8)
             foreach (var c in world.Characters.Present())
             {
-                if (NeedsRunning) UpdateNeeds(c);
+                if (needsRunning) UpdateNeeds(c);
                 UpdateFatigue(c);
                 UpdateMood(c, now);
                 UpdateStress(c);
