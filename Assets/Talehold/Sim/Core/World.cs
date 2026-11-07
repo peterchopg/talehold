@@ -26,6 +26,9 @@ namespace Talehold.Sim.Core
         /// <summary>요새 맵. 맵을 쓰지 않는 시스템 테스트에서는 null이다.</summary>
         public FortressMap Map { get; private set; }
 
+        /// <summary>주민 사이의 방향 관계 (05 5.1). 관계를 쓰지 않는 테스트에서는 비어 있다.</summary>
+        public Social.RelationRegistry Relations { get; } = new Social.RelationRegistry();
+
         /// <summary>요새 경제 (13). 경제를 쓰지 않는 시스템 테스트에서는 null이다.</summary>
         public Economy.EconomyState Economy { get; private set; }
 

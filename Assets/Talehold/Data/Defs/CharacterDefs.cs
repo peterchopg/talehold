@@ -57,6 +57,8 @@ namespace Talehold.Data
         public Dictionary<string, float> ActionMultipliers { get; set; } = new Dictionary<string, float>();
         public float FearGainMultiplier { get; set; } = 1f;
         public float OrderObedience { get; set; } = 1f;
+        /// <summary>종족 태도 배수 (03 3.5: 개방적 0.5, 편협 1.5).</summary>
+        public float RaceAttitudeMultiplier { get; set; } = 1f;
         public Dictionary<string, float> NeedDecay { get; set; } = new Dictionary<string, float>();
         /// <summary>첫인상 궁합 (05 5.2). 상대 특성 ID → 보정.</summary>
         public Dictionary<string, int> Compat { get; set; } = new Dictionary<string, int>();

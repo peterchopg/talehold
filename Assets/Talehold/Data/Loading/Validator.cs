@@ -525,6 +525,28 @@ namespace Talehold.Data
             else if (ai.SkillInputMax <= 0f || ai.InterestInputs == null || ai.InterestInputs.Length != 3 || ai.InterestInputs.Any(v => v < 0f || v > 1f))
                 errors.Add(new DataError(source, "ai.skillInputMax는 양수, interestInputs는 0~1 값 3개(없음·흥미·열정)여야 합니다"));
 
+            var rel = balance.Relations;
+            if (rel == null || rel.DecayPerDay < 0f || rel.DecayStartDays < 0f || rel.ExitMargin < 0f || rel.StartingTemplatePairs < 0)
+                errors.Add(new DataError(source, "relations: 감쇠·나오는 여유·템플릿 쌍 수는 0 이상이어야 합니다"));
+            else
+            {
+                var labelIds = new HashSet<string>();
+                foreach (var l in rel.Labels)
+                {
+                    if (!labelIds.Add(l.Id ?? "")) errors.Add(new DataError(source, $"relations.labels: '{l.Id}'가 중복됩니다"));
+                    if (l.Affinity == null && l.Trust == null && l.Respect == null)
+                        errors.Add(new DataError(source, $"relations.labels.{l.Id}: 축 조건이 하나는 있어야 합니다"));
+                    foreach (var range in new[] { l.Affinity, l.Trust, l.Respect })
+                        if (range != null && (range.Length != 2 || (range[0].HasValue && range[1].HasValue && range[0] > range[1])))
+                            errors.Add(new DataError(source, $"relations.labels.{l.Id}: 범위는 [최소, 최대]여야 합니다"));
+                    if (l.Importance < 1 || l.Importance > 5) errors.Add(new DataError(source, $"relations.labels.{l.Id}: importance는 1~5"));
+                }
+                foreach (var t in rel.Templates.Where(t => t.AToB == null || t.BToA == null))
+                    errors.Add(new DataError(source, $"relations.templates.{t.Id}: aToB·bToA가 필요합니다"));
+                if (rel.StartingTemplatePairs > 0 && rel.Templates.Count == 0)
+                    errors.Add(new DataError(source, "relations: startingTemplatePairs가 있으면 templates가 필요합니다"));
+            }
+
             var log = balance.Log;
             if (log == null || log.VolatileDays <= 0 || log.VolatileMax <= 0 || log.MaxCausesStored < log.CausesShown || log.CausesShown <= 0
                 || log.MinShare < 0f || log.PlayerMinShare < 0f || log.PlayerMinShare > log.MinShare || log.LedgerMinDelta < 0f || log.HalfLifeDays <= 0f

@@ -79,11 +79,11 @@
   },
   {
     "id": "open_minded", "name": "개방적", "opposite": "bigoted", "tags": ["race"],
-    "description": "다른 종족에 대한 편견이 적다."
+    "raceAttitudeMultiplier": 0.5, "description": "다른 종족에 대한 편견이 적다."
   },
   {
     "id": "bigoted", "name": "편협", "opposite": "open_minded", "tags": ["race"],
-    "description": "다른 종족에 대한 편견이 강하다."
+    "raceAttitudeMultiplier": 1.5, "description": "다른 종족에 대한 편견이 강하다."
   },
   {
     "id": "glutton", "name": "대식가", "tags": ["need"],

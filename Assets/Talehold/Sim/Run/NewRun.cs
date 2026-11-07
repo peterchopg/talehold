@@ -48,6 +48,13 @@ namespace Talehold.Sim.Run
             var payroll = new Payroll(data);
             world.Daily.At(data.Economy.PayHour, 0, "payroll", payroll.Run); // 급여 (13.8)
             JobAssignment.RegisterCommands(world, data);
+
+            // 관계 (05 5.1, 5.2): 첫인상 → 시작 템플릿(사연 사실) → 시작 라벨(사실 없음). 매일 00:00 감쇠·라벨.
+            var relations = new Social.RelationSystem(data);
+            relations.CreateFirstImpressions(world);
+            relations.ApplyStartingTemplates(world);
+            relations.InitializeLabels(world);
+            world.Daily.At(0, 0, "relations", relations.DailyUpdate);
             foreach (var c in world.Characters.All)
                 Silver.Mint(c.Wallet, rng.Range(data.Economy.StartWallet.Min, data.Economy.StartWallet.Max + 1));
             return world;
