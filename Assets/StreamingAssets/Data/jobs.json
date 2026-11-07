@@ -1,0 +1,13 @@
+[
+  { "id": "farmer", "name": "농부", "kind": "livelihood", "workplace": "farm", "skill": "farming" },
+  { "id": "cook", "name": "요리사", "kind": "livelihood", "workplace": "canteen", "skill": "cooking" },
+  { "id": "innkeeper", "name": "선술집 주인", "kind": "livelihood", "workplace": "tavern", "skill": "cooking" },
+  { "id": "gatherer", "name": "채집꾼", "kind": "livelihood", "workplace": "gather_site" },
+  { "id": "smith", "name": "대장장이", "kind": "livelihood", "workplace": "smithy", "skill": "craft" },
+  { "id": "knight", "name": "기사", "kind": "employed", "workplace": "training_ground", "skill": "melee" },
+  { "id": "soldier", "name": "병사", "kind": "employed", "workplace": "training_ground", "skill": "melee" },
+  { "id": "scout", "name": "정찰병", "kind": "employed", "workplace": "gather_site", "skill": "ranged" },
+  { "id": "healer", "name": "치유사", "kind": "employed", "workplace": "infirmary", "skill": "healing" },
+  { "id": "laborer", "name": "인부", "kind": "employed", "workplace": "keep", "skill": "craft" },
+  { "id": "none", "name": "무직", "kind": "none" }
+]

@@ -10,13 +10,22 @@ namespace Talehold.Sim.Fortress
         public WalkableGrid Grid => Def.Grid;
         public Pathfinder Pathfinder { get; }
 
+        readonly bool[] _inside;
+
         public FortressMap(MapDef def)
         {
             Def = def;
             Pathfinder = new Pathfinder(def.Grid);
+            // 성 안 = 성문 통로를 막고 성채에서 걸어서 닿는 칸 (06 6.2).
+            var passage = new List<Tile>();
+            foreach (var p in def.GatePassage) passage.Add(Tile.From(p));
+            _inside = def.Keep.Area.Count > 0 ? def.Grid.Reachable(Tile.From(def.Keep.Area[0]), passage) : new bool[def.Grid.Width * def.Grid.Height];
         }
 
         public Tile Spawn => Tile.From(Def.Spawn);
+
+        /// <summary>성 안 칸인가 (성문 통로 자체는 성 안이 아니다).</summary>
+        public bool IsInside(Tile t) => Grid.InBounds(t) && _inside[Grid.Index(t)];
 
         /// <summary>from부터 너비 우선(이웃 순서 고정)으로 찾은 걸을 수 있는 칸 count개. 런 시작 배치에 쓴다.</summary>
         public List<Tile> NearbyWalkable(Tile from, int count)

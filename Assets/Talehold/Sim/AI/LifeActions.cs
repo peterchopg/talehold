@@ -1,0 +1,158 @@
+using System;
+using Talehold.Data;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Fortress;
+using Talehold.Sim.Run;
+
+namespace Talehold.Sim.AI
+{
+    /// <summary>진행 중인 행동 (04 4.2 실행 계층). 이동 → 수행 → (timed·wander면) 완료.</summary>
+    public sealed class ActionState
+    {
+        public ActionDef Def { get; }
+        public long StartTick { get; }
+        /// <summary>수행을 시작한 틱. 아직 이동 중이면 −1.</summary>
+        public long PerformStartTick { get; internal set; } = -1;
+        /// <summary>다음 재평가 시각. 이동 중이거나 최소 지속이 없으면 long.MaxValue (완료나 인터럽트 때만).</summary>
+        public long NextReevalTick { get; internal set; } = long.MaxValue;
+        public bool Completed { get; internal set; }
+
+        public bool Performing => PerformStartTick >= 0;
+
+        public ActionState(ActionDef def, long startTick)
+        {
+            Def = def;
+            StartTick = startTick;
+        }
+
+        /// <summary>수행 시작 뒤 첫 재평가까지 (04 4.13): 최소 지속(0이면 재평가 간격). 최소 지속이 없으면 재평가 없음.</summary>
+        internal static long FirstReeval(ActionDef def, long performStart, int reevaluateMinutes)
+        {
+            if (!def.MinCommitMinutes.HasValue) return long.MaxValue;
+            int wait = def.MinCommitMinutes.Value > 0 ? def.MinCommitMinutes.Value : reevaluateMinutes;
+            return performStart + wait;
+        }
+    }
+
+    public enum StartReason { Initial, Completed, Reevaluated, Interrupted }
+
+    /// <summary>캐릭터가 새 행동을 시작했다 (04 4.13 결정 시스템).</summary>
+    public sealed class ActionStarted : SimEvent
+    {
+        public CharacterId Character { get; }
+        public string ActionId { get; }
+        public string PreviousActionId { get; }
+        public StartReason Reason { get; }
+
+        public ActionStarted(CharacterId character, string actionId, string previousActionId, StartReason reason)
+        {
+            Character = character;
+            ActionId = actionId;
+            PreviousActionId = previousActionId;
+            Reason = reason;
+        }
+    }
+
+    /// <summary>
+    /// 틱 4단계(행동 진행): 도착하면 수행을 시작하고, timed·wander는 시간이 차면 완료한다.
+    /// 실행은 행동 ID가 아니라 exec의 실행 종류로 나눈다 (04 4.13, CLAUDE.md 규칙 12).
+    /// </summary>
+    public sealed class LifeActionSystem : ITickSystem
+    {
+        readonly int _reevaluateMinutes;
+
+        public LifeActionSystem(GameData data) => _reevaluateMinutes = data.Balance.Ai.ReevaluateMinutes;
+
+        public void Tick(World world)
+        {
+            if (world.Run.Phase != RunPhase.Life) return;
+            long now = world.Clock.Tick;
+            foreach (var c in world.Characters.Present())
+            {
+                var a = c.Action;
+                if (c.Status != CharacterStatus.Active || a == null || a.Completed) continue;
+                var exec = a.Def.Exec;
+
+                if (!a.Performing && !c.Move.Moving)
+                {
+                    // 도착: 수행을 시작하고, 최소 지속은 여기서부터 센다 (이동 중에는 재평가하지 않는다).
+                    a.PerformStartTick = now;
+                    a.NextReevalTick = ActionState.FirstReeval(a.Def, now, _reevaluateMinutes);
+                    c.Activity = ParseActivity(exec.Activity);
+                }
+                if (!a.Performing) continue;
+
+                bool done;
+                switch (exec.Kind)
+                {
+                    case ExecKinds.Timed: done = now - a.PerformStartTick >= exec.DurationMinutes; break;
+                    case ExecKinds.Wander: done = now - a.StartTick >= exec.DurationMinutes; break;
+                    default: done = false; break; // stay: 재평가에서 다른 행동이 이길 때까지
+                }
+                if (done) Complete(c, a);
+            }
+        }
+
+        static void Complete(Character c, ActionState a)
+        {
+            foreach (var pair in a.Def.Exec.Restore)
+            {
+                int i = IndexOfNeed(pair.Key);
+                c.Needs[i] = Math.Min(Character.NeedMax, c.Needs[i] + pair.Value);
+            }
+            c.Activity = Activity.Idle;
+            a.Completed = true;
+        }
+
+        /// <summary>새 행동을 시작한다: 장소를 정하고 걷기 시작한다. 이동 중에는 Idle.</summary>
+        public static ActionState Start(World world, Character c, ActionDef def, GameData data)
+        {
+            var state = new ActionState(def, world.Clock.Tick);
+            c.Action = state;
+            c.Activity = Activity.Idle;
+
+            var target = Destination(world, c, def.Exec, data);
+            if (target.HasValue && target.Value != c.Position && MovementSystem.StartMove(world, c, target.Value)) return state;
+            c.Move.Clear(); // 지금 자리에서 수행
+            return state;
+        }
+
+        static Tile? Destination(World world, Character c, ExecDef exec, GameData data)
+        {
+            var map = world.Map;
+            if (map == null) return null;
+            if (exec.Kind == ExecKinds.Wander) return WanderTarget(world, c, exec.Radius);
+
+            string place = exec.Place ?? ExecPlaces.Here;
+            if (place == ExecPlaces.Here) return null;
+            if (place == ExecPlaces.Workplace) place = data.Job(c.JobId ?? JobKinds.None)?.Workplace;
+            if (place == null || !map.Def.Workplaces.TryGetValue(place, out var points) || points.Count == 0) return null;
+            return Tile.From(points[c.Id.Value % points.Count]);
+        }
+
+        /// <summary>반경 안에서 걸어서 닿는 칸을 AI 스트림으로 고른다. 몇 번 실패하면 제자리.</summary>
+        static Tile? WanderTarget(World world, Character c, int radius)
+        {
+            const int attempts = 8;
+            var rng = world.Rng[RngStream.AI];
+            bool inside = world.Map.IsInside(c.Position); // 성 안에 있으면 성 안에서만 (06 6.2 gatePassage)
+            for (int i = 0; i < attempts; i++)
+            {
+                var t = new Tile(c.Position.X + rng.Range(-radius, radius + 1), c.Position.Y + rng.Range(-radius, radius + 1));
+                if (t == c.Position || !world.Map.Grid.IsWalkable(t) || (inside && !world.Map.IsInside(t))) continue;
+                if (world.Map.Pathfinder.FindPath(c.Position, t) != null) return t;
+            }
+            return null;
+        }
+
+        public static Activity ParseActivity(string id) => (Activity)Enum.Parse(typeof(Activity), id);
+
+        static int IndexOfNeed(string need)
+        {
+            for (int i = 0; i < NeedIds.All.Count; i++)
+                if (NeedIds.All[i] == need) return i;
+            throw new ArgumentException($"없는 욕구 '{need}'", nameof(need));
+        }
+    }
+}

@@ -1,5 +1,6 @@
 using System;
 using Talehold.Data;
+using Talehold.Sim.AI;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Fortress;
@@ -21,6 +22,8 @@ namespace Talehold.Sim.Run
             world.AttachMap(map);
 
             world.Pipeline.Register(TickStage.Decay, new CharacterStateSystem(data));
+            world.Pipeline.Register(TickStage.ActionProgress, new LifeActionSystem(data));
+            world.Pipeline.Register(TickStage.Decisions, new DecisionSystem(data));
             var movement = new MovementSystem(data);
             world.Pipeline.Register(TickStage.Movement, movement);
             movement.RegisterCommands(world);

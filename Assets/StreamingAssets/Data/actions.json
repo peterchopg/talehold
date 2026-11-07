@@ -1,6 +1,7 @@
 [
   {
     "id": "L1_Work", "category": "life", "base": 55, "minCommitMinutes": 60, "labelKey": "action.work",
+    "exec": { "kind": "stay", "place": "workplace", "activity": "Working" },
     "gate": ["self.job != 'none'", "workplaceOpen(self.job)"],
     "considerations": [
       { "input": "schedule.work", "curve": "linear" },
@@ -10,6 +11,7 @@
   },
   {
     "id": "L2_Train", "category": "life", "base": 45, "minCommitMinutes": 60, "labelKey": "action.train",
+    "exec": { "kind": "stay", "place": "training_ground", "activity": "Training" },
     "gate": ["self.training != '' || self.hasPassion", "facilityOpen('training_ground')"],
     "considerations": [
       { "input": "schedule.train", "curve": "linear" },
@@ -19,22 +21,25 @@
   },
   {
     "id": "L3_Eat", "category": "life", "base": 65, "minCommitMinutes": 30, "labelKey": "action.eat",
+    "exec": { "kind": "timed", "place": "canteen", "activity": "Eating", "durationMinutes": 30, "restore": { "hunger": 40 } },
     "gate": ["canEat(self)"],
     "considerations": [
-      { "input": "self.need.hunger", "curve": "quadratic" },
+      { "input": "self.need.hunger", "curve": "linear" },
       { "input": "schedule.meal", "curve": "linear" }
     ]
   },
   {
     "id": "L4_Sleep", "category": "life", "base": 75, "minCommitMinutes": 240, "labelKey": "action.sleep",
-    "gate": ["facilityOpen('quarters')"],
+    "exec": { "kind": "stay", "place": "quarters", "activity": "Sleeping" },
+    "gate": ["facilityOpen('quarters')", "schedule.slot == 'sleep' || self.need.sleep < 30"],
     "considerations": [
-      { "input": "self.need.sleep", "curve": "quadratic" },
+      { "input": "self.need.sleep", "curve": "range", "min": 0.4 },
       { "input": "schedule.sleep", "curve": "linear" }
     ]
   },
   {
     "id": "L5_Rest", "category": "life", "base": 45, "minCommitMinutes": 60, "labelKey": "action.rest",
+    "exec": { "kind": "stay", "place": "here", "activity": "Resting" },
     "considerations": [
       { "input": "self.need.recreation", "curve": "linear" },
       { "input": "schedule.free", "curve": "linear" }
@@ -42,6 +47,7 @@
   },
   {
     "id": "L6_Drink", "category": "life", "base": 35, "minCommitMinutes": 60, "labelKey": "action.drink",
+    "exec": { "kind": "stay", "place": "tavern", "activity": "Resting" },
     "gate": ["facilityOpen('tavern')", "policy.drinking != 'banned'", "self.wallet >= price('drink')"],
     "considerations": [
       { "input": "self.need.recreation", "curve": "linear" },
@@ -87,10 +93,12 @@
     "relationBonus": { "affinity": 8, "trust": 4 }
   },
   {
-    "id": "L11_Wander", "category": "life", "base": 10, "minCommitMinutes": 15, "labelKey": "action.wander"
+    "id": "L11_Wander", "category": "life", "base": 10, "minCommitMinutes": 15, "labelKey": "action.wander",
+    "exec": { "kind": "wander", "place": "here", "activity": "Idle", "durationMinutes": 15, "radius": 6 }
   },
   {
     "id": "X1_Binge", "category": "breakdown", "base": 40, "minCommitMinutes": 180, "labelKey": "action.binge",
+    "exec": { "kind": "stay", "place": "tavern", "activity": "Resting" },
     "gate": ["self.stress >= 70", "facilityOpen('tavern')", "self.wallet >= price('drink')"],
     "considerations": [
       { "input": "self.stress", "curve": "logistic", "mid": 0.85, "steepness": 12 }
@@ -98,6 +106,7 @@
   },
   {
     "id": "X2_Withdraw", "category": "breakdown", "base": 40, "minCommitMinutes": 240, "labelKey": "action.withdraw",
+    "exec": { "kind": "stay", "place": "quarters", "activity": "Idle" },
     "gate": ["self.stress >= 70"],
     "considerations": [
       { "input": "self.stress", "curve": "logistic", "mid": 0.85, "steepness": 12 }

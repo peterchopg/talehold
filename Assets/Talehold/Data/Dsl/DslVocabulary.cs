@@ -177,8 +177,12 @@ namespace Talehold.Data.Dsl
         public static DslVocabulary ForActionGates(GameData data)
         {
             var skills = new HashSet<string>(data.Skills.Select(s => s.Id));
+            var needs = new HashSet<string>(NeedIds.All);
             return new DslVocabulary()
                 .Placeholder("skill", skills.Contains)
+                .Placeholder("need", needs.Contains)
+                .Path("self.need.{need}", DslKind.Number)
+                .Path("schedule.slot", DslKind.String)
                 .Path("self", DslKind.Entity)
                 .Path("self.job", DslKind.String)
                 .Path("self.training", DslKind.String)

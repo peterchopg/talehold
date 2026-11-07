@@ -326,6 +326,9 @@ class WageArrears {
 }
 ```
 
+- `jobs.json`은 W3 Utility AI 2단계에서 `id` · `name` · `kind`(`livelihood` · `employed` · `none`) · `workplace`(시설 ID) · `skill`만 먼저 만든다. `hours` · `output` · `sellTo` · 급여는 기초 경제 작업에서 더한다. 그 전까지 모든 직무는 기본 일과로 일한다.
+- 직무의 작업장 시설은 모든 맵의 `workplaces`에 있어야 한다(검증기). 성 밖 작업장(`gather_site`)의 맵 지점은 성문 안쪽 출구 칸이다. 그 칸에 닿으면 `Away`가 되는 처리(04 4.6 성 밖 근무)는 기초 경제 작업에서 붙인다.
+
 ```json
 // jobs.json (한 항목)
 {

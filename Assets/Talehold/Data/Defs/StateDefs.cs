@@ -40,6 +40,11 @@ namespace Talehold.Data
         /// <summary>깨어 있을 때 시간당 욕구 감소 (03 3.9).</summary>
         public Dictionary<string, float> NeedDecayPerHour { get; set; } = new Dictionary<string, float>();
         public float SleepRestorePerHour { get; set; } = 12f;
+        /// <summary>욕구가 이 값 미만이면 위급. 떨어지는 순간 결정 인터럽트 (04 4.2).</summary>
+        public float CriticalNeedBelow { get; set; } = 10f;
+
+        /// <summary>휴식(Resting) 중 휴식 욕구 회복 (03 3.9).</summary>
+        public float RecreationRestorePerHour { get; set; } = 20f;
 
         public float FatigueWorkPerHour { get; set; } = 6f;
         public float FatigueRestPerHour { get; set; } = -8f;

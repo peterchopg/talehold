@@ -58,6 +58,7 @@ namespace Talehold.Tests
                 Approaches = new Dictionary<string, List<int[]>> { ["east"] = new List<int[]> { new[] { 10, 3 }, new[] { 6, 3 } } },
                 Keep = new KeepDef { Area = new List<int[]> { new[] { 0, 4 }, new[] { 1, 5 } }, Hp = 50 },
                 Spawn = new[] { 1, 3 },
+                GatePassage = new List<int[]> { new[] { 3, 6 } },
             };
         }
 
@@ -148,6 +149,36 @@ namespace Talehold.Tests
             var errors = Validate(map);
             Assert.IsTrue(errors.Any(e => e.Message.Contains("[5,1]") && e.Message.Contains("닿지 않습니다")), string.Join("\n", errors));
             Assert.IsTrue(errors.Any(e => e.Message.Contains("접근로 east") && e.Message.Contains("성문")), string.Join("\n", errors));
+        }
+
+        [Test]
+        public void MapValidator_CatchesSecondOpeningBesidesGate()
+        {
+            var map = SmallMap();
+            // 벽 위쪽에 틈을 하나 더 내면 성문 통로를 막아도 바깥과 이어진다.
+            var grid = Grid(
+                ".......",
+                "...#...",
+                "...#...",
+                "...#...",
+                "...#...",
+                "...#...",
+                ".......");
+            map.Grid = grid;
+            map.Walkable = grid.Encode();
+            var errors = Validate(map);
+            Assert.IsTrue(errors.Any(e => e.Message.Contains("다른 틈")), string.Join("\n", errors));
+        }
+
+        [Test]
+        public void Map_InsideExcludesOutsideAndPassage()
+        {
+            var fortress = new Talehold.Sim.Fortress.FortressMap(_data.Map("first_winter"));
+            Assert.IsTrue(fortress.IsInside(T(24, 30)), "광장은 성 안");
+            Assert.IsTrue(fortress.IsInside(T(24, 44)), "성벽 위 통로는 성 안");
+            Assert.IsFalse(fortress.IsInside(T(24, 45)), "성문 통로");
+            Assert.IsFalse(fortress.IsInside(T(30, 46)), "성 밖");
+            Assert.IsFalse(fortress.IsInside(T(24, 1)), "북쪽 성 밖");
         }
 
         [Test]

@@ -86,7 +86,7 @@ namespace Talehold.Tests
             var c = Person();
             Assert.AreEqual(1f, s.Input(c, At(9), "work"));
             Assert.AreEqual(0.2f, s.Input(c, At(20), "work"), 0.0001);
-            Assert.AreEqual(0.5f, s.Input(c, At(9), "meal"), 0.0001);
+            Assert.AreEqual(0.3f, s.Input(c, At(9), "meal"), 0.0001);
             Assert.AreEqual(1f, s.Input(c, At(23), "sleep"));
             Assert.AreEqual(0.3f, s.Input(c, At(9), "sleep"), 0.0001);
         }

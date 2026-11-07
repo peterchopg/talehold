@@ -54,6 +54,8 @@ namespace Talehold.Sim.Characters
                 float delta;
                 if (need == NeedIds.Sleep && c.Activity == Activity.Sleeping)
                     delta = _b.SleepRestorePerHour / MinutesPerHour;
+                else if (need == NeedIds.Recreation && c.Activity == Activity.Resting)
+                    delta = _b.RecreationRestorePerHour / MinutesPerHour;
                 else
                     delta = -_b.NeedDecayPerHour[need] * DecayMultiplier(c, need) / MinutesPerHour;
 
