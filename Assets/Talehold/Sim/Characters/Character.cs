@@ -148,6 +148,17 @@ namespace Talehold.Sim.Characters
 
         public Fortress.MoveState Move { get; } = new Fortress.MoveState();
 
+        // ---- 경제 (13) ----
+
+        /// <summary>개인 지갑 (은화). 이동은 Economy.Silver를 거친다.</summary>
+        public Economy.Account Wallet { get; } = new Economy.Account("wallet");
+
+        /// <summary>생산 진행도 (13.5). 근무 구간이 끝날 때 정수만큼 확정한다.</summary>
+        public float ProductionProgress { get; internal set; }
+
+        /// <summary>가공 직무가 이미 사 둔 재료 몫.</summary>
+        public float InputCredit { get; internal set; }
+
         // ---- 행동 (04) ----
 
         /// <summary>진행 중인 행동. 결정 시스템이 시작하고 행동 진행 단계가 수행·완료한다.</summary>

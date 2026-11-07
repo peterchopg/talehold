@@ -19,6 +19,62 @@ namespace Talehold.Data
             ValidateMaps(data, errors);
             ValidateActions(data, errors);
             ValidateJobs(data, errors);
+            ValidateEconomy(data, errors);
+        }
+
+        // ---------- 경제 (13) ----------
+
+        static void ValidateEconomy(GameData data, List<DataError> errors)
+        {
+            const string src = "economy.json";
+            var e = data.Economy;
+            if (e.StartTreasury < 0) errors.Add(new DataError(src, "startTreasury는 0 이상이어야 합니다"));
+            if (e.StartWallet == null || e.StartWallet.Min < 0 || e.StartWallet.Max < e.StartWallet.Min)
+                errors.Add(new DataError(src, "startWallet은 0 ≤ min ≤ max여야 합니다"));
+            if (e.MealsPerDay <= 0 || e.TargetFoodStockDays <= 0) errors.Add(new DataError(src, "mealsPerDay·targetFoodStockDays는 양수여야 합니다"));
+            foreach (var item in ItemIds.All.Where(i => i != ItemIds.Gear && !e.Prices.ContainsKey(i)))
+                errors.Add(new DataError(src, $"prices에 '{item}'가 없습니다"));
+            foreach (var pair in e.Prices.Where(p => p.Value <= 0))
+                errors.Add(new DataError(src, $"prices.{pair.Key}는 양수여야 합니다"));
+            if (e.FoodShortageMarkupMax < 0f) errors.Add(new DataError(src, "foodShortageMarkupMax는 0 이상이어야 합니다"));
+            if (e.DefaultTaxRate < 0f || e.DefaultTaxRate >= 1f) errors.Add(new DataError(src, "defaultTaxRate는 0 이상 1 미만이어야 합니다"));
+
+            var p = e.Production;
+            if (p == null || p.MoodDivisor <= 0f || p.EfficiencyMin <= 0f || p.EfficiencyMax < p.EfficiencyMin)
+                errors.Add(new DataError(src, "production: moodDivisor 양수, 0 < efficiencyMin ≤ efficiencyMax"));
+            else
+            {
+                // 계절 구간은 1일부터 빈틈·겹침 없이 이어져야 한다.
+                int next = 1;
+                foreach (var s in p.Seasons)
+                {
+                    if (s.FromDay != next || s.ToDay < s.FromDay || s.Factor < 0f)
+                        errors.Add(new DataError(src, $"production.seasons: {s.FromDay}~{s.ToDay}일 구간이 잘못됐습니다 ({next}일부터 이어져야 함)"));
+                    next = s.ToDay + 1;
+                }
+                if (p.Seasons.Count == 0) errors.Add(new DataError(src, "production.seasons가 비어 있습니다"));
+            }
+
+            const string jobsSrc = "jobs.json";
+            var stats = new HashSet<string>(FixedIds.Stats);
+            foreach (var j in data.Jobs)
+            {
+                if (j.Kind == JobKinds.Employed && j.Wage <= 0) errors.Add(new DataError(jobsSrc, $"{j.Id}: 고용 직무는 양수 wage가 필요합니다"));
+                if (j.Kind != JobKinds.Employed && j.Wage != 0) errors.Add(new DataError(jobsSrc, $"{j.Id}: 급여는 고용 직무만 받습니다"));
+                if ((j.Kind == JobKinds.Livelihood) != (j.Output != null))
+                    errors.Add(new DataError(jobsSrc, $"{j.Id}: 생업 직무만 output이 있고, 생업 직무는 반드시 있어야 합니다"));
+                var o = j.Output;
+                if (o == null) continue;
+                if (!ItemIds.All.Contains(o.Item ?? "")) errors.Add(new DataError(jobsSrc, $"{j.Id}: 산출 품목 '{o.Item}'가 없습니다"));
+                if (o.PerHour <= 0f) errors.Add(new DataError(jobsSrc, $"{j.Id}: perHour는 양수여야 합니다"));
+                if (o.Input != null && (!ItemIds.All.Contains(o.Input) || o.InputPerOutput <= 0f))
+                    errors.Add(new DataError(jobsSrc, $"{j.Id}: 재료 '{o.Input}'와 양수 inputPerOutput이 필요합니다"));
+                if (o.StockCap < 0) errors.Add(new DataError(jobsSrc, $"{j.Id}: stockCap은 0 이상이어야 합니다"));
+                if (o.StatFactor != null && !stats.Contains(o.StatFactor.Stat ?? ""))
+                    errors.Add(new DataError(jobsSrc, $"{j.Id}: statFactor 능력치 '{o.StatFactor.Stat}'가 없습니다"));
+                if (o.StatFactor == null && j.Skill == null)
+                    errors.Add(new DataError(jobsSrc, $"{j.Id}: 기술도 statFactor도 없어 산출 계수를 정할 수 없습니다"));
+            }
         }
 
         static bool IsSorted(float[] values, bool ascending)

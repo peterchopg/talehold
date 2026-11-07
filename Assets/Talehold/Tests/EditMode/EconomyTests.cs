@@ -1,0 +1,259 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using Talehold.Data;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Economy;
+using Talehold.Sim.Log;
+using Talehold.Sim.Run;
+using UnityEngine;
+using LogType = Talehold.Sim.Log.LogType;
+
+namespace Talehold.Tests
+{
+    public class EconomyTests
+    {
+        static GameData _data;
+
+        [OneTimeSetUp]
+        public void LoadData()
+        {
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
+            _data = result.Data;
+        }
+
+        /// <summary>경제만 붙인 빈 세계 + 주민 n명(ID 1..n, 능력치 10, 기분 0).</summary>
+        static (World world, List<Character> people) EconWorld(int n = 3, int wallet = 50, int treasury = 500)
+        {
+            var world = new World(1UL, 0, RunPhase.Life, _data.Balance.Log);
+            world.AttachEconomy(new EconomyState(_data.Economy, _data.Balance.Log));
+            Silver.Mint(world.Economy.Treasury, treasury);
+            var people = new List<Character>();
+            for (int i = 0; i < n; i++)
+            {
+                var c = new Character(world.Ids.NextCharacter(), "t", "T" + i, "human", "adult", _data.Balance.Log);
+                for (int s = 0; s < StatBlock.Count; s++) c.Stats[(StatId)s] = 10;
+                Silver.Mint(c.Wallet, wallet);
+                world.Characters.Add(c);
+                people.Add(c);
+            }
+            return (world, people);
+        }
+
+        // ---------- 단계 1: 은화 ----------
+
+        [Test]
+        public void Silver_TransferConservesAndNeverGoesNegative()
+        {
+            var (world, p) = EconWorld();
+            long total = world.Economy.TotalSilver(world);
+            Assert.IsTrue(Silver.Transfer(p[0].Wallet, p[1].Wallet, 30));
+            Assert.IsFalse(Silver.Transfer(p[0].Wallet, p[1].Wallet, 21), "잔액 20 < 21");
+            Assert.IsFalse(Silver.Transfer(p[0].Wallet, p[1].Wallet, -5));
+            Assert.IsTrue(Silver.Transfer(world.Economy.Treasury, p[2].Wallet, 100));
+            Assert.AreEqual(20, p[0].Wallet.Balance);
+            Assert.AreEqual(total, world.Economy.TotalSilver(world), "내부 이동은 총량을 바꾸지 않는다 (13.3)");
+            Assert.IsFalse(Silver.Burn(p[0].Wallet, 21));
+        }
+
+        // ---------- 단계 2: 시장 ----------
+
+        [Test]
+        public void Market_SellsOldestLotFirstAndWithholdsTax()
+        {
+            var (world, p) = EconWorld();
+            var econ = world.Economy;
+            econ.TaxRate = 0.1f;
+            econ.Market.Deposit(world, p[1].Id, ItemIds.Material, 2);
+            world.Clock.Advance();
+            econ.Market.Deposit(world, p[2].Id, ItemIds.Material, 5);
+
+            int price = econ.Price(world, ItemIds.Material); // 3
+            var buy = econ.Buy(world, p[0].Wallet, ItemIds.Material, 3);
+            Assert.AreEqual(3, buy.Quantity);
+            // p1: 2개 = 6 → 세금 floor(0.6)=0, p2: 1개 = 3 → 세금 floor(0.3)=0
+            Assert.AreEqual(50 + 2 * price, p[1].Wallet.Balance, "오래된 Lot 주인에게 먼저");
+            Assert.AreEqual(50 + 1 * price, p[2].Wallet.Balance);
+            Assert.AreEqual(4, econ.Market.Stock(ItemIds.Material));
+
+            econ.Market.Deposit(world, p[1].Id, ItemIds.Drink, 10);
+            int before = econ.Treasury.Balance;
+            var big = econ.Buy(world, p[0].Wallet, ItemIds.Drink, 5); // 5 × 4 = 20 → 세금 2
+            Assert.AreEqual(2, big.Tax);
+            Assert.AreEqual(before + 2, econ.Treasury.Balance, "세금은 floor로 금고에");
+            Assert.AreEqual(2, econ.TaxToday);
+        }
+
+        [Test]
+        public void Market_BuyerBuysOnlyWhatTheyCanAfford()
+        {
+            var (world, p) = EconWorld(2, wallet: 10);
+            world.Economy.Market.Deposit(world, p[1].Id, ItemIds.Drink, 10);
+            var buy = world.Economy.Buy(world, p[0].Wallet, ItemIds.Drink, 5); // 술 4 → 10으로 2잔
+            Assert.AreEqual(2, buy.Quantity);
+            Assert.AreEqual(2, p[0].Wallet.Balance);
+        }
+
+        [Test]
+        public void Market_FoodPriceRisesWhenShort()
+        {
+            var (world, p) = EconWorld(4);
+            var econ = world.Economy;
+            int target = 4 * _data.Economy.MealsPerDay * _data.Economy.TargetFoodStockDays; // 24
+            Assert.AreEqual(4, econ.Price(world, ItemIds.Food), "재고 0 → 2배");
+            econ.Market.Deposit(world, p[0].Id, ItemIds.Food, target / 2);
+            Assert.AreEqual(3, econ.Price(world, ItemIds.Food), "절반 → ×1.5 내림");
+            econ.Market.Deposit(world, p[0].Id, ItemIds.Food, target);
+            Assert.AreEqual(2, econ.Price(world, ItemIds.Food), "목표 이상 → 기본가");
+        }
+
+        [Test]
+        public void Tax_DailyTotalBecomesOneFactInTreasuryLedger()
+        {
+            var (world, p) = EconWorld();
+            world.Economy.Market.Deposit(world, p[1].Id, ItemIds.Drink, 10);
+            world.Economy.Buy(world, p[0].Wallet, ItemIds.Drink, 10); // 40 → 세금 4
+            for (int i = 0; i < SimClock.MinutesPerDay; i++) world.Tick();
+
+            var fact = world.Log.Volatile.Single(e => e.Type == LogType.Economy && e.SubType == "DailyTax");
+            Assert.AreEqual(fact.Id, world.Economy.Treasury.Ledger.Items.Single().Entry);
+            Assert.AreEqual(4f, world.Economy.Treasury.Ledger.Items.Single().Delta);
+            Assert.AreEqual(0, world.Economy.TaxToday);
+        }
+
+        // ---------- 단계 3: 생산 ----------
+
+        static ProductionSystem Production() => new ProductionSystem(_data);
+
+        [Test]
+        public void Production_RateFollowsFormula()
+        {
+            var (world, p) = EconWorld(1);
+            var c = p[0];
+            c.Skills.Add(new SkillState("farming", 5));
+            var farmer = _data.Job("farmer");
+            var prod = Production();
+            Assert.AreEqual(1.4f * (0.5f + 0.5f), prod.RatePerHour(world, c, farmer), 1e-5, "기술 5 → 계수 1.0");
+
+            c.Mood = -50; // 상태 시스템 없이 기분만 정한다
+            Assert.AreEqual(1.4f * 1.0f * 0.9f, prod.RatePerHour(world, c, farmer), 1e-4, "기분 −50 → 효율 0.9");
+
+            Assert.AreEqual(1f, prod.SeasonFactor(60));
+            Assert.AreEqual(0.7f, prod.SeasonFactor(61));
+            Assert.AreEqual(0.4f, prod.SeasonFactor(90));
+
+            var gatherer = _data.Job("gatherer");
+            c.Stats[StatId.Str] = 14;
+            Assert.AreEqual(0.8f * (0.5f + 14 * 0.05f) * 0.9f, prod.RatePerHour(world, c, gatherer), 1e-4, "채집꾼은 근력 계수");
+        }
+
+        [Test]
+        public void Production_DeliversWholeUnitsWhenShiftEnds()
+        {
+            var (world, p) = EconWorld(1);
+            var c = p[0];
+            c.JobId = "farmer";
+            c.Skills.Add(new SkillState("farming", 5));
+            var prod = Production();
+            world.Pipeline.Register(TickStage.ActionProgress, prod);
+
+            c.Activity = Activity.Working;
+            for (int i = 0; i < 4 * 60; i++) world.Tick(); // 4시간 × 1.4 = 5.6
+            Assert.AreEqual(0, world.Economy.Market.Stock(ItemIds.Food), "근무 중에는 확정하지 않는다");
+            c.Activity = Activity.Idle;
+            world.Tick();
+            Assert.AreEqual(5, world.Economy.Market.Stock(ItemIds.Food), "정수만 확정해 시장에 위탁");
+            Assert.AreEqual(0.6f, c.ProductionProgress, 1e-3, "남은 진행도는 넘긴다");
+            Assert.AreEqual(c.Id, world.Economy.Market.Lots.Single().Owner);
+        }
+
+        [Test]
+        public void Production_ProcessorBuysInputAndRespectsCap()
+        {
+            var (world, p) = EconWorld(2, wallet: 100);
+            var cook = p[0];
+            var farmer = p[1];
+            cook.JobId = "cook";
+            cook.Skills.Add(new SkillState("cooking", 5));
+            world.Economy.Market.Deposit(world, farmer.Id, ItemIds.Food, 20);
+            world.Pipeline.Register(TickStage.ActionProgress, Production());
+
+            cook.Activity = Activity.Working;
+            for (int i = 0; i < 5 * 60; i++) world.Tick(); // 시간당 4 → 20개분, 상한 12
+            cook.Activity = Activity.Idle;
+            int walletBefore = cook.Wallet.Balance;
+            world.Tick();
+
+            Assert.AreEqual(12, world.Economy.Market.Stock(ItemIds.Meal), "식사 재고 상한 12");
+            Assert.AreEqual(8, world.Economy.Market.Stock(ItemIds.Food), "식량 12개를 재료로 샀다");
+            Assert.Less(cook.Wallet.Balance, walletBefore, "재료 대금은 요리사 지갑에서");
+            Assert.AreEqual(8f, cook.ProductionProgress, 1e-3, "상한에 막힌 진행도는 남는다");
+        }
+
+        [Test]
+        public void Production_NoInputMeansNoOutput()
+        {
+            var (world, p) = EconWorld(1);
+            var keeper = p[0];
+            keeper.JobId = "innkeeper";
+            keeper.Skills.Add(new SkillState("cooking", 5));
+            world.Pipeline.Register(TickStage.ActionProgress, Production());
+            keeper.Activity = Activity.Working;
+            for (int i = 0; i < 120; i++) world.Tick();
+            keeper.Activity = Activity.Idle;
+            world.Tick();
+            Assert.AreEqual(0, world.Economy.Market.Stock(ItemIds.Drink), "시장에 식량이 없으면 술을 못 만든다");
+        }
+
+        // ---------- 런 통합 ----------
+
+        [Test]
+        public void Run_SilverIsConservedAndEconomyIsDeterministic()
+        {
+            var a = NewRun.Create(_data, 4UL, "first_winter", RunPhase.Life);
+            long start = a.Economy.TotalSilver(a);
+            Assert.AreEqual(_data.Economy.StartTreasury, a.Economy.Treasury.Balance);
+            Assert.IsTrue(a.Characters.All.All(c => c.Wallet.Balance >= _data.Economy.StartWallet.Min && c.Wallet.Balance <= _data.Economy.StartWallet.Max));
+
+            for (int i = 0; i < 3 * SimClock.MinutesPerDay; i++) a.Tick();
+            Assert.AreEqual(start, a.Economy.TotalSilver(a), "외부 거래가 없으면 은화 총량이 그대로 (13.13 보존 위반 0)");
+
+            var b = NewRun.Create(_data, 4UL, "first_winter", RunPhase.Life);
+            for (int i = 0; i < 3 * SimClock.MinutesPerDay; i++) b.Tick();
+            Assert.AreEqual(StateHasher.HashText(a), StateHasher.HashText(b));
+        }
+
+        [Test]
+        public void Validator_CatchesBadEconomyData()
+        {
+            var economy = new EconomyDef
+            {
+                StartTreasury = -1,
+                StartWallet = new IntRange { Min = 50, Max = 10 },
+                Prices = new Dictionary<string, int> { ["food"] = 2 },
+                DefaultTaxRate = 1.5f,
+                Production = new ProductionDef { MoodDivisor = 500, EfficiencyMin = 0.5f, EfficiencyMax = 1.5f,
+                    Seasons = new List<SeasonDef> { new SeasonDef { FromDay = 1, ToDay = 10, Factor = 1 }, new SeasonDef { FromDay = 12, ToDay = 20, Factor = 1 } } },
+            };
+            var jobs = new List<JobDef>
+            {
+                new JobDef { Id = "soldier", Kind = "employed", Workplace = "keep" },
+                new JobDef { Id = "farmer", Kind = "livelihood", Workplace = "farm", Skill = "farming", Output = new JobOutputDef { Item = "gold", PerHour = 1 } },
+            };
+            var data = new GameData { Balance = _data.Balance, Skills = _data.Skills, Economy = economy, Jobs = jobs };
+            var errors = new List<DataError>();
+            Validator.Validate(data, errors);
+            string all = string.Join("\n", errors);
+            StringAssert.Contains("startTreasury", all);
+            StringAssert.Contains("startWallet", all);
+            StringAssert.Contains("prices에 'meal'", all);
+            StringAssert.Contains("defaultTaxRate", all);
+            StringAssert.Contains("12~20일", all);
+            StringAssert.Contains("soldier: 고용 직무는 양수 wage", all);
+            StringAssert.Contains("'gold'", all);
+        }
+    }
+}

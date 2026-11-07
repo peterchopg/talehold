@@ -32,6 +32,7 @@ namespace Talehold.Data
         public List<MoodFactorDef> MoodFactors { get; set; } = new List<MoodFactorDef>();
         public ScheduleDef Schedule { get; set; } = new ScheduleDef();
         public List<JobDef> Jobs { get; set; } = new List<JobDef>();
+        public EconomyDef Economy { get; set; } = new EconomyDef();
         public JobDef Job(string id) => Jobs.Find(j => j.Id == id);
 
         /// <summary>Utility AI 행동 (04). 파일 순서 그대로.</summary>
@@ -98,6 +99,7 @@ namespace Talehold.Data
             ["traits.json"] = new Loader(true, (path, data) => data.Traits = JsonData.LoadFile<List<TraitDef>>(path)),
             ["moodFactors.json"] = new Loader(true, (path, data) => data.MoodFactors = JsonData.LoadFile<List<MoodFactorDef>>(path)),
             ["jobs.json"] = new Loader(true, (path, data) => data.Jobs = JsonData.LoadFile<List<JobDef>>(path)),
+            ["economy.json"] = new Loader(true, (path, data) => data.Economy = JsonData.LoadFile<EconomyDef>(path)),
             ["actions.json"] = new Loader(true, (path, data) => data.Actions = JsonData.LoadFile<List<ActionDef>>(path)),
             ["archetypes.json"] = new Loader(true, (path, data) => data.Archetypes = JsonData.LoadFile<List<ArchetypeDef>>(path)),
             ["heroes.json"] = new Loader(true, (path, data) => data.Heroes = JsonData.LoadFile<HeroesDef>(path)),

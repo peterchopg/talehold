@@ -20,9 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            [1] = "9f360cc37e245627",
-            [2] = "3b24d94749b0cd6b",
-            [3] = "22f4ba045de3293b",
+            // 기초 경제 1차: 해시에 금고·지갑·시장 추가, 지갑 초기값(Generation 스트림), 생산 위탁
+            [1] = "56acdafd011fb8f3",
+            [2] = "de5ddc4d39ce4f41",
+            [3] = "1b3ea8c765e6f029",
         };
 
         static GameData _data;

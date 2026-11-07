@@ -34,6 +34,18 @@ namespace Talehold.Sim.Run
 
             foreach (var c in world.Characters.All) Character(sb, c);
 
+            var econ = world.Economy;
+            if (econ != null)
+            {
+                sb.Append("treasury ").Append(econ.Treasury.Balance).Append(" taxToday ").Append(econ.TaxToday)
+                  .Append(" taxRate ").Append(F(econ.TaxRate)).Append(" stock ").Append(econ.Stockpile.Food).Append(',').Append(econ.Stockpile.Material);
+                foreach (var x in econ.Treasury.Ledger.Items) sb.Append(" [").Append(x.Entry.Value).Append(' ').Append(F(x.Delta)).Append(']');
+                sb.Append('\n');
+                foreach (var l in econ.Market.Lots)
+                    sb.Append("lot ").Append(l.Id.Value).Append(' ').Append(l.Item).Append(' ').Append(l.Owner.Value).Append(' ')
+                      .Append(l.Quantity).Append(' ').Append(l.DepositTick).Append('\n');
+            }
+
             foreach (var e in world.Log.Permanent) Entry(sb, e);
             foreach (var e in world.Log.Volatile) Entry(sb, e);
             return sb.ToString();
@@ -47,7 +59,8 @@ namespace Talehold.Sim.Run
               .Append(" act ").Append(c.Activity).Append(" mood ").Append(c.Mood)
               .Append(" fat ").Append(F(c.Fatigue)).Append(" needs");
             foreach (var n in c.Needs) sb.Append(' ').Append(F(n));
-            sb.Append(" traits ").Append(string.Join(",", c.Traits)).Append('\n');
+            sb.Append(" traits ").Append(string.Join(",", c.Traits))
+              .Append(" wallet ").Append(c.Wallet.Balance).Append(" prod ").Append(F(c.ProductionProgress)).Append(' ').Append(F(c.InputCredit)).Append('\n');
 
             var m = c.Move;
             sb.Append(" move ").Append(m.Moving).Append(' ').Append(m.Next).Append(' ').Append(F(m.Progress));
