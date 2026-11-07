@@ -171,6 +171,39 @@ void Update() {
 - 런 안의 개체는 타입별 정수 ID: `CharacterId`, `EntryId`(로그), `MemoryId`, `EnemyId`, `LotId`. 생성 순서대로 1부터 증가하고 재사용하지 않는다.
 - 저장 파일에는 정의를 **문자열 ID**로 쓴다(데이터 순서가 바뀌어도 저장이 깨지지 않게).
 
+### 정식 ID 표
+데이터·코드·문서는 아래 ID만 쓴다. 문서의 한국어 이름과 1:1로 대응한다. 새 ID를 만들면 이 표를 먼저 고친다.
+
+- 표기: 데이터 ID는 `snake_case` 영문. 예외로 **행동 ID는 `코드_PascalCase`**(04 표의 코드와 맞춤), **기억 타입·사실 타입은 `PascalCase`**(C# enum).
+
+| 종류 | ID (한국어 이름) |
+|------|------------------|
+| 능력치 | `str` 근력 · `agi` 민첩 · `int` 지능 · `wil` 의지 · `cha` 매력 · `dex` 손재주 |
+| 기술 | `melee` 근접전 · `ranged` 사격 · `magic` 마법 · `farming` 농업 · `craft` 제작 · `cooking` 요리 · `healing` 치유 · `command` 지휘 |
+| 종족 | `human` 인간 · `elf` 엘프 · `orc` 오크 · `dwarf` 드워프 |
+| 나이대 | `child` 아이 · `young` 청년 · `adult` 장년 · `elder` 노인 |
+| 잠재력 | `normal` 보통 · `gifted` 뛰어남 · `exceptional` 비범 |
+| 가치관 | `honor` 명예 · `survival` 생존 · `bond` 유대 · `order` 질서 · `freedom` 자유 |
+| 특성 (생성) | `coward` 겁쟁이 · `brave` 용맹 · `kind` 다정함 · `cold` 냉담 · `proud` 자존심 · `humble` 겸손 · `lazy` 게으름 · `workaholic` 일 중독 · `drunkard` 술꾼 · `teetotaler` 금주가 · `honorable` 명예 중시 · `rebel` 반골 · `loyal` 충직 · `sharp_tongue` 독설가 · `open_minded` 개방적 · `bigoted` 편협 · `glutton` 대식가 · `berserker` 광전사 · `night_owl` 올빼미 |
+| 특성 (런 중) | `overcomer` 극복한 자 · `war_trauma` 전쟁 트라우마 · `cynic` 냉소 · `limp` 다리를 저는 · `one_eyed` 한쪽 눈을 잃은 |
+| 감정 | `calm` 평온 · `joy` 기쁨 · `anxious` 불안 · `angry` 분노 · `sad` 슬픔 · `fear` 공포 |
+| 부상 | `none` · `minor` 경상 · `serious` 중상 · `critical` 빈사 · `dead` 사망 |
+| 직무 | `farmer` 농부 · `cook` 요리사 · `innkeeper` 선술집 주인 · `gatherer` 채집꾼 · `smith` 대장장이 · `knight` 기사 · `soldier` 병사 · `scout` 정찰병 · `healer` 치유사 · `laborer` 인부 · `none` 무직 |
+| 시설 | `farm` 농장 · `training_ground` 훈련장 · `smithy` 대장간 · `quarters` 숙소 · `tavern` 선술집 · `canteen` 식당 · `infirmary` 의무실 · `market` 시장 · `keep` 성채 · `gather_site` 채집지(성 밖) |
+| 재화 | `silver` 은화 · `food` 식량 · `material` 자재 · `meal` 식사 · `drink` 술 · `gear` 장비 |
+| 무기 | `unarmed` 맨손 · `pitchfork` 쇠스랑 · `kitchen_knife` 부엌칼 · `axe` 도끼 · `sword` 검 · `spear` 창 · `bow` 활 · `crossbow` 석궁 · `staff` 지팡이 |
+| 방어구·장신구 | `no_armor` · `leather` 가죽 · `chain` 사슬 · `plate` 판금 · `charm` 부적 · `ring` 반지 · `keepsake` 기념품 |
+| 행동 | `L1_Work` · `L2_Train` · `L3_Eat` · `L4_Sleep` · `L5_Rest` · `L6_Drink` · `L7_Socialize` · `L8_Help` · `L9_GetTreatment` · `L10_Treat` · `L11_Wander` · `X1_Binge` · `X2_Withdraw` · `X3_Outburst` · `X4_Desert` · `B1_Hold` · `B2_Engage` · `B3_Ability` · `B4_Rescue` · `B5_TreatAlly` · `B6_Retreat` · `B7_Flee` · `B8_Charge` · `B9_Freeze` · `B10_MoveZone` · `M1_Muster` · `M2_Evacuate` |
+| 상호작용 | `chat` 잡담 · `deep_talk` 깊은 대화 · `compliment` 칭찬 · `comfort` 위로 · `teach` 가르침 · `drinking` 술자리 · `argue` 언쟁 · `insult` 모욕 · `brawl` 주먹다짐 · `reconcile` 화해 · `joke` 농담 · `gift` 선물 |
+| 기억 타입 | `SavedBy` · `Saved` · `FoughtTogether` · `Abandoned` · `WitnessedDeath` · `FriendDied` · `Taught` · `LearnedFrom` · `Insulted` · `Fought` · `Reconciled` · `Comforted` · `GiftReceived` · `Punished` · `WishGranted` · `WishDenied` |
+| 관계 라벨 | `best_friend` 절친 · `friend` 친구 · `rival` 라이벌 · `awkward` 서먹함 · `hostile` 적대 · `nemesis` 원수 · 특수: `mentor` 사제 · `comrade` 전우 · `benefactor` 은인 |
+| 영웅 분야 | `valor` 무용 · `command` 지휘 · `healing` 치유 · `farming` 농업 · `craft` 제작 · `cooking` 요리 |
+| 적 | `raider` 약탈병 · `archer` 궁수 · `siege` 공성병 · `assault` 돌격대 · `commander` 지휘관 |
+| 능력 | `shield_bash` · `taunt` · `whirlwind` · `aimed_shot` · `volley` · `first_aid` · `fireball` · `barrier` · `rally_cry` · `charge_signal` |
+| 구역 | `north_wall` · `west_wall` · `east_wall` · `gate` · `keep_front` · `tower_n` · `tower_w` · `tower_e` · `tower_s` |
+| 정책 | `tax_rate` 소득세율 · `rationing` 배급 · `relief` 구호 · `work_hours` 노동 시간 · `drinking` 음주 · `curfew` 통금 |
+| 사실 타입 (`LogType`) | 12.3의 목록 |
+
 ### 규칙
 - 게임 규칙은 가능한 한 JSON 데이터로 정의한다: 특성, 행동과 고려 곡선, 상호작용, 스토리렛, 대사, 적, 웨이브, 캠페인, 정책, 경제.
 - 조건식과 효과는 작은 DSL로 쓴다. 문법은 05 5.7. 파서는 Sim의 `Events/Dsl`에 두고, 검증기는 로드 직후 모든 식을 파싱해 본다.
