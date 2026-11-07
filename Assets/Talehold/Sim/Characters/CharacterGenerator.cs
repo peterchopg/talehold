@@ -14,6 +14,7 @@ namespace Talehold.Sim.Characters
     {
         readonly GameData _data;
         readonly GenerationBalance _g;
+        readonly LogBalance _log;
         readonly Dictionary<string, RaceDef> _races;
         readonly Dictionary<string, AgeDef> _ages;
         readonly Dictionary<string, TraitDef> _traits;
@@ -22,6 +23,7 @@ namespace Talehold.Sim.Characters
         {
             _data = data ?? throw new ArgumentNullException(nameof(data));
             _g = data.Balance.Generation;
+            _log = data.Balance.Log;
             _races = data.Races.ToDictionary(r => r.Id);
             _ages = data.Ages.ToDictionary(a => a.Id);
             _traits = data.Traits.ToDictionary(t => t.Id);
@@ -31,7 +33,7 @@ namespace Talehold.Sim.Characters
         {
             var race = _races[archetype.Race];
             var age = _ages[archetype.Age];
-            var c = new Character(id, archetype.Id, archetype.Name, race.Id, age.Id) { JobId = archetype.DefaultJob };
+            var c = new Character(id, archetype.Id, archetype.Name, race.Id, age.Id, _log) { JobId = archetype.DefaultJob };
 
             RollStats(c, archetype, race, age, rng);
             RollSkills(c, archetype, rng);
@@ -182,7 +184,7 @@ namespace Talehold.Sim.Characters
         {
             int loyalty = _g.LoyaltyBase + rng.Range(-_g.LoyaltyJitter, _g.LoyaltyJitter + 1)
                           + c.ValueOf("order") * _g.LoyaltyPerOrder;
-            c.Loyalty = Clamp(loyalty, 0, 100);
+            c.LoyaltyTrack.SetInitial(Clamp(loyalty, 0, 100)); // 런 생성 때의 초기값 (12.6 변화 아님)
         }
 
         /// <summary>대표 분야: 분야 기술 레벨 최고 → 관심도 → heroes.json 순서 (03 3.13).</summary>

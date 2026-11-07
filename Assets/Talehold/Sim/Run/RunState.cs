@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Talehold.Sim.Core;
+using Talehold.Sim.Log;
 
 namespace Talehold.Sim.Run
 {
@@ -19,7 +20,7 @@ namespace Talehold.Sim.Run
         Over,
     }
 
-    /// <summary>단계가 바뀔 때 View에 알린다. 인과 기록(LogType.Phase)은 W3에서 붙인다.</summary>
+    /// <summary>단계가 바뀔 때 View에 알린다. 같은 때 LogType.Phase 사실도 남긴다.</summary>
     public sealed class PhaseChanged : SimEvent
     {
         public RunPhase From { get; }
@@ -32,8 +33,11 @@ namespace Talehold.Sim.Run
         }
     }
 
-    /// <summary>프롤로그·전투 보고서·연대기를 확인했다 (07 7.11).</summary>
-    public sealed class AcknowledgeCommand : Command { }
+    /// <summary>프롤로그·전투 보고서·연대기를 확인했다 (07 7.11). 진행 확인이라 명령 사실을 남기지 않는다 (12.7).</summary>
+    public sealed class AcknowledgeCommand : Command
+    {
+        public override int LogImportance => 0;
+    }
 
     /// <summary>배치를 확정하고 집결을 시작한다 (07 7.11). 배치 내용은 전투 시스템에서 붙인다.</summary>
     public sealed class ConfirmDeploymentCommand : Command { }
@@ -68,6 +72,11 @@ namespace Talehold.Sim.Run
         /// <summary>마지막 웨이브(최종전)가 끝났는가. 전투 보고서 확인 뒤 엔딩으로 갈지 정한다.</summary>
         public bool FinalBattleDone { get; set; }
 
+        /// <summary>디버그 Command를 하나라도 수락했는가. 연대기에 표시한다 (08 8.10).</summary>
+        public bool DebugUsed { get; private set; }
+
+        public void MarkDebugUsed() => DebugUsed = true;
+
         public RunState(RunPhase initial) => Phase = initial;
 
         /// <summary>생활 시계가 흐르는 단계 (02 2.3 표의 "시계" 열).</summary>
@@ -86,6 +95,9 @@ namespace Talehold.Sim.Run
             var from = Phase;
             Phase = next;
             world.Raise(new PhaseChanged(from, next));
+            // 단계 전환 사실: 원인 없음 (12.3 LogType.Phase).
+            world.Log.Record(world.Clock.Tick, LogType.Phase, next.ToString(), world.Log.Balance.PhaseImportance, null,
+                textKey: "log.phase." + next);
             if (PauseOnEnter.Contains(next)) world.RequestPause();
         }
 

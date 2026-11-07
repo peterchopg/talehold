@@ -56,5 +56,19 @@
     "traceBufferSize": 20,
     "skillInputMax": 10,
     "interestInputs": [0, 0.5, 1]
+  },
+  "log": {
+    "volatileDays": 7,
+    "volatileMax": 2000,
+    "permanentImportance": 3,
+    "maxCausesStored": 5,
+    "causesShown": 3,
+    "minShare": 0.15,
+    "playerMinShare": 0.10,
+    "ledgerMinDelta": 0.5,
+    "halfLifeDays": 10,
+    "ledgerSizes": { "relation": 12, "loyalty": 12, "fame": 12, "stress": 8, "raceAttitude": 6, "interest": 6, "treasury": 12 },
+    "thresholds": { "stress": [70, 90], "loyaltyBelow": [30, 20], "hysteresis": 5, "importance": 3 },
+    "phaseImportance": 3
   }
 }

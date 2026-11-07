@@ -198,11 +198,11 @@ namespace Talehold.Tests
         public void Stress_RecoversFasterWhileSleeping()
         {
             var (world, awake, _) = Setup();
-            awake.Stress = 50f;
+            awake.StressTrack.SetInitial(50f);
             RunHours(world, 4);
 
             var (world2, sleeper, _) = Setup();
-            sleeper.Stress = 50f;
+            sleeper.StressTrack.SetInitial(50f);
             sleeper.Activity = Activity.Sleeping;
             RunHours(world2, 4);
 

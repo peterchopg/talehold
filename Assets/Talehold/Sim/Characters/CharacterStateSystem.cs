@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Core;
+using Talehold.Sim.Log;
 
 namespace Talehold.Sim.Characters
 {
@@ -40,7 +41,7 @@ namespace Talehold.Sim.Characters
                 if (needsRunning) UpdateNeeds(c);
                 UpdateFatigue(c);
                 UpdateMood(c, now);
-                UpdateStress(c);
+                UpdateStress(c, now);
             }
         }
 
@@ -119,19 +120,33 @@ namespace Talehold.Sim.Characters
         /// <summary>스트레스 증가 계수 = 기본 − 의지 × 계수 (03 3.7 파생 값).</summary>
         public float StressCoefficient(Character c) => _b.StressCoefficientBase - c.Stats[StatId.Wil] * _b.StressCoefficientPerWill;
 
-        void UpdateStress(Character c)
+        void UpdateStress(Character c, long now)
         {
-            float perHour;
-            if (c.Mood < 0)
+            if (c.Mood >= 0)
             {
-                perHour = -c.Mood * _b.StressNegativeMoodRate * StressCoefficient(c);
+                float recovery = -(_b.StressRecoveryBase + c.Mood * _b.StressRecoveryMoodRate);
+                if (c.Activity == Activity.Sleeping) recovery *= _b.StressSleepRecoveryMultiplier;
+                c.StressTrack.ChangeWithoutCause(recovery / MinutesPerHour, SourceType.None); // 시간이 지나 풀림 (12.6)
+                return;
             }
-            else
+
+            // 기분이 음수면 오른다. 오른 양을 음수 기분 요인들의 값 비율로 나눠 각 요인의 출처 사실에 적는다 (12.6).
+            float delta = -c.Mood * _b.StressNegativeMoodRate * StressCoefficient(c) / MinutesPerHour;
+            float negativeSum = 0f;
+            foreach (var f in c.MoodFactors.Items)
+                if (f.Value < 0) negativeSum += f.Value;
+            if (negativeSum >= 0f)
             {
-                perHour = -(_b.StressRecoveryBase + c.Mood * _b.StressRecoveryMoodRate);
-                if (c.Activity == Activity.Sleeping) perHour *= _b.StressSleepRecoveryMultiplier;
+                c.StressTrack.ChangeWithoutCause(delta, SourceType.Need);
+                return;
             }
-            c.Stress = Clamp(c.Stress + perHour / MinutesPerHour, 0f, 100f);
+            foreach (var f in c.MoodFactors.Items)
+            {
+                if (f.Value >= 0) continue;
+                float part = delta * (f.Value / negativeSum);
+                if (f.Source.IsValid) c.StressTrack.Change(f.Source, part, now);
+                else c.StressTrack.ChangeWithoutCause(part, SourceType.Need); // 욕구 결핍 등 출처 없는 요인
+            }
         }
 
         static float Clamp(float v, float min, float max) => v < min ? min : v > max ? max : v;
