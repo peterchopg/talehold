@@ -25,7 +25,16 @@ namespace Talehold.Tests
 
         static Tile T(int x, int y) => new Tile(x, y);
 
-        /// <summary>20×5 빈 맵 + 이동 시스템 + 민첩 10 주민 한 명(속도 4타일/분).</summary>
+        /// <summary>
+        /// 이동 규칙 테스트용 고정 수치(3 + 민첩 × 0.1, 대각선 1.4). 튜닝값이 바뀌어도 규칙 테스트는 그대로 둔다.
+        /// 실제 튜닝값은 Move_RealDataSpeedMatchesSpec이 확인한다.
+        /// </summary>
+        static readonly GameData MechanicsData = new GameData
+        {
+            Balance = new BalanceDef { Movement = new MovementBalance { LifeSpeedBase = 3f, LifeSpeedPerAgi = 0.1f, DiagonalStepLength = 1.4f } },
+        };
+
+        /// <summary>20×5 빈 맵 + 이동 시스템 + 민첩 10 주민 한 명(규칙 테스트 속도 4타일/분).</summary>
         static (World world, Character c, MovementSystem movement) Setup(string[] rows = null)
         {
             rows = rows ?? Enumerable.Repeat(new string('.', 20), 5).ToArray();
@@ -38,7 +47,7 @@ namespace Talehold.Tests
 
             var world = new World(1UL);
             world.AttachMap(new MapDef { Id = "test", Size = new[] { w, h }, Walkable = grid.Encode(), Grid = grid, Spawn = new[] { 0, 0 } });
-            var movement = new MovementSystem(_data);
+            var movement = new MovementSystem(MechanicsData);
             world.Pipeline.Register(TickStage.Movement, movement);
             movement.RegisterCommands(world);
 
@@ -50,6 +59,17 @@ namespace Talehold.Tests
         }
 
         // ---------- 이동 ----------
+
+        [Test]
+        public void Move_RealDataSpeedMatchesSpec()
+        {
+            var movement = new MovementSystem(_data);
+            var c = new Character(new CharacterId(1), "t", "T", "human", "adult");
+            c.Stats[StatId.Agi] = 10;
+            Assert.AreEqual(0.6f, movement.SpeedOf(c), 0.0001, "03 3.7: 0.4 + 민첩 × 0.02");
+            c.Stats[StatId.Agi] = 20;
+            Assert.AreEqual(0.8f, movement.SpeedOf(c), 0.0001);
+        }
 
         [Test]
         public void Move_SpeedFollowsAgility()
@@ -191,14 +211,16 @@ namespace Talehold.Tests
             foreach (var w in new[] { a, b })
                 foreach (var c in w.Characters.All)
                     w.Enqueue(new DebugMoveCommand(c.Id, farm));
-            for (int i = 0; i < 30; i++)
+            // spawn에서 농장까지 30타일 안팎. 0.4타일/분이 가장 느려도 2시간이면 닿는다.
+            const int ticks = 120;
+            for (int i = 0; i < ticks; i++)
             {
                 a.Tick();
                 b.Tick();
             }
             CollectionAssert.AreEqual(a.Characters.All.Select(c => c.Position), b.Characters.All.Select(c => c.Position));
             Assert.IsTrue(a.Characters.All.All(c => c.Position == farm), "모두 농장에 도착");
-            Assert.AreEqual(_data.Balance.StartHour * 60 + 30, a.Clock.Tick, "주민 상태 시스템과 함께 시계가 흐른다");
+            Assert.AreEqual(_data.Balance.StartHour * 60 + ticks, a.Clock.Tick, "주민 상태 시스템과 함께 시계가 흐른다");
         }
     }
 }

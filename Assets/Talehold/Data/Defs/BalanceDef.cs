@@ -29,8 +29,8 @@ namespace Talehold.Data
     public sealed class MovementBalance
     {
         /// <summary>생활 이동 속도(타일/게임분) = 기본 + 민첩 × 계수.</summary>
-        public float LifeSpeedBase { get; set; } = 3f;
-        public float LifeSpeedPerAgi { get; set; } = 0.1f;
+        public float LifeSpeedBase { get; set; } = 0.4f;
+        public float LifeSpeedPerAgi { get; set; } = 0.02f;
 
         /// <summary>대각선 한 칸의 길이(직선 한 칸 = 1).</summary>
         public float DiagonalStepLength { get; set; } = 1.4f;

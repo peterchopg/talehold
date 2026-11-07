@@ -40,8 +40,8 @@
     "stressCoefficientPerWill": 0.02
   },
   "movement": {
-    "lifeSpeedBase": 3,
-    "lifeSpeedPerAgi": 0.1,
+    "lifeSpeedBase": 0.4,
+    "lifeSpeedPerAgi": 0.02,
     "diagonalStepLength": 1.4
   }
 }
