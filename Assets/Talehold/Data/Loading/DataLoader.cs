@@ -31,6 +31,10 @@ namespace Talehold.Data
         public HeroesDef Heroes { get; set; } = new HeroesDef();
         public List<MoodFactorDef> MoodFactors { get; set; } = new List<MoodFactorDef>();
         public ScheduleDef Schedule { get; set; } = new ScheduleDef();
+        /// <summary>maps 폴더의 맵. 파일 이름 순.</summary>
+        public List<MapDef> Maps { get; set; } = new List<MapDef>();
+
+        public MapDef Map(string id) => Maps.Find(m => m.Id == id);
     }
 
     public sealed class DataLoadResult
@@ -90,7 +94,20 @@ namespace Talehold.Data
             ["moodFactors.json"] = new Loader(true, (path, data) => data.MoodFactors = JsonData.LoadFile<List<MoodFactorDef>>(path)),
             ["archetypes.json"] = new Loader(true, (path, data) => data.Archetypes = JsonData.LoadFile<List<ArchetypeDef>>(path)),
             ["heroes.json"] = new Loader(true, (path, data) => data.Heroes = JsonData.LoadFile<HeroesDef>(path)),
+            ["maps"] = new Loader(true, (path, data) => data.Maps.Add(LoadMap(path))),
         };
+
+        static MapDef LoadMap(string path)
+        {
+            var map = JsonData.LoadFile<MapDef>(path);
+            var expectedId = Path.GetFileNameWithoutExtension(path);
+            if (map.Id != expectedId)
+                throw new InvalidDataException($"id '{map.Id}'가 파일 이름 '{expectedId}'와 다릅니다");
+            if (map.Size == null || map.Size.Length != 2)
+                throw new InvalidDataException("size는 [폭, 높이]여야 합니다");
+            map.Grid = WalkableGrid.Decode(map.Size[0], map.Size[1], map.Walkable);
+            return map;
+        }
 
         /// <summary>등록된 로더가 있는 항목. LoadOrder 순서를 따른다.</summary>
         public static IEnumerable<string> RegisteredNames
@@ -118,28 +135,49 @@ namespace Talehold.Data
                 if (!Loaders.TryGetValue(name, out var loader)) continue;
 
                 var path = Path.Combine(dataDirectory, name);
-                if (!File.Exists(path))
+                bool isFolder = !name.EndsWith(".json", StringComparison.Ordinal);
+
+                if (!isFolder)
                 {
-                    if (loader.Required) errors.Add(new DataError(name, "필수 파일이 없습니다"));
+                    if (!File.Exists(path))
+                    {
+                        if (loader.Required) errors.Add(new DataError(name, "필수 파일이 없습니다"));
+                        continue;
+                    }
+                    Run(loader, path, name, data, errors);
                     continue;
                 }
 
-                try
+                // 폴더: 안의 *.json을 파일 이름 순서(서수 비교)로 전부 읽는다.
+                var files = Directory.Exists(path) ? Directory.GetFiles(path, "*.json") : new string[0];
+                if (files.Length == 0)
                 {
-                    loader.Load(path, data);
+                    if (loader.Required) errors.Add(new DataError(name, "필수 폴더가 없거나 비어 있습니다"));
+                    continue;
                 }
-                catch (InvalidDataException e)
-                {
-                    errors.Add(new DataError(name, e.Message));
-                }
-                catch (IOException e)
-                {
-                    errors.Add(new DataError(name, e.Message));
-                }
+                Array.Sort(files, StringComparer.Ordinal);
+                foreach (var file in files)
+                    Run(loader, file, name + "/" + Path.GetFileName(file), data, errors);
             }
 
             Validator.Validate(data, errors);
             return new DataLoadResult(data, errors);
+        }
+
+        static void Run(Loader loader, string path, string source, GameData data, List<DataError> errors)
+        {
+            try
+            {
+                loader.Load(path, data);
+            }
+            catch (InvalidDataException e)
+            {
+                errors.Add(new DataError(source, e.Message));
+            }
+            catch (IOException e)
+            {
+                errors.Add(new DataError(source, e.Message));
+            }
         }
     }
 }
