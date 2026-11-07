@@ -23,6 +23,12 @@ namespace Talehold.Data
     public sealed class GameData
     {
         public BalanceDef Balance { get; set; }
+        public List<RaceDef> Races { get; set; } = new List<RaceDef>();
+        public List<AgeDef> Ages { get; set; } = new List<AgeDef>();
+        public List<SkillDef> Skills { get; set; } = new List<SkillDef>();
+        public List<TraitDef> Traits { get; set; } = new List<TraitDef>();
+        public List<ArchetypeDef> Archetypes { get; set; } = new List<ArchetypeDef>();
+        public HeroesDef Heroes { get; set; } = new HeroesDef();
     }
 
     public sealed class DataLoadResult
@@ -51,7 +57,7 @@ namespace Talehold.Data
         /// </summary>
         public static readonly IReadOnlyList<string> LoadOrder = new[]
         {
-            "balance.json", "schedule.json", "races.json", "skills.json", "traits.json",
+            "balance.json", "schedule.json", "races.json", "ages.json", "skills.json", "traits.json",
             "moodFactors.json", "memories.json", "weapons.json", "abilities.json", "jobs.json",
             "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json",
             "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json",
@@ -74,6 +80,12 @@ namespace Talehold.Data
         static readonly Dictionary<string, Loader> Loaders = new Dictionary<string, Loader>
         {
             ["balance.json"] = new Loader(true, (path, data) => data.Balance = JsonData.LoadFile<BalanceDef>(path)),
+            ["races.json"] = new Loader(true, (path, data) => data.Races = JsonData.LoadFile<List<RaceDef>>(path)),
+            ["ages.json"] = new Loader(true, (path, data) => data.Ages = JsonData.LoadFile<List<AgeDef>>(path)),
+            ["skills.json"] = new Loader(true, (path, data) => data.Skills = JsonData.LoadFile<List<SkillDef>>(path)),
+            ["traits.json"] = new Loader(true, (path, data) => data.Traits = JsonData.LoadFile<List<TraitDef>>(path)),
+            ["archetypes.json"] = new Loader(true, (path, data) => data.Archetypes = JsonData.LoadFile<List<ArchetypeDef>>(path)),
+            ["heroes.json"] = new Loader(true, (path, data) => data.Heroes = JsonData.LoadFile<HeroesDef>(path)),
         };
 
         /// <summary>등록된 로더가 있는 항목. LoadOrder 순서를 따른다.</summary>

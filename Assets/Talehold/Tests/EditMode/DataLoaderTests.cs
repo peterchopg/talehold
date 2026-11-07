@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -9,6 +8,8 @@ namespace Talehold.Tests
 {
     public class DataLoaderTests
     {
+        static string RealDataDir => Path.Combine(Application.streamingAssetsPath, "Data");
+
         string _dir;
 
         [SetUp]
@@ -24,37 +25,40 @@ namespace Talehold.Tests
             if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
         }
 
-        void WriteBalance(string json) => File.WriteAllText(Path.Combine(_dir, "balance.json"), json);
+        /// <summary>실제 데이터를 임시 폴더에 복사한다. 테스트는 그중 한 파일만 바꿔 쓴다.</summary>
+        void CopyRealData()
+        {
+            foreach (var file in Directory.GetFiles(RealDataDir, "*.json"))
+                File.Copy(file, Path.Combine(_dir, Path.GetFileName(file)));
+        }
+
+        void Write(string name, string json) => File.WriteAllText(Path.Combine(_dir, name), json);
+
+        string ErrorsOf(DataLoadResult result) => string.Join("\n", result.Errors.Select(e => e.ToString()));
 
         [Test]
         public void DataIntegrity_StreamingAssetsLoadWithoutErrors()
         {
-            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
-            Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
+            var result = DataLoader.LoadAll(RealDataDir);
+            Assert.IsTrue(result.IsValid, ErrorsOf(result));
             Assert.AreEqual(60f, result.Data.Balance.SecondsPerGameDay);
-        }
-
-        [Test]
-        public void Loader_ValidFileHasNoErrors()
-        {
-            WriteBalance("{ \"secondsPerGameDay\": 60, \"speedMultipliers\": [1, 2, 4], \"startHour\": 6 }");
-            var result = DataLoader.LoadAll(_dir);
-            Assert.IsTrue(result.IsValid);
-            Assert.AreEqual(6, result.Data.Balance.StartHour);
+            Assert.AreEqual(12, result.Data.Archetypes.Count);
         }
 
         [Test]
         public void Loader_MissingRequiredFileIsAnError()
         {
+            CopyRealData();
+            File.Delete(Path.Combine(_dir, "traits.json"));
             var result = DataLoader.LoadAll(_dir);
-            Assert.IsFalse(result.IsValid);
-            Assert.AreEqual("balance.json", result.Errors[0].Source);
+            Assert.IsTrue(result.Errors.Any(e => e.Source == "traits.json"), ErrorsOf(result));
         }
 
         [Test]
         public void Loader_ParseErrorIsCollectedNotThrown()
         {
-            WriteBalance("{ \"secondsPerGameDya\": 60 }");
+            CopyRealData();
+            Write("balance.json", "{ \"secondsPerGameDya\": 60 }");
             var result = DataLoader.LoadAll(_dir);
             Assert.IsFalse(result.IsValid);
             StringAssert.Contains("balance.json", result.Errors[0].ToString());
@@ -63,9 +67,49 @@ namespace Talehold.Tests
         [Test]
         public void Validator_CollectsAllBalanceErrorsAtOnce()
         {
-            WriteBalance("{ \"secondsPerGameDay\": 10, \"speedMultipliers\": [2, 1], \"startHour\": 30 }");
+            CopyRealData();
+            var balance = File.ReadAllText(Path.Combine(_dir, "balance.json"))
+                .Replace("\"secondsPerGameDay\": 60", "\"secondsPerGameDay\": 10")
+                .Replace("\"speedMultipliers\": [1, 2, 4]", "\"speedMultipliers\": [2, 1]")
+                .Replace("\"startHour\": 6", "\"startHour\": 30");
+            Write("balance.json", balance);
             var result = DataLoader.LoadAll(_dir);
-            Assert.AreEqual(3, result.Errors.Count, string.Join("\n", result.Errors.Select(e => e.ToString())));
+            Assert.AreEqual(3, result.Errors.Count, ErrorsOf(result));
+        }
+
+        [Test]
+        public void Validator_CatchesOneSidedOpposite()
+        {
+            CopyRealData();
+            var traits = File.ReadAllText(Path.Combine(_dir, "traits.json"))
+                .Replace("\"id\": \"brave\", \"name\": \"용맹\", \"opposite\": \"coward\"", "\"id\": \"brave\", \"name\": \"용맹\"");
+            Write("traits.json", traits);
+            var result = DataLoader.LoadAll(_dir);
+            Assert.IsTrue(result.Errors.Any(e => e.Message.Contains("coward") && e.Message.Contains("서로")), ErrorsOf(result));
+        }
+
+        [Test]
+        public void Validator_CatchesAsymmetricCompat()
+        {
+            CopyRealData();
+            var traits = File.ReadAllText(Path.Combine(_dir, "traits.json"))
+                .Replace("\"compat\": { \"coward\": 5 }", "\"compat\": { \"coward\": 3 }");
+            Write("traits.json", traits);
+            var result = DataLoader.LoadAll(_dir);
+            Assert.IsTrue(result.Errors.Any(e => e.Message.Contains("대칭")), ErrorsOf(result));
+        }
+
+        [Test]
+        public void Validator_CatchesUnknownIdsInArchetype()
+        {
+            CopyRealData();
+            var archetypes = File.ReadAllText(Path.Combine(_dir, "archetypes.json"))
+                .Replace("\"coreTrait\": \"coward\"", "\"coreTrait\": \"cowardly\"")
+                .Replace("\"race\": \"orc\", \"age\": \"adult\", \"coreTrait\": \"cowardly\"", "\"race\": \"goblin\", \"age\": \"adult\", \"coreTrait\": \"cowardly\"");
+            Write("archetypes.json", archetypes);
+            var result = DataLoader.LoadAll(_dir);
+            Assert.IsTrue(result.Errors.Any(e => e.Message.Contains("cowardly")), ErrorsOf(result));
+            Assert.IsTrue(result.Errors.Any(e => e.Message.Contains("goblin")), ErrorsOf(result));
         }
 
         [Test]

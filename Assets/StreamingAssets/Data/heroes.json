@@ -1,0 +1,10 @@
+{
+  "fields": [
+    { "id": "valor", "name": "무용", "skills": ["melee", "ranged", "magic"], "stats": ["str", "agi"] },
+    { "id": "command", "name": "지휘", "skills": ["command"], "stats": ["cha", "wil"] },
+    { "id": "healing", "name": "치유", "skills": ["healing"], "stats": ["int", "dex"] },
+    { "id": "farming", "name": "농업", "skills": ["farming"], "stats": ["str", "wil"] },
+    { "id": "craft", "name": "제작", "skills": ["craft"], "stats": ["dex", "str"] },
+    { "id": "cooking", "name": "요리", "skills": ["cooking"], "stats": ["dex", "cha"] }
+  ]
+}

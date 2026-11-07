@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Talehold.Data
 {
     /// <summary>
@@ -5,7 +7,7 @@ namespace Talehold.Data
     /// </summary>
     public sealed class BalanceDef
     {
-        /// <summary>1× 속도에서 게임 하루가 걸리는 실제 초. (docs/spec/02-game-structure.md 2.3)</summary>
+        /// <summary>1× 속도에서 게임 하루가 걸리는 실제 초. (docs/spec/02-game-structure.md 2.4)</summary>
         public float SecondsPerGameDay { get; set; } = 60f;
 
         /// <summary>배속 단계. 일시정지는 별도.</summary>
@@ -13,5 +15,34 @@ namespace Talehold.Data
 
         /// <summary>런 시작 시각(시).</summary>
         public int StartHour { get; set; } = 6;
+
+        /// <summary>캐릭터 생성 규칙 (03 3.4, 3.7).</summary>
+        public GenerationBalance Generation { get; set; } = new GenerationBalance();
+    }
+
+    public sealed class GenerationBalance
+    {
+        public int StartingResidents { get; set; } = 8;
+        public int StartingRerolls { get; set; } = 2;
+        public int StatMin { get; set; } = 1;
+        public int StatMax { get; set; } = 20;
+        public int StatJitter { get; set; } = 2;
+        public float SecondExtraTraitChance { get; set; } = 0.3f;
+        public int PassionCount { get; set; } = 1;
+        public int InterestCount { get; set; } = 2;
+        public int ValuePointsTotal { get; set; } = 7;
+        public int ValueMax { get; set; } = 3;
+        public int LoyaltyBase { get; set; } = 50;
+        public int LoyaltyJitter { get; set; } = 10;
+        public int LoyaltyPerOrder { get; set; } = 3;
+
+        /// <summary>잠재력 등급별 능력치 성장 여지 [최소, 최대] (03 3.7).</summary>
+        public Dictionary<string, int[]> PotentialGrowth { get; set; } = new Dictionary<string, int[]>();
+
+        /// <summary>비범 등급이 대표 분야 대표 능력치 2개에 더 받는 여지.</summary>
+        public int ExceptionalFieldBonus { get; set; } = 2;
+
+        /// <summary>비범 등급의 잠재 능력치 총합 하한 (영웅 역량 조건, 03 3.13).</summary>
+        public int ExceptionalMinPotentialTotal { get; set; } = 72;
     }
 }

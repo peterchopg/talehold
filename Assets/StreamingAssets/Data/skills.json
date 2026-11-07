@@ -1,0 +1,10 @@
+[
+  { "id": "melee", "name": "근접전" },
+  { "id": "ranged", "name": "사격" },
+  { "id": "magic", "name": "마법" },
+  { "id": "farming", "name": "농업" },
+  { "id": "craft", "name": "제작" },
+  { "id": "cooking", "name": "요리" },
+  { "id": "healing", "name": "치유" },
+  { "id": "command", "name": "지휘" }
+]

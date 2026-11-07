@@ -1,0 +1,102 @@
+using System.Collections.Generic;
+
+namespace Talehold.Data
+{
+    // 캐릭터 생성에 쓰는 정의 데이터 (docs/spec/03-characters.md). ID는 08 8.6 정식 ID 표를 따른다.
+
+    /// <summary>코드가 구조로 아는 고정 ID. 데이터 파일이 아니라 명세 표에서 정해진다.</summary>
+    public static class FixedIds
+    {
+        public static readonly IReadOnlyList<string> Stats = new[] { "str", "agi", "int", "wil", "cha", "dex" };
+        public static readonly IReadOnlyList<string> Values = new[] { "honor", "survival", "bond", "order", "freedom" };
+        public static readonly IReadOnlyList<string> PotentialGrades = new[] { "normal", "gifted", "exceptional" };
+    }
+
+    /// <summary>races.json 항목 (03 3.5).</summary>
+    public sealed class RaceDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public Dictionary<string, int> StatModifiers { get; set; } = new Dictionary<string, int>();
+        public float TrustGainMultiplier { get; set; } = 1f;
+        public float MoodFactorMultiplier { get; set; } = 1f;
+        public float NegativeMemoryDecayMultiplier { get; set; } = 1f;
+        /// <summary>다른 종족에 대한 기본 태도 (편견).</summary>
+        public Dictionary<string, int> Attitudes { get; set; } = new Dictionary<string, int>();
+    }
+
+    /// <summary>ages.json 항목 (03 3.6, 3.7).</summary>
+    public sealed class AgeDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public Dictionary<string, int> StatModifiers { get; set; } = new Dictionary<string, int>();
+        public float LearningMultiplier { get; set; } = 1f;
+        public float GrowthMultiplier { get; set; } = 1f;
+        /// <summary>잠재력 등급별 확률. 합이 1이어야 한다.</summary>
+        public Dictionary<string, float> PotentialChances { get; set; } = new Dictionary<string, float>();
+    }
+
+    /// <summary>skills.json 항목 (03 3.8).</summary>
+    public sealed class SkillDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    /// <summary>traits.json 항목 (03 3.10). 특성이 영향을 줄 수 있는 지점은 이 필드들로 고정된다.</summary>
+    public sealed class TraitDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public string Opposite { get; set; }
+        /// <summary>false면 런 생성 때 뽑지 않는다 (극복한 자 등 런 중에 생기는 특성).</summary>
+        public bool Generated { get; set; } = true;
+        public List<string> Tags { get; set; } = new List<string>();
+        public Dictionary<string, float> ActionMultipliers { get; set; } = new Dictionary<string, float>();
+        public float FearGainMultiplier { get; set; } = 1f;
+        public float OrderObedience { get; set; } = 1f;
+        public Dictionary<string, float> NeedDecay { get; set; } = new Dictionary<string, float>();
+        /// <summary>첫인상 궁합 (05 5.2). 상대 특성 ID → 보정.</summary>
+        public Dictionary<string, int> Compat { get; set; } = new Dictionary<string, int>();
+    }
+
+    /// <summary>archetypes.json 항목 (03 3.4).</summary>
+    public sealed class ArchetypeDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Race { get; set; }
+        public string Age { get; set; }
+        public string CoreTrait { get; set; }
+        public Dictionary<string, int> BaseStats { get; set; } = new Dictionary<string, int>();
+        public Dictionary<string, int> BaseSkills { get; set; } = new Dictionary<string, int>();
+        public string DefaultJob { get; set; }
+        public Dictionary<string, string> DefaultGear { get; set; } = new Dictionary<string, string>();
+        public Dictionary<string, int> TraitPool { get; set; } = new Dictionary<string, int>();
+        public List<string> BannedTraits { get; set; } = new List<string>();
+        public Dictionary<string, int> ValueBias { get; set; } = new Dictionary<string, int>();
+        /// <summary>지정하면 잠재력 등급을 고정한다. 비우면 나이대 확률로 뽑는다.</summary>
+        public string Potential { get; set; }
+        public string Portrait { get; set; }
+        public string SpriteRig { get; set; }
+    }
+
+    /// <summary>heroes.json의 분야 항목 (03 3.13).</summary>
+    public sealed class HeroFieldDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        /// <summary>분야의 기술. 여러 개면 그중 최고 레벨을 쓴다 (무용).</summary>
+        public List<string> Skills { get; set; } = new List<string>();
+        /// <summary>대표 능력치 2개.</summary>
+        public List<string> Stats { get; set; } = new List<string>();
+    }
+
+    /// <summary>heroes.json 루트. 영웅의 순간 정의는 영웅 시스템 구현 때 추가한다.</summary>
+    public sealed class HeroesDef
+    {
+        public List<HeroFieldDef> Fields { get; set; } = new List<HeroFieldDef>();
+    }
+}
