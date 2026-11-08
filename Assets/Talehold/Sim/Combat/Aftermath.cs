@@ -85,7 +85,7 @@ namespace Talehold.Sim.Combat
             if (eco != null && keepRatio < b.TreasuryLossBelow)
             {
                 int amount = (int)Math.Floor(eco.Treasury.Balance * b.TreasuryLoss);
-                if (amount > 0 && Silver.Burn(eco.Treasury, amount))
+                if (amount > 0 && eco.Burn(eco.Treasury, amount))
                 {
                     var fact = world.Log.Record(now, LogType.Economy, "TreasuryLooted", 3, null, new[] { new CauseCandidate(wave.Id, CauseKind.Trigger, 1f) },
                         textKey: "log.battle.TreasuryLooted", textArgs: amount.ToString());

@@ -31,6 +31,7 @@ namespace Talehold.Tests
             Assert.Greater(m.BattleSecondsAverage, 0);
             Assert.AreEqual(18, m.EndDay, "시계 기준 17일 (전투 스텝은 날짜를 늘리지 않는다)");
             Assert.AreEqual("Life", m.FinalPhase);
+            Assert.AreEqual(0, m.ConservationViolationDays, "은화 보존 위반 0 (13.13)");
 
             string csv = HeadlessRun.Csv(new[] { m });
             StringAssert.Contains("fall_wave", csv);

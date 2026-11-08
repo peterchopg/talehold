@@ -152,6 +152,28 @@ namespace Talehold.Sim.Economy
 
         public static int Population(World world) => world.Characters.Present().Count();
 
+        /// <summary>바깥에서 들어온 은화(시작 자금·노획·상인·사건)와 바깥으로 나간 은화(약탈·사건) 누계 (13.3 보존 법칙).</summary>
+        public long Minted { get; private set; }
+        public long Burned { get; private set; }
+
+        /// <summary>바깥에서 은화가 들어온다. 보존 법칙의 예외는 이것과 Burn뿐이다.</summary>
+        public void Mint(Account to, int amount)
+        {
+            Silver.Mint(to, amount);
+            Minted += amount;
+        }
+
+        /// <summary>은화가 바깥으로 나간다. 잔액이 모자라면 false.</summary>
+        public bool Burn(Account from, int amount)
+        {
+            if (!Silver.Burn(from, amount)) return false;
+            Burned += amount;
+            return true;
+        }
+
+        /// <summary>보존 법칙: 금고 + 지갑 = 들어온 은화 − 나간 은화 (13.13).</summary>
+        public bool Conserved(World world) => TotalSilver(world) == Minted - Burned;
+
         /// <summary>금고 + 모든 캐릭터 지갑. 내부 거래로는 변하지 않는다 (13.3 보존 법칙).</summary>
         public long TotalSilver(World world)
         {

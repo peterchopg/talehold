@@ -83,6 +83,22 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void TreasuryLootKeepsSilverConservation()
+        {
+            var (world, battle, _) = InBattle();
+            var eco = world.Economy;
+            Assert.IsTrue(eco.Conserved(world), "시작 자금·지갑은 들어온 은화로 센다");
+            long minted = eco.Minted;
+            battle.DamageKeep(battle.KeepHp * 0.6f); // 성채 40% → 금고 20% 약탈
+            int treasury = eco.Treasury.Balance;
+            EndWithVictory(world, battle);
+            Assert.Less(eco.Treasury.Balance, treasury);
+            Assert.AreEqual(treasury - eco.Treasury.Balance, eco.Burned, "약탈은 나간 은화");
+            Assert.AreEqual(minted, eco.Minted);
+            Assert.IsTrue(eco.Conserved(world), "약탈한 날도 보존 위반이 아니다 (13.13)");
+        }
+
+        [Test]
         public void StandingSquadmatesGainTrust()
         {
             var (world, battle, u) = InBattle();

@@ -60,7 +60,7 @@ namespace Talehold.Sim.Run
             // 경제 (13): 런 시작 자금과 주민 지갑. 외부에서 들어오는 돈이라 Mint. 지갑은 CharacterId 순, Generation 스트림.
             var economy = new EconomyState(data.Economy, data.Balance.Log);
             world.AttachEconomy(economy);
-            Silver.Mint(economy.Treasury, data.Economy.StartTreasury);
+            economy.Mint(economy.Treasury, data.Economy.StartTreasury);
             var payroll = new Payroll(data);
             world.Daily.At(data.Economy.PayHour, 0, "payroll", payroll.Run); // 급여 (13.8)
             JobAssignment.RegisterCommands(world, data);
@@ -78,7 +78,7 @@ namespace Talehold.Sim.Run
             long lineWindow = (long)(data.Balance.Lines.RepeatWindowHours * SimClock.MinutesPerHour);
             world.Daily.At(0, 0, "lines-prune", w => w.Lines.PruneBefore(w.Clock.Tick - lineWindow)); // 대사 중복 창 (05 5.9)
             foreach (var c in world.Characters.All)
-                Silver.Mint(c.Wallet, rng.Range(data.Economy.StartWallet.Min, data.Economy.StartWallet.Max + 1));
+                world.Economy.Mint(c.Wallet, rng.Range(data.Economy.StartWallet.Min, data.Economy.StartWallet.Max + 1));
             metrics.Compute(world); // 첫 정시 전에도 화면이 읽을 값
             if (campaignId != null)
             {
