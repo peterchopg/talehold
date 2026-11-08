@@ -208,7 +208,7 @@ Comp(s)  = s + (1 - s) × mod × s
 - 입력: `self.fear` = 공포/100, `self.hpRatio`, `zone.threat` = 배치 구역 슬롯에서 4타일 안 적 수 / `zoneThreatMax`(5), `target.score`, `target.danger`(빈사 1, 체력 30% 미만 0.7, 1.5타일 안 적 2명 이상 0.6, 그 외 0), `target.injury`(빈사 1, 체력 30% 미만 0.8, 70% 이하 0.4, 그 외 0), `distance`(대상까지 0 → 1, `distanceMax` 20 → 0), `battle.momentum`(06 6.7).
 - 대상 행동: B2는 교전 대상 선택(4.8, 후보는 enemiesInReach)으로 고른 적 하나, B4·B5는 후보 아군마다 따로 점수를 매긴다(B4 후보: 8타일 안 위험도 0.5 이상, B5 후보: 부상 아군). 관계 가산은 생활과 같은 공식이다. 기억 가산은 기억 시스템(W5 여파)과 함께 넣는다.
 - `target.threat` = 적 공격력(피해 / 간격 ÷ `threatPowerMax` 10, 최대 1) × 근접도(1 − 거리/20) + (그 적이 주민을 공격 대상으로 두고 있으면 0.3), 최대 1. "그 적이 공격 중인 아군과의 affinity"는 그 주민을 향한 자기 호감.
-- 실행은 행동 ID가 아니라 `actions.json`의 `battleExec`(실행 종류)로 나눈다: `hold`(B1) · `engage`(B2) · `rescue`(B4) · `approach`(B5) · `retreat`(B6) · `flee`(B7) · `charge`(B8) · `freeze`(B9). `battleExec`가 없는 행동(B3 능력, B10 구역 이동)은 후보에서 빠진다.
+- 실행은 행동 ID가 아니라 `actions.json`의 `battleExec`(실행 종류)로 나눈다: `hold`(B1) · `engage`(B2) · `rescue`(B4) · `approach`(B5) · `retreat`(B6) · `flee`(B7) · `charge`(B8) · `freeze`(B9) · `moveZone`(B10, 새 구역 슬롯으로 간다). `battleExec`가 없는 행동(B3 능력)은 후보에서 빠진다.
 - 실행 내용: B1 배치 슬롯으로 가서 사거리 안 가장 가까운 적을 친다 · B2 대상을 친다(사거리 밖이면 대상 칸으로) · B4 아군에게 가서, 아군 1.5타일 안 적 중 가장 가까운 적을 친다 · B5 아군 옆으로 간다(치료 효과는 능력(6.12)과 함께) · B6 배치 구역 `fallback`(없으면 성채 칸)으로 · B7 성채 칸으로 · B8 가장 가까운 enemiesNearZone 적을 친다 · B9 멈추고 공격하지 않는다. 같은 행동을 다시 고르면 목적지는 그대로 둔다.
 - 수치는 `balance.battle.decisions`.
 
@@ -319,6 +319,13 @@ bestNonCompliant = 준수 집합 밖, 면제 행동이 아닌 최고 점수 행�
 | 과잉 수행 | B8 돌격 | 광전사·명예 중시 |
 | 태업 | 생활 중 직무·훈련 대신 다른 행동 | 생산 감소, 반복되면 성주 알림 |
 | 가치관 거부 | 비겁하거나 민간인을 버리는 작전에서 해당 가치관이 이긴 경우 | 충성↓, 목격자의 존경 변화 |
+
+#### 구현 규칙 (W5 전투, 06 6.14 단계 6a)
+- 배치된 주민은 늘 **구역 방어**(일반 명령) 아래 있다. 분대 이동 중이면 구역 이동, 긴급 명령이 살아 있으면 그 긴급 명령이 대신한다. 생활 명령(태업)은 직무 배치와 함께 따로 한다.
+- 준수 집합은 `balance.battle.orders`의 실행 종류(`battleExec`) 목록이다: 방침(`engagements`)마다 구역 방어 집합(사수·적극: hold·engage·rescue·approach, 유연: + retreat, 적극: + charge), 구역 이동 `moveZone`·`engage`, 긴급 명령(`emergencies`)마다 따로. 구원·치료는 구역 방어에서는 **같은 구역 아군**이 대상일 때, 긴급 구원에서는 **지정한 아군**이 대상일 때만 준수다.
+- 명령 압력은 준수 집합 안 후보마다 가산 항목(`FactorKind.Order`, 라벨 `ai.order`)으로 더한다. 분대장 보너스는 분대장이 쓰러지지 않았고 본인이 아닐 때 `지휘 × leaderPerCommand`(최대 `leaderMax`). `TraitFactor`는 특성 `orderObedience`의 곱, 질서 가치관 단계는 `self.ValueOf("order")`.
+- 방침 점수 효과(사수: B1 +10·B6 −10, 적극: B2 +5)도 가산 항목(`FactorKind.Order`, 라벨 `ai.engagement`)이다. 행동 ID가 아니라 데이터(`engagements[].scoreBonus`)에 둔다.
+- 거부 판정: 고른 행동이 준수 집합 밖이면 거부다. 그 결정 기록에 `BestCompliant`(준수 집합 안 최고 점수)와 `DecisionFlags.Refusal`을 남기고 `BattleSim.Refusals`에 쌓는다. 거부 사실·기억·목격자 반응은 여파(06 단계 10)와 함께 남긴다.
 
 ### 거부 이후
 - 거부한 캐릭터는 유형별 기억을 얻는다(수치심 / 자부심).

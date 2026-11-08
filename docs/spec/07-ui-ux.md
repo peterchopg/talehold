@@ -278,7 +278,7 @@ View는 Sim 상태를 **읽기만** 하고(8.2), 바꾸는 일은 모두 아래 
 | `SaveDeployment` | 배치 계획 전체 | `Life`, `WaveAlert` |
 | `ConfirmDeployment` | — | `WaveAlert` |
 | `MoveSquad` / `TargetEnemy` / `SetEngagement` | 분대, 구역·적·방침 | `Battle` |
-| `EmergencyOrder` | 주민, 종류, 대상 | `Battle` (지휘력 1 이상) |
+| `EmergencyOrder` | 주민, 종류(`retreat`·`stand`·`rescue`), 대상 | `Battle` (지휘력 1 이상) |
 
 - Sim은 Command를 검증하고, 거절하면 이유 키를 돌려준다(예: `err.no_command_points`). View는 이를 토스트로 띄운다.
 - 속도·일시정지·카메라·창 열기는 **Command가 아니다**(View 상태). 저장 파일에도 들어가지 않는다.

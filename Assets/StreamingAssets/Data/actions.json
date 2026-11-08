@@ -209,7 +209,7 @@
     ]
   },
   {
-    "id": "B10_MoveZone", "category": "battle", "base": 40, "minCommitMinutes": 0, "labelKey": "action.move_zone",
+    "id": "B10_MoveZone", "category": "battle", "battleExec": "moveZone", "base": 40, "minCommitMinutes": 0, "labelKey": "action.move_zone",
     "gate": ["self.moveOrder"],
     "considerations": [
       { "input": "self.fear", "curve": "inverse" }

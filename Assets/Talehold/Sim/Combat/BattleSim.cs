@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Talehold.Data;
 using Talehold.Sim.Characters;
@@ -91,6 +92,14 @@ namespace Talehold.Sim.Combat
         /// <summary>지금 전투 행동 ID (B1~B10). 없으면 null.</summary>
         public string ActionId { get; internal set; }
         public UnitKey? ActionTarget { get; internal set; }
+        /// <summary>살아 있는 긴급 명령 종류(retreat·stand·rescue). 없으면 null.</summary>
+        public string Emergency { get; internal set; }
+        public UnitKey? EmergencyTarget { get; internal set; }
+        public long EmergencyUntil { get; internal set; }
+        /// <summary>분대 이동 명령을 받아 새 슬롯으로 가는 중 (self.moveOrder).</summary>
+        public bool MoveOrder { get; internal set; }
+        /// <summary>이 주민이 받은 마지막 명령 사실 (명령 압력 요인의 출처).</summary>
+        public EntryId LastOrderFact { get; internal set; }
         /// <summary>다음 스텝에 다시 고른다 (04 4.2 인터럽트).</summary>
         public bool Interrupt { get; internal set; }
         public long NextDecisionStep { get; internal set; }
@@ -183,6 +192,11 @@ namespace Talehold.Sim.Combat
         internal readonly List<AttackResult> PendingAttacks = new List<AttackResult>();
         internal readonly List<StructureHit> PendingStructureHits = new List<StructureHit>();
         internal readonly List<UnitKey> DownedThisStep = new List<UnitKey>();
+        readonly SortedDictionary<string, Squad> _squads = new SortedDictionary<string, Squad>(StringComparer.Ordinal);
+        readonly List<BattleCommand> _pendingCommands = new List<BattleCommand>();
+        internal readonly List<BattleCommandResult> CommandResults = new List<BattleCommandResult>();
+        readonly List<(UnitKey unit, string action, long step)> _refusals = new List<(UnitKey, string, long)>();
+        int _commandSequence;
         WalkableGrid _grid;
 
         /// <summary>관계·결속도를 읽는 런. 없으면(단위 테스트) 관계 항은 0.</summary>
@@ -206,6 +220,82 @@ namespace Talehold.Sim.Combat
         public bool HasLadder(Tile point) => _ladders.Contains(point);
         internal void PlaceLadder(Tile point) => _ladders.Add(point);
         public bool InKeep(Tile t) => _keepArea.Contains(t);
+        /// <summary>남은 지휘력 포인트 (06 6.6). 전투마다 balance.battle.orders.commandPoints로 시작.</summary>
+        public int CommandPoints { get; set; }
+        /// <summary>전투가 끝났다 (종료 판정, 단계 7). 끝난 뒤의 명령은 거절한다.</summary>
+        public bool Over { get; internal set; }
+        public IReadOnlyList<BattleCommandResult> LastCommandResults => CommandResults;
+        /// <summary>명령 거부 (04 4.9): 유닛, 고른 행동, 스텝.</summary>
+        public IReadOnlyList<(UnitKey unit, string action, long step)> Refusals => _refusals;
+        internal void AddRefusal(UnitKey u, string action) => _refusals.Add((u, action, StepCount));
+
+        public void Enqueue(BattleCommand command)
+        {
+            command.Sequence = ++_commandSequence;
+            _pendingCommands.Add(command);
+        }
+
+        internal List<BattleCommand> TakePendingCommands()
+        {
+            var list = new List<BattleCommand>(_pendingCommands);
+            _pendingCommands.Clear();
+            return list;
+        }
+
+        public Squad Squad(string zone) => zone != null && _squads.TryGetValue(zone, out var s) ? s : null;
+        public IEnumerable<Squad> Squads => _squads.Values;
+
+        /// <summary>그 구역 분대원 (유닛 순서, 쓰러진 사람 포함).</summary>
+        public IEnumerable<BattleUnit> Members(string zone) => _units.Where(u => u.Key.Side == BattleSide.Resident && u.Zone == zone);
+
+        /// <summary>분대장: 지정했고 쓰러지지 않았으면 그 사람, 아니면 지휘 기술 최고(같으면 유닛 순서).</summary>
+        public BattleUnit Leader(string zone)
+        {
+            var squad = Squad(zone);
+            if (squad == null) return null;
+            if (squad.AssignedLeader.HasValue)
+            {
+                var l = Unit(squad.AssignedLeader.Value);
+                if (l != null && !l.Down && l.Zone == zone) return l;
+            }
+            BattleUnit best = null;
+            foreach (var u in Members(zone))
+                if (!u.Down && (best == null || u.Profile.Skill("command") > best.Profile.Skill("command"))) best = u;
+            return best;
+        }
+
+        public void SetLeader(string zone, UnitKey leader)
+        {
+            var squad = Squad(zone) ?? throw new ArgumentException($"분대 {zone}가 없습니다");
+            squad.AssignedLeader = leader;
+        }
+
+        Squad EnsureSquad(string zone)
+        {
+            if (!_squads.TryGetValue(zone, out var s))
+            {
+                s = new Squad(zone, Balance.Orders.DefaultEngagement);
+                _squads[zone] = s;
+            }
+            return s;
+        }
+
+        /// <summary>MoveSquad: 분대원을 새 구역에 넣고 슬롯을 유닛 순서대로 다시 준다. 슬롯에 닿을 때까지 moveOrder.</summary>
+        internal void MoveSquad(string from, string to, List<BattleUnit> members)
+        {
+            var zone = Map.Def.Zones.Find(z => z.Id == to);
+            var old = Squad(from);
+            var squad = EnsureSquad(to);
+            if (old != null && squad.Engagement == Balance.Orders.DefaultEngagement) squad.Engagement = old.Engagement;
+            int used = Members(to).Count(u => u.Slot.HasValue);
+            foreach (var u in members)
+            {
+                u.Zone = to;
+                u.Slot = used < zone.Slots.Count ? Tile.From(zone.Slots[used++]) : (Tile?)null;
+                u.MoveOrder = true;
+            }
+            if (!Members(from).Any()) _squads.Remove(from);
+        }
         public long StepCount { get; private set; }
         public float Time => StepCount * Balance.StepSeconds;
         public IReadOnlyList<BattleUnit> Units => _units;
@@ -236,12 +326,14 @@ namespace Talehold.Sim.Combat
                 for (int y = Math.Min(area[0][1], area[1][1]); y <= Math.Max(area[0][1], area[1][1]); y++)
                     for (int x = Math.Min(area[0][0], area[1][0]); x <= Math.Max(area[0][0], area[1][0]); x++)
                         _keepArea.Add(new Tile(x, y));
+            CommandPoints = Balance.Orders.CommandPoints;
             BuildGrid();
             _systems = new List<IBattleSystem>[Order.Count];
             for (int i = 0; i < _systems.Length; i++) _systems[i] = new List<IBattleSystem>();
             foreach (var z in map.Def.Zones)
                 if (z.Kind == ZoneKinds.Wall) foreach (var s in z.Slots) _cover.Add(Tile.From(s));
             foreach (var t in map.Def.Towers) _cover.Add(Tile.From(t.Pos));
+            Register(BattleStage.Commands, new BattleCommands());
             Register(BattleStage.ResidentDecisions, new ResidentBattleAI(data));
             Register(BattleStage.EnemyDecisions, new EnemyAI());
             Register(BattleStage.Movement, new BattleMovement());
@@ -342,6 +434,7 @@ namespace Talehold.Sim.Combat
             if (u == null || zone == null) throw new ArgumentException($"유닛 {key} 또는 구역 {zoneId}가 없습니다");
             u.Zone = zoneId;
             u.Slot = slot >= 0 && slot < zone.Slots.Count ? Tile.From(zone.Slots[slot]) : (Tile?)null;
+            EnsureSquad(zoneId);
         }
 
         /// <summary>battle.momentum (06 6.7): 아군 생존 전투력 / (아군 + 적). 둘 다 0이면 0.5.</summary>
@@ -415,7 +508,9 @@ namespace Talehold.Sim.Combat
                   .Append('f').Append(BitConverter.SingleToInt32Bits(u.Fear).ToString("x8")).Append(u.ActionId ?? "-")
                   .Append(u.Enemy == null ? "" : "s" + (int)u.Enemy.State + "@" + u.Enemy.StateUntil).Append(';');
             sb.Append("g").Append(BitConverter.SingleToInt32Bits(GateHp).ToString("x8")).Append(GateOpen ? 'O' : 'C')
-              .Append("k").Append(BitConverter.SingleToInt32Bits(KeepHp).ToString("x8")).Append(_ladders.Count);
+              .Append("k").Append(BitConverter.SingleToInt32Bits(KeepHp).ToString("x8")).Append(_ladders.Count)
+              .Append("c").Append(CommandPoints);
+            foreach (var s in _squads.Values) sb.Append('|').Append(s.Zone).Append(':').Append(s.Engagement).Append(':').Append(s.TargetEnemy?.ToString() ?? "-");
             return Run.StateHasher.Fnv1a64(Encoding.UTF8.GetBytes(sb.ToString()));
         }
     }

@@ -225,6 +225,16 @@
 - 긴급 명령은 **지휘력 포인트**를 1씩 쓴다. 전투당 기본 5, 성채 강화 Lv2·Lv3마다 +1. 남발할 수 없게 해서 무게를 준다.
 - 긴급 명령의 대상은 개인 1명이다. 압력과 거부는 04 4.9를 따른다.
 
+#### 구현 규칙 (W5 단계 6a: 전투 중 명령)
+- **분대**: 같은 배치 구역의 주민이 한 분대다(`BattleSim.Squad(구역)`). 분대장은 지정하지 않았으면 쓰러지지 않은 분대원 중 지휘 기술이 가장 높은 사람(같으면 유닛 순서). 교전 방침 기본은 유연 방어.
+- **전투 Command**(7.11)는 `BattleSim.Enqueue`로 넣고 다음 스텝의 `Commands` 단계 맨 앞에서 넣은 순서대로 적용한다. 결과(수락·거절 이유 키)는 `LastCommandResults`. 런에 붙은 전투면 수락한 명령을 명령 사실(12 경로 A, `log.command.종류`, 플래그 `PlayerDecision`)로 남긴다. 받은 주민은 인터럽트.
+  - `SetEngagement(구역, 방침)`: 분대 방침을 바꾼다.
+  - `TargetEnemy(구역, 적)`: 분대의 교전 대상 점수에 그 적만 `targetBonus`(0.3)를 더한다. 적이 쓰러지면 풀린다.
+  - `MoveSquad(구역, 새 구역)`: 분대원을 새 구역에 넣고 슬롯을 유닛 순서대로 다시 준다(슬롯이 모자라면 슬롯 없음). 새 슬롯(없으면 구역 `fallback`)에 닿을 때까지 `self.moveOrder`가 참(B10 후보).
+  - `EmergencyOrder(주민, 종류, 대상)`: 지휘력 1을 쓴다. 지휘력이 0이면 `err.no_command_points`로 거절한다(6.14 단계 6 완료 기준). 종류는 `balance.battle.orders.emergencies`(`retreat` 즉시 후퇴, `stand` 사수, `rescue` 구원 — 대상 아군 필요). 능력 사용은 능력(6.12)과 함께. 긴급 명령은 `emergencySeconds`(10초) 동안 그 주민의 명령을 덮어쓴다.
+- 지휘력은 전투마다 `commandPoints`(5)로 시작한다. 성채 강화 보너스는 `BattleSim.CommandPoints`를 구조물(6.3)이 늘린다.
+- 거절 이유: `err.wrong_phase`(전투가 끝남), `err.no_squad`(그 구역에 분대가 없음), `err.no_character`(주민 유닛이 없거나 쓰러짐), `err.no_target`(대상이 없거나 쓰러짐), `err.unknown_order`, `err.no_command_points`.
+
 ## 6.7 전투 중 사기와 공포
 
 각 캐릭터는 전투 중 **공포(0~100)**를 가진다. 초당 변화량이고, 스텝마다 × 0.05로 적용한다.

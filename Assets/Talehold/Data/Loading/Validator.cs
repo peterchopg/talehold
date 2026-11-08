@@ -65,6 +65,8 @@ namespace Talehold.Data
             foreach (var v in FixedIds.Values) yield return "value." + v;
             foreach (var axis in new[] { "affinity", "trust", "respect" }) yield return "relation." + axis;
             yield return "ai.momentum";
+            yield return "ai.order";
+            yield return "ai.engagement";
             yield return "ai.noise";
             if (data.Balance?.Relations != null)
             {
@@ -160,6 +162,22 @@ namespace Talehold.Data
             var battle = data.Balance?.Battle;
             if (battle != null && (battle.StepSeconds <= 0f || battle.UnitRadius <= 0f || battle.SpeedBase <= 0f || battle.SeparationPasses < 0))
                 errors.Add(new DataError("balance.json", "battle: stepSeconds·unitRadius·speedBase는 양수, separationPasses는 0 이상"));
+            var orders = data.Balance?.Battle?.Orders;
+            if (orders != null)
+            {
+                foreach (var set in orders.Engagements.Concat(orders.Emergencies))
+                {
+                    foreach (var k in set.Compliant.Where(k => !BattleExecKinds.All.Contains(k)))
+                        errors.Add(new DataError("balance.json", $"battle.orders.{set.Id}: 실행 종류 '{k}'가 없습니다"));
+                    foreach (var a in set.ScoreBonus.Keys.Where(a => data.Actions.Find(x => x.Id == a) == null))
+                        errors.Add(new DataError("balance.json", $"battle.orders.{set.Id}: 행동 '{a}'가 없습니다"));
+                }
+                foreach (var k in orders.MoveCompliant.Where(k => !BattleExecKinds.All.Contains(k)))
+                    errors.Add(new DataError("balance.json", $"battle.orders.moveCompliant: 실행 종류 '{k}'가 없습니다"));
+                if (orders.Engagement(orders.DefaultEngagement) == null)
+                    errors.Add(new DataError("balance.json", $"battle.orders.defaultEngagement '{orders.DefaultEngagement}'가 engagements에 없습니다"));
+                if (orders.CommandPoints < 0) errors.Add(new DataError("balance.json", "battle.orders.commandPoints는 0 이상"));
+            }
             var fear = data.Balance?.Battle?.Fear;
             if (fear != null && data.Balance.Relations != null)
             {

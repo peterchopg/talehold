@@ -52,8 +52,9 @@ namespace Talehold.Data
         public const string Flee = "flee";
         public const string Charge = "charge";
         public const string Freeze = "freeze";
+        public const string MoveZone = "moveZone";
 
-        public static readonly IReadOnlyList<string> All = new[] { Hold, Engage, Rescue, Approach, Retreat, Flee, Charge, Freeze };
+        public static readonly IReadOnlyList<string> All = new[] { Hold, Engage, Rescue, Approach, Retreat, Flee, Charge, Freeze, MoveZone };
     }
 
     /// <summary>exec.place의 특별한 값. 그 밖의 값은 시설 ID(맵 workplaces 키).</summary>

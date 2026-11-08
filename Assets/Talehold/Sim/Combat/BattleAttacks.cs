@@ -69,6 +69,8 @@ namespace Talehold.Sim.Combat
             }
             foreach (var down in battle.DownedThisStep)
             {
+                foreach (var squad in battle.Squads)
+                    if (squad.TargetEnemy == down) squad.TargetEnemy = null; // 지정한 적이 쓰러지면 풀린다
                 var d = battle.Unit(down);
                 foreach (var u in battle.Units)
                 {

@@ -136,7 +136,8 @@ namespace Talehold.Tests
             Assert.AreNotSame(before, u.Character.Traces.Latest, "0.5초(10스텝)를 기다리지 않고 다시 고른다");
         }
 
-        /// <summary>겁쟁이(공포 80)가 위험한 아군 옆에서 무엇을 고르는지. crisis면 아군이 쓰러져 있다.</summary>
+        /// <summary>충성 10인 겁쟁이(공포 88)가 위험한 아군 옆에서 무엇을 고르는지. crisis면 아군이 쓰러져 있다.
+        /// 구역 방어 명령 압력이 있으므로 충성이 낮아야 위기 없을 때 도주가 이긴다.</summary>
         static string CowardChoice(int seed, bool crisis)
         {
             var battle = new BattleSim(_world.Map, _data, new Rng((ulong)seed)[RngStream.Combat]);
@@ -147,7 +148,9 @@ namespace Talehold.Tests
             battle.Assign(ally.Key, "north_wall", 2);
             if (crisis) { ally.Hp = 0f; ally.Down = true; }
             battle.AddEnemy(new Tile(slot.X + 12, slot.Y + 14), BattleSimTests.Enemy(0.01f));
-            coward.Fear = 80f;
+            coward.Character.LoyaltyTrack.SetInitial(10f);
+            coward.Character.StressTrack.SetInitial(0f);
+            coward.Fear = 88f;
             battle.Step();
             return coward.ActionId;
         }
@@ -168,8 +171,8 @@ namespace Talehold.Tests
             }
             Debug.Log($"[겁쟁이] 위기에서 구원 {rescue}·도주 {fleeInCrisis}, 위기 없을 때 도주 {fleeWithout}·구원 {rescueWithout} (/{trials})");
             Assert.AreEqual(0, rescueWithout, "위험한 아군이 없으면 구원은 후보가 아니다");
-            Assert.Greater(rescue, trials * 0.6, "공포 80인 겁쟁이도 쓰러진 아군 앞에서는 대부분 구원한다");
-            Assert.Greater(fleeWithout, trials * 0.5, "위기가 없으면 공포 80인 겁쟁이는 대부분 도주한다");
+            Assert.Greater(rescue, trials * 0.6, "공포 88인 겁쟁이도 쓰러진 아군 앞에서는 대부분 구원한다");
+            Assert.Greater(fleeWithout, trials * 0.5, "위기가 없으면 공포 88·충성 10인 겁쟁이는 대부분 도주한다");
             Assert.Less(fleeInCrisis, trials * 0.2, "친구가 쓰러져 있으면 도주가 줄어든다");
             // 04 4.15 단계 5: "겁쟁이 + 위기" 구원 비율과 "겁쟁이 + 위기 없음" 도주 비율이 둘 다 다수라서, 같은 겁쟁이가 상황에 따라 다르게 움직인다.
         }
