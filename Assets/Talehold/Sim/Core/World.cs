@@ -42,6 +42,9 @@ namespace Talehold.Sim.Core
         /// <summary>저장한 배치 계획 (06 6.5). 없으면 확정할 때 기본 계획.</summary>
         public Combat.DeploymentPlan Deployment { get; internal set; }
 
+        /// <summary>파손된 시설 (06 6.10). 수리(13.10) 전까지 쓸 수 없다.</summary>
+        public System.Collections.Generic.SortedSet<string> DamagedFacilities { get; } = new System.Collections.Generic.SortedSet<string>(StringComparer.Ordinal);
+
         /// <summary>진행 중인 전투. Battle 단계에서만 있다.</summary>
         public Combat.BattleSim Battle { get; internal set; }
 

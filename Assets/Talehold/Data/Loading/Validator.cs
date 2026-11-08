@@ -181,6 +181,24 @@ namespace Talehold.Data
                     errors.Add(new DataError("balance.json", $"battle.orders.defaultEngagement '{orders.DefaultEngagement}'가 engagements에 없습니다"));
                 if (orders.CommandPoints < 0) errors.Add(new DataError("balance.json", "battle.orders.commandPoints는 0 이상"));
             }
+            var loot = data.Balance?.Battle?.Loot;
+            if (loot != null)
+            {
+                foreach (var f in loot.Facilities)
+                {
+                    foreach (var map in data.Maps.Where(m => !m.Workplaces.ContainsKey(f.Id)))
+                        errors.Add(new DataError("balance.json", $"battle.loot: 시설 '{f.Id}'가 맵 {map.Id}에 없습니다"));
+                    foreach (var key in f.Stocks)
+                    {
+                        var parts = key.Split(':');
+                        bool ok = parts.Length == 2 && ((parts[0] == "market" && ItemIds.All.Contains(parts[1]))
+                                                       || (parts[0] == "stockpile" && (parts[1] == ItemIds.Food || parts[1] == ItemIds.Material)));
+                        if (!ok) errors.Add(new DataError("balance.json", $"battle.loot.{f.Id}: 재고 키 '{key}'가 올바르지 않습니다"));
+                    }
+                }
+                if (loot.Fraction <= 0f || loot.WaveCap <= 0f || loot.WaveCap > 1f || loot.DamageAfter <= 0 || loot.Seconds <= 0f)
+                    errors.Add(new DataError("balance.json", "battle.loot: fraction·seconds·damageAfter는 양수, waveCap은 0~1"));
+            }
             var fear = data.Balance?.Battle?.Fear;
             if (fear != null && data.Balance.Relations != null)
             {

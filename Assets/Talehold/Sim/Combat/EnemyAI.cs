@@ -4,7 +4,7 @@ using Talehold.Data;
 namespace Talehold.Sim.Combat
 {
     /// <summary>적 상태 (06 6.9 "적 AI").</summary>
-    public enum EnemyState { Approach, PlaceLadder, Climb, OnWall, AttackGate, Inside, Retreat }
+    public enum EnemyState { Approach, PlaceLadder, Climb, OnWall, AttackGate, Inside, Retreat, Loot }
 
     /// <summary>적 하나의 상태 기계 상태.</summary>
     public sealed class EnemyBrain
@@ -25,6 +25,8 @@ namespace Talehold.Sim.Combat
         public bool Busy => State == EnemyState.PlaceLadder || State == EnemyState.Climb || State == EnemyState.Retreat;
         /// <summary>사다리를 올라 성벽 위로 왔다(퇴각할 때 그 사다리로 내려간다).</summary>
         public bool Climbed { get; internal set; }
+        /// <summary>약탈 중이거나 약탈하러 가는 시설. 없으면 null.</summary>
+        public string LootFacility { get; internal set; }
         /// <summary>퇴각 중 사다리 꼭대기로 가는 중.</summary>
         public bool RetreatViaLadder { get; internal set; }
 
@@ -51,6 +53,7 @@ namespace Talehold.Sim.Combat
                     case EnemyState.AttackGate: AttackGate(battle, u, e); break;
                     case EnemyState.Inside: Inside(battle, u, e); break;
                     case EnemyState.Retreat: Retreat(battle, u, e); break;
+                    case EnemyState.Loot: Loot(battle, u, e); break;
                 }
             }
         }
@@ -216,7 +219,7 @@ namespace Talehold.Sim.Combat
                 return;
             }
             u.Target = null;
-            // (시설 약탈은 단계 8) → 성채
+            if (e.Def.Loots && GoLoot(battle, u, e)) return; // 약탈 (06 6.10) → 성채
             if (battle.InKeep(u.Tile))
             {
                 Stop(u);
@@ -226,6 +229,50 @@ namespace Talehold.Sim.Combat
             e.Structure = Structure.None;
             if (!u.Moving && battle.Map.Def.Workplaces.TryGetValue("keep", out var keep) && keep.Count > 0)
                 battle.MoveTo(u.Key, Tile.From(keep[0]));
+        }
+
+        /// <summary>약탈할 시설로 간다(가장 가까운 곳, 같으면 데이터 순서). 1타일 안이면 약탈 시작. 갈 곳이 없으면 false.</summary>
+        static bool GoLoot(BattleSim battle, BattleUnit u, EnemyBrain e)
+        {
+            LootFacilityDef best = null;
+            Tile bestAt = default;
+            float bestD = float.MaxValue;
+            foreach (var f in battle.Balance.Loot.Facilities)
+            {
+                if (!battle.Loot.Lootable(f)) continue;
+                var at = Tile.From(battle.Map.Def.Workplaces[f.Id][0]);
+                float d = Vec2.Distance(u.Position, Vec2.Of(at));
+                if (d < bestD) { bestD = d; best = f; bestAt = at; }
+            }
+            if (best == null) { e.LootFacility = null; return false; }
+            e.LootFacility = best.Id;
+            e.Structure = Structure.None;
+            if (bestD <= 1f)
+            {
+                u.StopMoving();
+                Enter(e, EnemyState.Loot, battle.StepCount + battle.StepsFor(battle.Balance.Loot.Seconds));
+                return true;
+            }
+            if (u.Destination != bestAt && !battle.MoveTo(u.Key, bestAt)) { e.LootFacility = null; return false; }
+            return true;
+        }
+
+        /// <summary>약탈 중: 4타일 안 주민이 오면 싸우고, 10초가 차면 빼앗는다.</summary>
+        static void Loot(BattleSim battle, BattleUnit u, EnemyBrain e)
+        {
+            var target = NearestResident(battle, u, battle.Balance.Enemy.InsideEngageRange);
+            if (target != null)
+            {
+                Enter(e, EnemyState.Inside, -1);
+                Engage(battle, u, target);
+                return;
+            }
+            u.Target = null;
+            if (battle.StepCount < e.StateUntil) return;
+            var f = battle.Balance.Loot.Facilities.Find(x => x.Id == e.LootFacility);
+            if (f != null && battle.Loot.Lootable(f)) battle.Loot.Raid(f);
+            Enter(e, EnemyState.Inside, -1);
+            Inside(battle, u, e);
         }
 
         /// <summary>사기 붕괴 (06 6.9): 되돌아오지 않는 퇴각.</summary>

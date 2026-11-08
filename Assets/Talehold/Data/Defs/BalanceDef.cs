@@ -77,6 +77,7 @@ namespace Talehold.Data
         public HitBalance Hit { get; set; } = new HitBalance();
         public EnemyBalance Enemy { get; set; } = new EnemyBalance();
         public MoraleBalance Morale { get; set; } = new MoraleBalance();
+        public LootBalance Loot { get; set; } = new LootBalance();
         public BattleDecisionBalance Decisions { get; set; } = new BattleDecisionBalance();
         public BattleOrdersBalance Orders { get; set; } = new BattleOrdersBalance();
         public FearBalance Fear { get; set; } = new FearBalance();
@@ -169,6 +170,24 @@ namespace Talehold.Data
         public float Momentum { get; set; } = 0.5f;
         /// <summary>동요·공황 직전·붕괴가 시작하는 공포.</summary>
         public float[] Stages { get; set; } = { 40f, 70f, 90f };
+    }
+
+    /// <summary>약탈할 수 있는 시설 하나 (06 6.10 구현 규칙).</summary>
+    public sealed class LootFacilityDef
+    {
+        public string Id { get; set; }
+        /// <summary>재고 키: market:품목 또는 stockpile:food·stockpile:material.</summary>
+        public List<string> Stocks { get; set; } = new List<string>();
+    }
+
+    /// <summary>약탈·파손 (06 6.10).</summary>
+    public sealed class LootBalance
+    {
+        public float Seconds { get; set; } = 10f;
+        public float Fraction { get; set; } = 0.1f;
+        public float WaveCap { get; set; } = 0.5f;
+        public int DamageAfter { get; set; } = 3;
+        public List<LootFacilityDef> Facilities { get; set; } = new List<LootFacilityDef>();
     }
 
     /// <summary>적 사기와 종료 판정 (06 6.9 "적 사기", 02 2.7).</summary>
