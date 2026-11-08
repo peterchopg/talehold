@@ -69,6 +69,7 @@ namespace Talehold.Sim.Run
             relations.InitializeLabels(world);
             world.Daily.At(0, 0, "memories", w => Characters.MemoryDecay.Run(w, data)); // 기억 감쇠 (03 3.12), 관계 라벨보다 먼저
             world.Daily.At(0, 0, "relations", relations.DailyUpdate);
+            world.Log.Recorded += e => Characters.Heroes.ObserveFame(world, data, e); // 명성 출처 (03 3.13)
             var traitRules = new Characters.TraitRuleSystem(data);
             world.Daily.At(0, 0, "trait-rules", traitRules.Run); // 특성 변화 (03 3.10)
             world.Daily.At(0, 0, "interactions-day", w => w.Interactions.ResetDay()); // 쌍별 하루 상한 (05 5.3)

@@ -40,6 +40,9 @@ namespace Talehold.Data
         /// <summary>성주 결정 (05 5.7, 03 3.11).</summary>
         public DecisionsBalance Decisions { get; set; } = new DecisionsBalance();
 
+        /// <summary>명성 (03 3.13 구현 규칙).</summary>
+        public FameBalance Fame { get; set; } = new FameBalance();
+
         /// <summary>스토리텔러 (05 5.7).</summary>
         public StorytellerBalance Storyteller { get; set; } = new StorytellerBalance();
 
@@ -303,6 +306,32 @@ namespace Talehold.Data
         public float PerWil { get; set; } = 1f;
     }
 
+    /// <summary>명성 출처 하나: 사실 subType → 명성 (03 3.13 구현 규칙).</summary>
+    public sealed class FameSourceDef
+    {
+        public string Fact { get; set; }
+        public float Amount { get; set; }
+        /// <summary>actors(배우 전원) 또는 survivors(활동 중이고 빈사가 아닌 배우).</summary>
+        public string Who { get; set; } = FameWho.Actors;
+    }
+
+    public static class FameWho
+    {
+        public const string Actors = "actors";
+        public const string Survivors = "survivors";
+    }
+
+    /// <summary>명성 수치 (03 3.13 구현 규칙).</summary>
+    public sealed class FameBalance
+    {
+        public float Known { get; set; } = 30f;
+        public float Renowned { get; set; } = 60f;
+        public float Legend { get; set; } = 200f;
+        /// <summary>여파: 쓰러뜨린 적 하나당.</summary>
+        public float PerKill { get; set; } = 2f;
+        public List<FameSourceDef> Sources { get; set; } = new List<FameSourceDef>();
+    }
+
     public sealed class LogBalance
     {
         public int VolatileDays { get; set; } = 7;
@@ -317,7 +346,7 @@ namespace Talehold.Data
         public float LedgerMinDelta { get; set; } = 0.5f;
         public float HalfLifeDays { get; set; } = 10f;
         /// <summary>추적 값 이름 → 장부 크기 (12.6 표).</summary>
-        public Dictionary<string, int> LedgerSizes { get; set; } = new Dictionary<string, int> { ["loyalty"] = 12, ["stress"] = 8 };
+        public Dictionary<string, int> LedgerSizes { get; set; } = new Dictionary<string, int> { ["loyalty"] = 12, ["stress"] = 8, ["fame"] = 12 };
         public ThresholdBalance Thresholds { get; set; } = new ThresholdBalance();
         public int PhaseImportance { get; set; } = 3;
     }

@@ -65,6 +65,8 @@ namespace Talehold.Sim.Combat
             var wave = world.Log.Record(now, LogType.Battle, defended ? "WaveDefended" : "WaveFallen", 4, residents.Select(u => u.Character.Id).ToArray(),
                 textKey: defended ? "log.battle.WaveDefended" : "log.battle.WaveFallen", textArgs: new[] { kills.ToString(), fallen.ToString() });
 
+            Heroes.AfterBattle(world, battle, data, wave); // 처치 명성·영웅의 순간 (03 3.13)
+
             if (battle.LootLost.Count > 0)
             {
                 int food = Lost(battle, "stockpile:food") + Lost(battle, "market:food");

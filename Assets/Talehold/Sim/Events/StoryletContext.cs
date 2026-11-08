@@ -72,6 +72,13 @@ namespace Talehold.Sim.Events
                 case "age": return DslValue.Of(c.AgeId);
                 case "need": return DslValue.Of(c.Need(path[2]));
                 case "stat": return DslValue.Of(c.Stats[StatBlock.Parse(path[2])]);
+                case "fame":
+                    sources?.Add(new SourceRef(SourceType.Ledger, c.Id.Value, LedgerKind.Fame));
+                    return DslValue.Of(c.Fame);
+                case "field": return DslValue.Of(Heroes.RepresentativeField(_data, c)?.Id ?? "none");
+                case "capable": return DslValue.Of(Heroes.IsCapable(_data, c));
+                case "hero": return DslValue.Of(c.IsHero);
+                case "momentDays": return DslValue.Of(Heroes.MomentDays(_world, _data, c));
                 case "skill":
                     var skill = c.Skill(path[2]);
                     if (path.Count == 4)

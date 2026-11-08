@@ -11,6 +11,7 @@ namespace Talehold.Sim.Log
     {
         public const int Loyalty = 1;
         public const int Stress = 2;
+        public const int Fame = 3;
     }
 
     /// <summary>장부 항목: 이 사실이 값을 얼마나 바꿨나 (12.3).</summary>

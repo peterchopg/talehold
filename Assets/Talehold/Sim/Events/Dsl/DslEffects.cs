@@ -104,6 +104,7 @@ namespace Talehold.Sim.Events.Dsl
         static void Call(DslCall call, EffectScope s)
         {
             var c = Role(s, call.Args[0]);
+            if (call.Name == "makeHero") { Heroes.MakeHero(s.World, c, s.Cause); return; }
             string id = ((DslLiteral)call.Args[1]).Text;
             switch (call.Name)
             {

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "hero_birth",
+    "category": "decision",
+    "trigger": { "type": "onFact", "fact": "HeroicMoment" },
+    "roles": [ { "name": "hero", "filter": "self == fact.actor && !self.hero && self.capable && self.fame >= 60 && self.momentDays <= 3" } ],
+    "cooldownDays": 7,
+    "cooldownScope": "perRole:hero",
+    "decision": {
+      "urgency": "request",
+      "expiresInHours": 48,
+      "choices": [
+        { "id": "grant", "values": { "honor": 1, "bond": 1 }, "effects": [ "makeHero(hero)", "hero.loyalty += 10" ] },
+        { "id": "hold", "values": { "order": 1 }, "effects": [ "hero.mood -= 10 (5d)", "hero.loyalty -= 5", "addMemory(hero, 'WishDenied')" ] }
+      ],
+      "defaultChoice": "hold"
+    },
+    "log": { "importance": 4 }
+  }
+]

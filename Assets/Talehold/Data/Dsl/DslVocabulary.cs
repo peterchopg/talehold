@@ -233,6 +233,8 @@ namespace Talehold.Data.Dsl
             foreach (var n in names)
             {
                 v.Path(n + ".stat.{stat}", DslKind.Number); // 능력치 (03 3.10 구현 규칙)
+                v.Path(n + ".fame", DslKind.Number).Path(n + ".field", DslKind.String).Path(n + ".capable", DslKind.Bool)
+                 .Path(n + ".hero", DslKind.Bool).Path(n + ".momentDays", DslKind.Number); // 명성·영웅 (03 3.13 구현 규칙)
                 v.Path(n, DslKind.Entity)
                  .Path(n + ".stress", DslKind.Number).Path(n + ".loyalty", DslKind.Number).Path(n + ".mood", DslKind.Number)
                  .Path(n + ".race", DslKind.String).Path(n + ".job", DslKind.String).Path(n + ".age", DslKind.String)
