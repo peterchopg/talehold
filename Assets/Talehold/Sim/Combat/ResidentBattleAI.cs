@@ -33,6 +33,12 @@ namespace Talehold.Sim.Combat
             foreach (var u in battle.Units)
             {
                 if (u.Key.Side != BattleSide.Resident || u.Down || u.Character == null || u.Zone == null) continue; // 배치된 주민만 (대피자는 6.5)
+                if (u.Emergency != null && now >= u.EmergencyUntil)
+                {
+                    u.Emergency = null; // 긴급 명령이 끝나면 구역 방어로
+                    u.EmergencyTarget = null;
+                    u.Interrupt = true;
+                }
                 if (u.Interrupt || now >= u.NextDecisionStep)
                 {
                     Decide(battle, u);
@@ -50,6 +56,7 @@ namespace Talehold.Sim.Combat
             var ai = battle.World?.Rng[RngStream.AI] ?? battle.Rng;
             var scores = new List<ActionScore>();
             var targets = new Dictionary<ActionScore, UnitKey?>();
+            var defs = new Dictionary<ActionScore, ActionDef>();
 
             foreach (var def in _candidates)
             {
@@ -59,9 +66,11 @@ namespace Talehold.Sim.Combat
                     if (!DslEvaluator.AllTrue(def.ParsedGate, new BattleGateContext(battle, u, null))) continue;
                     var (enemy, score) = BattleSenses.EngageTarget(battle, u);
                     if (enemy == null) continue;
-                    var s = _scorer.Score(def, c, new BattleInputs(battle, u, enemy, score), ai, current && u.ActionTarget == enemy.Key);
+                    var s = _scorer.Score(def, c, new BattleInputs(battle, u, enemy, score), ai, current && u.ActionTarget == enemy.Key,
+                        BattleOrderRules.Extras(battle, u, def, enemy.Key, null));
                     scores.Add(s);
                     targets[s] = enemy.Key;
+                    defs[s] = def;
                 }
                 else if (def.Target == "ally")
                 {
@@ -71,17 +80,20 @@ namespace Talehold.Sim.Combat
                         if (!DslEvaluator.AllTrue(def.ParsedGate, new BattleGateContext(battle, u, ally))) continue;
                         if (def.BattleExec == BattleExecKinds.Approach && !BattleSenses.Injured(battle, ally)) continue;
                         var extras = battle.World == null ? null : DecisionSystem.RelationBonus(battle.World, def, c, ally.Character);
-                        var s = _scorer.Score(def, c, new BattleInputs(battle, u, ally, 0f), ai, current && u.ActionTarget == ally.Key, extras, ally.Character.Id);
+                        var s = _scorer.Score(def, c, new BattleInputs(battle, u, ally, 0f), ai, current && u.ActionTarget == ally.Key,
+                            BattleOrderRules.Extras(battle, u, def, ally.Key, extras), ally.Character.Id);
                         scores.Add(s);
                         targets[s] = ally.Key;
+                        defs[s] = def;
                     }
                 }
                 else
                 {
                     if (!DslEvaluator.AllTrue(def.ParsedGate, new BattleGateContext(battle, u, null))) continue;
-                    var s = _scorer.Score(def, c, new BattleInputs(battle, u, null, 0f), ai, current);
+                    var s = _scorer.Score(def, c, new BattleInputs(battle, u, null, 0f), ai, current, BattleOrderRules.Extras(battle, u, def, null, null));
                     scores.Add(s);
                     targets[s] = null;
+                    defs[s] = def;
                 }
             }
             if (scores.Count == 0) return null;
@@ -90,6 +102,15 @@ namespace Talehold.Sim.Combat
             var trace = new DecisionTrace(battle.World?.Clock.Tick ?? 0, c.Id, chosen, runnerUp);
             if (c.Traces == null) c.Traces = new DecisionTraceBuffer(_data.Balance.Ai.TraceBufferSize);
             c.Traces.Add(trace);
+
+            // 거부 판정 (04 4.9): 명령이 있는데 고른 행동이 준수 집합 밖이면 거부.
+            var (set, emergency) = BattleOrderRules.Current(battle, u);
+            if (set != null && !BattleOrderRules.Complies(battle, u, set, emergency, defs[chosen], targets[chosen]))
+            {
+                trace.BestCompliant = UtilityScorer.Sort(scores.Where(x => BattleOrderRules.Complies(battle, u, set, emergency, defs[x], targets[x]))).FirstOrDefault();
+                trace.Flags |= DecisionFlags.Refusal;
+                battle.AddRefusal(u.Key, chosen.ActionId);
+            }
 
             var target = targets[chosen];
             if (chosen.ActionId != u.ActionId || target != u.ActionTarget)
@@ -147,6 +168,17 @@ namespace Talehold.Sim.Combat
                 case BattleExecKinds.Freeze:
                     u.StopMoving();
                     u.Target = null;
+                    break;
+                case BattleExecKinds.MoveZone:
+                    var to = u.Slot ?? Fallback(battle, u);
+                    if (!to.HasValue || Vec2.Distance(u.Position, Vec2.Of(to.Value)) <= 0.5f)
+                    {
+                        u.MoveOrder = false; // 도착: 다시 구역 방어
+                        u.Interrupt = true;
+                        break;
+                    }
+                    GoTo(battle, u, to.Value);
+                    u.Target = BattleSenses.NearestEnemy(battle, u.Position, u.Profile.Weapon.Range)?.Key;
                     break;
             }
         }
@@ -274,6 +306,7 @@ namespace Talehold.Sim.Combat
                     if (r != null) friend = r.Affinity.Value / 100f;
                 }
                 float score = threat * 0.4f + closeness * 0.3f + (1f - e.HpRatio) * 0.15f + friend * 0.15f;
+                if (battle.Squad(u.Zone)?.TargetEnemy == e.Key) score += battle.Balance.Orders.TargetBonus; // TargetEnemy (06 6.6)
                 if (score > bestScore) { bestScore = score; best = e; }
             }
             return (best, Math.Clamp(bestScore, 0f, 1f));
@@ -355,9 +388,8 @@ namespace Talehold.Sim.Combat
                 case "zone": return DslValue.Of(_u.Zone ?? "");
                 case "fear": return DslValue.Of(_u.Fear);
                 case "skill": return DslValue.Of(_u.Profile.Skill(path[2]));
-                case "abilityReady":
-                case "moveOrder":
-                    return DslValue.Of(false);
+                case "abilityReady": return DslValue.Of(false);
+                case "moveOrder": return DslValue.Of(_u.MoveOrder);
                 case "stress": return DslValue.Of(c?.Stress ?? 0);
                 case "loyalty": return DslValue.Of(c?.Loyalty ?? 0);
                 case "need": return DslValue.Of(c?.Need(path[2]) ?? 0);

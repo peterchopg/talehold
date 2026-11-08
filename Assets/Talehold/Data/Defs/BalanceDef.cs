@@ -73,6 +73,7 @@ namespace Talehold.Data
         public HitBalance Hit { get; set; } = new HitBalance();
         public EnemyBalance Enemy { get; set; } = new EnemyBalance();
         public BattleDecisionBalance Decisions { get; set; } = new BattleDecisionBalance();
+        public BattleOrdersBalance Orders { get; set; } = new BattleOrdersBalance();
         public FearBalance Fear { get; set; } = new FearBalance();
         public DamageBalance Damage { get; set; } = new DamageBalance();
         public HpBalance Hp { get; set; } = new HpBalance();
@@ -90,6 +91,42 @@ namespace Talehold.Data
         public float Max { get; set; } = 0.95f;
         /// <summary>사다리를 오르는 대상을 노릴 때 더하는 명중률.</summary>
         public float Climbing { get; set; } = 0.30f;
+    }
+
+    /// <summary>준수 집합 하나: 교전 방침 또는 긴급 명령 (04 4.9 구현 규칙).</summary>
+    public sealed class OrderSetDef
+    {
+        public string Id { get; set; }
+        /// <summary>준수로 인정하는 battleExec 종류.</summary>
+        public List<string> Compliant { get; set; } = new List<string>();
+        /// <summary>행동 ID → 점수 가산 (교전 방침 6.5).</summary>
+        public Dictionary<string, float> ScoreBonus { get; set; } = new Dictionary<string, float>();
+        /// <summary>대상 아군이 필요한 긴급 명령(구원).</summary>
+        public bool NeedsTarget { get; set; }
+    }
+
+    /// <summary>전투 명령 (06 6.6 "명령", 04 4.9 구현 규칙).</summary>
+    public sealed class BattleOrdersBalance
+    {
+        public float GeneralStrength { get; set; } = 30f;
+        public float EmergencyStrength { get; set; } = 60f;
+        public float LeaderPerCommand { get; set; } = 1f;
+        public float LeaderMax { get; set; } = 10f;
+        public float ObedienceBase { get; set; } = 0.4f;
+        public float ObedienceLoyalty { get; set; } = 0.6f;
+        public float OrderValuePer { get; set; } = 0.1f;
+        public float StateFactorPer { get; set; } = 0.5f;
+        public float StateFactorMin { get; set; } = 0.5f;
+        public int CommandPoints { get; set; } = 5;
+        public float EmergencySeconds { get; set; } = 10f;
+        public float TargetBonus { get; set; } = 0.3f;
+        public string DefaultEngagement { get; set; } = "flexible";
+        public List<string> MoveCompliant { get; set; } = new List<string>();
+        public List<OrderSetDef> Engagements { get; set; } = new List<OrderSetDef>();
+        public List<OrderSetDef> Emergencies { get; set; } = new List<OrderSetDef>();
+
+        public OrderSetDef Engagement(string id) => Engagements.Find(e => e.Id == id);
+        public OrderSetDef Emergency(string id) => Emergencies.Find(e => e.Id == id);
     }
 
     /// <summary>주민 전투 결정 (04 4.7 구현 규칙).</summary>

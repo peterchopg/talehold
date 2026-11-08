@@ -47,6 +47,22 @@
     "speedBase": 1.6,
     "speedPerAgi": 0.04,
     "separationPasses": 1,
+    "orders": {
+      "generalStrength": 30, "emergencyStrength": 60, "leaderPerCommand": 1, "leaderMax": 10,
+      "obedienceBase": 0.4, "obedienceLoyalty": 0.6, "orderValuePer": 0.1, "stateFactorPer": 0.5, "stateFactorMin": 0.5,
+      "commandPoints": 5, "emergencySeconds": 10, "targetBonus": 0.3, "defaultEngagement": "flexible",
+      "moveCompliant": ["moveZone", "engage"],
+      "engagements": [
+        { "id": "hold", "compliant": ["hold", "engage", "rescue", "approach"], "scoreBonus": { "B1_Hold": 10, "B6_Retreat": -10 } },
+        { "id": "flexible", "compliant": ["hold", "engage", "rescue", "approach", "retreat"] },
+        { "id": "aggressive", "compliant": ["hold", "engage", "rescue", "approach", "charge"], "scoreBonus": { "B2_Engage": 5 } }
+      ],
+      "emergencies": [
+        { "id": "retreat", "compliant": ["retreat"] },
+        { "id": "stand", "compliant": ["hold", "engage"] },
+        { "id": "rescue", "compliant": ["rescue", "approach"], "needsTarget": true }
+      ]
+    },
     "decisions": { "decisionSeconds": 0.5, "sightRange": 8, "zoneReach": 4, "nearZoneExtra": 2, "zoneThreatMax": 5, "distanceMax": 20, "threatPowerMax": 10, "surroundRange": 1.5, "rescueReach": 1.5 },
     "fear": { "perEnemy": 0.6, "enemyRange": 5, "maxEnemies": 5, "injured": 2, "injuredHpRatio": 0.7, "allyDownRange": 8, "allyDown": 10, "allyDownByLabel": { "friend": 20, "best_friend": 30 }, "hit": 2, "decayBase": 0.5, "decayPerWil": 0.05, "friendRange": 3, "perFriend": 0.5, "friendLabels": ["friend", "best_friend"], "cohesionDivisor": 100, "momentum": 0.5, "stages": [40, 70, 90] },
     "enemy": { "stat": 10, "ladderPlaceSeconds": 6, "climbSeconds": 3, "wallEngageRange": 4, "wallDescendSeconds": 4, "insideEngageRange": 4, "gateDamage": 2 },
