@@ -98,6 +98,9 @@ namespace Talehold.Data
                 errors.Add(new DataError("interactions.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
             foreach (var bad in data.MoodFactors.Where(x => x.Emotion != null && !EmotionIds.All.Contains(x.Emotion)))
                 errors.Add(new DataError("moodFactors.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
+            var battle = data.Balance?.Battle;
+            if (battle != null && (battle.StepSeconds <= 0f || battle.UnitRadius <= 0f || battle.SpeedBase <= 0f || battle.SeparationPasses < 0))
+                errors.Add(new DataError("balance.json", "battle: stepSeconds·unitRadius·speedBase는 양수, separationPasses는 0 이상"));
             if (data.Balance?.Feed != null && (data.Balance.Feed.MaxItems <= 0 || data.Balance.Feed.MinImportance < 0))
                 errors.Add(new DataError("balance.json", "feed: maxItems는 양수, minImportance는 0 이상"));
             if (data.Balance?.Lines != null && data.Balance.Lines.RepeatWindowHours < 0f)

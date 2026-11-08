@@ -41,6 +41,13 @@
     "stressCoefficientBase": 1.2,
     "stressCoefficientPerWill": 0.02
   },
+  "battle": {
+    "stepSeconds": 0.05,
+    "unitRadius": 0.35,
+    "speedBase": 1.6,
+    "speedPerAgi": 0.04,
+    "separationPasses": 1
+  },
   "movement": {
     "lifeSpeedBase": 0.2,
     "lifeSpeedPerAgi": 0.01,

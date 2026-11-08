@@ -34,6 +34,9 @@ namespace Talehold.Data
         /// <summary>상호작용 (05 5.3, 04 4.8).</summary>
         public InteractionsBalance Interactions { get; set; } = new InteractionsBalance();
 
+        /// <summary>전투 시뮬레이션 (06 6.6).</summary>
+        public BattleBalance Battle { get; set; } = new BattleBalance();
+
         /// <summary>캐릭터 정보창 (07 7.8).</summary>
         public InfoBalance Info { get; set; } = new InfoBalance();
 
@@ -57,6 +60,18 @@ namespace Talehold.Data
     }
 
     /// <summary>balance.json의 log 블록 (12.5, 12.6, 12.8, 12.12). 기본값은 명세 값.</summary>
+    /// <summary>전투 시뮬레이션 (06 6.6 구현 규칙).</summary>
+    public sealed class BattleBalance
+    {
+        /// <summary>고정 스텝(초).</summary>
+        public float StepSeconds { get; set; } = 0.05f;
+        public float UnitRadius { get; set; } = 0.35f;
+        /// <summary>주민 전투 이동 속도(타일/초) = SpeedBase + 민첩 × SpeedPerAgi (03 3.7).</summary>
+        public float SpeedBase { get; set; } = 1.6f;
+        public float SpeedPerAgi { get; set; } = 0.04f;
+        public int SeparationPasses { get; set; } = 1;
+    }
+
     public sealed class LogBalance
     {
         public int VolatileDays { get; set; } = 7;
