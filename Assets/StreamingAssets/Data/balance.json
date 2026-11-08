@@ -42,6 +42,7 @@
     "stressCoefficientPerWill": 0.02
   },
   "battle": {
+    "alertMinutes": 120,
     "stepSeconds": 0.05,
     "unitRadius": 0.35,
     "speedBase": 1.6,

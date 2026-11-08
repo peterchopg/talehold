@@ -275,7 +275,7 @@ View는 Sim 상태를 **읽기만** 하고(8.2), 바꾸는 일은 모두 아래 
 | `EquipGear` / `EquipAbility` | 주민, 아이템·능력, 슬롯 | `Life`, `WaveAlert` |
 | `ChooseDecision` | 결정 ID, 선택지 ID | 결정이 열려 있을 때 |
 | `Exile` | 주민 (확인 창 후) | `Life` (03 3.17) |
-| `SaveDeployment` | 배치 계획 전체 | `Life`, `WaveAlert` |
+| `SaveDeployment` | 배치 계획 전체(주민·구역·슬롯 줄, 구역별 분대장·방침) | `Life`, `WaveAlert` |
 | `ConfirmDeployment` | — | `WaveAlert` |
 | `MoveSquad` / `TargetEnemy` / `SetEngagement` | 분대, 구역·적·방침 | `Battle` |
 | `EmergencyOrder` | 주민, 종류(`retreat`·`stand`·`rescue`), 대상 | `Battle` (지휘력 1 이상) |

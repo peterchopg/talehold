@@ -39,6 +39,12 @@ namespace Talehold.Sim.Core
         /// <summary>요새 경제 (13). 경제를 쓰지 않는 시스템 테스트에서는 null이다.</summary>
         public Economy.EconomyState Economy { get; private set; }
 
+        /// <summary>저장한 배치 계획 (06 6.5). 없으면 확정할 때 기본 계획.</summary>
+        public Combat.DeploymentPlan Deployment { get; internal set; }
+
+        /// <summary>진행 중인 전투. Battle 단계에서만 있다.</summary>
+        public Combat.BattleSim Battle { get; internal set; }
+
         public void AttachEconomy(Economy.EconomyState economy)
         {
             if (Economy != null) throw new InvalidOperationException("경제는 한 번만 붙인다");
@@ -99,6 +105,12 @@ namespace Talehold.Sim.Core
         public void Tick()
         {
             RequestsPause = false;
+            // 전투 단계: Tick 한 번 = 전투 1스텝, 20스텝(전투 1초)마다 생활 1분 (02 2.8, 08 8.4)
+            if (Run.Phase == RunPhase.Battle && Battle != null)
+            {
+                Battle.Step();
+                if (Battle.StepCount % Battle.StepsPerGameMinute != 0) return;
+            }
             Pipeline.Run(this);
         }
 

@@ -65,6 +65,8 @@ namespace Talehold.Data
     {
         /// <summary>고정 스텝(초).</summary>
         public float StepSeconds { get; set; } = 0.05f;
+        /// <summary>웨이브 시각 몇 분 전에 경보(WaveAlert)가 울리는가 (02 2.3).</summary>
+        public int AlertMinutes { get; set; } = 120;
         public float UnitRadius { get; set; } = 0.35f;
         /// <summary>주민 전투 이동 속도(타일/초) = SpeedBase + 민첩 × SpeedPerAgi (03 3.7).</summary>
         public float SpeedBase { get; set; } = 1.6f;
