@@ -1,0 +1,118 @@
+using System.Collections.Generic;
+using Talehold.Data;
+using Talehold.Data.Text;
+using Talehold.Sim.Core;
+using Talehold.Sim.Log;
+
+namespace Talehold.View.Feed
+{
+    /// <summary>피드에 넣을 사실 하나. 문구는 이미 만들어 둔다(07 7.12).</summary>
+    public readonly struct FeedFact
+    {
+        public readonly long FactId;
+        public readonly LogType Type;
+        public readonly string SubType;
+        public readonly int Importance;
+        public readonly long Tick;
+        public readonly IReadOnlyList<CharacterId> Actors;
+        public readonly string Text;
+        /// <summary>묶었을 때 보여 줄 종류 이름(상호작용 name). 없으면 null.</summary>
+        public readonly string KindName;
+
+        public FeedFact(long factId, LogType type, string subType, int importance, long tick,
+            IReadOnlyList<CharacterId> actors, string text, string kindName = null)
+        {
+            FactId = factId;
+            Type = type;
+            SubType = subType;
+            Importance = importance;
+            Tick = tick;
+            Actors = actors ?? new CharacterId[0];
+            Text = text;
+            KindName = kindName;
+        }
+
+        public static FeedFact From(LogEntry e, GameData data)
+        {
+            string kind = e.Type == LogType.Interaction ? data.Interaction(e.SubType)?.Name : null;
+            return new FeedFact(e.Id.Value, e.Type, e.SubType, e.Importance, e.Tick, e.Actors,
+                data.Strings.Get(e.TextKey, e.TextArgs), kind);
+        }
+    }
+
+    /// <summary>피드 한 칸. 같은 종류가 연달아 오면 Count가 늘어난다.</summary>
+    public sealed class FeedItem
+    {
+        public LogType Type { get; internal set; }
+        public string SubType { get; internal set; }
+        public long FirstFactId { get; internal set; }
+        public long LastFactId { get; internal set; }
+        public int Count { get; internal set; }
+        /// <summary>묶인 사실 중 가장 높은 중요도.</summary>
+        public int Importance { get; internal set; }
+        public bool Highlight { get; internal set; }
+        public long Tick { get; internal set; }
+        public IReadOnlyList<CharacterId> Actors { get; internal set; }
+        public string Text { get; internal set; }
+        public string KindName { get; internal set; }
+
+        /// <summary>화면에 보일 한 줄.</summary>
+        public string Label(Strings strings)
+        {
+            if (Count <= 1) return Text;
+            return KindName != null
+                ? strings.Get("feed.group.named", KindName, Count.ToString(), Text)
+                : strings.Get("feed.group", Text, (Count - 1).ToString());
+        }
+    }
+
+    /// <summary>
+    /// 알림 피드 (07 7.3, 7.7). 중요도 기준 이상 사실을 최근 N칸까지 새 것부터 보관한다. 순수 C#.
+    /// </summary>
+    public sealed class NotificationFeed
+    {
+        readonly List<FeedItem> _items = new List<FeedItem>();
+        readonly FeedBalance _balance;
+
+        public NotificationFeed(FeedBalance balance) => _balance = balance ?? new FeedBalance();
+
+        /// <summary>새 것이 앞.</summary>
+        public IReadOnlyList<FeedItem> Items => _items;
+
+        /// <summary>피드에 들어갔으면(새 칸이든 묶였든) true.</summary>
+        public bool Add(in FeedFact f)
+        {
+            if (f.Importance < _balance.MinImportance) return false;
+
+            if (_items.Count > 0 && _items[0].Type == f.Type && _items[0].SubType == f.SubType)
+            {
+                var top = _items[0];
+                top.Count++;
+                top.LastFactId = f.FactId;
+                top.Tick = f.Tick;
+                top.Actors = f.Actors;
+                top.Text = f.Text;
+                if (f.Importance > top.Importance) top.Importance = f.Importance;
+                top.Highlight = top.Importance >= _balance.HighlightImportance;
+                return true;
+            }
+
+            _items.Insert(0, new FeedItem
+            {
+                Type = f.Type,
+                SubType = f.SubType,
+                FirstFactId = f.FactId,
+                LastFactId = f.FactId,
+                Count = 1,
+                Importance = f.Importance,
+                Highlight = f.Importance >= _balance.HighlightImportance,
+                Tick = f.Tick,
+                Actors = f.Actors,
+                Text = f.Text,
+                KindName = f.KindName,
+            });
+            if (_items.Count > _balance.MaxItems) _items.RemoveRange(_balance.MaxItems, _items.Count - _balance.MaxItems);
+            return true;
+        }
+    }
+}

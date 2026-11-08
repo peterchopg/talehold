@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Talehold.View;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -76,6 +77,10 @@ namespace Talehold.Tools.Editor
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
             File.WriteAllBytes(path, tex.EncodeToPNG());
             Debug.Log($"[Whitebox] {runner.World.Clock} 스냅샷 저장: {Path.GetFullPath(path)}");
+
+            // IMGUI 패널은 카메라 렌더에 안 찍히므로 알림 피드는 글로 남긴다.
+            var feed = bootstrap.FeedPanel.Feed.Items.Select(i => $"{(i.Highlight ? "★ " : "")}{i.Label(runner.Data.Strings)}");
+            File.WriteAllLines(Path.ChangeExtension(path, ".feed.txt"), feed);
             foreach (var c in runner.World.Characters.All)
             {
                 Debug.Log($"[Whitebox] {c.Id.Value} {c.Name} {c.JobId} [{string.Join(",", c.Traits)}] {c.Position} {c.Action?.Def.Id ?? "-"} 이동 중 {c.Move.Moving}");

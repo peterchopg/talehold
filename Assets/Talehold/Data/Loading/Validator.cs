@@ -77,6 +77,8 @@ namespace Talehold.Data
             var ids = new HashSet<string>();
             if (data.Balance?.Bubbles != null && (data.Balance.Bubbles.MaxVisible <= 0 || data.Balance.Bubbles.Seconds <= 0f))
                 errors.Add(new DataError("balance.json", "bubbles: maxVisible·seconds는 양수"));
+            if (data.Balance?.Feed != null && (data.Balance.Feed.MaxItems <= 0 || data.Balance.Feed.MinImportance < 0))
+                errors.Add(new DataError("balance.json", "feed: maxItems는 양수, minImportance는 0 이상"));
             if (data.Balance?.Lines != null && data.Balance.Lines.RepeatWindowHours < 0f)
                 errors.Add(new DataError("balance.json", "lines.repeatWindowHours는 0 이상"));
 
