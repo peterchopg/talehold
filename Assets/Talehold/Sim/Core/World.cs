@@ -28,6 +28,8 @@ namespace Talehold.Sim.Core
 
         /// <summary>주민 사이의 방향 관계 (05 5.1). 관계를 쓰지 않는 테스트에서는 비어 있다.</summary>
         public Social.RelationRegistry Relations { get; } = new Social.RelationRegistry();
+        /// <summary>요새 단위 지표 캐시 (05 5.6). 매 정시 갱신.</summary>
+        public Social.FortressMetrics Metrics { get; } = new Social.FortressMetrics();
 
         /// <summary>쌍별 상호작용 이력 (05 5.3 쿨다운·하루 상한).</summary>
         public Social.InteractionHistory Interactions { get; } = new Social.InteractionHistory();

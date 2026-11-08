@@ -639,6 +639,8 @@ namespace Talehold.Data
                             errors.Add(new DataError(source, $"relations.labels.{l.Id}: 범위는 [최소, 최대]여야 합니다"));
                     if (l.Importance < 1 || l.Importance > 5) errors.Add(new DataError(source, $"relations.labels.{l.Id}: importance는 1~5"));
                 }
+                foreach (var id in rel.CohesionLabels.Where(id => !labelIds.Contains(id)))
+                    errors.Add(new DataError(source, $"relations.cohesionLabels: '{id}'는 라벨이 아닙니다"));
                 foreach (var t in rel.Templates.Where(t => t.AToB == null || t.BToA == null))
                     errors.Add(new DataError(source, $"relations.templates.{t.Id}: aToB·bToA가 필요합니다"));
                 if (rel.StartingTemplatePairs > 0 && rel.Templates.Count == 0)

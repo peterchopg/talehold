@@ -58,6 +58,9 @@ namespace Talehold.Sim.Run
                 Tracked(sb, "respect", r.Respect);
             }
 
+            var fm = world.Metrics;
+            sb.Append("metrics ").Append(fm.ComputedTick).Append(' ').Append(F(fm.Mood)).Append(' ').Append(F(fm.Cohesion))
+              .Append(' ').Append(F(fm.Support)).Append(' ').Append(F(fm.RaceTension)).Append('\n');
             foreach (var kv in world.Interactions.LastTicks) sb.Append("ilast ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
             foreach (var kv in world.Interactions.TodayCounts) sb.Append("itoday ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
             foreach (var kv in world.Interactions.WorkedNear) sb.Append("inear ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');

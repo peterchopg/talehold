@@ -33,6 +33,8 @@ namespace Talehold.Sim.Run
             var movement = new MovementSystem(data);
             world.Pipeline.Register(TickStage.Movement, movement);
             world.Pipeline.Register(TickStage.Hourly, passive); // 작업장 수동 상호작용 (05 5.4)
+            var metrics = new Social.FortressMetricsSystem(data);
+            world.Pipeline.Register(TickStage.Hourly, metrics); // 요새 지표, 그 시간의 상호작용 뒤 (05 5.6)
             movement.RegisterCommands(world);
 
             var rng = world.Rng[RngStream.Generation];
@@ -61,6 +63,7 @@ namespace Talehold.Sim.Run
             world.Daily.At(0, 0, "interactions-day", w => w.Interactions.ResetDay()); // 쌍별 하루 상한 (05 5.3)
             foreach (var c in world.Characters.All)
                 Silver.Mint(c.Wallet, rng.Range(data.Economy.StartWallet.Min, data.Economy.StartWallet.Max + 1));
+            metrics.Compute(world); // 첫 정시 전에도 화면이 읽을 값
             return world;
         }
     }
