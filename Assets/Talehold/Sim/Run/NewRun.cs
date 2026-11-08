@@ -16,12 +16,13 @@ namespace Talehold.Sim.Run
     public static class NewRun
     {
         /// <param name="campaignId">붙일 캠페인(02 2.6). 없으면 웨이브가 없다(시스템 테스트·골든 시드).</param>
-        public static World Create(GameData data, ulong seed, string mapId, RunPhase initialPhase = RunPhase.Prologue, string campaignId = null)
+        public static World Create(GameData data, ulong seed, string mapId, RunPhase initialPhase = RunPhase.Prologue, string campaignId = null, RunOptions options = null)
         {
             var map = data.Map(mapId) ?? throw new ArgumentException($"맵 '{mapId}'가 없습니다", nameof(mapId));
 
             var world = new World(seed, (long)data.Balance.StartHour * SimClock.MinutesPerHour, initialPhase, data.Balance.Log);
             world.AttachMap(map);
+            world.Options = options ?? new RunOptions(); // 튜토리얼 등 (07 7.13)
 
             world.Pipeline.Register(TickStage.Decay, new CharacterStateSystem(data));
             var relations = new Social.RelationSystem(data);

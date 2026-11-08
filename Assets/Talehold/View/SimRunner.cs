@@ -17,6 +17,8 @@ namespace Talehold.View
         [SerializeField] string mapId = "first_winter";
         [Tooltip("붙일 캠페인(웨이브 일정). 비우면 웨이브가 오지 않는다. 발표용 데모는 demo.")]
         [SerializeField] string campaignId = "first_winter";
+        [Tooltip("부관 튜토리얼 가이드 사건 (07 7.13).")]
+        [SerializeField] bool tutorial = true;
         [Tooltip("프롤로그 화면이 생기기 전까지는 생활 단계에서 바로 시작한다.")]
         [SerializeField] RunPhase startPhase = RunPhase.Life;
         [Tooltip("한 프레임에 처리할 최대 틱 수. 프레임이 크게 끊겨도 따라잡느라 멈추지 않게 한다.")]
@@ -64,7 +66,7 @@ namespace Talehold.View
             Data = result.Data;
             var campaign = string.IsNullOrEmpty(campaignId) ? null : Data.Campaign(campaignId);
             ulong runSeed = campaign?.Seed ?? (ulong)seed; // 데모는 캠페인의 고정 시드 (02 2.11)
-            World = NewRun.Create(Data, runSeed, campaign?.Map ?? mapId, startPhase, campaign?.Id);
+            World = NewRun.Create(Data, runSeed, campaign?.Map ?? mapId, startPhase, campaign?.Id, new RunOptions { Tutorial = tutorial });
             return true;
         }
 

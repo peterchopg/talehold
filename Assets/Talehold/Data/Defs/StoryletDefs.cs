@@ -85,6 +85,10 @@ namespace Talehold.Data
         /// <summary>global(기본) 또는 perRole:배역.</summary>
         public string CooldownScope { get; set; } = "global";
         public bool Once { get; set; }
+        /// <summary>튜토리얼 가이드 사건: 런 옵션 Tutorial이 켜졌을 때만 (07 7.13 구현 규칙).</summary>
+        public bool Tutorial { get; set; }
+        /// <summary>말하는 이(예: adjutant). 있으면 문구 키가 {speaker}.{id} (14.5).</summary>
+        public string Speaker { get; set; }
         public int[] DayRange { get; set; }
         public List<string> Effects { get; set; } = new List<string>();
         public StoryletLogDef Log { get; set; } = new StoryletLogDef();
@@ -93,7 +97,8 @@ namespace Talehold.Data
 
         [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslExpr> ParsedConditions { get; set; } = new List<Dsl.DslExpr>();
         [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslEffect> ParsedEffects { get; set; } = new List<Dsl.DslEffect>();
-        public string TextKey => "story." + Id;
+        public string TextKey => (Speaker ?? "story") + "." + Id;
+        public string SpeakerKey => Speaker == null ? null : "speaker." + Speaker;
         public string PromptKey => "story." + Id + ".prompt";
         public string ChoiceKey(string choice) => "story." + Id + "." + choice;
         public string ChoiceLogKey(string choice) => "story." + Id + "." + choice + ".log";

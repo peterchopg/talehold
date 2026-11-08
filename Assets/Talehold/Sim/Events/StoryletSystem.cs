@@ -135,6 +135,7 @@ namespace Talehold.Sim.Events
             long now = world.Clock.Tick;
             int day = world.Clock.Day;
             if (s.DayRange != null && (day < s.DayRange[0] || day > s.DayRange[1])) return null;
+            if (s.Tutorial && !world.Options.Tutorial) return null; // 가이드 사건 (07 7.13)
             if ((s.Once || s.Trigger.Type == StoryletTriggers.Scheduled) && _fired.Contains(s.Id)) return null;
             bool perRole = s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:", StringComparison.Ordinal);
             if (!perRole && s.CooldownDays > 0 && _lastFired.TryGetValue(s.Id, out var last) && now - last < s.CooldownDays * SimClock.MinutesPerDay) return null;

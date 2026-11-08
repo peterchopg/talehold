@@ -81,6 +81,7 @@ namespace Talehold.Sim.Run
 
             foreach (var e in world.Log.Permanent) Entry(sb, e);
             foreach (var e in world.Log.Volatile) Entry(sb, e);
+            if (world.Options.Tutorial) sb.Append("options tutorial").Append('\n'); // 런 옵션, 꺼져 있으면 덤프 그대로
             var teller = world.Storyteller; // 스토리텔러 (05 5.7)
             sb.Append("teller ").Append(F(teller.Tension)).Append(' ').Append(teller.LastMeaningful).Append(' ')
               .Append(teller.LastWaveEnd ?? -1).Append(' ').Append(teller.LastDecision ?? -1).Append('\n');

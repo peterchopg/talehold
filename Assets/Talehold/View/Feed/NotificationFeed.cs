@@ -35,8 +35,10 @@ namespace Talehold.View.Feed
         public static FeedFact From(LogEntry e, GameData data)
         {
             string kind = e.Type == LogType.Interaction ? data.Interaction(e.SubType)?.Name : null;
-            return new FeedFact(e.Id.Value, e.Type, e.SubType, e.Importance, e.Tick, e.Actors,
-                data.Strings.Get(e.TextKey, e.TextArgs), kind);
+            string text = data.Strings.Get(e.TextKey, e.TextArgs);
+            var speaker = e.Type == LogType.Storylet ? data.Storylets.Find(s => s.Id == e.SubType)?.SpeakerKey : null;
+            if (speaker != null) text = data.Strings.Get(speaker) + ": " + text; // 부관 대사 (07 7.13)
+            return new FeedFact(e.Id.Value, e.Type, e.SubType, e.Importance, e.Tick, e.Actors, text, kind);
         }
     }
 
