@@ -60,6 +60,7 @@ namespace Talehold.Sim.Run
 
             foreach (var kv in world.Interactions.LastTicks) sb.Append("ilast ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
             foreach (var kv in world.Interactions.TodayCounts) sb.Append("itoday ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
+            foreach (var kv in world.Interactions.WorkedNear) sb.Append("inear ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
 
             foreach (var e in world.Log.Permanent) Entry(sb, e);
             foreach (var e in world.Log.Volatile) Entry(sb, e);

@@ -26,11 +26,13 @@ namespace Talehold.Sim.Run
             var relations = new Social.RelationSystem(data);
             var interactions = new Social.InteractionSystem(data, relations);
             world.Pipeline.Register(TickStage.ActionProgress, new LifeActionSystem(data, interactions));
-            world.Pipeline.Register(TickStage.ActionProgress, new ProductionSystem(data)); // 근무 구간 끝의 산출 확정 (13.5)
+            var passive = new Social.PassiveInteractionSystem(data, interactions);
+            world.Pipeline.Register(TickStage.ActionProgress, new ProductionSystem(data, passive)); // 근무 구간 끝의 산출 확정 (13.5)
             world.Pipeline.Register(TickStage.Decisions, new DecisionSystem(data, interactions));
             world.Pipeline.Register(TickStage.Thresholds, new Log.ThresholdSystem(data));
             var movement = new MovementSystem(data);
             world.Pipeline.Register(TickStage.Movement, movement);
+            world.Pipeline.Register(TickStage.Hourly, passive); // 작업장 수동 상호작용 (05 5.4)
             movement.RegisterCommands(world);
 
             var rng = world.Rng[RngStream.Generation];

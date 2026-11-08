@@ -15,6 +15,7 @@ namespace Talehold.Sim.Social
     {
         readonly SortedDictionary<string, long> _last = new SortedDictionary<string, long>(StringComparer.Ordinal);
         readonly SortedDictionary<string, int> _today = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        readonly SortedDictionary<string, int> _workedNear = new SortedDictionary<string, int>(StringComparer.Ordinal);
 
         static string Pair(CharacterId a, CharacterId b) => a.Value < b.Value ? $"{a.Value}|{b.Value}" : $"{b.Value}|{a.Value}";
 
@@ -27,10 +28,15 @@ namespace Talehold.Sim.Social
             _today[Pair(a, b)] = Today(a, b) + 1;
         }
 
-        internal void ResetDay() => _today.Clear();
+        public void ResetDay() => _today.Clear();
+
+        /// <summary>같은 작업장에서 함께 일한 시간 (05 5.4 hoursWorkedNear). 스토리렛 조건에 쓰인다.</summary>
+        public int HoursWorkedNear(CharacterId a, CharacterId b) => _workedNear.TryGetValue(Pair(a, b), out var h) ? h : 0;
+        internal void AddWorkedNear(CharacterId a, CharacterId b, int hours) => _workedNear[Pair(a, b)] = HoursWorkedNear(a, b) + hours;
 
         public IEnumerable<KeyValuePair<string, long>> LastTicks => _last;
         public IEnumerable<KeyValuePair<string, int>> TodayCounts => _today;
+        public IEnumerable<KeyValuePair<string, int>> WorkedNear => _workedNear;
     }
 
     /// <summary>

@@ -52,6 +52,14 @@
     "success": [ { "who": "both", "axis": "affinity", "delta": -12 } ]
   },
   {
+    "id": "passive_teach", "importance": 2, "durationMinutes": 1, "cooldownHours": 0, "selectable": false,
+    "success": [ { "who": "targetToSelf", "axis": "respect", "delta": 2.5 } ]
+  },
+  {
+    "id": "friction", "importance": 1, "durationMinutes": 1, "cooldownHours": 0, "selectable": false,
+    "success": [ { "who": "both", "axis": "affinity", "delta": -2 } ]
+  },
+  {
     "id": "reconcile", "importance": 3, "durationMinutes": 30, "cooldownHours": 6,
     "condition": "false",
     "tendency": { "base": 6 },

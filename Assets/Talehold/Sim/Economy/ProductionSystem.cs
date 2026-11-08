@@ -18,9 +18,12 @@ namespace Talehold.Sim.Economy
         readonly GameData _data;
         readonly ProductionDef _p;
         readonly Dictionary<string, JobDef> _jobs;
+        readonly Social.PassiveInteractionSystem _collab;
 
-        public ProductionSystem(GameData data)
+        /// <param name="collaboration">협업 계수(05 5.4)를 줄 시스템. null이면 계수 1.</param>
+        public ProductionSystem(GameData data, Social.PassiveInteractionSystem collaboration = null)
         {
+            _collab = collaboration;
             _data = data;
             _p = data.Economy.Production;
             _jobs = data.Jobs.ToDictionary(j => j.Id);
@@ -48,8 +51,9 @@ namespace Talehold.Sim.Economy
             float factor = o.StatFactor != null
                 ? o.StatFactor.Base + c.Stats[StatBlock.Parse(o.StatFactor.Stat)] * o.StatFactor.PerPoint
                 : _p.SkillFactorBase + (c.Skill(job.Skill)?.Level ?? 0) * _p.SkillFactorPerLevel;
-            // 효율 = 기분 계수 × 시설 계수(1) × 협업 계수(1), 범위 제한.
-            float efficiency = Clamp(1f + c.Mood / _p.MoodDivisor, _p.EfficiencyMin, _p.EfficiencyMax);
+            // 효율 = 기분 계수 × 시설 계수(1) × 협업 계수(05 5.4), 범위 제한.
+            float collab = _collab?.CollaborationFactor(world, c) ?? 1f;
+            float efficiency = Clamp((1f + c.Mood / _p.MoodDivisor) * collab, _p.EfficiencyMin, _p.EfficiencyMax);
             float season = o.Seasonal ? SeasonFactor(world.Clock.Day) : 1f;
             // 직무를 바꾼 직후 적응 (13.4).
             var jc = _data.Economy.JobChange;
