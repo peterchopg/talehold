@@ -21,7 +21,72 @@ namespace Talehold.Data
             ValidateJobs(data, errors);
             ValidateEconomy(data, errors);
             ValidateInteractions(data, errors);
+            ValidateLines(data, errors);
         }
+
+        // ---------- 대사 (05 5.9) ----------
+
+        static void ValidateLines(GameData data, List<DataError> errors)
+        {
+            const string src = "lines";
+            var vocabulary = Dsl.DslVocabulary.ForLines(data);
+            var races = new HashSet<string>(data.Races.Select(r => r.Id));
+            var keys = new HashSet<string>(data.Interactions.SelectMany(x => new[] { LineKeys.For(x.Id, true), LineKeys.For(x.Id, false) }));
+            var ids = new HashSet<string>();
+            if (data.Balance?.Lines != null && data.Balance.Lines.RepeatWindowHours < 0f)
+                errors.Add(new DataError("balance.json", "lines.repeatWindowHours는 0 이상"));
+
+            foreach (var set in data.LineSets)
+            {
+                string at = set.Id ?? "(id 없음)";
+                if (string.IsNullOrEmpty(set.Id) || set.Id.Contains(".")) errors.Add(new DataError(src, $"{at}: id가 없거나 '.'을 포함합니다"));
+                else if (!ids.Add(set.Id)) errors.Add(new DataError(src, $"대사 항목 ID '{set.Id}'가 중복됩니다"));
+                if (set.Key == null || !keys.Contains(set.Key)) errors.Add(new DataError(src, $"{at}: key '{set.Key}'는 상호작용 결과(ID 또는 ID.fail)가 아닙니다"));
+                if (set.Lines.Count == 0 || set.Lines.Any(string.IsNullOrWhiteSpace)) errors.Add(new DataError(src, $"{at}: 빈 문장 없이 문장이 하나 이상 있어야 합니다"));
+
+                var parsed = new List<Dsl.DslExpr>();
+                bool ok = true;
+                foreach (var condition in set.Conditions)
+                {
+                    try
+                    {
+                        var expr = Dsl.DslParser.Parse(condition);
+                        var problems = vocabulary.CheckCondition(expr);
+                        foreach (var r in RaceLiterals(expr).Where(r => !races.Contains(r))) problems.Add($"종족 '{r}'가 없습니다");
+                        foreach (var p in problems) errors.Add(new DataError(src, $"{at}: 조건 \"{condition}\": {p}"));
+                        if (problems.Count == 0) parsed.Add(expr); else ok = false;
+                    }
+                    catch (Dsl.DslParseException e)
+                    {
+                        errors.Add(new DataError(src, $"{at}: 조건 \"{condition}\": {e.Message}"));
+                        ok = false;
+                    }
+                }
+                set.ParsedConditions = ok ? parsed : null;
+            }
+        }
+
+        /// <summary>`*.race`와 ==/!= 로 비교하는 문자열 리터럴.</summary>
+        static IEnumerable<string> RaceLiterals(Dsl.DslExpr e)
+        {
+            switch (e)
+            {
+                case Dsl.DslBinary b:
+                    if (b.Op == Dsl.DslOp.Eq || b.Op == Dsl.DslOp.Ne)
+                    {
+                        if (IsRace(b.Left) && b.Right is Dsl.DslLiteral rl && rl.Kind == Dsl.DslKind.String) yield return rl.Text;
+                        if (IsRace(b.Right) && b.Left is Dsl.DslLiteral ll && ll.Kind == Dsl.DslKind.String) yield return ll.Text;
+                    }
+                    foreach (var x in RaceLiterals(b.Left)) yield return x;
+                    foreach (var x in RaceLiterals(b.Right)) yield return x;
+                    break;
+                case Dsl.DslNot n:
+                    foreach (var x in RaceLiterals(n.Operand)) yield return x;
+                    break;
+            }
+        }
+
+        static bool IsRace(Dsl.DslExpr e) => e is Dsl.DslPath p && p.Segments.Count == 2 && p.Segments[1] == "race";
 
         // ---------- 상호작용 (05 5.3) ----------
 

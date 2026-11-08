@@ -1,0 +1,57 @@
+[
+  { "id": "chat_basic", "key": "chat", "conditions": [],
+    "lines": ["오늘 바람이 꽤 차네.", "밥은 먹었어?", "요즘 성벽 쪽은 조용하더라.", "이 일 끝나면 좀 쉬자고.", "어제 그 소리 들었어?"] },
+  { "id": "chat_friend", "key": "chat", "conditions": ["relation(speaker, target).affinity >= 40"],
+    "lines": ["너랑 있으면 시간이 금방 가.", "이따 한잔 어때?", "네 얘기 듣는 게 제일 재밌어."] },
+  { "id": "chat_dwarf", "key": "chat", "conditions": ["speaker.race == 'dwarf'"],
+    "lines": ["이 돌벽, 이음새가 엉망이야.", "제대로 된 쇠망치만 있으면 좋을 텐데."] },
+  { "id": "chat_elf", "key": "chat", "conditions": ["speaker.race == 'elf'"],
+    "lines": ["별이 낮게 뜨는 걸 보니 눈이 오겠어.", "여긴 나무가 너무 적어."] },
+  { "id": "chat_tired", "key": "chat", "conditions": ["speaker.stress >= 60"],
+    "lines": ["솔직히 좀 지쳤어.", "요즘 잠을 제대로 못 자."] },
+  { "id": "chat_fail", "key": "chat.fail", "conditions": [],
+    "lines": ["...그래, 됐다.", "말 걸어서 미안.", "흠, 바쁜가 보네."] },
+
+  { "id": "deep_talk_basic", "key": "deep_talk", "conditions": [],
+    "lines": ["고향 생각 나? 나는 가끔 그래.", "여기 오기 전엔 뭘 했어?", "무서운 거 있으면 말해도 돼."] },
+  { "id": "deep_talk_fail", "key": "deep_talk.fail", "conditions": [],
+    "lines": ["그 얘긴... 하고 싶지 않아.", "괜히 물어봤네."] },
+
+  { "id": "compliment_basic", "key": "compliment", "conditions": [],
+    "lines": ["오늘 일 솜씨 대단하던데.", "네 덕에 일이 빨리 끝났어.", "역시 믿을 만해."] },
+  { "id": "compliment_proud", "key": "compliment", "conditions": ["has(target, 'proud')"],
+    "lines": ["이 요새에서 너만 한 사람은 없지."] },
+  { "id": "compliment_fail", "key": "compliment.fail", "conditions": [],
+    "lines": ["그 말, 진심이야?", "갑자기 왜 그래? 뭐 필요한 거라도 있어?"] },
+
+  { "id": "comfort_basic", "key": "comfort", "conditions": [],
+    "lines": ["괜찮아, 혼자가 아니야.", "잠깐 쉬어. 내가 볼게.", "다 지나갈 거야."] },
+  { "id": "comfort_kind", "key": "comfort", "conditions": ["has(speaker, 'kind')"],
+    "lines": ["따뜻한 거라도 마실래? 내가 가져올게."] },
+  { "id": "comfort_fail", "key": "comfort.fail", "conditions": [],
+    "lines": ["...그냥 내버려 둬.", "네가 뭘 안다고."] },
+
+  { "id": "argue_resolved", "key": "argue", "conditions": [],
+    "lines": ["좋아, 네 말에도 일리가 있네.", "알았어, 이번엔 네 방식대로 하자."] },
+  { "id": "argue_basic", "key": "argue.fail", "conditions": [],
+    "lines": ["그건 말이 안 되잖아!", "왜 매번 네 마음대로야?", "그만 좀 해."] },
+  { "id": "argue_sharp", "key": "argue.fail", "conditions": ["has(speaker, 'sharp_tongue')"],
+    "lines": ["생각이라는 걸 하긴 하는 거야?"] },
+
+  { "id": "insult_basic", "key": "insult", "conditions": [],
+    "lines": ["너 같은 게 무슨 도움이 된다고.", "꺼져, 보기 싫으니까.", "쓸모없는 녀석."] },
+  { "id": "insult_sharp", "key": "insult", "conditions": ["has(speaker, 'sharp_tongue')"],
+    "lines": ["그 실력으로 아직 살아 있다니 신기하네."] },
+  { "id": "insult_elf_orc", "key": "insult", "conditions": ["speaker.race == 'elf'", "target.race == 'orc'"],
+    "lines": ["냄새 때문에 마법이 흐트러지잖아.", "오크도 글을 읽을 줄 아나?"] },
+  { "id": "insult_bigoted", "key": "insult", "conditions": ["has(speaker, 'bigoted')"],
+    "lines": ["너희 족속은 원래 그래."] },
+
+  { "id": "brawl_basic", "key": "brawl", "conditions": [],
+    "lines": ["덤벼!", "오늘 끝장을 보자!", "말로는 안 되겠네!"] },
+
+  { "id": "passive_teach_basic", "key": "passive_teach", "conditions": [],
+    "lines": ["손목을 이렇게 돌려 봐.", "그건 힘으로 하는 게 아니야.", "천천히, 순서대로 해."] },
+  { "id": "friction_basic", "key": "friction", "conditions": [],
+    "lines": ["좀 비켜 줄래?", "내 연장 건드리지 마.", "그거 내가 하던 거야."] }
+]
