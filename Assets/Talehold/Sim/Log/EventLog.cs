@@ -32,6 +32,9 @@ namespace Talehold.Sim.Log
         }
 
         /// <summary>남아 있는 사실. 정리된 임시 사실이면 null.</summary>
+        /// <summary>사실이 기록될 때마다 (onFact 스토리렛, 05 5.7). Sim 안의 시스템만 구독한다.</summary>
+        public event Action<LogEntry> Recorded;
+
         public LogEntry Get(EntryId id)
         {
             return Find(_permanent, id) ?? Find(_volatile, id);
@@ -65,6 +68,7 @@ namespace Talehold.Sim.Log
             }
 
             _raise?.Invoke(new FactRecorded(entry));
+            Recorded?.Invoke(entry);
             return entry;
         }
 

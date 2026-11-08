@@ -219,6 +219,53 @@ namespace Talehold.Data.Dsl
             return v;
         }
 
+        /// <summary>
+        /// 스토리렛 조건·filter·priority의 어휘 (05 5.7 스토리렛 엔진 구현 규칙). names는 쓸 수 있는 배역 이름(filter면 self 포함).
+        /// </summary>
+        public static DslVocabulary ForStorylets(GameData data, IEnumerable<string> names, bool onFact)
+        {
+            var skills = new HashSet<string>(data.Skills.Select(s => s.Id));
+            var needs = new HashSet<string>(NeedIds.All);
+            var traits = new HashSet<string>(data.Traits.Select(t => t.Id));
+            var memories = new HashSet<string>(data.Memories.Select(m => m.Id));
+            var v = new DslVocabulary().Placeholder("skill", skills.Contains).Placeholder("need", needs.Contains);
+            foreach (var n in names)
+            {
+                v.Path(n, DslKind.Entity)
+                 .Path(n + ".stress", DslKind.Number).Path(n + ".loyalty", DslKind.Number).Path(n + ".mood", DslKind.Number)
+                 .Path(n + ".race", DslKind.String).Path(n + ".job", DslKind.String).Path(n + ".age", DslKind.String)
+                 .Path(n + ".skill.{skill}", DslKind.Number).Path(n + ".skill.{skill}.interest", DslKind.String)
+                 .Path(n + ".need.{need}", DslKind.Number);
+            }
+            v.Path("day", DslKind.Number).Path("phase", DslKind.String)
+             .Path("fortress.cohesion", DslKind.Number).Path("fortress.mood", DslKind.Number)
+             .Path("fortress.support", DslKind.Number).Path("fortress.tension", DslKind.Number);
+            if (onFact) v.Path("fact.actor", DslKind.Entity);
+            v.Function("relation", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
+             .Function("label", DslKind.String, 2, null, DslKind.Entity, DslKind.Entity)
+             .Function("hoursWorkedNear", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
+             .Function("has", DslKind.Bool, 2, null, DslKind.Entity, DslKind.String)
+             .Function("memory", DslKind.Bool, 2, null, DslKind.Entity, DslKind.String, DslKind.Entity)
+             .Function("resource", DslKind.Number, 1, new[] { "food", "material", "silver" }, DslKind.String)
+             .Function("daysSince", DslKind.Number, 1, null, DslKind.String);
+            v._functions["has"].SecondArgValues = traits;
+            v._functions["memory"].SecondArgValues = memories;
+            v._functions["relation"].Members = new Dictionary<string, DslKind>
+            {
+                ["affinity"] = DslKind.Number, ["trust"] = DslKind.Number, ["respect"] = DslKind.Number,
+            };
+            return v;
+        }
+
+        /// <summary>숫자 식인지 검사한다(priority).</summary>
+        public List<string> CheckNumber(DslExpr expr)
+        {
+            var problems = new List<string>();
+            var kind = KindOf(expr, problems);
+            if (kind != DslKind.Number && kind != DslKind.Unknown) problems.Add($"숫자 식이어야 하는데 {Name(kind)}입니다");
+            return problems;
+        }
+
         /// <summary>count 함수의 필터 (04 4.13 gate 어휘).</summary>
         public static readonly IReadOnlyCollection<string> GateCountFilters = new[]
         {

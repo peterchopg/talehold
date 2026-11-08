@@ -43,6 +43,8 @@ namespace Talehold.Data
         /// <summary>적 유닛 (06 6.9).</summary>
         public List<EnemyDef> Enemies { get; set; } = new List<EnemyDef>();
         public EnemyDef Enemy(string id) => Enemies.Find(e => e.Id == id);
+        /// <summary>스토리렛 (05 5.7). 파일 이름 순서, 파일 안 순서.</summary>
+        public List<StoryletDef> Storylets { get; set; } = new List<StoryletDef>();
         /// <summary>캠페인 (02 2.6).</summary>
         public List<CampaignDef> Campaigns { get; set; } = new List<CampaignDef>();
         public CampaignDef Campaign(string id) => Campaigns.Find(c => c.Id == id);
@@ -143,6 +145,7 @@ namespace Talehold.Data
             ["archetypes.json"] = new Loader(true, (path, data) => data.Archetypes = JsonData.LoadFile<List<ArchetypeDef>>(path)),
             ["heroes.json"] = new Loader(true, (path, data) => data.Heroes = JsonData.LoadFile<HeroesDef>(path)),
             ["maps"] = new Loader(true, (path, data) => data.Maps.Add(LoadMap(path))),
+            ["storylets"] = new Loader(false, (path, data) => data.Storylets.AddRange(JsonData.LoadFile<List<StoryletDef>>(path))),
             ["campaigns"] = new Loader(false, (path, data) => data.Campaigns.Add(JsonData.LoadFile<CampaignDef>(path))),
         };
 

@@ -313,6 +313,19 @@ primary    := 숫자 | '문자열' | true | false | 경로 | 호출 ('.' 이름)
 - 경로와 함수의 어휘는 쓰는 곳(맥락)마다 다르다. 행동 gate의 어휘는 04 4.13, 스토리렛 어휘는 스토리렛 엔진(W6)에서 정한다.
 - 위치: 문법(토큰·파서·식 트리)과 어휘 검사는 `Talehold.Data`의 `Dsl`(검증기가 로드 시 쓰므로), 평가는 Sim의 `Events/Dsl`.
 
+#### 스토리렛 엔진 구현 규칙 (W6, 5.11 단계 7)
+- **데이터**: `storylets/` 폴더의 `*.json`(배열). 필드는 위 표와 같고, `decision`은 성주 결정(5.11 단계 8)과 함께 받는다. 문구는 사건 정의의 `text` 대신 문자열 `story.{id}`이고, 자리표시자는 배역 순서 `{0}` `{1}`…, `onFact`면 그 뒤에 계기 사실 첫 관련 캐릭터의 이름이 붙는다(7.12 조사 규칙 그대로).
+- **발생 시점**
+  - `hourly`: 정시 단계(틱 7)에서 `hourly` 스토리렛이 하나라도 있으면 `Events` 스트림으로 `storylets.hourlyChance`(0.06)를 굴린다(스토리텔러가 배수를 정하기 전의 기본값). 통과하면 후보(날짜 범위·쿨다운·`once`·배역·조건을 모두 통과한 것, 데이터 순서)를 `weight`로 하나 고른다(`Events`). 한 정시에 하나.
+  - `onFact`: `trigger.fact`(사실 `subType`)가 기록되면 틱 9단계(`FactReactions`)에서 기록 순서대로 처리한다. 확률 없이 후보면 발생한다. 그 안에서 생긴 사실도 같은 단계에서 이어 처리하되 깊이 3까지. 계기 사실은 사건 사실의 원인(`Trigger`).
+  - `scheduled`: `trigger.day`·`trigger.hour` 정시에 한 번(정시 단계). 배역이 비거나 조건이 거짓이면 일어나지 않는다.
+- **배역 묶기**(위 "배역 묶기" 그대로): 후보는 `Active` 주민 중 아직 이 사건에 묶이지 않은 사람, `filter`의 `self`는 후보, 앞서 묶인 배역은 이름으로. `priority`는 숫자 식(없으면 0, 음수는 0으로). 상위 3명 중 `priority + 1` 가중치 추첨(`Events`). 배역이 없는 스토리렛도 된다.
+- **조건·filter 어휘** (`DslVocabulary.ForStorylets`): 배역 이름(과 `self`)마다 그 자체(개체)·`.stress` `.loyalty` `.mood`(숫자)·`.race` `.job` `.age`(문자열)·`.skill.{기술}`(숫자)·`.skill.{기술}.interest`(문자열)·`.need.{욕구}`(숫자), 그리고 `day`, `phase`, `fortress.cohesion` `.mood` `.support` `.tension`, `onFact`면 `fact.actor`(개체). 함수 `relation(a, b).affinity|trust|respect`, `label(a, b)`(없으면 `''`), `hoursWorkedNear(a, b)`, `has(a, '특성')`, `memory(a, '타입', b?)`, `resource('food'|'material'|'silver')`, `daysSince('사실 subType')`(없었으면 9999).
+- **출처 → 원인 (경로 E)**: 조건과 `filter`·`priority`가 참을 만든 출처를 모아 사건 사실의 원인(`Condition`)으로 바꾼다. 장부 출처는 그 값의 부호 쪽 상위 기여자 2개, 기억 출처는 그 기억의 원인 사실. 비중은 출처 수로 똑같이 나눈다. 12.8 규칙(최대 개수)은 `EventLog`가 지킨다.
+- **발생**: 사건 사실(`LogType.Storylet`, `subType` = 스토리렛 ID, 중요도 `log.importance`, 관련 캐릭터 = 배역 순서) → 효과를 위에서부터(원인 = 사건 사실, 출처 = 스토리렛 ID) → 쿨다운 기록. `cooldownScope`가 `perRole:이름`이면 그 배역을 맡은 사람에게만 `cooldownDays` 동안 다시 묶이지 않는다.
+- **검증**: ID 중복, 트리거 종류·필드, 배역 이름 중복·`self`·`fact` 금지, `filter`·`priority`·조건 파싱과 어휘(그 시점까지 묶인 배역만), 효과 파싱과 `DslEffectCheck`, `cooldownScope`의 배역, `dayRange`, 중요도 1~5, 문자열 `story.{id}`.
+- 수치는 `balance.storylets`(`hourlyChance` 0.06, `bindTop` 3, `maxDepth` 3).
+
 #### 효과식 문법 (W6)
 ```
 effect   := call                              예: addMemory(learner, 'WishGranted', mentor)

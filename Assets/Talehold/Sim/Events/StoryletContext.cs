@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using Talehold.Data;
+using Talehold.Data.Dsl;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Events.Dsl;
+using Talehold.Sim.Log;
+
+namespace Talehold.Sim.Events
+{
+    /// <summary>
+    /// 스토리렛 조건·filter·priority의 세계 (05 5.7 스토리렛 엔진 구현 규칙). 값과 함께 출처(SourceRef)를 돌려준다.
+    /// </summary>
+    public sealed class StoryletContext : IDslContext
+    {
+        readonly World _world;
+        readonly GameData _data;
+        readonly IReadOnlyDictionary<string, Character> _roles;
+        readonly Character _self;
+        readonly LogEntry _fact;
+
+        public StoryletContext(World world, GameData data, IReadOnlyDictionary<string, Character> roles, Character self = null, LogEntry fact = null)
+        {
+            _world = world;
+            _data = data;
+            _roles = roles;
+            _self = self;
+            _fact = fact;
+        }
+
+        Character Who(string name)
+        {
+            if (name == "self" && _self != null) return _self;
+            if (_roles.TryGetValue(name, out var c)) return c;
+            throw new NotSupportedException($"배역 '{name}'가 아직 묶이지 않았습니다");
+        }
+
+        public DslValue Resolve(IReadOnlyList<string> path, List<SourceRef> sources)
+        {
+            switch (path[0])
+            {
+                case "day": return DslValue.Of(_world.Clock.Day);
+                case "phase": return DslValue.Of(_world.Run.Phase.ToString());
+                case "fortress":
+                    var m = _world.Metrics;
+                    switch (path[1])
+                    {
+                        case "cohesion": return DslValue.Of(m.Cohesion);
+                        case "mood": return DslValue.Of(m.Mood);
+                        case "support": return DslValue.Of(m.Support);
+                        default: return DslValue.Of(m.RaceTension);
+                    }
+                case "fact":
+                    var first = _fact != null && _fact.Actors.Count > 0 ? _fact.Actors[0].Value : 0;
+                    return DslValue.OfEntity(first);
+            }
+
+            var c = Who(path[0]);
+            if (path.Count == 1) return DslValue.OfEntity(c.Id.Value);
+            switch (path[1])
+            {
+                case "stress":
+                    sources?.Add(new SourceRef(SourceType.Ledger, c.Id.Value, LedgerKind.Stress));
+                    return DslValue.Of(c.Stress);
+                case "loyalty":
+                    sources?.Add(new SourceRef(SourceType.Ledger, c.Id.Value, LedgerKind.Loyalty));
+                    return DslValue.Of(c.Loyalty);
+                case "mood": return DslValue.Of(c.Mood);
+                case "race": return DslValue.Of(c.RaceId);
+                case "job": return DslValue.Of(c.JobId ?? JobKinds.None);
+                case "age": return DslValue.Of(c.AgeId);
+                case "need": return DslValue.Of(c.Need(path[2]));
+                case "skill":
+                    var skill = c.Skill(path[2]);
+                    if (path.Count == 4)
+                        return DslValue.Of(skill == null ? "none" : skill.Interest == InterestLevel.Passion ? "passion" : skill.Interest == InterestLevel.Interest ? "interest" : "none");
+                    return DslValue.Of(skill?.Level ?? 0);
+                default: throw new NotSupportedException($"스토리렛 경로 '{string.Join(".", path)}'가 없습니다");
+            }
+        }
+
+        Character Entity(DslValue v) => _world.Characters.Get(new CharacterId(v.Entity))
+                                         ?? throw new DslEvaluationException("개체가 없습니다", 0);
+
+        public DslValue Call(string name, IReadOnlyList<DslValue> args, string member, List<SourceRef> sources)
+        {
+            switch (name)
+            {
+                case "relation":
+                {
+                    var a = Entity(args[0]);
+                    var b = Entity(args[1]);
+                    var r = _world.Relations.Get(a.Id, b.Id);
+                    if (r == null) return DslValue.Of(0);
+                    int axis = Array.IndexOf(Social.RelationLedgerKey.Axes, member);
+                    sources?.Add(new SourceRef(SourceType.Ledger, a.Id.Value, Social.RelationLedgerKey.Of(b.Id.Value, axis)));
+                    return DslValue.Of(r.Axis(member).Value);
+                }
+                case "label":
+                    return DslValue.Of(_world.Relations.Get(Entity(args[0]).Id, Entity(args[1]).Id)?.Label ?? "");
+                case "hoursWorkedNear":
+                    return DslValue.Of(_world.Interactions.HoursWorkedNear(Entity(args[0]).Id, Entity(args[1]).Id));
+                case "has":
+                    return DslValue.Of(Entity(args[0]).HasTrait(args[1].Text));
+                case "memory":
+                {
+                    var c = Entity(args[0]);
+                    CharacterId? subject = args.Count > 2 ? Entity(args[2]).Id : (CharacterId?)null;
+                    foreach (var m in c.Memories.Items)
+                        if (m.Type == args[1].Text && (!subject.HasValue || m.Subject == subject))
+                        {
+                            sources?.Add(new SourceRef(SourceType.Memory, c.Id.Value, m.Id.Value));
+                            return DslValue.Of(true);
+                        }
+                    return DslValue.Of(false);
+                }
+                case "resource":
+                {
+                    var eco = _world.Economy;
+                    if (eco == null) return DslValue.Of(0);
+                    switch (args[0].Text)
+                    {
+                        case "food": return DslValue.Of(eco.Stockpile.Food);
+                        case "material": return DslValue.Of(eco.Stockpile.Material);
+                        default: return DslValue.Of(eco.Treasury.Balance);
+                    }
+                }
+                case "daysSince":
+                {
+                    LogEntry last = null;
+                    foreach (var list in new[] { _world.Log.Permanent, _world.Log.Volatile })
+                        foreach (var e in list)
+                            if (e.SubType == args[0].Text && (last == null || e.Id.Value > last.Id.Value)) last = e;
+                    return DslValue.Of(last == null ? 9999 : (_world.Clock.Tick - last.Tick) / (double)SimClock.MinutesPerDay);
+                }
+                default: throw new NotSupportedException($"스토리렛 함수 '{name}'가 없습니다");
+            }
+        }
+    }
+}

@@ -36,6 +36,7 @@ namespace Talehold.Sim.Run
             world.Pipeline.Register(TickStage.Hourly, passive); // 작업장 수동 상호작용 (05 5.4)
             var metrics = new Social.FortressMetricsSystem(data);
             world.Pipeline.Register(TickStage.Hourly, metrics); // 요새 지표, 그 시간의 상호작용 뒤 (05 5.6)
+            new Events.StoryletSystem(data).Register(world); // 스토리렛 (05 5.7): 지표 다음 정시, onFact는 틱 9
             movement.RegisterCommands(world);
             world.Pipeline.Register(TickStage.PhaseTransition, new Combat.WaveScheduleSystem(data)); // 다음 웨이브·정찰 (배치보다 먼저)
             new Combat.DeploymentSystem(data).Register(world); // 배치·집결·전투 시작 (06 6.5)

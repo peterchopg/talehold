@@ -72,6 +72,16 @@ namespace Talehold.Sim.Events.Dsl
             return v.Bool;
         }
 
+        /// <summary>숫자 식을 평가한다 (스토리렛 priority). 쓰인 출처를 sources에 더한다.</summary>
+        public static double Number(DslExpr expr, IDslContext ctx, List<SourceRef> sources = null)
+        {
+            var local = new List<SourceRef>();
+            var v = Eval(expr, ctx, local);
+            if (v.Kind != DslKind.Number) throw new DslEvaluationException($"숫자 식의 결과가 숫자가 아니라 {v}입니다", expr.Position);
+            if (sources != null) AddDistinct(sources, local);
+            return v.Number;
+        }
+
         /// <summary>목록의 조건식이 모두 참인가 (gate). 앞에서부터 평가하고 거짓이 나오면 멈춘다.</summary>
         public static bool AllTrue(IReadOnlyList<DslExpr> exprs, IDslContext ctx, List<SourceRef> sources = null)
         {
