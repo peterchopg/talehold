@@ -50,7 +50,7 @@ namespace Talehold.Sim.Run
         static readonly Dictionary<RunPhase, RunPhase[]> Allowed = new Dictionary<RunPhase, RunPhase[]>
         {
             [RunPhase.Prologue] = new[] { RunPhase.Life },
-            [RunPhase.Life] = new[] { RunPhase.WaveAlert, RunPhase.Fallen },
+            [RunPhase.Life] = new[] { RunPhase.WaveAlert, RunPhase.Fallen, RunPhase.Chronicle },
             [RunPhase.WaveAlert] = new[] { RunPhase.Muster },
             [RunPhase.Muster] = new[] { RunPhase.Battle },
             [RunPhase.Battle] = new[] { RunPhase.BattleResult, RunPhase.Fallen },
@@ -64,7 +64,7 @@ namespace Talehold.Sim.Run
         /// <summary>들어가면 자동 일시정지를 요청하는 단계 (07 7.7 "항상 멈추는 것").</summary>
         static readonly HashSet<RunPhase> PauseOnEnter = new HashSet<RunPhase>
         {
-            RunPhase.WaveAlert, RunPhase.BattleResult, RunPhase.Ending, RunPhase.Fallen,
+            RunPhase.WaveAlert, RunPhase.BattleResult, RunPhase.Ending, RunPhase.Fallen, RunPhase.Chronicle,
         };
 
         public RunPhase Phase { get; private set; }

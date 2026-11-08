@@ -32,6 +32,10 @@ namespace Talehold.Data
         public string Id { get; set; }
         public string Map { get; set; }
         public int Days { get; set; }
+        /// <summary>고정 시드 (데모, 02 2.11). 없으면 View가 정한 시드를 쓴다.</summary>
+        public ulong? Seed { get; set; }
+        /// <summary>최종전이 없으면 days일 24:00에 연대기로 간다 (02 2.6 구현 규칙).</summary>
+        public bool HasFinal => Waves.Exists(w => w.Final);
         public List<WaveDef> Waves { get; set; } = new List<WaveDef>();
     }
 }
