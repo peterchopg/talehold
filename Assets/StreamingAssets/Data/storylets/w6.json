@@ -1,0 +1,126 @@
+[
+  {
+    "id": "nightmare",
+    "category": "personal",
+    "trigger": { "type": "hourly" },
+    "roles": [ { "name": "sufferer", "filter": "self.stress >= 60", "priority": "self.stress" } ],
+    "weight": 2,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:sufferer",
+    "effects": [ "sufferer.mood -= 6 (1d)", "sufferer.need.sleep -= 20" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "heart_to_heart",
+    "category": "relationship",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "troubled", "filter": "self.stress >= 45", "priority": "self.stress" },
+      { "name": "listener", "filter": "relation(troubled, self).affinity >= 15", "priority": "relation(troubled, self).affinity" }
+    ],
+    "weight": 3,
+    "cooldownDays": 2,
+    "cooldownScope": "perRole:troubled",
+    "effects": [ "troubled.stress -= 8", "relation(troubled, listener).trust += 4", "relation(listener, troubled).affinity += 2", "addMemory(troubled, 'Comforted', listener)" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "grudge_flare",
+    "category": "relationship",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "accuser", "filter": "self.stress >= 30" },
+      { "name": "accused", "filter": "relation(accuser, self).affinity <= -10" }
+    ],
+    "weight": 2,
+    "cooldownDays": 2,
+    "cooldownScope": "perRole:accuser",
+    "effects": [ "relation(accuser, accused).affinity -= 4", "relation(accused, accuser).affinity -= 3", "accuser.stress += 3", "accused.stress += 3" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "found_calling",
+    "category": "personal",
+    "trigger": { "type": "hourly" },
+    "roles": [ { "name": "worker", "filter": "self.job == 'farmer' && self.skill.farming.interest == 'none' && self.mood >= 0" } ],
+    "weight": 1,
+    "cooldownDays": 90,
+    "cooldownScope": "perRole:worker",
+    "effects": [ "worker.skill.farming.interest = 'interest'", "worker.mood += 5 (2d)" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "pantry_worry",
+    "category": "social",
+    "trigger": { "type": "hourly" },
+    "roles": [ { "name": "worrier", "filter": "self.loyalty >= 30" } ],
+    "conditions": [ "resource('food') < 30" ],
+    "weight": 1,
+    "cooldownDays": 4,
+    "effects": [ "worrier.stress += 3" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "quiet_kindness",
+    "category": "relationship",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "giver", "filter": "self.mood >= 0" },
+      { "name": "receiver", "filter": "self.need.hunger <= 40", "priority": "relation(giver, self).affinity" }
+    ],
+    "weight": 2,
+    "cooldownDays": 2,
+    "cooldownScope": "perRole:giver",
+    "effects": [ "receiver.need.hunger += 25", "relation(receiver, giver).affinity += 5", "relation(receiver, giver).trust += 3" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "insult_brooding",
+    "category": "personal",
+    "trigger": { "type": "onFact", "fact": "insult" },
+    "roles": [
+      { "name": "insulter", "filter": "self == fact.actor" },
+      { "name": "victim", "filter": "memory(self, 'Insulted', insulter)" }
+    ],
+    "cooldownDays": 1,
+    "cooldownScope": "perRole:victim",
+    "effects": [ "victim.stress += 4", "relation(victim, insulter).trust -= 3" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "brawl_punishment",
+    "category": "decision",
+    "trigger": { "type": "onFact", "fact": "brawl" },
+    "roles": [ { "name": "brawler", "filter": "self == fact.actor" } ],
+    "cooldownDays": 3,
+    "decision": {
+      "urgency": "request",
+      "expiresInHours": 24,
+      "choices": [
+        { "id": "punish", "values": { "order": 1, "bond": -1 }, "effects": [ "brawler.loyalty -= 5", "brawler.stress += 5", "addMemory(brawler, 'Punished')" ] },
+        { "id": "forgive", "values": { "freedom": 1, "order": -1 }, "effects": [ "brawler.loyalty += 2" ] }
+      ],
+      "defaultChoice": "forgive"
+    },
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "rest_request",
+    "category": "decision",
+    "trigger": { "type": "hourly" },
+    "roles": [ { "name": "worker", "filter": "self.stress >= 55 && self.job != 'none'", "priority": "self.stress" } ],
+    "weight": 6,
+    "cooldownDays": 4,
+    "cooldownScope": "perRole:worker",
+    "decision": {
+      "urgency": "request",
+      "expiresInHours": 24,
+      "choices": [
+        { "id": "grant", "values": { "freedom": 1, "survival": 1, "order": -1 }, "effects": [ "worker.stress -= 15", "worker.need.recreation += 40" ] },
+        { "id": "deny", "values": { "order": 1 }, "effects": [ "worker.stress += 5", "worker.loyalty -= 3" ] }
+      ],
+      "defaultChoice": "deny"
+    },
+    "log": { "importance": 3 }
+  }
+]

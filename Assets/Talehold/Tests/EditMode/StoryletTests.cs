@@ -31,7 +31,9 @@ namespace Talehold.Tests
         [Test]
         public void CoreStoryletsLoadParsed()
         {
-            CollectionAssert.AreEquivalent(new[] { "lord_arrival", "friendship_toast", "mourning", "feast_proposal" }, _data.Storylets.Select(s => s.Id));
+            CollectionAssert.IsSubsetOf(new[] { "lord_arrival", "friendship_toast", "mourning", "feast_proposal" }, _data.Storylets.Select(s => s.Id).ToList());
+            Assert.GreaterOrEqual(_data.Storylets.Count, 10, "W6 스토리렛 10개 이상");
+            foreach (var s in _data.Storylets) Assert.IsTrue(_data.Strings.Has(s.TextKey), s.Id);
             var toast = _data.Storylets.First(s => s.Id == "friendship_toast");
             Assert.IsNotNull(toast.Roles[1].ParsedFilter);
             Assert.AreEqual(1, toast.ParsedConditions.Count);
@@ -109,6 +111,27 @@ namespace Talehold.Tests
             CollectionAssert.AreEqual(a, b, "같은 시드 → 같은 사건 순서 (5.11 단계 7)");
             Debug.Log($"[storylets] 20일 {a.Count}건: " + string.Join(" | ", a.Take(8)));
             Assert.Greater(a.Count, 0);
+        }
+
+        [Test]
+        public void W6StoryletsFireInAShortRun()
+        {
+            var seen = new HashSet<string>();
+            int decisions = 0;
+            foreach (ulong seed in new ulong[] { 1, 2, 3 })
+            {
+                var w = NewRun.Create(_data, seed, "first_winter", RunPhase.Life);
+                for (int i = 0; i < 15 * SimClock.MinutesPerDay; i++) w.Tick();
+                foreach (var e in Facts(w).Where(e => e.Type == LogType.Storylet))
+                {
+                    seen.Add(e.SubType);
+                    StringAssert.DoesNotContain("‹", _data.Strings.Get(e.TextKey, e.TextArgs), e.SubType);
+                }
+                decisions += Facts(w).Count(e => e.SubType == "ChooseDecision" || e.SubType == "DecisionExpired");
+            }
+            Debug.Log("[storylets] 3시드 15일: " + string.Join(", ", seen.OrderBy(x => x)) + $" · 결정 {decisions}");
+            Assert.GreaterOrEqual(seen.Count, 5, "여러 종류가 실제로 일어난다");
+            Assert.Greater(decisions, 0, "결정 사건이 열리고 처리된다");
         }
 
         [Test]
