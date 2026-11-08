@@ -134,7 +134,7 @@
     ]
   },
   {
-    "id": "B1_Hold", "category": "battle", "base": 40, "minCommitMinutes": 0, "labelKey": "action.hold",
+    "id": "B1_Hold", "category": "battle", "battleExec": "hold", "base": 40, "minCommitMinutes": 0, "labelKey": "action.hold",
     "gate": ["self.zone != ''"],
     "considerations": [
       { "input": "self.fear", "curve": "inverse" },
@@ -142,7 +142,7 @@
     ]
   },
   {
-    "id": "B2_Engage", "category": "battle", "target": "enemy", "base": 55, "minCommitMinutes": 0, "labelKey": "action.engage",
+    "id": "B2_Engage", "category": "battle", "battleExec": "engage", "target": "enemy", "base": 55, "minCommitMinutes": 0, "labelKey": "action.engage",
     "gate": ["count('enemiesInReach') >= 1"],
     "considerations": [
       { "input": "target.score", "curve": "linear" },
@@ -155,7 +155,7 @@
     "gate": ["self.abilityReady"]
   },
   {
-    "id": "B4_Rescue", "category": "battle", "target": "ally", "base": 50, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.rescue",
+    "id": "B4_Rescue", "category": "battle", "battleExec": "rescue", "target": "ally", "base": 50, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.rescue",
     "gate": ["ally.inSight && ally.danger >= 0.5"],
     "considerations": [
       { "input": "target.danger", "curve": "linear" },
@@ -167,7 +167,7 @@
     "valueBonus": { "bond": 5 }
   },
   {
-    "id": "B5_TreatAlly", "category": "battle", "target": "ally", "base": 55, "minCommitMinutes": 0, "labelKey": "action.treat_ally",
+    "id": "B5_TreatAlly", "category": "battle", "battleExec": "approach", "target": "ally", "base": 55, "minCommitMinutes": 0, "labelKey": "action.treat_ally",
     "gate": ["self.skill.healing >= 1", "count('injuredAllies') >= 1"],
     "considerations": [
       { "input": "target.injury", "curve": "linear" },
@@ -177,7 +177,7 @@
     "relationBonus": { "affinity": 8, "trust": 4 }
   },
   {
-    "id": "B6_Retreat", "category": "battle", "base": 20, "minCommitMinutes": 0, "labelKey": "action.retreat",
+    "id": "B6_Retreat", "category": "battle", "battleExec": "retreat", "base": 20, "minCommitMinutes": 0, "labelKey": "action.retreat",
     "considerations": [
       { "input": "self.fear", "curve": "logistic", "mid": 0.6, "steepness": 8 },
       { "input": "self.hpRatio", "curve": "inverse" }
@@ -185,7 +185,7 @@
     "valueBonus": { "survival": 4 }
   },
   {
-    "id": "B7_Flee", "category": "battle", "base": 30, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.flee",
+    "id": "B7_Flee", "category": "battle", "battleExec": "flee", "base": 30, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.flee",
     "gate": ["self.fear >= 70"],
     "considerations": [
       { "input": "self.fear", "curve": "logistic", "mid": 0.85, "steepness": 12 }
@@ -193,7 +193,7 @@
     "valueBonus": { "honor": -6 }
   },
   {
-    "id": "B8_Charge", "category": "battle", "base": 25, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.charge",
+    "id": "B8_Charge", "category": "battle", "battleExec": "charge", "base": 25, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.charge",
     "gate": ["count('enemiesNearZone') >= 1"],
     "considerations": [
       { "input": "self.hpRatio", "curve": "linear" },
@@ -202,7 +202,7 @@
     "valueBonus": { "honor": 4 }
   },
   {
-    "id": "B9_Freeze", "category": "battle", "base": 35, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.freeze",
+    "id": "B9_Freeze", "category": "battle", "battleExec": "freeze", "base": 35, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.freeze",
     "gate": ["self.fear >= 90"],
     "considerations": [
       { "input": "self.fear", "curve": "logistic", "mid": 0.92, "steepness": 15 }

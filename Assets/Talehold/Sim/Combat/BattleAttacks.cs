@@ -39,11 +39,12 @@ namespace Talehold.Sim.Combat
         }
     }
 
-    /// <summary>피해 적용 (Damage 단계). 체력 0 이하 → 0, 쓰러짐.</summary>
+    /// <summary>피해 적용 (Damage 단계). 체력 0 이하 → 0, 쓰러짐. 맞은 유닛·쓰러진 대상을 노리던 유닛은 인터럽트.</summary>
     public sealed class BattleDamage : IBattleSystem
     {
         public void Step(BattleSim battle)
         {
+            battle.DownedThisStep.Clear();
             foreach (var h in battle.PendingStructureHits)
             {
                 if (h.Target == Structure.Gate) battle.DamageGate(h.Damage);
@@ -54,12 +55,26 @@ namespace Talehold.Sim.Combat
                 if (!r.Hit) continue;
                 var t = battle.Unit(r.Target);
                 if (t == null || t.Down) continue;
+                float before = t.HpRatio;
                 t.Hp -= r.Damage;
+                t.Interrupt = true; // 피격 (04 4.2)
                 if (t.Hp <= 0f)
                 {
                     t.Hp = 0f;
                     t.Down = true;
                     t.Target = null;
+                    battle.DownedThisStep.Add(t.Key);
+                }
+                else if ((before > 0.5f && t.HpRatio <= 0.5f) || (before > 0.3f && t.HpRatio <= 0.3f)) t.Interrupt = true;
+            }
+            foreach (var down in battle.DownedThisStep)
+            {
+                var d = battle.Unit(down);
+                foreach (var u in battle.Units)
+                {
+                    if (u.Down) continue;
+                    if (u.Target == down || u.ActionTarget == down) u.Interrupt = true; // 목표가 쓰러짐
+                    if (u.Key.Side == d.Key.Side && Vec2.Distance(u.Position, d.Position) <= battle.Balance.Fear.AllyDownRange) u.Interrupt = true;
                 }
             }
         }

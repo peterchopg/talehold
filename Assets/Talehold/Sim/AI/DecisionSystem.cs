@@ -126,7 +126,7 @@ namespace Talehold.Sim.AI
         }
 
         /// <summary>관계 가산 (04 4.8): 축/100 × 가중치. 출처 = 관찰자의 관계 장부.</summary>
-        static List<ScoreFactor> RelationBonus(World world, ActionDef def, Character c, Character target)
+        internal static List<ScoreFactor> RelationBonus(World world, ActionDef def, Character c, Character target)
         {
             var list = new List<ScoreFactor>();
             var r = world.Relations.Get(c.Id, target.Id);
@@ -144,7 +144,7 @@ namespace Talehold.Sim.AI
         }
 
         /// <summary>대상 점수(target.score)만 바꿔 끼우는 입력원.</summary>
-        sealed class TargetInputs : IInputSource
+        internal sealed class TargetInputs : IInputSource
         {
             readonly IInputSource _inner;
             readonly float _score;
