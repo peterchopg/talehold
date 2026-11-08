@@ -4,6 +4,16 @@ namespace Talehold.Data
 {
     // 상호작용 정의 (docs/spec/05-social-events.md 5.3, 구현 규칙).
 
+    /// <summary>코드가 직접 부르는 상호작용 (05 5.4 수동 상호작용). 데이터에 반드시 있어야 한다.</summary>
+    public static class InteractionIds
+    {
+        public const string Chat = "chat";
+        public const string PassiveTeach = "passive_teach";
+        public const string Friction = "friction";
+
+        public static readonly IReadOnlyList<string> Required = new[] { Chat, PassiveTeach, Friction };
+    }
+
     public static class EffectWho
     {
         public const string Both = "both";
@@ -70,6 +80,18 @@ namespace Talehold.Data
         public EscalateDef Escalate { get; set; }
 
         [Newtonsoft.Json.JsonIgnore] public Dsl.DslExpr ParsedCondition { get; set; }
+    }
+
+    /// <summary>balance.json의 passive 블록 (05 5.4).</summary>
+    public sealed class PassiveBalance
+    {
+        public float ChatChance { get; set; } = 0.3f;
+        public float TeachChance { get; set; } = 0.1f;
+        public int TeachSkillGap { get; set; } = 3;
+        public float FrictionChance { get; set; } = 0.1f;
+        public float FrictionAffinityAtMost { get; set; } = -10f;
+        public float CollaborationBadAffinityAtMost { get; set; } = -20f;
+        public float CollaborationBadFactor { get; set; } = 0.9f;
     }
 
     /// <summary>balance.json의 interactions 블록.</summary>

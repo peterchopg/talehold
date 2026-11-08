@@ -34,6 +34,9 @@ namespace Talehold.Data
         /// <summary>상호작용 (05 5.3, 04 4.8).</summary>
         public InteractionsBalance Interactions { get; set; } = new InteractionsBalance();
 
+        /// <summary>수동 상호작용·협업 계수 (05 5.4).</summary>
+        public PassiveBalance Passive { get; set; } = new PassiveBalance();
+
         /// <summary>인과 기록 (12).</summary>
         public LogBalance Log { get; set; } = new LogBalance();
     }

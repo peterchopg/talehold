@@ -91,6 +91,21 @@ namespace Talehold.Data
                 }
             }
 
+            if (data.Interactions.Count > 0)
+                foreach (var id in InteractionIds.Required.Where(id => data.Interactions.All(x => x.Id != id)))
+                    errors.Add(new DataError("interactions.json", $"수동 상호작용(05 5.4)이 쓰는 '{id}'가 없습니다"));
+
+            var pb = data.Balance?.Passive;
+            if (pb != null)
+            {
+                bool chance(float v) => v >= 0f && v <= 1f;
+                if (!chance(pb.ChatChance) || !chance(pb.TeachChance) || !chance(pb.FrictionChance)
+                    || pb.ChatChance + pb.TeachChance + pb.FrictionChance > 1f)
+                    errors.Add(new DataError("balance.json", "passive: 잡담·가르침·마찰 확률은 0~1이고 합이 1 이하"));
+                if (pb.TeachSkillGap <= 0 || pb.CollaborationBadFactor <= 0f || pb.CollaborationBadFactor > 2f)
+                    errors.Add(new DataError("balance.json", "passive: teachSkillGap은 양수, collaborationBadFactor는 0~2"));
+            }
+
             var ib = data.Balance?.Interactions;
             if (ib != null)
             {
