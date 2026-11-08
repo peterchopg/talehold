@@ -79,6 +79,14 @@ namespace Talehold.View.Characters
             }
         }
 
+        /// <summary>화면에 보이는 캐릭터의 지금(보간된) 월드 위치. 안 보이면 null.</summary>
+        public Vector3? PositionOf(CharacterId id)
+        {
+            foreach (var m in _markers)
+                if (m.Character.Id == id) return m.Root.gameObject.activeSelf ? m.Root.position : (Vector3?)null;
+            return null;
+        }
+
         /// <summary>월드 좌표에서 가장 가까운 캐릭터(반경 안).</summary>
         public CharacterId? Pick(Vector3 world, float radius = 0.4f)
         {

@@ -4,6 +4,7 @@
     "references": [
         "Talehold.Sim",
         "Talehold.Data",
+        "Talehold.View",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

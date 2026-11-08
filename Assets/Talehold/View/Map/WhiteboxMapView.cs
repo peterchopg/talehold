@@ -98,5 +98,6 @@ namespace Talehold.View.Map
         public const int MapLabels = -29000;
         public const int Characters = 0;
         public const int CharacterLabels = 20000;
+        public const int Bubbles = 25000;
     }
 }

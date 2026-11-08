@@ -68,6 +68,8 @@ namespace Talehold.Data
         public float CooldownHours { get; set; }
         /// <summary>false면 직접 고르지 않는다(주먹다짐: 악화로만).</summary>
         public bool Selectable { get; set; } = true;
+        /// <summary>화면 이름 (말풍선 아이콘 자리, 로그). 없으면 ID.</summary>
+        public string Name { get; set; }
         /// <summary>DSL 조건식. 없으면 항상 가능.</summary>
         public string Condition { get; set; }
         public TendencyDef Tendency { get; set; } = new TendencyDef();
