@@ -162,6 +162,9 @@ namespace Talehold.Data
             var battle = data.Balance?.Battle;
             if (battle != null && (battle.StepSeconds <= 0f || battle.UnitRadius <= 0f || battle.SpeedBase <= 0f || battle.SeparationPasses < 0))
                 errors.Add(new DataError("balance.json", "battle: stepSeconds·unitRadius·speedBase는 양수, separationPasses는 0 이상"));
+            foreach (var job in data.Jobs.Where(j => j.DefaultZone != null))
+                foreach (var map in data.Maps.Where(m => m.Zones.Find(z => z.Id == job.DefaultZone) == null))
+                    errors.Add(new DataError("jobs.json", $"{job.Id}: defaultZone '{job.DefaultZone}'가 맵 {map.Id}에 없습니다"));
             var orders = data.Balance?.Battle?.Orders;
             if (orders != null)
             {

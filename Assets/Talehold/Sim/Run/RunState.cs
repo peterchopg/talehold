@@ -77,6 +77,12 @@ namespace Talehold.Sim.Run
 
         public void MarkDebugUsed() => DebugUsed = true;
 
+        /// <summary>다음 웨이브 시각(틱). 없으면 경보가 울리지 않는다 (06 6.5 구현 규칙; 일정은 캠페인 데이터와 함께).</summary>
+        public long? NextWaveTick { get; set; }
+
+        /// <summary>배치 확정 직전에 부른다: 저장한 계획이 없으면 기본 계획을 만든다(전투 시스템이 채운다).</summary>
+        public Action<World> OnConfirmDeployment { get; set; }
+
         public RunState(RunPhase initial) => Phase = initial;
 
         /// <summary>생활 시계가 흐르는 단계 (02 2.3 표의 "시계" 열).</summary>
@@ -108,6 +114,7 @@ namespace Talehold.Sim.Run
             world.Commands.Register<ConfirmDeploymentCommand>((w, _) =>
             {
                 if (Phase != RunPhase.WaveAlert) return CommandResult.Reject("err.wrong_phase");
+                OnConfirmDeployment?.Invoke(w);
                 TransitionTo(w, RunPhase.Muster);
                 return CommandResult.Ok();
             });

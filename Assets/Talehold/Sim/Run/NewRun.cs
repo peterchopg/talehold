@@ -36,6 +36,7 @@ namespace Talehold.Sim.Run
             var metrics = new Social.FortressMetricsSystem(data);
             world.Pipeline.Register(TickStage.Hourly, metrics); // 요새 지표, 그 시간의 상호작용 뒤 (05 5.6)
             movement.RegisterCommands(world);
+            new Combat.DeploymentSystem(data).Register(world); // 배치·집결·전투 시작 (06 6.5)
 
             var rng = world.Rng[RngStream.Generation];
             var roster = StartingRoster.Draw(data, rng);

@@ -298,6 +298,8 @@ namespace Talehold.Sim.Combat
         }
         public long StepCount { get; private set; }
         public float Time => StepCount * Balance.StepSeconds;
+        /// <summary>전투 1초 = 게임 1분 (02 2.8): 생활 1분에 해당하는 스텝 수.</summary>
+        public long StepsPerGameMinute => Math.Max(1L, (long)Math.Round(1.0 / Balance.StepSeconds));
         public IReadOnlyList<BattleUnit> Units => _units;
         /// <summary>이번 스텝의 공격 판정 결과(판정 순서). 다음 스텝의 공격 단계에서 비운다.</summary>
         public IReadOnlyList<AttackResult> LastAttacks => PendingAttacks;
