@@ -282,6 +282,12 @@
   "memory.WishGranted": "희망이 이루어짐",
   "memory.WishDenied": "희망이 꺾임",
 
+  "story.lord_arrival": "새 영주가 부임했다. {0:이/가} 주민들을 대표해 맞이했다.",
+  "story.friendship_toast": "{0:와/과} {1:이/가} 저녁에 술잔을 나누며 우정을 확인했다.",
+  "story.mourning": "{0:은/는} {1}의 죽음을 애도했다.",
+  "mood.event.friendship_toast": "친구와 술잔을 나눔",
+  "mood.event.mourning": "친구를 애도함",
+
   "err.no_character": "그런 주민이 없습니다.",
   "err.no_command_points": "지휘력이 모자랍니다.",
   "err.no_squad": "그 구역에 분대가 없습니다.",

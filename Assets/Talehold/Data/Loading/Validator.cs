@@ -86,6 +86,76 @@ namespace Talehold.Data
             }
         }
 
+        // ---------- 스토리렛 (05 5.7) ----------
+
+        static void ValidateStorylets(GameData data, List<DataError> errors)
+        {
+            const string src = "storylets";
+            var ids = new HashSet<string>();
+            foreach (var s in data.Storylets)
+            {
+                string at = $"스토리렛 {s.Id}";
+                void Err(string m) => errors.Add(new DataError(src, $"{at}: {m}"));
+                if (!ids.Add(s.Id ?? "")) Err("ID가 중복됩니다");
+                var t = s.Trigger;
+                if (t == null || !StoryletTriggers.All.Contains(t.Type ?? "")) { Err($"trigger.type '{t?.Type}'는 hourly·onFact·scheduled 중 하나"); continue; }
+                bool onFact = t.Type == StoryletTriggers.OnFact;
+                if (onFact && string.IsNullOrEmpty(t.Fact)) Err("onFact에는 trigger.fact가 필요합니다");
+                if (t.Type == StoryletTriggers.Scheduled && (t.Day < 1 || t.Hour < 0 || t.Hour > 23)) Err("scheduled에는 day(1+)·hour(0~23)가 필요합니다");
+                if (s.Log == null || s.Log.Importance < 1 || s.Log.Importance > 5) Err("log.importance는 1~5");
+                if (s.Weight <= 0f) Err("weight는 양수");
+                if (s.DayRange != null && (s.DayRange.Length != 2 || s.DayRange[0] > s.DayRange[1])) Err("dayRange는 [시작, 끝]");
+
+                var bound = new List<string>();
+                foreach (var r in s.Roles)
+                {
+                    if (string.IsNullOrEmpty(r.Name) || r.Name == "self" || r.Name == "fact" || bound.Contains(r.Name)) { Err($"배역 이름 '{r.Name}'를 쓸 수 없습니다"); continue; }
+                    var vocab = Dsl.DslVocabulary.ForStorylets(data, bound.Concat(new[] { "self" }), onFact);
+                    r.ParsedFilter = ParseChecked(r.Filter ?? "true", vocab, false, e => Err($"배역 {r.Name} filter: {e}"));
+                    if (r.Priority != null) r.ParsedPriority = ParseChecked(r.Priority, vocab, true, e => Err($"배역 {r.Name} priority: {e}"));
+                    bound.Add(r.Name);
+                }
+                var all = Dsl.DslVocabulary.ForStorylets(data, bound, onFact);
+                s.ParsedConditions.Clear();
+                foreach (var c in s.Conditions)
+                {
+                    var parsed = ParseChecked(c, all, false, e => Err($"조건 '{c}': {e}"));
+                    if (parsed != null) s.ParsedConditions.Add(parsed);
+                }
+                s.ParsedEffects.Clear();
+                var check = new Dsl.DslEffectCheck(data, bound);
+                foreach (var e in s.Effects)
+                {
+                    try
+                    {
+                        var eff = Dsl.DslParser.ParseEffect(e);
+                        var problems = check.Check(eff);
+                        if (problems.Count == 0) s.ParsedEffects.Add(eff);
+                        foreach (var pr in problems) Err($"효과 '{e}': {pr}");
+                    }
+                    catch (Dsl.DslParseException ex) { Err($"효과 '{e}': {ex.Message}"); }
+                }
+                if (s.CooldownScope != "global" && !(s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:") && bound.Contains(s.CooldownScope.Substring(8))))
+                    Err($"cooldownScope '{s.CooldownScope}'는 global 또는 perRole:배역");
+                if (data.Languages.Count > 0 && !data.Strings.Has(s.TextKey)) Err($"문자열 '{s.TextKey}'가 없습니다");
+            }
+        }
+
+        static Dsl.DslExpr ParseChecked(string source, Dsl.DslVocabulary vocab, bool number, Action<string> err)
+        {
+            try
+            {
+                var expr = Dsl.DslParser.Parse(source);
+                foreach (var p in number ? vocab.CheckNumber(expr) : vocab.CheckCondition(expr)) err(p);
+                return expr;
+            }
+            catch (Dsl.DslParseException ex)
+            {
+                err(ex.Message);
+                return null;
+            }
+        }
+
         // ---------- 캠페인 (02 2.6) ----------
 
         static void ValidateCampaigns(GameData data, List<DataError> errors)
@@ -223,6 +293,7 @@ namespace Talehold.Data
                     errors.Add(new DataError("balance.json", $"memory.friendLabels: 관계 라벨 '{l}'가 없습니다"));
             ValidateEnemies(data, errors);
             ValidateCampaigns(data, errors);
+            ValidateStorylets(data, errors);
             var battle = data.Balance?.Battle;
             if (battle != null && (battle.StepSeconds <= 0f || battle.UnitRadius <= 0f || battle.SpeedBase <= 0f || battle.SeparationPasses < 0))
                 errors.Add(new DataError("balance.json", "battle: stepSeconds·unitRadius·speedBase는 양수, separationPasses는 0 이상"));

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "lord_arrival",
+    "category": "campaign",
+    "trigger": { "type": "scheduled", "day": 1, "hour": 9 },
+    "roles": [
+      { "name": "elder", "filter": "true", "priority": "self.loyalty" }
+    ],
+    "effects": [ "elder.loyalty += 3" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "friendship_toast",
+    "category": "relationship",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "host", "filter": "self.mood >= 10" },
+      { "name": "guest", "filter": "label(host, self) == 'friend' || label(host, self) == 'best_friend'", "priority": "relation(host, self).affinity" }
+    ],
+    "conditions": [ "relation(host, guest).affinity >= 40" ],
+    "weight": 3,
+    "cooldownDays": 5,
+    "cooldownScope": "perRole:host",
+    "effects": [ "relation(host, guest).trust += 3", "relation(guest, host).trust += 3", "host.mood += 5 (1d)", "guest.mood += 5 (1d)" ],
+    "log": { "importance": 2 }
+  },
+  {
+    "id": "mourning",
+    "category": "personal",
+    "trigger": { "type": "onFact", "fact": "Death" },
+    "roles": [
+      { "name": "mourner", "filter": "memory(self, 'FriendDied', fact.actor)" }
+    ],
+    "effects": [ "mourner.stress += 5", "mourner.mood -= 10 (2d)" ],
+    "log": { "importance": 3 }
+  }
+]
