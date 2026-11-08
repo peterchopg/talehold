@@ -25,16 +25,20 @@ namespace Talehold.Sim.AI
         /// <summary>일과표. 노동 시간 정책(13.9)이 생기면 Variant를 바꾼다.</summary>
         public Schedule Schedule { get; }
 
-        public DecisionSystem(GameData data)
+        readonly Social.InteractionSystem _interactions;
+
+        public DecisionSystem(GameData data, Social.InteractionSystem interactions = null)
         {
             _data = data;
+            _interactions = interactions ?? new Social.InteractionSystem(data);
             _b = data.Balance.Ai;
             _scorer = new UtilityScorer(data);
             Schedule = new Schedule(data.Schedule);
             _traits = data.Traits.ToDictionary(t => t.Id);
-            // 후보: 생활·붕괴 범주, 실행이 있고, 대상이 없는 행동 (대상 선택은 W4).
+            // 후보: 생활·붕괴 범주, 실행이 있고, 대상이 없거나 대상 선택기가 있는 행동 (04 4.8).
             _candidates = data.Actions
-                .Where(a => (a.Category == ActionCategories.Life || a.Category == ActionCategories.Breakdown) && a.Exec != null && a.Target == null)
+                .Where(a => (a.Category == ActionCategories.Life || a.Category == ActionCategories.Breakdown) && a.Exec != null
+                            && (a.Target == null || a.TargetSelector != null))
                 .ToList();
         }
 
@@ -47,6 +51,13 @@ namespace Talehold.Sim.AI
             foreach (var c in world.Characters.Present())
             {
                 if (c.Status != CharacterStatus.Active) continue;
+                // 상호작용으로 묶인 동안은 결정하지 않는다. 풀리면 하던 행동을 끝내고 다시 고른다 (05 5.3 구현 규칙).
+                if (c.BusyUntilTick > now) continue;
+                if (c.BusyUntilTick >= 0)
+                {
+                    c.BusyUntilTick = -1;
+                    if (c.Action != null && !c.Action.Completed) { c.Action.Completed = true; c.Activity = Activity.Idle; }
+                }
                 bool interrupt = NewlyCritical(c);
                 var a = c.Action;
 
@@ -67,14 +78,22 @@ namespace Talehold.Sim.AI
             long now = world.Clock.Tick;
             var ai = world.Rng[RngStream.AI];
             var inputs = new CharacterInputs(c, Schedule, world.Clock.MinuteOfDay, _b, _data);
-            var gates = new LifeGateContext(world, c, _data, Schedule);
+            var gates = new LifeGateContext(world, c, _data, Schedule, _interactions);
             var current = c.Action != null && !c.Action.Completed ? c.Action.Def : null;
 
             var scores = new List<ActionScore>();
             foreach (var def in _candidates)
             {
                 if (!DslEvaluator.AllTrue(def.ParsedGate, gates)) continue;
-                scores.Add(_scorer.Score(def, c, inputs, ai, def == current));
+                if (def.TargetSelector == null)
+                {
+                    scores.Add(_scorer.Score(def, c, inputs, ai, def == current));
+                    continue;
+                }
+                // 대상 행동: 선택기로 대상을 고르고, 대상 점수를 입력으로, 관계 가산을 더한다 (04 4.8).
+                var (target, targetScore) = _interactions.SelectSocialTarget(world, c);
+                if (target == null) continue;
+                scores.Add(_scorer.Score(def, c, new TargetInputs(inputs, targetScore), ai, def == current, RelationBonus(world, def, c, target), target.Id));
             }
             if (scores.Count == 0) return null;
 
@@ -91,7 +110,7 @@ namespace Talehold.Sim.AI
             }
 
             string previous = c.Action?.Def.Id;
-            var state = LifeActionSystem.Start(world, c, def0, _data);
+            var state = LifeActionSystem.Start(world, c, def0, _data, chosen.Target);
             world.Raise(new ActionStarted(c.Id, def0.Id, previous, reason));
 
             // 의미 있는 결정은 사실로 남긴다 (04 4.10, 12.7 경로 B). 새 행동을 시작할 때만.
@@ -104,6 +123,40 @@ namespace Talehold.Sim.AI
                 state.DecisionFact = fact.Id;
             }
             return trace;
+        }
+
+        /// <summary>관계 가산 (04 4.8): 축/100 × 가중치. 출처 = 관찰자의 관계 장부.</summary>
+        static List<ScoreFactor> RelationBonus(World world, ActionDef def, Character c, Character target)
+        {
+            var list = new List<ScoreFactor>();
+            var r = world.Relations.Get(c.Id, target.Id);
+            if (r == null) return list;
+            for (int axis = 0; axis < Social.RelationLedgerKey.Axes.Length; axis++)
+            {
+                string name = Social.RelationLedgerKey.Axes[axis];
+                if (!def.RelationBonus.TryGetValue(name, out var w) || w == 0f) continue;
+                float v = r.Axis(name).Value / 100f * w;
+                if (v != 0f)
+                    list.Add(new ScoreFactor(FactorKind.Relation, "relation." + name, v, name,
+                        new Log.SourceRef(Log.SourceType.Ledger, c.Id.Value, Social.RelationLedgerKey.Of(target.Id.Value, axis))));
+            }
+            return list;
+        }
+
+        /// <summary>대상 점수(target.score)만 바꿔 끼우는 입력원.</summary>
+        sealed class TargetInputs : IInputSource
+        {
+            readonly IInputSource _inner;
+            readonly float _score;
+
+            public TargetInputs(IInputSource inner, float score)
+            {
+                _inner = inner;
+                _score = score;
+            }
+
+            public float Get(ConsiderationDef c) => c.Input == "target.score" ? _score : _inner.Get(c);
+            public Log.SourceRef SourceOf(ConsiderationDef c) => c.Input == "target.score" ? Log.SourceRef.None : _inner.SourceOf(c);
         }
 
         bool NewlyCritical(Character c)

@@ -31,6 +31,9 @@ namespace Talehold.Data
         /// <summary>관계 (05 5.1, 5.2).</summary>
         public RelationsBalance Relations { get; set; } = new RelationsBalance();
 
+        /// <summary>상호작용 (05 5.3, 04 4.8).</summary>
+        public InteractionsBalance Interactions { get; set; } = new InteractionsBalance();
+
         /// <summary>인과 기록 (12).</summary>
         public LogBalance Log { get; set; } = new LogBalance();
     }

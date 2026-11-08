@@ -24,6 +24,10 @@ namespace Talehold.Data.Dsl
             public DslKind Returns;
             /// <summary>첫 인자가 문자열 리터럴이어야 하고 이 목록 안에 있어야 한다(null이면 검사 안 함).</summary>
             public IReadOnlyCollection<string> FirstArgValues;
+            /// <summary>두 번째 인자가 문자열 리터럴일 때 이 목록 안에 있어야 한다(has의 특성 ID).</summary>
+            public IReadOnlyCollection<string> SecondArgValues;
+            /// <summary>결과에 붙일 수 있는 필드 → 종류 (relation(a, b).affinity). null이면 필드 없음.</summary>
+            public IReadOnlyDictionary<string, DslKind> Members;
         }
 
         readonly List<PathRule> _paths = new List<PathRule>();
@@ -143,6 +147,15 @@ namespace Talehold.Data.Dsl
                 else if (!fn.FirstArgValues.Contains(lit.Text))
                     problems.Add($"{call.Name}: '{lit.Text}'는 쓸 수 없습니다 (가능: {string.Join(", ", fn.FirstArgValues)})");
             }
+            if (fn.SecondArgValues != null && call.Args.Count > 1 && call.Args[1] is DslLiteral lit2 && lit2.Kind == DslKind.String
+                && !fn.SecondArgValues.Contains(lit2.Text))
+                problems.Add($"{call.Name}: '{lit2.Text}'는 없는 ID입니다");
+            if (fn.Members != null)
+            {
+                if (call.Member == null) { problems.Add($"{call.Name}에는 필드가 필요합니다 ({string.Join(", ", fn.Members.Keys)})"); return DslKind.Unknown; }
+                if (!fn.Members.TryGetValue(call.Member, out var memberKind)) { problems.Add($"{call.Name}의 결과에는 필드 '{call.Member}'가 없습니다"); return DslKind.Unknown; }
+                return memberKind;
+            }
             if (call.Member != null) problems.Add($"{call.Name}의 결과에는 필드 '{call.Member}'가 없습니다");
             return fn.Returns;
         }
@@ -166,6 +179,26 @@ namespace Talehold.Data.Dsl
         }
 
         // ---------- 맥락별 어휘 ----------
+
+        /// <summary>상호작용 조건의 어휘 (05 5.3 구현 규칙). 특성 ID는 traits.json과 대조한다.</summary>
+        public static DslVocabulary ForInteractions(GameData data)
+        {
+            var traits = new HashSet<string>(data.Traits.Select(t => t.Id));
+            var v = new DslVocabulary()
+                .Path("self", DslKind.Entity).Path("target", DslKind.Entity)
+                .Path("self.stress", DslKind.Number).Path("target.stress", DslKind.Number)
+                .Path("self.mood", DslKind.Number).Path("target.mood", DslKind.Number)
+                .Path("self.cha", DslKind.Number).Path("target.cha", DslKind.Number)
+                .Function("valueGap", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
+                .Function("has", DslKind.Bool, 2, null, DslKind.Entity, DslKind.String)
+                .Function("relation", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity);
+            v._functions["has"].SecondArgValues = traits;
+            v._functions["relation"].Members = new Dictionary<string, DslKind>
+            {
+                ["affinity"] = DslKind.Number, ["trust"] = DslKind.Number, ["respect"] = DslKind.Number,
+            };
+            return v;
+        }
 
         /// <summary>count 함수의 필터 (04 4.13 gate 어휘).</summary>
         public static readonly IReadOnlyCollection<string> GateCountFilters = new[]

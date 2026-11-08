@@ -23,9 +23,11 @@ namespace Talehold.Sim.Run
             world.AttachMap(map);
 
             world.Pipeline.Register(TickStage.Decay, new CharacterStateSystem(data));
-            world.Pipeline.Register(TickStage.ActionProgress, new LifeActionSystem(data));
+            var relations = new Social.RelationSystem(data);
+            var interactions = new Social.InteractionSystem(data, relations);
+            world.Pipeline.Register(TickStage.ActionProgress, new LifeActionSystem(data, interactions));
             world.Pipeline.Register(TickStage.ActionProgress, new ProductionSystem(data)); // 근무 구간 끝의 산출 확정 (13.5)
-            world.Pipeline.Register(TickStage.Decisions, new DecisionSystem(data));
+            world.Pipeline.Register(TickStage.Decisions, new DecisionSystem(data, interactions));
             world.Pipeline.Register(TickStage.Thresholds, new Log.ThresholdSystem(data));
             var movement = new MovementSystem(data);
             world.Pipeline.Register(TickStage.Movement, movement);
@@ -50,11 +52,11 @@ namespace Talehold.Sim.Run
             JobAssignment.RegisterCommands(world, data);
 
             // 관계 (05 5.1, 5.2): 첫인상 → 시작 템플릿(사연 사실) → 시작 라벨(사실 없음). 매일 00:00 감쇠·라벨.
-            var relations = new Social.RelationSystem(data);
             relations.CreateFirstImpressions(world);
             relations.ApplyStartingTemplates(world);
             relations.InitializeLabels(world);
             world.Daily.At(0, 0, "relations", relations.DailyUpdate);
+            world.Daily.At(0, 0, "interactions-day", w => w.Interactions.ResetDay()); // 쌍별 하루 상한 (05 5.3)
             foreach (var c in world.Characters.All)
                 Silver.Mint(c.Wallet, rng.Range(data.Economy.StartWallet.Min, data.Economy.StartWallet.Max + 1));
             return world;

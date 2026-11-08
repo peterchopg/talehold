@@ -167,6 +167,9 @@ namespace Talehold.Sim.Characters
         /// <summary>진행 중인 행동. 결정 시스템이 시작하고 행동 진행 단계가 수행·완료한다.</summary>
         public AI.ActionState Action { get; set; }
 
+        /// <summary>상호작용으로 묶여 있는 마지막 틱 (05 5.3). 이 시각 전에는 결정하지 않는다. −1이면 묶이지 않음.</summary>
+        public long BusyUntilTick { get; internal set; } = -1;
+
         /// <summary>최근 DecisionTrace (04 4.11). 첫 결정 때 만든다.</summary>
         public AI.DecisionTraceBuffer Traces { get; set; }
 

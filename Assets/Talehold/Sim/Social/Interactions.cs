@@ -1,0 +1,338 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Talehold.Data;
+using Talehold.Data.Dsl;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Events.Dsl;
+using Talehold.Sim.Log;
+
+namespace Talehold.Sim.Social
+{
+    /// <summary>쌍별 상호작용 이력: 종류별 마지막 시각(쿨다운)과 오늘 횟수(하루 상한). 키는 (작은 ID, 큰 ID).</summary>
+    public sealed class InteractionHistory
+    {
+        readonly SortedDictionary<string, long> _last = new SortedDictionary<string, long>(StringComparer.Ordinal);
+        readonly SortedDictionary<string, int> _today = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
+        static string Pair(CharacterId a, CharacterId b) => a.Value < b.Value ? $"{a.Value}|{b.Value}" : $"{b.Value}|{a.Value}";
+
+        public long LastTick(CharacterId a, CharacterId b, string kind) => _last.TryGetValue(Pair(a, b) + "|" + kind, out var t) ? t : long.MinValue;
+        public int Today(CharacterId a, CharacterId b) => _today.TryGetValue(Pair(a, b), out var n) ? n : 0;
+
+        internal void Record(CharacterId a, CharacterId b, string kind, long tick)
+        {
+            _last[Pair(a, b) + "|" + kind] = tick;
+            _today[Pair(a, b)] = Today(a, b) + 1;
+        }
+
+        internal void ResetDay() => _today.Clear();
+
+        public IEnumerable<KeyValuePair<string, long>> LastTicks => _last;
+        public IEnumerable<KeyValuePair<string, int>> TodayCounts => _today;
+    }
+
+    /// <summary>
+    /// 일상 상호작용 (05 5.3, 구현 규칙): 대화 가능 판정, 사교 대상 선택(04 4.8), 종류 추첨·성공 판정·결과 처리.
+    /// 무작위는 Social 스트림. 결과는 사실 하나를 먼저 만들고 모든 변화를 그 ID로 적는다.
+    /// </summary>
+    public sealed class InteractionSystem
+    {
+        readonly GameData _data;
+        readonly InteractionsBalance _b;
+        readonly RelationSystem _relations;
+        readonly Dictionary<string, MoodFactorDef> _moods;
+        readonly Dictionary<string, RaceDef> _races;
+        readonly Dictionary<string, TraitDef> _traits;
+        readonly HashSet<Activity> _interruptible;
+
+        public InteractionSystem(GameData data, RelationSystem relations = null)
+        {
+            _data = data;
+            _b = data.Balance.Interactions;
+            _relations = relations ?? new RelationSystem(data);
+            _moods = data.MoodFactors.ToDictionary(m => m.Id);
+            _races = data.Races.ToDictionary(r => r.Id);
+            _traits = data.Traits.ToDictionary(t => t.Id);
+            _interruptible = new HashSet<Activity>(_b.InterruptibleActivities.Select(a => (Activity)Enum.Parse(typeof(Activity), a)));
+        }
+
+        // ---------- 대화 가능 · 대상 선택 ----------
+
+        /// <summary>Active, 걷지 않음, 인터럽트 가능한 활동, 다른 상호작용 중이 아님 (5.3 구현 규칙).</summary>
+        public bool IsTalkable(World world, Character c) =>
+            c.Status == CharacterStatus.Active && !c.Move.Moving && _interruptible.Contains(c.Activity) && c.BusyUntilTick <= world.Clock.Tick;
+
+        public static float Distance(Character a, Character b)
+        {
+            int dx = a.Position.X - b.Position.X, dy = a.Position.Y - b.Position.Y;
+            return (float)Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        /// <summary>04 4.8 사교 대상 점수가 가장 높은 대화 가능 주민(범위 안, 쌍 하루 상한 남음). 동률이면 ID 순.</summary>
+        public (Character target, float score) SelectSocialTarget(World world, Character self)
+        {
+            Character best = null;
+            float bestScore = float.MinValue;
+            foreach (var t in world.Characters.Present())
+            {
+                if (t.Id == self.Id || !IsTalkable(world, t)) continue;
+                float d = Distance(self, t);
+                if (d > _b.TargetRange || world.Interactions.Today(self.Id, t.Id) >= _data.Balance.Interactions.DailyPairCap) continue;
+                var rel = world.Relations.Get(self.Id, t.Id);
+                float affinity = rel?.Affinity.Value ?? 0f;
+                float score = affinity / 100f * _b.TargetAffinityWeight
+                              + (d <= _b.SamePlaceDistance ? _b.TargetSamePlaceWeight : 0f)
+                              + (1f - Math.Min(1f, d / _b.TargetRange)) * _b.TargetDistanceWeight
+                              + _b.TargetTalkableWeight
+                              + (t.Stress / 100f >= _b.ComfortStressThreshold ? ComfortMotive(self) : 0f);
+                if (score > bestScore) { best = t; bestScore = score; }
+            }
+            return (best, best == null ? 0f : Math.Max(0f, Math.Min(1f, bestScore)));
+        }
+
+        float ComfortMotive(Character c)
+        {
+            float m = 0f;
+            foreach (var t in c.Traits)
+                if (_traits.TryGetValue(t, out var td)) m += td.ComfortMotive;
+            return m;
+        }
+
+        // ---------- 상호작용 ----------
+
+        /// <summary>
+        /// self가 target에게 상호작용을 건다. 종류 추첨 → 성공 판정 → 결과 처리 → (언쟁 실패면) 악화.
+        /// 두 사람을 상호작용 시간 동안 묶고, 끝나는 틱을 돌려준다. 고를 종류가 없으면 null.
+        /// </summary>
+        public long? Interact(World world, Character self, Character target)
+        {
+            var rng = world.Rng[RngStream.Social];
+            long now = world.Clock.Tick;
+            var ctx = new InteractionContext(world, self, target);
+
+            // 시도 경향 가중 추첨 (조건·쿨다운을 통과한 고를 수 있는 종류).
+            var options = new List<(InteractionDef def, float weight)>();
+            foreach (var x in _data.Interactions)
+            {
+                if (!x.Selectable) continue;
+                if (x.Condition != null && (x.ParsedCondition == null || !DslEvaluator.Test(x.ParsedCondition, ctx))) continue;
+                long last = world.Interactions.LastTick(self.Id, target.Id, x.Id);
+                if (last != long.MinValue && now - last < (long)(x.CooldownHours * SimClock.MinutesPerHour)) continue; // 기록 없음 = 쿨다운 없음
+                float w = (x.Tendency.Base + (1f - self.Need(NeedIds.Social) / Character.NeedMax) * x.Tendency.SocialDeficit)
+                          * TraitProduct(self, x.Tendency.TraitMultipliers);
+                if (w > 0f) options.Add((x, w));
+            }
+            if (options.Count == 0) return null;
+            var kind = Pick(options, rng);
+
+            var fact = Resolve(world, self, target, kind, rng, null);
+            long until = now + kind.DurationMinutes;
+
+            // 악화: 실패한 언쟁이 조건을 만족하면 확률로 주먹다짐 (5.3).
+            var esc = kind.Escalate;
+            if (esc != null && !fact.success && (esc.ParsedCondition == null || DslEvaluator.Test(esc.ParsedCondition, ctx)))
+            {
+                float chance = esc.Chance * TraitProduct(self, esc.TraitMultipliers) * TraitProduct(target, esc.TraitMultipliers);
+                if (rng.NextDouble() < chance)
+                {
+                    var to = _data.Interaction(esc.To);
+                    Resolve(world, self, target, to, rng, fact.entry.Id);
+                    until += to.DurationMinutes;
+                }
+            }
+
+            Bind(world, self, until);
+            Bind(world, target, until);
+            return until;
+        }
+
+        (LogEntry entry, bool success) Resolve(World world, Character self, Character target, InteractionDef kind, Pcg32 rng, EntryId? trigger)
+        {
+            bool success = !kind.SuccessChance.HasValue || rng.NextDouble() < SuccessChance(world, self, target, kind);
+            return (ApplyOutcome(world, self, target, kind, success, trigger), success);
+        }
+
+        /// <summary>
+        /// 결과 처리 (5.3 순서): 사실 → 관계 → 기분 → 스트레스·욕구 → 사교 회복 → 라벨. 판정 없이 결과를 정해 부를 수도 있다
+        /// (스토리렛이 상호작용을 일으킬 때, 테스트).
+        /// </summary>
+        public LogEntry ApplyOutcome(World world, Character self, Character target, InteractionDef kind, bool success, EntryId? trigger = null)
+        {
+            long now = world.Clock.Tick;
+
+            var causes = trigger.HasValue ? new[] { new CauseCandidate(trigger.Value, CauseKind.Trigger, 1f) } : null;
+            var entry = world.Log.Record(now, LogType.Interaction, kind.Id, kind.Importance, new[] { self.Id, target.Id }, causes,
+                textKey: "log.interaction." + kind.Id + (success ? "" : ".fail"), textArgs: new[] { self.Name, target.Name });
+
+            foreach (var e in success ? kind.Success : kind.Failure) Apply(world, self, target, e, entry.Id);
+
+            // 상호작용 1회: 두 사람 모두 사교 회복 (03 3.9), 마지막 상호작용 시각, 라벨 재계산.
+            foreach (var c in new[] { self, target }) AddNeed(c, NeedIds.Social, _b.SocialRestore);
+            foreach (var r in new[] { world.Relations.Get(self.Id, target.Id), world.Relations.Get(target.Id, self.Id) })
+            {
+                if (r == null) continue;
+                r.LastInteractionTick = now;
+                _relations.RefreshLabel(world, r);
+            }
+            world.Interactions.Record(self.Id, target.Id, kind.Id, now);
+            return entry;
+        }
+
+        /// <summary>5.3 성공 판정. 고정 확률이면 보정 없음. 5%~95%.</summary>
+        public float SuccessChance(World world, Character self, Character target, InteractionDef kind)
+        {
+            float p = kind.SuccessChance ?? 1f;
+            if (kind.FixedChance) return p;
+            var targetToSelf = world.Relations.Get(target.Id, self.Id);
+            p += (self.Stats[StatId.Cha] - _b.CharismaBase) * _b.SuccessPerCharisma
+                 + (targetToSelf?.Affinity.Value ?? 0f) * _b.SuccessPerAffinity
+                 + target.Mood * _b.SuccessPerMood;
+            return Math.Max(_b.SuccessMin, Math.Min(_b.SuccessMax, p));
+        }
+
+        void Apply(World world, Character self, Character target, InteractionEffectDef e, EntryId fact)
+        {
+            long now = world.Clock.Tick;
+            if (e.Axis != null)
+            {
+                bool selfSide = e.Who == EffectWho.Both || e.Who == EffectWho.Self || e.Who == EffectWho.SelfToTarget;
+                bool targetSide = e.Who == EffectWho.Both || e.Who == EffectWho.Target || e.Who == EffectWho.TargetToSelf;
+                if (selfSide) ChangeAxis(world.Relations.Get(self.Id, target.Id), self, e, fact, now);
+                if (targetSide) ChangeAxis(world.Relations.Get(target.Id, self.Id), target, e, fact, now);
+                return;
+            }
+
+            foreach (var c in Affected(self, target, e.Who))
+            {
+                if (e.MoodFactor != null && _moods.TryGetValue(e.MoodFactor, out var mood))
+                    c.MoodFactors.Add(mood, now, _races.TryGetValue(c.RaceId, out var race) ? race.MoodFactorMultiplier : 1f, 0, fact);
+                else if (e.Stress.HasValue)
+                    c.StressTrack.Change(fact, e.Stress.Value * TraitProduct(c, e.TraitMultipliers), now);
+                else if (e.Need != null)
+                    AddNeed(c, e.Need, e.Delta * TraitProduct(c, e.TraitMultipliers));
+            }
+        }
+
+        void ChangeAxis(Relation r, Character observer, InteractionEffectDef e, EntryId fact, long now)
+        {
+            if (r == null) return;
+            float delta = e.Delta * TraitProduct(observer, e.TraitMultipliers);
+            switch (e.Axis)
+            {
+                case RelationAxisIds.Affinity: r.AddAffinity(fact, delta, now); break;
+                case RelationAxisIds.Trust: r.AddTrust(fact, delta, now); break;
+                default: r.AddRespect(fact, delta, now); break;
+            }
+        }
+
+        static IEnumerable<Character> Affected(Character self, Character target, string who)
+        {
+            if (who == EffectWho.Both || who == EffectWho.Self || who == EffectWho.SelfToTarget) yield return self;
+            if (who == EffectWho.Both || who == EffectWho.Target || who == EffectWho.TargetToSelf) yield return target;
+        }
+
+        static void AddNeed(Character c, string need, float delta)
+        {
+            for (int i = 0; i < NeedIds.All.Count; i++)
+                if (NeedIds.All[i] == need) c.Needs[i] = Math.Max(0f, Math.Min(Character.NeedMax, c.Needs[i] + delta));
+        }
+
+        /// <summary>상호작용 동안 묶는다: 걷기를 멈추고 Socializing. 진행 중이던 행동은 끝내고, 풀리면 다시 고른다.</summary>
+        static void Bind(World world, Character c, long until)
+        {
+            c.BusyUntilTick = until;
+            c.Move.Clear();
+            c.Activity = Activity.Socializing;
+        }
+
+        float TraitProduct(Character c, Dictionary<string, float> multipliers)
+        {
+            float m = 1f;
+            if (multipliers == null || multipliers.Count == 0) return m;
+            foreach (var t in c.Traits)
+                if (multipliers.TryGetValue(t, out var v)) m *= v;
+            return m;
+        }
+
+        static InteractionDef Pick(List<(InteractionDef def, float weight)> options, Pcg32 rng)
+        {
+            double total = options.Sum(o => (double)o.weight);
+            double r = rng.NextDouble() * total;
+            foreach (var (def, weight) in options)
+            {
+                if (r < weight) return def;
+                r -= weight;
+            }
+            return options[options.Count - 1].def;
+        }
+    }
+
+    /// <summary>상호작용 조건식의 세계 (05 5.3 구현 규칙 어휘). 관계 값은 관계 장부를 출처로 넘긴다.</summary>
+    public sealed class InteractionContext : IDslContext
+    {
+        readonly World _world;
+        readonly Character _self;
+        readonly Character _target;
+
+        public InteractionContext(World world, Character self, Character target)
+        {
+            _world = world;
+            _self = self;
+            _target = target;
+        }
+
+        Character Who(string role) => role == "self" ? _self : role == "target" ? _target : throw new NotSupportedException(role);
+
+        public DslValue Resolve(IReadOnlyList<string> path, List<SourceRef> sources)
+        {
+            var c = Who(path[0]);
+            if (path.Count == 1) return DslValue.OfEntity(c.Id.Value);
+            switch (path[1])
+            {
+                case "stress": return DslValue.Of(c.Stress);
+                case "mood": return DslValue.Of(c.Mood);
+                case "cha": return DslValue.Of(c.Stats[StatId.Cha]);
+                default: throw new NotSupportedException($"상호작용 조건에는 '{string.Join(".", path)}'가 없습니다");
+            }
+        }
+
+        public DslValue Call(string name, IReadOnlyList<DslValue> args, string member, List<SourceRef> sources)
+        {
+            switch (name)
+            {
+                case "relation":
+                    var r = _world.Relations.Get(new CharacterId(args[0].Entity), new CharacterId(args[1].Entity));
+                    if (r == null) return DslValue.Of(0);
+                    int axis = member == "affinity" ? 0 : member == "trust" ? 1 : 2;
+                    sources.Add(new SourceRef(SourceType.Ledger, args[0].Entity, RelationLedgerKey.Of(args[1].Entity, axis)));
+                    return DslValue.Of(r.Axis(member).Value);
+                case "has":
+                    var who = _world.Characters.Get(new CharacterId(args[0].Entity));
+                    int index = who?.Traits.IndexOf(args[1].Text) ?? -1;
+                    if (index >= 0) sources.Add(new SourceRef(SourceType.Trait, who.Id.Value, index));
+                    return DslValue.Of(index >= 0);
+                case "valueGap":
+                    var a = _world.Characters.Get(new CharacterId(args[0].Entity));
+                    var b = _world.Characters.Get(new CharacterId(args[1].Entity));
+                    int gap = 0;
+                    for (int i = 0; i < a.Values.Length; i++) gap = Math.Max(gap, Math.Abs(a.Values[i] - b.Values[i]));
+                    return DslValue.Of(gap);
+                default:
+                    throw new NotSupportedException($"상호작용 조건에는 함수 '{name}'가 없습니다");
+            }
+        }
+    }
+
+    /// <summary>관계 축 장부의 SourceRef 키 (04 4.8): 1000 + 대상 ID × 3 + 축 번호(호감 0, 신뢰 1, 존경 2).</summary>
+    public static class RelationLedgerKey
+    {
+        public const int Base = 1000;
+        public static readonly string[] Axes = { RelationAxisIds.Affinity, RelationAxisIds.Trust, RelationAxisIds.Respect };
+
+        public static int Of(int target, int axis) => Base + target * 3 + axis;
+        public static bool Is(int key) => key >= Base;
+        public static (int target, string axis) Decode(int key) => ((key - Base) / 3, Axes[(key - Base) % 3]);
+    }
+}

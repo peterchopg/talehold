@@ -160,6 +160,24 @@
 5. 라벨 재계산 → 바뀌면 라벨 사실
 6. 화면 연출: 말풍선 + 이모트 (5.9)
 
+### 구현 규칙 (W4 1차)
+- **대화 가능**: `Active`이고, 걷고 있지 않고, 지금 활동이 `balance.json` `interactions.interruptibleActivities`(`Idle` · `Resting` · `Socializing`) 중 하나이며, 다른 상호작용 중이 아니다. gate `count('talkable')`은 자기 말고 대화 가능한 주민 수다.
+- **진행**: L7(실행 종류 `interact`)은 고른 대상에게 걸어가서, 2타일 안에 닿았을 때 대상이 아직 대화 가능하면 상호작용을 시작한다. 그 순간 종류 추첨·성공 판정·결과 처리를 하고, 두 사람은 상호작용 시간 동안 `Socializing`으로 묶인다(대상은 그동안 결정하지 않고, 끝나면 하던 행동을 다시 고른다). 닿았을 때 대상이 대화할 수 없으면 아무 일 없이 L7이 끝난다.
+- **사교 욕구**: 상호작용 1회마다 두 사람 모두 사교 +10(03 3.9). 상호작용이 생겼으므로 사교 감소를 2.5로 되돌린다.
+- **결과 데이터**(`interactions.json`): 성공·실패 결과마다 효과 목록.
+  ```json
+  { "who": "both|self|target|selfToTarget|targetToSelf", "axis": "affinity|trust|respect", "delta": 2, "traitMultipliers": { "proud": 1.5 } }
+  { "who": "target", "moodFactor": "complimented" }
+  { "who": "target", "stress": -10 }
+  { "who": "both", "need": "recreation", "delta": 15 }
+  ```
+  관계의 `both`는 두 방향 모두, `target`은 대상→시도자, `self`는 시도자→대상과 같다. `traitMultipliers`는 영향을 받는 쪽(관계면 관찰자)의 특성으로 곱한다.
+- **조건**: DSL 조건식(5.7)으로 쓴다. 상호작용 어휘: `self.*`·`target.*`(스트레스·기분·매력), `relation(a, b).affinity|trust|respect`, `has(a, '특성')`, `valueGap(a, b)`(가치관 단계 차이의 최댓값). 기억·수동 잡담이 필요한 조건(화해)은 그 시스템 전까지 `false`.
+- **시도 경향**: `{ "base": 4, "socialDeficit": 4, "traitMultipliers": { "kind": 2 } }` = (base + 사교 결핍 × socialDeficit) × 시도자 특성 배수 곱.
+- **성공**: `successChance`가 없으면 자동 성공. `fixedChance: true`(언쟁의 해결 30%)는 5.3 성공 판정 보정을 하지 않는다.
+- **악화**: 언쟁 실패 뒤 `escalate`(대상 상호작용, 확률, 조건, 특성 배수)로 주먹다짐을 같은 자리에서 이어서 처리한다. 주먹다짐은 `selectable: false`(직접 고르지 않음).
+- **1차에서 미룬 것**: 가르침(기술 경험치), 술자리(여럿), 화해의 조건, 목격자·구경꾼(5.3.1), 기억 생성(03 3.12), 주먹다짐의 경상(부상 W5), 수동 상호작용(5.4).
+
 ## 5.4 함께 있기의 효과
 
 ### 수동 상호작용

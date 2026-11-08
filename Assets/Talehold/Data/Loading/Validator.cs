@@ -20,6 +20,85 @@ namespace Talehold.Data
             ValidateActions(data, errors);
             ValidateJobs(data, errors);
             ValidateEconomy(data, errors);
+            ValidateInteractions(data, errors);
+        }
+
+        // ---------- 상호작용 (05 5.3) ----------
+
+        static void ValidateInteractions(GameData data, List<DataError> errors)
+        {
+            const string src = "interactions.json";
+            var ids = new HashSet<string>();
+            var moods = new HashSet<string>(data.MoodFactors.Select(m => m.Id));
+            var traits = new HashSet<string>(data.Traits.Select(t => t.Id));
+            var vocabulary = Dsl.DslVocabulary.ForInteractions(data);
+
+            Dsl.DslExpr Parse(string where, string condition)
+            {
+                if (condition == null) return null;
+                try
+                {
+                    var expr = Dsl.DslParser.Parse(condition);
+                    var problems = vocabulary.CheckCondition(expr);
+                    foreach (var p in problems) errors.Add(new DataError(src, $"{where}: 조건 \"{condition}\": {p}"));
+                    return problems.Count == 0 ? expr : null;
+                }
+                catch (Dsl.DslParseException e)
+                {
+                    errors.Add(new DataError(src, $"{where}: 조건 \"{condition}\": {e.Message}"));
+                    return null;
+                }
+            }
+
+            void Traits(string where, Dictionary<string, float> m)
+            {
+                foreach (var key in m.Keys.Where(k => !traits.Contains(k))) errors.Add(new DataError(src, $"{where}: 특성 '{key}'가 없습니다"));
+            }
+
+            foreach (var x in data.Interactions)
+            {
+                string at = x.Id ?? "(id 없음)";
+                if (!ids.Add(x.Id ?? "")) errors.Add(new DataError(src, $"상호작용 ID '{x.Id}'가 중복됩니다"));
+                if (x.Importance < 1 || x.Importance > 5) errors.Add(new DataError(src, $"{at}: importance는 1~5"));
+                if (x.DurationMinutes <= 0) errors.Add(new DataError(src, $"{at}: durationMinutes는 양수"));
+                if (x.CooldownHours < 0f) errors.Add(new DataError(src, $"{at}: cooldownHours는 0 이상"));
+                if (x.SuccessChance.HasValue && (x.SuccessChance < 0f || x.SuccessChance > 1f)) errors.Add(new DataError(src, $"{at}: successChance는 0~1"));
+                if (x.Selectable && (x.Tendency == null || x.Tendency.Base < 0f)) errors.Add(new DataError(src, $"{at}: 고를 수 있는 상호작용은 0 이상의 tendency.base가 필요합니다"));
+                if (x.Tendency != null) Traits($"{at} tendency", x.Tendency.TraitMultipliers);
+                x.ParsedCondition = Parse(at, x.Condition);
+
+                foreach (var (list, name) in new[] { (x.Success, "success"), (x.Failure, "failure") })
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        var f = list[i];
+                        string where = $"{at} {name}[{i}]";
+                        if (!EffectWho.All.Contains(f.Who ?? "")) errors.Add(new DataError(src, $"{where}: who '{f.Who}'가 없습니다"));
+                        int kinds = (f.Axis != null ? 1 : 0) + (f.MoodFactor != null ? 1 : 0) + (f.Stress.HasValue ? 1 : 0) + (f.Need != null ? 1 : 0);
+                        if (kinds != 1) errors.Add(new DataError(src, $"{where}: axis·moodFactor·stress·need 중 정확히 하나여야 합니다"));
+                        if (f.Axis != null && !RelationAxes.All.Contains(f.Axis)) errors.Add(new DataError(src, $"{where}: 축 '{f.Axis}'가 없습니다"));
+                        if (f.MoodFactor != null && !moods.Contains(f.MoodFactor)) errors.Add(new DataError(src, $"{where}: 기분 요인 '{f.MoodFactor}'가 없습니다"));
+                        if (f.Need != null && !NeedIds.All.Contains(f.Need)) errors.Add(new DataError(src, $"{where}: 욕구 '{f.Need}'가 없습니다"));
+                        Traits(where, f.TraitMultipliers);
+                    }
+
+                if (x.Escalate != null)
+                {
+                    var to = data.Interaction(x.Escalate.To ?? "");
+                    if (to == null) errors.Add(new DataError(src, $"{at}: escalate.to '{x.Escalate.To}'가 없습니다"));
+                    if (x.Escalate.Chance < 0f || x.Escalate.Chance > 1f) errors.Add(new DataError(src, $"{at}: escalate.chance는 0~1"));
+                    Traits($"{at} escalate", x.Escalate.TraitMultipliers);
+                    x.Escalate.ParsedCondition = Parse($"{at} escalate", x.Escalate.Condition);
+                }
+            }
+
+            var ib = data.Balance?.Interactions;
+            if (ib != null)
+            {
+                foreach (var act in ib.InterruptibleActivities.Where(a => !ActivityIds.All.Contains(a)))
+                    errors.Add(new DataError("balance.json", $"interactions.interruptibleActivities: '{act}'는 Activity가 아닙니다"));
+                if (ib.DailyPairCap <= 0 || ib.ApproachDistance <= 0f || ib.TargetRange <= 0f || ib.SuccessMin > ib.SuccessMax)
+                    errors.Add(new DataError("balance.json", "interactions: 하루 상한·접근 거리·대상 범위는 양수, successMin ≤ successMax"));
+            }
         }
 
         // ---------- 경제 (13) ----------
@@ -167,6 +246,8 @@ namespace Talehold.Data
                     errors.Add(new DataError(src, $"{at}: base {a.Base}가 점수 범위 밖입니다"));
                 if (a.MinCommitMinutes < 0) errors.Add(new DataError(src, $"{at}: minCommitMinutes는 0 이상이어야 합니다"));
                 if (a.LogImportance < 0 || a.LogImportance > 5) errors.Add(new DataError(src, $"{at}: logImportance는 0~5여야 합니다"));
+                if (a.TargetSelector != null && (a.Target == null || !TargetSelectors.All.Contains(a.TargetSelector)))
+                    errors.Add(new DataError(src, $"{at}: targetSelector '{a.TargetSelector}'가 없거나 대상이 없는 행동입니다"));
                 if (string.IsNullOrEmpty(a.LabelKey)) errors.Add(new DataError(src, $"{at}: labelKey가 없습니다"));
                 // gate: 05 5.7 조건식으로 파싱하고 04 4.13 gate 어휘로 검사한다. 모두 통과해야 ParsedGate를 채운다.
                 var parsed = new List<Dsl.DslExpr>();
@@ -251,7 +332,9 @@ namespace Talehold.Data
             if (e.Consume != null && (e.Kind != ExecKinds.Timed
                 || (e.Consume != ExecConsumes.Meal && !(ItemIds.All.Contains(e.Consume) && data.Economy.Prices.ContainsKey(e.Consume)))))
                 errors.Add(new DataError(src, $"{at}: consume은 timed 행동의 'meal' 또는 가격이 있는 품목 ID여야 합니다"));
-            if (a.Target != null) errors.Add(new DataError(src, $"{at}: 대상이 있는 행동의 실행은 대상 선택(W4)과 함께 만듭니다"));
+            if (a.Target != null && a.TargetSelector == null) errors.Add(new DataError(src, $"{at}: 대상이 있는 행동의 실행은 targetSelector가 있어야 합니다 (04 4.8)"));
+            if (e.Kind == ExecKinds.Interact && (a.Target == null || a.TargetSelector == null))
+                errors.Add(new DataError(src, $"{at}: interact는 대상과 targetSelector가 필요합니다"));
 
             string place = e.Place ?? ExecPlaces.Here;
             if (place != ExecPlaces.Here && place != ExecPlaces.Workplace)
