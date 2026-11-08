@@ -87,7 +87,7 @@ namespace Talehold.Tests
             {
                 Assert.IsTrue(m.Subject.HasValue && m.Subject.Value != c.Id);
                 var cause = w.Log.Get(m.CauseEntry);
-                if (cause != null) Assert.AreEqual(LogType.Interaction, cause.Type, m.Type);
+                if (cause != null) Assert.IsTrue(cause.Type == LogType.Interaction || cause.Type == LogType.Storylet, m.Type + " " + cause.Type); // 위로받음은 속마음 털어놓기 스토리렛에서도
             }
             Debug.Log("[memories] " + string.Join(", ", all.GroupBy(x => x.m.Type).Select(g => g.Key + " " + g.Count())));
         }
