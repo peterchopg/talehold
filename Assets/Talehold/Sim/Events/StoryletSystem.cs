@@ -38,7 +38,13 @@ namespace Talehold.Sim.Events
         {
             world.Pipeline.Register(TickStage.Hourly, new HourlyStep(this));
             world.Pipeline.Register(TickStage.FactReactions, new FactStep(this));
-            world.Log.Recorded += e => { if (_watched.Contains(e.SubType)) _facts.Enqueue((e, _depth)); };
+            var tb = _data.Balance.Storyteller;
+            world.Log.Recorded += e =>
+            {
+                world.Storyteller.Observe(e, tb); // 긴장도 (스토리텔러)
+                if (_watched.Contains(e.SubType)) _facts.Enqueue((e, _depth));
+            };
+            world.Daily.At(0, 0, "storyteller", w => w.Storyteller.DailyDecay(tb));
         }
 
         /// <summary>한 번이라도 발생했나 (테스트·스토리텔러).</summary>
@@ -70,20 +76,23 @@ namespace Talehold.Sim.Events
             var hourly = _data.Storylets.Where(s => s.Trigger.Type == StoryletTriggers.Hourly).ToList();
             if (hourly.Count == 0) return;
             var rng = world.Rng[RngStream.Events];
-            if (!rng.Chance(_b.HourlyChance)) return;
+            var teller = world.Storyteller;
+            var tb = _data.Balance.Storyteller;
+            if (!rng.Chance(_b.HourlyChance * teller.ChanceMultiplier(now, tb))) return; // 스토리텔러 배수
 
-            var candidates = new List<(StoryletDef def, Binding binding)>();
+            var candidates = new List<(StoryletDef def, Binding binding, double weight)>();
             foreach (var s in hourly)
             {
+                if (!teller.Allows(s, now, tb)) continue;
                 var b = Bind(world, s, null);
-                if (b != null) candidates.Add((s, b));
+                if (b != null) candidates.Add((s, b, s.Weight * teller.WeightMultiplier(s, world, tb)));
             }
             if (candidates.Count == 0) return;
-            double total = candidates.Sum(c => c.def.Weight);
+            double total = candidates.Sum(c => c.weight);
             double r = rng.NextDouble() * total;
             foreach (var c in candidates)
             {
-                r -= c.def.Weight;
+                r -= c.weight;
                 if (r < 0) { Fire(world, c.def, c.binding, null); return; }
             }
             Fire(world, candidates[candidates.Count - 1].def, candidates[candidates.Count - 1].binding, null);
@@ -94,7 +103,7 @@ namespace Talehold.Sim.Events
             while (_facts.Count > 0)
             {
                 var (fact, depth) = _facts.Dequeue();
-                if (depth >= _b.MaxDepth) continue;
+                if (depth >= _b.MaxDepth || fact.Actors.Count == 0) continue; // fact.actor가 없으면 반응하지 않는다
                 foreach (var s in _data.Storylets)
                 {
                     if (s.Trigger.Type != StoryletTriggers.OnFact || s.Trigger.Fact != fact.SubType) continue;
@@ -178,7 +187,11 @@ namespace Talehold.Sim.Events
                 textKey: s.TextKey, textArgs: args.ToArray());
 
             DslEffects.ApplyAll(s.ParsedEffects, new EffectScope(world, _data, b.Roles, entry.Id, s.Id));
-            if (s.Decision != null) _decisions.Open(world, s, entry.Id, b.Roles, b.Order); // 성주 결정 (5.11 단계 8)
+            if (s.Decision != null)
+            {
+                _decisions.Open(world, s, entry.Id, b.Roles, b.Order); // 성주 결정 (5.11 단계 8)
+                world.Storyteller.LastDecision = now;
+            }
 
             _fired.Add(s.Id);
             _lastFired[s.Id] = now;

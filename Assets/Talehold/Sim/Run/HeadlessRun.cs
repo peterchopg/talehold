@@ -123,6 +123,12 @@ namespace Talehold.Sim.Run
         public float StressMax;
         public SortedDictionary<string, int> FactsByType = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public int ImportantFacts;
+        /// <summary>중요도 3+ 스토리렛 사실 (05 5.7 목표 밀도).</summary>
+        public int StoryletEvents;
+        /// <summary>열린 결정 수.</summary>
+        public int DecisionsOpened;
+        public double StoryletsPerDay => Days == 0 ? 0 : (double)StoryletEvents / Days;
+        public double DecisionsPerFourDays => Days == 0 ? 0 : DecisionsOpened * 4.0 / Days;
         public SortedDictionary<string, int> Decisions = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public int ThresholdFacts;
         /// <summary>상호작용 종류별 횟수 (05 5.3).</summary>
@@ -191,6 +197,8 @@ namespace Talehold.Sim.Run
                 {
                     Increment(m.FactsByType, e.Type.ToString());
                     if (e.Importance >= 3) m.ImportantFacts++;
+                    if (e.Type == LogType.Storylet && e.Importance >= 3) m.StoryletEvents++;
+                    if (e.Type == LogType.Storylet && data.Storylets.Find(s => s.Id == e.SubType)?.Decision != null) m.DecisionsOpened++;
                     if (e.Type == LogType.Decision) Increment(m.Decisions, e.SubType);
                     if (e.Type == LogType.Threshold) m.ThresholdFacts++;
                     if (e.Type == LogType.Interaction)
@@ -331,6 +339,8 @@ namespace Talehold.Sim.Run
             Row("평균 스트레스", r => r.StressAverage);
             Row("최대 스트레스", r => r.StressMax);
             Row("하루 중요도 3+ 사실", r => r.ImportantPerDay);
+            Row("스토리렛 사건/일 (중요도 3+)", r => r.StoryletsPerDay);
+            Row("결정 사건/4일", r => r.DecisionsPerFourDays);
             Row("임계 사실", r => r.ThresholdFacts);
             Row("걷는 시간 비율", r => r.WalkingShare);
             Row("대사 없는 상호작용 비율", r => r.SilentShare);

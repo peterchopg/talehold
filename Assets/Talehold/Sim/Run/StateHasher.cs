@@ -76,6 +76,9 @@ namespace Talehold.Sim.Run
 
             foreach (var e in world.Log.Permanent) Entry(sb, e);
             foreach (var e in world.Log.Volatile) Entry(sb, e);
+            var teller = world.Storyteller; // 스토리텔러 (05 5.7)
+            sb.Append("teller ").Append(F(teller.Tension)).Append(' ').Append(teller.LastMeaningful).Append(' ')
+              .Append(teller.LastWaveEnd ?? -1).Append(' ').Append(teller.LastDecision ?? -1).Append('\n');
             foreach (var d in world.Decisions.Items) // 대기 중인 결정 (05 5.7)
                 sb.Append("decision ").Append(d.Id).Append(' ').Append(d.Storylet.Id).Append(' ').Append(d.Fact.Value).Append(' ').Append(d.ExpiresAt).Append('\n');
             foreach (var w in world.Waves)

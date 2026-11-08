@@ -40,6 +40,9 @@ namespace Talehold.Data
         /// <summary>성주 결정 (05 5.7, 03 3.11).</summary>
         public DecisionsBalance Decisions { get; set; } = new DecisionsBalance();
 
+        /// <summary>스토리텔러 (05 5.7).</summary>
+        public StorytellerBalance Storyteller { get; set; } = new StorytellerBalance();
+
         /// <summary>스토리렛 엔진 (05 5.7).</summary>
         public StoryletsBalance Storylets { get; set; } = new StoryletsBalance();
 
