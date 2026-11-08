@@ -359,6 +359,16 @@ class Character {
 - 규칙은 `traitRules.json`에 조건식(05 5.7의 DSL)으로 둔다. 매일 00:00에 검사한다.
 - 특성 변화는 반드시 **알림과 인생 기록**으로 남긴다. "가론이 '극복한 자'가 되었습니다 — 29일 브론을 지킨 기억, 41일 리엘을 지킨 기억".
 
+#### 구현 규칙 (W6, 단계 9)
+- `traitRules.json`의 규칙 하나: `id`, `requires`(가져야 할 특성들), `remove`(지울 특성들), `add`(더할 특성, 선택), `condition`(DSL 조건식, 선택), `streak`(선택: `condition`이 매일 검사에서 `days`일 연속 참), `evidence`(증거 목록 — **하나라도** 충족하면 된다), `importance`(기본 3).
+- 증거 종류 두 가지:
+  - 기억: `memories`(기억 타입들) 중 `min`개 이상. 거르기: `withinDays`(오늘 − N일 이후의 기억), `causeFlag`(그 기억을 만든 사실의 표시, 예 `Heroic`), `subjectAge`(관련 인물의 나이대). 원인 = 가장 최근 기억 `min`개의 사실.
+  - 장부: `ledger`(`loyalty`·`stress`)의 항목 중 사실 종류가 `causeType`이고 부호가 `sign`인 것이 `min`개 이상. 원인 = 크기가 큰 순 `min`개.
+- 조건식 어휘는 스토리렛 filter와 같고 배역은 `self`뿐이다. 능력치 경로 `self.stat.{능력치}`(str·agi·int·wil·cha·dex)를 스토리렛 어휘에도 더한다.
+- 매일 00:00, 활동 중인 주민을 ID 순으로, 규칙을 파일 순으로 검사한다. `add`를 이미 가졌으면 건너뛴다. 연속 일수는 주민마다 규칙별로 센다(거짓이면 0).
+- 적용: `remove` 하나를 `add`로 바꿀 때는 같은 자리(핵심 특성이면 핵심 그대로)에 넣고, 그 밖에는 지우고 끝에 더한다. 사실 `Threshold/TraitChanged`(배우 = 그 주민, 원인 = 증거 사실들(Condition), 문구 `log.trait.{규칙 id}`)를 남긴다. 한 주민은 하루에 규칙 하나만 적용된다.
+- MVP 네 규칙의 데이터 표현: 극복 = 겁쟁이 + 의지 10 + `Saved` 기억(Heroic) 2개. 트라우마 = `FriendDied` 2일 안 2개(같은 웨이브의 근사) 또는 아이의 `WitnessedDeath` 1개. 냉소 = 충성 < 20 5일 연속 + 충성 장부의 음수 Command 항목 3개(성주 결정의 부정 반응). 치유 = 전쟁 트라우마 + `Comforted` 7일 안 4개.
+
 ## 3.11 가치관
 
 다섯 가지 가치관을 0~3의 강도로 가진다(생성 시 총합 7).

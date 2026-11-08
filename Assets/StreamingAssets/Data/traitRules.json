@@ -1,0 +1,30 @@
+[
+  {
+    "id": "overcome",
+    "requires": [ "coward" ],
+    "remove": [ "coward" ],
+    "add": "overcomer",
+    "condition": "self.stat.wil >= 10",
+    "evidence": [ { "memories": [ "Saved" ], "causeFlag": "Heroic", "min": 2 } ]
+  },
+  {
+    "id": "trauma",
+    "add": "war_trauma",
+    "evidence": [
+      { "memories": [ "FriendDied" ], "withinDays": 2, "min": 2 },
+      { "memories": [ "WitnessedDeath" ], "subjectAge": "child", "min": 1 }
+    ]
+  },
+  {
+    "id": "cynicism",
+    "add": "cynic",
+    "streak": { "condition": "self.loyalty < 20", "days": 5 },
+    "evidence": [ { "ledger": "loyalty", "causeType": "Command", "sign": -1, "min": 3 } ]
+  },
+  {
+    "id": "healing",
+    "requires": [ "war_trauma" ],
+    "remove": [ "war_trauma" ],
+    "evidence": [ { "memories": [ "Comforted" ], "withinDays": 7, "min": 4 } ]
+  }
+]

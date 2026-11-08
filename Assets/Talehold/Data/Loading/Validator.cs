@@ -76,6 +76,7 @@ namespace Talehold.Data
             foreach (var kind in new[] { "Trigger", "Motive", "Condition", "Command" }) yield return "cause." + kind;
             foreach (var n in NeedIds.All) yield return "need." + n;
             foreach (var m in data.Memories) yield return "memory." + m.Id;
+            foreach (var r in data.TraitRules) yield return r.LogKey;
             if (data.Economy?.Production != null)
                 foreach (var s in data.Economy.Production.Seasons.Where(s => !string.IsNullOrEmpty(s.LabelKey))) yield return s.LabelKey;
             var th = data.Balance?.Log?.Thresholds;
@@ -182,6 +183,52 @@ namespace Talehold.Data
             {
                 err(ex.Message);
                 return null;
+            }
+        }
+
+        // ---------- 특성 변화 규칙 (03 3.10) ----------
+
+        static void ValidateTraitRules(GameData data, List<DataError> errors)
+        {
+            const string src = "traitRules.json";
+            var ids = new HashSet<string>();
+            var traits = new HashSet<string>(data.Traits.Select(t => t.Id));
+            var memories = new HashSet<string>(data.Memories.Select(m => m.Id));
+            var ages = new HashSet<string>(data.Ages.Select(a => a.Id));
+            var vocab = Dsl.DslVocabulary.ForStorylets(data, new[] { "self" }, false);
+            foreach (var r in data.TraitRules)
+            {
+                void Err(string m) => errors.Add(new DataError(src, $"규칙 {r.Id}: {m}"));
+                if (!ids.Add(r.Id ?? "")) Err("ID가 중복됩니다");
+                foreach (var t in r.Requires.Concat(r.Remove).Concat(r.Add == null ? Enumerable.Empty<string>() : new[] { r.Add }).Where(t => !traits.Contains(t)))
+                    Err($"특성 '{t}'가 없습니다");
+                if (r.Add == null && r.Remove.Count == 0) Err("add 또는 remove가 필요합니다");
+                if (r.Importance < 1 || r.Importance > 5) Err("importance는 1~5");
+                r.ParsedCondition = r.Condition == null ? null : ParseChecked(r.Condition, vocab, false, e => Err($"condition: {e}"));
+                if (r.Streak != null)
+                {
+                    if (r.Streak.Days < 1) Err("streak.days는 1 이상");
+                    r.Streak.Parsed = ParseChecked(r.Streak.Condition ?? "", vocab, false, e => Err($"streak.condition: {e}"));
+                }
+                if (r.Evidence.Count == 0) Err("evidence가 하나 이상 필요합니다");
+                foreach (var e in r.Evidence)
+                {
+                    if ((e.Memories == null) == (e.Ledger == null)) { Err("증거는 memories와 ledger 중 하나만 씁니다"); continue; }
+                    if (e.Min < 1) Err("증거 min은 1 이상");
+                    if (e.Memories != null)
+                    {
+                        foreach (var m in e.Memories.Where(m => !memories.Contains(m))) Err($"기억 '{m}'가 없습니다");
+                        if (e.CauseFlag != null && !TraitRuleNames.CauseFlags.Contains(e.CauseFlag)) Err($"causeFlag '{e.CauseFlag}'가 없습니다");
+                        if (e.SubjectAge != null && !ages.Contains(e.SubjectAge)) Err($"나이대 '{e.SubjectAge}'가 없습니다");
+                        if (e.WithinDays.HasValue && e.WithinDays < 0) Err("withinDays는 0 이상");
+                    }
+                    else
+                    {
+                        if (!TraitRuleNames.Ledgers.Contains(e.Ledger)) Err($"장부 '{e.Ledger}'는 loyalty·stress 중 하나");
+                        if (e.CauseType != null && !TraitRuleNames.CauseTypes.Contains(e.CauseType)) Err($"causeType '{e.CauseType}'가 없습니다");
+                        if (e.Sign != 1 && e.Sign != -1) Err("sign은 1 또는 -1");
+                    }
+                }
             }
         }
 
@@ -323,6 +370,7 @@ namespace Talehold.Data
             ValidateEnemies(data, errors);
             ValidateCampaigns(data, errors);
             ValidateStorylets(data, errors);
+            ValidateTraitRules(data, errors);
             var battle = data.Balance?.Battle;
             if (battle != null && (battle.StepSeconds <= 0f || battle.UnitRadius <= 0f || battle.SpeedBase <= 0f || battle.SeparationPasses < 0))
                 errors.Add(new DataError("balance.json", "battle: stepSeconds·unitRadius·speedBase는 양수, separationPasses는 0 이상"));

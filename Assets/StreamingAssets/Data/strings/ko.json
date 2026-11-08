@@ -31,6 +31,10 @@
   "log.threshold.Stress90": "{0:은/는} 무너지기 직전이다.",
   "log.threshold.LoyaltyBelow30": "{0:이/가} 성주를 믿지 않기 시작했다.",
   "log.threshold.LoyaltyBelow20": "{0:이/가} 성주에게 반감을 품었다.",
+  "log.trait.overcome": "{0:은/는} 두려움을 이겨 내고 '극복한 자'가 되었다.",
+  "log.trait.trauma": "{0:은/는} 그날의 기억을 떨쳐 내지 못한다. '전쟁 트라우마'가 생겼다.",
+  "log.trait.cynicism": "{0:은/는} 더는 성주의 결정을 믿지 않는다. '냉소'가 생겼다.",
+  "log.trait.healing": "동료들의 위로 끝에 {0}의 '전쟁 트라우마'가 아물었다.",
 
   "log.economy.DailyTax": "어제 세금으로 은화 {0}닢을 거두었다.",
   "log.economy.TreasuryLow": "금고가 바닥을 보이기 시작했다.",

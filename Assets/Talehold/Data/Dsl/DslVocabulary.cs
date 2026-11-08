@@ -228,9 +228,11 @@ namespace Talehold.Data.Dsl
             var needs = new HashSet<string>(NeedIds.All);
             var traits = new HashSet<string>(data.Traits.Select(t => t.Id));
             var memories = new HashSet<string>(data.Memories.Select(m => m.Id));
-            var v = new DslVocabulary().Placeholder("skill", skills.Contains).Placeholder("need", needs.Contains);
+            var v = new DslVocabulary().Placeholder("skill", skills.Contains).Placeholder("need", needs.Contains)
+                                       .Placeholder("stat", s => FixedIds.Stats.Contains(s));
             foreach (var n in names)
             {
+                v.Path(n + ".stat.{stat}", DslKind.Number); // 능력치 (03 3.10 구현 규칙)
                 v.Path(n, DslKind.Entity)
                  .Path(n + ".stress", DslKind.Number).Path(n + ".loyalty", DslKind.Number).Path(n + ".mood", DslKind.Number)
                  .Path(n + ".race", DslKind.String).Path(n + ".job", DslKind.String).Path(n + ".age", DslKind.String)
