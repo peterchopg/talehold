@@ -4,6 +4,7 @@ using Talehold.Sim.Fortress;
 using Talehold.View.Bubbles;
 using Talehold.View.Characters;
 using Talehold.View.Feed;
+using Talehold.View.Hud;
 using Talehold.View.Map;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -34,6 +35,9 @@ namespace Talehold.View
         Camera _camera;
         MovementSystem _speed;
         bool _built;
+
+        public const float TopBarHeight = 32f;
+        static readonly Color CurrentSpeedColor = new Color(1f, 0.85f, 0.4f);
 
         public Camera Camera => _camera;
         public CharacterMarkers Markers => _markers;
@@ -139,31 +143,71 @@ namespace Talehold.View
         {
             if (!_built) return;
             var world = _runner.World;
+            var strings = _runner.Data.Strings;
             GUI.skin.font = WhiteboxSprites.Font;
 
-            string speed = _runner.Paused ? "일시정지" : $"×{_runner.SpeedMultiplier}";
-            string text = $"{world.Clock} · {world.Run.Phase} · {speed}";
+            DrawTopBar(TopBar.Build(world, _runner.Data, _runner.Paused, _runner.SpeedIndex));
 
+            // 화이트박스 디버그 줄 (07 7.3 구현 규칙: hud.* 키)
+            string text = "";
             if (_markers.Selected.HasValue)
             {
                 var c = world.Characters.Get(_markers.Selected.Value);
                 if (c != null)
                 {
-                    string action = c.Action == null ? "-" : c.Action.Def.Id + (c.Action.Performing ? "" : " (이동 중)");
-                    text += $"\n{c.Name} · {action} · {c.Position} → {(c.Move.Destination?.ToString() ?? "-")} · 속도 {_speed.SpeedOf(c):0.0}타일/분";
+                    string action = c.Action == null ? "-" : c.Action.Def.Id + (c.Action.Performing ? "" : " (" + strings.Get("hud.moving") + ")");
+                    text += strings.Get("hud.debug.selected", c.Name, action, c.Position.ToString(), c.Move.Destination?.ToString() ?? "-", _speed.SpeedOf(c).ToString("0.0"));
                     var t = c.Traces?.Latest;
                     if (t != null)
                     {
                         var top = t.Chosen.Factors.OrderByDescending(f => System.Math.Abs(f.Delta)).Take(factorsShown);
-                        text += $"\n왜? {t.Chosen} (2위 {t.RunnerUp?.ToString() ?? "-"}) · {string.Join(" · ", top)}";
+                        text += "\n" + strings.Get("hud.debug.why", t.Chosen.ToString(), t.RunnerUp?.ToString() ?? "-", string.Join(" · ", top));
                     }
+                    text += "\n";
                 }
             }
 
-            foreach (var r in world.Commands.LastRejections) text += $"\n거절: {r.Result.ErrorKey}";
-            text += "\n좌클릭 선택 · 우클릭 이동 · WASD 카메라 · 휠 확대 · Space 정지 · 1/2/3 속도";
+            foreach (var r in world.Commands.LastRejections) text += strings.Get("hud.rejected", strings.Get(r.Result.ErrorKey)) + "\n";
+            text += strings.Get("hud.help") + " · " + world.Run.Phase;
 
-            GUI.Label(new Rect(12, 8, 1000, 140), text);
+            GUI.Label(new Rect(12, TopBarHeight + 6f, 1000, 140), text);
+        }
+
+        void DrawTopBar(TopBar bar)
+        {
+            GUI.Box(new Rect(0, 0, Screen.width, TopBarHeight), GUIContent.none);
+            float x = 10f, y = 4f, h = TopBarHeight - 8f;
+            var label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft };
+            foreach (var cell in new[] { bar.Date, bar.Silver, bar.Food, bar.Material })
+            {
+                if (cell.Text == null) continue;
+                var content = new GUIContent(cell.Text, cell.Tooltip);
+                float w = label.CalcSize(content).x + 18f;
+                GUI.Label(new Rect(x, y, w, h), content, label);
+                x += w;
+            }
+
+            float bx = Screen.width - 10f - bar.Speeds.Count * 46f;
+            var normal = GUI.backgroundColor;
+            foreach (var b in bar.Speeds)
+            {
+                GUI.backgroundColor = b.Current ? CurrentSpeedColor : normal;
+                if (GUI.Button(new Rect(bx, y, 42f, h), b.Text))
+                {
+                    if (b.Index == TopBar.PauseIndex) _runner.Paused = true;
+                    else { _runner.SpeedIndex = b.Index; _runner.Paused = false; }
+                }
+                bx += 46f;
+            }
+            GUI.backgroundColor = normal;
+
+            if (!string.IsNullOrEmpty(GUI.tooltip))
+            {
+                var tip = new GUIContent(GUI.tooltip);
+                var size = GUI.skin.box.CalcSize(tip);
+                var mouse = Event.current.mousePosition;
+                GUI.Box(new Rect(mouse.x + 12f, mouse.y + 16f, size.x + 8f, size.y + 4f), tip);
+            }
         }
     }
 }

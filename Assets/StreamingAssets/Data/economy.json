@@ -27,9 +27,9 @@
     "efficiencyMin": 0.5,
     "efficiencyMax": 1.5,
     "seasons": [
-      { "fromDay": 1, "toDay": 60, "factor": 1.0 },
-      { "fromDay": 61, "toDay": 75, "factor": 0.7 },
-      { "fromDay": 76, "toDay": 90, "factor": 0.4 }
+      { "fromDay": 1, "toDay": 60, "factor": 1.0, "labelKey": "season.autumn" },
+      { "fromDay": 61, "toDay": 75, "factor": 0.7, "labelKey": "season.late_autumn" },
+      { "fromDay": 76, "toDay": 90, "factor": 0.4, "labelKey": "season.early_winter" }
     ]
   }
 }

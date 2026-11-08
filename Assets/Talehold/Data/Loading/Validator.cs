@@ -58,6 +58,8 @@ namespace Talehold.Data
                 foreach (var t in data.Balance.Relations.Templates) yield return "log.backstory." + t.Id;
             }
             foreach (var a in data.Actions.Where(a => a.LogImportance > 0)) yield return "log.decision." + a.Id;
+            if (data.Economy?.Production != null)
+                foreach (var s in data.Economy.Production.Seasons.Where(s => !string.IsNullOrEmpty(s.LabelKey))) yield return s.LabelKey;
             var th = data.Balance?.Log?.Thresholds;
             if (th != null)
             {
