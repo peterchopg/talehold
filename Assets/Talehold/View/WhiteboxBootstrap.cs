@@ -41,6 +41,7 @@ namespace Talehold.View
         EnemyMarkers _enemies;
         PhasePanel _phase;
         DecisionPanel _decisions;
+        Jobs.JobBoardPanel _jobs;
         Camera _camera;
         MovementSystem _speed;
         bool _built;
@@ -115,6 +116,10 @@ namespace Talehold.View
             _decisions.transform.SetParent(transform, false);
             _decisions.Build(_runner);
 
+            _jobs = new GameObject("Jobs").AddComponent<Jobs.JobBoardPanel>(); // 직무 보드 (07 7.5)
+            _jobs.transform.SetParent(transform, false);
+            _jobs.Build(_runner);
+
             _built = true;
             Refresh();
             return true;
@@ -142,7 +147,7 @@ namespace Talehold.View
 
             if (keyboard != null)
             {
-                if (!_info.Open.HasValue) // 정보창이 열려 있으면 시간을 멈춰 둔다 (07 7.8)
+                if (!_info.Open.HasValue && !_jobs.IsOpen) // 정보창·직무 보드가 열려 있으면 시간을 멈춰 둔다 (07 7.8, 7.5)
                 {
                     if (keyboard.spaceKey.wasPressedThisFrame) _runner.Paused = !_runner.Paused;
                     if (keyboard.digit1Key.wasPressedThisFrame) _runner.SpeedIndex = 0;
