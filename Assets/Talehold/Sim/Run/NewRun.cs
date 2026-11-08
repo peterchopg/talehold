@@ -23,6 +23,7 @@ namespace Talehold.Sim.Run
             var world = new World(seed, (long)data.Balance.StartHour * SimClock.MinutesPerHour, initialPhase, data.Balance.Log);
             world.AttachMap(map);
             world.Options = options ?? new RunOptions(); // 튜토리얼 등 (07 7.13)
+            world.Setup = new Save.RunSetup { Seed = seed, Map = mapId, Campaign = campaignId, StartPhase = initialPhase, Tutorial = world.Options.Tutorial }; // 저장 (08 8.8)
 
             world.Pipeline.Register(TickStage.Decay, new CharacterStateSystem(data));
             var relations = new Social.RelationSystem(data);

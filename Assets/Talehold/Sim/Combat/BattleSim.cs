@@ -294,6 +294,7 @@ namespace Talehold.Sim.Combat
 
         public void Enqueue(BattleCommand command)
         {
+            World?.RecordBattleInput(command); // 입력 기록 (08 8.8)
             command.Sequence = ++_commandSequence;
             _pendingCommands.Add(command);
         }

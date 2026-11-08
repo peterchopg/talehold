@@ -23,6 +23,15 @@ namespace Talehold.Sim.Core
         public CharacterRegistry Characters { get; } = new CharacterRegistry();
         public RunState Run { get; }
 
+        /// <summary>World.Tick()을 부른 횟수 (전투 스텝 포함). 입력 기록의 시각 (08 8.8 구현 규칙).</summary>
+        public long Ticks { get; private set; }
+
+        /// <summary>들어온 입력 기록 (저장, 08 8.8).</summary>
+        public Save.InputLog Inputs { get; } = new Save.InputLog();
+
+        /// <summary>런을 만든 설정. NewRun으로 만들지 않은 시스템 테스트 런은 null.</summary>
+        public Save.RunSetup Setup { get; internal set; }
+
         /// <summary>런 옵션 (튜토리얼 등).</summary>
         public RunOptions Options { get; internal set; } = new RunOptions();
 
@@ -104,7 +113,14 @@ namespace Talehold.Sim.Core
         }
 
         /// <summary>View가 입력을 넣는 유일한 입구.</summary>
-        public void Enqueue(Command command) => Commands.Enqueue(command, Clock.Tick);
+        public void Enqueue(Command command)
+        {
+            Inputs.Add(Save.SaveBuilder.ToInput(command, Ticks)); // 넣는 순간의 모습 그대로 (08 8.8)
+            Commands.Enqueue(command, Clock.Tick);
+        }
+
+        /// <summary>전투 Command 기록 (BattleSim.Enqueue가 부른다).</summary>
+        internal void RecordBattleInput(Combat.BattleCommand command) => Inputs.Add(Save.SaveBuilder.ToInput(command, Ticks));
 
         /// <summary>틱 안에서 시스템이 이벤트를 남긴다. 틱 끝에 발행된다.</summary>
         public void Raise(SimEvent simEvent) => Events.Raise(simEvent, Clock.Tick);
@@ -127,6 +143,7 @@ namespace Talehold.Sim.Core
         /// <summary>게임 1분 진행. 시계가 멈춘 단계에서는 Command 처리와 이벤트 발행만 한다.</summary>
         public void Tick()
         {
+            Ticks++;
             RequestsPause = false;
             // 전투 단계: Tick 한 번 = 전투 1스텝, 20스텝(전투 1초)마다 생활 1분 (02 2.8, 08 8.4)
             if (Run.Phase == RunPhase.Battle && Battle != null)
