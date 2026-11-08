@@ -15,7 +15,8 @@ namespace Talehold.Sim.Run
     /// </summary>
     public static class NewRun
     {
-        public static World Create(GameData data, ulong seed, string mapId, RunPhase initialPhase = RunPhase.Prologue)
+        /// <param name="campaignId">붙일 캠페인(02 2.6). 없으면 웨이브가 없다(시스템 테스트·골든 시드).</param>
+        public static World Create(GameData data, ulong seed, string mapId, RunPhase initialPhase = RunPhase.Prologue, string campaignId = null)
         {
             var map = data.Map(mapId) ?? throw new ArgumentException($"맵 '{mapId}'가 없습니다", nameof(mapId));
 
@@ -36,6 +37,7 @@ namespace Talehold.Sim.Run
             var metrics = new Social.FortressMetricsSystem(data);
             world.Pipeline.Register(TickStage.Hourly, metrics); // 요새 지표, 그 시간의 상호작용 뒤 (05 5.6)
             movement.RegisterCommands(world);
+            world.Pipeline.Register(TickStage.PhaseTransition, new Combat.WaveScheduleSystem(data)); // 다음 웨이브·정찰 (배치보다 먼저)
             new Combat.DeploymentSystem(data).Register(world); // 배치·집결·전투 시작 (06 6.5)
 
             var rng = world.Rng[RngStream.Generation];
@@ -67,6 +69,11 @@ namespace Talehold.Sim.Run
             foreach (var c in world.Characters.All)
                 Silver.Mint(c.Wallet, rng.Range(data.Economy.StartWallet.Min, data.Economy.StartWallet.Max + 1));
             metrics.Compute(world); // 첫 정시 전에도 화면이 읽을 값
+            if (campaignId != null)
+            {
+                var campaign = data.Campaign(campaignId) ?? throw new ArgumentException($"캠페인 '{campaignId}'가 없습니다", nameof(campaignId));
+                world.Waves.AddRange(Combat.Waves.Roll(data, campaign, world.Rng[RngStream.Combat])); // 모든 웨이브 구성을 미리 (06 6.9)
+            }
             return world;
         }
     }

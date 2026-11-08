@@ -78,6 +78,8 @@ namespace Talehold.Data
         public EnemyBalance Enemy { get; set; } = new EnemyBalance();
         public MoraleBalance Morale { get; set; } = new MoraleBalance();
         public LootBalance Loot { get; set; } = new LootBalance();
+        public WavesBalance Waves { get; set; } = new WavesBalance();
+        public ScoutingBalance Scouting { get; set; } = new ScoutingBalance();
         public BattleDecisionBalance Decisions { get; set; } = new BattleDecisionBalance();
         public BattleOrdersBalance Orders { get; set; } = new BattleOrdersBalance();
         public FearBalance Fear { get; set; } = new FearBalance();
@@ -170,6 +172,34 @@ namespace Talehold.Data
         public float Momentum { get; set; } = 0.5f;
         /// <summary>동요·공황 직전·붕괴가 시작하는 공포.</summary>
         public float[] Stages { get; set; } = { 40f, 70f, 90f };
+    }
+
+    /// <summary>웨이브 구성·등장 (06 6.9 구현 규칙).</summary>
+    public sealed class WavesBalance
+    {
+        public float MainShare { get; set; } = 0.6f;
+        public int GroupMin { get; set; } = 2;
+        public int GroupMax { get; set; } = 4;
+        public float GroupSeconds { get; set; } = 3f;
+    }
+
+    /// <summary>정찰 (06 6.4 구현 규칙).</summary>
+    public sealed class ScoutingBalance
+    {
+        public float Base { get; set; } = 0.3f;
+        public float PerSkill { get; set; } = 0.06f;
+        public float PerAgi { get; set; } = 0.01f;
+        public float Min { get; set; } = 0.3f;
+        public float Max { get; set; } = 0.95f;
+        public float SizeSpread { get; set; } = 0.5f;
+        public float High { get; set; } = 0.8f;
+        public float Medium { get; set; } = 0.55f;
+        public int DepartDays { get; set; } = 5;
+        public int DepartHour { get; set; } = 8;
+        public int ReturnDays { get; set; } = 3;
+        public int ReturnHour { get; set; } = 18;
+        /// <summary>정확도 공식의 max(사격, 지휘) 기술들.</summary>
+        public List<string> Skills { get; set; } = new List<string>();
     }
 
     /// <summary>약탈할 수 있는 시설 하나 (06 6.10 구현 규칙).</summary>

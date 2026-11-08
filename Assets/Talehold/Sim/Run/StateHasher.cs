@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Text;
 using Talehold.Sim.Characters;
@@ -68,6 +69,11 @@ namespace Talehold.Sim.Run
 
             foreach (var e in world.Log.Permanent) Entry(sb, e);
             foreach (var e in world.Log.Volatile) Entry(sb, e);
+            foreach (var w in world.Waves)
+                sb.Append("wave ").Append(w.Def.Id).Append(' ').Append(w.Tick).Append(' ').Append(string.Join(",", w.Approaches)).Append(' ')
+                  .Append(string.Join(",", w.Units.Select(u => u.Enemy + "@" + u.Approach))).Append(w.Fought ? " fought" : "").Append('\n');
+            foreach (var r in world.Reports.Values)
+                sb.Append("report ").Append(r.Wave).Append(' ').Append(r.Scout.Value).Append(' ').Append(r.MainApproach).Append(' ').Append(r.Size).Append('\n');
             if (world.DamagedFacilities.Count > 0) sb.Append("damaged ").Append(string.Join(",", world.DamagedFacilities)).Append('\n'); // 없으면 덤프가 그대로
             return sb.ToString();
         }

@@ -24,6 +24,8 @@ namespace Talehold.Data
         public bool GateOnly { get; set; }
         /// <summary>마을 안에서 시설을 약탈한다(약탈병·돌격대, 06 6.10).</summary>
         public bool Loots { get; set; }
+        /// <summary>정찰 보고의 특수 유닛(공성병·돌격대·지휘관, 06 6.4).</summary>
+        public bool Special { get; set; }
         /// <summary>성문 피해. 없으면 balance.battle.enemy.gateDamage.</summary>
         public float? GateDamage { get; set; }
         /// <summary>쓰러지면 적 사기에서 빼는 값 (지휘관 40, 06 6.9).</summary>

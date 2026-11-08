@@ -148,6 +148,11 @@ Sim은 런 단계를 하나의 상태 값(`RunPhase`)으로 가진다. View는 �
 - 런마다 달라지는 것은 **적 구성과 진입 방향**이다(시드 + 캠페인 데이터의 변형 규칙, 06 6.9). 정찰 보고는 날짜가 아니라 이 정보를 알려준다(06 6.4).
 - 일정은 `campaigns/first_winter.json`에 둔다. 웨이브 항목은 `day`, `hour`, `size`, `variants`(구성·방향 후보와 가중치)를 가진다.
 
+#### 구현 규칙 (W5, 06 6.14 단계 9)
+- 캠페인 파일: `{ id, map, days, waves: [ { id, day, hour, size, budget, directions, fixed: { 적 ID: 수 }, final, variants: [ { weight, units: { 적 ID: 가중치 }, approaches: [접근로 ID] } ] } ] }`. `final: true`인 웨이브가 최종전이다.
+- 검증: `day`는 1~`days`, `hour`는 0~23, 같은 시각 웨이브 중복 금지, 날짜 순서, 적 ID·접근로 ID(맵) 존재, `directions` ≤ 변형의 접근로 수, `fixed` 비용 합 ≤ `budget`, 최종전은 하나.
+- 런은 `NewRun.Create(…, campaignId)`로 캠페인을 붙인다. 캠페인이 없으면 웨이브가 없다(시스템 테스트·골든 시드).
+
 ### 스토리 비트 (고정 사건)
 캠페인 고정 사건은 뼈대만 제공하며, 등장 인물은 **조건에 맞는 현재 주민에게 배정**된다(스토리렛 역할 바인딩, 05 문서 참조).
 

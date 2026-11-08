@@ -11,7 +11,7 @@
     "output": { "item": "gear", "perHour": 0.1, "input": "material", "inputPerOutput": 3, "requiresOrder": true } },
   { "id": "knight", "defaultZone": "gate", "name": "기사", "kind": "employed", "workplace": "training_ground", "skill": "melee", "wage": 20 },
   { "id": "soldier", "defaultZone": "gate", "name": "병사", "kind": "employed", "workplace": "training_ground", "skill": "melee", "wage": 12 },
-  { "id": "scout", "name": "정찰병", "kind": "employed", "workplace": "gather_site", "skill": "ranged", "wage": 15 },
+  { "id": "scout", "scouting": true, "name": "정찰병", "kind": "employed", "workplace": "gather_site", "skill": "ranged", "wage": 15 },
   { "id": "healer", "name": "치유사", "kind": "employed", "workplace": "infirmary", "skill": "healing", "wage": 12 },
   { "id": "laborer", "name": "인부", "kind": "employed", "workplace": "keep", "skill": "craft", "wage": 10 },
   { "id": "none", "name": "무직", "kind": "none" }
