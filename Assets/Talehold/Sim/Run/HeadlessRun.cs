@@ -22,7 +22,13 @@ namespace Talehold.Sim.Run
     public sealed class IdleBot : IBot
     {
         public string Name => "idle";
-        public void BeforeTick(World world) { }
+
+        /// <summary>규칙 6 (idle): urgent만 기본 선택(시계가 멈추지 않게), request는 만료.</summary>
+        public void BeforeTick(World world)
+        {
+            foreach (var d in world.Decisions.Items.Where(d => d.Urgent).ToList())
+                world.Enqueue(new Events.ChooseDecisionCommand(d.Id, d.Storylet.Decision.DefaultChoice));
+        }
     }
 
     /// <summary>
@@ -51,8 +57,11 @@ namespace Talehold.Sim.Run
             _farmerDailyEstimate = data.Job(Farmer).Output.PerHour * workHours * (p.SkillFactorBase + 5 * p.SkillFactorPerLevel);
         }
 
+        readonly HashSet<int> _considered = new HashSet<int>();
+
         public void BeforeTick(World world)
         {
+            Decide(world);
             if (world.Run.Phase == RunPhase.Battle) { Battle(world); return; }
             if (world.Run.Phase != RunPhase.Life || world.Clock.MinuteOfDay != DecisionMinute) return;
             var people = world.Characters.Present().Where(c => c.Status == CharacterStatus.Active).ToList();
@@ -78,6 +87,23 @@ namespace Talehold.Sim.Run
                 if (soldiers >= SoldiersWanted) break;
                 world.Enqueue(new Economy.AssignJobCommand(c.Id, Soldier));
                 soldiers++;
+            }
+        }
+
+        /// <summary>
+        /// 규칙 6 (08 8.9 v2): 선택지별 주민 반응 합. urgent는 가장 큰 것, request는 가장 큰 것이 0 이상이면 고르고 아니면 만료.
+        /// 같은 결정은 한 번만 본다.
+        /// </summary>
+        void Decide(World world)
+        {
+            foreach (var d in world.Decisions.Items.ToList())
+            {
+                if (!_considered.Add(d.Id)) continue;
+                var people = world.Characters.All.Where(c => c.Status == CharacterStatus.Active).ToList();
+                var best = d.Storylet.Decision.Choices
+                    .Select(ch => (ch, sum: people.Sum(c => Events.DecisionSystem.Reaction(c, ch))))
+                    .OrderByDescending(x => x.sum).First();
+                if (d.Urgent || best.sum >= 0) world.Enqueue(new Events.ChooseDecisionCommand(d.Id, best.ch.Id));
             }
         }
 
@@ -149,6 +175,22 @@ namespace Talehold.Sim.Run
         public int StoryletEvents;
         /// <summary>열린 결정 수.</summary>
         public int DecisionsOpened;
+
+        // 전투·이야기 (08 8.9 v2)
+        public string Campaign = "-";
+        public int EndDay;
+        public int WavesFought;
+        /// <summary>함락된 웨이브 번호(1부터). 없으면 −1.</summary>
+        public int FallWave = -1;
+        public int Deaths;
+        public int Injuries;
+        public int Battles;
+        public double BattleSecondsAverage;
+        public int Refusals;
+        public int Rescues;
+        public int HeroicMoments;
+        public int HeroesBorn;
+        public int TraitChanges;
         public double StoryletsPerDay => Days == 0 ? 0 : (double)StoryletEvents / Days;
         public double DecisionsPerFourDays => Days == 0 ? 0 : DecisionsOpened * 4.0 / Days;
         public SortedDictionary<string, int> Decisions = new SortedDictionary<string, int>(StringComparer.Ordinal);
@@ -208,10 +250,10 @@ namespace Talehold.Sim.Run
         public static World Create(GameData data, ulong seed, string mapId = DefaultMap) =>
             NewRun.Create(data, seed, mapId, RunPhase.Life);
 
-        public static RunMetrics Run(GameData data, ulong seed, int days, IBot bot, string mapId = DefaultMap)
+        public static RunMetrics Run(GameData data, ulong seed, int days, IBot bot, string mapId = DefaultMap, string campaignId = null)
         {
-            var world = Create(data, seed, mapId);
-            var m = new RunMetrics { Seed = seed, Days = days, Bot = bot.Name, Residents = world.Characters.All.Count };
+            var world = NewRun.Create(data, seed, mapId, RunPhase.Life, campaignId);
+            var m = new RunMetrics { Seed = seed, Days = days, Bot = bot.Name, Residents = world.Characters.All.Count, Campaign = campaignId ?? "-" };
 
             world.Events.Subscribe(batch =>
             {
@@ -223,6 +265,17 @@ namespace Talehold.Sim.Run
                     if (e.Type == LogType.Storylet && data.Storylets.Find(s => s.Id == e.SubType)?.Decision != null) m.DecisionsOpened++;
                     if (e.Type == LogType.Decision) Increment(m.Decisions, e.SubType);
                     if (e.Type == LogType.Threshold) m.ThresholdFacts++;
+                    switch (e.SubType) // 전투·이야기 지표 (08 8.9 v2)
+                    {
+                        case "WaveDefended": m.WavesFought++; break;
+                        case "WaveFallen": m.WavesFought++; m.FallWave = m.WavesFought; break;
+                        case "Rescue": m.Rescues++; break;
+                        case "HeroicMoment": m.HeroicMoments++; break;
+                        case "HeroBorn": m.HeroesBorn++; break;
+                        case "TraitChanged": m.TraitChanges++; break;
+                    }
+                    if (e.Type == LogType.Death) m.Deaths++;
+                    if (e.Type == LogType.StateChange && e.SubType.StartsWith("Injury", StringComparison.Ordinal)) m.Injuries++;
                     if (e.Type == LogType.Interaction)
                     {
                         Increment(m.Interactions, e.SubType);
@@ -235,16 +288,32 @@ namespace Talehold.Sim.Run
             float critical = data.Balance.State.CriticalNeedBelow;
             double stressSum = 0;
             long stressSamples = 0;
-            long ticks = (long)days * SimClock.MinutesPerDay;
+            long endClock = world.Clock.Tick + (long)days * SimClock.MinutesPerDay; // 시계 기준 (전투 스텝은 20에 1분)
+            long lastClock = -1;
+            Combat.BattleSim lastBattle = null;
+            double battleSeconds = 0;
             long silverStart = world.Economy?.TotalSilver(world) ?? 0;
             long brokeSum = 0;
             int brokeSamples = 0;
             double cohesionSum = 0, supportSum = 0, tensionSum = 0;
             long metricSamples = 0;
-            for (long t = 0; t < ticks; t++)
+            while (world.Clock.Tick < endClock && !Ended(world.Run.Phase))
             {
+                if (world.Run.Phase == RunPhase.WaveAlert) world.Enqueue(new ConfirmDeploymentCommand()); // 러너의 일 (08 8.9 v2)
+                if (world.Run.Phase == RunPhase.BattleResult) world.Enqueue(new AcknowledgeCommand());
                 bot.BeforeTick(world);
                 world.Tick();
+
+                var battle = world.Battle;
+                if (battle != null && battle.Over && battle != lastBattle)
+                {
+                    lastBattle = battle;
+                    m.Battles++;
+                    battleSeconds += battle.Time;
+                    m.Refusals += battle.Refusals.Count;
+                }
+                if (world.Clock.Tick == lastClock) continue; // 생활 지표는 시계가 움직인 틱에만
+                lastClock = world.Clock.Tick;
 
                 if (world.Clock.Minute == 0 && world.Metrics.ComputedTick == world.Clock.Tick)
                 {
@@ -293,10 +362,14 @@ namespace Talehold.Sim.Run
                 foreach (var pair in world.Economy.MealsByMethod) m.MealsByMethod[pair.Key] = pair.Value;
                 foreach (var pair in world.Economy.Consumed) m.MealsByMethod["consumed_" + pair.Key] = pair.Value;
             }
+            m.BattleSecondsAverage = m.Battles == 0 ? 0 : battleSeconds / m.Battles;
+            m.EndDay = world.Clock.Day;
             m.FinalPhase = world.Run.Phase.ToString();
             m.StateHash = StateHasher.HashText(world);
             return m;
         }
+
+        static bool Ended(RunPhase p) => p == RunPhase.Fallen || p == RunPhase.Ending || p == RunPhase.Chronicle || p == RunPhase.Over;
 
         static void Increment(SortedDictionary<string, int> d, string key) => d[key] = (d.TryGetValue(key, out var v) ? v : 0) + 1;
 
@@ -314,7 +387,8 @@ namespace Talehold.Sim.Run
             var sb = new StringBuilder();
             var meals = runs.SelectMany(r => r.MealsByMethod.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
             var header = new List<string> { "seed", "bot", "days", "residents", "final_phase", "state_hash", "stress_avg", "stress_max", "important_per_day", "threshold_facts",
-                "first_arrears_day", "broke_avg", "conservation_violation_days", "food_day70", "treasury_end", "walking_share" };
+                "first_arrears_day", "broke_avg", "conservation_violation_days", "food_day70", "treasury_end", "walking_share",
+                "campaign", "end_day", "waves_fought", "fall_wave", "deaths", "injuries", "battle_seconds_avg", "refusals", "rescues", "heroic_moments", "heroes_born", "trait_changes" };
             header.AddRange(NeedIds.All.Select(n => "critical_min_" + n));
             header.AddRange(actions.Select(a => "share_" + a));
             header.AddRange(facts.Select(f => "facts_" + f));
@@ -331,6 +405,9 @@ namespace Talehold.Sim.Run
                     r.ThresholdFacts.ToString(Inv),
                     r.FirstArrearsDay.ToString(Inv), r.BrokeAverage.ToString("0.###", Inv), r.ConservationViolationDays.ToString(Inv),
                     r.FoodDay70.ToString(Inv), r.TreasuryEnd.ToString(Inv), r.WalkingShare.ToString("0.####", Inv),
+                    r.Campaign, r.EndDay.ToString(Inv), r.WavesFought.ToString(Inv), r.FallWave.ToString(Inv), r.Deaths.ToString(Inv), r.Injuries.ToString(Inv),
+                    r.BattleSecondsAverage.ToString("0.#", Inv), r.Refusals.ToString(Inv), r.Rescues.ToString(Inv), r.HeroicMoments.ToString(Inv),
+                    r.HeroesBorn.ToString(Inv), r.TraitChanges.ToString(Inv),
                 };
                 row.AddRange(r.CriticalNeedMinutes.Select(v => v.ToString(Inv)));
                 row.AddRange(actions.Select(a => r.ActionShare(a).ToString("0.####", Inv)));
@@ -358,10 +435,29 @@ namespace Talehold.Sim.Run
                 sb.Append($"| {name} | {v.Average().ToString("0.###", Inv)} | {median.ToString("0.###", Inv)} | {v[0].ToString("0.###", Inv)} | {v[v.Count - 1].ToString("0.###", Inv)} |\n");
             }
 
+            if (runs.Any(r => r.Campaign != "-"))
+            {
+                sb.Append($"- 캠페인 `{runs[0].Campaign}` · 함락 {runs.Count(r => r.FallWave > 0)}/{runs.Count} · 엔딩 {runs.Count(r => r.FinalPhase == "Ending")}/{runs.Count}\n");
+                var falls = runs.Where(r => r.FallWave > 0).GroupBy(r => r.FallWave).OrderBy(g => g.Key).Select(g => $"웨이브 {g.Key}: {g.Count()}");
+                sb.Append("- 함락 웨이브 분포: ").Append(string.Join(" · ", falls)).Append("\n\n");
+            }
             Row("평균 스트레스", r => r.StressAverage);
             Row("최대 스트레스", r => r.StressMax);
             Row("하루 중요도 3+ 사실", r => r.ImportantPerDay);
             Row("스토리렛 사건/일 (중요도 3+)", r => r.StoryletsPerDay);
+            if (runs.Any(r => r.Campaign != "-"))
+            {
+                Row("끝난 날", r => r.EndDay);
+                Row("치른 웨이브", r => r.WavesFought);
+                Row("사망", r => r.Deaths);
+                Row("부상", r => r.Injuries);
+                Row("전투 길이 (초, 평균)", r => r.BattleSecondsAverage);
+                Row("명령 거부", r => r.Refusals);
+                Row("구원", r => r.Rescues);
+                Row("영웅의 순간", r => r.HeroicMoments);
+                Row("영웅 탄생", r => r.HeroesBorn);
+                Row("특성 변화", r => r.TraitChanges);
+            }
             Row("결정 사건/4일", r => r.DecisionsPerFourDays);
             Row("임계 사실", r => r.ThresholdFacts);
             Row("걷는 시간 비율", r => r.WalkingShare);

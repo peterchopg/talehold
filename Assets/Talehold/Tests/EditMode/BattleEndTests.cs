@@ -156,7 +156,8 @@ namespace Talehold.Tests
                 if (fall) battle.DamageKeep(battle.KeepHp);
                 else Kill(enemy);
                 world.Tick();
-                Assert.AreEqual(fall ? RunPhase.Fallen : RunPhase.BattleResult, world.Run.Phase);
+                Assert.AreEqual(fall ? RunPhase.Chronicle : RunPhase.BattleResult, world.Run.Phase, "함락은 즉시 연대기 (02 2.3)");
+                if (fall) Assert.IsTrue(world.Log.Permanent.Concat(world.Log.Volatile).Any(e => e.Type == Talehold.Sim.Log.LogType.Phase && e.SubType == "Fallen"), "함락 전환 사실도 남는다");
                 Assert.IsTrue(world.RequestsPause, "전투 종료는 늘 멈춘다 (07 7.7)");
                 Assert.AreSame(battle, world.Battle, "여파가 읽도록 남긴다");
 

@@ -105,6 +105,7 @@ namespace Talehold.Sim.Run
             world.Log.Record(world.Clock.Tick, LogType.Phase, next.ToString(), world.Log.Balance.PhaseImportance, null,
                 textKey: "log.phase." + next);
             if (PauseOnEnter.Contains(next)) world.RequestPause();
+            if (next == RunPhase.Fallen) TransitionTo(world, RunPhase.Chronicle); // 함락 → 즉시 연대기 (02 2.3)
         }
 
         /// <summary>런 단계 Command의 처리기를 등록한다.</summary>

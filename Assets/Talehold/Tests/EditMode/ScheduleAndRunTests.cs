@@ -198,7 +198,7 @@ namespace Talehold.Tests
             var world = new World(1UL);
             world.Run.TransitionTo(world, RunPhase.Fallen);
             Assert.IsTrue(world.RequestsPause);
-            world.Run.TransitionTo(world, RunPhase.Chronicle);
+            Assert.AreEqual(RunPhase.Chronicle, world.Run.Phase, "함락 → 즉시 연대기");
             world.Enqueue(new AcknowledgeCommand());
             world.Tick();
             Assert.AreEqual(RunPhase.Over, world.Run.Phase);
