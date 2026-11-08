@@ -22,6 +22,11 @@ namespace Talehold.Data
     /// <summary>로드된 정의 데이터 전체. 정의 종류가 늘면 여기에 속성을 추가한다.</summary>
     public sealed class GameData
     {
+        /// <summary>읽은 데이터 파일 전체(경로 + 바이트, 읽는 순서)의 FNV-1a 64비트. 저장이 같은 데이터인지 본다 (08 8.8).</summary>
+        public ulong ContentHash { get; set; } = FnvOffset;
+        public const ulong FnvOffset = 14695981039346656037UL;
+        public string ContentHashHex => ContentHash.ToString("x16");
+
         public BalanceDef Balance { get; set; }
         public List<RaceDef> Races { get; set; } = new List<RaceDef>();
         public List<AgeDef> Ages { get; set; } = new List<AgeDef>();
@@ -219,10 +224,17 @@ namespace Talehold.Data
             return new DataLoadResult(data, errors);
         }
 
+        static ulong Fnv(ulong hash, byte[] bytes)
+        {
+            foreach (var b in bytes) { hash ^= b; hash *= 1099511628211UL; }
+            return hash;
+        }
+
         static void Run(Loader loader, string path, string source, GameData data, List<DataError> errors)
         {
             try
             {
+                data.ContentHash = Fnv(Fnv(data.ContentHash, System.Text.Encoding.UTF8.GetBytes(source)), File.ReadAllBytes(path)); // 08 8.8
                 loader.Load(path, data);
             }
             catch (InvalidDataException e)

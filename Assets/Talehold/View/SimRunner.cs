@@ -24,7 +24,18 @@ namespace Talehold.View
         [Tooltip("한 프레임에 처리할 최대 틱 수. 프레임이 크게 끊겨도 따라잡느라 멈추지 않게 한다.")]
         [SerializeField] int maxTicksPerFrame = 240;
 
+        [Tooltip("저장이 있으면 시작할 때 이어한다 (메인 메뉴의 \"이어하기\" 전까지, 08 8.8).")]
+        [SerializeField] bool resume = true;
+        [Tooltip("자동 저장 (02 2.9: 매일 06:00 · 경보 · 전투 보고서 확인 뒤 · 종료 시).")]
+        [SerializeField] bool autosave = true;
+
         double _accumulator;
+        double _playSeconds;
+        RunPhase _lastPhase;
+        long _lastSaveClock = -1;
+
+        /// <summary>시작할 때의 알림(이어하기·불러오기 실패). 없으면 null.</summary>
+        public string StartMessage { get; private set; }
         int _speedIndex;
 
         public GameData Data { get; private set; }
@@ -64,10 +75,74 @@ namespace Talehold.View
             }
 
             Data = result.Data;
+            if (resume && Save.SaveService.Exists) TryResume();
+            if (World != null) { _lastPhase = World.Run.Phase; _lastSaveClock = World.Clock.Tick; return true; }
+
             var campaign = string.IsNullOrEmpty(campaignId) ? null : Data.Campaign(campaignId);
             ulong runSeed = campaign?.Seed ?? (ulong)seed; // 데모는 캠페인의 고정 시드 (02 2.11)
             World = NewRun.Create(Data, runSeed, campaign?.Map ?? mapId, startPhase, campaign?.Id, new RunOptions { Tutorial = tutorial });
+            _lastPhase = World.Run.Phase;
             return true;
+        }
+
+        /// <summary>저장을 다시 돌려 이어한다 (08 8.8 구현 규칙). 안 되면 알리고 새 런.</summary>
+        void TryResume()
+        {
+            try
+            {
+                var save = Save.SaveService.Read();
+                World = Talehold.Sim.Save.SaveBuilder.Load(Data, save);
+                _playSeconds = save.PlaySeconds;
+                StartMessage = Data.Strings.Get("save.resumed", save.Day.ToString());
+            }
+            catch (Talehold.Sim.Save.SaveLoadException e)
+            {
+                World = null;
+                StartMessage = Data.Strings.Get(e.ErrorKey);
+                Debug.LogWarning($"[Save] {e.Message}");
+            }
+            catch (System.IO.InvalidDataException e)
+            {
+                World = null;
+                StartMessage = Data.Strings.Get("err.save_corrupt");
+                Debug.LogWarning($"[Save] {e.Message}");
+            }
+            if (StartMessage != null) Debug.Log("[Save] " + StartMessage);
+        }
+
+        /// <summary>지금 상태를 저장한다. 저장할 수 없으면 경고만.</summary>
+        public void SaveNow()
+        {
+            if (World == null || World.Setup == null) return;
+            try
+            {
+                Save.SaveService.Write(Talehold.Sim.Save.SaveBuilder.Build(World, Data, _playSeconds));
+                _lastSaveClock = World.Clock.Tick;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning($"[Save] 저장 실패: {e.Message}");
+            }
+        }
+
+        /// <summary>자동 저장 시점 (02 2.9)과 런 종료 시 저장 삭제. 틱마다.</summary>
+        void AfterTick()
+        {
+            var phase = World.Run.Phase;
+            if (phase == RunPhase.Over && _lastPhase != RunPhase.Over) Save.SaveService.Delete(); // 연대기 확인 → 저장 삭제
+            else if (autosave)
+            {
+                bool due = (phase == RunPhase.WaveAlert && _lastPhase != RunPhase.WaveAlert)
+                           || (_lastPhase == RunPhase.BattleResult && phase != RunPhase.BattleResult)
+                           || (World.Clock.MinuteOfDay == 6 * SimClock.MinutesPerHour && World.Clock.Tick != _lastSaveClock);
+                if (due) SaveNow();
+            }
+            _lastPhase = phase;
+        }
+
+        void OnApplicationQuit()
+        {
+            if (autosave && World != null && World.Run.Phase != RunPhase.Over) SaveNow(); // 종료 시 저장 (02 2.9)
         }
 
         void Update()
@@ -75,11 +150,13 @@ namespace Talehold.View
             if (Paused || World == null) return;
 
             _accumulator += Time.unscaledDeltaTime * SpeedMultiplier;
+            _playSeconds += Time.unscaledDeltaTime;
 
             int ticks = 0;
             while (_accumulator >= SecondsPerTick && ticks < maxTicksPerFrame)
             {
                 World.Tick();
+                AfterTick();
                 _accumulator -= SecondsPerTick;
                 ticks++;
 
