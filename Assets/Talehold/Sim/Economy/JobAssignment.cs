@@ -28,9 +28,6 @@ namespace Talehold.Sim.Economy
     {
         public static void RegisterCommands(World world, GameData data)
         {
-            var jc = data.Economy.JobChange;
-            var churn = data.MoodFactors.FirstOrDefault(m => m.Id == jc.ChurnMoodFactor);
-
             world.Commands.Register<AssignJobCommand>((w, cmd) =>
             {
                 if (w.Run.Phase != RunPhase.Life && w.Run.Phase != RunPhase.Muster) return CommandResult.Reject("err.wrong_phase");
@@ -39,25 +36,32 @@ namespace Talehold.Sim.Economy
                 if (data.Job(cmd.Job ?? "") == null) return CommandResult.Reject("err.unknown_job");
                 if ((c.JobId ?? JobKinds.None) == cmd.Job) return CommandResult.Reject("err.same_job");
 
-                long now = w.Clock.Tick;
-                var fact = w.CommandFact(cmd);
-                if (churn != null && c.JobChangedTick >= 0 && now - c.JobChangedTick < (long)jc.ChurnDays * SimClock.MinutesPerDay)
-                    c.MoodFactors.Add(churn, now, 1f, 0, fact);
-
-                c.JobId = cmd.Job;
-                c.JobChangedTick = now;
-                c.ProductionProgress = 0f; // 이전 직무의 진행도는 새 직무 산출이 아니다
-
-                // 이전 작업장으로 가거나 일하는 중이면 끝내 다음 결정 때 새 직무로 고르게 한다.
-                var a = c.Action;
-                if (a != null && !a.Completed && a.Def.Exec?.Place == ExecPlaces.Workplace)
-                {
-                    a.Completed = true;
-                    c.Activity = Activity.Idle;
-                    c.Move.Clear();
-                }
+                Change(w, data, c, cmd.Job, w.CommandFact(cmd));
                 return CommandResult.Ok();
             });
+        }
+
+        /// <summary>직무를 바꾼다 (13.4): 잦은 변경 기분 요인, 진행도 초기화, 작업장 행동 끝냄. 명령·사건 효과가 함께 쓴다.</summary>
+        public static void Change(World w, GameData data, Character c, string job, EntryId cause)
+        {
+            var jc = data.Economy.JobChange;
+            var churn = data.MoodFactors.FirstOrDefault(m => m.Id == jc.ChurnMoodFactor);
+            long now = w.Clock.Tick;
+            if (churn != null && c.JobChangedTick >= 0 && now - c.JobChangedTick < (long)jc.ChurnDays * SimClock.MinutesPerDay)
+                c.MoodFactors.Add(churn, now, 1f, 0, cause);
+
+            c.JobId = job;
+            c.JobChangedTick = now;
+            c.ProductionProgress = 0f; // 이전 직무의 진행도는 새 직무 산출이 아니다
+
+            // 이전 작업장으로 가거나 일하는 중이면 끝내 다음 결정 때 새 직무로 고르게 한다.
+            var a = c.Action;
+            if (a != null && !a.Completed && a.Def.Exec?.Place == ExecPlaces.Workplace)
+            {
+                a.Completed = true;
+                c.Activity = Activity.Idle;
+                c.Move.Clear();
+            }
         }
     }
 }

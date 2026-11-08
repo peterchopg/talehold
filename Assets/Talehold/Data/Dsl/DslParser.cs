@@ -11,7 +11,7 @@ namespace Talehold.Data.Dsl
     /// </summary>
     public sealed class DslParser
     {
-        enum T { Number, String, Ident, LParen, RParen, Comma, Dot, Not, And, Or, Eq, Ne, Lt, Le, Gt, Ge, End }
+        enum T { Number, String, Ident, LParen, RParen, Comma, Dot, Not, And, Or, Eq, Ne, Lt, Le, Gt, Ge, Assign, AddAssign, SubAssign, End }
 
         readonly struct Token
         {
@@ -39,6 +39,50 @@ namespace Talehold.Data.Dsl
             var expr = parser.Or();
             if (parser.Peek.Type != T.End) throw new DslParseException($"'{parser.Peek.Text}' 앞에서 식이 끝나야 합니다", parser.Peek.Pos);
             return expr;
+        }
+
+        /// <summary>효과식 (05 5.7 "효과식 문법"): 호출 | 대상 op 값 (기간)?</summary>
+        public static DslEffect ParseEffect(string source)
+        {
+            if (string.IsNullOrWhiteSpace(source)) throw new DslParseException("빈 효과입니다", 0);
+            var p = new DslParser(Lex(source));
+            var first = p.Peek;
+            var target = p.Primary();
+            DslEffect effect;
+            if (p.Peek.Type == T.End)
+            {
+                if (!(target is DslCall call) || call.Member != null) throw new DslParseException("효과는 '대상 = 값' 또는 함수 호출이어야 합니다", first.Pos);
+                effect = new DslEffect(first.Pos, DslEffectOp.Call, null, null, call, null);
+            }
+            else
+            {
+                DslEffectOp op;
+                switch (p.Peek.Type)
+                {
+                    case T.Assign: op = DslEffectOp.Set; break;
+                    case T.AddAssign: op = DslEffectOp.Add; break;
+                    case T.SubAssign: op = DslEffectOp.Sub; break;
+                    default: throw new DslParseException($"'=', '+=', '-=' 가 필요한데 '{Describe(p.Peek)}'가 있습니다", p.Peek.Pos);
+                }
+                p.Next();
+                if (target is DslCall c && c.Member == null) throw new DslParseException("함수 결과에 값을 넣으려면 필드가 필요합니다 (relation(a, b).affinity)", first.Pos);
+                var value = p.Unary();
+                float? hours = null;
+                if (p.Peek.Type == T.LParen)
+                {
+                    p.Next();
+                    var n = p.Expect(T.Number, "기간 숫자");
+                    var unit = p.Expect(T.Ident, "기간 단위(d·h)");
+                    double amount = double.Parse(n.Text, NumberStyles.Float, CultureInfo.InvariantCulture);
+                    if (unit.Text == "d") hours = (float)(amount * 24);
+                    else if (unit.Text == "h") hours = (float)amount;
+                    else throw new DslParseException($"기간 단위는 d 또는 h여야 하는데 '{unit.Text}'입니다", unit.Pos);
+                    p.Expect(T.RParen, "')'");
+                }
+                effect = new DslEffect(first.Pos, op, target, value, null, hours);
+            }
+            if (p.Peek.Type != T.End) throw new DslParseException($"'{p.Peek.Text}' 앞에서 효과가 끝나야 합니다", p.Peek.Pos);
+            return effect;
         }
 
         // ---------- 파서 ----------
@@ -213,6 +257,8 @@ namespace Talehold.Data.Dsl
                     case "!=": tokens.Add(new Token(T.Ne, two, start)); i += 2; continue;
                     case "<=": tokens.Add(new Token(T.Le, two, start)); i += 2; continue;
                     case ">=": tokens.Add(new Token(T.Ge, two, start)); i += 2; continue;
+                    case "+=": tokens.Add(new Token(T.AddAssign, two, start)); i += 2; continue;
+                    case "-=": tokens.Add(new Token(T.SubAssign, two, start)); i += 2; continue;
                 }
                 switch (c)
                 {
@@ -223,6 +269,7 @@ namespace Talehold.Data.Dsl
                     case '!': tokens.Add(new Token(T.Not, "!", start)); break;
                     case '<': tokens.Add(new Token(T.Lt, "<", start)); break;
                     case '>': tokens.Add(new Token(T.Gt, ">", start)); break;
+                    case '=': tokens.Add(new Token(T.Assign, "=", start)); break;
                     default: throw new DslParseException($"알 수 없는 문자 '{c}'", start);
                 }
                 i++;
