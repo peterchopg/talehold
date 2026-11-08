@@ -427,6 +427,12 @@ namespace Talehold.Sim.Run
             if (runs.Count == 0) return sb.Append("런 없음\n").ToString();
             sb.Append($"- 시드 {runs.Count}개 ({runs.Min(r => r.Seed)}~{runs.Max(r => r.Seed)}) · {runs[0].Days}일 · 봇 `{runs[0].Bot}` · 주민 {runs[0].Residents}명\n\n");
 
+            if (runs.Any(r => r.Campaign != "-"))
+            {
+                sb.Append($"- 캠페인 `{runs[0].Campaign}` · 함락 {runs.Count(r => r.FallWave > 0)}/{runs.Count} · 엔딩 {runs.Count(r => r.FinalPhase == "Ending")}/{runs.Count}\n");
+                var falls = runs.Where(r => r.FallWave > 0).GroupBy(r => r.FallWave).OrderBy(g => g.Key).Select(g => $"웨이브 {g.Key}: {g.Count()}");
+                sb.Append("- 함락 웨이브 분포: ").Append(string.Join(" · ", falls)).Append("\n\n");
+            }
             sb.Append("| 지표 | 평균 | 중앙값 | 최소 | 최대 |\n|------|------|--------|------|------|\n");
             void Row(string name, Func<RunMetrics, double> f)
             {
@@ -435,12 +441,6 @@ namespace Talehold.Sim.Run
                 sb.Append($"| {name} | {v.Average().ToString("0.###", Inv)} | {median.ToString("0.###", Inv)} | {v[0].ToString("0.###", Inv)} | {v[v.Count - 1].ToString("0.###", Inv)} |\n");
             }
 
-            if (runs.Any(r => r.Campaign != "-"))
-            {
-                sb.Append($"- 캠페인 `{runs[0].Campaign}` · 함락 {runs.Count(r => r.FallWave > 0)}/{runs.Count} · 엔딩 {runs.Count(r => r.FinalPhase == "Ending")}/{runs.Count}\n");
-                var falls = runs.Where(r => r.FallWave > 0).GroupBy(r => r.FallWave).OrderBy(g => g.Key).Select(g => $"웨이브 {g.Key}: {g.Count()}");
-                sb.Append("- 함락 웨이브 분포: ").Append(string.Join(" · ", falls)).Append("\n\n");
-            }
             Row("평균 스트레스", r => r.StressAverage);
             Row("최대 스트레스", r => r.StressMax);
             Row("하루 중요도 3+ 사실", r => r.ImportantPerDay);
