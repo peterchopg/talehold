@@ -49,7 +49,7 @@ namespace Talehold.Tests
             var errors = new List<DataError>();
             Validator.Validate(data, errors);
             string all = string.Join("\n", errors.Where(e => e.ToString().Contains("campaigns/bad")));
-            foreach (var expect in new[] { "시각이 같습니다", "day 12", "hour 25", "날짜 순서", "예산", "dragon", "moat", "directions", "최종전" })
+            foreach (var expect in new[] { "시각이 같습니다", "day 12", "hour 25", "날짜 순서", "예산", "dragon", "moat", "directions" }) // 최종전 0개는 허용 (데모, 02 2.6). 2개는 DemoCampaignTests
                 StringAssert.Contains(expect, all, expect);
         }
 

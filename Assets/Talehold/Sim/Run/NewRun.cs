@@ -82,6 +82,11 @@ namespace Talehold.Sim.Run
             {
                 var campaign = data.Campaign(campaignId) ?? throw new ArgumentException($"캠페인 '{campaignId}'가 없습니다", nameof(campaignId));
                 world.Waves.AddRange(Combat.Waves.Roll(data, campaign, world.Rng[RngStream.Combat])); // 모든 웨이브 구성을 미리 (06 6.9)
+                if (!campaign.HasFinal) // 최종전이 없는 캠페인(데모)은 days일 24:00에 연대기로 (02 2.6 구현 규칙)
+                    world.Daily.At(0, 0, "campaign-end", w =>
+                    {
+                        if (w.Clock.Day > campaign.Days && w.Run.Phase == RunPhase.Life) w.Run.TransitionTo(w, RunPhase.Chronicle);
+                    });
             }
             return world;
         }

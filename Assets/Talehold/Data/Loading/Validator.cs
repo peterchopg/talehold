@@ -278,7 +278,8 @@ namespace Talehold.Data
                         if (v.Units.Count == 0) errors.Add(new DataError(src, $"{at}: 변형의 units가 비었습니다"));
                     }
                 }
-                if (finals != 1) errors.Add(new DataError(src, $"최종전(final: true)은 하나여야 합니다 ({finals}개)"));
+                if (finals > 1) errors.Add(new DataError(src, $"최종전(final: true)은 많아야 하나입니다 ({finals}개)"));
+                if (c.Days < 1) errors.Add(new DataError(src, "days는 1 이상"));
             }
         }
 
