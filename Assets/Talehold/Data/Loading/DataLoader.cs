@@ -35,6 +35,13 @@ namespace Talehold.Data
         public EconomyDef Economy { get; set; } = new EconomyDef();
         public List<InteractionDef> Interactions { get; set; } = new List<InteractionDef>();
         public InteractionDef Interaction(string id) => Interactions.Find(i => i.Id == id);
+        /// <summary>언어별 문자열 표 (07 7.12). 키 = strings/ 폴더의 파일 이름(ko).</summary>
+        public Dictionary<string, Talehold.Data.Text.Strings> Languages { get; set; } = new Dictionary<string, Talehold.Data.Text.Strings>();
+        public const string DefaultLanguage = "ko";
+        /// <summary>지금 언어의 문자열 표. 없으면 빈 표(모든 키가 ‹키›로 나온다).</summary>
+        public Talehold.Data.Text.Strings Strings => Languages.TryGetValue(DefaultLanguage, out var s) ? s : _empty;
+        static readonly Talehold.Data.Text.Strings _empty = new Talehold.Data.Text.Strings(null);
+
         /// <summary>대사 템플릿 (05 5.9). 파일 순서 그대로.</summary>
         public List<LineSetDef> LineSets { get; set; } = new List<LineSetDef>();
 
@@ -115,6 +122,8 @@ namespace Talehold.Data
             ["jobs.json"] = new Loader(true, (path, data) => data.Jobs = JsonData.LoadFile<List<JobDef>>(path)),
             ["economy.json"] = new Loader(true, (path, data) => data.Economy = JsonData.LoadFile<EconomyDef>(path)),
             ["interactions.json"] = new Loader(true, (path, data) => data.Interactions = JsonData.LoadFile<List<InteractionDef>>(path)),
+            ["strings"] = new Loader(false, (path, data) => data.Languages[Path.GetFileNameWithoutExtension(path)] =
+                new Talehold.Data.Text.Strings(JsonData.LoadFile<Dictionary<string, string>>(path))),
             ["lines"] = new Loader(false, (path, data) => data.LineSets.AddRange(JsonData.LoadFile<List<LineSetDef>>(path))),
             ["actions.json"] = new Loader(true, (path, data) => data.Actions = JsonData.LoadFile<List<ActionDef>>(path)),
             ["archetypes.json"] = new Loader(true, (path, data) => data.Archetypes = JsonData.LoadFile<List<ArchetypeDef>>(path)),
