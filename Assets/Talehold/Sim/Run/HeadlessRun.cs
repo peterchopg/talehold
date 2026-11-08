@@ -292,7 +292,6 @@ namespace Talehold.Sim.Run
             long lastClock = -1;
             Combat.BattleSim lastBattle = null;
             double battleSeconds = 0;
-            long silverStart = world.Economy?.TotalSilver(world) ?? 0;
             long brokeSum = 0;
             int brokeSamples = 0;
             double cohesionSum = 0, supportSum = 0, tensionSum = 0;
@@ -326,7 +325,7 @@ namespace Talehold.Sim.Run
                 var econ = world.Economy;
                 if (econ != null && world.Clock.MinuteOfDay == 0)
                 {
-                    if (econ.TotalSilver(world) != silverStart) m.ConservationViolationDays++;
+                    if (!econ.Conserved(world)) m.ConservationViolationDays++; // 들어오고 나간 은화를 뺀 보존 (13.13)
                     int mealPrice = econ.Price(world, ItemIds.Meal);
                     brokeSum += world.Characters.Present().Count(c => c.Wallet.Balance < mealPrice);
                     brokeSamples++;

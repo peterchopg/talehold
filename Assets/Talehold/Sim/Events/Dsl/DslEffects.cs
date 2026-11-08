@@ -130,11 +130,11 @@ namespace Talehold.Sim.Events.Dsl
             int amount = (int)Math.Round(delta, MidpointRounding.AwayFromZero);
             if (what == "treasury")
             {
-                if (amount > 0) Silver.Mint(eco.Treasury, amount);
+                if (amount > 0) eco.Mint(eco.Treasury, amount);
                 else
                 {
                     amount = -Math.Min(-amount, eco.Treasury.Balance);
-                    if (amount < 0) Silver.Burn(eco.Treasury, -amount);
+                    if (amount < 0) eco.Burn(eco.Treasury, -amount);
                 }
                 if (amount != 0) eco.Treasury.Ledger.Add(s.Cause, amount, s.World.Clock.Tick);
             }
