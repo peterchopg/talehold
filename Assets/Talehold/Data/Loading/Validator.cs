@@ -22,6 +22,48 @@ namespace Talehold.Data
             ValidateEconomy(data, errors);
             ValidateInteractions(data, errors);
             ValidateLines(data, errors);
+            ValidateStrings(data, errors);
+        }
+
+        // ---------- 문자열 (07 7.12) ----------
+
+        static void ValidateStrings(GameData data, List<DataError> errors)
+        {
+            foreach (var lang in data.Languages.OrderBy(l => l.Key, StringComparer.Ordinal))
+            {
+                string src = "strings/" + lang.Key + ".json";
+                foreach (var key in lang.Value.Keys.OrderBy(k => k, StringComparer.Ordinal))
+                    foreach (var p in Talehold.Data.Text.Strings.Check(lang.Value.Raw(key)))
+                        errors.Add(new DataError(src, $"{key}: {p}"));
+            }
+
+            if (!data.Languages.TryGetValue(GameData.DefaultLanguage, out var strings)) return;
+            string at = "strings/" + GameData.DefaultLanguage + ".json";
+            foreach (var key in RequiredStringKeys(data).Where(k => !strings.Has(k)))
+                errors.Add(new DataError(at, $"키 '{key}'가 없습니다"));
+        }
+
+        /// <summary>데이터 ID에서 만들어지는 사실 문구 키 (07 7.12 구현 규칙).</summary>
+        public static IEnumerable<string> RequiredStringKeys(GameData data)
+        {
+            foreach (var x in data.Interactions)
+            {
+                yield return "log.interaction." + x.Id;
+                yield return "log.interaction." + x.Id + LineKeys.FailSuffix;
+            }
+            if (data.Balance?.Relations != null)
+            {
+                foreach (var l in data.Balance.Relations.Labels) yield return "log.relation." + l.Id;
+                yield return "log.relation.none";
+                foreach (var t in data.Balance.Relations.Templates) yield return "log.backstory." + t.Id;
+            }
+            foreach (var a in data.Actions.Where(a => a.LogImportance > 0)) yield return "log.decision." + a.Id;
+            var th = data.Balance?.Log?.Thresholds;
+            if (th != null)
+            {
+                foreach (var v in th.Stress) yield return "log.threshold.Stress" + v.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+                foreach (var v in th.LoyaltyBelow) yield return "log.threshold.LoyaltyBelow" + v.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+            }
         }
 
         // ---------- 대사 (05 5.9) ----------
