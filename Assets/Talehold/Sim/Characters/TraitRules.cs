@@ -61,13 +61,14 @@ namespace Talehold.Sim.Characters
         {
             foreach (var e in rule.Evidence)
             {
-                var found = e.Memories != null ? MemoryEvidence(world, c, e) : LedgerEvidence(world, c, e);
+                c.TraitEvidenceUsed.TryGetValue(rule.Id, out var used);
+                var found = e.Memories != null ? MemoryEvidence(world, c, e, used) : LedgerEvidence(world, c, e, used);
                 if (found != null) return found;
             }
             return null;
         }
 
-        static List<EntryId> MemoryEvidence(World world, Character c, TraitEvidenceDef e)
+        static List<EntryId> MemoryEvidence(World world, Character c, TraitEvidenceDef e, SortedSet<int> used)
         {
             LogFlags flag = LogFlags.None;
             if (e.CauseFlag != null) Enum.TryParse(e.CauseFlag, out flag);
@@ -75,6 +76,7 @@ namespace Talehold.Sim.Characters
             var matches = c.Memories.Items.Where(m =>
             {
                 if (!e.Memories.Contains(m.Type)) return false;
+                if (used != null && used.Contains(m.CauseEntry.Value)) return false; // 이 규칙에 이미 쓴 증거
                 if (e.WithinDays.HasValue && m.Day < today - e.WithinDays.Value) return false;
                 if (e.SubjectAge != null)
                 {
@@ -92,14 +94,14 @@ namespace Talehold.Sim.Characters
             return matches.OrderBy(m => m.Id.Value).Select(m => m.CauseEntry).Distinct().ToList();
         }
 
-        static List<EntryId> LedgerEvidence(World world, Character c, TraitEvidenceDef e)
+        static List<EntryId> LedgerEvidence(World world, Character c, TraitEvidenceDef e, SortedSet<int> used)
         {
             int kind = e.Ledger == "stress" ? LedgerKind.Stress : LedgerKind.Loyalty;
             var track = c.Tracked(kind);
             if (track == null) return null;
             LogType type = LogType.Command;
             bool anyType = e.CauseType == null || !Enum.TryParse(e.CauseType, out type);
-            var items = track.Ledger.Items.Where(x => Math.Sign(x.Delta) == e.Sign)
+            var items = track.Ledger.Items.Where(x => Math.Sign(x.Delta) == e.Sign && (used == null || !used.Contains(x.Entry.Value)))
                 .Where(x => anyType || world.Log.Get(x.Entry)?.Type == type)
                 .GroupBy(x => x.Entry.Value)
                 .Select(g => (entry: g.First().Entry, size: g.Sum(x => Math.Abs(x.Delta))))
@@ -125,6 +127,8 @@ namespace Talehold.Sim.Characters
                 else c.Traits.Add(rule.Add);
             }
             c.TraitStreaks.Remove(rule.Id);
+            if (!c.TraitEvidenceUsed.TryGetValue(rule.Id, out var usedSet)) c.TraitEvidenceUsed[rule.Id] = usedSet = new SortedSet<int>();
+            foreach (var id in evidence) usedSet.Add(id.Value); // 같은 증거로 같은 규칙이 다시 적용되지 않는다 (03 3.10)
             float share = 1f / evidence.Count;
             world.Log.Record(world.Clock.Tick, LogType.Threshold, "TraitChanged", rule.Importance, new[] { c.Id },
                 evidence.Select(id => new CauseCandidate(id, CauseKind.Condition, share)), textKey: rule.LogKey, textArgs: c.Name);
