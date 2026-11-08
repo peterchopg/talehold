@@ -87,6 +87,16 @@ namespace Talehold.View.Characters
             return null;
         }
 
+        /// <summary>그 주민을 선택하고 카메라를 그 위치로 옮긴다(07 7.3 피드·초상화 클릭). 화면에 없으면 false.</summary>
+        public bool Focus(CharacterId id, Camera camera)
+        {
+            var at = PositionOf(id);
+            if (!at.HasValue) return false;
+            Selected = id;
+            if (camera != null) camera.transform.position = new Vector3(at.Value.x, at.Value.y, camera.transform.position.z);
+            return true;
+        }
+
         /// <summary>월드 좌표에서 가장 가까운 캐릭터(반경 안).</summary>
         public CharacterId? Pick(Vector3 world, float radius = 0.4f)
         {

@@ -46,11 +46,7 @@ namespace Talehold.View.Feed
         public bool Focus(FeedItem item)
         {
             if (item == null || item.Actors.Count == 0 || _markers == null) return false;
-            var at = _markers.PositionOf(item.Actors[0]);
-            if (!at.HasValue) return false;
-            _markers.Selected = item.Actors[0];
-            if (_camera != null) _camera.transform.position = new Vector3(at.Value.x, at.Value.y, _camera.transform.position.z);
-            return true;
+            return _markers.Focus(item.Actors[0], _camera);
         }
 
         void OnGUI()

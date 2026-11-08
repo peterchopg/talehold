@@ -92,6 +92,12 @@
     "targetAffinityWeight": 0.4, "targetSamePlaceWeight": 0.2, "targetDistanceWeight": 0.2, "targetTalkableWeight": 0.2,
     "comfortStressThreshold": 0.6
   },
+  "portraits": {
+    "angerHours": 6,
+    "anxietyStress": 60,
+    "joyMood": 40,
+    "warnStress": 60
+  },
   "feed": {
     "minImportance": 2,
     "maxItems": 30,

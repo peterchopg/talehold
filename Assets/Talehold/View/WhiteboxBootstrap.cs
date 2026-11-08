@@ -6,6 +6,7 @@ using Talehold.View.Characters;
 using Talehold.View.Feed;
 using Talehold.View.Hud;
 using Talehold.View.Map;
+using Talehold.View.Portraits;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -32,6 +33,7 @@ namespace Talehold.View
         CharacterMarkers _markers;
         SpeechBubbles _bubbles;
         FeedPanel _feed;
+        PortraitPanel _portraits;
         Camera _camera;
         MovementSystem _speed;
         bool _built;
@@ -42,6 +44,7 @@ namespace Talehold.View
         public Camera Camera => _camera;
         public CharacterMarkers Markers => _markers;
         public FeedPanel FeedPanel => _feed;
+        public PortraitPanel PortraitPanel => _portraits;
 
         void Start() => Build();
 
@@ -82,6 +85,10 @@ namespace Talehold.View
             _feed = new GameObject("Feed").AddComponent<FeedPanel>();
             _feed.transform.SetParent(transform, false);
             _feed.Build(world, _runner.Data, _markers, _camera);
+
+            _portraits = new GameObject("Portraits").AddComponent<PortraitPanel>();
+            _portraits.transform.SetParent(transform, false);
+            _portraits.Build(world, _runner.Data, _markers, _camera);
 
             _built = true;
             Refresh();
@@ -170,7 +177,7 @@ namespace Talehold.View
             foreach (var r in world.Commands.LastRejections) text += strings.Get("hud.rejected", strings.Get(r.Result.ErrorKey)) + "\n";
             text += strings.Get("hud.help") + " · " + world.Run.Phase;
 
-            GUI.Label(new Rect(12, TopBarHeight + 6f, 1000, 140), text);
+            GUI.Label(new Rect(12, Screen.height - 110f, 1400, 104), text); // 좌측은 초상화 목록, 디버그 줄은 아래
         }
 
         void DrawTopBar(TopBar bar)
