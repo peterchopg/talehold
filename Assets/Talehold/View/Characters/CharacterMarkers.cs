@@ -18,6 +18,8 @@ namespace Talehold.View.Characters
             public Character Character;
             public Transform Root;
             public SpriteRenderer Body;
+            /// <summary>아트 에셋이 있으면 원래 색, 없으면 화이트박스 원판에 주민 색 (09 9.8).</summary>
+            public Color Tint;
             public TextMesh Name;
             public Vector2 From;
             public Vector2 To;
@@ -40,12 +42,14 @@ namespace Talehold.View.Characters
 
                 var body = new GameObject("Body").AddComponent<SpriteRenderer>();
                 body.transform.SetParent(root, false);
-                body.sprite = sprite;
-                body.color = ColorOf(c.Id);
+                var art = Art.ArtRegistry.Current.Character(c.ArchetypeId); // 같은 이름의 에셋이 있으면 그것 (09 9.7)
+                body.sprite = art != null ? art : sprite;
+                var tint = art != null ? Color.white : ColorOf(c.Id);
+                body.color = tint;
 
                 var name = WhiteboxSprites.Label(root, c.Name, new Vector3(0f, 0.45f, 0f), Color.white, SortingOrders.CharacterLabels, 0.1f);
                 var p = Position(c);
-                _markers.Add(new Marker { Character = c, Root = root, Body = body, Name = name, From = p, To = p });
+                _markers.Add(new Marker { Character = c, Root = root, Body = body, Tint = tint, Name = name, From = p, To = p });
             }
         }
 
@@ -71,7 +75,7 @@ namespace Talehold.View.Characters
                     m.To = unit != null ? new Vector2(unit.Position.X, unit.Position.Y) : Position(m.Character);
                 }
                 var u2 = battle?.Unit(Talehold.Sim.Combat.UnitKey.Resident(m.Character.Id));
-                m.Body.color = u2 != null && u2.Down ? ColorOf(m.Character.Id) * 0.35f : ColorOf(m.Character.Id);
+                m.Body.color = u2 != null && u2.Down ? m.Tint * 0.35f : m.Tint;
                 var p = Vector2.Lerp(m.From, m.To, alpha);
                 var world3 = IsoMapping.ToWorld(_grid, p.x, p.y);
                 m.Root.position = world3;

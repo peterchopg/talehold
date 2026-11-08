@@ -68,7 +68,7 @@ namespace Talehold.View.Battle
                 var w = IsoMapping.ToWorld(_grid, p.x, p.y);
                 m.Root.position = w;
                 m.Body.sortingOrder = SortingOrders.Characters - Mathf.RoundToInt(w.y * 100f);
-                m.Body.color = u.Down ? Dead : Alive;
+                m.Body.color = m.Body.sprite != _disc ? (u.Down ? Color.gray : Color.white) : u.Down ? Dead : Alive;
                 m.Name.text = u.Down ? "" : $"{u.Enemy.Def.Name} {Mathf.CeilToInt(u.Hp)}";
             }
         }
@@ -80,7 +80,8 @@ namespace Talehold.View.Battle
             var body = new GameObject("Body").AddComponent<SpriteRenderer>();
             body.transform.SetParent(root, false);
             body.transform.localScale = Vector3.one * 0.85f;
-            body.sprite = _disc;
+            var art = Art.ArtRegistry.Current.Enemy(u.Enemy.Def.Id); // 같은 이름의 에셋이 있으면 그것 (09 9.7)
+            body.sprite = art != null ? art : _disc;
             var name = WhiteboxSprites.Label(root, u.Enemy.Def.Name, new Vector3(0f, 0.42f, 0f), new Color(1f, 0.7f, 0.65f), SortingOrders.CharacterLabels, 0.08f);
             var p = new Vector2(u.Position.X, u.Position.Y);
             return new Marker { Root = root, Body = body, Name = name, From = p, To = p };
