@@ -207,6 +207,9 @@ namespace Talehold.Sim.Characters
 
         public bool HasTrait(string traitId) => Traits.Contains(traitId);
 
+        /// <summary>특성 변화 규칙의 연속 일수 (03 3.10 구현 규칙). 규칙 ID → 일수, 0이면 없다.</summary>
+        public SortedDictionary<string, int> TraitStreaks { get; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
         public SkillState Skill(string skillId)
         {
             foreach (var skill in Skills)

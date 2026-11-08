@@ -71,6 +71,7 @@ namespace Talehold.Sim.Events
                 case "job": return DslValue.Of(c.JobId ?? JobKinds.None);
                 case "age": return DslValue.Of(c.AgeId);
                 case "need": return DslValue.Of(c.Need(path[2]));
+                case "stat": return DslValue.Of(c.Stats[StatBlock.Parse(path[2])]);
                 case "skill":
                     var skill = c.Skill(path[2]);
                     if (path.Count == 4)

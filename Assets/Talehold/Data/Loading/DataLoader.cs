@@ -43,6 +43,8 @@ namespace Talehold.Data
         /// <summary>적 유닛 (06 6.9).</summary>
         public List<EnemyDef> Enemies { get; set; } = new List<EnemyDef>();
         public EnemyDef Enemy(string id) => Enemies.Find(e => e.Id == id);
+        /// <summary>특성 변화 규칙 (03 3.10). 파일 순서 그대로.</summary>
+        public List<TraitRuleDef> TraitRules { get; set; } = new List<TraitRuleDef>();
         /// <summary>스토리렛 (05 5.7). 파일 이름 순서, 파일 안 순서.</summary>
         public List<StoryletDef> Storylets { get; set; } = new List<StoryletDef>();
         /// <summary>캠페인 (02 2.6).</summary>
@@ -141,6 +143,7 @@ namespace Talehold.Data
             ["strings"] = new Loader(false, (path, data) => data.Languages[Path.GetFileNameWithoutExtension(path)] =
                 new Talehold.Data.Text.Strings(JsonData.LoadFile<Dictionary<string, string>>(path))),
             ["lines"] = new Loader(false, (path, data) => data.LineSets.AddRange(JsonData.LoadFile<List<LineSetDef>>(path))),
+            ["traitRules.json"] = new Loader(false, (path, data) => data.TraitRules = JsonData.LoadFile<List<TraitRuleDef>>(path)),
             ["actions.json"] = new Loader(true, (path, data) => data.Actions = JsonData.LoadFile<List<ActionDef>>(path)),
             ["archetypes.json"] = new Loader(true, (path, data) => data.Archetypes = JsonData.LoadFile<List<ArchetypeDef>>(path)),
             ["heroes.json"] = new Loader(true, (path, data) => data.Heroes = JsonData.LoadFile<HeroesDef>(path)),
