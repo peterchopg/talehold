@@ -129,21 +129,69 @@ namespace Talehold.Sim.Combat
             return null;
         }
 
-        /// <summary>기본 계획: defaultZone이 있는 직무의 주민을 CharacterId 순으로 그 구역 슬롯에, 넘치면 슬롯 없이.</summary>
+        /// <summary>
+        /// 기본 계획 (06 6.5 구현 규칙, 08 8.9 봇 규칙 7): 군인은 defaultZone, 남은 주민은 전투 점수 순으로
+        /// 주공 방향 구역 → 성벽·성문 → 예비대 슬롯에. 슬롯이 모자라면 대피.
+        /// </summary>
         public static DeploymentPlan DefaultPlan(World world, GameData data)
         {
             var plan = new DeploymentPlan();
+            var zones = world.Map.Def.Zones;
             var used = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (var c in world.Characters.All.Where(c => c.Status == CharacterStatus.Active).OrderBy(c => c.Id.Value))
+            var active = world.Characters.All.Where(c => c.Status == CharacterStatus.Active && c.Injury < InjuryLevel.Severe).OrderBy(c => c.Id.Value).ToList();
+            foreach (var c in active)
             {
                 var zoneId = c.JobId == null ? null : data.Job(c.JobId)?.DefaultZone;
-                var zone = zoneId == null ? null : world.Map.Def.Zones.Find(z => z.Id == zoneId);
+                var zone = zoneId == null ? null : zones.Find(z => z.Id == zoneId);
                 if (zone == null) continue;
                 used.TryGetValue(zoneId, out int n);
                 plan.Add(c.Id, zoneId, n < zone.Slots.Count ? n : -1);
                 used[zoneId] = n + 1;
             }
+
+            var order = new List<ZoneDef>(zones.Where(z => z.Kind == ZoneKinds.Reserve)); // 성채 앞 먼저: 적은 덜 지켜진 곳으로 넘어온다(6.9)
+            var wave = world.Waves.FirstOrDefault(w => !w.Fought);
+            if (wave != null && world.Reports.TryGetValue(wave.Def.Id, out var report))
+            {
+                var main = ZoneFor(world, report.MainApproach);
+                if (main != null && !order.Contains(main)) order.Add(main);
+            }
+            order.AddRange(zones.Where(z => z.Kind != ZoneKinds.Reserve && !order.Contains(z)));
+
+            var rest = active.Where(c => !plan.Of(c.Id).HasValue)
+                .OrderByDescending(c => (c.Skill("melee")?.Level ?? 0) + (c.Skill("ranged")?.Level ?? 0) + c.Stats[StatId.Str] / 4f)
+                .ThenBy(c => c.Id.Value).ToList();
+            int next = 0;
+            foreach (var zone in order)
+            {
+                used.TryGetValue(zone.Id, out int n);
+                while (n < zone.Slots.Count && next < rest.Count) plan.Add(rest[next++].Id, zone.Id, n++);
+                used[zone.Id] = n;
+            }
             return plan;
+        }
+
+        /// <summary>접근로의 구역: 맵 안 첫 지점에서 진입 지점(사다리 지점·성문 바깥 칸)이 가장 가까운 성벽·성문 구역.</summary>
+        public static ZoneDef ZoneFor(World world, string approach)
+        {
+            var def = world.Map.Def;
+            if (approach == null || !def.Approaches.TryGetValue(approach, out var points)) return null;
+            Tile? from = null;
+            foreach (var p in points) { var t = Tile.From(p); if (world.Map.Grid.IsWalkable(t)) { from = t; break; } }
+            if (!from.HasValue) return null;
+            ZoneDef best = null;
+            double bestD = double.MaxValue;
+            foreach (var z in def.Zones)
+            {
+                IEnumerable<int[]> entries = z.Kind == ZoneKinds.Wall && def.LadderPoints.TryGetValue(z.Id, out var lp) ? lp
+                    : z.Kind == ZoneKinds.Gate ? def.GatePassage.Select(g => new[] { g[0], g[1] + 1 }) : Enumerable.Empty<int[]>();
+                foreach (var e in entries)
+                {
+                    double d = Math.Sqrt((e[0] - from.Value.X) * (double)(e[0] - from.Value.X) + (e[1] - from.Value.Y) * (double)(e[1] - from.Value.Y));
+                    if (d < bestD) { bestD = d; best = z; }
+                }
+            }
+            return best;
         }
 
         /// <summary>전투 시작: 계획의 Active 주민만 유닛으로(지금 자리에서), 구역·슬롯·분대장·방침 적용. 대피자는 유닛이 아니다.</summary>

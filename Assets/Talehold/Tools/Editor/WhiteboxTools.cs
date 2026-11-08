@@ -59,6 +59,22 @@ namespace Talehold.Tools.Editor
                 runner.World.Tick();
                 bootstrap.Refresh();
             }
+            // -snapshotBattleSteps n: 다음 웨이브까지 돌리고(경보는 기본 배치로 확정) 전투 n스텝 뒤를 찍는다
+            if (int.TryParse(Arg("-snapshotBattleSteps"), out var battleSteps))
+            {
+                var w = runner.World;
+                for (int guard = 0; guard < 200000 && w.Run.Phase != Talehold.Sim.Run.RunPhase.Battle; guard++)
+                {
+                    if (w.Run.Phase == Talehold.Sim.Run.RunPhase.WaveAlert) w.Enqueue(new Talehold.Sim.Run.ConfirmDeploymentCommand());
+                    w.Tick();
+                }
+                for (int i = 0; i < battleSteps && w.Run.Phase == Talehold.Sim.Run.RunPhase.Battle; i++)
+                {
+                    w.Tick();
+                    bootstrap.Refresh();
+                }
+                Debug.Log("[Whitebox] " + Talehold.View.Battle.PhasePanel.BattleText(w, runner.Data));
+            }
             bootstrap.Refresh();
 
             var camera = bootstrap.Camera;
