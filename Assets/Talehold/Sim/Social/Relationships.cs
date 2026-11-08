@@ -186,18 +186,19 @@ namespace Talehold.Sim.Social
         /// <summary>런 생성 때의 라벨. 시작 상태는 변화가 아니라 사실 없이 둔다.</summary>
         public void InitializeLabels(World world)
         {
-            foreach (var r in world.Relations.All) r.Label = Evaluate(r)?.Id;
+            foreach (var r in world.Relations.All) r.Label = Evaluate(r, world)?.Id;
         }
 
         // ---------- 라벨 (5.1) ----------
 
         /// <summary>위에서부터, 지금 라벨이면 범위를 나오는 여유만큼 넓혀서, 아니면 그대로 맞는지 본다.</summary>
-        public RelationLabelDef Evaluate(Relation r)
+        /// <param name="world">원수 라벨의 핵심 기억 조건을 보려면 필요하다. 없으면 그 라벨은 거짓.</param>
+        public RelationLabelDef Evaluate(Relation r, World world = null)
         {
             foreach (var l in _b.Labels)
             {
                 float margin = l.Id == r.Label ? _b.ExitMargin : 0f;
-                if (l.RequiresCoreMemory) continue; // 기억 시스템 전까지 항상 거짓
+                if (l.RequiresCoreMemory && !(world?.Characters.Get(r.From)?.Memories.HasCoreAbout(r.To) ?? false)) continue; // 상대 관련 핵심 기억 (03 3.12)
                 if (In(r.Affinity.Value, l.Affinity, margin) && In(r.Trust.Value, l.Trust, margin) && In(r.Respect.Value, l.Respect, margin))
                     return l;
             }
@@ -215,7 +216,7 @@ namespace Talehold.Sim.Social
         /// <summary>라벨을 다시 계산하고, 바뀌었으면 사실을 남긴다 (경로 D). 상호작용 끝과 00:00에 부른다.</summary>
         public LogEntry RefreshLabel(World world, Relation r)
         {
-            var next = Evaluate(r);
+            var next = Evaluate(r, world);
             string nextId = next?.Id;
             if (nextId == r.Label) return null;
 

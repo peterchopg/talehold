@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
@@ -93,7 +94,9 @@ namespace Talehold.Sim.AI
                 // 대상 행동: 선택기로 대상을 고르고, 대상 점수를 입력으로, 관계 가산을 더한다 (04 4.8).
                 var (target, targetScore) = _interactions.SelectSocialTarget(world, c);
                 if (target == null) continue;
-                scores.Add(_scorer.Score(def, c, new TargetInputs(inputs, targetScore), ai, def == current, RelationBonus(world, def, c, target), target.Id));
+                var extras = RelationBonus(world, def, c, target);
+                extras.AddRange(MemoryBonus(_data, def, c, target));
+                scores.Add(_scorer.Score(def, c, new TargetInputs(inputs, targetScore), ai, def == current, extras, target.Id));
             }
             if (scores.Count == 0) return null;
 
@@ -141,6 +144,23 @@ namespace Talehold.Sim.AI
                         new Log.SourceRef(Log.SourceType.Ledger, c.Id.Value, Social.RelationLedgerKey.Of(target.Id.Value, axis))));
             }
             return list;
+        }
+
+        /// <summary>
+        /// 기억 가산 (04 4.8, 03 3.12 구현 규칙): 행동의 memoryBonus 타입 중 대상이 대상 인물인 기억을
+        /// bonus × 강도/100(핵심 100)이 큰 절댓값 순으로 최대 maxBonuses개. 출처 = 그 기억.
+        /// </summary>
+        internal static List<ScoreFactor> MemoryBonus(GameData data, ActionDef def, Character c, Character target)
+        {
+            var list = new List<ScoreFactor>();
+            if (def.MemoryBonus.Count == 0) return list;
+            foreach (var m in c.Memories.About(target.Id))
+            {
+                if (!def.MemoryBonus.TryGetValue(m.Type, out var bonus)) continue;
+                float v = bonus * m.EffectiveStrength / 100f;
+                if (v != 0f) list.Add(new ScoreFactor(FactorKind.Memory, "memory." + m.Type, v, m.Type, new Log.SourceRef(Log.SourceType.Memory, c.Id.Value, m.Id.Value)));
+            }
+            return list.OrderByDescending(f => Math.Abs(f.Delta)).ThenBy(f => f.Ref.Key).Take(data.Balance.Memory.MaxBonuses).ToList();
         }
 
         /// <summary>대상 점수(target.score)만 바꿔 끼우는 입력원.</summary>

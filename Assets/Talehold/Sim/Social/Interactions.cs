@@ -216,7 +216,12 @@ namespace Talehold.Sim.Social
 
             foreach (var c in Affected(self, target, e.Who))
             {
-                if (e.MoodFactor != null && _moods.TryGetValue(e.MoodFactor, out var mood))
+                if (e.Memory != null)
+                {
+                    var def = _data.Memory(e.Memory);
+                    if (def != null) c.Memories.Add(world, def, c == self ? target.Id : self.Id, fact, _data.Balance.Memory);
+                }
+                else if (e.MoodFactor != null && _moods.TryGetValue(e.MoodFactor, out var mood))
                     c.MoodFactors.Add(mood, now, _races.TryGetValue(c.RaceId, out var race) ? race.MoodFactorMultiplier : 1f, 0, fact);
                 else if (e.Stress.HasValue)
                     c.StressTrack.Change(fact, e.Stress.Value * TraitProduct(c, e.TraitMultipliers), now);

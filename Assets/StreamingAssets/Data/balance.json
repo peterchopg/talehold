@@ -111,8 +111,8 @@
       { "id": "friend", "affinity": [40, null], "trust": [40, null], "importance": 3 },
       { "id": "rival", "affinity": [-20, 20], "respect": [50, null], "importance": 3 },
       { "id": "awkward", "affinity": [-20, -5], "importance": 1 },
-      { "id": "hostile", "affinity": [null, -40], "importance": 3 },
-      { "id": "nemesis", "affinity": [null, -70], "requiresCoreMemory": true, "importance": 4 }
+      { "id": "nemesis", "affinity": [null, -70], "requiresCoreMemory": true, "importance": 4 },
+      { "id": "hostile", "affinity": [null, -40], "importance": 3 }
     ],
     "exitMargin": 5,
     "cohesionLabels": ["friend", "best_friend"],
@@ -147,6 +147,7 @@
     "joyMood": 40,
     "warnStress": 60
   },
+  "memory": { "coreEmotion": 60, "maxMemories": 30, "decayPerDay": 3, "friendLabels": ["friend", "best_friend"], "maxBonuses": 2 },
   "feed": {
     "minImportance": 2,
     "maxItems": 30,

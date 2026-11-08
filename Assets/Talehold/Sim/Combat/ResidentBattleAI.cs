@@ -79,7 +79,8 @@ namespace Talehold.Sim.Combat
                         if (ally == u || ally.Key.Side != BattleSide.Resident || ally.Character == null) continue;
                         if (!DslEvaluator.AllTrue(def.ParsedGate, new BattleGateContext(battle, u, ally))) continue;
                         if (def.BattleExec == BattleExecKinds.Approach && !BattleSenses.Injured(battle, ally)) continue;
-                        var extras = battle.World == null ? null : DecisionSystem.RelationBonus(battle.World, def, c, ally.Character);
+                        var extras = battle.World == null ? new List<ScoreFactor>() : DecisionSystem.RelationBonus(battle.World, def, c, ally.Character);
+                        extras.AddRange(DecisionSystem.MemoryBonus(_data, def, c, ally.Character)); // 기억 가산 (04 4.8)
                         var s = _scorer.Score(def, c, new BattleInputs(battle, u, ally, 0f), ai, current && u.ActionTarget == ally.Key,
                             BattleOrderRules.Extras(battle, u, def, ally.Key, extras), ally.Character.Id);
                         scores.Add(s);

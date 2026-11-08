@@ -56,6 +56,8 @@ namespace Talehold.View.Info
         public string Action { get; private set; }
         public List<string> ActionWhy { get; } = new List<string>();
         public List<string> MoodFactors { get; } = new List<string>();
+        /// <summary>기억 (03 3.12): 핵심 먼저, 그다음 강도 순.</summary>
+        public List<string> Memories { get; } = new List<string>();
         public string Mood { get; private set; }
         /// <summary>(라벨, 0~100).</summary>
         public List<(string label, float value)> Needs { get; } = new List<(string, float)>();
@@ -97,6 +99,12 @@ namespace Talehold.View.Info
                 string line = s.Get("info.mood_factor", def?.Name ?? f.DefId, Signed(f.Value));
                 if (f.Source.IsValid) line += " " + s.Get("info.source", FactText(world, data, f.Source));
                 info.MoodFactors.Add(line);
+            }
+
+            foreach (var m in c.Memories.Items.OrderByDescending(m => m.IsCore).ThenByDescending(m => m.EffectiveStrength).ThenBy(m => m.Id.Value))
+            {
+                string who = m.Subject.HasValue ? world.Characters.Get(m.Subject.Value)?.Name ?? "-" : "-";
+                info.Memories.Add(s.Get(m.IsCore ? "info.memory.core" : "info.memory", s.Get("memory." + m.Type), who, m.EffectiveStrength.ToString("0")));
             }
 
             foreach (var need in NeedIds.All) info.Needs.Add((s.Get("need." + need), c.Need(need)));

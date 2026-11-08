@@ -36,6 +36,9 @@ namespace Talehold.Sim.Run
             foreach (var c in world.Characters.All)
             {
                 Character(sb, c);
+                foreach (var m in c.Memories.Items) // 기억 (03 3.12)
+                    sb.Append("mem ").Append(c.Id.Value).Append(' ').Append(m.Id.Value).Append(' ').Append(m.Type).Append(' ').Append(m.Subject?.Value ?? 0)
+                      .Append(' ').Append(m.Emotion).Append(' ').Append(F(m.Strength)).Append(m.IsCore ? " core" : "").Append(' ').Append(m.CauseEntry.Value).Append('\n');
                 if (c.Injury != InjuryLevel.None) sb.Append("injury ").Append(c.Id.Value).Append(' ').Append(c.Injury).Append(' ').Append(c.InjuryUntil).Append('\n'); // 없으면 덤프 그대로
             }
 

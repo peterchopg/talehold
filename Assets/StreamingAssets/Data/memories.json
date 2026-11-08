@@ -1,0 +1,18 @@
+[
+  { "id": "SavedBy", "name": "구원받음", "emotion": 70, "strength": 100 },
+  { "id": "Saved", "name": "구원함", "emotion": 40, "strength": 80 },
+  { "id": "FoughtTogether", "name": "함께 싸움", "emotion": 15, "strength": 40 },
+  { "id": "Abandoned", "name": "버려짐", "emotion": -50, "strength": 80 },
+  { "id": "WitnessedDeath", "name": "죽음을 목격함", "emotion": -60, "emotionFriend": -80, "strength": 100 },
+  { "id": "FriendDied", "name": "친구를 잃음", "emotion": -70, "strength": 100 },
+  { "id": "Taught", "name": "가르침", "emotion": 20, "strength": 50 },
+  { "id": "LearnedFrom", "name": "배움", "emotion": 20, "strength": 50 },
+  { "id": "Insulted", "name": "모욕당함", "emotion": -25, "strength": 50 },
+  { "id": "Fought", "name": "주먹다짐", "emotion": -35, "strength": 60 },
+  { "id": "Reconciled", "name": "화해", "emotion": 35, "strength": 70 },
+  { "id": "Comforted", "name": "위로받음", "emotion": 20, "strength": 40 },
+  { "id": "GiftReceived", "name": "선물받음", "emotion": 15, "strength": 30 },
+  { "id": "Punished", "name": "처벌받음", "emotion": -40, "strength": 70 },
+  { "id": "WishGranted", "name": "희망이 이루어짐", "emotion": 30, "strength": 60 },
+  { "id": "WishDenied", "name": "희망이 꺾임", "emotion": -30, "strength": 60 }
+]

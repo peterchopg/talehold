@@ -16,6 +16,17 @@ namespace Talehold.Data
     }
 
     /// <summary>moodFactors.json 항목.</summary>
+    /// <summary>memories.json 항목 (03 3.12).</summary>
+    public sealed class MemoryDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public int Emotion { get; set; }
+        /// <summary>대상이 친구 이상일 때의 감정(죽음 목격). 없으면 Emotion.</summary>
+        public int? EmotionFriend { get; set; }
+        public float Strength { get; set; } = 100f;
+    }
+
     public sealed class MoodFactorDef
     {
         public string Id { get; set; }

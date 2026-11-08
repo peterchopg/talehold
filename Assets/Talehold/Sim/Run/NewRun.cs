@@ -64,6 +64,7 @@ namespace Talehold.Sim.Run
             relations.CreateFirstImpressions(world);
             relations.ApplyStartingTemplates(world);
             relations.InitializeLabels(world);
+            world.Daily.At(0, 0, "memories", w => Characters.MemoryDecay.Run(w, data)); // 기억 감쇠 (03 3.12), 관계 라벨보다 먼저
             world.Daily.At(0, 0, "relations", relations.DailyUpdate);
             world.Daily.At(0, 0, "interactions-day", w => w.Interactions.ResetDay()); // 쌍별 하루 상한 (05 5.3)
             long lineWindow = (long)(data.Balance.Lines.RepeatWindowHours * SimClock.MinutesPerHour);

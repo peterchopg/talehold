@@ -156,6 +156,9 @@ namespace Talehold.Sim.Characters
         /// <summary>개인 지갑 (은화). 이동은 Economy.Silver를 거친다.</summary>
         public Economy.Account Wallet { get; } = new Economy.Account("wallet");
 
+        /// <summary>기억 (03 3.12).</summary>
+        public MemoryList Memories { get; } = new MemoryList();
+
         /// <summary>부상 (06 6.11 구현 규칙). 빈사면 InjuryUntil이 치료 시한, 그 밖은 회복 시각.</summary>
         public InjuryLevel Injury { get; internal set; }
         public long InjuryUntil { get; internal set; }

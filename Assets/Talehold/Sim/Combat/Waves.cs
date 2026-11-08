@@ -208,7 +208,7 @@ namespace Talehold.Sim.Combat
                 if (rng.Chance(a.ScoutMissing * half))
                 {
                     c.Status = CharacterStatus.Active; // Kill이 Dead로 바꾼다
-                    Aftermath.Kill(world, c, "ScoutMissing");
+                    Aftermath.Kill(world, _data, c, "ScoutMissing");
                     continue;
                 }
                 c.Status = CharacterStatus.Active;

@@ -26,7 +26,7 @@
     "condition": "target.stress >= 50",
     "tendency": { "base": 8, "traitMultipliers": { "kind": 2, "cold": 0.3 } },
     "successChance": 0.65,
-    "success": [ { "who": "target", "stress": -10 }, { "who": "targetToSelf", "axis": "trust", "delta": 6 } ],
+    "success": [ { "who": "target", "stress": -10 }, { "who": "targetToSelf", "axis": "trust", "delta": 6 }, { "who": "target", "memory": "Comforted" } ],
     "failure": [ { "who": "target", "axis": "affinity", "delta": -2 } ]
   },
   {
@@ -45,15 +45,15 @@
     "id": "insult", "name": "모욕", "importance": 3, "emotion": "anger", "durationMinutes": 5, "cooldownHours": 6,
     "condition": "relation(self, target).affinity <= -20 || has(self, 'sharp_tongue')",
     "tendency": { "base": 2, "traitMultipliers": { "sharp_tongue": 3 } },
-    "success": [ { "who": "target", "axis": "affinity", "delta": -10 }, { "who": "target", "moodFactor": "insulted" } ]
+    "success": [ { "who": "target", "axis": "affinity", "delta": -10 }, { "who": "target", "moodFactor": "insulted" }, { "who": "target", "memory": "Insulted" } ]
   },
   {
     "id": "brawl", "name": "주먹다짐", "importance": 3, "emotion": "anger", "durationMinutes": 10, "cooldownHours": 6, "selectable": false,
-    "success": [ { "who": "both", "axis": "affinity", "delta": -12 } ]
+    "success": [ { "who": "both", "axis": "affinity", "delta": -12 }, { "who": "both", "memory": "Fought" } ]
   },
   {
     "id": "passive_teach", "name": "가르침", "importance": 2, "durationMinutes": 1, "cooldownHours": 0, "selectable": false,
-    "success": [ { "who": "targetToSelf", "axis": "respect", "delta": 2.5 } ]
+    "success": [ { "who": "targetToSelf", "axis": "respect", "delta": 2.5 }, { "who": "target", "memory": "LearnedFrom" }, { "who": "self", "memory": "Taught" } ]
   },
   {
     "id": "friction", "name": "마찰", "importance": 1, "durationMinutes": 1, "cooldownHours": 0, "selectable": false,
@@ -64,7 +64,7 @@
     "condition": "false",
     "tendency": { "base": 6 },
     "successChance": 0.5,
-    "success": [ { "who": "both", "axis": "affinity", "delta": 20 } ],
+    "success": [ { "who": "both", "axis": "affinity", "delta": 20 }, { "who": "both", "memory": "Reconciled" } ],
     "failure": [ { "who": "both", "axis": "affinity", "delta": -3 } ]
   }
 ]
