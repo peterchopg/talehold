@@ -1,6 +1,7 @@
 using System.Linq;
 using Talehold.Sim.AI;
 using Talehold.Sim.Fortress;
+using Talehold.View.Battle;
 using Talehold.View.Bubbles;
 using Talehold.View.Characters;
 using Talehold.View.Feed;
@@ -36,6 +37,8 @@ namespace Talehold.View
         FeedPanel _feed;
         PortraitPanel _portraits;
         InfoPanel _info;
+        EnemyMarkers _enemies;
+        PhasePanel _phase;
         Camera _camera;
         MovementSystem _speed;
         bool _built;
@@ -98,6 +101,14 @@ namespace Talehold.View
             _info.Build(_runner);
             _portraits.OpenInfo = _info.Show;
 
+            _enemies = new GameObject("Enemies").AddComponent<EnemyMarkers>();
+            _enemies.transform.SetParent(transform, false);
+            _enemies.Build(_map.Grid, _runner.Data);
+
+            _phase = new GameObject("Phase").AddComponent<PhasePanel>();
+            _phase.transform.SetParent(transform, false);
+            _phase.Build(_runner);
+
             _built = true;
             Refresh();
             return true;
@@ -114,6 +125,7 @@ namespace Talehold.View
         public void Refresh()
         {
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
+            _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _bubbles.Refresh();
         }
 
@@ -196,7 +208,7 @@ namespace Talehold.View
             GUI.Box(new Rect(0, 0, Screen.width, TopBarHeight), GUIContent.none);
             float x = 10f, y = 4f, h = TopBarHeight - 8f;
             var label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft };
-            foreach (var cell in new[] { bar.Date, bar.Silver, bar.Food, bar.Material })
+            foreach (var cell in new[] { bar.Date, bar.Wave, bar.Silver, bar.Food, bar.Material })
             {
                 if (cell.Text == null) continue;
                 var content = new GUIContent(cell.Text, cell.Tooltip);

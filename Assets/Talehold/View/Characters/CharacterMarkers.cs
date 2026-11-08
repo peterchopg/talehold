@@ -52,8 +52,10 @@ namespace Talehold.View.Characters
         /// <summary>새 틱이 지났으면 보간 구간을 갱신하고, alpha(0~1)만큼 보간해 그린다.</summary>
         public void Refresh(World world, float alpha)
         {
-            bool newTick = world.Clock.Tick != _lastTick;
-            _lastTick = world.Clock.Tick;
+            var battle = world.Run.Phase == Talehold.Sim.Run.RunPhase.Battle ? world.Battle : null;
+            long key = battle != null ? -1 - battle.StepCount : world.Clock.Tick; // 전투 중에는 스텝마다 보간 구간을 바꾼다
+            bool newTick = key != _lastTick;
+            _lastTick = key;
 
             foreach (var m in _markers)
             {
@@ -65,8 +67,11 @@ namespace Talehold.View.Characters
                 {
                     // 직전 구간의 끝점에서 이번 틱의 Sim 위치까지 보간한다.
                     m.From = m.To;
-                    m.To = Position(m.Character);
+                    var unit = battle?.Unit(Talehold.Sim.Combat.UnitKey.Resident(m.Character.Id));
+                    m.To = unit != null ? new Vector2(unit.Position.X, unit.Position.Y) : Position(m.Character);
                 }
+                var u2 = battle?.Unit(Talehold.Sim.Combat.UnitKey.Resident(m.Character.Id));
+                m.Body.color = u2 != null && u2.Down ? ColorOf(m.Character.Id) * 0.35f : ColorOf(m.Character.Id);
                 var p = Vector2.Lerp(m.From, m.To, alpha);
                 var world3 = IsoMapping.ToWorld(_grid, p.x, p.y);
                 m.Root.position = world3;

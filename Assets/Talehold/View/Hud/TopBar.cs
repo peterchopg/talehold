@@ -43,6 +43,8 @@ namespace Talehold.View.Hud
         public TopBarCell Silver { get; private set; }
         public TopBarCell Food { get; private set; }
         public TopBarCell Material { get; private set; }
+        /// <summary>다음 웨이브 D-n hh:mm, 툴팁은 정찰 보고 (07 7.3). 웨이브가 없으면 비어 있다.</summary>
+        public TopBarCell Wave { get; private set; }
         public IReadOnlyList<SpeedButton> Speeds { get; private set; } = new SpeedButton[0];
 
         public static TopBar Build(World world, GameData data, bool paused, int speedIndex)
@@ -61,6 +63,17 @@ namespace Talehold.View.Hud
                 bar.Food = Stock(s, "hud.food", eco.Stockpile.Food, eco.Market.Stock(ItemIds.Food));
                 bar.Material = Stock(s, "hud.material", eco.Stockpile.Material, eco.Market.Stock(ItemIds.Material));
             }
+
+            var next = world.Run.NextWaveTick;
+            if (next.HasValue)
+            {
+                long day = next.Value / SimClock.MinutesPerDay + 1;
+                long minute = next.Value % SimClock.MinutesPerDay;
+                var plan = System.Linq.Enumerable.FirstOrDefault(world.Waves, w => !w.Fought && w.Tick == next.Value);
+                bar.Wave = new TopBarCell(s.Get("hud.wave", (day - clock.Day).ToString(), $"{minute / 60:00}:{minute % 60:00}"),
+                    plan == null ? null : Battle.PhasePanel.ReportText(world, data, plan));
+            }
+            else if (world.Waves.Count > 0) bar.Wave = new TopBarCell(s.Get("hud.wave.none"));
 
             var multipliers = data.Balance.SpeedMultipliers;
             var speeds = new List<SpeedButton> { new SpeedButton(PauseIndex, s.Get("hud.pause"), paused) };

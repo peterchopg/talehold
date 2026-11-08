@@ -15,6 +15,8 @@ namespace Talehold.View
     {
         [SerializeField] long seed = 12345;
         [SerializeField] string mapId = "first_winter";
+        [Tooltip("붙일 캠페인(웨이브 일정). 비우면 웨이브가 오지 않는다.")]
+        [SerializeField] string campaignId = "first_winter";
         [Tooltip("프롤로그 화면이 생기기 전까지는 생활 단계에서 바로 시작한다.")]
         [SerializeField] RunPhase startPhase = RunPhase.Life;
         [Tooltip("한 프레임에 처리할 최대 틱 수. 프레임이 크게 끊겨도 따라잡느라 멈추지 않게 한다.")]
@@ -35,7 +37,10 @@ namespace Talehold.View
 
         public int SpeedMultiplier => Data.Balance.SpeedMultipliers[_speedIndex];
 
-        double SecondsPerTick => Data.Balance.SecondsPerGameDay / SimClock.MinutesPerDay;
+        /// <summary>생활: 1틱 = 게임 1분(하루 90초) · 전투: 1틱 = 전투 1스텝(0.05초) (08 8.4).</summary>
+        double SecondsPerTick => World != null && World.Run.Phase == RunPhase.Battle && World.Battle != null
+            ? World.Battle.Balance.StepSeconds
+            : Data.Balance.SecondsPerGameDay / SimClock.MinutesPerDay;
 
         /// <summary>다음 틱까지 진행한 비율(0~1). View가 틱 사이를 보간할 때 쓴다.</summary>
         public float TickAlpha => World == null ? 0f : Mathf.Clamp01((float)(_accumulator / SecondsPerTick));
@@ -57,7 +62,7 @@ namespace Talehold.View
             }
 
             Data = result.Data;
-            World = NewRun.Create(Data, (ulong)seed, mapId, startPhase);
+            World = NewRun.Create(Data, (ulong)seed, mapId, startPhase, string.IsNullOrEmpty(campaignId) ? null : campaignId);
             return true;
         }
 

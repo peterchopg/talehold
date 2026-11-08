@@ -65,7 +65,8 @@ namespace Talehold.Tests
             var world = NewWorld();
             var plan = DeploymentSystem.DefaultPlan(world, _data);
             var soldiers = world.Characters.All.Where(c => c.JobId != null && _data.Job(c.JobId)?.DefaultZone != null).OrderBy(c => c.Id.Value).ToList();
-            Assert.AreEqual(soldiers.Count, plan.Entries.Count);
+            Assert.AreEqual(world.Characters.All.Count, plan.Entries.Count, "슬롯이 넉넉하면 모두 배치");
+            Assert.AreEqual(plan.Entries.Count, plan.Entries.Select(e => (e.Zone, e.Slot)).Distinct().Count(), "슬롯은 겹치지 않는다");
             for (int i = 0; i < soldiers.Count; i++)
             {
                 Assert.AreEqual(soldiers[i].Id, plan.Entries[i].Resident);
@@ -109,7 +110,7 @@ namespace Talehold.Tests
 
             var battle = world.Battle;
             Assert.IsNotNull(battle);
-            CollectionAssert.AreEquivalent(new[] { deployed.Id.Value, leader.Id.Value }, battle.Units.Select(u => u.Key.Id).ToArray(), "대피자는 유닛이 아니다");
+            CollectionAssert.AreEquivalent(new[] { deployed.Id.Value, leader.Id.Value }, battle.Units.Select(u => u.Key.Id).ToArray(), "계획에 없는 주민(대피자)은 유닛이 아니다");
             Assert.AreEqual("hold", battle.Squad("gate").Engagement);
             Assert.AreEqual(UnitKey.Resident(leader.Id), battle.Leader("gate").Key);
         }

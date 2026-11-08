@@ -22,6 +22,14 @@ namespace Talehold.Sim.Combat
             var residents = battle.Units.Where(u => u.Key.Side == BattleSide.Resident && u.Character != null)
                                         .OrderBy(u => u.Character.Id.Value).ToList();
 
+            // 전투 유닛이었던 주민은 그 자리에서 생활을 잇는다
+            foreach (var u in residents)
+            {
+                if (!world.Map.Grid.IsWalkable(u.Tile)) continue;
+                u.Character.Position = u.Tile;
+                u.Character.Move.Clear();
+            }
+
             // 1. 부상 판정
             foreach (var u in residents)
             {
