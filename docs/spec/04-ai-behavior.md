@@ -201,6 +201,17 @@ Comp(s)  = s + (1 - s) × mod × s
 - **구원**이 이 게임의 대표 장면을 만드는 행동이다. 관계 가산(4.8)과 기억 가산이 가장 크게 걸리도록 설계한다.
 - **가치관 가산**: 명예 가치관은 돌격 +4/단계, 도주 -6/단계. 유대 가치관은 구원 +5/단계. 생존 가치관은 후퇴 +4/단계.
 
+#### 구현 규칙 (W5, 06 6.14 단계 5)
+- 주민 전투 결정은 `BattleSim`의 `ResidentDecisions` 단계다. 배치 구역이 있는 주민 유닛만 스스로 고른다(배치되지 않은 주민은 대피, 06 6.5). 그 주민마다 `decisionSeconds`(0.5초)마다, 그리고 인터럽트가 있으면 다음 스텝에 다시 고른다. 점수 공식·선택·관성(+8, 지금 행동)은 생활과 같은 `UtilityScorer`이고, 결정 기록(`DecisionTrace`)은 캐릭터의 기록 버퍼에 쌓인다. 전투 결정 사실(경로 B)은 여파(06 단계 10)와 함께 남긴다.
+- 인터럽트: 이번 스텝에 맞음, 체력 50%·30% 아래로 내려감, 공포 단계 변화, 8타일 안 아군이 쓰러짐, 공격 대상이 쓰러짐. 명령 인터럽트는 06 단계 6.
+- gate 어휘(전투): `self.zone`(배치 구역 ID, 없으면 ''), `self.fear`, `self.skill.ID`, `self.abilityReady`(능력은 W6, 지금 거짓), `self.moveOrder`(06 단계 6, 지금 거짓), `count('enemiesInReach')`(무기 사거리 안 적 + 배치 구역 슬롯에서 `zoneReach`(4) 안의 적), `count('injuredAllies')`(체력 비율 0.7 이하이거나 쓰러진 다른 주민), `count('enemiesNearZone')`(배치 구역 밖에서 사거리 + `nearZoneExtra`(2) 안의 적), `ally.inSight`·`ally.danger`(대상 아군).
+- 입력: `self.fear` = 공포/100, `self.hpRatio`, `zone.threat` = 배치 구역 슬롯에서 4타일 안 적 수 / `zoneThreatMax`(5), `target.score`, `target.danger`(빈사 1, 체력 30% 미만 0.7, 1.5타일 안 적 2명 이상 0.6, 그 외 0), `target.injury`(빈사 1, 체력 30% 미만 0.8, 70% 이하 0.4, 그 외 0), `distance`(대상까지 0 → 1, `distanceMax` 20 → 0), `battle.momentum`(06 6.7).
+- 대상 행동: B2는 교전 대상 선택(4.8, 후보는 enemiesInReach)으로 고른 적 하나, B4·B5는 후보 아군마다 따로 점수를 매긴다(B4 후보: 8타일 안 위험도 0.5 이상, B5 후보: 부상 아군). 관계 가산은 생활과 같은 공식이다. 기억 가산은 기억 시스템(W5 여파)과 함께 넣는다.
+- `target.threat` = 적 공격력(피해 / 간격 ÷ `threatPowerMax` 10, 최대 1) × 근접도(1 − 거리/20) + (그 적이 주민을 공격 대상으로 두고 있으면 0.3), 최대 1. "그 적이 공격 중인 아군과의 affinity"는 그 주민을 향한 자기 호감.
+- 실행은 행동 ID가 아니라 `actions.json`의 `battleExec`(실행 종류)로 나눈다: `hold`(B1) · `engage`(B2) · `rescue`(B4) · `approach`(B5) · `retreat`(B6) · `flee`(B7) · `charge`(B8) · `freeze`(B9). `battleExec`가 없는 행동(B3 능력, B10 구역 이동)은 후보에서 빠진다.
+- 실행 내용: B1 배치 슬롯으로 가서 사거리 안 가장 가까운 적을 친다 · B2 대상을 친다(사거리 밖이면 대상 칸으로) · B4 아군에게 가서, 아군 1.5타일 안 적 중 가장 가까운 적을 친다 · B5 아군 옆으로 간다(치료 효과는 능력(6.12)과 함께) · B6 배치 구역 `fallback`(없으면 성채 칸)으로 · B7 성채 칸으로 · B8 가장 가까운 enemiesNearZone 적을 친다 · B9 멈추고 공격하지 않는다. 같은 행동을 다시 고르면 목적지는 그대로 둔다.
+- 수치는 `balance.battle.decisions`.
+
 ## 4.8 가산 항목과 대상 선택
 
 ### 관계 가산

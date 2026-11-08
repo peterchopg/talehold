@@ -41,6 +41,21 @@ namespace Talehold.Data
         public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander, Interact };
     }
 
+    /// <summary>전투 행동의 실행 종류 (04 4.7 구현 규칙). 행동 ID가 아니라 이 값으로 실행을 나눈다.</summary>
+    public static class BattleExecKinds
+    {
+        public const string Hold = "hold";
+        public const string Engage = "engage";
+        public const string Rescue = "rescue";
+        public const string Approach = "approach";
+        public const string Retreat = "retreat";
+        public const string Flee = "flee";
+        public const string Charge = "charge";
+        public const string Freeze = "freeze";
+
+        public static readonly IReadOnlyList<string> All = new[] { Hold, Engage, Rescue, Approach, Retreat, Flee, Charge, Freeze };
+    }
+
     /// <summary>exec.place의 특별한 값. 그 밖의 값은 시설 ID(맵 workplaces 키).</summary>
     public static class ExecPlaces
     {
@@ -169,6 +184,8 @@ namespace Talehold.Data
 
         /// <summary>실행 (04 4.13). 없으면 아직 실행이 없어 후보에서 빠진다.</summary>
         public ExecDef Exec { get; set; }
+        /// <summary>전투 행동 실행 종류 (BattleExecKinds). 없으면 아직 실행이 없어 후보에서 빠진다(B3 능력·B10 구역 이동).</summary>
+        public string BattleExec { get; set; }
     }
 
     /// <summary>balance.json의 ai 블록 (04 4.2, 4.3, 4.11).</summary>

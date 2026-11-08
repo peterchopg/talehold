@@ -78,6 +78,30 @@ namespace Talehold.Sim.Combat
         public UnitKey? Target { get; set; }
         /// <summary>적의 상태 기계. 주민은 null.</summary>
         public EnemyBrain Enemy { get; internal set; }
+        /// <summary>주민 유닛의 캐릭터. 적은 null.</summary>
+        public Character Character { get; internal set; }
+        /// <summary>배치 구역 ID와 슬롯(주민). 없으면 null.</summary>
+        public string Zone { get; internal set; }
+        public Tile? Slot { get; internal set; }
+        /// <summary>공포 0~100 (06 6.7). 최고값은 전투 뒤 스트레스에 쓴다.</summary>
+        public float Fear { get; internal set; }
+        public float MaxFear { get; internal set; }
+        /// <summary>0 침착, 1 동요, 2 공황 직전, 3 붕괴.</summary>
+        public int FearStage { get; internal set; }
+        /// <summary>지금 전투 행동 ID (B1~B10). 없으면 null.</summary>
+        public string ActionId { get; internal set; }
+        public UnitKey? ActionTarget { get; internal set; }
+        /// <summary>다음 스텝에 다시 고른다 (04 4.2 인터럽트).</summary>
+        public bool Interrupt { get; internal set; }
+        public long NextDecisionStep { get; internal set; }
+        public float HpRatio => Profile.MaxHp <= 0f ? 0f : Hp / Profile.MaxHp;
+
+        internal void StopMoving()
+        {
+            Path.Clear();
+            PathIndex = 0;
+            Destination = null;
+        }
         /// <summary>이 스텝부터 다시 공격할 수 있다(간격은 스텝 수로 올림, 실수 시각 오차가 쌓이지 않게).</summary>
         public long NextAttackStep { get; internal set; }
         /// <summary>남은 경로(다음 칸부터). 비었으면 서 있다.</summary>
@@ -158,8 +182,11 @@ namespace Talehold.Sim.Combat
         readonly HashSet<Tile> _keepArea = new HashSet<Tile>();
         internal readonly List<AttackResult> PendingAttacks = new List<AttackResult>();
         internal readonly List<StructureHit> PendingStructureHits = new List<StructureHit>();
+        internal readonly List<UnitKey> DownedThisStep = new List<UnitKey>();
         WalkableGrid _grid;
 
+        /// <summary>관계·결속도를 읽는 런. 없으면(단위 테스트) 관계 항은 0.</summary>
+        public World World { get; }
         public GameData Data { get; }
         public Pcg32 Rng { get; }
         public BattleBalance Balance { get; }
@@ -174,6 +201,8 @@ namespace Talehold.Sim.Combat
         /// <summary>사다리 시간 배율 (성벽 보강 ×1.5, 6.3).</summary>
         public float LadderTimeMultiplier { get; set; } = 1f;
         public IReadOnlyList<StructureHit> LastStructureHits => PendingStructureHits;
+        /// <summary>이번 스텝에 쓰러진 유닛.</summary>
+        public IReadOnlyList<UnitKey> LastDowned => DownedThisStep;
         public bool HasLadder(Tile point) => _ladders.Contains(point);
         internal void PlaceLadder(Tile point) => _ladders.Add(point);
         public bool InKeep(Tile t) => _keepArea.Contains(t);
@@ -187,6 +216,9 @@ namespace Talehold.Sim.Combat
 
         /// <summary>테스트·디버그: 이번 스텝에 돈 단계(처리기가 없어도 기록).</summary>
         public event Action<BattleStage> StageRan;
+
+        /// <summary>런에 붙인 전투: 맵·Combat 스트림·관계를 World에서 읽는다.</summary>
+        public BattleSim(World world, GameData data) : this(world.Map, data, world.Rng[RngStream.Combat]) => World = world;
 
         /// <param name="rng">Combat 스트림 (world.Rng[RngStream.Combat]).</param>
         public BattleSim(FortressMap map, GameData data, Pcg32 rng)
@@ -210,10 +242,12 @@ namespace Talehold.Sim.Combat
             foreach (var z in map.Def.Zones)
                 if (z.Kind == ZoneKinds.Wall) foreach (var s in z.Slots) _cover.Add(Tile.From(s));
             foreach (var t in map.Def.Towers) _cover.Add(Tile.From(t.Pos));
+            Register(BattleStage.ResidentDecisions, new ResidentBattleAI(data));
             Register(BattleStage.EnemyDecisions, new EnemyAI());
             Register(BattleStage.Movement, new BattleMovement());
             Register(BattleStage.Attacks, new BattleAttacks());
             Register(BattleStage.Damage, new BattleDamage());
+            Register(BattleStage.Fear, new BattleFear());
         }
 
         void BuildGrid()
@@ -293,8 +327,36 @@ namespace Talehold.Sim.Combat
 
         public void Register(BattleStage stage, IBattleSystem system) => _systems[(int)stage].Add(system);
 
-        public BattleUnit AddResident(Character c) =>
-            Insert(new BattleUnit(UnitKey.Resident(c.Id), Vec2.Of(c.Position), CombatProfile.ForResident(c, Data)));
+        public BattleUnit AddResident(Character c)
+        {
+            var unit = Insert(new BattleUnit(UnitKey.Resident(c.Id), Vec2.Of(c.Position), CombatProfile.ForResident(c, Data)));
+            unit.Character = c;
+            return unit;
+        }
+
+        /// <summary>주민을 배치 구역의 슬롯에 둔다 (배치 Command는 단계 6). 슬롯 번호가 없으면 구역만.</summary>
+        public void Assign(UnitKey key, string zoneId, int slot = -1)
+        {
+            var u = Unit(key);
+            var zone = Map.Def.Zones.Find(z => z.Id == zoneId);
+            if (u == null || zone == null) throw new ArgumentException($"유닛 {key} 또는 구역 {zoneId}가 없습니다");
+            u.Zone = zoneId;
+            u.Slot = slot >= 0 && slot < zone.Slots.Count ? Tile.From(zone.Slots[slot]) : (Tile?)null;
+        }
+
+        /// <summary>battle.momentum (06 6.7): 아군 생존 전투력 / (아군 + 적). 둘 다 0이면 0.5.</summary>
+        public float Momentum()
+        {
+            float ally = 0f, enemy = 0f;
+            foreach (var u in _units)
+            {
+                if (u.Down) continue;
+                float power = u.Hp * u.Profile.Weapon.Damage / u.Profile.Weapon.Interval;
+                if (u.Key.Side == BattleSide.Resident) ally += power;
+                else enemy += power;
+            }
+            return ally + enemy <= 0f ? 0.5f : ally / (ally + enemy);
+        }
 
         public BattleUnit AddEnemy(Tile at, CombatProfile profile) => Insert(new BattleUnit(UnitKey.Enemy(_nextEnemy++), Vec2.Of(at), profile));
 
@@ -350,6 +412,7 @@ namespace Talehold.Sim.Combat
                   .Append('h').Append(BitConverter.SingleToInt32Bits(u.Hp).ToString("x8"))
                   .Append(u.Down ? 'D' : '-')
                   .Append('a').Append(u.NextAttackStep)
+                  .Append('f').Append(BitConverter.SingleToInt32Bits(u.Fear).ToString("x8")).Append(u.ActionId ?? "-")
                   .Append(u.Enemy == null ? "" : "s" + (int)u.Enemy.State + "@" + u.Enemy.StateUntil).Append(';');
             sb.Append("g").Append(BitConverter.SingleToInt32Bits(GateHp).ToString("x8")).Append(GateOpen ? 'O' : 'C')
               .Append("k").Append(BitConverter.SingleToInt32Bits(KeepHp).ToString("x8")).Append(_ladders.Count);

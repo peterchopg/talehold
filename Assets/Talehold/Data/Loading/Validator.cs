@@ -160,6 +160,15 @@ namespace Talehold.Data
             var battle = data.Balance?.Battle;
             if (battle != null && (battle.StepSeconds <= 0f || battle.UnitRadius <= 0f || battle.SpeedBase <= 0f || battle.SeparationPasses < 0))
                 errors.Add(new DataError("balance.json", "battle: stepSeconds·unitRadius·speedBase는 양수, separationPasses는 0 이상"));
+            var fear = data.Balance?.Battle?.Fear;
+            if (fear != null && data.Balance.Relations != null)
+            {
+                var labels = new HashSet<string>(data.Balance.Relations.Labels.Select(l => l.Id));
+                foreach (var l in fear.AllyDownByLabel.Keys.Concat(fear.FriendLabels).Where(l => !labels.Contains(l)))
+                    errors.Add(new DataError("balance.json", $"battle.fear: 관계 라벨 '{l}'가 없습니다"));
+                if (fear.Stages == null || fear.Stages.Length != 3 || fear.Stages[0] >= fear.Stages[1] || fear.Stages[1] >= fear.Stages[2])
+                    errors.Add(new DataError("balance.json", "battle.fear.stages는 오름차순 3개"));
+            }
             if (data.Balance?.Feed != null && (data.Balance.Feed.MaxItems <= 0 || data.Balance.Feed.MinImportance < 0))
                 errors.Add(new DataError("balance.json", "feed: maxItems는 양수, minImportance는 0 이상"));
             if (data.Balance?.Lines != null && data.Balance.Lines.RepeatWindowHours < 0f)
@@ -509,6 +518,8 @@ namespace Talehold.Data
                     errors.Add(new DataError(src, $"{at}: 가치관 '{key}'가 없습니다"));
 
                 if (a.Exec != null) ValidateExec(a, data, errors);
+                if (a.BattleExec != null && (a.Category != ActionCategories.Battle || !BattleExecKinds.All.Contains(a.BattleExec)))
+                    errors.Add(new DataError("actions.json", $"{a.Id}: battleExec '{a.BattleExec}'는 전투 행동의 실행 종류여야 합니다"));
             }
 
             // 특성 배수는 traits.json에만 있다. 거기서 가리키는 행동이 있어야 한다.

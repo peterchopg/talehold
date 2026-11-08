@@ -72,6 +72,8 @@ namespace Talehold.Data
         public int SeparationPasses { get; set; } = 1;
         public HitBalance Hit { get; set; } = new HitBalance();
         public EnemyBalance Enemy { get; set; } = new EnemyBalance();
+        public BattleDecisionBalance Decisions { get; set; } = new BattleDecisionBalance();
+        public FearBalance Fear { get; set; } = new FearBalance();
         public DamageBalance Damage { get; set; } = new DamageBalance();
         public HpBalance Hp { get; set; } = new HpBalance();
     }
@@ -88,6 +90,43 @@ namespace Talehold.Data
         public float Max { get; set; } = 0.95f;
         /// <summary>사다리를 오르는 대상을 노릴 때 더하는 명중률.</summary>
         public float Climbing { get; set; } = 0.30f;
+    }
+
+    /// <summary>주민 전투 결정 (04 4.7 구현 규칙).</summary>
+    public sealed class BattleDecisionBalance
+    {
+        public float DecisionSeconds { get; set; } = 0.5f;
+        public float SightRange { get; set; } = 8f;
+        public float ZoneReach { get; set; } = 4f;
+        public float NearZoneExtra { get; set; } = 2f;
+        public float ZoneThreatMax { get; set; } = 5f;
+        public float DistanceMax { get; set; } = 20f;
+        public float ThreatPowerMax { get; set; } = 10f;
+        public float SurroundRange { get; set; } = 1.5f;
+        public float RescueReach { get; set; } = 1.5f;
+    }
+
+    /// <summary>전투 공포 (06 6.7 구현 규칙). 값은 초당.</summary>
+    public sealed class FearBalance
+    {
+        public float PerEnemy { get; set; } = 0.6f;
+        public float EnemyRange { get; set; } = 5f;
+        public int MaxEnemies { get; set; } = 5;
+        public float Injured { get; set; } = 2f;
+        public float InjuredHpRatio { get; set; } = 0.7f;
+        public float AllyDownRange { get; set; } = 8f;
+        public float AllyDown { get; set; } = 10f;
+        public Dictionary<string, float> AllyDownByLabel { get; set; } = new Dictionary<string, float>();
+        public float Hit { get; set; } = 2f;
+        public float DecayBase { get; set; } = 0.5f;
+        public float DecayPerWil { get; set; } = 0.05f;
+        public float FriendRange { get; set; } = 3f;
+        public float PerFriend { get; set; } = 0.5f;
+        public List<string> FriendLabels { get; set; } = new List<string>();
+        public float CohesionDivisor { get; set; } = 100f;
+        public float Momentum { get; set; } = 0.5f;
+        /// <summary>동요·공황 직전·붕괴가 시작하는 공포.</summary>
+        public float[] Stages { get; set; } = { 40f, 70f, 90f };
     }
 
     /// <summary>적 상태 기계 (06 6.9 구현 규칙).</summary>
