@@ -187,30 +187,8 @@ namespace Talehold.Sim.Characters
             c.LoyaltyTrack.SetInitial(Clamp(loyalty, 0, 100)); // 런 생성 때의 초기값 (12.6 변화 아님)
         }
 
-        /// <summary>대표 분야: 분야 기술 레벨 최고 → 관심도 → heroes.json 순서 (03 3.13).</summary>
-        public HeroFieldDef RepresentativeField(Character c)
-        {
-            HeroFieldDef best = null;
-            int bestLevel = -1, bestInterest = -1;
-            foreach (var field in _data.Heroes.Fields)
-            {
-                SkillState top = null;
-                foreach (var sid in field.Skills)
-                {
-                    var s = c.Skill(sid);
-                    if (s != null && (top == null || s.Level > top.Level || (s.Level == top.Level && s.Interest > top.Interest)))
-                        top = s;
-                }
-                if (top == null) continue;
-                if (top.Level > bestLevel || (top.Level == bestLevel && (int)top.Interest > bestInterest))
-                {
-                    best = field;
-                    bestLevel = top.Level;
-                    bestInterest = (int)top.Interest;
-                }
-            }
-            return best;
-        }
+        /// <summary>대표 분야 (03 3.13). Heroes.RepresentativeField와 같다.</summary>
+        public HeroFieldDef RepresentativeField(Character c) => Heroes.RepresentativeField(_data, c);
 
         static PotentialGrade ParseGrade(string id)
         {

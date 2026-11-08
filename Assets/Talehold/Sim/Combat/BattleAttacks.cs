@@ -66,6 +66,8 @@ namespace Talehold.Sim.Combat
                     t.Down = true;
                     t.Target = null;
                     battle.DownedThisStep.Add(t.Key);
+                    var killer = battle.Unit(r.Attacker);
+                    if (killer != null) killer.Kills++;
                 }
                 else if ((before > 0.5f && t.HpRatio <= 0.5f) || (before > 0.3f && t.HpRatio <= 0.3f)) t.Interrupt = true;
             }

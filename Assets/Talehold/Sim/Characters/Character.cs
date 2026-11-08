@@ -79,6 +79,21 @@ namespace Talehold.Sim.Characters
         }
     }
 
+    /// <summary>영웅의 순간 기록: 시각·분야·사실 (03 3.13 구현 규칙).</summary>
+    public sealed class HeroicMomentRecord
+    {
+        public long Tick { get; }
+        public string Field { get; }
+        public EntryId Fact { get; }
+
+        public HeroicMomentRecord(long tick, string field, EntryId fact)
+        {
+            Tick = tick;
+            Field = field;
+            Fact = fact;
+        }
+    }
+
     public sealed class Character
     {
         public CharacterId Id { get; }
@@ -140,6 +155,7 @@ namespace Talehold.Sim.Characters
             {
                 case Log.LedgerKind.Loyalty: return LoyaltyTrack;
                 case Log.LedgerKind.Stress: return StressTrack;
+                case Log.LedgerKind.Fame: return FameTrack;
                 default: return null;
             }
         }
@@ -201,7 +217,18 @@ namespace Talehold.Sim.Characters
             log = log ?? new LogBalance();
             LoyaltyTrack = new Log.TrackedValue(0f, 100f, log.LedgerSizes["loyalty"], log);
             StressTrack = new Log.TrackedValue(0f, 100f, log.LedgerSizes["stress"], log);
+            FameTrack = new Log.TrackedValue(0f, float.MaxValue, log.LedgerSizes.TryGetValue("fame", out int fame) ? fame : log.LedgerSizes["loyalty"], log);
         }
+
+        // ---- 명성과 영웅 (03 3.13) ----
+
+        /// <summary>명성 0 이상. 출처 추적 값 (12.6).</summary>
+        public Log.TrackedValue FameTrack { get; }
+        public float Fame => FameTrack.Value;
+        /// <summary>칭호를 받아 영웅이 되었는가.</summary>
+        public bool IsHero { get; internal set; }
+        /// <summary>마지막 영웅의 순간. 없으면 null.</summary>
+        public HeroicMomentRecord LastMoment { get; internal set; }
 
         public string CoreTrait => Traits.Count > 0 ? Traits[0] : null;
 

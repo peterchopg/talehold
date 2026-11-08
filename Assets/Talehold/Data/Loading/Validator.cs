@@ -77,6 +77,8 @@ namespace Talehold.Data
             foreach (var n in NeedIds.All) yield return "need." + n;
             foreach (var m in data.Memories) yield return "memory." + m.Id;
             foreach (var r in data.TraitRules) yield return r.LogKey;
+            yield return "log.hero.solo_defense"; // 영웅의 순간·탄생 (03 3.13)
+            yield return "log.hero.HeroBorn";
             if (data.Economy?.Production != null)
                 foreach (var s in data.Economy.Production.Seasons.Where(s => !string.IsNullOrEmpty(s.LabelKey))) yield return s.LabelKey;
             var th = data.Balance?.Log?.Thresholds;
@@ -371,6 +373,17 @@ namespace Talehold.Data
             ValidateCampaigns(data, errors);
             ValidateStorylets(data, errors);
             ValidateTraitRules(data, errors);
+            var fame = data.Balance?.Fame;
+            if (fame != null)
+            {
+                if (!(fame.Known < fame.Renowned && fame.Renowned < fame.Legend) || fame.PerKill < 0f)
+                    errors.Add(new DataError("balance.json", "fame: known < renowned < legend, perKill은 0 이상"));
+                foreach (var s in fame.Sources.Where(s => string.IsNullOrEmpty(s.Fact) || (s.Who != FameWho.Actors && s.Who != FameWho.Survivors)))
+                    errors.Add(new DataError("balance.json", $"fame.sources '{s.Fact}': fact가 필요하고 who는 actors·survivors 중 하나"));
+            }
+            var h = data.Heroes;
+            if (h != null && (h.CapableStatTotal <= 0 || h.CapableFieldSkill <= 0 || h.SoloDefense.MinSquad < 2 || h.SoloDefense.MinKills < 1 || h.Fields.All(f => f.Id != h.SoloDefense.Field)))
+                errors.Add(new DataError("heroes.json", "capableStatTotal·capableFieldSkill은 양수, soloDefense.minSquad ≥ 2, minKills ≥ 1, field는 있는 분야"));
             var battle = data.Balance?.Battle;
             if (battle != null && (battle.StepSeconds <= 0f || battle.UnitRadius <= 0f || battle.SpeedBase <= 0f || battle.SeparationPasses < 0))
                 errors.Add(new DataError("balance.json", "battle: stepSeconds·unitRadius·speedBase는 양수, separationPasses는 0 이상"));

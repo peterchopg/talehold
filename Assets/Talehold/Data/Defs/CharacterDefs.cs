@@ -98,9 +98,23 @@ namespace Talehold.Data
         public List<string> Stats { get; set; } = new List<string>();
     }
 
-    /// <summary>heroes.json 루트. 영웅의 순간 정의는 영웅 시스템 구현 때 추가한다.</summary>
+    /// <summary>혼자 남은 방어 순간 (03 3.13 구현 규칙).</summary>
+    public sealed class SoloDefenseDef
+    {
+        public int MinSquad { get; set; } = 2;
+        public int MinKills { get; set; } = 3;
+        /// <summary>이 순간이 속하는 분야.</summary>
+        public string Field { get; set; } = "valor";
+    }
+
+    /// <summary>heroes.json 루트 (03 3.13).</summary>
     public sealed class HeroesDef
     {
         public List<HeroFieldDef> Fields { get; set; } = new List<HeroFieldDef>();
+        /// <summary>조건 1 역량: 능력치 총합 하한.</summary>
+        public int CapableStatTotal { get; set; } = 72;
+        /// <summary>조건 1 역량: 대표 분야 기술 하한.</summary>
+        public int CapableFieldSkill { get; set; } = 7;
+        public SoloDefenseDef SoloDefense { get; set; } = new SoloDefenseDef();
     }
 }

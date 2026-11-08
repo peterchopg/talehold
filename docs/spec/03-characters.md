@@ -521,6 +521,20 @@ class Memory {
 - **전설**: 영웅이 된 뒤 명성 200에 이르면 자동으로 전설이 된다. 영웅 효과 + 요새 분위기 +5. 엔딩 "전설의 탄생" 조건(02 2.7).
 - **목표**: `basic` 봇 기준 런당 영웅 1~2명, 0명인 런도 있다. 영웅의 시작 직무 분포가 한쪽에 몰리지 않아야 한다(8.9).
 
+#### 구현 규칙 (W6 1차: 명성과 네 조건)
+- **명성**은 `Character.Fame`(0 이상, 장부 `fame`, 크기 `log.ledgerSizes.fame`)이다. 사실 ID를 받는 API로만 바꾼다(12.6). 단계 경계는 `balance.fame.known`(30)·`renowned`(60)·`legend`(200).
+- 명성 출처 1차(`balance.fame`):
+  - `sources`: 사실 subType → 명성. `who`가 `survivors`면 그 사실의 배우 중 활동 중이고 빈사가 아닌 주민, `actors`면 배우 전원. 1차 목록: `WaveDefended`·`WaveFallen` 생존자 +3, `HeroicMoment` 배우 +10.
+  - `perKill`(2): 여파에서 주민 유닛이 쓰러뜨린 적 수 × 2. 원인 = 웨이브 결과 사실.
+  - 나머지 출처(구원, 정예·지휘관, 웨이브 최우수, 빈사 아군 살림, 걸작, 식량 부족 근무, 제자, 긍정 핵심 기억, Heroic 결정)는 그 사실을 만드는 시스템과 함께 넣는다.
+- **조건 1 역량**(`heroes.json`의 `capableStatTotal` 72·`capableFieldSkill` 7): 능력치 총합 ≥ 72이고 대표 분야 최고 기술 ≥ 7, 또는 잠재력 비범.
+- **조건 3 영웅의 순간**: 사실 `Hero/HeroicMoment`(중요도 4, 표시 `Heroic`, 배우 = 그 주민). 주민은 마지막 순간의 시각·분야·사실을 기억한다(`Character.LastMoment`). 1차 순간은 **무용 — 혼자 남은 방어** 하나다(`soloDefense.field` = `valor`): 웨이브를 막아 낸 전투에서, 처음 `soloDefense.minSquad`(2)명 이상이던 분대에 혼자 서 있고, 그 전투에서 적을 `soloDefense.minKills`(3)명 이상 쓰러뜨렸다. 원인 = 웨이브 결과 사실(Trigger). 문구 `log.hero.solo_defense`. 다른 순간은 그 사실을 만드는 시스템과 함께 넣는다.
+- 스토리렛 어휘(05 5.7)에 `{배역}.fame`(출처 = 명성 장부)·`.field`(대표 분야 ID, 없으면 `none`)·`.capable`·`.hero`·`.momentDays`(대표 분야의 마지막 순간 이후 일수, 없으면 9999)를 더한다.
+- **영웅 탄생**은 스토리렛 `hero_birth`(`storylets/heroes.json`)다: `onFact HeroicMoment`, 배역 `hero` = `self == fact.actor && !self.hero && self.capable && self.fame >= 60 && self.momentDays <= 3`(표의 "최근 3일", 스토리렛 데이터). 원인은 계기(영웅의 순간)와 명성 장부 상위 기여자(배경)다. `request` 결정 48시간:
+  - 칭호 수여: 효과 `makeHero(hero)` — 영웅이 되고 사실 `Hero/HeroBorn`(중요도 5, 원인 = 선택 사실)을 남긴다. 본인 충성 +10.
+  - 보류(기본 선택, 기한 만료도 같다): 본인 기분 "인정받지 못함" −10 (5일), 충성 −5, 기억 `WishDenied`. `cooldownDays` 7(배역별)이라 7일 동안은 다시 열리지 않는다.
+- 다음 단계로 미룬 것: 칭호 생성(`titles.json`), 고유 능력 선택 결정, 분야별 효과, 이름난 단계의 분대 공포 감소, 전 주민 기분 "영웅의 탄생", 영웅의 죽음, 전설.
+
 ## 3.14 충성
 
 - 충성(0~100, 장부 12)은 성주를 향한 신뢰와 존중이다. **명령 압력의 핵심 입력**이다(04 4.9).

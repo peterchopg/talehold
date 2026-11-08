@@ -6,5 +6,8 @@
     { "id": "farming", "name": "농업", "skills": ["farming"], "stats": ["str", "wil"] },
     { "id": "craft", "name": "제작", "skills": ["craft"], "stats": ["dex", "str"] },
     { "id": "cooking", "name": "요리", "skills": ["cooking"], "stats": ["dex", "cha"] }
-  ]
+  ],
+  "capableStatTotal": 72,
+  "capableFieldSkill": 7,
+  "soloDefense": { "minSquad": 2, "minKills": 3, "field": "valor" }
 }

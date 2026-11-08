@@ -115,8 +115,12 @@ namespace Talehold.Data.Dsl
                     RequireRole(c.Args[0], p);
                     RequireId(c.Args[1], _traits, "특성", p);
                     break;
+                case "makeHero": // 영웅 탄생 (03 3.13)
+                    if (c.Args.Count != 1) { p.Add("makeHero(배역)"); return; }
+                    RequireRole(c.Args[0], p);
+                    break;
                 default:
-                    p.Add($"알 수 없는 효과 함수 '{c.Name}' (가능: addMemory, addTrait, removeTrait)");
+                    p.Add($"알 수 없는 효과 함수 '{c.Name}' (가능: addMemory, addTrait, removeTrait, makeHero)");
                     break;
             }
             if (c.Member != null) p.Add($"{c.Name}에는 필드를 붙이지 않습니다");
