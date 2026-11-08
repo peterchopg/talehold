@@ -42,6 +42,8 @@ namespace Talehold.Sim.Run
                 if (c.Fame > 0f || c.IsHero || c.LastMoment != null) // 명성·영웅 (03 3.13), 없으면 덤프 그대로
                     sb.Append("fame ").Append(c.Id.Value).Append(' ').Append(F(c.Fame)).Append(c.IsHero ? " hero" : "")
                       .Append(' ').Append(c.LastMoment?.Tick ?? -1).Append(' ').Append(c.LastMoment?.Field).Append(' ').Append(c.LastMoment?.Fact.Value ?? 0).Append('\n');
+                if (c.DownWitnesses.Count > 0) // 쓰러짐 목격자 (06 6.11), 없으면 덤프 그대로
+                    sb.Append("witness ").Append(c.Id.Value).Append(' ').Append(string.Join(",", c.DownWitnesses.Select(x => x.Value))).Append('\n');
                 foreach (var kv in c.TraitStreaks) // 특성 변화 연속 일수 (03 3.10), 없으면 덤프 그대로
                     sb.Append("streak ").Append(c.Id.Value).Append(' ').Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
                 if (c.Injury != InjuryLevel.None) sb.Append("injury ").Append(c.Id.Value).Append(' ').Append(c.Injury).Append(' ').Append(c.InjuryUntil).Append('\n'); // 없으면 덤프 그대로

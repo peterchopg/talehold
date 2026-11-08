@@ -284,6 +284,8 @@
   "log.injury.InjuryDying": "{0:이/가} 쓰러져 생사를 오간다.",
   "log.injury.Treated": "{0:이/가} 치료를 받아 고비를 넘겼다.",
   "log.injury.Recovered": "{0:이/가} 부상에서 회복했다.",
+  "log.battle.Rescue": "{0:이/가} {1:을/를} 구했다.",
+  "log.hero.rescue": "{0:은/는} 스스로도 위태로운 채 {1:을/를} 구해 냈다.",
   "log.battle.FoughtTogether": "함께 싸운 이들 사이에 믿음이 생겼다.",
   "log.battle.WaveDefended": "웨이브를 막아냈다. 적 {0}명을 쓰러뜨렸고, 아군 {1}명이 쓰러졌다.",
   "log.battle.WaveFallen": "요새가 무너졌다.",

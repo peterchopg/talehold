@@ -9,5 +9,6 @@
   ],
   "capableStatTotal": 72,
   "capableFieldSkill": 7,
-  "soloDefense": { "minSquad": 2, "minKills": 3, "field": "valor" }
+  "soloDefense": { "minSquad": 2, "minKills": 3, "field": "valor" },
+  "rescueField": "valor"
 }

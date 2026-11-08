@@ -230,6 +230,9 @@ namespace Talehold.Sim.Characters
         /// <summary>마지막 영웅의 순간. 없으면 null.</summary>
         public HeroicMomentRecord LastMoment { get; internal set; }
 
+        /// <summary>빈사로 쓰러질 때 본 주민들. 사망하면 WitnessedDeath, 치료되면 지운다 (06 6.11).</summary>
+        public List<CharacterId> DownWitnesses { get; } = new List<CharacterId>();
+
         public string CoreTrait => Traits.Count > 0 ? Traits[0] : null;
 
         public bool HasTrait(string traitId) => Traits.Contains(traitId);

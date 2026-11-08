@@ -116,5 +116,7 @@ namespace Talehold.Data
         /// <summary>조건 1 역량: 대표 분야 기술 하한.</summary>
         public int CapableFieldSkill { get; set; } = 7;
         public SoloDefenseDef SoloDefense { get; set; } = new SoloDefenseDef();
+        /// <summary>Heroic 구원이 속하는 분야 (03 3.13).</summary>
+        public string RescueField { get; set; } = "valor";
     }
 }

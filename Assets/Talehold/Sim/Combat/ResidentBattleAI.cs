@@ -113,9 +113,16 @@ namespace Talehold.Sim.Combat
                 battle.AddRefusal(u.Key, chosen.ActionId);
             }
 
+            // Heroic (12.9): 체력이 낮거나 겁에 질린 채 타인을 위한 행동(구원·치료)을 골랐다.
+            var exec = defs[chosen].BattleExec;
+            var hb = _data.Balance.Battle.Heroic;
+            bool heroic = (exec == BattleExecKinds.Rescue || exec == BattleExecKinds.Approach) && (u.HpRatio < hb.HpRatio || u.Fear >= hb.Fear);
+            if (heroic) trace.Flags |= DecisionFlags.Heroic;
+
             var target = targets[chosen];
             if (chosen.ActionId != u.ActionId || target != u.ActionTarget)
             {
+                u.ActionHeroic = heroic;
                 u.ActionId = chosen.ActionId;
                 u.ActionTarget = target;
                 u.Target = null;

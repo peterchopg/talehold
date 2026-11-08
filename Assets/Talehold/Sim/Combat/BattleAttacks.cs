@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Talehold.Data;
 namespace Talehold.Sim.Combat
 {
     /// <summary>
@@ -68,6 +70,8 @@ namespace Talehold.Sim.Combat
                     battle.DownedThisStep.Add(t.Key);
                     var killer = battle.Unit(r.Attacker);
                     if (killer != null) killer.Kills++;
+                    if (killer?.Character != null && t.Enemy != null) Rescued(battle, killer, t); // 구원 성공 (06 6.11)
+                    if (t.Character != null) ResidentDown(battle, t);
                 }
                 else if ((before > 0.5f && t.HpRatio <= 0.5f) || (before > 0.3f && t.HpRatio <= 0.3f)) t.Interrupt = true;
             }
@@ -83,6 +87,34 @@ namespace Talehold.Sim.Combat
                     if (u.Key.Side == d.Key.Side && Vec2.Distance(u.Position, d.Position) <= battle.Balance.Fear.AllyDownRange) u.Interrupt = true;
                 }
             }
+        }
+
+        /// <summary>구원 중인 주민이 대상 아군 근처의 적을 쓰러뜨렸고 대상이 서 있으면 구원 성공. 같은 짝은 한 번.</summary>
+        internal static void Rescued(BattleSim battle, BattleUnit killer, BattleUnit enemy)
+        {
+            if (battle.ExecOf(killer) != BattleExecKinds.Rescue || !killer.ActionTarget.HasValue) return;
+            var ally = battle.Unit(killer.ActionTarget.Value);
+            if (ally?.Character == null || ally.Down) return;
+            if (Vec2.Distance(enemy.Position, ally.Position) > battle.Balance.Decisions.RescueReach + 0.5f) return;
+            foreach (var r in battle.Rescues)
+                if (r.rescuer == killer.Character.Id && r.rescued == ally.Character.Id) return;
+            battle.Rescues.Add((killer.Character.Id, ally.Character.Id, killer.ActionHeroic));
+        }
+
+        /// <summary>주민이 쓰러진 순간의 목격자(서 있는 주민)와 근처에서 도주 중이던 주민.</summary>
+        internal static void ResidentDown(BattleSim battle, BattleUnit down)
+        {
+            var a = battle.Balance.Aftermath;
+            var witnesses = new List<Talehold.Sim.Core.CharacterId>();
+            var fleers = new List<Talehold.Sim.Core.CharacterId>();
+            foreach (var o in battle.Units)
+            {
+                if (o == down || o.Character == null || o.Down) continue;
+                float d = Vec2.Distance(o.Position, down.Position);
+                if (d <= a.WitnessRange) witnesses.Add(o.Character.Id);
+                if (d <= a.AbandonRange && battle.ExecOf(o) == BattleExecKinds.Flee) fleers.Add(o.Character.Id);
+            }
+            battle.ResidentDowns.Add((down.Character.Id, witnesses, fleers));
         }
     }
 }

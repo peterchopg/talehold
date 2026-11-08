@@ -111,6 +111,8 @@ namespace Talehold.Sim.Combat
         public float DamageTaken { get; internal set; }
         /// <summary>이 전투에서 쓰러뜨린 상대 수 (03 3.13 명성·영웅의 순간).</summary>
         public int Kills { get; internal set; }
+        /// <summary>지금 행동을 Heroic 조건(12.9)에서 골랐다.</summary>
+        public bool ActionHeroic { get; internal set; }
         /// <summary>이동 중 거의 움직이지 못한 연속 스텝 수.</summary>
         internal int StuckSteps;
 
@@ -206,6 +208,14 @@ namespace Talehold.Sim.Combat
         internal readonly List<AttackResult> PendingAttacks = new List<AttackResult>();
         internal readonly List<StructureHit> PendingStructureHits = new List<StructureHit>();
         internal readonly List<UnitKey> DownedThisStep = new List<UnitKey>();
+
+        /// <summary>구원 성공 기록 (06 6.11 기억 생성): 구원자, 대상, Heroic.</summary>
+        public List<(CharacterId rescuer, CharacterId rescued, bool heroic)> Rescues { get; } = new List<(CharacterId, CharacterId, bool)>();
+        /// <summary>주민이 쓰러진 기록: 쓰러진 주민, 목격자, 그때 근처에서 도주 중이던 주민.</summary>
+        public List<(CharacterId down, List<CharacterId> witnesses, List<CharacterId> fleers)> ResidentDowns { get; } = new List<(CharacterId, List<CharacterId>, List<CharacterId>)>();
+
+        /// <summary>그 유닛의 지금 행동의 실행 종류 (actions.json battleExec). 없으면 null.</summary>
+        public string ExecOf(BattleUnit u) => u.ActionId == null ? null : Data?.Actions.Find(a => a.Id == u.ActionId)?.BattleExec;
         readonly SortedDictionary<string, Squad> _squads = new SortedDictionary<string, Squad>(StringComparer.Ordinal);
         readonly List<BattleCommand> _pendingCommands = new List<BattleCommand>();
         internal readonly List<BattleCommandResult> CommandResults = new List<BattleCommandResult>();

@@ -95,7 +95,7 @@ namespace Talehold.Tests
         [Test, Explicit]
         public void DemoSeedSurvey()
         {
-            var sb = new StringBuilder("seed defended deaths imp3 storylets decisions moments traits\n");
+            var sb = new StringBuilder("seed defended deaths imp3 storylets decisions moments traits rescues abandonedOrWitnessed\n");
             for (ulong seed = 1; seed <= 30; seed++)
             {
                 var w = NewRun.Create(_data, seed, Demo.Map, RunPhase.Life, Demo.Id);
@@ -108,7 +108,9 @@ namespace Talehold.Tests
                   .Append(f.Count(e => e.Type == LogType.Storylet && e.Importance >= 3)).Append(' ')
                   .Append(f.Count(e => e.Type == LogType.Storylet && _data.Storylets.Find(s => s.Id == e.SubType)?.Decision != null)).Append(' ')
                   .Append(f.Count(e => e.SubType == "HeroicMoment")).Append(' ')
-                  .Append(f.Count(e => e.SubType == "TraitChanged")).Append('\n');
+                  .Append(f.Count(e => e.SubType == "TraitChanged")).Append(' ')
+                  .Append(f.Count(e => e.SubType == "Rescue")).Append(' ')
+                  .Append(w.Characters.All.Sum(c => c.Memories.Items.Count(m => m.Type == "Abandoned" || m.Type == "WitnessedDeath"))).Append('\n');
             }
             File.WriteAllText(Path.Combine(Application.dataPath, "..", "DemoSeedSurvey.txt"), sb.ToString());
             TestContext.WriteLine(sb.ToString());

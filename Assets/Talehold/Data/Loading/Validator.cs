@@ -84,6 +84,8 @@ namespace Talehold.Data
             }
             yield return "log.hero.solo_defense"; // 영웅의 순간·탄생 (03 3.13)
             yield return "log.hero.HeroBorn";
+            yield return "log.hero.rescue";
+            yield return "log.battle.Rescue";
             if (data.Economy?.Production != null)
                 foreach (var s in data.Economy.Production.Seasons.Where(s => !string.IsNullOrEmpty(s.LabelKey))) yield return s.LabelKey;
             var th = data.Balance?.Log?.Thresholds;
@@ -384,8 +386,8 @@ namespace Talehold.Data
             {
                 if (!(fame.Known < fame.Renowned && fame.Renowned < fame.Legend) || fame.PerKill < 0f)
                     errors.Add(new DataError("balance.json", "fame: known < renowned < legend, perKill은 0 이상"));
-                foreach (var s in fame.Sources.Where(s => string.IsNullOrEmpty(s.Fact) || (s.Who != FameWho.Actors && s.Who != FameWho.Survivors)))
-                    errors.Add(new DataError("balance.json", $"fame.sources '{s.Fact}': fact가 필요하고 who는 actors·survivors 중 하나"));
+                foreach (var s in fame.Sources.Where(s => string.IsNullOrEmpty(s.Fact) || (s.Who != FameWho.Actors && s.Who != FameWho.Survivors && s.Who != FameWho.First)))
+                    errors.Add(new DataError("balance.json", $"fame.sources '{s.Fact}': fact가 필요하고 who는 actors·survivors·first 중 하나"));
             }
             var h = data.Heroes;
             if (h != null && (h.CapableStatTotal <= 0 || h.CapableFieldSkill <= 0 || h.SoloDefense.MinSquad < 2 || h.SoloDefense.MinKills < 1 || h.Fields.All(f => f.Id != h.SoloDefense.Field)))
