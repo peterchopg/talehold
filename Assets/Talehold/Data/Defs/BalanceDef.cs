@@ -70,6 +70,37 @@ namespace Talehold.Data
         public float SpeedBase { get; set; } = 1.6f;
         public float SpeedPerAgi { get; set; } = 0.04f;
         public int SeparationPasses { get; set; } = 1;
+        public HitBalance Hit { get; set; } = new HitBalance();
+        public DamageBalance Damage { get; set; } = new DamageBalance();
+        public HpBalance Hp { get; set; } = new HpBalance();
+    }
+
+    /// <summary>명중률 (06 6.6 "공격과 피해").</summary>
+    public sealed class HitBalance
+    {
+        public float Base { get; set; } = 0.70f;
+        public float PerSkill { get; set; } = 0.04f;
+        public float PerAgi { get; set; } = 0.01f;
+        public float Agitated { get; set; } = 0.10f;
+        public float Cover { get; set; } = 0.20f;
+        public float Min { get; set; } = 0.10f;
+        public float Max { get; set; } = 0.95f;
+    }
+
+    /// <summary>피해 (06 6.6).</summary>
+    public sealed class DamageBalance
+    {
+        public float PerSkill { get; set; } = 0.03f;
+        public float StatBase { get; set; } = 10f;
+        public float Min { get; set; } = 1f;
+    }
+
+    /// <summary>주민 최대 체력 = Base + 근력 × PerStr + 의지 × PerWil (03 3.7).</summary>
+    public sealed class HpBalance
+    {
+        public float Base { get; set; } = 40f;
+        public float PerStr { get; set; } = 3f;
+        public float PerWil { get; set; } = 1f;
     }
 
     public sealed class LogBalance

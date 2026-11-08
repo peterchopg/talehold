@@ -11,7 +11,7 @@ namespace Talehold.Sim.Combat
         public void Step(BattleSim battle)
         {
             float dt = battle.Balance.StepSeconds;
-            foreach (var u in battle.Units) Advance(u, u.Speed * dt);
+            foreach (var u in battle.Units) if (!u.Down) Advance(u, u.Speed * dt);
             for (int pass = 0; pass < battle.Balance.SeparationPasses; pass++) Separate(battle);
         }
 

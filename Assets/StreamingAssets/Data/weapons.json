@@ -1,0 +1,32 @@
+{
+  "attackKinds": [
+    { "id": "melee", "skill": "melee", "stat": "str", "statPer": 0.03, "evadeSkill": "melee" },
+    { "id": "ranged", "skill": "ranged", "stat": "agi", "statPer": 0.02 },
+    { "id": "magic", "skill": "magic", "stat": "int", "statPer": 0.03 }
+  ],
+  "weapons": [
+    { "id": "unarmed", "name": "맨손", "kind": "melee", "damage": 3, "interval": 1.2, "range": 1.0 },
+    { "id": "pitchfork", "name": "쇠스랑", "kind": "melee", "damage": 5, "interval": 1.2, "range": 1.2 },
+    { "id": "kitchen_knife", "name": "부엌칼", "kind": "melee", "damage": 5, "interval": 1.2, "range": 1.2 },
+    { "id": "axe", "name": "도끼", "kind": "melee", "damage": 10, "interval": 1.5, "range": 1.2 },
+    { "id": "sword", "name": "검", "kind": "melee", "damage": 8, "interval": 1.1, "range": 1.2 },
+    { "id": "spear", "name": "창", "kind": "melee", "damage": 9, "interval": 1.4, "range": 1.8 },
+    { "id": "bow", "name": "활", "kind": "ranged", "damage": 7, "interval": 1.8, "range": 8 },
+    { "id": "crossbow", "name": "석궁", "kind": "ranged", "damage": 11, "interval": 2.6, "range": 9 },
+    { "id": "staff", "name": "지팡이", "kind": "magic", "damage": 9, "interval": 2.0, "range": 6 }
+  ],
+  "armors": [
+    { "id": "leather", "name": "가죽", "defense": 2, "speed": 1.0 },
+    { "id": "chain", "name": "사슬", "defense": 4, "speed": 0.95 },
+    { "id": "plate", "name": "판금", "defense": 6, "speed": 0.85 }
+  ],
+  "qualities": [
+    { "id": "crude", "name": "조잡", "factor": 0.9 },
+    { "id": "normal", "name": "보통", "factor": 1.0 },
+    { "id": "good", "name": "좋음", "factor": 1.1 },
+    { "id": "fine", "name": "훌륭함", "factor": 1.2 },
+    { "id": "masterwork", "name": "걸작", "factor": 1.35 }
+  ],
+  "defaultWeapon": "unarmed",
+  "defaultQuality": "normal"
+}
