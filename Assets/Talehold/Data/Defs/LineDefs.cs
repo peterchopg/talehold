@@ -26,6 +26,14 @@ namespace Talehold.Data
         public float RepeatWindowHours { get; set; } = 24f;
     }
 
+    /// <summary>balance.json의 bubbles 블록 (05 5.9 말풍선 표시).</summary>
+    public sealed class BubblesBalance
+    {
+        public int MaxVisible { get; set; } = 4;
+        /// <summary>실제 시간(초). 배속과 무관.</summary>
+        public float Seconds { get; set; } = 3f;
+    }
+
     public static class LineKeys
     {
         public const string FailSuffix = ".fail";

@@ -1,6 +1,7 @@
 using System.Linq;
 using Talehold.Sim.AI;
 using Talehold.Sim.Fortress;
+using Talehold.View.Bubbles;
 using Talehold.View.Characters;
 using Talehold.View.Map;
 using UnityEngine;
@@ -27,6 +28,7 @@ namespace Talehold.View
         SimRunner _runner;
         WhiteboxMapView _map;
         CharacterMarkers _markers;
+        SpeechBubbles _bubbles;
         Camera _camera;
         MovementSystem _speed;
         bool _built;
@@ -66,6 +68,10 @@ namespace Talehold.View
                 _camera.clearFlags = CameraClearFlags.SolidColor;
             }
 
+            _bubbles = new GameObject("Bubbles").AddComponent<SpeechBubbles>();
+            _bubbles.transform.SetParent(transform, false);
+            _bubbles.Build(world, _runner.Data, _markers, _camera);
+
             _built = true;
             Refresh();
             return true;
@@ -79,7 +85,11 @@ namespace Talehold.View
         }
 
         /// <summary>그리기만. 에디터 도구가 틱을 직접 돌린 뒤 부른다.</summary>
-        public void Refresh() => _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
+        public void Refresh()
+        {
+            _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
+            _bubbles.Refresh();
+        }
 
         void HandleInput()
         {

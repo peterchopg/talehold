@@ -33,6 +33,8 @@ namespace Talehold.Data
             var races = new HashSet<string>(data.Races.Select(r => r.Id));
             var keys = new HashSet<string>(data.Interactions.SelectMany(x => new[] { LineKeys.For(x.Id, true), LineKeys.For(x.Id, false) }));
             var ids = new HashSet<string>();
+            if (data.Balance?.Bubbles != null && (data.Balance.Bubbles.MaxVisible <= 0 || data.Balance.Bubbles.Seconds <= 0f))
+                errors.Add(new DataError("balance.json", "bubbles: maxVisible·seconds는 양수"));
             if (data.Balance?.Lines != null && data.Balance.Lines.RepeatWindowHours < 0f)
                 errors.Add(new DataError("balance.json", "lines.repeatWindowHours는 0 이상"));
 

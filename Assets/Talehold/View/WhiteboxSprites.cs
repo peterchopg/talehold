@@ -45,6 +45,17 @@ namespace Talehold.View
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.2f), pixelsPerUnit);
         }
 
+        /// <summary>흰 사각형 1×1 유닛(가운데 기준). 크기는 localScale로 정한다.</summary>
+        public static Sprite Box(int size = 8)
+        {
+            var tex = NewTexture(size, size);
+            var pixels = new Color32[size * size];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, 255);
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+
         static Font _font;
 
         /// <summary>한글이 나오는 OS 글꼴. 정식 UI 글꼴(07 7.12)이 정해지면 바꾼다.</summary>
