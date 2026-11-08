@@ -130,7 +130,7 @@ Assets/Art/
   Enemies/{enemyId}/{enemyId}_front.psb, {enemyId}_back.psb
   Rigs/small.asset, standard.asset, large.asset      (공통 뼈대 기준 파일)
   Animations/{clip}.anim                             (9.3, 체형 공용)
-  Portraits/{archetypeId}_{emotion}.png               (emotion: calm, joy, anxious, angry, sad, fear)
+  Portraits/{archetypeId}_{emotion}.png               (emotion: calm, joy, anxiety, anger, sorrow, fear — EmotionIds)
   Portraits/adjutant_{mood}.png
   Gear/{weaponId}.png, {armorId}_{front|back}.png
   Tiles/{tileId}.png
@@ -145,6 +145,13 @@ Assets/Audio/
 
 - 이름은 **데이터 ID와 같게** 쓴다(`archetypes.json`의 `id`, `facilities.json`의 `id`). 그래서 데이터가 에셋을 이름으로 찾는다.
 - View의 `ArtRegistry`(ScriptableObject)가 ID → 에셋을 연결한다. 없는 ID는 임시 에셋으로 대체하고 경고를 남긴다(오류 아님).
+
+#### 구현 규칙 (W6 아트 1차: 받을 구조)
+- 초상화의 감정 이름은 게임의 감정 ID(`EmotionIds`: `calm`·`joy`·`anxiety`·`anger`·`sorrow`·`fear`)와 같게 쓴다. 그 감정의 그림이 없으면 `calm`을 쓴다. 부관은 `adjutant_{mood}`.
+- 파일 이름 → 열쇠(종류·ID·변형)는 `ArtNames.Parse`(View, 순수 C#)가 정한다. `Characters/{id}/{id}_{front|back}`, `Enemies/…` 같은 규칙, `Portraits/{id}_{감정}`·`Buildings/{id}_{lv1|broken}`은 마지막 `_` 뒤가 변형이다. 그 밖의 폴더는 파일 이름이 ID다. 규칙에 맞지 않는 파일은 경고만 남긴다.
+- 에디터 도구 `ArtRegistryBuilder`(Tools.Editor): `Assets/Art`의 그림을 9.5 규격으로 임포트한다(스프라이트 한 장, PPU 128, Bilinear, 밉맵 끔, 캐릭터·적·건물·소품은 발 중앙 피벗, 타일·건물은 압축). 그 폴더가 바뀔 때마다(또는 메뉴 `Talehold/Art/Rebuild Registry`) `Assets/Resources/ArtRegistry.asset`을 다시 만들고, 원형·적 데이터에 없는 ID를 경고한다.
+- 1차로 연결한 곳: 마을·전투의 캐릭터(정면 그림), 적(정면), 초상화 목록(감정별 초상화). PSB 리그·애니메이션(9.2·9.3), 지형 타일·건물(맵 데이터에 칸별 타일 ID가 생길 때), 아이콘·이모트·일러스트는 에셋이 들어올 때 같은 레지스트리로 붙인다.
+- 1차에서 캐릭터·적은 PNG 한 장도 받는다(`{id}_front.png`). PSB가 들어오면 같은 이름으로 바꾼다.
 
 ## 9.8 임시 에셋 (화이트박스)
 

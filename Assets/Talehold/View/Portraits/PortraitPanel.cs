@@ -23,6 +23,15 @@ namespace Talehold.View.Portraits
         float _lastClickTime;
 
         static readonly Color WarningColor = new Color(1f, 0.55f, 0.45f);
+        const float PortraitSize = 40f;
+
+        /// <summary>스프라이트 하나를 IMGUI 사각형에 그린다(아틀라스 안 위치 그대로).</summary>
+        static void DrawSprite(Rect rect, Sprite sprite)
+        {
+            var t = sprite.texture;
+            var r = sprite.textureRect;
+            GUI.DrawTextureWithTexCoords(rect, t, new Rect(r.x / t.width, r.y / t.height, r.width / t.width, r.height / t.height));
+        }
 
         World _world;
         GameData _data;
@@ -93,7 +102,7 @@ namespace Talehold.View.Portraits
                 if (warnings.Length > 0) text += $"\n<color=#{ColorUtility.ToHtmlStringRGB(WarningColor)}>! {warnings}</color>";
                 var content = new GUIContent(text);
                 contents.Add(content);
-                total += style.CalcHeight(content, inner) + 2f;
+                total += Mathf.Max(style.CalcHeight(content, inner), PortraitSize + 4f) + 2f; // 초상화가 있는 줄의 높이까지
             }
 
             _scroll = GUI.BeginScrollView(new Rect(area.x + 4f, area.y + 4f, width - 8f, area.height - 8f), _scroll, new Rect(0, 0, inner, total));
@@ -103,7 +112,16 @@ namespace Talehold.View.Portraits
             {
                 float h = style.CalcHeight(contents[i], inner);
                 GUI.backgroundColor = _markers.Selected == rows[i].Id ? new Color(1f, 0.85f, 0.4f) : normal;
-                if (GUI.Button(new Rect(0, y, inner, h), contents[i], style)) Click(rows[i].Id);
+                var c = _world.Characters.Get(rows[i].Id);
+                var portrait = c == null ? null : Art.ArtRegistry.Current.Portrait(c.ArchetypeId, rows[i].Emotion); // 초상화 에셋 (09 9.7)
+                if (portrait != null)
+                {
+                    h = Mathf.Max(h, PortraitSize + 4f);
+                    if (GUI.Button(new Rect(0, y, inner, h), GUIContent.none, style)) Click(rows[i].Id);
+                    DrawSprite(new Rect(2f, y + 2f, PortraitSize, PortraitSize), portrait);
+                    GUI.Label(new Rect(PortraitSize + 6f, y + 2f, inner - PortraitSize - 8f, h - 4f), contents[i], new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true });
+                }
+                else if (GUI.Button(new Rect(0, y, inner, h), contents[i], style)) Click(rows[i].Id);
                 y += h + 2f;
             }
             GUI.backgroundColor = normal;
