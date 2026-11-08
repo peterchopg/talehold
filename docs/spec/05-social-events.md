@@ -313,6 +313,32 @@ primary    := 숫자 | '문자열' | true | false | 경로 | 호출 ('.' 이름)
 - 경로와 함수의 어휘는 쓰는 곳(맥락)마다 다르다. 행동 gate의 어휘는 04 4.13, 스토리렛 어휘는 스토리렛 엔진(W6)에서 정한다.
 - 위치: 문법(토큰·파서·식 트리)과 어휘 검사는 `Talehold.Data`의 `Dsl`(검증기가 로드 시 쓰므로), 평가는 Sim의 `Events/Dsl`.
 
+#### 효과식 문법 (W6)
+```
+effect   := call                              예: addMemory(learner, 'WishGranted', mentor)
+          | target op value duration?         예: learner.mood += 15 (5d)
+target   := 경로 | 호출 '.' 이름                 예: learner.loyalty, relation(a, b).affinity
+op       := '=' | '+=' | '-='
+value    := 숫자 | '문자열'                      (1차는 리터럴만. 식 값은 쓰는 곳이 생기면)
+duration := '(' 숫자 ('d' | 'h') ')'            기분에만, 기분에는 반드시
+```
+- 효과 하나는 문자열 하나다(`effects` 배열). 위에서부터 순서대로 적용한다. 로드 시 전부 파싱하고 어휘 검사 오류를 모은다(08 8.6).
+- **대상 어휘** (`{role}`은 그 스토리렛의 배역 이름):
+  | 대상 | 값 | 연산 | 적용 |
+  |------|----|------|------|
+  | `{role}.mood` | 숫자 | `+=` `-=` + 기간 | 기분 요인(아래) |
+  | `{role}.stress`, `{role}.loyalty` | 숫자 | `+=` `-=` `=` | 장부 값 변경(원인 = 사건 사실) |
+  | `{role}.need.{need}` | 숫자 | `+=` `-=` `=` | 0~100으로 자름 |
+  | `{role}.job` | 직무 ID | `=` | 직무 배정과 같은 처리(13.4: 잦은 변경 기분, 진행 중 근무 끝) |
+  | `{role}.skill.{skill}.interest` | `'none'` `'interest'` `'passion'` | `=` | 관심도 |
+  | `relation({role}, {role}).affinity·trust·respect` | 숫자 | `+=` `-=` | 관계 장부(원인 = 사건 사실) |
+  | `fortress.treasury` | 숫자 | `+=` `-=` | 금고(외부 수입·지출이라 Mint·Burn, 금고 장부) |
+  | `fortress.food`, `fortress.material` | 숫자 | `+=` `-=` | 창고 재고, 0 아래로 내려가지 않음 |
+- **함수**: `addMemory(role, '기억 타입', role?)`(세 번째는 대상 인물), `addTrait(role, '특성')`, `removeTrait(role, '특성')`. `startStorylet`은 스토리렛 엔진과 함께.
+- **기분 효과**: 기분 요인 `event.{출처}`(출처 = 스토리렛 ID, 같은 출처는 겹치지 않고 갱신 — 3.9 중첩 규칙), 값 = ±숫자, 기간 = `d`는 ×24시간. 이름은 문자열 `mood.event.{출처}`가 있으면 그것, 없으면 사건 문구 키를 쓴다.
+- 모든 효과는 원인 사실(보통 그 사건 사실) ID를 받아 적용한다(12.6). 효과 자체는 따로 사실을 남기지 않는다.
+- 위치: 파서·어휘 검사는 `Talehold.Data.Dsl`(`DslParser.ParseEffect`, `DslVocabulary.ForEffects`), 실행은 Sim `Events/Dsl/DslEffects`.
+
 ### 성주 결정 (확정: 급한 것만 멈춤)
 | `urgency` | 동작 | 예 |
 |-----------|------|----|

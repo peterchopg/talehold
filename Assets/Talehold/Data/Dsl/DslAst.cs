@@ -87,6 +87,34 @@ namespace Talehold.Data.Dsl
         public bool IsOrdering => Op == DslOp.Lt || Op == DslOp.Le || Op == DslOp.Gt || Op == DslOp.Ge;
     }
 
+    public enum DslEffectOp { Set, Add, Sub, Call }
+
+    /// <summary>
+    /// 효과 하나 (05 5.7 "효과식 문법"): 대상 op 값 (기간)? 또는 함수 호출.
+    /// </summary>
+    public sealed class DslEffect
+    {
+        public DslEffectOp Op { get; }
+        /// <summary>대상: DslPath 또는 필드가 붙은 DslCall(relation(a, b).affinity). 호출 효과면 null.</summary>
+        public DslExpr Target { get; }
+        public DslExpr Value { get; }
+        /// <summary>호출 효과(addMemory 등). 아니면 null.</summary>
+        public DslCall Call { get; }
+        /// <summary>기간(시간). 없으면 null.</summary>
+        public float? DurationHours { get; }
+        public int Position { get; }
+
+        public DslEffect(int pos, DslEffectOp op, DslExpr target, DslExpr value, DslCall call, float? durationHours)
+        {
+            Position = pos;
+            Op = op;
+            Target = target;
+            Value = value;
+            Call = call;
+            DurationHours = durationHours;
+        }
+    }
+
     public sealed class DslParseException : Exception
     {
         public int Position { get; }
