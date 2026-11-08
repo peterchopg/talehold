@@ -27,10 +27,15 @@ namespace Talehold.Tests
         static (World world, BattleSim battle) NewBattle()
         {
             var world = NewRun.Create(_data, 1UL, "first_winter", RunPhase.Life);
-            var battle = new BattleSim(world.Map, _data.Balance.Battle);
+            var battle = new BattleSim(world.Map, _data, world.Rng[RngStream.Combat]);
             foreach (var c in world.Characters.All) battle.AddResident(c);
             return (world, battle);
         }
+
+        internal static CombatProfile Enemy(float speed, string weapon = "sword", float hp = 30f) => new CombatProfile
+        {
+            MaxHp = hp, BaseSpeed = speed, Weapon = _data.Weapons.Weapon(weapon),
+        };
 
         static Tile Slot(World world, string zone, int i) => Tile.From(world.Map.Def.Zones.First(z => z.Id == zone).Slots[i]);
 
@@ -39,12 +44,15 @@ namespace Talehold.Tests
         {
             var (world, battle) = NewBattle();
             var residents = world.Characters.All.OrderBy(c => c.Id.Value).ToList();
-            battle.AddEnemy(Slot(world, "gate", 0), 1.5f);
-            battle.AddEnemy(Slot(world, "gate", 1), 1.5f);
+            battle.AddEnemy(Slot(world, "gate", 0), Enemy(1.5f));
+            battle.AddEnemy(Slot(world, "gate", 1), Enemy(1.5f));
             for (int i = 0; i < residents.Count; i++)
                 battle.MoveTo(UnitKey.Resident(residents[i].Id), Slot(world, zone, i % 3));
             battle.MoveTo(UnitKey.Enemy(1), Tile.From(world.Map.Def.Spawn));
             battle.MoveTo(UnitKey.Enemy(2), Tile.From(world.Map.Def.Spawn));
+            battle.Unit(UnitKey.Enemy(1)).Target = UnitKey.Resident(residents[0].Id);
+            battle.Unit(UnitKey.Enemy(2)).Target = UnitKey.Resident(residents[1].Id);
+            battle.Unit(UnitKey.Resident(residents[0].Id)).Target = UnitKey.Enemy(1);
             var hashes = new List<ulong>();
             for (int s = 0; s < steps; s++)
             {
@@ -84,10 +92,10 @@ namespace Talehold.Tests
         public void UnitsAreOrderedResidentsThenEnemies()
         {
             var world = NewRun.Create(_data, 1UL, "first_winter", RunPhase.Life);
-            var battle = new BattleSim(world.Map, _data.Balance.Battle);
-            battle.AddEnemy(Slot(world, "gate", 0), 1f);
+            var battle = new BattleSim(world.Map, _data, world.Rng[RngStream.Combat]);
+            battle.AddEnemy(Slot(world, "gate", 0), Enemy(1f));
             foreach (var c in world.Characters.All.OrderByDescending(c => c.Id.Value)) battle.AddResident(c);
-            battle.AddEnemy(Slot(world, "gate", 1), 1f);
+            battle.AddEnemy(Slot(world, "gate", 1), Enemy(1f));
             var keys = battle.Units.Select(u => u.Key).ToList();
             CollectionAssert.AreEqual(keys.OrderBy(k => k).ToList(), keys);
             Assert.AreEqual(BattleSide.Enemy, keys[keys.Count - 2].Side);
@@ -100,14 +108,17 @@ namespace Talehold.Tests
             var (world, battle) = NewBattle();
             var b = _data.Balance.Battle;
             foreach (var c in world.Characters.All)
-                Assert.AreEqual(b.SpeedBase + c.Stats[StatId.Agi] * b.SpeedPerAgi, battle.Unit(UnitKey.Resident(c.Id)).Speed, 1e-5);
+            {
+                var unit = battle.Unit(UnitKey.Resident(c.Id));
+                Assert.AreEqual((b.SpeedBase + c.Stats[StatId.Agi] * b.SpeedPerAgi) * (unit.Profile.Armor?.Speed ?? 1f), unit.Speed, 1e-5, "방어구 속도 배율");
+            }
         }
 
         [Test]
         public void FollowsPathAndArrivesOnTime()
         {
             var world = NewRun.Create(_data, 1UL, "first_winter", RunPhase.Life);
-            var battle = new BattleSim(world.Map, _data.Balance.Battle);
+            var battle = new BattleSim(world.Map, _data, world.Rng[RngStream.Combat]);
             var c = world.Characters.All.First();
             var unit = battle.AddResident(c);
             var goal = Slot(world, "north_wall", 0);
@@ -150,10 +161,10 @@ namespace Talehold.Tests
         public void OverlappingUnitsAreSeparated()
         {
             var world = NewRun.Create(_data, 1UL, "first_winter", RunPhase.Life);
-            var battle = new BattleSim(world.Map, _data.Balance.Battle);
+            var battle = new BattleSim(world.Map, _data, world.Rng[RngStream.Combat]);
             var at = Tile.From(world.Map.Def.Spawn);
-            var a = battle.AddEnemy(at, 1f);
-            var b = battle.AddEnemy(at, 1f);
+            var a = battle.AddEnemy(at, Enemy(1f));
+            var b = battle.AddEnemy(at, Enemy(1f));
             battle.Step();
             float min = _data.Balance.Battle.UnitRadius * 2f;
             Assert.AreEqual(min, Vec2.Distance(a.Position, b.Position), 1e-4, "같은 자리면 겹친 만큼 밀어낸다");

@@ -35,6 +35,8 @@ namespace Talehold.Data
         public EconomyDef Economy { get; set; } = new EconomyDef();
         public List<InteractionDef> Interactions { get; set; } = new List<InteractionDef>();
         public InteractionDef Interaction(string id) => Interactions.Find(i => i.Id == id);
+        /// <summary>무기·방어구·품질 (06 6.6, 03 3.15).</summary>
+        public WeaponsDef Weapons { get; set; } = new WeaponsDef();
         /// <summary>언어별 문자열 표 (07 7.12). 키 = strings/ 폴더의 파일 이름(ko).</summary>
         public Dictionary<string, Talehold.Data.Text.Strings> Languages { get; set; } = new Dictionary<string, Talehold.Data.Text.Strings>();
         public const string DefaultLanguage = "ko";
@@ -119,6 +121,7 @@ namespace Talehold.Data
             ["skills.json"] = new Loader(true, (path, data) => data.Skills = JsonData.LoadFile<List<SkillDef>>(path)),
             ["traits.json"] = new Loader(true, (path, data) => data.Traits = JsonData.LoadFile<List<TraitDef>>(path)),
             ["moodFactors.json"] = new Loader(true, (path, data) => data.MoodFactors = JsonData.LoadFile<List<MoodFactorDef>>(path)),
+            ["weapons.json"] = new Loader(true, (path, data) => data.Weapons = JsonData.LoadFile<WeaponsDef>(path)),
             ["jobs.json"] = new Loader(true, (path, data) => data.Jobs = JsonData.LoadFile<List<JobDef>>(path)),
             ["economy.json"] = new Loader(true, (path, data) => data.Economy = JsonData.LoadFile<EconomyDef>(path)),
             ["interactions.json"] = new Loader(true, (path, data) => data.Interactions = JsonData.LoadFile<List<InteractionDef>>(path)),

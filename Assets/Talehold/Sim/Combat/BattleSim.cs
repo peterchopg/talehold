@@ -61,13 +61,23 @@ namespace Talehold.Sim.Combat
         public override string ToString() => (Side == BattleSide.Resident ? "R" : "E") + Id;
     }
 
-    /// <summary>전투 유닛 하나. 이동 상태만 (공격·체력은 단계 3).</summary>
+    /// <summary>전투 유닛 하나: 이동·체력·공격 상태.</summary>
     public sealed class BattleUnit
     {
         public UnitKey Key { get; }
+        public CombatProfile Profile { get; }
         public Vec2 Position { get; internal set; }
-        /// <summary>타일/초.</summary>
+        /// <summary>타일/초 (방어구 배율 적용).</summary>
         public float Speed { get; }
+        public float Hp { get; internal set; }
+        /// <summary>체력 0 = 빈사(03 3.9). 움직이지도 공격하지도 않는다.</summary>
+        public bool Down { get; internal set; }
+        /// <summary>동요(공포 단계 5). 명중 −0.10.</summary>
+        public bool Agitated { get; set; }
+        /// <summary>공격 대상. 주민·적 결정 단계가 고른다.</summary>
+        public UnitKey? Target { get; set; }
+        /// <summary>이 스텝부터 다시 공격할 수 있다(간격은 스텝 수로 올림, 실수 시각 오차가 쌓이지 않게).</summary>
+        public long NextAttackStep { get; internal set; }
         /// <summary>남은 경로(다음 칸부터). 비었으면 서 있다.</summary>
         internal readonly List<Tile> Path = new List<Tile>();
         internal int PathIndex;
@@ -75,16 +85,37 @@ namespace Talehold.Sim.Combat
         public bool Moving => PathIndex < Path.Count;
         public Tile Tile => Position.Tile;
 
-        internal BattleUnit(UnitKey key, Vec2 position, float speed)
+        internal BattleUnit(UnitKey key, Vec2 position, CombatProfile profile)
         {
             Key = key;
             Position = position;
-            Speed = speed;
+            Profile = profile;
+            Speed = profile.Speed;
+            Hp = profile.MaxHp;
         }
     }
 
     /// <summary>전투 스텝 단계 (06 6.6 처리 순서).</summary>
     public enum BattleStage { Commands, ResidentDecisions, EnemyDecisions, Movement, Attacks, Damage, Fear, EndCheck }
+
+    /// <summary>한 번의 공격 판정 결과 (06 6.6 구현 규칙).</summary>
+    public readonly struct AttackResult
+    {
+        public readonly UnitKey Attacker;
+        public readonly UnitKey Target;
+        public readonly bool Hit;
+        public readonly float Damage;
+        public readonly float Chance;
+
+        public AttackResult(UnitKey attacker, UnitKey target, bool hit, float damage, float chance)
+        {
+            Attacker = attacker;
+            Target = target;
+            Hit = hit;
+            Damage = damage;
+            Chance = chance;
+        }
+    }
 
     public interface IBattleSystem
     {
@@ -103,6 +134,11 @@ namespace Talehold.Sim.Combat
         readonly List<IBattleSystem>[] _systems;
         int _nextEnemy = 1;
 
+        readonly HashSet<Tile> _cover = new HashSet<Tile>();
+        internal readonly List<AttackResult> PendingAttacks = new List<AttackResult>();
+
+        public GameData Data { get; }
+        public Pcg32 Rng { get; }
         public BattleBalance Balance { get; }
         public FortressMap Map { get; }
         public WalkableGrid Grid => Map.Grid;
@@ -110,29 +146,41 @@ namespace Talehold.Sim.Combat
         public long StepCount { get; private set; }
         public float Time => StepCount * Balance.StepSeconds;
         public IReadOnlyList<BattleUnit> Units => _units;
+        /// <summary>이번 스텝의 공격 판정 결과(판정 순서). 다음 스텝의 공격 단계에서 비운다.</summary>
+        public IReadOnlyList<AttackResult> LastAttacks => PendingAttacks;
+        /// <summary>엄폐 칸: 성벽 구역 슬롯과 망루 칸.</summary>
+        public bool InCover(Tile t) => _cover.Contains(t);
 
         /// <summary>테스트·디버그: 이번 스텝에 돈 단계(처리기가 없어도 기록).</summary>
         public event Action<BattleStage> StageRan;
 
-        public BattleSim(FortressMap map, BattleBalance balance)
+        /// <param name="rng">Combat 스트림 (world.Rng[RngStream.Combat]).</param>
+        public BattleSim(FortressMap map, GameData data, Pcg32 rng)
         {
             Map = map;
-            Balance = balance ?? new BattleBalance();
+            Data = data;
+            Rng = rng;
+            Balance = data.Balance.Battle ?? new BattleBalance();
             Pathfinder = new Pathfinder(map.Grid);
             _systems = new List<IBattleSystem>[Order.Count];
             for (int i = 0; i < _systems.Length; i++) _systems[i] = new List<IBattleSystem>();
+            foreach (var z in map.Def.Zones)
+                if (z.Kind == ZoneKinds.Wall) foreach (var s in z.Slots) _cover.Add(Tile.From(s));
+            foreach (var t in map.Def.Towers) _cover.Add(Tile.From(t.Pos));
             Register(BattleStage.Movement, new BattleMovement());
+            Register(BattleStage.Attacks, new BattleAttacks());
+            Register(BattleStage.Damage, new BattleDamage());
         }
+
+        /// <summary>초 → 스텝 수(올림). 0.05초의 배수는 정확히 맞춘다.</summary>
+        public long StepsFor(float seconds) => Math.Max(1L, (long)Math.Ceiling(seconds / Balance.StepSeconds - 1e-4));
 
         public void Register(BattleStage stage, IBattleSystem system) => _systems[(int)stage].Add(system);
 
-        public BattleUnit AddResident(Character c)
-        {
-            float speed = Balance.SpeedBase + c.Stats[StatId.Agi] * Balance.SpeedPerAgi;
-            return Insert(new BattleUnit(UnitKey.Resident(c.Id), Vec2.Of(c.Position), speed));
-        }
+        public BattleUnit AddResident(Character c) =>
+            Insert(new BattleUnit(UnitKey.Resident(c.Id), Vec2.Of(c.Position), CombatProfile.ForResident(c, Data)));
 
-        public BattleUnit AddEnemy(Tile at, float speed) => Insert(new BattleUnit(UnitKey.Enemy(_nextEnemy++), Vec2.Of(at), speed));
+        public BattleUnit AddEnemy(Tile at, CombatProfile profile) => Insert(new BattleUnit(UnitKey.Enemy(_nextEnemy++), Vec2.Of(at), profile));
 
         BattleUnit Insert(BattleUnit unit)
         {
@@ -182,7 +230,10 @@ namespace Talehold.Sim.Combat
                 sb.Append(u.Key).Append(':')
                   .Append(BitConverter.SingleToInt32Bits(u.Position.X).ToString("x8"))
                   .Append(BitConverter.SingleToInt32Bits(u.Position.Y).ToString("x8"))
-                  .Append(u.PathIndex).Append('/').Append(u.Path.Count).Append(';');
+                  .Append(u.PathIndex).Append('/').Append(u.Path.Count)
+                  .Append('h').Append(BitConverter.SingleToInt32Bits(u.Hp).ToString("x8"))
+                  .Append(u.Down ? 'D' : '-')
+                  .Append('a').Append(u.NextAttackStep).Append(';');
             return Run.StateHasher.Fnv1a64(Encoding.UTF8.GetBytes(sb.ToString()));
         }
     }

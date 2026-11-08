@@ -83,6 +83,47 @@ namespace Talehold.Data
             }
         }
 
+        // ---------- 무기·방어구 (06 6.6, 03 3.15) ----------
+
+        static void ValidateWeapons(GameData data, List<DataError> errors)
+        {
+            const string src = "weapons.json";
+            var w = data.Weapons;
+            if (w == null) return;
+            var skills = new HashSet<string>(data.Skills.Select(x => x.Id));
+            var kinds = new HashSet<string>();
+            foreach (var k in w.AttackKinds)
+            {
+                if (!kinds.Add(k.Id)) errors.Add(new DataError(src, $"공격 종류 '{k.Id}'가 중복됩니다"));
+                if (!skills.Contains(k.Skill)) errors.Add(new DataError(src, $"공격 종류 {k.Id}: 기술 '{k.Skill}'가 없습니다"));
+                if (k.EvadeSkill != null && !skills.Contains(k.EvadeSkill)) errors.Add(new DataError(src, $"공격 종류 {k.Id}: 회피 기술 '{k.EvadeSkill}'가 없습니다"));
+                if (!FixedIds.Stats.Contains(k.Stat)) errors.Add(new DataError(src, $"공격 종류 {k.Id}: 능력치 '{k.Stat}'가 없습니다"));
+            }
+            var weapons = new HashSet<string>();
+            foreach (var x in w.Weapons)
+            {
+                if (!weapons.Add(x.Id)) errors.Add(new DataError(src, $"무기 '{x.Id}'가 중복됩니다"));
+                if (!kinds.Contains(x.Kind)) errors.Add(new DataError(src, $"무기 {x.Id}: 공격 종류 '{x.Kind}'가 없습니다"));
+                if (x.Damage <= 0f || x.Interval <= 0f || x.Range <= 0f) errors.Add(new DataError(src, $"무기 {x.Id}: damage·interval·range는 양수"));
+            }
+            var armors = new HashSet<string>();
+            foreach (var x in w.Armors)
+            {
+                if (!armors.Add(x.Id)) errors.Add(new DataError(src, $"방어구 '{x.Id}'가 중복됩니다"));
+                if (x.Defense < 0f || x.Speed <= 0f) errors.Add(new DataError(src, $"방어구 {x.Id}: defense는 0 이상, speed는 양수"));
+            }
+            var qualities = new HashSet<string>(w.Qualities.Select(q => q.Id));
+            if (!weapons.Contains(w.DefaultWeapon ?? "")) errors.Add(new DataError(src, $"defaultWeapon '{w.DefaultWeapon}'가 없습니다"));
+            if (!qualities.Contains(w.DefaultQuality ?? "")) errors.Add(new DataError(src, $"defaultQuality '{w.DefaultQuality}'가 없습니다"));
+            foreach (var a in data.Archetypes)
+            {
+                if (a.DefaultGear.TryGetValue("weapon", out var wid) && !weapons.Contains(wid))
+                    errors.Add(new DataError("archetypes.json", $"{a.Id}: 무기 '{wid}'가 weapons.json에 없습니다"));
+                if (a.DefaultGear.TryGetValue("armor", out var aid) && !armors.Contains(aid))
+                    errors.Add(new DataError("archetypes.json", $"{a.Id}: 방어구 '{aid}'가 weapons.json에 없습니다"));
+            }
+        }
+
         // ---------- 대사 (05 5.9) ----------
 
         static void ValidateLines(GameData data, List<DataError> errors)
@@ -98,6 +139,7 @@ namespace Talehold.Data
                 errors.Add(new DataError("interactions.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
             foreach (var bad in data.MoodFactors.Where(x => x.Emotion != null && !EmotionIds.All.Contains(x.Emotion)))
                 errors.Add(new DataError("moodFactors.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
+            ValidateWeapons(data, errors);
             var battle = data.Balance?.Battle;
             if (battle != null && (battle.StepSeconds <= 0f || battle.UnitRadius <= 0f || battle.SpeedBase <= 0f || battle.SeparationPasses < 0))
                 errors.Add(new DataError("balance.json", "battle: stepSeconds·unitRadius·speedBase는 양수, separationPasses는 0 이상"));
