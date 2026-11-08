@@ -88,7 +88,13 @@ namespace Talehold.View.Battle
                     break;
                 case RunPhase.Fallen:
                 case RunPhase.Chronicle:
-                    Window(s.Get("hud.result.fallen") + "\n" + ResultText(world, _data), null, style);
+                    // 연대기 화면(05 5.8) 전까지: 결과를 보여 주고 확인하면 런을 끝낸다(Over, 저장 삭제).
+                    bool fallen = world.Battle != null && world.Battle.Outcome == Talehold.Sim.Combat.BattleOutcome.Fallen;
+                    string title = s.Get(fallen ? "hud.result.fallen" : "hud.result.chronicle");
+                    if (Window(title + "\n" + ResultText(world, _data), s.Get("hud.result.ok"), style)) world.Enqueue(new AcknowledgeCommand());
+                    break;
+                case RunPhase.Over:
+                    Window(s.Get("hud.result.over"), null, style);
                     break;
             }
         }

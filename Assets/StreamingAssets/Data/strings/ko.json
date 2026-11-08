@@ -108,6 +108,8 @@
   "hud.battle": "전투 · 남은 적 {0} (대기 {1}) · 적 사기 {2} · 성문 {3} · 성채 {4} · 지휘력 {5}",
   "hud.result.title": "전투 결과",
   "hud.result.ok": "확인",
+  "hud.result.chronicle": "런이 끝났습니다. 이 요새의 이야기는 연대기에 남습니다.",
+  "hud.result.over": "런이 끝났습니다. 새 런은 Play를 다시 시작하면 열립니다.",
   "hud.result.fallen": "요새가 함락되었다. 런이 끝났다.",
   "hud.jobs": "직무 보드 (J)",
   "jobs.title": "직무 보드",
