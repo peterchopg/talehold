@@ -33,5 +33,26 @@
     ],
     "effects": [ "mourner.stress += 5", "mourner.mood -= 10 (2d)" ],
     "log": { "importance": 3 }
+  },
+  {
+    "id": "feast_proposal",
+    "category": "social",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "proposer", "filter": "self.mood >= 20", "priority": "self.mood" }
+    ],
+    "conditions": [ "resource('food') >= 20" ],
+    "weight": 2,
+    "cooldownDays": 10,
+    "decision": {
+      "urgency": "request",
+      "expiresInHours": 24,
+      "choices": [
+        { "id": "accept", "values": { "bond": 1, "freedom": 1 }, "effects": [ "fortress.food -= 10", "proposer.mood += 10 (2d)" ] },
+        { "id": "decline", "values": { "order": 1, "survival": 1 }, "effects": [ "proposer.mood -= 5 (1d)" ] }
+      ],
+      "defaultChoice": "decline"
+    },
+    "log": { "importance": 3 }
   }
 ]

@@ -31,6 +31,42 @@ namespace Talehold.Data
         [Newtonsoft.Json.JsonIgnore] public Dsl.DslExpr ParsedPriority { get; set; }
     }
 
+    public static class DecisionUrgency
+    {
+        public const string Urgent = "urgent";
+        public const string Request = "request";
+    }
+
+    public sealed class DecisionChoiceDef
+    {
+        public string Id { get; set; }
+        /// <summary>가치관 → 태그 값 (3.11).</summary>
+        public Dictionary<string, int> Values { get; set; } = new Dictionary<string, int>();
+        public List<string> Effects { get; set; } = new List<string>();
+        [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslEffect> ParsedEffects { get; set; } = new List<Dsl.DslEffect>();
+    }
+
+    /// <summary>성주 결정 (05 5.7 성주 결정 구현 규칙).</summary>
+    public sealed class DecisionDef
+    {
+        public string Urgency { get; set; } = DecisionUrgency.Request;
+        public float? ExpiresInHours { get; set; }
+        public List<DecisionChoiceDef> Choices { get; set; } = new List<DecisionChoiceDef>();
+        public string DefaultChoice { get; set; }
+        public DecisionChoiceDef Choice(string id) => Choices.Find(c => c.Id == id);
+    }
+
+    /// <summary>결정 수치 (3.11).</summary>
+    public sealed class DecisionsBalance
+    {
+        public float LoyaltyPerReaction { get; set; } = 1.5f;
+        public float LoyaltyMax { get; set; } = 10f;
+        public int MoodThreshold { get; set; } = 3;
+        public string LikedMood { get; set; }
+        public string DislikedMood { get; set; }
+        public float DefaultExpiresHours { get; set; } = 48f;
+    }
+
     public sealed class StoryletLogDef
     {
         public int Importance { get; set; } = 2;
@@ -52,10 +88,15 @@ namespace Talehold.Data
         public int[] DayRange { get; set; }
         public List<string> Effects { get; set; } = new List<string>();
         public StoryletLogDef Log { get; set; } = new StoryletLogDef();
+        /// <summary>성주 결정. 없으면 발생만 한다.</summary>
+        public DecisionDef Decision { get; set; }
 
         [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslExpr> ParsedConditions { get; set; } = new List<Dsl.DslExpr>();
         [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslEffect> ParsedEffects { get; set; } = new List<Dsl.DslEffect>();
         public string TextKey => "story." + Id;
+        public string PromptKey => "story." + Id + ".prompt";
+        public string ChoiceKey(string choice) => "story." + Id + "." + choice;
+        public string ChoiceLogKey(string choice) => "story." + Id + "." + choice + ".log";
     }
 
     /// <summary>스토리렛 엔진 수치 (05 5.7 구현 규칙).</summary>

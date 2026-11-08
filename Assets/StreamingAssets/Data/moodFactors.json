@@ -23,5 +23,7 @@
   { "id": "complimented", "name": "칭찬을 들음", "value": 4, "durationHours": 6 },
   { "id": "argued", "name": "언쟁", "value": -5, "durationHours": 12 },
   { "id": "insulted", "name": "모욕당함", "value": -8, "durationHours": 24 },
+  { "id": "decision_liked", "name": "성주의 결정이 마음에 듦", "value": 5, "durationHours": 72 },
+  { "id": "decision_disliked", "name": "성주의 결정이 못마땅함", "value": -5, "durationHours": 72 },
   { "id": "friend_died", "name": "친구가 죽음", "value": -25, "durationHours": 240, "emotion": "sorrow", "stackable": true, "maxStacks": 5 }
 ]

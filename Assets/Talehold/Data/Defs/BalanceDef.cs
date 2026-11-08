@@ -37,6 +37,9 @@ namespace Talehold.Data
         /// <summary>전투 시뮬레이션 (06 6.6).</summary>
         public BattleBalance Battle { get; set; } = new BattleBalance();
 
+        /// <summary>성주 결정 (05 5.7, 03 3.11).</summary>
+        public DecisionsBalance Decisions { get; set; } = new DecisionsBalance();
+
         /// <summary>스토리렛 엔진 (05 5.7).</summary>
         public StoryletsBalance Storylets { get; set; } = new StoryletsBalance();
 

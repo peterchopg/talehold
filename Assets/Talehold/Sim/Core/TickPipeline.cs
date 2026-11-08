@@ -60,7 +60,7 @@ namespace Talehold.Sim.Core
                 var stage = Order[i];
                 bool alwaysRuns = stage == TickStage.Commands || stage == TickStage.PublishEvents;
                 // Commands 단계에서 단계가 바뀔 수 있으므로 매 단계마다 다시 확인한다.
-                if (!alwaysRuns && !world.Run.ClockRuns) continue;
+                if (!alwaysRuns && (!world.Run.ClockRuns || world.Decisions.HasUrgent)) continue; // urgent 결정 중에는 시계가 멈춘다 (05 5.7)
                 if (stage == TickStage.Hourly && world.Clock.Minute != 0) continue;
                 foreach (var system in _systems[i]) system.Tick(world);
             }

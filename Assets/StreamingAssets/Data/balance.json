@@ -147,6 +147,7 @@
     "joyMood": 40,
     "warnStress": 60
   },
+  "decisions": { "loyaltyPerReaction": 1.5, "loyaltyMax": 10, "moodThreshold": 3, "likedMood": "decision_liked", "dislikedMood": "decision_disliked", "defaultExpiresHours": 48 },
   "storylets": { "hourlyChance": 0.06, "bindTop": 3, "maxDepth": 3 },
   "memory": { "coreEmotion": 60, "maxMemories": 30, "decayPerDay": 3, "friendLabels": ["friend", "best_friend"], "maxBonuses": 2 },
   "feed": {

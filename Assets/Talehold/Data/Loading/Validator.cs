@@ -138,6 +138,35 @@ namespace Talehold.Data
                 if (s.CooldownScope != "global" && !(s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:") && bound.Contains(s.CooldownScope.Substring(8))))
                     Err($"cooldownScope '{s.CooldownScope}'는 global 또는 perRole:배역");
                 if (data.Languages.Count > 0 && !data.Strings.Has(s.TextKey)) Err($"문자열 '{s.TextKey}'가 없습니다");
+                var d = s.Decision;
+                if (d != null)
+                {
+                    if (d.Urgency != DecisionUrgency.Urgent && d.Urgency != DecisionUrgency.Request) Err($"decision.urgency '{d.Urgency}'는 urgent·request");
+                    if (d.Choices.Count == 0) Err("decision.choices가 비었습니다");
+                    var choiceIds = new HashSet<string>();
+                    foreach (var ch in d.Choices)
+                    {
+                        if (!choiceIds.Add(ch.Id ?? "")) Err($"선택지 '{ch.Id}'가 중복됩니다");
+                        foreach (var v in ch.Values.Keys.Where(v => !FixedIds.Values.Contains(v))) Err($"선택지 {ch.Id}: 가치관 '{v}'가 없습니다");
+                        ch.ParsedEffects.Clear();
+                        foreach (var e in ch.Effects)
+                        {
+                            try
+                            {
+                                var eff = Dsl.DslParser.ParseEffect(e);
+                                var problems = check.Check(eff);
+                                if (problems.Count == 0) ch.ParsedEffects.Add(eff);
+                                foreach (var pr in problems) Err($"선택지 {ch.Id} 효과 '{e}': {pr}");
+                            }
+                            catch (Dsl.DslParseException ex) { Err($"선택지 {ch.Id} 효과 '{e}': {ex.Message}"); }
+                        }
+                        if (data.Languages.Count > 0)
+                            foreach (var key in new[] { s.ChoiceKey(ch.Id), s.ChoiceLogKey(ch.Id) })
+                                if (!data.Strings.Has(key)) Err($"문자열 '{key}'가 없습니다");
+                    }
+                    if (d.Choice(d.DefaultChoice) == null) Err($"defaultChoice '{d.DefaultChoice}'가 선택지에 없습니다");
+                    if (data.Languages.Count > 0 && !data.Strings.Has(s.PromptKey)) Err($"문자열 '{s.PromptKey}'가 없습니다");
+                }
             }
         }
 
@@ -300,6 +329,10 @@ namespace Talehold.Data
             foreach (var job in data.Jobs.Where(j => j.DefaultZone != null))
                 foreach (var map in data.Maps.Where(m => m.Zones.Find(z => z.Id == job.DefaultZone) == null))
                     errors.Add(new DataError("jobs.json", $"{job.Id}: defaultZone '{job.DefaultZone}'가 맵 {map.Id}에 없습니다"));
+            var dec = data.Balance?.Decisions;
+            if (dec != null && data.MoodFactors.Count > 0)
+                foreach (var id in new[] { dec.LikedMood, dec.DislikedMood }.Where(id => id != null && data.MoodFactors.All(m => m.Id != id)))
+                    errors.Add(new DataError("balance.json", $"decisions: 기분 요인 '{id}'가 없습니다"));
             var orders = data.Balance?.Battle?.Orders;
             if (orders != null)
             {
