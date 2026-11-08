@@ -107,6 +107,8 @@ namespace Talehold.Sim.Combat
         public long NextDecisionStep { get; internal set; }
         public float HpRatio => Profile.MaxHp <= 0f ? 0f : Hp / Profile.MaxHp;
 
+        /// <summary>이 전투에서 받은 피해 합 (경상 판정, 03 3.9).</summary>
+        public float DamageTaken { get; internal set; }
         /// <summary>이동 중 거의 움직이지 못한 연속 스텝 수.</summary>
         internal int StuckSteps;
 

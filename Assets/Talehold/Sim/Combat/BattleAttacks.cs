@@ -1,3 +1,4 @@
+using System;
 namespace Talehold.Sim.Combat
 {
     /// <summary>
@@ -56,6 +57,7 @@ namespace Talehold.Sim.Combat
                 var t = battle.Unit(r.Target);
                 if (t == null || t.Down) continue;
                 float before = t.HpRatio;
+                t.DamageTaken += Math.Min(r.Damage, t.Hp);
                 t.Hp -= r.Damage;
                 t.Interrupt = true; // 피격 (04 4.2)
                 if (t.Hp <= 0f)

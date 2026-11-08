@@ -89,6 +89,7 @@ namespace Talehold.Sim.Combat
             else if (world.Run.Phase == RunPhase.Muster && now >= wave.Value)
             {
                 world.Battle = StartBattle(world, _data, world.Deployment ?? DefaultPlan(world, _data));
+                world.Run.NextWaveTick = null; // 치른 웨이브 시각을 비운다(생활로 돌아와 다시 경보가 울리지 않게). 캠페인은 일정이 다시 채운다
                 var plan = world.Waves.FirstOrDefault(w => !w.Fought && w.Tick == wave.Value);
                 if (plan != null)
                 {
