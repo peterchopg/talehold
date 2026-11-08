@@ -83,6 +83,22 @@ namespace Talehold.Data
             }
         }
 
+        // ---------- 적 (06 6.9) ----------
+
+        static void ValidateEnemies(GameData data, List<DataError> errors)
+        {
+            const string src = "enemies.json";
+            var ids = new HashSet<string>();
+            foreach (var e in data.Enemies)
+            {
+                if (!ids.Add(e.Id)) errors.Add(new DataError(src, $"적 '{e.Id}'가 중복됩니다"));
+                if (data.Weapons?.Kind(e.Kind) == null) errors.Add(new DataError(src, $"{e.Id}: 공격 종류 '{e.Kind}'가 없습니다"));
+                if (e.Hp <= 0f || e.Damage <= 0f || e.Interval <= 0f || e.Range <= 0f || e.Speed <= 0f)
+                    errors.Add(new DataError(src, $"{e.Id}: hp·damage·interval·range·speed는 양수"));
+                if (e.Defense < 0f || e.Cost <= 0f) errors.Add(new DataError(src, $"{e.Id}: defense는 0 이상, cost는 양수"));
+            }
+        }
+
         // ---------- 무기·방어구 (06 6.6, 03 3.15) ----------
 
         static void ValidateWeapons(GameData data, List<DataError> errors)
@@ -140,6 +156,7 @@ namespace Talehold.Data
             foreach (var bad in data.MoodFactors.Where(x => x.Emotion != null && !EmotionIds.All.Contains(x.Emotion)))
                 errors.Add(new DataError("moodFactors.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
             ValidateWeapons(data, errors);
+            ValidateEnemies(data, errors);
             var battle = data.Balance?.Battle;
             if (battle != null && (battle.StepSeconds <= 0f || battle.UnitRadius <= 0f || battle.SpeedBase <= 0f || battle.SeparationPasses < 0))
                 errors.Add(new DataError("balance.json", "battle: stepSeconds·unitRadius·speedBase는 양수, separationPasses는 0 이상"));

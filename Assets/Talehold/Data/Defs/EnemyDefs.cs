@@ -1,0 +1,28 @@
+namespace Talehold.Data
+{
+    /// <summary>enemies.json 항목 (06 6.9).</summary>
+    public sealed class EnemyDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        /// <summary>웨이브 예산 비용.</summary>
+        public float Cost { get; set; }
+        public float Hp { get; set; }
+        public float Defense { get; set; }
+        public float Damage { get; set; }
+        public float Interval { get; set; }
+        public float Range { get; set; }
+        /// <summary>공격 종류의 공격 기술 레벨.</summary>
+        public int Skill { get; set; }
+        /// <summary>타일/초.</summary>
+        public float Speed { get; set; }
+        /// <summary>weapons.json attackKinds ID.</summary>
+        public string Kind { get; set; }
+        /// <summary>false면 성벽을 넘지 않는다(궁수).</summary>
+        public bool Climbs { get; set; }
+        /// <summary>true면 늘 성문을 노린다(공성병).</summary>
+        public bool GateOnly { get; set; }
+        /// <summary>성문 피해. 없으면 balance.battle.enemy.gateDamage.</summary>
+        public float? GateDamage { get; set; }
+    }
+}

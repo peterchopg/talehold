@@ -9,15 +9,28 @@ namespace Talehold.Sim.Combat
         public void Step(BattleSim battle)
         {
             battle.PendingAttacks.Clear();
+            battle.PendingStructureHits.Clear();
             long now = battle.StepCount;
             foreach (var a in battle.Units)
             {
-                if (a.Down || !a.Target.HasValue || now < a.NextAttackStep) continue;
+                if (a.Down || now < a.NextAttackStep || (a.Enemy != null && a.Enemy.Busy)) continue;
+                var structure = a.Enemy?.Structure ?? Structure.None;
+                if (structure != Structure.None)
+                {
+                    float amount = structure == Structure.Gate
+                        ? a.Enemy.Def.GateDamage ?? battle.Balance.Enemy.GateDamage
+                        : a.Profile.Weapon.Damage;
+                    a.NextAttackStep = now + battle.StepsFor(a.Profile.Weapon.Interval);
+                    battle.PendingStructureHits.Add(new StructureHit(a.Key, structure, amount));
+                    continue;
+                }
+                if (!a.Target.HasValue) continue;
                 var t = battle.Unit(a.Target.Value);
                 if (t == null || t.Down) continue;
                 if (Vec2.Distance(a.Position, t.Position) > a.Profile.Weapon.Range) continue;
 
-                float chance = CombatMath.HitChance(battle.Data, a.Profile, t.Profile, a.Agitated, battle.InCover(t.Tile));
+                float chance = CombatMath.HitChance(battle.Data, a.Profile, t.Profile, a.Agitated, battle.InCover(t.Tile),
+                    t.Enemy != null && t.Enemy.State == EnemyState.Climb);
                 bool hit = battle.Rng.Chance(chance);
                 float damage = hit ? CombatMath.Damage(battle.Data, a.Profile, t.Profile) : 0f;
                 a.NextAttackStep = now + battle.StepsFor(a.Profile.Weapon.Interval);
@@ -31,6 +44,11 @@ namespace Talehold.Sim.Combat
     {
         public void Step(BattleSim battle)
         {
+            foreach (var h in battle.PendingStructureHits)
+            {
+                if (h.Target == Structure.Gate) battle.DamageGate(h.Damage);
+                else battle.DamageKeep(h.Damage);
+            }
             foreach (var r in battle.PendingAttacks)
             {
                 if (!r.Hit) continue;
