@@ -77,6 +77,11 @@ namespace Talehold.Data
             foreach (var n in NeedIds.All) yield return "need." + n;
             foreach (var m in data.Memories) yield return "memory." + m.Id;
             foreach (var r in data.TraitRules) yield return r.LogKey;
+            foreach (var st in data.Storylets.Where(st => st.Speaker != null)) // 화자 대사 (07 7.13, 14.5)
+            {
+                yield return st.TextKey;
+                yield return st.SpeakerKey;
+            }
             yield return "log.hero.solo_defense"; // 영웅의 순간·탄생 (03 3.13)
             yield return "log.hero.HeroBorn";
             if (data.Economy?.Production != null)

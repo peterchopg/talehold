@@ -23,6 +23,9 @@ namespace Talehold.Sim.Core
         public CharacterRegistry Characters { get; } = new CharacterRegistry();
         public RunState Run { get; }
 
+        /// <summary>런 옵션 (튜토리얼 등).</summary>
+        public RunOptions Options { get; internal set; } = new RunOptions();
+
         /// <summary>요새 맵. 맵을 쓰지 않는 시스템 테스트에서는 null이다.</summary>
         public FortressMap Map { get; private set; }
 

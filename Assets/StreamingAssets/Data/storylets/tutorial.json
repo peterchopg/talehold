@@ -1,0 +1,11 @@
+[
+  {"id": "guide_welcome", "category": "guide", "tutorial": true, "speaker": "adjutant", "trigger": {"type": "scheduled", "day": 1, "hour": 7}, "log": {"importance": 2}},
+  {"id": "guide_why", "category": "guide", "tutorial": true, "speaker": "adjutant", "trigger": {"type": "scheduled", "day": 1, "hour": 10}, "log": {"importance": 2}},
+  {"id": "guide_inbox", "category": "guide", "tutorial": true, "speaker": "adjutant", "trigger": {"type": "scheduled", "day": 2, "hour": 9}, "log": {"importance": 2}},
+  {"id": "guide_food", "category": "guide", "tutorial": true, "speaker": "adjutant", "trigger": {"type": "scheduled", "day": 5, "hour": 8}, "log": {"importance": 2}},
+  {"id": "guide_scouts", "category": "guide", "tutorial": true, "speaker": "adjutant", "trigger": {"type": "scheduled", "day": 6, "hour": 8}, "log": {"importance": 2}},
+  {"id": "guide_alert", "category": "guide", "tutorial": true, "speaker": "adjutant", "trigger": {"type": "scheduled", "day": 7, "hour": 7}, "log": {"importance": 2}},
+  {"id": "guide_wave_defended", "category": "guide", "tutorial": true, "speaker": "adjutant", "once": true, "trigger": {"type": "onFact", "fact": "WaveDefended"}, "log": {"importance": 2}},
+  {"id": "guide_wave_fallen", "category": "guide", "tutorial": true, "speaker": "adjutant", "once": true, "trigger": {"type": "onFact", "fact": "WaveFallen"}, "log": {"importance": 2}},
+  {"id": "guide_relation", "category": "guide", "tutorial": true, "speaker": "adjutant", "once": true, "trigger": {"type": "onFact", "fact": "insult"}, "log": {"importance": 2}}
+]
