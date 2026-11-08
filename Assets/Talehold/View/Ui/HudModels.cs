@@ -1,0 +1,174 @@
+using System.Collections.Generic;
+using System.Linq;
+using Talehold.Data;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Log;
+
+namespace Talehold.View.Ui
+{
+    /// <summary>
+    /// 오늘 00:00 이후의 변화 (07 7.3 W6 UI 2차 상단 바). View가 추적한다(Sim은 모른다).
+    /// 날이 바뀌면 그때 값을 기준으로 삼는다.
+    /// </summary>
+    public sealed class DailyChange
+    {
+        int _day = -1;
+        long _start;
+
+        public long Update(int day, long value)
+        {
+            if (day != _day)
+            {
+                _day = day;
+                _start = value;
+            }
+            return value - _start;
+        }
+
+        public static string Format(long delta) => delta > 0 ? "+" + delta : delta < 0 ? "−" + (-delta) : "±0";
+    }
+
+    /// <summary>최근 소식의 종류 아이콘 (07 7.3 W6 UI 2차).</summary>
+    public enum FeedCategory { Relation, Event, Battle, Economy, Hero, State }
+
+    public static class FeedCategories
+    {
+        public static FeedCategory Of(LogType type)
+        {
+            switch (type)
+            {
+                case LogType.Interaction: return FeedCategory.Relation;
+                case LogType.Storylet:
+                case LogType.Command:
+                case LogType.Decision: return FeedCategory.Event;
+                case LogType.Battle:
+                case LogType.Death: return FeedCategory.Battle;
+                case LogType.Economy: return FeedCategory.Economy;
+                case LogType.Hero: return FeedCategory.Hero;
+                default: return FeedCategory.State;
+            }
+        }
+
+        public static string GlyphKey(FeedCategory c)
+        {
+            switch (c)
+            {
+                case FeedCategory.Relation: return "hud.feedkind.relation";
+                case FeedCategory.Event: return "hud.feedkind.event";
+                case FeedCategory.Battle: return "hud.feedkind.battle";
+                case FeedCategory.Economy: return "hud.feedkind.economy";
+                case FeedCategory.Hero: return "hud.feedkind.hero";
+                default: return "hud.feedkind.state";
+            }
+        }
+    }
+
+    /// <summary>값 → 구간 번호 (경계를 넘은 수). 요새 분위기 라벨·하트 수.</summary>
+    public static class Bands
+    {
+        public static int Of(IReadOnlyList<float> bounds, float value)
+        {
+            int n = 0;
+            foreach (var b in bounds) if (value >= b) n++;
+            return n;
+        }
+
+        public static string MoodLabel(GameData data, float mood) => data.Strings.Get("hud.mood." + Of(data.Balance.Hud.MoodBands, mood));
+    }
+
+    /// <summary>
+    /// 선택한 주민 카드의 내용 (07 7.3 W6 UI 2차). 순수 C#. Sim 상태는 읽기만 한다.
+    /// </summary>
+    public sealed class ResidentCard
+    {
+        public sealed class Trait
+        {
+            public string Name;
+            public string ColorHex;
+            /// <summary>런 중에 생긴 특성(03 3.10, generated: false) — 금 테두리.</summary>
+            public bool Earned;
+        }
+
+        public sealed class Relation
+        {
+            public string Name;
+            public string Label;
+            public int Hearts;
+            public bool Hostile;
+        }
+
+        public CharacterId Id;
+        public string Name;
+        public string ArchetypeId;
+        public string Subtitle;      // 종족 · 나이대
+        public string Job;
+        public string Fame;          // 명성 단계 라벨
+        public bool Hero;
+        public string Emotion;       // EmotionIds
+        public List<Trait> Traits = new List<Trait>();
+        public string Action;
+        public float Mood;           // -100~100
+        public string MoodLabel;
+        public float Stress;
+        public float Loyalty;
+        public List<(string label, float value)> Needs = new List<(string, float)>();
+        public List<Relation> Relations = new List<Relation>();
+
+        public static ResidentCard Build(World world, GameData data, CharacterId id)
+        {
+            var c = world.Characters.Get(id);
+            if (c == null) return null;
+            var s = data.Strings;
+            var hud = data.Balance.Hud;
+            var card = new ResidentCard
+            {
+                Id = id,
+                Name = c.Name,
+                ArchetypeId = c.ArchetypeId,
+                Subtitle = (data.Races.Find(r => r.Id == c.RaceId)?.Name ?? c.RaceId) + " · " + (data.Ages.Find(a => a.Id == c.AgeId)?.Name ?? c.AgeId),
+                Job = c.JobId == null ? s.Get("info.no_job") : data.Job(c.JobId)?.Name ?? c.JobId,
+                Hero = c.IsHero,
+                Mood = c.Mood,
+                MoodLabel = Bands.MoodLabel(data, c.Mood),
+                Stress = c.Stress,
+                Loyalty = c.Loyalty,
+                Emotion = Portraits.PortraitList.EmotionOf(c, data, false),
+            };
+
+            var fame = data.Balance.Fame;
+            int tier = c.Fame >= fame.Legend ? 3 : c.Fame >= fame.Renowned ? 2 : c.Fame >= fame.Known ? 1 : 0;
+            card.Fame = s.Get("hud.card.fame." + tier);
+
+            foreach (var t in c.Traits)
+            {
+                var def = data.Traits.Find(x => x.Id == t);
+                string tag = def?.Tags.FirstOrDefault();
+                card.Traits.Add(new Trait
+                {
+                    Name = def?.Name ?? t,
+                    ColorHex = tag != null && hud.TraitTagColors.TryGetValue(tag, out var hex) ? hex : hud.TraitDefaultColor,
+                    Earned = def != null && !def.Generated,
+                });
+            }
+
+            card.Action = c.Action == null || c.Action.Completed ? s.Get("hud.card.idle") : Info.ResidentInfo.ActionName(data, c.Action.Def.Id);
+            foreach (var need in NeedIds.All) card.Needs.Add((s.Get("need." + need), c.Need(need)));
+
+            // 가까운 관계: 호감 절댓값이 큰 순 (같으면 ID 순)
+            foreach (var r in world.Relations.All.Where(r => r.From == id && world.Characters.Get(r.To)?.Status == CharacterStatus.Active)
+                         .OrderByDescending(r => System.Math.Abs(r.Affinity.Value)).ThenBy(r => r.To.Value).Take(hud.CardRelations))
+            {
+                var other = world.Characters.Get(r.To);
+                card.Relations.Add(new Relation
+                {
+                    Name = other.Name,
+                    Label = s.Get(r.Label == null ? "relation.label.none" : "relation.label." + r.Label),
+                    Hearts = Bands.Of(hud.HeartAffinity, r.Affinity.Value),
+                    Hostile = r.Affinity.Value < 0f,
+                });
+            }
+            return card;
+        }
+    }
+}

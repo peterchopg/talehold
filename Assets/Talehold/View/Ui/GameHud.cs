@@ -1,0 +1,725 @@
+using System.Collections.Generic;
+using System.Linq;
+using Talehold.Data;
+using Talehold.Sim.Core;
+using Talehold.Sim.Run;
+using Talehold.View.Characters;
+using Talehold.View.Portraits;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace Talehold.View.Ui
+{
+    /// <summary>
+    /// 게임 화면 HUD (07 7.3 구현 규칙 W6 UI 2차): 상단 바 · 최근 소식 · 주민 · 명령 · 선택한 주민 카드 · 시간.
+    /// uGUI 캔버스(Screen Space - Camera)에 코드로 짓는다. Sim 상태는 읽기만 하고, 바꾸는 일은 기존 패널(Command)에 맡긴다.
+    /// </summary>
+    public sealed class GameHud : MonoBehaviour
+    {
+        const float RefreshSeconds = 0.2f;
+        const int MaxResidentRows = 16;
+
+        SimRunner _runner;
+        GameData _data;
+        CharacterMarkers _markers;
+        Camera _camera;
+        Feed.FeedPanel _feed;
+        PortraitPanel _portraits;
+        Info.InfoPanel _info;
+        Events.DecisionPanel _decisions;
+        Jobs.JobBoardPanel _jobs;
+
+        Canvas _canvas;
+        float _nextRefresh;
+        CharacterId? _cardFor;
+        int _cardTraitsHash;
+
+        readonly DailyChange _foodChange = new DailyChange(), _materialChange = new DailyChange(), _silverChange = new DailyChange();
+
+        // 상단 바
+        Text _food, _foodDelta, _material, _materialDelta, _silver, _silverDelta, _people, _mood, _date, _wave;
+        Image _waveBack;
+        // 최근 소식
+        Text _feedCount;
+        RectTransform _feedBody;
+        bool _feedCollapsed;
+        Text _feedToggle;
+        readonly List<(Button button, Image icon, Text glyph, Text text)> _feedRows = new List<(Button, Image, Text, Text)>();
+        readonly List<Feed.FeedItem> _feedItems = new List<Feed.FeedItem>();
+        // 주민
+        readonly List<(Button button, Image back, Image dot, Text name, Text job, Text warn)> _residentRows = new List<(Button, Image, Image, Text, Text, Text)>();
+        readonly List<CharacterId> _residentIds = new List<CharacterId>();
+        RectTransform _residentsPanel;
+        // 명령
+        Text _inboxBadge, _warBadge;
+        Button _infoButton, _warButton;
+        // 카드
+        RectTransform _card;
+        Image _portrait;
+        Text _portraitInitial, _cardName, _cardSub, _cardJob, _cardAction, _moodLabel, _stressLabel, _loyaltyLabel;
+        RectTransform _traitsRow, _moodFill, _stressFill, _loyaltyFill;
+        Image _moodFillImage, _stressFillImage, _loyaltyFillImage;
+        readonly List<(Text label, RectTransform fill, Image image)> _needRows = new List<(Text, RectTransform, Image)>();
+        readonly List<(Text name, Text label, Text hearts)> _relationRows = new List<(Text, Text, Text)>();
+        Text _noRelations;
+        // 시간
+        readonly List<(Button button, Image image, int index)> _speedButtons = new List<(Button, Image, int)>();
+        Text _waveCardTitle, _waveCardBody;
+        // 알림
+        Text _toast;
+        float _toastUntil;
+
+        public Canvas Canvas => _canvas;
+
+        public void Build(SimRunner runner, CharacterMarkers markers, Camera camera, Feed.FeedPanel feed, PortraitPanel portraits,
+            Info.InfoPanel info, Events.DecisionPanel decisions, Jobs.JobBoardPanel jobs)
+        {
+            _runner = runner;
+            _data = runner.Data;
+            _markers = markers;
+            _camera = camera;
+            _feed = feed;
+            _portraits = portraits;
+            _info = info;
+            _decisions = decisions;
+            _jobs = jobs;
+
+            var canvasGo = new GameObject("HUD Canvas", typeof(RectTransform));
+            canvasGo.transform.SetParent(transform, false);
+            _canvas = canvasGo.AddComponent<Canvas>();
+            _canvas.renderMode = camera != null ? RenderMode.ScreenSpaceCamera : RenderMode.ScreenSpaceOverlay;
+            _canvas.worldCamera = camera;
+            _canvas.planeDistance = 1f;
+            _canvas.sortingOrder = 100;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            if (EventSystem.current == null)
+            {
+                var es = new GameObject("EventSystem", typeof(EventSystem));
+                es.transform.SetParent(transform, false);
+                es.AddComponent<InputSystemUIInputModule>();
+            }
+
+            var root = (RectTransform)canvasGo.transform;
+            BuildTopBar(root);
+            BuildFeed(root);
+            BuildResidents(root);
+            BuildCommands(root);
+            BuildCard(root);
+            BuildTime(root);
+            BuildToast(root);
+            Refresh(true);
+        }
+
+        /// <summary>HUD 위에 마우스가 있는가 (맵 클릭을 막는다).</summary>
+        public static bool PointerOverUi() => EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+
+        void Update()
+        {
+            if (_runner == null || _runner.World == null) return;
+            bool selectionChanged = _markers.Selected != _cardFor;
+            if (selectionChanged || Time.unscaledTime >= _nextRefresh) Refresh(selectionChanged);
+        }
+
+        /// <summary>그리기만. 에디터 스냅샷 도구도 부른다.</summary>
+        public void Refresh(bool force = false)
+        {
+            if (_runner?.World == null) return;
+            _nextRefresh = Time.unscaledTime + RefreshSeconds;
+            var world = _runner.World;
+            RefreshTopBar(world);
+            RefreshFeed();
+            RefreshResidents(world);
+            RefreshCommands(world);
+            RefreshCard(world, force);
+            RefreshTime(world);
+            RefreshToast(world);
+        }
+
+        // ---------- 상단 바 ----------
+
+        void BuildTopBar(RectTransform root)
+        {
+            var s = _data.Strings;
+            var bar = UiKit.Image(root, "Top Bar", UiTheme.Panel, Color.white).rectTransform;
+            bar.GetComponent<Image>().raycastTarget = true;
+            bar.anchorMin = new Vector2(0, 1);
+            bar.anchorMax = new Vector2(1, 1);
+            bar.pivot = new Vector2(0.5f, 1);
+            bar.offsetMin = new Vector2(6, -74);
+            bar.offsetMax = new Vector2(-6, -6);
+
+            // 문장 + 요새 이름
+            var crest = UiKit.Image(bar, "Crest", UiTheme.PanelPlain, UiTheme.Border).rectTransform.Place(new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(56, 56));
+            var crestIn = UiKit.Image(crest, "Crest In", UiTheme.PanelPlain, UiTheme.Gold).rectTransform.Fill(4, 4, 4, 4);
+            var crestT = UiKit.Text(crestIn, "Glyph", 30, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            crestT.rectTransform.Fill();
+            crestT.text = s.Get("hud.fortress").Substring(0, 1);
+            var title = UiKit.Text(bar, "Fortress", 26, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            title.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(74, 0), new Vector2(170, 56));
+            title.text = s.Get("hud.fortress");
+
+            float x = 250f;
+            Resource(bar, ref x, s.Get("hud.icon.food"), UiTheme.IconFood, s.Get("hud.res.food"), out _food, out _foodDelta);
+            Resource(bar, ref x, s.Get("hud.icon.material"), UiTheme.IconMaterial, s.Get("hud.res.material"), out _material, out _materialDelta);
+            Resource(bar, ref x, s.Get("hud.icon.silver"), UiTheme.IconSilver, s.Get("hud.res.silver"), out _silver, out _silverDelta);
+            Resource(bar, ref x, s.Get("hud.icon.people"), UiTheme.IconPeople, s.Get("hud.res.people"), out _people, out _);
+            Resource(bar, ref x, s.Get("hud.icon.mood"), UiTheme.IconMood, s.Get("hud.res.mood"), out _mood, out _);
+
+            // 오른쪽: 웨이브, 날짜
+            _waveBack = UiKit.Image(bar, "Wave", UiTheme.Pill, UiTheme.ParchmentDark);
+            _waveBack.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(-12, 0), new Vector2(250, 44));
+            var waveIcon = UiKit.Icon(_waveBack.transform, s.Get("hud.icon.wave"), UiTheme.IconWave, 34);
+            waveIcon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(34, 34));
+            _wave = UiKit.Text(_waveBack.transform, "Text", 19, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _wave.rectTransform.Fill(48, 0, 8, 0);
+
+            _date = UiKit.Text(bar, "Date", 21, UiTheme.Ink, TextAnchor.MiddleRight, FontStyle.Bold);
+            _date.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(-276, 0), new Vector2(300, 56));
+        }
+
+        void Resource(RectTransform bar, ref float x, string glyph, Color color, string name, out Text value, out Text delta)
+        {
+            var cell = UiKit.Rect("Res " + name, bar).Place(new Vector2(0, 0.5f), new Vector2(x, 0), new Vector2(178, 56));
+            var icon = UiKit.Icon(cell, glyph, color, 40);
+            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(40, 40));
+            var label = UiKit.Text(cell, "Name", 14, UiTheme.InkMuted);
+            label.rectTransform.Place(new Vector2(0, 1), new Vector2(48, -2), new Vector2(130, 20));
+            label.text = name;
+            value = UiKit.Text(cell, "Value", 22, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            value.rectTransform.Place(new Vector2(0, 0), new Vector2(48, 2), new Vector2(130, 30));
+            value.horizontalOverflow = HorizontalWrapMode.Overflow;
+            delta = UiKit.Text(cell, "Delta", 14, UiTheme.Good, TextAnchor.MiddleRight);
+            delta.rectTransform.Place(new Vector2(0, 1), new Vector2(64, -2), new Vector2(110, 20));
+            var sep = UiKit.Image(bar, "Sep", UiTheme.Bar, UiTheme.BorderLight);
+            sep.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(x + 184, 0), new Vector2(2, 40));
+            x += 196f;
+        }
+
+        void RefreshTopBar(World world)
+        {
+            var s = _data.Strings;
+            var eco = world.Economy;
+            int day = world.Clock.Day;
+            if (eco != null)
+            {
+                int food = eco.Stockpile.Food + eco.Market.Stock(ItemIds.Food);
+                int material = eco.Stockpile.Material + eco.Market.Stock(ItemIds.Material);
+                SetValue(_food, _foodDelta, food, _foodChange.Update(day, food));
+                SetValue(_material, _materialDelta, material, _materialChange.Update(day, material));
+                SetValue(_silver, _silverDelta, eco.Treasury.Balance, _silverChange.Update(day, eco.Treasury.Balance));
+            }
+            int present = world.Characters.Present().Count();
+            int away = world.Characters.Present().Count(c => c.Status == Talehold.Sim.Characters.CharacterStatus.Away);
+            _people.text = away > 0 ? s.Get("hud.people.away", present.ToString(), away.ToString()) : s.Get("hud.people.value", present.ToString());
+            _mood.text = Bands.MoodLabel(_data, world.Metrics.Mood);
+
+            var clock = world.Clock;
+            _date.text = s.Get("hud.date", day.ToString(), $"{clock.Hour:00}:{clock.Minute:00}", s.Get(Hud.TopBar.SeasonKey(_data, day)));
+
+            var phase = world.Run.Phase;
+            var next = world.Run.NextWaveTick;
+            bool urgent = phase == RunPhase.WaveAlert || phase == RunPhase.Muster || phase == RunPhase.Battle;
+            if (phase == RunPhase.Battle) _wave.text = s.Get("hud.wave.battle");
+            else if (phase == RunPhase.WaveAlert || phase == RunPhase.Muster) _wave.text = s.Get("hud.wave.alert");
+            else if (next.HasValue)
+            {
+                long d = next.Value / SimClock.MinutesPerDay + 1 - day;
+                _wave.text = s.Get("hud.wave.short", d.ToString());
+                urgent = d <= 1;
+            }
+            else _wave.text = s.Get("hud.wave.none");
+            _waveBack.color = urgent ? new Color(0.95f, 0.72f, 0.66f) : UiTheme.ParchmentDark;
+        }
+
+        static void SetValue(Text value, Text delta, long v, long change)
+        {
+            value.text = v.ToString("N0");
+            delta.text = change == 0 ? "" : DailyChange.Format(change);
+            delta.color = change >= 0 ? UiTheme.Good : UiTheme.Bad;
+        }
+
+        // ---------- 최근 소식 ----------
+
+        void BuildFeed(RectTransform root)
+        {
+            var s = _data.Strings;
+            int rows = _data.Balance.Hud.FeedShown;
+            var panel = UiKit.Panel(root, "Feed").Place(new Vector2(0, 1), new Vector2(10, -84), new Vector2(440, 64 + rows * 52));
+            var inner = UiKit.Inner(panel);
+            var head = Header(inner, s.Get("hud.feed.title"), "!");
+            _feedCount = UiKit.Text(head, "Count", 18, UiTheme.InkMuted);
+            _feedCount.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(154, 0), new Vector2(80, 30));
+            UiKit.Button(head, "Collapse", () => { _feedCollapsed = !_feedCollapsed; Refresh(); }, out _feedToggle, 16)
+                .GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(34, 28));
+
+            _feedBody = UiKit.Rect("Body", inner);
+            _feedBody.anchorMin = new Vector2(0, 0);
+            _feedBody.anchorMax = new Vector2(1, 1);
+            _feedBody.offsetMin = new Vector2(10, 8);
+            _feedBody.offsetMax = new Vector2(-10, -52);
+            for (int i = 0; i < rows; i++)
+            {
+                int index = i;
+                var b = UiKit.Button(_feedBody, "Row " + i, () => FeedClicked(index), out var text, 15);
+                var r = b.GetComponent<RectTransform>();
+                r.anchorMin = new Vector2(0, 1);
+                r.anchorMax = new Vector2(1, 1);
+                r.pivot = new Vector2(0.5f, 1);
+                r.offsetMin = new Vector2(0, -(i + 1) * 52 + 4);
+                r.offsetMax = new Vector2(0, -i * 52);
+                b.GetComponent<Image>().color = UiTheme.Parchment;
+                text.alignment = TextAnchor.MiddleLeft;
+                text.fontStyle = FontStyle.Normal;
+                text.rectTransform.Fill(50, 2, 8, 2);
+                var icon = UiKit.Icon(b.transform, "", UiTheme.IconFood, 34);
+                icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(34, 34));
+                _feedRows.Add((b, icon, icon.GetComponentInChildren<Text>(), text));
+            }
+        }
+
+        RectTransform Header(Transform parent, string title, string glyph)
+        {
+            var band = UiKit.Image(parent, "Header", UiTheme.PanelPlain, UiTheme.HeaderBand).rectTransform;
+            band.anchorMin = new Vector2(0, 1);
+            band.anchorMax = new Vector2(1, 1);
+            band.pivot = new Vector2(0.5f, 1);
+            band.offsetMin = new Vector2(6, -46);
+            band.offsetMax = new Vector2(-6, -6);
+            var icon = UiKit.Icon(band, glyph, UiTheme.Gold, 30);
+            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(30, 30));
+            var t = UiKit.Text(band, "Title", 21, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            t.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(46, 0), new Vector2(200, 34));
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.text = title;
+            return band;
+        }
+
+        void RefreshFeed()
+        {
+            var s = _data.Strings;
+            var items = _feed.Feed.Items;
+            _feedCount.text = s.Get("hud.feed.count", items.Count.ToString());
+            _feedToggle.text = _feedCollapsed ? "▼" : "▲";
+            _feedBody.gameObject.SetActive(!_feedCollapsed);
+            var panel = (RectTransform)_feedBody.parent.parent;
+            panel.sizeDelta = new Vector2(panel.sizeDelta.x, _feedCollapsed ? 58 : 64 + _feedRows.Count * 52);
+
+            _feedItems.Clear();
+            _feedItems.AddRange(items.Take(_feedRows.Count));
+            for (int i = 0; i < _feedRows.Count; i++)
+            {
+                var row = _feedRows[i];
+                bool has = i < _feedItems.Count;
+                row.button.gameObject.SetActive(has || i == 0);
+                if (!has)
+                {
+                    row.text.text = i == 0 ? s.Get("hud.feed.empty") : "";
+                    row.icon.gameObject.SetActive(false);
+                    continue;
+                }
+                var item = _feedItems[i];
+                var cat = FeedCategories.Of(item.Type);
+                row.icon.gameObject.SetActive(true);
+                row.icon.color = CategoryColor(cat);
+                row.glyph.text = s.Get(FeedCategories.GlyphKey(cat));
+                row.text.text = item.Label(s);
+                row.text.color = UiTheme.Ink;
+                row.button.GetComponent<Image>().color = item.Highlight ? UiTheme.GoldLight : UiTheme.Parchment;
+            }
+        }
+
+        static Color CategoryColor(FeedCategory c)
+        {
+            switch (c)
+            {
+                case FeedCategory.Relation: return UiTheme.Heart;
+                case FeedCategory.Event: return UiTheme.Hex("7E62A8");
+                case FeedCategory.Battle: return UiTheme.IconWave;
+                case FeedCategory.Economy: return UiTheme.IconSilver;
+                case FeedCategory.Hero: return UiTheme.Gold;
+                default: return UiTheme.Hex("6F8796");
+            }
+        }
+
+        void FeedClicked(int index)
+        {
+            if (index < _feedItems.Count) _feed.Focus(_feedItems[index]);
+        }
+
+        // ---------- 주민 ----------
+
+        void BuildResidents(RectTransform root)
+        {
+            _residentsPanel = UiKit.Panel(root, "Residents").Place(new Vector2(1, 1), new Vector2(-10, -84), new Vector2(330, 120));
+            var inner = UiKit.Inner(_residentsPanel);
+            Header(inner, _data.Strings.Get("hud.residents.title"), _data.Strings.Get("hud.icon.people"));
+            for (int i = 0; i < MaxResidentRows; i++)
+            {
+                int index = i;
+                var b = UiKit.Button(inner, "Resident " + i, () => ResidentClicked(index), out var name, 17);
+                var r = b.GetComponent<RectTransform>();
+                r.anchorMin = new Vector2(0, 1);
+                r.anchorMax = new Vector2(1, 1);
+                r.pivot = new Vector2(0.5f, 1);
+                r.offsetMin = new Vector2(10, -52 - (i + 1) * 36 + 3);
+                r.offsetMax = new Vector2(-10, -52 - i * 36);
+                var back = b.GetComponent<Image>();
+                name.alignment = TextAnchor.MiddleLeft;
+                name.rectTransform.Fill(36, 0, 120, 0);
+                var dot = UiKit.Image(b.transform, "Emotion", UiTheme.Circle, UiTheme.Good, false);
+                dot.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(10, 0), new Vector2(18, 18));
+                var job = UiKit.Text(b.transform, "Job", 15, UiTheme.InkMuted, TextAnchor.MiddleRight, FontStyle.Bold);
+                job.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(-34, 0), new Vector2(110, 30));
+                var warn = UiKit.Text(b.transform, "Warn", 17, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+                var warnBack = UiKit.Image(b.transform, "WarnBack", UiTheme.Circle, UiTheme.Alert, false);
+                warnBack.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(-6, 0), new Vector2(22, 22));
+                warn.transform.SetParent(warnBack.transform, false);
+                warn.rectTransform.Fill();
+                warn.text = "!";
+                _residentRows.Add((b, back, dot, name, job, warn));
+            }
+        }
+
+        void RefreshResidents(World world)
+        {
+            var rows = _portraits.Rows;
+            _residentIds.Clear();
+            int shown = Mathf.Min(rows.Count, _residentRows.Count);
+            for (int i = 0; i < _residentRows.Count; i++)
+            {
+                var r = _residentRows[i];
+                bool has = i < shown;
+                r.button.gameObject.SetActive(has);
+                if (!has) continue;
+                var row = rows[i];
+                _residentIds.Add(row.Id);
+                var c = world.Characters.Get(row.Id);
+                r.name.text = row.Name;
+                r.job.text = c?.JobId == null ? _data.Strings.Get("info.no_job") : _data.Job(c.JobId)?.Name ?? c.JobId;
+                r.dot.color = EmotionColor(row.Emotion);
+                r.warn.transform.parent.gameObject.SetActive(row.Warnings != PortraitWarnings.None);
+                r.back.color = _markers.Selected == row.Id ? UiTheme.GoldLight : UiTheme.Parchment;
+            }
+            _residentsPanel.sizeDelta = new Vector2(_residentsPanel.sizeDelta.x, 66 + shown * 36);
+        }
+
+        static Color EmotionColor(string emotion)
+        {
+            switch (emotion)
+            {
+                case EmotionIds.Joy: return UiTheme.Hex("E2B33C");
+                case EmotionIds.Anger: return UiTheme.Hex("C8463D");
+                case EmotionIds.Sorrow: return UiTheme.Hex("5B7DB1");
+                case EmotionIds.Anxiety: return UiTheme.Hex("8E5EA8");
+                case EmotionIds.Fear: return UiTheme.Hex("4B4B4B");
+                default: return UiTheme.Hex("7FA650");
+            }
+        }
+
+        void ResidentClicked(int index)
+        {
+            if (index < _residentIds.Count) _portraits.Click(_residentIds[index]);
+        }
+
+        // ---------- 명령 ----------
+
+        void BuildCommands(RectTransform root)
+        {
+            var s = _data.Strings;
+            var panel = UiKit.Panel(root, "Commands").Place(new Vector2(0, 0), new Vector2(10, 10), new Vector2(330, 360));
+            var inner = UiKit.Inner(panel);
+            Header(inner, s.Get("hud.commands.title"), "명");
+            Command(inner, 0, s.Get("hud.icon.people"), UiTheme.IconPeople, s.Get("hud.cmd.jobs"), s.Get("hud.cmd.jobs.sub"), () => _jobs.Toggle(), out _, out _);
+            Command(inner, 1, "!", UiTheme.Hex("7E62A8"), s.Get("hud.cmd.inbox"), s.Get("hud.cmd.inbox.sub"), () => _decisions.ToggleInbox(), out _, out _inboxBadge);
+            Command(inner, 2, "i", UiTheme.Hex("4F8C8C"), s.Get("hud.cmd.info"), s.Get("hud.cmd.info.sub"), () =>
+            {
+                if (_markers.Selected.HasValue) _info.Show(_markers.Selected.Value);
+            }, out _infoButton, out _);
+            Command(inner, 3, s.Get("hud.icon.wave"), UiTheme.IconWave, s.Get("hud.cmd.war"), s.Get("hud.cmd.war.sub"), () =>
+            {
+                if (_runner.World.Run.Phase == RunPhase.WaveAlert)
+                {
+                    _runner.World.Enqueue(new ConfirmDeploymentCommand());
+                    _runner.Paused = false;
+                }
+            }, out _warButton, out _warBadge);
+        }
+
+        void Command(Transform parent, int i, string glyph, Color color, string title, string sub, System.Action onClick, out Button button, out Text badge)
+        {
+            button = UiKit.Button(parent, "Cmd " + title, onClick, out var label, 20);
+            var r = button.GetComponent<RectTransform>();
+            r.anchorMin = new Vector2(0, 1);
+            r.anchorMax = new Vector2(1, 1);
+            r.pivot = new Vector2(0.5f, 1);
+            r.offsetMin = new Vector2(10, -56 - (i + 1) * 74 + 6);
+            r.offsetMax = new Vector2(-10, -56 - i * 74);
+            var icon = UiKit.Icon(button.transform, glyph, color, 44);
+            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(10, 0), new Vector2(44, 44));
+            label.alignment = TextAnchor.UpperLeft;
+            label.rectTransform.Fill(66, 22, 10, 8);
+            label.text = title;
+            var subText = UiKit.Text(button.transform, "Sub", 14, UiTheme.InkMuted);
+            subText.rectTransform.Fill(66, 6, 10, 36);
+            subText.text = sub;
+            badge = UiKit.Badge(button.transform, new Vector2(-8, -8));
+            UiKit.SetBadge(badge, null);
+        }
+
+        void RefreshCommands(World world)
+        {
+            int inbox = world.Decisions.Items.Count;
+            UiKit.SetBadge(_inboxBadge, inbox > 0 ? inbox.ToString() : null);
+            _infoButton.interactable = _markers.Selected.HasValue;
+            bool alert = world.Run.Phase == RunPhase.WaveAlert;
+            _warButton.interactable = alert;
+            UiKit.SetBadge(_warBadge, alert ? "!" : null);
+        }
+
+        // ---------- 선택한 주민 카드 ----------
+
+        void BuildCard(RectTransform root)
+        {
+            var s = _data.Strings;
+            _card = UiKit.Panel(root, "Resident Card").Place(new Vector2(0.5f, 0), new Vector2(-10, 10), new Vector2(1060, 236));
+            var inner = UiKit.Inner(_card);
+
+            // 초상화
+            var frame = UiKit.Image(inner, "Portrait Frame", UiTheme.PanelPlain, UiTheme.Border).rectTransform.Place(new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(176, 200));
+            var back = UiKit.Image(frame, "Portrait Back", UiTheme.PanelPlain, UiTheme.ParchmentDark).rectTransform.Fill(4, 4, 4, 4);
+            _portraitInitial = UiKit.Text(back, "Initial", 84, UiTheme.BorderLight, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _portraitInitial.rectTransform.Fill();
+            _portrait = UiKit.Image(back, "Portrait", null, Color.white, false);
+            _portrait.rectTransform.Fill();
+            _portrait.preserveAspect = true;
+
+            // 이름 칸
+            _cardName = UiKit.Text(inner, "Name", 32, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _cardName.rectTransform.Place(new Vector2(0, 1), new Vector2(204, -10), new Vector2(230, 44));
+            _cardSub = UiKit.Text(inner, "Sub", 17, UiTheme.InkMuted);
+            _cardSub.rectTransform.Place(new Vector2(0, 1), new Vector2(206, -56), new Vector2(230, 26));
+            _cardJob = UiKit.Text(inner, "Job", 18, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _cardJob.rectTransform.Place(new Vector2(0, 1), new Vector2(206, -84), new Vector2(230, 26));
+
+            // 상태 막대
+            StateBar(inner, s.Get("hud.card.mood"), 0, out _moodLabel, out _moodFill, out _moodFillImage);
+            StateBar(inner, s.Get("hud.card.stress"), 1, out _stressLabel, out _stressFill, out _stressFillImage);
+            StateBar(inner, s.Get("hud.card.loyalty"), 2, out _loyaltyLabel, out _loyaltyFill, out _loyaltyFillImage);
+
+            Divider(inner, 444);
+
+            // 특성 + 지금 하는 일
+            Section(inner, s.Get("hud.card.traits"), new Vector2(458, -12));
+            _traitsRow = UiKit.Rect("Traits", inner).Place(new Vector2(0, 1), new Vector2(458, -46), new Vector2(300, 64));
+            var grid = _traitsRow.gameObject.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(96, 28);
+            grid.spacing = new Vector2(6, 6);
+            Section(inner, s.Get("hud.card.now"), new Vector2(458, -118));
+            _cardAction = UiKit.Text(inner, "Action", 18, UiTheme.Ink);
+            _cardAction.rectTransform.Place(new Vector2(0, 1), new Vector2(460, -150), new Vector2(220, 30));
+            UiKit.Button(inner, "Why", () => { if (_markers.Selected.HasValue) _info.Show(_markers.Selected.Value); }, out var why, 16)
+                .GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(688, -150), new Vector2(70, 30));
+            why.text = s.Get("hud.card.why");
+            for (int i = 0; i < 4; i++)
+            {
+                var label = UiKit.Text(inner, "Need " + i, 13, UiTheme.InkMuted);
+                label.rectTransform.Place(new Vector2(0, 1), new Vector2(460 + i * 76, -188), new Vector2(72, 18));
+                var bar = UiKit.Bar(inner, "NeedBar " + i, out var fill, out var img);
+                bar.Place(new Vector2(0, 1), new Vector2(460 + i * 76, -208), new Vector2(68, 10));
+                _needRows.Add((label, fill, img));
+            }
+
+            Divider(inner, 776);
+
+            // 관계
+            Section(inner, s.Get("hud.card.relations"), new Vector2(790, -12));
+            for (int i = 0; i < _data.Balance.Hud.CardRelations; i++)
+            {
+                var name = UiKit.Text(inner, "Rel " + i, 17, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+                name.rectTransform.Place(new Vector2(0, 1), new Vector2(792, -48 - i * 54), new Vector2(120, 26));
+                var label = UiKit.Text(inner, "RelLabel " + i, 14, UiTheme.InkMuted);
+                label.rectTransform.Place(new Vector2(0, 1), new Vector2(792, -72 - i * 54), new Vector2(120, 22));
+                var hearts = UiKit.Text(inner, "Hearts " + i, 20, UiTheme.Heart, TextAnchor.MiddleRight);
+                hearts.rectTransform.Place(new Vector2(0, 1), new Vector2(912, -54 - i * 54), new Vector2(120, 30));
+                _relationRows.Add((name, label, hearts));
+            }
+            _noRelations = UiKit.Text(inner, "No Relations", 15, UiTheme.InkMuted);
+            _noRelations.rectTransform.Place(new Vector2(0, 1), new Vector2(792, -48), new Vector2(240, 30));
+            _noRelations.text = s.Get("hud.card.no_relations");
+        }
+
+        void StateBar(Transform parent, string name, int i, out Text label, out RectTransform fill, out Image image)
+        {
+            var title = UiKit.Text(parent, name, 15, UiTheme.InkMuted);
+            title.rectTransform.Place(new Vector2(0, 1), new Vector2(206, -124 - i * 34), new Vector2(72, 22));
+            title.text = name;
+            UiKit.Bar(parent, name + " Bar", out fill, out image).Place(new Vector2(0, 1), new Vector2(280, -130 - i * 34), new Vector2(92, 12));
+            label = UiKit.Text(parent, name + " Label", 15, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            label.rectTransform.Place(new Vector2(0, 1), new Vector2(378, -124 - i * 34), new Vector2(64, 22));
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+        }
+
+        static void Divider(Transform parent, float x)
+        {
+            var d = UiKit.Image(parent, "Divider", UiTheme.Bar, UiTheme.BorderLight);
+            d.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(x, 0), new Vector2(2, 190));
+        }
+
+        static void Section(Transform parent, string title, Vector2 pos)
+        {
+            var t = UiKit.Text(parent, "Section " + title, 17, UiTheme.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
+            t.rectTransform.Place(new Vector2(0, 1), pos, new Vector2(240, 26));
+            t.text = "◆ " + title;
+        }
+
+        void RefreshCard(World world, bool force)
+        {
+            var id = _markers.Selected;
+            _cardFor = id;
+            var card = id.HasValue ? ResidentCard.Build(world, _data, id.Value) : null;
+            _card.gameObject.SetActive(card != null);
+            if (card == null) return;
+
+            var art = Art.ArtRegistry.Current.Portrait(card.ArchetypeId, card.Emotion);
+            _portrait.sprite = art;
+            _portrait.enabled = art != null;
+            _portraitInitial.text = art == null ? card.Name.Substring(0, 1) : "";
+
+            _cardName.text = card.Name;
+            _cardSub.text = card.Subtitle;
+            _cardJob.text = card.Job + "  ·  " + card.Fame + (card.Hero ? "  ·  " + _data.Strings.Get("hud.card.hero") : "");
+            _cardAction.text = card.Action;
+
+            SetState(_moodLabel, _moodFill, _moodFillImage, (card.Mood + 100f) / 200f, card.MoodLabel, card.Mood >= 0 ? UiTheme.Good : UiTheme.Bad);
+            SetState(_stressLabel, _stressFill, _stressFillImage, card.Stress / 100f, card.Stress.ToString("0"), card.Stress >= 60 ? UiTheme.Bad : UiTheme.IconMood);
+            SetState(_loyaltyLabel, _loyaltyFill, _loyaltyFillImage, card.Loyalty / 100f, card.Loyalty.ToString("0"), card.Loyalty < 30 ? UiTheme.Bad : UiTheme.IconPeople);
+
+            float low = _data.Balance.Hud.NeedLow;
+            for (int i = 0; i < _needRows.Count && i < card.Needs.Count; i++)
+            {
+                var (label, value) = card.Needs[i];
+                _needRows[i].label.text = label;
+                UiKit.SetBar(_needRows[i].fill, value / 100f);
+                _needRows[i].image.color = value < low ? UiTheme.Bad : UiTheme.Good;
+            }
+
+            int traitsHash = string.Join("|", card.Traits.Select(t => t.Name)).GetHashCode() ^ card.Id.Value;
+            if (force || traitsHash != _cardTraitsHash) // 특성이 바뀔 때만 칩을 다시 만든다
+            {
+                _cardTraitsHash = traitsHash;
+                UiKit.Clear(_traitsRow);
+                foreach (var t in card.Traits)
+                {
+                    var chip = UiKit.Chip(_traitsRow, t.Name, UiTheme.Hex(t.ColorHex), Color.white, t.Earned ? UiTheme.Gold : (Color?)null, 14);
+                    chip.sizeDelta = new Vector2(96, 28);
+                }
+            }
+
+            for (int i = 0; i < _relationRows.Count; i++)
+            {
+                var row = _relationRows[i];
+                bool has = i < card.Relations.Count;
+                row.name.gameObject.SetActive(has);
+                row.label.gameObject.SetActive(has);
+                row.hearts.gameObject.SetActive(has);
+                if (!has) continue;
+                var r = card.Relations[i];
+                row.name.text = r.Name;
+                row.label.text = r.Label;
+                row.hearts.text = r.Hostile ? "✕" : new string('♥', r.Hearts) + new string('♡', 4 - r.Hearts);
+                row.hearts.color = r.Hostile ? UiTheme.Bad : UiTheme.Heart;
+            }
+            _noRelations.gameObject.SetActive(card.Relations.Count == 0);
+        }
+
+        static void SetState(Text label, RectTransform fill, Image image, float ratio, string text, Color color)
+        {
+            UiKit.SetBar(fill, ratio);
+            image.color = color;
+            label.text = text;
+        }
+
+        // ---------- 시간 ----------
+
+        void BuildTime(RectTransform root)
+        {
+            var s = _data.Strings;
+            var panel = UiKit.Panel(root, "Time").Place(new Vector2(1, 0), new Vector2(-10, 10), new Vector2(340, 236));
+            var inner = UiKit.Inner(panel);
+            Header(inner, s.Get("hud.time.title"), "시");
+            var multipliers = _data.Balance.SpeedMultipliers;
+            int count = multipliers.Length + 1;
+            float w = (320f - 8f * (count - 1)) / count;
+            for (int i = -1; i < multipliers.Length; i++)
+            {
+                int index = i;
+                var b = UiKit.Button(inner, "Speed " + i, () =>
+                {
+                    if (_info.Open.HasValue || _jobs.IsOpen) return;
+                    if (index < 0) _runner.Paused = !_runner.Paused;
+                    else { _runner.SpeedIndex = index; _runner.Paused = false; }
+                    Refresh();
+                }, out var label, 22);
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(8 + (i + 1) * (w + 8), -56), new Vector2(w, 48));
+                label.text = index < 0 ? "Ⅱ" : s.Get("hud.speed", multipliers[index].ToString());
+                _speedButtons.Add((b, b.GetComponent<Image>(), index));
+            }
+            var waveCard = UiKit.Image(inner, "Wave Card", UiTheme.PanelPlain, UiTheme.ParchmentDark).rectTransform;
+            waveCard.anchorMin = new Vector2(0, 0);
+            waveCard.anchorMax = new Vector2(1, 0);
+            waveCard.pivot = new Vector2(0.5f, 0);
+            waveCard.offsetMin = new Vector2(8, 10);
+            waveCard.offsetMax = new Vector2(-8, 110);
+            var icon = UiKit.Icon(waveCard, s.Get("hud.icon.wave"), UiTheme.IconWave, 40);
+            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(40, 40));
+            _waveCardTitle = UiKit.Text(waveCard, "Title", 19, UiTheme.Ink, TextAnchor.UpperLeft, FontStyle.Bold);
+            _waveCardTitle.rectTransform.Fill(58, 56, 8, 8);
+            _waveCardBody = UiKit.Text(waveCard, "Body", 14, UiTheme.InkMuted, TextAnchor.UpperLeft);
+            _waveCardBody.rectTransform.Fill(58, 4, 8, 38);
+        }
+
+        void RefreshTime(World world)
+        {
+            foreach (var (button, image, index) in _speedButtons)
+            {
+                bool current = index < 0 ? _runner.Paused : !_runner.Paused && _runner.SpeedIndex == index;
+                image.color = current ? UiTheme.Gold : UiTheme.ParchmentDark;
+            }
+            var s = _data.Strings;
+            var phase = world.Run.Phase;
+            _waveCardTitle.text = _wave.text;
+            var next = world.Run.NextWaveTick;
+            var plan = next.HasValue ? world.Waves.FirstOrDefault(w => !w.Fought && w.Tick == next.Value) : null;
+            _waveCardBody.text = plan != null ? Battle.PhasePanel.ReportText(world, _data, plan) : phase == RunPhase.Battle ? Battle.PhasePanel.BattleText(world, _data) : "";
+        }
+
+        // ---------- 알림 (거절 사유) ----------
+
+        void BuildToast(RectTransform root)
+        {
+            var back = UiKit.Image(root, "Toast", UiTheme.Pill, new Color(0.23f, 0.17f, 0.12f, 0.9f));
+            back.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -90), new Vector2(560, 40));
+            _toast = UiKit.Text(back.transform, "Text", 18, Color.white, TextAnchor.MiddleCenter);
+            _toast.rectTransform.Fill(12, 0, 12, 0);
+            back.gameObject.SetActive(false);
+        }
+
+        void RefreshToast(World world)
+        {
+            var rejections = world.Commands.LastRejections;
+            if (rejections.Count > 0)
+            {
+                _toast.text = _data.Strings.Get("hud.rejected", _data.Strings.Get(rejections[rejections.Count - 1].Result.ErrorKey));
+                _toastUntil = Time.unscaledTime + 3f;
+            }
+            _toast.transform.parent.gameObject.SetActive(Time.unscaledTime < _toastUntil);
+        }
+    }
+}

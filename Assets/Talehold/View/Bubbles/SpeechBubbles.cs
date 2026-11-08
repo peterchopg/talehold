@@ -43,7 +43,7 @@ namespace Talehold.View.Bubbles
             _camera = camera;
             _board = new BubbleBoard(data.Balance.Bubbles.MaxVisible, data.Balance.Bubbles.Seconds);
 
-            var box = WhiteboxSprites.Box();
+            var box = Ui.UiTheme.WorldPlate; // HUD와 같은 양피지 말풍선 (07 7.3 W6 UI 2차)
             for (int i = 0; i < data.Balance.Bubbles.MaxVisible; i++)
             {
                 var root = new GameObject("Bubble " + i).transform;
@@ -51,9 +51,10 @@ namespace Talehold.View.Bubbles
                 var back = new GameObject("Back").AddComponent<SpriteRenderer>();
                 back.transform.SetParent(root, false);
                 back.sprite = box;
-                back.color = new Color(0.08f, 0.09f, 0.11f, 0.85f);
+                back.drawMode = SpriteDrawMode.Sliced;
+                back.color = new Color(0.97f, 0.93f, 0.84f, 0.95f);
                 back.sortingOrder = SortingOrders.Bubbles;
-                var text = WhiteboxSprites.Label(root, "", Vector3.zero, Color.white, SortingOrders.Bubbles + 1, CharacterSize);
+                var text = WhiteboxSprites.Label(root, "", Vector3.zero, new Color(0.23f, 0.17f, 0.12f), SortingOrders.Bubbles + 1, CharacterSize);
                 text.anchor = TextAnchor.MiddleCenter;
                 root.gameObject.SetActive(false);
                 _slots.Add(new Slot { Root = root, Text = text, Back = back });
@@ -109,7 +110,7 @@ namespace Talehold.View.Bubbles
                 slot.Root.position = at + HeadOffset;
                 var size = slot.Text.GetComponent<MeshRenderer>().bounds.size;
                 var box = new Vector2(size.x + Padding * 2f, size.y + Padding * 2f);
-                slot.Back.transform.localScale = new Vector3(box.x, box.y, 1f);
+                slot.Back.size = box;
 
                 var rect = new Rect((Vector2)slot.Root.position - box / 2f, box);
                 for (int guard = 0; guard < placed.Count && placed.Any(r => r.Overlaps(rect)); guard++)

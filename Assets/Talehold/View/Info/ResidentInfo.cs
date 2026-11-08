@@ -225,7 +225,7 @@ namespace Talehold.View.Info
             return e == null ? data.Strings.Get("info.forgotten") : data.Strings.Get(e.TextKey, e.TextArgs);
         }
 
-        static string ActionName(GameData data, string actionId)
+        internal static string ActionName(GameData data, string actionId)
         {
             var def = data.Actions.Find(a => a.Id == actionId);
             return def?.LabelKey != null ? data.Strings.Get(def.LabelKey) : actionId;

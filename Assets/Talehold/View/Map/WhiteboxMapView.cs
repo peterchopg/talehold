@@ -22,9 +22,11 @@ namespace Talehold.View.Map
 
         public Grid Grid { get; private set; }
         Tilemap _tilemap;
+        Talehold.Data.Text.Strings _strings;
 
-        public void Build(MapDef map)
+        public void Build(MapDef map, Talehold.Data.Text.Strings strings = null)
         {
+            _strings = strings;
             // 09 9.5: Grid 셀 (1, 0.5), 아이소메트릭 Z as Y. Tilemap Renderer는 화면 뒤쪽부터 그린다.
             Grid = gameObject.AddComponent<Grid>();
             Grid.cellLayout = GridLayout.CellLayout.IsometricZAsY;
@@ -59,7 +61,7 @@ namespace Talehold.View.Map
                 for (int y = a.Y; y <= b.Y; y++)
                     for (int x = a.X; x <= b.X; x++)
                         Paint(new SimTile(x, y), Keep);
-                Label("keep", new SimTile((a.X + b.X) / 2, (a.Y + b.Y) / 2));
+                // 성채 이름은 작업장 keep 이름표가 맡는다
             }
 
             foreach (var zone in map.Zones)
@@ -84,10 +86,27 @@ namespace Talehold.View.Map
             if (_tilemap.HasTile(cell)) _tilemap.SetColor(cell, c);
         }
 
-        void Label(string text, SimTile at)
+        static readonly Color PlateFill = new Color(0.96f, 0.92f, 0.82f, 0.92f);
+        static readonly Color PlateText = new Color(0.23f, 0.17f, 0.12f);
+
+        /// <summary>장소 이름표 (07 7.3 W6 UI 2차): place.{id} 한국어 이름을 둥근 판 위에.</summary>
+        void Label(string id, SimTile at)
         {
-            var pos = IsoMapping.ToWorld(Grid, at.X, at.Y) + new Vector3(0f, 0.15f, 0f);
-            WhiteboxSprites.Label(transform, text, transform.InverseTransformPoint(pos), new Color(1f, 1f, 1f, 0.75f), SortingOrders.MapLabels, 0.07f);
+            string text = _strings != null && _strings.Has("place." + id) ? _strings.Get("place." + id) : id;
+            var pos = IsoMapping.ToWorld(Grid, at.X, at.Y) + new Vector3(0f, 0.55f, 0f);
+            var plate = new GameObject("Plate " + id);
+            plate.transform.SetParent(transform, false);
+            plate.transform.position = pos;
+            var bg = plate.AddComponent<SpriteRenderer>();
+            bg.sprite = Ui.UiTheme.WorldPlate;
+            bg.drawMode = SpriteDrawMode.Sliced;
+            bg.color = PlateFill;
+            bg.sortingOrder = SortingOrders.MapLabels;
+            var tm = WhiteboxSprites.Label(plate.transform, text, Vector3.zero, PlateText, SortingOrders.MapLabels + 1, 0.13f);
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.fontStyle = FontStyle.Bold;
+            var size = tm.GetComponent<MeshRenderer>().bounds.size;
+            bg.size = new Vector2(size.x + 0.4f, Mathf.Max(size.y, 0.3f) + 0.18f);
         }
     }
 

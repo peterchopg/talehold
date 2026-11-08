@@ -82,12 +82,10 @@ namespace Talehold.View.Jobs
             if (_runner == null || _runner.World == null) return;
             var world = _runner.World;
             var s = _data.Strings;
-            GUI.skin.font = WhiteboxSprites.Font;
+            Ui.UiTheme.ApplyImgui(); // HUD와 같은 색 (07 7.3 W6 UI 2차)
             Collect(world);
 
-            var button = new Rect(Screen.width - 10f - 4 * 46f - 120f - 118f, 4f, 110f, WhiteboxBootstrap.TopBarHeight - 8f);
-            if (GUI.Button(button, s.Get("hud.jobs"))) Toggle();
-            if (!_open) return;
+            if (!_open) return; // 여는 버튼은 HUD 명령 메뉴
 
             var rows = JobBoardModel.Rows(world, _data);
             float height = Mathf.Min(Screen.height - 120f, 110f + rows.Count * (RowHeight + 4f));
