@@ -29,6 +29,9 @@ namespace Talehold.Data
         public bool Stackable { get; set; }
         public int MaxStacks { get; set; } = 1;
 
+        /// <summary>이 요인을 가지면 보이는 감정 (03 3.9, 예: sorrow). 없으면 null.</summary>
+        public string Emotion { get; set; }
+
         /// <summary>욕구 조건형 요인: 이 욕구가 Below 미만이면 붙는다. 같은 욕구의 요인 중 가장 심한 것 하나만 붙는다.</summary>
         public string Need { get; set; }
         public float Below { get; set; }

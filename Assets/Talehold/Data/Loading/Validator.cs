@@ -58,6 +58,7 @@ namespace Talehold.Data
                 foreach (var t in data.Balance.Relations.Templates) yield return "log.backstory." + t.Id;
             }
             foreach (var a in data.Actions.Where(a => a.LogImportance > 0)) yield return "log.decision." + a.Id;
+            foreach (var e in EmotionIds.All) yield return "emotion." + e;
             if (data.Economy?.Production != null)
                 foreach (var s in data.Economy.Production.Seasons.Where(s => !string.IsNullOrEmpty(s.LabelKey))) yield return s.LabelKey;
             var th = data.Balance?.Log?.Thresholds;
@@ -79,6 +80,10 @@ namespace Talehold.Data
             var ids = new HashSet<string>();
             if (data.Balance?.Bubbles != null && (data.Balance.Bubbles.MaxVisible <= 0 || data.Balance.Bubbles.Seconds <= 0f))
                 errors.Add(new DataError("balance.json", "bubbles: maxVisible·seconds는 양수"));
+            foreach (var bad in data.Interactions.Where(x => x.Emotion != null && !EmotionIds.All.Contains(x.Emotion)))
+                errors.Add(new DataError("interactions.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
+            foreach (var bad in data.MoodFactors.Where(x => x.Emotion != null && !EmotionIds.All.Contains(x.Emotion)))
+                errors.Add(new DataError("moodFactors.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
             if (data.Balance?.Feed != null && (data.Balance.Feed.MaxItems <= 0 || data.Balance.Feed.MinImportance < 0))
                 errors.Add(new DataError("balance.json", "feed: maxItems는 양수, minImportance는 0 이상"));
             if (data.Balance?.Lines != null && data.Balance.Lines.RepeatWindowHours < 0f)

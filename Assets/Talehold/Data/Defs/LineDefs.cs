@@ -34,6 +34,28 @@ namespace Talehold.Data
         public float Seconds { get; set; } = 3f;
     }
 
+    /// <summary>초상화 목록 (07 7.3 구현 규칙, 03 3.9 감정 표시).</summary>
+    public sealed class PortraitsBalance
+    {
+        public float AngerHours { get; set; } = 6f;
+        public float AnxietyStress { get; set; } = 60f;
+        public int JoyMood { get; set; } = 40;
+        public float WarnStress { get; set; } = 60f;
+    }
+
+    /// <summary>감정 표시 종류 (03 3.9). 데이터의 emotion 필드 값.</summary>
+    public static class EmotionIds
+    {
+        public const string Fear = "fear";
+        public const string Anger = "anger";
+        public const string Sorrow = "sorrow";
+        public const string Anxiety = "anxiety";
+        public const string Joy = "joy";
+        public const string Calm = "calm";
+
+        public static readonly string[] All = { Fear, Anger, Sorrow, Anxiety, Joy, Calm };
+    }
+
     /// <summary>알림 피드 (07 7.3 구현 규칙).</summary>
     public sealed class FeedBalance
     {

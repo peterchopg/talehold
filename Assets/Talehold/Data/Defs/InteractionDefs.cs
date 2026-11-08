@@ -64,6 +64,8 @@ namespace Talehold.Data
     {
         public string Id { get; set; }
         public int Importance { get; set; }
+        /// <summary>이 상호작용을 겪으면 보이는 감정 (03 3.9, 예: anger). 없으면 null.</summary>
+        public string Emotion { get; set; }
         public int DurationMinutes { get; set; }
         public float CooldownHours { get; set; }
         /// <summary>false면 직접 고르지 않는다(주먹다짐: 악화로만).</summary>

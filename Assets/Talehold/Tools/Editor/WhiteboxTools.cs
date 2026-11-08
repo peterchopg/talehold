@@ -81,6 +81,9 @@ namespace Talehold.Tools.Editor
             // IMGUI 패널은 카메라 렌더에 안 찍히므로 알림 피드는 글로 남긴다.
             var feed = bootstrap.FeedPanel.Feed.Items.Select(i => $"{(i.Highlight ? "★ " : "")}{i.Label(runner.Data.Strings)}");
             File.WriteAllLines(Path.ChangeExtension(path, ".feed.txt"), feed);
+            var strings = runner.Data.Strings;
+            var portraits = bootstrap.PortraitPanel.Rows.Select(r => r.Label(strings) + string.Concat(r.WarningLabels(strings).Select(w => " !" + w)));
+            File.WriteAllLines(Path.ChangeExtension(path, ".portraits.txt"), portraits);
             foreach (var c in runner.World.Characters.All)
             {
                 Debug.Log($"[Whitebox] {c.Id.Value} {c.Name} {c.JobId} [{string.Join(",", c.Traits)}] {c.Position} {c.Action?.Def.Id ?? "-"} 이동 중 {c.Move.Moving}");
