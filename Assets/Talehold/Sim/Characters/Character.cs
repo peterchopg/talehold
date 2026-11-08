@@ -20,6 +20,9 @@ namespace Talehold.Sim.Characters
     /// 지금 하는 일의 종류. 욕구·피로 변화가 이것으로 정해진다 (03 3.9).
     /// 행동 시스템(04)이 행동을 시작할 때 설정한다.
     /// </summary>
+    /// <summary>부상 정도 (03 3.9). 순서가 곧 심각도.</summary>
+    public enum InjuryLevel { None = 0, Light = 1, Severe = 2, Dying = 3 }
+
     public enum Activity { Idle, Working, Training, Eating, Resting, Socializing, Sleeping, Battle }
 
     /// <summary>능력치 6개 묶음. 순서는 08 8.6 정식 ID 표(str, agi, int, wil, cha, dex).</summary>
@@ -152,6 +155,10 @@ namespace Talehold.Sim.Characters
 
         /// <summary>개인 지갑 (은화). 이동은 Economy.Silver를 거친다.</summary>
         public Economy.Account Wallet { get; } = new Economy.Account("wallet");
+
+        /// <summary>부상 (06 6.11 구현 규칙). 빈사면 InjuryUntil이 치료 시한, 그 밖은 회복 시각.</summary>
+        public InjuryLevel Injury { get; internal set; }
+        public long InjuryUntil { get; internal set; }
 
         /// <summary>생산 진행도 (13.5). 근무 구간이 끝날 때 정수만큼 확정한다.</summary>
         public float ProductionProgress { get; internal set; }

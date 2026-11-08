@@ -52,6 +52,9 @@ namespace Talehold.Sim.Core
         public System.Collections.Generic.SortedDictionary<string, Combat.ScoutReport> Reports { get; } =
             new System.Collections.Generic.SortedDictionary<string, Combat.ScoutReport>(StringComparer.Ordinal);
 
+        /// <summary>전투가 끝난 스텝에 부르는 여파 처리 (NewRun이 붙인다).</summary>
+        public Action<World, Combat.BattleSim> AftermathRunner { get; set; }
+
         /// <summary>진행 중인 전투. Battle 단계에서만 있다.</summary>
         public Combat.BattleSim Battle { get; internal set; }
 
@@ -121,6 +124,7 @@ namespace Talehold.Sim.Core
                 Battle.Step();
                 if (Battle.Over && Battle.Outcome == Combat.BattleOutcome.Defended && Battle.Wave != null && Battle.Wave.Def.Final)
                     Run.FinalBattleDone = true; // 최종전 승리 → 보고서 확인 뒤 엔딩
+                if (Battle.Over) AftermathRunner?.Invoke(this, Battle); // 06 6.11 여파 (단계 전환 전)
                 if (Battle.Over)
                     Run.TransitionTo(this, Battle.Outcome == Combat.BattleOutcome.Fallen ? RunPhase.Fallen : RunPhase.BattleResult); // 06 6.9 구현 규칙
                 else if (Battle.StepCount % Battle.StepsPerGameMinute != 0) return;

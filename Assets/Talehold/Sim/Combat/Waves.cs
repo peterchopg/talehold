@@ -198,12 +198,26 @@ namespace Talehold.Sim.Combat
             var back = Scouts(world, CharacterStatus.Away);
             if (back.Count == 0) return;
             var gate = world.Map.Def.Zones.Find(z => z.Kind == ZoneKinds.Gate);
+            var a = _data.Balance.Battle.Aftermath;
+            var rng = world.Rng[RngStream.Combat];
+            var returned = new List<Character>();
             foreach (var c in back)
             {
+                // 정찰의 위험 (06 6.4): 실종 3% → 아니면 경상 10%, 정확도 0.8 이상이면 절반
+                float half = Waves.Accuracy(c, _data) >= _data.Balance.Battle.Scouting.High ? 0.5f : 1f;
+                if (rng.Chance(a.ScoutMissing * half))
+                {
+                    c.Status = CharacterStatus.Active; // Kill이 Dead로 바꾼다
+                    Aftermath.Kill(world, c, "ScoutMissing");
+                    continue;
+                }
                 c.Status = CharacterStatus.Active;
                 if (gate?.Fallback != null) c.Position = Tile.From(gate.Fallback);
+                if (rng.Chance(a.ScoutInjury * half)) Aftermath.Injure(world, _data, c, InjuryLevel.Light);
+                returned.Add(c);
             }
-            var best = back.OrderByDescending(c => Waves.Accuracy(c, _data)).ThenBy(c => c.Id.Value).First();
+            if (returned.Count == 0) return;
+            var best = returned.OrderByDescending(c => Waves.Accuracy(c, _data)).ThenBy(c => c.Id.Value).First();
             var approaches = world.Map.Def.Approaches.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
             world.Reports[wave.Def.Id] = Waves.Report(wave, best, _data, approaches, world.Rng[RngStream.Combat]);
             world.Log.Record(world.Clock.Tick, LogType.Outcome, "ScoutReport", 3, new[] { best.Id }, textKey: "log.scout.report", textArgs: best.Name);

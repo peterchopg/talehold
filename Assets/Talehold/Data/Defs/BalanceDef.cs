@@ -79,6 +79,7 @@ namespace Talehold.Data
         public MoraleBalance Morale { get; set; } = new MoraleBalance();
         public LootBalance Loot { get; set; } = new LootBalance();
         public WavesBalance Waves { get; set; } = new WavesBalance();
+        public AftermathBalance Aftermath { get; set; } = new AftermathBalance();
         public ScoutingBalance Scouting { get; set; } = new ScoutingBalance();
         public BattleDecisionBalance Decisions { get; set; } = new BattleDecisionBalance();
         public BattleOrdersBalance Orders { get; set; } = new BattleOrdersBalance();
@@ -172,6 +173,23 @@ namespace Talehold.Data
         public float Momentum { get; set; } = 0.5f;
         /// <summary>동요·공황 직전·붕괴가 시작하는 공포.</summary>
         public float[] Stages { get; set; } = { 40f, 70f, 90f };
+    }
+
+    /// <summary>전투 여파 (06 6.11 구현 규칙).</summary>
+    public sealed class AftermathBalance
+    {
+        public float DyingHours { get; set; } = 6f;
+        public float SevereHpRatio { get; set; } = 0.25f;
+        public float LightDamageRatio { get; set; } = 0.3f;
+        public float FoughtTogetherTrust { get; set; } = 5f;
+        public float TreasuryLossBelow { get; set; } = 0.5f;
+        public float TreasuryLoss { get; set; } = 0.2f;
+        public float FearStress { get; set; } = 0.2f;
+        public int LightDays { get; set; } = 2;
+        public int SevereDays { get; set; } = 5;
+        public string TreatSkill { get; set; } = "healing";
+        public float ScoutMissing { get; set; } = 0.03f;
+        public float ScoutInjury { get; set; } = 0.1f;
     }
 
     /// <summary>웨이브 구성·등장 (06 6.9 구현 규칙).</summary>

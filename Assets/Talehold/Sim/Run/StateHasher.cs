@@ -33,7 +33,11 @@ namespace Talehold.Sim.Run
             sb.Append("ids ").Append(ids.Characters.Last).Append(' ').Append(ids.Entries.Last).Append(' ')
               .Append(ids.Memories.Last).Append(' ').Append(ids.Enemies.Last).Append(' ').Append(ids.Lots.Last).Append('\n');
 
-            foreach (var c in world.Characters.All) Character(sb, c);
+            foreach (var c in world.Characters.All)
+            {
+                Character(sb, c);
+                if (c.Injury != InjuryLevel.None) sb.Append("injury ").Append(c.Id.Value).Append(' ').Append(c.Injury).Append(' ').Append(c.InjuryUntil).Append('\n'); // 없으면 덤프 그대로
+            }
 
             var econ = world.Economy;
             if (econ != null)

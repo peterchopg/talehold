@@ -39,6 +39,8 @@ namespace Talehold.Sim.Run
             movement.RegisterCommands(world);
             world.Pipeline.Register(TickStage.PhaseTransition, new Combat.WaveScheduleSystem(data)); // 다음 웨이브·정찰 (배치보다 먼저)
             new Combat.DeploymentSystem(data).Register(world); // 배치·집결·전투 시작 (06 6.5)
+            world.Pipeline.Register(TickStage.Hourly, new Combat.InjurySystem(data)); // 빈사 시한·회복 (06 6.11)
+            world.AftermathRunner = (w, battle) => Combat.Aftermath.Run(w, battle, data);
 
             var rng = world.Rng[RngStream.Generation];
             var roster = StartingRoster.Draw(data, rng);
