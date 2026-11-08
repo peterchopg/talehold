@@ -4,7 +4,7 @@ using Talehold.Data;
 namespace Talehold.Sim.Combat
 {
     /// <summary>적 상태 (06 6.9 "적 AI").</summary>
-    public enum EnemyState { Approach, PlaceLadder, Climb, OnWall, AttackGate, Inside }
+    public enum EnemyState { Approach, PlaceLadder, Climb, OnWall, AttackGate, Inside, Retreat }
 
     /// <summary>적 하나의 상태 기계 상태.</summary>
     public sealed class EnemyBrain
@@ -21,8 +21,12 @@ namespace Talehold.Sim.Combat
         public Tile LadderTop { get; internal set; }
         /// <summary>공격 중인 구조물.</summary>
         public Structure Structure { get; internal set; }
-        /// <summary>사다리를 놓거나 오르는 중: 공격하지 못한다.</summary>
-        public bool Busy => State == EnemyState.PlaceLadder || State == EnemyState.Climb;
+        /// <summary>사다리를 놓거나 오르는 중, 또는 퇴각 중: 공격하지 못한다.</summary>
+        public bool Busy => State == EnemyState.PlaceLadder || State == EnemyState.Climb || State == EnemyState.Retreat;
+        /// <summary>사다리를 올라 성벽 위로 왔다(퇴각할 때 그 사다리로 내려간다).</summary>
+        public bool Climbed { get; internal set; }
+        /// <summary>퇴각 중 사다리 꼭대기로 가는 중.</summary>
+        public bool RetreatViaLadder { get; internal set; }
 
         internal EnemyBrain(EnemyDef def) => Def = def;
     }
@@ -46,6 +50,7 @@ namespace Talehold.Sim.Combat
                     case EnemyState.OnWall: OnWall(battle, u, e); break;
                     case EnemyState.AttackGate: AttackGate(battle, u, e); break;
                     case EnemyState.Inside: Inside(battle, u, e); break;
+                    case EnemyState.Retreat: Retreat(battle, u, e); break;
                 }
             }
         }
@@ -168,6 +173,7 @@ namespace Talehold.Sim.Combat
             u.Target = null;
             if (battle.StepCount < e.StateUntil) return;
             u.Position = Vec2.Of(e.LadderTop);
+            e.Climbed = true;
             Enter(e, EnemyState.OnWall, -1);
             OnWall(battle, u, e); // 오른 스텝부터 성벽 위 판정(4초를 정확히 센다)
         }
@@ -194,6 +200,7 @@ namespace Talehold.Sim.Combat
 
         static void GoInside(BattleSim battle, BattleUnit u, EnemyBrain e)
         {
+            battle.EnemiesEnteredTown = true;
             Enter(e, EnemyState.Inside, -1);
             e.Structure = Structure.None;
             Inside(battle, u, e);
@@ -219,6 +226,50 @@ namespace Talehold.Sim.Combat
             e.Structure = Structure.None;
             if (!u.Moving && battle.Map.Def.Workplaces.TryGetValue("keep", out var keep) && keep.Count > 0)
                 battle.MoveTo(u.Key, Tile.From(keep[0]));
+        }
+
+        /// <summary>사기 붕괴 (06 6.9): 되돌아오지 않는 퇴각.</summary>
+        public static void StartRetreat(BattleSim battle, BattleUnit u)
+        {
+            var e = u.Enemy;
+            Enter(e, EnemyState.Retreat, -1);
+            e.Structure = Structure.None;
+            u.Target = null;
+            u.StopMoving();
+            Retreat(battle, u, e);
+        }
+
+        static void Retreat(BattleSim battle, BattleUnit u, EnemyBrain e)
+        {
+            u.Target = null;
+            if (e.RetreatViaLadder)
+            {
+                if (Vec2.Distance(u.Position, Vec2.Of(e.LadderTop)) <= 0.5f)
+                {
+                    u.Position = Vec2.Of(e.Entry); // 사다리로 내려간다
+                    u.StopMoving();
+                    e.RetreatViaLadder = false;
+                }
+                else if (!u.Moving) battle.MoveTo(u.Key, e.LadderTop);
+                return;
+            }
+            Tile? exit = null;
+            float best = float.MaxValue;
+            foreach (var t in battle.Exits())
+            {
+                float d = Vec2.Distance(u.Position, Vec2.Of(t));
+                if (d < best) { best = d; exit = t; }
+            }
+            if (!exit.HasValue) return;
+            if (best <= 1f)
+            {
+                u.StopMoving();
+                u.Escaped = true;
+                u.Down = true; // 맵에서 빠진다(처치 아님)
+                return;
+            }
+            if (u.Moving && u.Destination == exit) return;
+            if (!battle.MoveTo(u.Key, exit.Value) && e.Climbed) e.RetreatViaLadder = true; // 성 안에 갇힘: 사다리로
         }
 
         /// <summary>대상이 사거리 밖이면 대상 칸으로(칸이 바뀌었을 때만 다시), 안이면 멈춘다.</summary>
