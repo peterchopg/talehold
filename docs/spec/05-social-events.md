@@ -363,6 +363,18 @@ duration := '(' 숫자 ('d' | 'h') ')'            기분에만, 기분에는 반
 - 선택지마다 **예상 반응**을 보여준다: 배역 효과 요약 + 주민별 3.11 `반응` 부호(좋아함/싫어함). 07 문서의 결정 창.
 - 기한 만료로 적용된 기본 선택도 성주의 결정으로 기록한다(`PlayerDecision` 표시는 붙이되, 문구는 "답하지 않음"). 무시도 선택이다(P4).
 
+#### 성주 결정 구현 규칙 (W6, 5.11 단계 8)
+- 스토리렛의 `decision`: `urgency`(`urgent`·`request`), `expiresInHours`(request, 기본 48), `choices`(`id`, `values`(가치관 → 태그 값), `effects`), `defaultChoice`. 문구는 문자열 `story.{id}.prompt`(결정 질문), `story.{id}.{choice}`(선택지 이름), `story.{id}.{choice}.log`(선택 사실 문구). 자리표시자는 사건과 같은 배역 순서.
+- 스토리렛이 발생하면(사건 사실·효과 다음) 결정이 **대기열**(`World.Decisions`)에 들어간다: 결정 ID(런 안 순번), 스토리렛, 사건 사실, 배역, 기한 틱(`request`만).
+  - `urgent`: 자동 일시정지를 요청하고, 대기 중인 `urgent` 결정이 있는 동안 생활 틱은 Command 적용과 이벤트 발행만 한다(시계가 멈춤, 02 2.3의 정지 단계와 같은 방식). 기한이 없다.
+  - `request`: 진행은 계속된다. 기한이 지나면(정시 단계) `defaultChoice`를 적용한다.
+- `ChooseDecision(결정 ID, 선택 ID)`(7.11): 대기 중이 아니면 `err.no_decision`, 없는 선택이면 `err.unknown_choice`. 적용 순서:
+  1. 선택 사실: `LogType.Command`, `subType` `ChooseDecision`(기한 만료면 `DecisionExpired`), 중요도는 사건과 같음, 관련 캐릭터 = 배역, 원인 = 사건 사실(`Trigger`), 플래그 `PlayerDecision`, 문구 `story.{id}.{choice}.log`.
+  2. **가치관 반응**(3.11): `Active` 주민마다 `반응 = Σ 태그 값 × 그 가치관 강도`, 충성 `clamp(반응 × 1.5, −10, +10)`(원인 = 선택 사실), 반응 ≥ 3이면 기분 요인 `decision_liked`(+5, 3일), ≤ −3이면 `decision_disliked`(−5, 3일).
+  3. 선택지 효과(원인 = 선택 사실, 출처 = 스토리렛 ID).
+- 수치는 `balance.decisions`(`loyaltyPerReaction` 1.5, `loyaltyMax` 10, `moodThreshold` 3, 기분 요인 ID). 검증: 긴급도, 선택지 ID 중복, `defaultChoice`, 가치관 ID, 효과 검사, 문구 키.
+- 결정 창은 선택지마다 주민별 반응 부호로 좋아함·싫어함(가치관 이유)을 미리 보여준다(07 7.6).
+
 ### 사건 카테고리와 예시
 | 카테고리 | 예시 |
 |----------|------|

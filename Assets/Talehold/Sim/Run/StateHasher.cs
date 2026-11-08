@@ -76,6 +76,8 @@ namespace Talehold.Sim.Run
 
             foreach (var e in world.Log.Permanent) Entry(sb, e);
             foreach (var e in world.Log.Volatile) Entry(sb, e);
+            foreach (var d in world.Decisions.Items) // 대기 중인 결정 (05 5.7)
+                sb.Append("decision ").Append(d.Id).Append(' ').Append(d.Storylet.Id).Append(' ').Append(d.Fact.Value).Append(' ').Append(d.ExpiresAt).Append('\n');
             foreach (var w in world.Waves)
                 sb.Append("wave ").Append(w.Def.Id).Append(' ').Append(w.Tick).Append(' ').Append(string.Join(",", w.Approaches)).Append(' ')
                   .Append(string.Join(",", w.Units.Select(u => u.Enemy + "@" + u.Approach))).Append(w.Fought ? " fought" : "").Append('\n');

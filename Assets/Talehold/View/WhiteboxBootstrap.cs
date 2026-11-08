@@ -3,6 +3,7 @@ using Talehold.Sim.AI;
 using Talehold.Sim.Fortress;
 using Talehold.View.Battle;
 using Talehold.View.Bubbles;
+using Talehold.View.Events;
 using Talehold.View.Characters;
 using Talehold.View.Feed;
 using Talehold.View.Hud;
@@ -39,6 +40,7 @@ namespace Talehold.View
         InfoPanel _info;
         EnemyMarkers _enemies;
         PhasePanel _phase;
+        DecisionPanel _decisions;
         Camera _camera;
         MovementSystem _speed;
         bool _built;
@@ -108,6 +110,10 @@ namespace Talehold.View
             _phase = new GameObject("Phase").AddComponent<PhasePanel>();
             _phase.transform.SetParent(transform, false);
             _phase.Build(_runner);
+
+            _decisions = new GameObject("Decisions").AddComponent<DecisionPanel>();
+            _decisions.transform.SetParent(transform, false);
+            _decisions.Build(_runner);
 
             _built = true;
             Refresh();

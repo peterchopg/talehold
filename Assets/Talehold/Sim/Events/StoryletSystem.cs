@@ -22,10 +22,12 @@ namespace Talehold.Sim.Events
         readonly Dictionary<(string, int), long> _roleCooldown = new Dictionary<(string, int), long>();
         readonly HashSet<string> _fired = new HashSet<string>(StringComparer.Ordinal);
         readonly HashSet<string> _watched;
+        readonly DecisionSystem _decisions;
         int _depth;
 
-        public StoryletSystem(GameData data)
+        public StoryletSystem(GameData data, DecisionSystem decisions = null)
         {
+            _decisions = decisions ?? new DecisionSystem(data);
             _data = data;
             _b = data.Balance.Storylets;
             _watched = new HashSet<string>(data.Storylets.Where(s => s.Trigger.Type == StoryletTriggers.OnFact).Select(s => s.Trigger.Fact), StringComparer.Ordinal);
@@ -176,6 +178,7 @@ namespace Talehold.Sim.Events
                 textKey: s.TextKey, textArgs: args.ToArray());
 
             DslEffects.ApplyAll(s.ParsedEffects, new EffectScope(world, _data, b.Roles, entry.Id, s.Id));
+            if (s.Decision != null) _decisions.Open(world, s, entry.Id, b.Roles, b.Order); // 성주 결정 (5.11 단계 8)
 
             _fired.Add(s.Id);
             _lastFired[s.Id] = now;

@@ -31,7 +31,7 @@ namespace Talehold.Tests
         [Test]
         public void CoreStoryletsLoadParsed()
         {
-            CollectionAssert.AreEquivalent(new[] { "lord_arrival", "friendship_toast", "mourning" }, _data.Storylets.Select(s => s.Id));
+            CollectionAssert.AreEquivalent(new[] { "lord_arrival", "friendship_toast", "mourning", "feast_proposal" }, _data.Storylets.Select(s => s.Id));
             var toast = _data.Storylets.First(s => s.Id == "friendship_toast");
             Assert.IsNotNull(toast.Roles[1].ParsedFilter);
             Assert.AreEqual(1, toast.ParsedConditions.Count);

@@ -177,6 +177,10 @@
 - `request`는 남은 시간(⏳)과 "답하지 않으면 → 기본 선택" 문구를 보여준다.
 - [왜 이 일이?]는 사건 사실의 원인(12 경로 E)을 보여준다.
 
+#### 화이트박스 결정 창·알림함 (W6)
+- `urgent` 결정이 대기 중이면 결정 창이 바로 열린다. 상단 바의 [알림함 n] 버튼이 `request` 목록(남은 시간 적은 순)을 연다. 목록에서 고르면 결정 창.
+- 결정 창: 질문 문구, 선택지 버튼, 선택지마다 좋아함·싫어함 주민 이름(반응 부호, 3.11), `request`면 남은 시간과 "답하지 않으면 → 기본 선택". 고르면 `ChooseDecision`.
+
 ### 알림함
 - `request` 결정 목록. 남은 시간이 적은 순. 12시간 미만이면 빨간색.
 - 항목 클릭 → 결정 창. 만료된 항목은 사라지고 기록에 "답하지 않음"으로 남는다.
@@ -280,7 +284,7 @@ View는 Sim 상태를 **읽기만** 하고(8.2), 바꾸는 일은 모두 아래 
 | `OrderCraft` | 장비 종류, 받을 사람(선택) | `Life` |
 | `MerchantTrade` | 품목, 수량, 사기/팔기 | `Life` (상인 방문일) |
 | `EquipGear` / `EquipAbility` | 주민, 아이템·능력, 슬롯 | `Life`, `WaveAlert` |
-| `ChooseDecision` | 결정 ID, 선택지 ID | 결정이 열려 있을 때 |
+| `ChooseDecision` | 결정 ID, 선택지 ID | 결정이 대기 중일 때 (`err.no_decision`·`err.unknown_choice`) |
 | `Exile` | 주민 (확인 창 후) | `Life` (03 3.17) |
 | `SaveDeployment` | 배치 계획 전체(주민·구역·슬롯 줄, 구역별 분대장·방침) | `Life`, `WaveAlert` |
 | `ConfirmDeployment` | — | `WaveAlert` |
