@@ -84,6 +84,31 @@ namespace Talehold.Tools.Editor
             var strings = runner.Data.Strings;
             var portraits = bootstrap.PortraitPanel.Rows.Select(r => r.Label(strings) + string.Concat(r.WarningLabels(strings).Select(w => " !" + w)));
             File.WriteAllLines(Path.ChangeExtension(path, ".portraits.txt"), portraits);
+
+            // 정보창(07 7.8): 인생 기록이 가장 긴 주민 한 명
+            var who = runner.World.Characters.All.OrderByDescending(c => runner.World.Log.Permanent.Count(e => e.Actors.Contains(c.Id))).First();
+            var info = Talehold.View.Info.ResidentInfo.Build(runner.World, runner.Data, who.Id);
+            var lines = new System.Collections.Generic.List<string> { info.Header, info.Action };
+            lines.AddRange(info.ActionWhy.Select(l => "  " + l));
+            lines.Add(info.Mood);
+            lines.AddRange(info.MoodFactors.Select(l => "  " + l));
+            lines.AddRange(info.Needs.Select(n => $"{n.label} {n.value:0}"));
+            lines.Add(info.Loyalty);
+            lines.AddRange(info.LoyaltyWhy.Select(l => "  " + l));
+            lines.Add(info.Stress);
+            lines.AddRange(info.StressWhy.Select(l => "  " + l));
+            lines.Add(info.Wallet);
+            if (info.Arrears != null) lines.Add(info.Arrears);
+            lines.Add("");
+            foreach (var r in info.Relations) lines.Add($"{r.Text}  {r.Axes}  {r.Recent}");
+            lines.Add("");
+            lines.Add(info.LifeTitle);
+            foreach (var l in info.Life)
+            {
+                lines.Add($"{l.Day}일  {l.Text}{(l.Star ? "  ★" : "")}");
+                lines.AddRange(l.Causes.Select(c => "    " + c.Text));
+            }
+            File.WriteAllLines(Path.ChangeExtension(path, ".info.txt"), lines);
             foreach (var c in runner.World.Characters.All)
             {
                 Debug.Log($"[Whitebox] {c.Id.Value} {c.Name} {c.JobId} [{string.Join(",", c.Traits)}] {c.Position} {c.Action?.Def.Id ?? "-"} 이동 중 {c.Move.Moving}");

@@ -1,0 +1,241 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Talehold.Data;
+using Talehold.Sim.AI;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Log;
+using Strings = Talehold.Data.Text.Strings;
+
+namespace Talehold.View.Info
+{
+    /// <summary>원인 한 줄 (12.10 "왜?" 패널, 깊이 1).</summary>
+    public sealed class CauseLine
+    {
+        public EntryId Entry;
+        public CauseKind Kind;
+        public float Share;
+        public string Text;
+    }
+
+    /// <summary>인생 기록 한 줄 (05 5.8).</summary>
+    public sealed class LifeLine
+    {
+        public EntryId Entry;
+        public int Day;
+        public int Importance;
+        public bool Star;
+        public string Text;
+        public List<CauseLine> Causes = new List<CauseLine>();
+    }
+
+    /// <summary>관계 한 줄.</summary>
+    public sealed class RelationLine
+    {
+        public CharacterId Other;
+        public string Text;
+        public string Axes;
+        /// <summary>두 사람이 함께 나온 가장 최근 상호작용 문구. 없으면 null.</summary>
+        public string Recent;
+    }
+
+    /// <summary>
+    /// 캐릭터 정보창 v1 (07 7.8 구현 규칙): 개요·관계·인생 기록. 순수 C#, Sim 상태는 읽기만 한다.
+    /// 화면에 그대로 쓸 문장을 만든다(모든 글자는 7.12 문자열 키).
+    /// </summary>
+    public sealed class ResidentInfo
+    {
+        public const LogFlags Unexpected = LogFlags.Refusal | LogFlags.CounterTrait | LogFlags.Heroic | LogFlags.Underdog;
+
+        public CharacterId Id { get; private set; }
+        public string Name { get; private set; }
+
+        // 개요
+        public string Header { get; private set; }
+        public string Action { get; private set; }
+        public List<string> ActionWhy { get; } = new List<string>();
+        public List<string> MoodFactors { get; } = new List<string>();
+        public string Mood { get; private set; }
+        /// <summary>(라벨, 0~100).</summary>
+        public List<(string label, float value)> Needs { get; } = new List<(string, float)>();
+        public string Loyalty { get; private set; }
+        public float LoyaltyValue { get; private set; }
+        public List<string> LoyaltyWhy { get; } = new List<string>();
+        public string Stress { get; private set; }
+        public float StressValue { get; private set; }
+        public List<string> StressWhy { get; } = new List<string>();
+        public string Wallet { get; private set; }
+        /// <summary>밀린 급여가 없으면 null.</summary>
+        public string Arrears { get; private set; }
+
+        public List<RelationLine> Relations { get; } = new List<RelationLine>();
+        public string LifeTitle { get; private set; }
+        public List<LifeLine> Life { get; } = new List<LifeLine>();
+
+        /// <summary>없는 주민이면 null. allLife면 인생 기록 중요도 필터를 끈다.</summary>
+        public static ResidentInfo Build(World world, GameData data, CharacterId id, bool allLife = false)
+        {
+            var c = world.Characters.Get(id);
+            if (c == null) return null;
+            var s = data.Strings;
+            var b = data.Balance.Info;
+            long now = world.Clock.Tick;
+            var info = new ResidentInfo { Id = id, Name = c.Name };
+
+            string race = data.Races.Find(r => r.Id == c.RaceId)?.Name ?? c.RaceId;
+            string age = data.Ages.Find(a => a.Id == c.AgeId)?.Name ?? c.AgeId;
+            string job = c.JobId == null ? s.Get("info.no_job") : data.Job(c.JobId)?.Name ?? c.JobId;
+            info.Header = s.Get("info.header", c.Name, race, age, job);
+
+            BuildAction(info, c, data);
+
+            info.Mood = s.Get("info.mood", c.Mood.ToString());
+            foreach (var f in c.MoodFactors.Items)
+            {
+                var def = data.MoodFactors.Find(d => d.Id == f.DefId);
+                string line = s.Get("info.mood_factor", def?.Name ?? f.DefId, Signed(f.Value));
+                if (f.Source.IsValid) line += " " + s.Get("info.source", FactText(world, data, f.Source));
+                info.MoodFactors.Add(line);
+            }
+
+            foreach (var need in NeedIds.All) info.Needs.Add((s.Get("need." + need), c.Need(need)));
+
+            info.LoyaltyValue = c.Loyalty;
+            info.Loyalty = s.Get("info.loyalty", c.Loyalty.ToString("0"));
+            Contributors(info.LoyaltyWhy, c.LoyaltyTrack, world, data, b.WhyContributors, now);
+            info.StressValue = c.Stress;
+            info.Stress = s.Get("info.stress", c.Stress.ToString("0"));
+            Contributors(info.StressWhy, c.StressTrack, world, data, b.WhyContributors, now);
+
+            info.Wallet = s.Get("info.wallet", c.Wallet.Balance.ToString());
+            int owed = world.Economy?.Arrears.Where(a => a.Who == id).Sum(a => a.Amount) ?? 0;
+            if (owed > 0) info.Arrears = s.Get("info.arrears", owed.ToString());
+
+            BuildRelations(info, world, data, c);
+
+            info.LifeTitle = s.Get("info.life.title", c.Name);
+            foreach (var e in world.Log.Permanent.Where(e => e.Actors.Contains(id) && (allLife || e.Importance >= b.LifeImportance))
+                         .OrderBy(e => e.Tick).ThenBy(e => e.Id.Value))
+            {
+                var line = new LifeLine
+                {
+                    Entry = e.Id,
+                    Day = (int)(e.Tick / SimClock.MinutesPerDay) + 1,
+                    Importance = e.Importance,
+                    Star = (e.Flags & Unexpected) != 0,
+                    Text = s.Get(e.TextKey, e.TextArgs),
+                };
+                foreach (var cause in e.Causes)
+                    line.Causes.Add(new CauseLine { Entry = cause.Entry, Kind = cause.Kind, Share = cause.Share, Text = CauseText(world, data, cause) });
+                info.Life.Add(line);
+            }
+            return info;
+        }
+
+        static void BuildAction(ResidentInfo info, Character c, GameData data)
+        {
+            var s = data.Strings;
+            var b = data.Balance.Info;
+            info.Action = c.Action == null ? s.Get("info.action.none") : s.Get("info.action", ActionName(data, c.Action.Def.Id));
+            var t = c.Traces?.Latest;
+            if (t == null) return;
+            foreach (var f in t.Chosen.Factors.OrderByDescending(f => Math.Abs(f.Delta)).Take(b.WhyFactors))
+                info.ActionWhy.Add(s.Get("info.factor", FactorLabel(data, f), Signed(f.Delta)));
+            if (t.RunnerUp != null)
+                info.ActionWhy.Add(s.Get("info.runner_up", ActionName(data, t.RunnerUp.ActionId), Signed(t.Chosen.Score - t.RunnerUp.Score)));
+            var suppress = t.Chosen.Factors.Where(f => f.Delta < 0f).OrderBy(f => f.Delta).Take(b.SuppressFactors).ToList();
+            if (suppress.Count > 0)
+                info.ActionWhy.Add(s.Get("info.suppress", string.Join(" · ", suppress.Select(f => s.Get("info.factor", FactorLabel(data, f), Signed(f.Delta))))));
+        }
+
+        static void BuildRelations(ResidentInfo info, World world, GameData data, Character c)
+        {
+            var s = data.Strings;
+            foreach (var r in world.Relations.All.Where(r => r.From == c.Id).OrderBy(r => r.To.Value))
+            {
+                var other = world.Characters.Get(r.To);
+                if (other == null) continue;
+                string label = s.Get(r.Label == null ? "relation.label.none" : "relation.label." + r.Label);
+                var recent = LatestTogether(world, c.Id, r.To);
+                info.Relations.Add(new RelationLine
+                {
+                    Other = r.To,
+                    Text = s.Get("info.relation", other.Name, label),
+                    Axes = s.Get("info.axes", r.Affinity.Value.ToString("0"), r.Trust.Value.ToString("0"), r.Respect.Value.ToString("0")),
+                    Recent = recent == null ? null : s.Get("info.relation.recent", s.Get(recent.TextKey, recent.TextArgs)),
+                });
+            }
+        }
+
+        /// <summary>두 사람이 함께 나온 가장 최근 상호작용 사실(임시·영구 모두).</summary>
+        public static LogEntry LatestTogether(World world, CharacterId a, CharacterId b)
+        {
+            LogEntry best = null;
+            foreach (var list in new[] { world.Log.Volatile, world.Log.Permanent })
+                foreach (var e in list)
+                    if (e.Type == LogType.Interaction && e.Actors.Contains(a) && e.Actors.Contains(b)
+                        && (best == null || e.Tick > best.Tick || (e.Tick == best.Tick && e.Id.Value > best.Id.Value)))
+                        best = e;
+            return best;
+        }
+
+        static void Contributors(List<string> into, TrackedValue track, World world, GameData data, int n, long now)
+        {
+            var s = data.Strings;
+            foreach (var (entry, share) in track.Ledger.TopContributors(n, +1, now))
+                into.Add(s.Get("info.contributor.up", FactText(world, data, entry), FactTime(world, s, entry), Percent(share)));
+            foreach (var (entry, share) in track.Ledger.TopContributors(n, -1, now))
+                into.Add(s.Get("info.contributor.down", FactText(world, data, entry), FactTime(world, s, entry), Percent(share)));
+        }
+
+        static string CauseText(World world, GameData data, CauseLink cause)
+        {
+            var s = data.Strings;
+            var e = world.Log.Get(cause.Entry);
+            string text = e == null ? s.Get("info.forgotten") : s.Get(e.TextKey, e.TextArgs);
+            string when = e == null ? "-" : TimeText(s, e.Tick);
+            return s.Get("info.cause", s.Get("cause." + cause.Kind), text, when, Percent(cause.Share));
+        }
+
+        public static string TimeText(Strings s, long tick)
+        {
+            long day = tick / SimClock.MinutesPerDay + 1;
+            long minute = tick % SimClock.MinutesPerDay;
+            return s.Get("info.time", day.ToString(), $"{minute / 60:00}:{minute % 60:00}");
+        }
+
+        static string FactTime(World world, Strings s, EntryId id)
+        {
+            var e = world.Log.Get(id);
+            return e == null ? "-" : TimeText(s, e.Tick);
+        }
+
+        static string FactText(World world, GameData data, EntryId id)
+        {
+            var e = world.Log.Get(id);
+            return e == null ? data.Strings.Get("info.forgotten") : data.Strings.Get(e.TextKey, e.TextArgs);
+        }
+
+        static string ActionName(GameData data, string actionId)
+        {
+            var def = data.Actions.Find(a => a.Id == actionId);
+            return def?.LabelKey != null ? data.Strings.Get(def.LabelKey) : actionId;
+        }
+
+        /// <summary>특성 요인은 특성 이름, 그 밖은 labelKey 문구.</summary>
+        static string FactorLabel(GameData data, ScoreFactor f)
+        {
+            if (f.Kind == FactorKind.Trait)
+            {
+                var trait = data.Traits.Find(t => t.Id == f.Source);
+                if (trait != null) return trait.Name;
+            }
+            return data.Strings.Get(f.LabelKey);
+        }
+
+        static string Signed(float v) => v.ToString("+0.0;-0.0;0");
+        static string Signed(int v) => v.ToString("+0;-0;0");
+        static string Percent(float share) => Math.Round(share * 100f).ToString("0");
+    }
+}

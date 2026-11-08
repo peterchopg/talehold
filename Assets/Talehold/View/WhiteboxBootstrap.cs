@@ -5,6 +5,7 @@ using Talehold.View.Bubbles;
 using Talehold.View.Characters;
 using Talehold.View.Feed;
 using Talehold.View.Hud;
+using Talehold.View.Info;
 using Talehold.View.Map;
 using Talehold.View.Portraits;
 using UnityEngine;
@@ -34,6 +35,7 @@ namespace Talehold.View
         SpeechBubbles _bubbles;
         FeedPanel _feed;
         PortraitPanel _portraits;
+        InfoPanel _info;
         Camera _camera;
         MovementSystem _speed;
         bool _built;
@@ -45,6 +47,7 @@ namespace Talehold.View
         public CharacterMarkers Markers => _markers;
         public FeedPanel FeedPanel => _feed;
         public PortraitPanel PortraitPanel => _portraits;
+        public InfoPanel InfoPanel => _info;
 
         void Start() => Build();
 
@@ -90,6 +93,11 @@ namespace Talehold.View
             _portraits.transform.SetParent(transform, false);
             _portraits.Build(world, _runner.Data, _markers, _camera);
 
+            _info = new GameObject("Info").AddComponent<InfoPanel>();
+            _info.transform.SetParent(transform, false);
+            _info.Build(_runner);
+            _portraits.OpenInfo = _info.Show;
+
             _built = true;
             Refresh();
             return true;
@@ -116,10 +124,13 @@ namespace Talehold.View
 
             if (keyboard != null)
             {
-                if (keyboard.spaceKey.wasPressedThisFrame) _runner.Paused = !_runner.Paused;
-                if (keyboard.digit1Key.wasPressedThisFrame) _runner.SpeedIndex = 0;
-                if (keyboard.digit2Key.wasPressedThisFrame) _runner.SpeedIndex = 1;
-                if (keyboard.digit3Key.wasPressedThisFrame) _runner.SpeedIndex = 2;
+                if (!_info.Open.HasValue) // 정보창이 열려 있으면 시간을 멈춰 둔다 (07 7.8)
+                {
+                    if (keyboard.spaceKey.wasPressedThisFrame) _runner.Paused = !_runner.Paused;
+                    if (keyboard.digit1Key.wasPressedThisFrame) _runner.SpeedIndex = 0;
+                    if (keyboard.digit2Key.wasPressedThisFrame) _runner.SpeedIndex = 1;
+                    if (keyboard.digit3Key.wasPressedThisFrame) _runner.SpeedIndex = 2;
+                }
 
                 if (_camera != null)
                 {
@@ -199,7 +210,7 @@ namespace Talehold.View
             foreach (var b in bar.Speeds)
             {
                 GUI.backgroundColor = b.Current ? CurrentSpeedColor : normal;
-                if (GUI.Button(new Rect(bx, y, 42f, h), b.Text))
+                if (GUI.Button(new Rect(bx, y, 42f, h), b.Text) && !_info.Open.HasValue)
                 {
                     if (b.Index == TopBar.PauseIndex) _runner.Paused = true;
                     else { _runner.SpeedIndex = b.Index; _runner.Paused = false; }

@@ -34,6 +34,15 @@ namespace Talehold.Data
         public float Seconds { get; set; } = 3f;
     }
 
+    /// <summary>캐릭터 정보창 v1 (07 7.8 구현 규칙).</summary>
+    public sealed class InfoBalance
+    {
+        public int WhyFactors { get; set; } = 3;
+        public int SuppressFactors { get; set; } = 2;
+        public int WhyContributors { get; set; } = 3;
+        public int LifeImportance { get; set; } = 3;
+    }
+
     /// <summary>초상화 목록 (07 7.3 구현 규칙, 03 3.9 감정 표시).</summary>
     public sealed class PortraitsBalance
     {

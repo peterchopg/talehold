@@ -14,6 +14,13 @@ namespace Talehold.View.Portraits
     public sealed class PortraitPanel : MonoBehaviour
     {
         [SerializeField] float width = 190f;
+        [Tooltip("이 시간(실제 초) 안에 같은 주민을 두 번 누르면 정보창을 연다")]
+        [SerializeField] float doubleClickSeconds = 0.35f;
+
+        /// <summary>더블클릭 → 정보창(07 7.8).</summary>
+        public System.Action<CharacterId> OpenInfo { get; set; }
+        CharacterId? _lastClicked;
+        float _lastClickTime;
 
         static readonly Color WarningColor = new Color(1f, 0.55f, 0.45f);
 
@@ -57,6 +64,15 @@ namespace Talehold.View.Portraits
             }
         }
 
+        void Click(CharacterId id)
+        {
+            _markers.Focus(id, _camera);
+            bool twice = _lastClicked == id && Time.unscaledTime - _lastClickTime <= doubleClickSeconds;
+            _lastClicked = id;
+            _lastClickTime = Time.unscaledTime;
+            if (twice) OpenInfo?.Invoke(id);
+        }
+
         void OnGUI()
         {
             if (_world == null) return;
@@ -87,7 +103,7 @@ namespace Talehold.View.Portraits
             {
                 float h = style.CalcHeight(contents[i], inner);
                 GUI.backgroundColor = _markers.Selected == rows[i].Id ? new Color(1f, 0.85f, 0.4f) : normal;
-                if (GUI.Button(new Rect(0, y, inner, h), contents[i], style)) _markers.Focus(rows[i].Id, _camera);
+                if (GUI.Button(new Rect(0, y, inner, h), contents[i], style)) Click(rows[i].Id);
                 y += h + 2f;
             }
             GUI.backgroundColor = normal;
