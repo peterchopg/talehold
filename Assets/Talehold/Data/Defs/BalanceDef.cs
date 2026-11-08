@@ -34,6 +34,9 @@ namespace Talehold.Data
         /// <summary>상호작용 (05 5.3, 04 4.8).</summary>
         public InteractionsBalance Interactions { get; set; } = new InteractionsBalance();
 
+        /// <summary>알림 피드 (07 7.3, 7.7).</summary>
+        public FeedBalance Feed { get; set; } = new FeedBalance();
+
         /// <summary>말풍선 표시 (05 5.9).</summary>
         public BubblesBalance Bubbles { get; set; } = new BubblesBalance();
 

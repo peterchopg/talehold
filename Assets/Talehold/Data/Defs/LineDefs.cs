@@ -34,6 +34,15 @@ namespace Talehold.Data
         public float Seconds { get; set; } = 3f;
     }
 
+    /// <summary>알림 피드 (07 7.3 구현 규칙).</summary>
+    public sealed class FeedBalance
+    {
+        public int MinImportance { get; set; } = 2;
+        public int MaxItems { get; set; } = 30;
+        /// <summary>이 중요도 이상은 강조해 보여 준다(7.7).</summary>
+        public int HighlightImportance { get; set; } = 4;
+    }
+
     public static class LineKeys
     {
         public const string FailSuffix = ".fail";

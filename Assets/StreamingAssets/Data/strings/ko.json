@@ -66,6 +66,10 @@
   "log.interaction.reconcile": "{0:와/과} {1:이/가} 화해했다.",
   "log.interaction.reconcile.fail": "{0:이/가} {1}에게 화해를 청했지만 받아들여지지 않았다.",
 
+  "feed.title": "알림",
+  "feed.group.named": "{0} {1}건 · {2}",
+  "feed.group": "{0} 외 {1}건",
+
   "err.no_character": "그런 주민이 없습니다.",
   "err.no_command_points": "지휘력이 모자랍니다.",
   "err.same_job": "이미 그 직무를 맡고 있습니다.",

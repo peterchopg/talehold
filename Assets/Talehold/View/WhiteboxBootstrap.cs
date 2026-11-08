@@ -3,6 +3,7 @@ using Talehold.Sim.AI;
 using Talehold.Sim.Fortress;
 using Talehold.View.Bubbles;
 using Talehold.View.Characters;
+using Talehold.View.Feed;
 using Talehold.View.Map;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -29,12 +30,14 @@ namespace Talehold.View
         WhiteboxMapView _map;
         CharacterMarkers _markers;
         SpeechBubbles _bubbles;
+        FeedPanel _feed;
         Camera _camera;
         MovementSystem _speed;
         bool _built;
 
         public Camera Camera => _camera;
         public CharacterMarkers Markers => _markers;
+        public FeedPanel FeedPanel => _feed;
 
         void Start() => Build();
 
@@ -71,6 +74,10 @@ namespace Talehold.View
             _bubbles = new GameObject("Bubbles").AddComponent<SpeechBubbles>();
             _bubbles.transform.SetParent(transform, false);
             _bubbles.Build(world, _runner.Data, _markers, _camera);
+
+            _feed = new GameObject("Feed").AddComponent<FeedPanel>();
+            _feed.transform.SetParent(transform, false);
+            _feed.Build(world, _runner.Data, _markers, _camera);
 
             _built = true;
             Refresh();
