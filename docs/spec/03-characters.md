@@ -415,6 +415,21 @@ class Memory {
 - 일반 기억은 최대 30개. 넘치면 `Strength`가 가장 낮은 것부터 지운다(동률이면 오래된 것).
 - 기억은 관계 가산(04 4.8 기억 가산), 특성 변화 조건, 스토리렛 조건의 입력이다.
 
+#### 구현 규칙 (W6 1차)
+- 기억 타입은 `memories.json`(`id`, `name`, `emotion`, `emotionFriend`(선택), `strength`)이다. 코드의 고정 목록을 대신한다. 이름은 화면의 `memory.ID` 문자열로도 쓴다.
+- 캐릭터마다 기억 목록(`Character.Memories`). 기억을 더할 때는 반드시 그 기억을 만든 사실 ID를 받는다(12.6). `IsCore`는 |감정| ≥ `memory.coreEmotion`(60).
+- 일반 기억이 `memory.maxMemories`(30)개를 넘으면 강도가 가장 낮은 것부터(같으면 ID가 작은 = 오래된 것부터) 지운다. 핵심 기억은 세지도 지우지도 않는다.
+- 매일 00:00 일반 기억의 강도가 `memory.decayPerDay`(3)씩 준다. 감정이 음수면 종족의 `negativeMemoryDecayMultiplier`(드워프 0.5)를 곱한다. 0 이하가 되면 지운다. 사실은 남기지 않는다.
+- **만드는 곳 (1차)**:
+  - 상호작용 결과(05 5.3): `interactions.json` 효과의 `memory`(타입)와 `who`(target·self·both). 대상 인물은 상대. 위로 → 대상 `Comforted`, 모욕 → 대상 `Insulted`, 주먹다짐 → 둘 다 `Fought`, 화해 → 둘 다 `Reconciled`, 가르침 → 대상 `LearnedFrom`·시도자 `Taught`.
+  - 함께 싸움(06 6.11 여파 3): 끝까지 남은 분대원마다 다른 분대원 각각을 대상으로 `FoughtTogether`. 원인은 `FoughtTogether` 사실.
+  - 친구의 죽음: 주민이 죽으면(`Death`·`ScoutMissing` 사실) 그 사람을 향한 관계 라벨이 `memory.friendLabels`(친구·절친)인 `Active` 주민에게 `FriendDied`. 원인은 사망 사실.
+  - 구원(`Saved`·`SavedBy`), 버려짐, 죽음 목격, 처벌·희망은 구원 성공 판정·사망 위치·결정 사건과 함께 넣는다.
+- **쓰는 곳 (1차)**:
+  - 기억 가산(04 4.8): 행동의 `memoryBonus`에 있는 타입의 기억 중 **그 대상이 대상 인물인 것**을 `bonus × 강도/100`(핵심은 100)이 큰 절댓값 순으로 최대 2개 더한다(`FactorKind.Memory`, 라벨 `memory.타입`, 출처 `SourceType.Memory`). 생활 대상 행동(사교)과 전투 아군 대상 행동(구원·치료)에 붙는다.
+  - 원수 라벨(05 5.1)의 "상대 관련 핵심 기억": 관찰자가 그 상대를 대상 인물로 한 핵심 기억을 가졌다.
+- 수치는 `balance.memory`.
+
 ## 3.13 명성과 영웅
 
 ### 정의

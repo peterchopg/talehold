@@ -26,7 +26,7 @@ namespace Talehold.Data
     }
 
     /// <summary>
-    /// 결과 효과 하나. axis+delta(관계) · moodFactor · stress · need+delta 중 하나.
+    /// 결과 효과 하나. axis+delta(관계) · moodFactor · stress · need+delta · memory 중 하나.
     /// 관계에서 both는 두 방향, target은 대상→시도자, self는 시도자→대상.
     /// </summary>
     public sealed class InteractionEffectDef
@@ -37,6 +37,8 @@ namespace Talehold.Data
         public string MoodFactor { get; set; }
         public float? Stress { get; set; }
         public string Need { get; set; }
+        /// <summary>남길 기억 타입 (03 3.12). 대상 인물은 상대.</summary>
+        public string Memory { get; set; }
         /// <summary>영향을 받는 쪽(관계면 관찰자)의 특성 배수.</summary>
         public Dictionary<string, float> TraitMultipliers { get; set; } = new Dictionary<string, float>();
     }

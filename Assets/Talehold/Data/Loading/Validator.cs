@@ -75,6 +75,7 @@ namespace Talehold.Data
             }
             foreach (var kind in new[] { "Trigger", "Motive", "Condition", "Command" }) yield return "cause." + kind;
             foreach (var n in NeedIds.All) yield return "need." + n;
+            foreach (var m in data.Memories) yield return "memory." + m.Id;
             if (data.Economy?.Production != null)
                 foreach (var s in data.Economy.Production.Seasons.Where(s => !string.IsNullOrEmpty(s.LabelKey))) yield return s.LabelKey;
             var th = data.Balance?.Log?.Thresholds;
@@ -206,6 +207,20 @@ namespace Talehold.Data
             foreach (var bad in data.MoodFactors.Where(x => x.Emotion != null && !EmotionIds.All.Contains(x.Emotion)))
                 errors.Add(new DataError("moodFactors.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
             ValidateWeapons(data, errors);
+            var memoryIds = new HashSet<string>();
+            foreach (var m in data.Memories)
+            {
+                if (!memoryIds.Add(m.Id ?? "")) errors.Add(new DataError("memories.json", $"기억 '{m.Id}'가 중복됩니다"));
+                if (m.Emotion < -100 || m.Emotion > 100 || m.Strength <= 0f || m.Strength > 100f)
+                    errors.Add(new DataError("memories.json", $"{m.Id}: emotion은 -100~100, strength는 0~100"));
+            }
+            foreach (var x in data.Interactions)
+                foreach (var e in x.Success.Concat(x.Failure).Where(e => e.Memory != null && !memoryIds.Contains(e.Memory)))
+                    errors.Add(new DataError("interactions.json", $"{x.Id}: 기억 '{e.Memory}'가 없습니다"));
+            var memLabels = data.Balance?.Memory?.FriendLabels;
+            if (memLabels != null && data.Balance.Relations != null)
+                foreach (var l in memLabels.Where(l => data.Balance.Relations.Labels.All(x => x.Id != l)))
+                    errors.Add(new DataError("balance.json", $"memory.friendLabels: 관계 라벨 '{l}'가 없습니다"));
             ValidateEnemies(data, errors);
             ValidateCampaigns(data, errors);
             var battle = data.Balance?.Battle;
@@ -364,8 +379,8 @@ namespace Talehold.Data
                         var f = list[i];
                         string where = $"{at} {name}[{i}]";
                         if (!EffectWho.All.Contains(f.Who ?? "")) errors.Add(new DataError(src, $"{where}: who '{f.Who}'가 없습니다"));
-                        int kinds = (f.Axis != null ? 1 : 0) + (f.MoodFactor != null ? 1 : 0) + (f.Stress.HasValue ? 1 : 0) + (f.Need != null ? 1 : 0);
-                        if (kinds != 1) errors.Add(new DataError(src, $"{where}: axis·moodFactor·stress·need 중 정확히 하나여야 합니다"));
+                        int kinds = (f.Axis != null ? 1 : 0) + (f.MoodFactor != null ? 1 : 0) + (f.Stress.HasValue ? 1 : 0) + (f.Need != null ? 1 : 0) + (f.Memory != null ? 1 : 0);
+                        if (kinds != 1) errors.Add(new DataError(src, $"{where}: axis·moodFactor·stress·need·memory 중 정확히 하나여야 합니다"));
                         if (f.Axis != null && !RelationAxes.All.Contains(f.Axis)) errors.Add(new DataError(src, $"{where}: 축 '{f.Axis}'가 없습니다"));
                         if (f.MoodFactor != null && !moods.Contains(f.MoodFactor)) errors.Add(new DataError(src, $"{where}: 기분 요인 '{f.MoodFactor}'가 없습니다"));
                         if (f.Need != null && !NeedIds.All.Contains(f.Need)) errors.Add(new DataError(src, $"{where}: 욕구 '{f.Need}'가 없습니다"));
@@ -538,7 +553,7 @@ namespace Talehold.Data
             var inputs = new HashSet<string>(InputIds.All);
             var skillArgs = new HashSet<string>(data.Skills.Select(s => s.Id)) { InputIds.ArgJob, InputIds.ArgTraining };
             var axes = new HashSet<string>(RelationAxes.All);
-            var memories = new HashSet<string>(MemoryTypeIds.All);
+            var memories = new HashSet<string>(data.Memories.Select(m => m.Id));
             var values = new HashSet<string>(FixedIds.Values);
             var gateVocabulary = Dsl.DslVocabulary.ForActionGates(data);
 

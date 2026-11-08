@@ -114,6 +114,13 @@ namespace Talehold.View.Info
             foreach (var line in info.MoodFactors) GUILayout.Label("   " + line);
             GUILayout.Space(6f);
 
+            if (info.Memories.Count > 0)
+            {
+                GUILayout.Label(s.Get("info.memories"));
+                foreach (var line in info.Memories) GUILayout.Label("   " + line);
+                GUILayout.Space(6f);
+            }
+
             foreach (var (label, value) in info.Needs) Bar(label, value, value.ToString("0"));
             GUILayout.Space(6f);
 

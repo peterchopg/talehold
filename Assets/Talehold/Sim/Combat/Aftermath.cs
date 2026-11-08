@@ -48,9 +48,14 @@ namespace Talehold.Sim.Combat
                 var standing = battle.Members(squad.Zone).Where(u => !u.Down && u.Character != null).Select(u => u.Character).OrderBy(c => c.Id.Value).ToList();
                 if (standing.Count < 2) continue;
                 var fact = world.Log.Record(now, LogType.Battle, "FoughtTogether", 2, standing.Select(c => c.Id).ToArray(), textKey: "log.battle.FoughtTogether");
+                var fought = data.Memory("FoughtTogether");
                 foreach (var a in standing)
                     foreach (var o in standing)
-                        if (a != o) world.Relations.Get(a.Id, o.Id)?.AddTrust(fact.Id, b.FoughtTogetherTrust, now);
+                    {
+                        if (a == o) continue;
+                        world.Relations.Get(a.Id, o.Id)?.AddTrust(fact.Id, b.FoughtTogetherTrust, now);
+                        if (fought != null) a.Memories.Add(world, fought, o.Id, fact.Id, data.Balance.Memory);
+                    }
             }
 
             // 5. 웨이브 결과 · 약탈 · 금고 · 스트레스
@@ -101,11 +106,12 @@ namespace Talehold.Sim.Combat
             world.Log.Record(now, LogType.StateChange, "Injury" + level, 3, new[] { c.Id }, causes, textKey: "log.injury.Injury" + level, textArgs: c.Name);
         }
 
-        public static void Kill(World world, Character c, string subType)
+        public static void Kill(World world, GameData data, Character c, string subType)
         {
             c.Status = CharacterStatus.Dead;
             c.Injury = InjuryLevel.None;
-            world.Log.Record(world.Clock.Tick, LogType.Death, subType, 4, new[] { c.Id }, textKey: "log.death." + subType, textArgs: c.Name);
+            var fact = world.Log.Record(world.Clock.Tick, LogType.Death, subType, 4, new[] { c.Id }, textKey: "log.death." + subType, textArgs: c.Name);
+            MemoryDecay.FriendDied(world, data, c, fact.Id); // 친구들의 기억 (03 3.12)
         }
     }
 
@@ -134,7 +140,7 @@ namespace Talehold.Sim.Combat
                         c.InjuryUntil = now + (long)b.SevereDays * SimClock.MinutesPerDay;
                         world.Log.Record(now, LogType.StateChange, "Treated", 3, new[] { c.Id }, textKey: "log.injury.Treated", textArgs: c.Name);
                     }
-                    else Aftermath.Kill(world, c, "Death");
+                    else Aftermath.Kill(world, _data, c, "Death");
                     continue;
                 }
                 c.Injury = InjuryLevel.None;

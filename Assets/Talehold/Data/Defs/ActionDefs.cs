@@ -126,15 +126,6 @@ namespace Talehold.Data
     }
 
     /// <summary>기억 타입 (08 8.6 정식 ID 표). 코드의 enum과 같은 이름.</summary>
-    public static class MemoryTypeIds
-    {
-        public static readonly IReadOnlyList<string> All = new[]
-        {
-            "SavedBy", "Saved", "FoughtTogether", "Abandoned", "WitnessedDeath", "FriendDied", "Taught", "LearnedFrom",
-            "Insulted", "Fought", "Reconciled", "Comforted", "GiftReceived", "Punished", "WishGranted", "WishDenied",
-        };
-    }
-
     /// <summary>관계 가산 축 (04 4.8).</summary>
     public static class RelationAxes
     {

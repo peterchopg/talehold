@@ -37,6 +37,9 @@ namespace Talehold.Data
         /// <summary>전투 시뮬레이션 (06 6.6).</summary>
         public BattleBalance Battle { get; set; } = new BattleBalance();
 
+        /// <summary>기억 (03 3.12).</summary>
+        public MemoryBalance Memory { get; set; } = new MemoryBalance();
+
         /// <summary>캐릭터 정보창 (07 7.8).</summary>
         public InfoBalance Info { get; set; } = new InfoBalance();
 
@@ -60,6 +63,17 @@ namespace Talehold.Data
     }
 
     /// <summary>balance.json의 log 블록 (12.5, 12.6, 12.8, 12.12). 기본값은 명세 값.</summary>
+    /// <summary>기억 (03 3.12 구현 규칙).</summary>
+    public sealed class MemoryBalance
+    {
+        public float CoreEmotion { get; set; } = 60f;
+        public int MaxMemories { get; set; } = 30;
+        public float DecayPerDay { get; set; } = 3f;
+        public List<string> FriendLabels { get; set; } = new List<string>();
+        /// <summary>한 결정에 더하는 기억 가산 최대 개수 (04 4.8).</summary>
+        public int MaxBonuses { get; set; } = 2;
+    }
+
     /// <summary>전투 시뮬레이션 (06 6.6 구현 규칙).</summary>
     public sealed class BattleBalance
     {

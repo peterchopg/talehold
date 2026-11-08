@@ -35,6 +35,9 @@ namespace Talehold.Data
         public EconomyDef Economy { get; set; } = new EconomyDef();
         public List<InteractionDef> Interactions { get; set; } = new List<InteractionDef>();
         public InteractionDef Interaction(string id) => Interactions.Find(i => i.Id == id);
+        /// <summary>기억 타입 (03 3.12).</summary>
+        public List<MemoryDef> Memories { get; set; } = new List<MemoryDef>();
+        public MemoryDef Memory(string id) => Memories.Find(m => m.Id == id);
         /// <summary>무기·방어구·품질 (06 6.6, 03 3.15).</summary>
         public WeaponsDef Weapons { get; set; } = new WeaponsDef();
         /// <summary>적 유닛 (06 6.9).</summary>
@@ -127,6 +130,7 @@ namespace Talehold.Data
             ["skills.json"] = new Loader(true, (path, data) => data.Skills = JsonData.LoadFile<List<SkillDef>>(path)),
             ["traits.json"] = new Loader(true, (path, data) => data.Traits = JsonData.LoadFile<List<TraitDef>>(path)),
             ["moodFactors.json"] = new Loader(true, (path, data) => data.MoodFactors = JsonData.LoadFile<List<MoodFactorDef>>(path)),
+            ["memories.json"] = new Loader(true, (path, data) => data.Memories = JsonData.LoadFile<List<MemoryDef>>(path)),
             ["weapons.json"] = new Loader(true, (path, data) => data.Weapons = JsonData.LoadFile<WeaponsDef>(path)),
             ["enemies.json"] = new Loader(true, (path, data) => data.Enemies = JsonData.LoadFile<List<EnemyDef>>(path)),
             ["jobs.json"] = new Loader(true, (path, data) => data.Jobs = JsonData.LoadFile<List<JobDef>>(path)),
