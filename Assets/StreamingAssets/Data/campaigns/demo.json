@@ -2,13 +2,13 @@
   "id": "demo",
   "map": "first_winter",
   "days": 20,
-  "seed": 17,
+  "seed": 18,
   "waves": [
-    { "id": "w1", "day": 7, "hour": 10, "size": "small", "budget": 6, "directions": 1,
+    { "id": "w1", "day": 7, "hour": 10, "size": "small", "budget": 4, "directions": 1,
       "variants": [
         { "weight": 1, "units": { "raider": 4, "archer": 1 }, "approaches": ["north", "west", "east"] }
       ] },
-    { "id": "w2", "day": 16, "hour": 10, "size": "small", "budget": 9, "directions": 1,
+    { "id": "w2", "day": 16, "hour": 10, "size": "small", "budget": 7, "directions": 1,
       "variants": [
         { "weight": 1, "units": { "raider": 3, "archer": 1 }, "approaches": ["north", "west", "east"] }
       ] }
