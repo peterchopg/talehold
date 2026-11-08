@@ -72,8 +72,11 @@ namespace Talehold.Data
         public float SpeedBase { get; set; } = 1.6f;
         public float SpeedPerAgi { get; set; } = 0.04f;
         public int SeparationPasses { get; set; } = 1;
+        /// <summary>이동 중 이만큼 막히면 가까운 경로 칸을 지난 것으로 본다(06 6.6).</summary>
+        public float StuckSeconds { get; set; } = 0.5f;
         public HitBalance Hit { get; set; } = new HitBalance();
         public EnemyBalance Enemy { get; set; } = new EnemyBalance();
+        public MoraleBalance Morale { get; set; } = new MoraleBalance();
         public BattleDecisionBalance Decisions { get; set; } = new BattleDecisionBalance();
         public BattleOrdersBalance Orders { get; set; } = new BattleOrdersBalance();
         public FearBalance Fear { get; set; } = new FearBalance();
@@ -166,6 +169,19 @@ namespace Talehold.Data
         public float Momentum { get; set; } = 0.5f;
         /// <summary>동요·공황 직전·붕괴가 시작하는 공포.</summary>
         public float[] Stages { get; set; } = { 40f, 70f, 90f };
+    }
+
+    /// <summary>적 사기와 종료 판정 (06 6.9 "적 사기", 02 2.7).</summary>
+    public sealed class MoraleBalance
+    {
+        public float Base { get; set; } = 100f;
+        public float PerDeathRatio { get; set; } = 120f;
+        /// <summary>이 경과초부터 사기가 초당 PerSecond씩 준다.</summary>
+        public float FatigueAfter { get; set; } = 300f;
+        public float PerSecond { get; set; } = 0.5f;
+        public float RetreatBelow { get; set; } = 30f;
+        /// <summary>이 체력 비율 미만이면 중상(전투 불가, 03 3.9).</summary>
+        public float SevereHpRatio { get; set; } = 0.25f;
     }
 
     /// <summary>적 상태 기계 (06 6.9 구현 규칙).</summary>

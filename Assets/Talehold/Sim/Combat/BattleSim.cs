@@ -71,8 +71,10 @@ namespace Talehold.Sim.Combat
         /// <summary>타일/초 (방어구 배율 적용).</summary>
         public float Speed { get; }
         public float Hp { get; internal set; }
-        /// <summary>체력 0 = 빈사(03 3.9). 움직이지도 공격하지도 않는다.</summary>
+        /// <summary>체력 0 = 빈사(03 3.9). 움직이지도 공격하지도 않는다. 퇴각해 빠진 적도 Down이다(Escaped).</summary>
         public bool Down { get; internal set; }
+        /// <summary>퇴각해 맵에서 빠진 적 (06 6.9). 처치로 세지 않는다.</summary>
+        public bool Escaped { get; internal set; }
         /// <summary>동요(공포 단계 5). 명중 −0.10.</summary>
         public bool Agitated { get; set; }
         /// <summary>공격 대상. 주민·적 결정 단계가 고른다.</summary>
@@ -104,6 +106,9 @@ namespace Talehold.Sim.Combat
         public bool Interrupt { get; internal set; }
         public long NextDecisionStep { get; internal set; }
         public float HpRatio => Profile.MaxHp <= 0f ? 0f : Hp / Profile.MaxHp;
+
+        /// <summary>이동 중 거의 움직이지 못한 연속 스텝 수.</summary>
+        internal int StuckSteps;
 
         internal void StopMoving()
         {
@@ -224,6 +229,13 @@ namespace Talehold.Sim.Combat
         public int CommandPoints { get; set; }
         /// <summary>전투가 끝났다 (종료 판정, 단계 7). 끝난 뒤의 명령은 거절한다.</summary>
         public bool Over { get; internal set; }
+        public BattleOutcome Outcome { get; internal set; }
+        /// <summary>적 사기 (06 6.9). EndCheck 단계에서 스텝마다 계산.</summary>
+        public float Morale { get; internal set; } = 100f;
+        /// <summary>지금까지 등장한 적 수 (사망 비율의 분모).</summary>
+        public int EnemiesSpawned { get; private set; }
+        /// <summary>적이 성 안에 들어온 적이 있다 (웨이브 피해, 6.10).</summary>
+        public bool EnemiesEnteredTown { get; internal set; }
         public IReadOnlyList<BattleCommandResult> LastCommandResults => CommandResults;
         /// <summary>명령 거부 (04 4.9): 유닛, 고른 행동, 스텝.</summary>
         public IReadOnlyList<(UnitKey unit, string action, long step)> Refusals => _refusals;
@@ -342,6 +354,7 @@ namespace Talehold.Sim.Combat
             Register(BattleStage.Attacks, new BattleAttacks());
             Register(BattleStage.Damage, new BattleDamage());
             Register(BattleStage.Fear, new BattleFear());
+            Register(BattleStage.EndCheck, new BattleEnd());
         }
 
         void BuildGrid()
@@ -453,7 +466,24 @@ namespace Talehold.Sim.Combat
             return ally + enemy <= 0f ? 0.5f : ally / (ally + enemy);
         }
 
-        public BattleUnit AddEnemy(Tile at, CombatProfile profile) => Insert(new BattleUnit(UnitKey.Enemy(_nextEnemy++), Vec2.Of(at), profile));
+        public BattleUnit AddEnemy(Tile at, CombatProfile profile)
+        {
+            EnemiesSpawned++;
+            return Insert(new BattleUnit(UnitKey.Enemy(_nextEnemy++), Vec2.Of(at), profile));
+        }
+
+        /// <summary>퇴각 출구: 각 접근로의 맵 안 첫 지점(데이터 순서).</summary>
+        public System.Collections.Generic.List<Tile> Exits()
+        {
+            var list = new List<Tile>();
+            foreach (var kv in Map.Def.Approaches)
+                foreach (var p in kv.Value)
+                {
+                    var t = Tile.From(p);
+                    if (_grid.IsWalkable(t)) { list.Add(t); break; }
+                }
+            return list;
+        }
 
         BattleUnit Insert(BattleUnit unit)
         {
@@ -511,7 +541,8 @@ namespace Talehold.Sim.Combat
                   .Append(u.Enemy == null ? "" : "s" + (int)u.Enemy.State + "@" + u.Enemy.StateUntil).Append(';');
             sb.Append("g").Append(BitConverter.SingleToInt32Bits(GateHp).ToString("x8")).Append(GateOpen ? 'O' : 'C')
               .Append("k").Append(BitConverter.SingleToInt32Bits(KeepHp).ToString("x8")).Append(_ladders.Count)
-              .Append("c").Append(CommandPoints);
+              .Append("c").Append(CommandPoints)
+              .Append("m").Append(BitConverter.SingleToInt32Bits(Morale).ToString("x8")).Append((int)Outcome);
             foreach (var s in _squads.Values) sb.Append('|').Append(s.Zone).Append(':').Append(s.Engagement).Append(':').Append(s.TargetEnemy?.ToString() ?? "-");
             return Run.StateHasher.Fnv1a64(Encoding.UTF8.GetBytes(sb.ToString()));
         }

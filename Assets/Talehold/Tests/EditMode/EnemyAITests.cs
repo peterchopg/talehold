@@ -193,6 +193,16 @@ namespace Talehold.Tests
             Assert.LessOrEqual(Vec2.Distance(archer.Position, guard.Position), archer.Profile.Weapon.Range + 0.01f);
         }
 
+        [Test]
+        public void GroupAtSameLadderDoesNotDeadlock()
+        {
+            var (_, battle) = Empty();
+            var group = Enumerable.Range(0, 3).Select(_ => battle.SpawnEnemy(_data.Enemy("raider"), "north")).ToList();
+            for (int i = 0; i < 4000 && !group.All(g => g.Enemy.State == EnemyState.OnWall || g.Enemy.State == EnemyState.Inside); i++) battle.Step();
+            Assert.IsTrue(group.All(g => g.Enemy.State == EnemyState.OnWall || g.Enemy.State == EnemyState.Inside),
+                "같은 사다리로 몰린 무리도 서로 밀어 멈추지 않고 오른다: " + string.Join(", ", group.Select(g => g.Enemy.State + " " + g.Position)));
+        }
+
         static List<ulong> Mixed()
         {
             var (world, battle) = Empty();

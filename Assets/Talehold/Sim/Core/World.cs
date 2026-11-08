@@ -109,7 +109,9 @@ namespace Talehold.Sim.Core
             if (Run.Phase == RunPhase.Battle && Battle != null)
             {
                 Battle.Step();
-                if (Battle.StepCount % Battle.StepsPerGameMinute != 0) return;
+                if (Battle.Over)
+                    Run.TransitionTo(this, Battle.Outcome == Combat.BattleOutcome.Fallen ? RunPhase.Fallen : RunPhase.BattleResult); // 06 6.9 구현 규칙
+                else if (Battle.StepCount % Battle.StepsPerGameMinute != 0) return;
             }
             Pipeline.Run(this);
         }

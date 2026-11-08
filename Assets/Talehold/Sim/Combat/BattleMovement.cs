@@ -11,8 +11,11 @@ namespace Talehold.Sim.Combat
         public void Step(BattleSim battle)
         {
             float dt = battle.Balance.StepSeconds;
+            var before = new Vec2[battle.Units.Count];
+            for (int i = 0; i < battle.Units.Count; i++) before[i] = battle.Units[i].Position;
             foreach (var u in battle.Units) if (!u.Down) Advance(u, u.Speed * dt);
             for (int pass = 0; pass < battle.Balance.SeparationPasses; pass++) Separate(battle);
+            Unstick(battle, before);
         }
 
         static void Advance(BattleUnit u, float budget)
@@ -39,6 +42,23 @@ namespace Talehold.Sim.Combat
                 u.Path.Clear();
                 u.PathIndex = 0;
                 u.Destination = null;
+            }
+        }
+
+        /// <summary>밀려서 막힌 유닛: 지금 경로 칸 중심 2r 안이면 그 칸을 지난 것으로 본다 (06 6.6 구현 규칙).</summary>
+        static void Unstick(BattleSim battle, Vec2[] before)
+        {
+            long limit = battle.StepsFor(battle.Balance.StuckSeconds);
+            float near = battle.Balance.UnitRadius * 2f;
+            for (int i = 0; i < battle.Units.Count; i++)
+            {
+                var u = battle.Units[i];
+                if (u.Down || !u.Moving || Vec2.Distance(before[i], u.Position) >= 0.01f) { u.StuckSteps = 0; continue; }
+                if (++u.StuckSteps < limit) continue;
+                u.StuckSteps = 0;
+                if (Vec2.Distance(u.Position, Vec2.Of(u.Path[u.PathIndex])) > near) continue;
+                u.PathIndex++;
+                if (!u.Moving) u.StopMoving(); // 마지막 칸이면 도착
             }
         }
 
