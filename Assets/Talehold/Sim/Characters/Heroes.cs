@@ -74,6 +74,7 @@ namespace Talehold.Sim.Characters
                     var c = world.Characters.Get(id);
                     if (c == null) continue;
                     if (src.Who == FameWho.Survivors && (c.Status != CharacterStatus.Active || c.Injury == InjuryLevel.Dying)) continue;
+                    if (src.Who == FameWho.First && id != e.Actors[0]) continue;
                     c.FameTrack.Change(e.Id, src.Amount, e.Tick);
                 }
             }

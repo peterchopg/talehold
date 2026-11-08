@@ -67,7 +67,8 @@
     },
     "decisions": { "decisionSeconds": 0.5, "sightRange": 8, "zoneReach": 4, "nearZoneExtra": 2, "zoneThreatMax": 5, "distanceMax": 20, "threatPowerMax": 10, "surroundRange": 1.5, "rescueReach": 1.5 },
     "fear": { "perEnemy": 0.6, "enemyRange": 5, "maxEnemies": 5, "injured": 2, "injuredHpRatio": 0.7, "allyDownRange": 8, "allyDown": 10, "allyDownByLabel": { "friend": 20, "best_friend": 30 }, "hit": 2, "decayBase": 0.5, "decayPerWil": 0.05, "friendRange": 3, "perFriend": 0.5, "friendLabels": ["friend", "best_friend"], "cohesionDivisor": 100, "momentum": 0.5, "stages": [40, 70, 90] },
-    "aftermath": { "dyingHours": 6, "severeHpRatio": 0.25, "lightDamageRatio": 0.3, "foughtTogetherTrust": 5, "treasuryLossBelow": 0.5, "treasuryLoss": 0.2, "fearStress": 0.2, "lightDays": 2, "severeDays": 5, "treatSkill": "healing", "scoutMissing": 0.03, "scoutInjury": 0.1 },
+    "aftermath": { "dyingHours": 6, "severeHpRatio": 0.25, "lightDamageRatio": 0.3, "foughtTogetherTrust": 5, "treasuryLossBelow": 0.5, "treasuryLoss": 0.2, "fearStress": 0.2, "lightDays": 2, "severeDays": 5, "treatSkill": "healing", "scoutMissing": 0.03, "scoutInjury": 0.1, "rescueAffinity": 20, "rescueTrust": 15, "witnessRange": 8, "abandonRange": 4 },
+    "heroic": { "hpRatio": 0.3, "fear": 70 },
     "waves": { "mainShare": 0.6, "groupMin": 2, "groupMax": 4, "groupSeconds": 3 },
     "scouting": { "base": 0.3, "perSkill": 0.06, "perAgi": 0.01, "min": 0.3, "max": 0.95, "sizeSpread": 0.5, "high": 0.8, "medium": 0.55, "departDays": 5, "departHour": 8, "returnDays": 3, "returnHour": 18, "skills": ["ranged", "command"] },
     "loot": {
@@ -153,7 +154,8 @@
     "sources": [
       { "fact": "WaveDefended", "amount": 3, "who": "survivors" },
       { "fact": "WaveFallen", "amount": 3, "who": "survivors" },
-      { "fact": "HeroicMoment", "amount": 10, "who": "actors" }
+      { "fact": "HeroicMoment", "amount": 10, "who": "actors" },
+      { "fact": "Rescue", "amount": 10, "who": "first" }
     ]
   },
   "storyteller": { "waveEnd": 40, "bigFact": 15, "dailyDecay": 8, "calmAbove": 60, "tenseMultiplier": 0.3, "quietDays": 3, "quietMultiplier": 2, "afterWaveDays": 2, "eveCategory": "personal", "eveMultiplier": 2, "decisionSoonDays": 2, "decisionSoonMultiplier": 0.3, "decisionLateDays": 4, "decisionLateMultiplier": 2 },

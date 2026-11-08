@@ -106,6 +106,8 @@ namespace Talehold.Data
         public LootBalance Loot { get; set; } = new LootBalance();
         public WavesBalance Waves { get; set; } = new WavesBalance();
         public AftermathBalance Aftermath { get; set; } = new AftermathBalance();
+        /// <summary>Heroic 표시 (12.9).</summary>
+        public HeroicBalance Heroic { get; set; } = new HeroicBalance();
         public ScoutingBalance Scouting { get; set; } = new ScoutingBalance();
         public BattleDecisionBalance Decisions { get; set; } = new BattleDecisionBalance();
         public BattleOrdersBalance Orders { get; set; } = new BattleOrdersBalance();
@@ -216,6 +218,20 @@ namespace Talehold.Data
         public string TreatSkill { get; set; } = "healing";
         public float ScoutMissing { get; set; } = 0.03f;
         public float ScoutInjury { get; set; } = 0.1f;
+        /// <summary>구원받은 사람 → 구원자 호감·신뢰 (06 6.8).</summary>
+        public float RescueAffinity { get; set; } = 20f;
+        public float RescueTrust { get; set; } = 15f;
+        /// <summary>쓰러짐 목격 거리 (타일).</summary>
+        public float WitnessRange { get; set; } = 8f;
+        /// <summary>쓰러질 때 이 거리 안에서 도주 중이던 주민 → 버려짐.</summary>
+        public float AbandonRange { get; set; } = 4f;
+    }
+
+    /// <summary>전투의 Heroic 표시 (12.9): 체력 비율 미만 또는 공포 이상에서 타인을 위한 행동.</summary>
+    public sealed class HeroicBalance
+    {
+        public float HpRatio { get; set; } = 0.3f;
+        public float Fear { get; set; } = 70f;
     }
 
     /// <summary>웨이브 구성·등장 (06 6.9 구현 규칙).</summary>
@@ -323,6 +339,8 @@ namespace Talehold.Data
     {
         public const string Actors = "actors";
         public const string Survivors = "survivors";
+        /// <summary>배우 중 첫 사람 (구원자).</summary>
+        public const string First = "first";
     }
 
     /// <summary>명성 수치 (03 3.13 구현 규칙).</summary>

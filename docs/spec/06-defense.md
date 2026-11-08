@@ -422,7 +422,11 @@
 #### 구현 규칙 (W5 단계 10: 여파 1차)
 - 전투가 끝난 스텝(`World.Tick`, 단계 전환 직전)에 `Aftermath.Run`이 아래 순서로 사실을 남긴다. 전투 유닛은 `CharacterId` 순, 분대는 구역 ID 순.
   1. **부상 판정**(03 3.9): 쓰러짐 → 빈사(`Dying`, 치료 시한 `dyingHours` 6시간), 끝날 때 체력 25% 미만 → 중상(`Severe`), 이 전투에서 최대 체력의 30% 이상 피해 → 경상(`Light`). 사실 `Injury*`(중요도 3).
-  2. 기억 생성은 기억 시스템(03 3.12)과 함께. 지금은 건너뛴다.
+  2. **기억 생성** (W6, 03 3.12): 전투 중에 남긴 기록으로 만든다.
+     - **구원 성공**: 구원(`battleExec: rescue`) 중인 주민이 그 아군 `rescueReach`(1.5)타일 안의 적을 쓰러뜨렸고 그때 그 아군이 쓰러지지 않았으면 구원 기록(구원자·대상·그 구원 결정의 `Heroic` 여부, 같은 짝은 전투당 한 번). 여파에서 기록마다 사실 `Rescue`(Battle, 중요도 3, 배우 [구원자, 대상], `Heroic`이면 표시)를 남기고 구원자에게 `Saved`(대상), 대상에게 `SavedBy`(구원자), 대상 → 구원자 호감 `+rescueAffinity`(20)·신뢰 `+rescueTrust`(15)(6.8). `Heroic` 구원은 영웅의 순간(무용, 03 3.13 `rescueField`)이다.
+     - **쓰러짐 목격**: 주민 유닛이 쓰러질 때 `witnessRange`(8)타일 안에 서 있던 주민을 목격자로 남긴다. 그 주민이 빈사에서 사망하면(사망 확정) 목격자마다 `WitnessedDeath`(친구 이상이면 `emotionFriend`, 원인 = 사망 사실). 치료되면 목격 기록을 지운다. (전투 중에는 쓰러짐까지만 일어나므로 "8타일 안에서 아군 사망"을 이렇게 잇는다.)
+     - **버려짐**: 주민 유닛이 쓰러질 때 `abandonRange`(4)타일 안에서 도주(`battleExec: flee`) 중이던 주민마다, 쓰러진 주민에게 `Abandoned`(그 도주자, 원인 = 그의 빈사 사실).
+     - 수치는 `balance.battle.aftermath`(`rescueAffinity`, `rescueTrust`, `witnessRange`, `abandonRange`).
   3. **함께 싸움**: 쓰러지지 않고 끝까지 남은 분대원이 2명 이상인 분대마다 사실 `FoughtTogether`(중요도 2) 하나, 그 분대원끼리 양방향 신뢰 `+foughtTogetherTrust`(5).
   4. 명성·영웅화는 03 3.13과 함께.
   5. **웨이브 결과** 사실(`WaveDefended`·`WaveFallen`, 중요도 4, 처치 수·쓰러진 아군 수). 약탈이 있었으면 그 사실을 원인으로 `Looted` 사실(창고 식량·자재 손실). 승리했어도 성채 체력이 `treasuryLossBelow`(50%) 미만이면 금고의 `treasuryLoss`(20%)를 잃고(`Silver.Burn`, 금고 장부) `TreasuryLooted` 사실. 배치된 주민마다 스트레스 `+최고 공포 × fearStress`(0.2, 03 3.9), 원인은 웨이브 결과 사실.

@@ -526,9 +526,10 @@ class Memory {
 - 명성 출처 1차(`balance.fame`):
   - `sources`: 사실 subType → 명성. `who`가 `survivors`면 그 사실의 배우 중 활동 중이고 빈사가 아닌 주민, `actors`면 배우 전원. 1차 목록: `WaveDefended`·`WaveFallen` 생존자 +3, `HeroicMoment` 배우 +10.
   - `perKill`(2): 여파에서 주민 유닛이 쓰러뜨린 적 수 × 2. 원인 = 웨이브 결과 사실.
-  - 나머지 출처(구원, 정예·지휘관, 웨이브 최우수, 빈사 아군 살림, 걸작, 식량 부족 근무, 제자, 긍정 핵심 기억, Heroic 결정)는 그 사실을 만드는 시스템과 함께 넣는다.
+  - `Rescue` 구원자(`who: first`, 배우 중 첫 사람) +10 (W6, 06 6.11 기억 생성).
+  - 나머지 출처(정예·지휘관, 웨이브 최우수, 빈사 아군 살림, 걸작, 식량 부족 근무, 제자, 긍정 핵심 기억, Heroic 결정)는 그 사실을 만드는 시스템과 함께 넣는다.
 - **조건 1 역량**(`heroes.json`의 `capableStatTotal` 72·`capableFieldSkill` 7): 능력치 총합 ≥ 72이고 대표 분야 최고 기술 ≥ 7, 또는 잠재력 비범.
-- **조건 3 영웅의 순간**: 사실 `Hero/HeroicMoment`(중요도 4, 표시 `Heroic`, 배우 = 그 주민). 주민은 마지막 순간의 시각·분야·사실을 기억한다(`Character.LastMoment`). 1차 순간은 **무용 — 혼자 남은 방어** 하나다(`soloDefense.field` = `valor`): 웨이브를 막아 낸 전투에서, 처음 `soloDefense.minSquad`(2)명 이상이던 분대에 혼자 서 있고, 그 전투에서 적을 `soloDefense.minKills`(3)명 이상 쓰러뜨렸다. 원인 = 웨이브 결과 사실(Trigger). 문구 `log.hero.solo_defense`. 다른 순간은 그 사실을 만드는 시스템과 함께 넣는다.
+- **조건 3 영웅의 순간**: 사실 `Hero/HeroicMoment`(중요도 4, 표시 `Heroic`, 배우 = 그 주민). 주민은 마지막 순간의 시각·분야·사실을 기억한다(`Character.LastMoment`). 1차 순간은 **무용 — 혼자 남은 방어** 하나다(`soloDefense.field` = `valor`): 웨이브를 막아 낸 전투에서, 처음 `soloDefense.minSquad`(2)명 이상이던 분대에 혼자 서 있고, 그 전투에서 적을 `soloDefense.minKills`(3)명 이상 쓰러뜨렸다. 원인 = 웨이브 결과 사실(Trigger). 문구 `log.hero.solo_defense`. 두 번째 순간은 **무용 — Heroic 구원**(06 6.11 구원 성공, `rescueField` = `valor`, 원인 = 구원 사실, 문구 `log.hero.rescue`). `Underdog` 구원과 다른 분야의 순간은 그 사실을 만드는 시스템과 함께 넣는다.
 - 스토리렛 어휘(05 5.7)에 `{배역}.fame`(출처 = 명성 장부)·`.field`(대표 분야 ID, 없으면 `none`)·`.capable`·`.hero`·`.momentDays`(대표 분야의 마지막 순간 이후 일수, 없으면 9999)를 더한다.
 - **영웅 탄생**은 스토리렛 `hero_birth`(`storylets/heroes.json`)다: `onFact HeroicMoment`, 배역 `hero` = `self == fact.actor && !self.hero && self.capable && self.fame >= 60 && self.momentDays <= 3`(표의 "최근 3일", 스토리렛 데이터). 원인은 계기(영웅의 순간)와 명성 장부 상위 기여자(배경)다. `request` 결정 48시간:
   - 칭호 수여: 효과 `makeHero(hero)` — 영웅이 되고 사실 `Hero/HeroBorn`(중요도 5, 원인 = 선택 사실)을 남긴다. 본인 충성 +10.
