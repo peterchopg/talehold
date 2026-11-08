@@ -273,6 +273,8 @@ namespace Talehold.Data
         public float FatigueAfter { get; set; } = 300f;
         public float PerSecond { get; set; } = 0.5f;
         public float RetreatBelow { get; set; } = 30f;
+        /// <summary>퇴각한 적이 이 시간 안에 빠지지 못하면 빠진 것으로 본다(길이 막힌 경우).</summary>
+        public float RetreatEscapeSeconds { get; set; } = 60f;
         /// <summary>이 체력 비율 미만이면 중상(전투 불가, 03 3.9).</summary>
         public float SevereHpRatio { get; set; } = 0.25f;
     }
@@ -288,6 +290,8 @@ namespace Talehold.Data
         public float WallDescendSeconds { get; set; } = 4f;
         public float InsideEngageRange { get; set; } = 4f;
         public float GateDamage { get; set; } = 2f;
+        /// <summary>성채 피해 (06 6.3 성채).</summary>
+        public float KeepDamage { get; set; } = 2f;
     }
 
     /// <summary>피해 (06 6.6).</summary>

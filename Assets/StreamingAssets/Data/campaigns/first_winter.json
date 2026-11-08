@@ -3,40 +3,40 @@
   "map": "first_winter",
   "days": 90,
   "waves": [
-    { "id": "w1", "day": 7, "hour": 10, "size": "small", "budget": 6, "directions": 1,
+    { "id": "w1", "day": 7, "hour": 10, "size": "small", "budget": 4, "directions": 1,
       "variants": [
         { "weight": 1, "units": { "raider": 4, "archer": 1 }, "approaches": ["north", "west", "east"] }
       ] },
-    { "id": "w2", "day": 16, "hour": 10, "size": "small", "budget": 9, "directions": 1,
+    { "id": "w2", "day": 16, "hour": 10, "size": "small", "budget": 7, "directions": 1,
       "variants": [
         { "weight": 1, "units": { "raider": 3, "archer": 1 }, "approaches": ["north", "west", "east"] }
       ] },
-    { "id": "w3", "day": 25, "hour": 14, "size": "medium", "budget": 14, "directions": 2,
+    { "id": "w3", "day": 25, "hour": 14, "size": "medium", "budget": 10, "directions": 2,
       "variants": [
         { "weight": 2, "units": { "raider": 3, "archer": 1 }, "approaches": ["north", "west", "east", "south"] },
         { "weight": 1, "units": { "raider": 1, "archer": 1 }, "approaches": ["north", "west", "east"] }
       ] },
-    { "id": "w4", "day": 34, "hour": 10, "size": "medium", "budget": 18, "directions": 2, "fixed": { "siege": 1 },
+    { "id": "w4", "day": 34, "hour": 10, "size": "medium", "budget": 13, "directions": 2, "fixed": { "siege": 1 },
       "variants": [
         { "weight": 1, "units": { "raider": 3, "archer": 1 }, "approaches": ["south", "north", "west", "east"] }
       ] },
-    { "id": "w5", "day": 44, "hour": 16, "size": "large", "budget": 28, "directions": 2,
+    { "id": "w5", "day": 44, "hour": 16, "size": "large", "budget": 18, "directions": 2,
       "variants": [
         { "weight": 1, "units": { "raider": 3, "archer": 2, "siege": 1 }, "approaches": ["south", "north", "west", "east"] }
       ] },
-    { "id": "w6", "day": 54, "hour": 3, "size": "medium", "budget": 20, "directions": 2,
+    { "id": "w6", "day": 54, "hour": 3, "size": "medium", "budget": 16, "directions": 2,
       "variants": [
         { "weight": 1, "units": { "raider": 4, "archer": 1 }, "approaches": ["north", "west", "east"] }
       ] },
-    { "id": "w7", "day": 64, "hour": 10, "size": "large", "budget": 32, "directions": 2,
+    { "id": "w7", "day": 64, "hour": 10, "size": "large", "budget": 22, "directions": 2,
       "variants": [
         { "weight": 1, "units": { "raider": 3, "archer": 2, "siege": 1 }, "approaches": ["south", "north", "west", "east"] }
       ] },
-    { "id": "w8", "day": 75, "hour": 10, "size": "large", "budget": 38, "directions": 3,
+    { "id": "w8", "day": 75, "hour": 10, "size": "large", "budget": 26, "directions": 3,
       "variants": [
         { "weight": 1, "units": { "raider": 3, "archer": 2, "siege": 1 }, "approaches": ["south", "north", "west", "east"] }
       ] },
-    { "id": "final", "day": 90, "hour": 8, "size": "max", "budget": 55, "directions": 3, "final": true, "fixed": { "siege": 2 },
+    { "id": "final", "day": 90, "hour": 8, "size": "max", "budget": 36, "directions": 3, "final": true, "fixed": { "siege": 2 },
       "variants": [
         { "weight": 1, "units": { "raider": 3, "archer": 2, "siege": 1 }, "approaches": ["south", "north", "west", "east"] }
       ] }

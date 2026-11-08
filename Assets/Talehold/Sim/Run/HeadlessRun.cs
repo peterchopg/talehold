@@ -53,6 +53,7 @@ namespace Talehold.Sim.Run
 
         public void BeforeTick(World world)
         {
+            if (world.Run.Phase == RunPhase.Battle) { Battle(world); return; }
             if (world.Run.Phase != RunPhase.Life || world.Clock.MinuteOfDay != DecisionMinute) return;
             var people = world.Characters.Present().Where(c => c.Status == CharacterStatus.Active).ToList();
             var assigned = new HashSet<CharacterId>();
@@ -77,6 +78,27 @@ namespace Talehold.Sim.Run
                 if (soldiers >= SoldiersWanted) break;
                 world.Enqueue(new Economy.AssignJobCommand(c.Id, Soldier));
                 soldiers++;
+            }
+        }
+
+        /// <summary>
+        /// 규칙 8 (08 8.9): 적이 성벽을 넘거나 성 안에 들어오면, 노리는 적이 없는 성벽·성문 분대를 예비대(성채 앞)로 옮긴다.
+        /// 긴급 명령은 쓰지 않는다.
+        /// </summary>
+        static void Battle(World world)
+        {
+            var battle = world.Battle;
+            if (battle == null || battle.Over) return;
+            var live = battle.Units.Where(u => u.Enemy != null && !u.Down && !u.Escaped && u.Enemy.State != Combat.EnemyState.Retreat).ToList();
+            bool breached = live.Any(u => u.Enemy.State == Combat.EnemyState.OnWall || u.Enemy.State == Combat.EnemyState.Inside || u.Enemy.State == Combat.EnemyState.Loot);
+            if (!breached) return;
+            var reserve = world.Map.Def.Zones.FirstOrDefault(z => z.Kind == ZoneKinds.Reserve);
+            if (reserve == null) return;
+            foreach (var squad in battle.Squads.Where(s => s.Zone != reserve.Id).OrderBy(s => s.Zone, StringComparer.Ordinal).ToList())
+            {
+                if (live.Any(u => u.Enemy.Zone == squad.Zone && u.Enemy.State != Combat.EnemyState.Inside && u.Enemy.State != Combat.EnemyState.Loot)) continue;
+                if (!battle.Members(squad.Zone).Any(u => !u.Down)) continue;
+                battle.Enqueue(new Combat.MoveSquadCommand(squad.Zone, reserve.Id));
             }
         }
 

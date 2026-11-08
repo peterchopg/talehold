@@ -28,6 +28,8 @@ namespace Talehold.Data
         public bool Special { get; set; }
         /// <summary>성문 피해. 없으면 balance.battle.enemy.gateDamage.</summary>
         public float? GateDamage { get; set; }
+        /// <summary>성채 피해. 없으면 balance.battle.enemy.keepDamage.</summary>
+        public float? KeepDamage { get; set; }
         /// <summary>쓰러지면 적 사기에서 빼는 값 (지휘관 40, 06 6.9).</summary>
         public float MoraleOnDeath { get; set; }
     }

@@ -20,7 +20,7 @@ namespace Talehold.Sim.Combat
                 {
                     float amount = structure == Structure.Gate
                         ? a.Enemy.Def.GateDamage ?? battle.Balance.Enemy.GateDamage
-                        : a.Profile.Weapon.Damage;
+                        : a.Enemy.Def.KeepDamage ?? battle.Balance.Enemy.KeepDamage; // 성채도 공성 피해 (06 6.3)
                     a.NextAttackStep = now + battle.StepsFor(a.Profile.Weapon.Interval);
                     battle.PendingStructureHits.Add(new StructureHit(a.Key, structure, amount));
                     continue;

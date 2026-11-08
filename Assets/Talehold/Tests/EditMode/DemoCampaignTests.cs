@@ -113,5 +113,70 @@ namespace Talehold.Tests
             File.WriteAllText(Path.Combine(Application.dataPath, "..", "DemoSeedSurvey.txt"), sb.ToString());
             TestContext.WriteLine(sb.ToString());
         }
+
+        /// <summary>전투 종료 진단 (전투 밸런스). 평소에는 돌리지 않는다: -testFilter BattleEndSurvey.</summary>
+        [Test, Explicit]
+        public void BattleEndSurvey()
+        {
+            var sb = new StringBuilder("seed wave outcome keepFallen keepHp gateHp time deployed residentsDown capable spawned enemiesDown escaped morale kills\n");
+            for (ulong seed = 1; seed <= 30; seed++)
+            {
+                var w = NewRun.Create(_data, seed, Demo.Map, RunPhase.Life, Demo.Id);
+                int wave = 0;
+                Talehold.Sim.Combat.BattleSim last = null;
+                Drive(w, x =>
+                {
+                    if (x.Battle != null && x.Battle.Over && x.Battle != last)
+                    {
+                        last = x.Battle;
+                        wave++;
+                        var b = x.Battle;
+                        var res = b.Units.Where(u => u.Key.Side == Talehold.Sim.Combat.BattleSide.Resident).ToList();
+                        var en = b.Units.Where(u => u.Enemy != null).ToList();
+                        sb.Append(seed).Append(' ').Append(wave).Append(' ').Append(b.Outcome).Append(' ').Append(b.KeepFallen).Append(' ')
+                          .Append(b.KeepHp.ToString("0")).Append(' ').Append(b.GateHp.ToString("0")).Append(' ').Append(b.Time.ToString("0")).Append(' ')
+                          .Append(res.Count).Append(' ').Append(res.Count(u => u.Down)).Append(' ').Append(Talehold.Sim.Combat.BattleEnd.CombatCapable(b)).Append(' ')
+                          .Append(b.EnemiesSpawned).Append(' ').Append(en.Count(u => u.Down && !u.Escaped)).Append(' ').Append(en.Count(u => u.Escaped)).Append(' ')
+                          .Append(b.Morale.ToString("0")).Append(' ').Append(string.Join(",", res.Select(u => u.Kills))).Append('\n');
+                    }
+                    return false;
+                });
+            }
+            File.WriteAllText(Path.Combine(Application.dataPath, "..", "BattleEndSurvey.txt"), sb.ToString());
+        }
+
+        /// <summary>첫 겨울 90일 함락 시점 (06 6.13: 첫 런 기준 웨이브 5~7 근처). 평소에는 돌리지 않는다: -testFilter FirstWinterSurvey.</summary>
+        [Test, Explicit]
+        public void FirstWinterSurvey()
+        {
+            var fw = _data.Campaign("first_winter");
+            var sb = new StringBuilder("seed end lastWave day residents deaths\n");
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                var w = NewRun.Create(_data, seed, fw.Map, RunPhase.Life, fw.Id);
+                var bot = new BasicBot(_data);
+                long guard = (long)(fw.Days + 2) * SimClock.MinutesPerDay * 40;
+                while (w.Run.Phase != RunPhase.Fallen && w.Run.Phase != RunPhase.Ending && w.Run.Phase != RunPhase.Chronicle && guard-- > 0)
+                {
+                    if (w.Run.Phase == RunPhase.WaveAlert) w.Enqueue(new ConfirmDeploymentCommand());
+                    if (w.Run.Phase == RunPhase.BattleResult) w.Enqueue(new AcknowledgeCommand());
+                    foreach (var d in w.Decisions.Items.Where(d => d.Urgent).ToList())
+                        w.Enqueue(new ChooseDecisionCommand(d.Id, d.Storylet.Decision.DefaultChoice));
+                    bot.BeforeTick(w);
+                    w.Tick();
+                }
+                var f = Facts(w).ToList();
+                if (w.Run.Phase == RunPhase.Battle && w.Battle != null) // 끝나지 않은 전투 진단
+                    foreach (var u in w.Battle.Units.Where(u => !u.Down && !u.Escaped))
+                        sb.Append("  stuck ").Append(u.Key.Side).Append(' ').Append(u.Enemy?.Def.Id ?? u.Character?.Name).Append(' ').Append(u.Enemy?.State.ToString() ?? u.ActionId)
+                          .Append(' ').Append(u.Tile.X).Append(',').Append(u.Tile.Y).Append(" zone ").Append(u.Enemy?.Zone ?? u.Zone)
+                          .Append(" morale ").Append(w.Battle.Morale.ToString("0")).Append(" t ").Append(w.Battle.Time.ToString("0")).Append('\n');
+                sb.Append(seed).Append(' ').Append(w.Run.Phase).Append(' ')
+                  .Append(f.Count(e => e.SubType == "WaveDefended" || e.SubType == "WaveFallen")).Append(' ').Append(w.Clock.Day).Append(' ')
+                  .Append(w.Characters.All.Count(c => c.Status == Talehold.Sim.Characters.CharacterStatus.Active)).Append(' ')
+                  .Append(f.Count(e => e.Type == LogType.Death)).Append('\n');
+            }
+            File.WriteAllText(Path.Combine(Application.dataPath, "..", "FirstWinterSurvey.txt"), sb.ToString());
+        }
     }
 }

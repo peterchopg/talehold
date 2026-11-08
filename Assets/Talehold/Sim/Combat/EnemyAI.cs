@@ -279,16 +279,25 @@ namespace Talehold.Sim.Combat
         public static void StartRetreat(BattleSim battle, BattleUnit u)
         {
             var e = u.Enemy;
-            Enter(e, EnemyState.Retreat, -1);
+            // 퇴각 시한: 그 안에 빠지지 못하면(길이 막힘) 빠진 것으로 본다 (06 6.9 구현 규칙)
+            Enter(e, EnemyState.Retreat, battle.StepCount + battle.StepsFor(battle.Balance.Morale.RetreatEscapeSeconds));
             e.Structure = Structure.None;
             u.Target = null;
             u.StopMoving();
             Retreat(battle, u, e);
         }
 
+        static void Escape(BattleUnit u)
+        {
+            u.StopMoving();
+            u.Escaped = true;
+            u.Down = true; // 맵에서 빠진다(처치 아님)
+        }
+
         static void Retreat(BattleSim battle, BattleUnit u, EnemyBrain e)
         {
             u.Target = null;
+            if (e.StateUntil >= 0 && battle.StepCount >= e.StateUntil) { Escape(u); return; } // 퇴각 시한
             if (e.RetreatViaLadder)
             {
                 if (Vec2.Distance(u.Position, Vec2.Of(e.LadderTop)) <= 0.5f)
@@ -307,14 +316,8 @@ namespace Talehold.Sim.Combat
                 float d = Vec2.Distance(u.Position, Vec2.Of(t));
                 if (d < best) { best = d; exit = t; }
             }
-            if (!exit.HasValue) return;
-            if (best <= 1f)
-            {
-                u.StopMoving();
-                u.Escaped = true;
-                u.Down = true; // 맵에서 빠진다(처치 아님)
-                return;
-            }
+            if (!exit.HasValue) { Escape(u); return; }
+            if (best <= 1f) { Escape(u); return; }
             if (u.Moving && u.Destination == exit) return;
             if (!battle.MoveTo(u.Key, exit.Value) && e.Climbed) e.RetreatViaLadder = true; // 성 안에 갇힘: 사다리로
         }
