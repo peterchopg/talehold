@@ -146,6 +146,37 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void SameEvidenceDoesNotReapplyAfterHealing()
+        {
+            var w = NewWorld();
+            var c = Pick(w);
+            c.Traits.Clear();
+            c.Traits.Add("glutton");
+            Remember(w, c, "FriendDied", Fact(w, LogType.Death));
+            Remember(w, c, "FriendDied", Fact(w, LogType.Death));
+            Rules.Run(w);
+            Assert.IsTrue(c.HasTrait("war_trauma"));
+            for (int i = 0; i < 4; i++) Remember(w, c, "Comforted", Fact(w, LogType.Interaction));
+            Rules.Run(w);
+            Assert.IsFalse(c.HasTrait("war_trauma"), "치유");
+
+            int changes = w.Log.Permanent.Count(e => e.SubType == "TraitChanged");
+            for (int day = 0; day < 3; day++) Rules.Run(w);
+            Assert.IsFalse(c.HasTrait("war_trauma"), "같은 친구 죽음 2건으로는 다시 생기지 않는다 (200시드 조사의 반복)");
+            Assert.AreEqual(changes, w.Log.Permanent.Count(e => e.SubType == "TraitChanged"));
+
+            var d3 = Fact(w, LogType.Death);
+            var d4 = Fact(w, LogType.Death);
+            Remember(w, c, "FriendDied", d3);
+            Remember(w, c, "FriendDied", d4);
+            Rules.Run(w);
+            Assert.IsTrue(c.HasTrait("war_trauma"), "새 죽음이면 다시");
+            CollectionAssert.AreEquivalent(new[] { d3.Value, d4.Value }, CauseIds(LastChange(w)), "원인은 새 증거");
+            Rules.Run(w);
+            Assert.IsTrue(c.HasTrait("war_trauma"), "이미 쓴 위로 4번으로는 다시 치유되지 않는다");
+        }
+
+        [Test]
         public void OldFriendDeathsDoNotCountForTrauma()
         {
             var w = NewWorld();

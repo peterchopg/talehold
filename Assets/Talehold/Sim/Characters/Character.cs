@@ -240,6 +240,9 @@ namespace Talehold.Sim.Characters
         /// <summary>특성 변화 규칙의 연속 일수 (03 3.10 구현 규칙). 규칙 ID → 일수, 0이면 없다.</summary>
         public SortedDictionary<string, int> TraitStreaks { get; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
 
+        /// <summary>규칙 ID → 그 규칙에 이미 쓴 증거 사실 ID (03 3.10 구현 규칙).</summary>
+        public SortedDictionary<string, SortedSet<int>> TraitEvidenceUsed { get; } = new SortedDictionary<string, SortedSet<int>>(StringComparer.Ordinal);
+
         public SkillState Skill(string skillId)
         {
             foreach (var skill in Skills)
