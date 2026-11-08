@@ -26,7 +26,26 @@ namespace Talehold.Sim.Combat
         public int Stat(string id) => Stats.TryGetValue(id, out var v) ? v : 0;
         public int Skill(string id) => id != null && Skills.TryGetValue(id, out var v) ? v : 0;
         public float Speed => BaseSpeed * (Armor?.Speed ?? 1f);
-        public float Defense => (Armor?.Defense ?? 0f) * ArmorQuality;
+        /// <summary>방어구와 별도인 방어(적 정의).</summary>
+        public float BaseDefense { get; set; }
+        public float Defense => BaseDefense + (Armor?.Defense ?? 0f) * ArmorQuality;
+
+        /// <summary>적 정의 → 능력. 능력치는 balance.battle.enemy.stat(중립), 기술은 공격 종류의 공격 기술.</summary>
+        public static CombatProfile ForEnemy(EnemyDef def, GameData data)
+        {
+            var b = data.Balance.Battle;
+            var kind = data.Weapons.Kind(def.Kind);
+            var p = new CombatProfile
+            {
+                MaxHp = def.Hp,
+                BaseSpeed = def.Speed,
+                BaseDefense = def.Defense,
+                Weapon = new WeaponDef { Id = def.Id, Name = def.Name, Kind = def.Kind, Damage = def.Damage, Interval = def.Interval, Range = def.Range },
+            };
+            foreach (var s in FixedIds.Stats) p.Stats[s] = b.Enemy.Stat;
+            if (kind != null) p.Skills[kind.Skill] = def.Skill;
+            return p;
+        }
 
         public static CombatProfile ForResident(Character c, GameData data)
         {
@@ -52,7 +71,7 @@ namespace Talehold.Sim.Combat
     /// <summary>명중률·피해 공식 (06 6.6 "공격과 피해"). 순수 함수.</summary>
     public static class CombatMath
     {
-        public static float HitChance(GameData data, CombatProfile attacker, CombatProfile target, bool attackerAgitated, bool targetInCover)
+        public static float HitChance(GameData data, CombatProfile attacker, CombatProfile target, bool attackerAgitated, bool targetInCover, bool targetClimbing = false)
         {
             var h = data.Balance.Battle.Hit;
             var kind = data.Weapons.Kind(attacker.Weapon.Kind);
@@ -60,7 +79,8 @@ namespace Talehold.Sim.Combat
                       + (attacker.Skill(kind.Skill) - target.Skill(kind.EvadeSkill)) * h.PerSkill
                       + (attacker.Stat("agi") - target.Stat("agi")) * h.PerAgi
                       - (attackerAgitated ? h.Agitated : 0f)
-                      - (targetInCover ? h.Cover : 0f);
+                      - (targetInCover ? h.Cover : 0f)
+                      + (targetClimbing ? h.Climbing : 0f);
             return Math.Clamp(p, h.Min, h.Max);
         }
 

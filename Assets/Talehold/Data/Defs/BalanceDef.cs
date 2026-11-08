@@ -71,6 +71,7 @@ namespace Talehold.Data
         public float SpeedPerAgi { get; set; } = 0.04f;
         public int SeparationPasses { get; set; } = 1;
         public HitBalance Hit { get; set; } = new HitBalance();
+        public EnemyBalance Enemy { get; set; } = new EnemyBalance();
         public DamageBalance Damage { get; set; } = new DamageBalance();
         public HpBalance Hp { get; set; } = new HpBalance();
     }
@@ -85,6 +86,21 @@ namespace Talehold.Data
         public float Cover { get; set; } = 0.20f;
         public float Min { get; set; } = 0.10f;
         public float Max { get; set; } = 0.95f;
+        /// <summary>사다리를 오르는 대상을 노릴 때 더하는 명중률.</summary>
+        public float Climbing { get; set; } = 0.30f;
+    }
+
+    /// <summary>적 상태 기계 (06 6.9 구현 규칙).</summary>
+    public sealed class EnemyBalance
+    {
+        /// <summary>적 능력치(능력치 계수 중립값).</summary>
+        public int Stat { get; set; } = 10;
+        public float LadderPlaceSeconds { get; set; } = 6f;
+        public float ClimbSeconds { get; set; } = 3f;
+        public float WallEngageRange { get; set; } = 4f;
+        public float WallDescendSeconds { get; set; } = 4f;
+        public float InsideEngageRange { get; set; } = 4f;
+        public float GateDamage { get; set; } = 2f;
     }
 
     /// <summary>피해 (06 6.6).</summary>

@@ -76,6 +76,8 @@ namespace Talehold.Sim.Combat
         public bool Agitated { get; set; }
         /// <summary>공격 대상. 주민·적 결정 단계가 고른다.</summary>
         public UnitKey? Target { get; set; }
+        /// <summary>적의 상태 기계. 주민은 null.</summary>
+        public EnemyBrain Enemy { get; internal set; }
         /// <summary>이 스텝부터 다시 공격할 수 있다(간격은 스텝 수로 올림, 실수 시각 오차가 쌓이지 않게).</summary>
         public long NextAttackStep { get; internal set; }
         /// <summary>남은 경로(다음 칸부터). 비었으면 서 있다.</summary>
@@ -117,6 +119,23 @@ namespace Talehold.Sim.Combat
         }
     }
 
+    public enum Structure { None, Gate, Keep }
+
+    /// <summary>성문·성채 피해 한 번 (명중 판정 없음).</summary>
+    public readonly struct StructureHit
+    {
+        public readonly UnitKey Attacker;
+        public readonly Structure Target;
+        public readonly float Damage;
+
+        public StructureHit(UnitKey attacker, Structure target, float damage)
+        {
+            Attacker = attacker;
+            Target = target;
+            Damage = damage;
+        }
+    }
+
     public interface IBattleSystem
     {
         void Step(BattleSim battle);
@@ -135,14 +154,29 @@ namespace Talehold.Sim.Combat
         int _nextEnemy = 1;
 
         readonly HashSet<Tile> _cover = new HashSet<Tile>();
+        readonly HashSet<Tile> _ladders = new HashSet<Tile>();
+        readonly HashSet<Tile> _keepArea = new HashSet<Tile>();
         internal readonly List<AttackResult> PendingAttacks = new List<AttackResult>();
+        internal readonly List<StructureHit> PendingStructureHits = new List<StructureHit>();
+        WalkableGrid _grid;
 
         public GameData Data { get; }
         public Pcg32 Rng { get; }
         public BattleBalance Balance { get; }
         public FortressMap Map { get; }
-        public WalkableGrid Grid => Map.Grid;
-        public Pathfinder Pathfinder { get; }
+        /// <summary>전투용 통행 격자: 성문이 닫혀 있으면 gatePassage가 막힌다.</summary>
+        public WalkableGrid Grid => _grid;
+        public Pathfinder Pathfinder { get; private set; }
+        public float GateHp { get; private set; }
+        public bool GateOpen { get; private set; }
+        public float KeepHp { get; private set; }
+        public bool KeepFallen { get; private set; }
+        /// <summary>사다리 시간 배율 (성벽 보강 ×1.5, 6.3).</summary>
+        public float LadderTimeMultiplier { get; set; } = 1f;
+        public IReadOnlyList<StructureHit> LastStructureHits => PendingStructureHits;
+        public bool HasLadder(Tile point) => _ladders.Contains(point);
+        internal void PlaceLadder(Tile point) => _ladders.Add(point);
+        public bool InKeep(Tile t) => _keepArea.Contains(t);
         public long StepCount { get; private set; }
         public float Time => StepCount * Balance.StepSeconds;
         public IReadOnlyList<BattleUnit> Units => _units;
@@ -161,15 +195,97 @@ namespace Talehold.Sim.Combat
             Data = data;
             Rng = rng;
             Balance = data.Balance.Battle ?? new BattleBalance();
-            Pathfinder = new Pathfinder(map.Grid);
+            var gate = map.Def.Zones.Find(z => z.Kind == ZoneKinds.Gate);
+            GateHp = gate?.GateHp ?? 0;
+            GateOpen = gate == null;
+            KeepHp = map.Def.Keep.Hp;
+            var area = map.Def.Keep.Area;
+            if (area != null && area.Count == 2)
+                for (int y = Math.Min(area[0][1], area[1][1]); y <= Math.Max(area[0][1], area[1][1]); y++)
+                    for (int x = Math.Min(area[0][0], area[1][0]); x <= Math.Max(area[0][0], area[1][0]); x++)
+                        _keepArea.Add(new Tile(x, y));
+            BuildGrid();
             _systems = new List<IBattleSystem>[Order.Count];
             for (int i = 0; i < _systems.Length; i++) _systems[i] = new List<IBattleSystem>();
             foreach (var z in map.Def.Zones)
                 if (z.Kind == ZoneKinds.Wall) foreach (var s in z.Slots) _cover.Add(Tile.From(s));
             foreach (var t in map.Def.Towers) _cover.Add(Tile.From(t.Pos));
+            Register(BattleStage.EnemyDecisions, new EnemyAI());
             Register(BattleStage.Movement, new BattleMovement());
             Register(BattleStage.Attacks, new BattleAttacks());
             Register(BattleStage.Damage, new BattleDamage());
+        }
+
+        void BuildGrid()
+        {
+            var src = Map.Grid;
+            var cells = new bool[src.Width * src.Height];
+            for (int i = 0; i < cells.Length; i++) cells[i] = src.IsWalkable(src.At(i));
+            if (!GateOpen)
+                foreach (var p in Map.Def.GatePassage)
+                {
+                    var t = Tile.From(p);
+                    if (src.InBounds(t)) cells[src.Index(t)] = false;
+                }
+            _grid = new WalkableGrid(src.Width, src.Height, cells);
+            Pathfinder = new Pathfinder(_grid);
+        }
+
+        /// <summary>성문이 열린다: 통로를 열고 이동 중인 유닛의 경로를 같은 목적지로 다시 구한다.</summary>
+        internal void OpenGate()
+        {
+            if (GateOpen) return;
+            GateOpen = true;
+            GateHp = 0f;
+            BuildGrid();
+            foreach (var u in _units)
+                if (u.Destination.HasValue) MoveTo(u.Key, u.Destination.Value);
+        }
+
+        internal void DamageGate(float amount)
+        {
+            if (GateOpen) return;
+            GateHp -= amount;
+            if (GateHp <= 0f) OpenGate();
+        }
+
+        internal void DamageKeep(float amount)
+        {
+            if (KeepFallen) return;
+            KeepHp -= amount;
+            if (KeepHp <= 0f)
+            {
+                KeepHp = 0f;
+                KeepFallen = true;
+            }
+        }
+
+        /// <summary>적을 접근로의 맵 안 첫 지점에 세우고 목표 구역을 정한다(6.9 구현 규칙).</summary>
+        public BattleUnit SpawnEnemy(EnemyDef def, string approach)
+        {
+            if (!Map.Def.Approaches.TryGetValue(approach, out var points)) throw new ArgumentException($"접근로 '{approach}'가 없습니다");
+            Tile? at = null;
+            foreach (var p in points)
+            {
+                var t = Tile.From(p);
+                if (_grid.IsWalkable(t)) { at = t; break; }
+            }
+            if (!at.HasValue) throw new InvalidOperationException($"접근로 {approach}에 맵 안 지점이 없습니다");
+            var unit = AddEnemy(at.Value, CombatProfile.ForEnemy(def, Data));
+            unit.Enemy = new EnemyBrain(def);
+            EnemyAI.ChooseTarget(this, unit);
+            return unit;
+        }
+
+        /// <summary>주민 유닛이 그 구역 슬롯 칸에 선 수.</summary>
+        public int Deployed(ZoneDef zone)
+        {
+            int n = 0;
+            foreach (var u in _units)
+                if (u.Key.Side == BattleSide.Resident && !u.Down)
+                    foreach (var s in zone.Slots)
+                        if (u.Tile.X == s[0] && u.Tile.Y == s[1]) { n++; break; }
+            return n;
         }
 
         /// <summary>초 → 스텝 수(올림). 0.05초의 배수는 정확히 맞춘다.</summary>
@@ -233,7 +349,10 @@ namespace Talehold.Sim.Combat
                   .Append(u.PathIndex).Append('/').Append(u.Path.Count)
                   .Append('h').Append(BitConverter.SingleToInt32Bits(u.Hp).ToString("x8"))
                   .Append(u.Down ? 'D' : '-')
-                  .Append('a').Append(u.NextAttackStep).Append(';');
+                  .Append('a').Append(u.NextAttackStep)
+                  .Append(u.Enemy == null ? "" : "s" + (int)u.Enemy.State + "@" + u.Enemy.StateUntil).Append(';');
+            sb.Append("g").Append(BitConverter.SingleToInt32Bits(GateHp).ToString("x8")).Append(GateOpen ? 'O' : 'C')
+              .Append("k").Append(BitConverter.SingleToInt32Bits(KeepHp).ToString("x8")).Append(_ladders.Count);
             return Run.StateHasher.Fnv1a64(Encoding.UTF8.GetBytes(sb.ToString()));
         }
     }
