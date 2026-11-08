@@ -15,7 +15,7 @@ namespace Talehold.View.Feed
     public sealed class FeedPanel : MonoBehaviour
     {
         [SerializeField] float width = 340f;
-        [SerializeField] float top = 8f;
+        [SerializeField] float top = WhiteboxBootstrap.TopBarHeight + 6f;
 
         static readonly Color HighlightColor = new Color(1f, 0.85f, 0.4f);
 

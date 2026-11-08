@@ -27,6 +27,8 @@ namespace Talehold.Data
         public int FromDay { get; set; }
         public int ToDay { get; set; }
         public float Factor { get; set; } = 1f;
+        /// <summary>상단 바 계절 이름 문자열 키 (07 7.3).</summary>
+        public string LabelKey { get; set; }
     }
 
     /// <summary>생산 공식 (13.5).</summary>
