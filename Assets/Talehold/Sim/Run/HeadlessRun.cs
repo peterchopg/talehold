@@ -139,6 +139,11 @@ namespace Talehold.Sim.Run
             }
         }
 
+        // 요새 지표 (05 5.6): 매 정시 캐시 값의 평균.
+        public double CohesionAverage;
+        public double SupportAverage;
+        public double RaceTensionAverage;
+
         // 경제 (13.13)
         /// <summary>첫 급여 체불일. 없으면 −1.</summary>
         public int FirstArrearsDay = -1;
@@ -195,10 +200,20 @@ namespace Talehold.Sim.Run
             long silverStart = world.Economy?.TotalSilver(world) ?? 0;
             long brokeSum = 0;
             int brokeSamples = 0;
+            double cohesionSum = 0, supportSum = 0, tensionSum = 0;
+            long metricSamples = 0;
             for (long t = 0; t < ticks; t++)
             {
                 bot.BeforeTick(world);
                 world.Tick();
+
+                if (world.Clock.Minute == 0 && world.Metrics.ComputedTick == world.Clock.Tick)
+                {
+                    cohesionSum += world.Metrics.Cohesion;
+                    supportSum += world.Metrics.Support;
+                    tensionSum += world.Metrics.RaceTension;
+                    metricSamples++;
+                }
 
                 var econ = world.Economy;
                 if (econ != null && world.Clock.MinuteOfDay == 0)
@@ -225,6 +240,12 @@ namespace Talehold.Sim.Run
             }
 
             m.StressAverage = stressSamples == 0 ? 0 : stressSum / stressSamples;
+            if (metricSamples > 0)
+            {
+                m.CohesionAverage = cohesionSum / metricSamples;
+                m.SupportAverage = supportSum / metricSamples;
+                m.RaceTensionAverage = tensionSum / metricSamples;
+            }
             if (world.Economy != null)
             {
                 m.BrokeAverage = brokeSamples == 0 ? 0 : (double)brokeSum / brokeSamples;
@@ -303,6 +324,9 @@ namespace Talehold.Sim.Run
             Row("하루 중요도 3+ 사실", r => r.ImportantPerDay);
             Row("임계 사실", r => r.ThresholdFacts);
             Row("걷는 시간 비율", r => r.WalkingShare);
+            Row("결속도 (정시 평균)", r => r.CohesionAverage);
+            Row("성주 지지도 (정시 평균)", r => r.SupportAverage);
+            Row("종족 긴장도 (정시 평균)", r => r.RaceTensionAverage);
             foreach (var k in runs.SelectMany(r => r.Interactions.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
                 Row($"상호작용 {k} (런 합)", r => r.Interactions.TryGetValue(k, out var v) ? v : 0);
             for (int i = 0; i < NeedIds.All.Count; i++)

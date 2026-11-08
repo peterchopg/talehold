@@ -72,6 +72,7 @@
       { "id": "nemesis", "affinity": [null, -70], "requiresCoreMemory": true, "importance": 4 }
     ],
     "exitMargin": 5,
+    "cohesionLabels": ["friend", "best_friend"],
     "templates": [
       { "id": "childhood_friends", "aToB": { "affinity": 40, "trust": 30 }, "bToA": { "affinity": 40, "trust": 30 } },
       { "id": "debt", "aToB": { "trust": 20 }, "bToA": { "affinity": -10 } },

@@ -59,6 +59,8 @@ namespace Talehold.Data
         public FirstImpressionDef FirstImpression { get; set; } = new FirstImpressionDef();
         public List<RelationLabelDef> Labels { get; set; } = new List<RelationLabelDef>();
         public float ExitMargin { get; set; } = 5f;
+        /// <summary>결속도(05 5.6)에 세는 "친구 이상" 라벨.</summary>
+        public List<string> CohesionLabels { get; set; } = new List<string>();
         public List<RelationTemplateDef> Templates { get; set; } = new List<RelationTemplateDef>();
         public int StartingTemplatePairs { get; set; } = 2;
     }
