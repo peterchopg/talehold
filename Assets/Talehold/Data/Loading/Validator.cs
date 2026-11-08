@@ -59,6 +59,20 @@ namespace Talehold.Data
             }
             foreach (var a in data.Actions.Where(a => a.LogImportance > 0)) yield return "log.decision." + a.Id;
             foreach (var e in EmotionIds.All) yield return "emotion." + e;
+            // 정보창 (07 7.8 구현 규칙)
+            foreach (var a in data.Actions.Where(a => !string.IsNullOrEmpty(a.LabelKey))) yield return a.LabelKey;
+            foreach (var input in data.Actions.Where(a => a.Considerations != null).SelectMany(a => a.Considerations).Select(c => c.Input).Distinct()) yield return "input." + input;
+            foreach (var v in FixedIds.Values) yield return "value." + v;
+            foreach (var axis in new[] { "affinity", "trust", "respect" }) yield return "relation." + axis;
+            yield return "ai.momentum";
+            yield return "ai.noise";
+            if (data.Balance?.Relations != null)
+            {
+                foreach (var l in data.Balance.Relations.Labels) yield return "relation.label." + l.Id;
+                yield return "relation.label.none";
+            }
+            foreach (var kind in new[] { "Trigger", "Motive", "Condition", "Command" }) yield return "cause." + kind;
+            foreach (var n in NeedIds.All) yield return "need." + n;
             if (data.Economy?.Production != null)
                 foreach (var s in data.Economy.Production.Seasons.Where(s => !string.IsNullOrEmpty(s.LabelKey))) yield return s.LabelKey;
             var th = data.Balance?.Log?.Thresholds;

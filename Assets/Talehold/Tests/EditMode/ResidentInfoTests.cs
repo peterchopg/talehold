@@ -1,0 +1,125 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using Talehold.Data;
+using Talehold.Sim.Core;
+using Talehold.Sim.Run;
+using Talehold.View.Info;
+using UnityEngine;
+
+namespace Talehold.Tests
+{
+    public class ResidentInfoTests
+    {
+        static GameData _data;
+        static World _world;
+
+        [OneTimeSetUp]
+        public void LoadData()
+        {
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
+            _data = result.Data;
+            _world = NewRun.Create(_data, 2UL, "first_winter", RunPhase.Life);
+            for (int i = 0; i < 10 * SimClock.MinutesPerDay; i++) _world.Tick();
+        }
+
+        static IEnumerable<string> AllText(ResidentInfo info) =>
+            new[] { info.Header, info.Action, info.Mood, info.Loyalty, info.Stress, info.Wallet, info.Arrears ?? "", info.LifeTitle }
+                .Concat(info.ActionWhy).Concat(info.MoodFactors).Concat(info.LoyaltyWhy).Concat(info.StressWhy)
+                .Concat(info.Needs.Select(n => n.label))
+                .Concat(info.Relations.SelectMany(r => new[] { r.Text, r.Axes, r.Recent ?? "" }))
+                .Concat(info.Life.SelectMany(l => new[] { l.Text }.Concat(l.Causes.Select(c => c.Text))));
+
+        [Test]
+        public void MissingCharacterIsNull()
+        {
+            Assert.IsNull(ResidentInfo.Build(_world, _data, new CharacterId(9999)));
+        }
+
+        [Test]
+        public void EveryTextResolvesForEveryResident()
+        {
+            foreach (var c in _world.Characters.All)
+            {
+                var info = ResidentInfo.Build(_world, _data, c.Id, allLife: true);
+                foreach (var text in AllText(info))
+                    StringAssert.DoesNotContain("‹", text, $"{c.Name}: 문구 키가 없다");
+            }
+        }
+
+        [Test]
+        public void HeaderUsesDefinitionNames()
+        {
+            var c = _world.Characters.All.First(x => x.JobId != null);
+            var info = ResidentInfo.Build(_world, _data, c.Id);
+            StringAssert.StartsWith(c.Name + " · " + _data.Races.Find(r => r.Id == c.RaceId).Name, info.Header);
+            StringAssert.EndsWith(_data.Job(c.JobId).Name, info.Header);
+            Assert.AreEqual(4, info.Needs.Count);
+        }
+
+        [Test]
+        public void ActionWhyListsTopFactorsRunnerUpAndSuppression()
+        {
+            var c = _world.Characters.All.First(x => x.Traces?.Latest?.RunnerUp != null);
+            var t = c.Traces.Latest;
+            var info = ResidentInfo.Build(_world, _data, c.Id);
+            int factors = System.Math.Min(_data.Balance.Info.WhyFactors, t.Chosen.Factors.Count);
+            Assert.GreaterOrEqual(info.ActionWhy.Count, factors + 1);
+            Assert.IsTrue(info.ActionWhy.Any(l => l.StartsWith("2위 ")), "2위 행동과의 차이");
+            bool anyNegative = t.Chosen.Factors.Any(f => f.Delta < 0f);
+            Assert.AreEqual(anyNegative, info.ActionWhy.Any(l => l.StartsWith("(억제)")), "음수 요인이 있으면 억제 줄");
+        }
+
+        [Test]
+        public void LifeRecordFiltersByImportanceAndKeepsOrder()
+        {
+            var c = _world.Characters.All.OrderByDescending(x => _world.Log.Permanent.Count(e => e.Actors.Contains(x.Id))).First();
+            var basic = ResidentInfo.Build(_world, _data, c.Id);
+            var all = ResidentInfo.Build(_world, _data, c.Id, allLife: true);
+            Assert.Greater(all.Life.Count, 0);
+            Assert.IsTrue(basic.Life.All(l => l.Importance >= _data.Balance.Info.LifeImportance));
+            Assert.AreEqual(_world.Log.Permanent.Count(e => e.Actors.Contains(c.Id)), all.Life.Count, "전체 보기는 모든 영구 사실");
+            CollectionAssert.IsOrdered(all.Life.Select(l => l.Day).ToList());
+            foreach (var line in all.Life)
+            {
+                var e = _world.Log.Get(line.Entry);
+                Assert.AreEqual((e.Flags & ResidentInfo.Unexpected) != 0, line.Star);
+                Assert.AreEqual(e.Causes.Count, line.Causes.Count);
+            }
+        }
+
+        [Test]
+        public void RelationsAreOutgoingInIdOrderWithRecentEvent()
+        {
+            var c = _world.Characters.All.First();
+            var info = ResidentInfo.Build(_world, _data, c.Id);
+            var expected = _world.Relations.All.Where(r => r.From == c.Id).Select(r => r.To.Value).OrderBy(v => v).ToList();
+            CollectionAssert.AreEqual(expected, info.Relations.Select(r => r.Other.Value).ToList());
+            foreach (var r in info.Relations)
+                Assert.AreEqual(ResidentInfo.LatestTogether(_world, c.Id, r.Other) != null, r.Recent != null);
+        }
+
+        [Test]
+        public void StressWhyShowsLedgerContributors()
+        {
+            var c = _world.Characters.All.FirstOrDefault(x => x.StressTrack.Ledger.Items.Any(i => i.Delta > 0f));
+            Assume.That(c, Is.Not.Null, "10일 안에 스트레스 장부가 생긴 주민이 없다");
+            var info = ResidentInfo.Build(_world, _data, c.Id);
+            Assert.IsTrue(info.StressWhy.Any(l => l.StartsWith("▲")));
+            Assert.LessOrEqual(info.StressWhy.Count(l => l.StartsWith("▲")), _data.Balance.Info.WhyContributors);
+        }
+
+        [Test]
+        public void ValidatorRequiresInfoKeys()
+        {
+            var keys = Validator.RequiredStringKeys(_data).ToList();
+            CollectionAssert.Contains(keys, "action.work");
+            CollectionAssert.Contains(keys, "input.self.stress");
+            CollectionAssert.Contains(keys, "relation.label.friend");
+            CollectionAssert.Contains(keys, "cause.Motive");
+            CollectionAssert.Contains(keys, "need.social");
+        }
+    }
+}
