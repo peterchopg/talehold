@@ -95,6 +95,22 @@ namespace Talehold.Sim.Economy
             return new Purchase(bought, paid, tax);
         }
 
+        /// <summary>약탈 (06 6.10): 오래된 Lot부터 quantity개를 없앤다. 없앤 수를 돌려준다.</summary>
+        internal int Remove(string item, int quantity)
+        {
+            int removed = 0;
+            while (removed < quantity)
+            {
+                var lot = Oldest(item);
+                if (lot == null) break;
+                int take = Math.Min(lot.Quantity, quantity - removed);
+                lot.Quantity -= take;
+                if (lot.Quantity == 0) _lots.Remove(lot);
+                removed += take;
+            }
+            return removed;
+        }
+
         Lot Oldest(string item)
         {
             Lot best = null;

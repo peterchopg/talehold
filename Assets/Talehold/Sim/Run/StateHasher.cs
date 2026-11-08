@@ -68,6 +68,7 @@ namespace Talehold.Sim.Run
 
             foreach (var e in world.Log.Permanent) Entry(sb, e);
             foreach (var e in world.Log.Volatile) Entry(sb, e);
+            if (world.DamagedFacilities.Count > 0) sb.Append("damaged ").Append(string.Join(",", world.DamagedFacilities)).Append('\n'); // 없으면 덤프가 그대로
             return sb.ToString();
         }
 

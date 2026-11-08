@@ -234,6 +234,10 @@ namespace Talehold.Sim.Combat
         public float Morale { get; internal set; } = 100f;
         /// <summary>지금까지 등장한 적 수 (사망 비율의 분모).</summary>
         public int EnemiesSpawned { get; private set; }
+        /// <summary>약탈 상태 (06 6.10). 전투 시작 때의 재고를 기억한다.</summary>
+        public BattleLoot Loot { get; private set; }
+        /// <summary>재고 키 → 이번 전투에서 빼앗긴 양 (여파가 웨이브 사실로 남긴다).</summary>
+        public IReadOnlyDictionary<string, int> LootLost => Loot.Lost;
         /// <summary>적이 성 안에 들어온 적이 있다 (웨이브 피해, 6.10).</summary>
         public bool EnemiesEnteredTown { get; internal set; }
         public IReadOnlyList<BattleCommandResult> LastCommandResults => CommandResults;
@@ -322,7 +326,11 @@ namespace Talehold.Sim.Combat
         public event Action<BattleStage> StageRan;
 
         /// <summary>런에 붙인 전투: 맵·Combat 스트림·관계를 World에서 읽는다.</summary>
-        public BattleSim(World world, GameData data) : this(world.Map, data, world.Rng[RngStream.Combat]) => World = world;
+        public BattleSim(World world, GameData data) : this(world.Map, data, world.Rng[RngStream.Combat])
+        {
+            World = world;
+            Loot = new BattleLoot(this); // 런의 재고를 기억 (런이 없으면 빈 상태)
+        }
 
         /// <param name="rng">Combat 스트림 (world.Rng[RngStream.Combat]).</param>
         public BattleSim(FortressMap map, GameData data, Pcg32 rng)
@@ -341,6 +349,7 @@ namespace Talehold.Sim.Combat
                     for (int x = Math.Min(area[0][0], area[1][0]); x <= Math.Max(area[0][0], area[1][0]); x++)
                         _keepArea.Add(new Tile(x, y));
             CommandPoints = Balance.Orders.CommandPoints;
+            Loot = new BattleLoot(this);
             BuildGrid();
             _systems = new List<IBattleSystem>[Order.Count];
             for (int i = 0; i < _systems.Length; i++) _systems[i] = new List<IBattleSystem>();
@@ -543,6 +552,7 @@ namespace Talehold.Sim.Combat
               .Append("k").Append(BitConverter.SingleToInt32Bits(KeepHp).ToString("x8")).Append(_ladders.Count)
               .Append("c").Append(CommandPoints)
               .Append("m").Append(BitConverter.SingleToInt32Bits(Morale).ToString("x8")).Append((int)Outcome);
+            foreach (var kv in Loot.Lost) sb.Append("|loot ").Append(kv.Key).Append('=').Append(kv.Value);
             foreach (var s in _squads.Values) sb.Append('|').Append(s.Zone).Append(':').Append(s.Engagement).Append(':').Append(s.TargetEnemy?.ToString() ?? "-");
             return Run.StateHasher.Fnv1a64(Encoding.UTF8.GetBytes(sb.ToString()));
         }

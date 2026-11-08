@@ -22,6 +22,8 @@ namespace Talehold.Data
         public bool Climbs { get; set; }
         /// <summary>true면 늘 성문을 노린다(공성병).</summary>
         public bool GateOnly { get; set; }
+        /// <summary>마을 안에서 시설을 약탈한다(약탈병·돌격대, 06 6.10).</summary>
+        public bool Loots { get; set; }
         /// <summary>성문 피해. 없으면 balance.battle.enemy.gateDamage.</summary>
         public float? GateDamage { get; set; }
         /// <summary>쓰러지면 적 사기에서 빼는 값 (지휘관 40, 06 6.9).</summary>
