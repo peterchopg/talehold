@@ -45,6 +45,13 @@ namespace Talehold.Sim.Core
         /// <summary>파손된 시설 (06 6.10). 수리(13.10) 전까지 쓸 수 없다.</summary>
         public System.Collections.Generic.SortedSet<string> DamagedFacilities { get; } = new System.Collections.Generic.SortedSet<string>(StringComparer.Ordinal);
 
+        /// <summary>캠페인 웨이브 구성 (06 6.9). 캠페인이 없으면 비어 있다.</summary>
+        public System.Collections.Generic.List<Combat.WavePlan> Waves { get; } = new System.Collections.Generic.List<Combat.WavePlan>();
+
+        /// <summary>웨이브 ID → 정찰 보고서 (06 6.4).</summary>
+        public System.Collections.Generic.SortedDictionary<string, Combat.ScoutReport> Reports { get; } =
+            new System.Collections.Generic.SortedDictionary<string, Combat.ScoutReport>(StringComparer.Ordinal);
+
         /// <summary>진행 중인 전투. Battle 단계에서만 있다.</summary>
         public Combat.BattleSim Battle { get; internal set; }
 
@@ -112,6 +119,8 @@ namespace Talehold.Sim.Core
             if (Run.Phase == RunPhase.Battle && Battle != null)
             {
                 Battle.Step();
+                if (Battle.Over && Battle.Outcome == Combat.BattleOutcome.Defended && Battle.Wave != null && Battle.Wave.Def.Final)
+                    Run.FinalBattleDone = true; // 최종전 승리 → 보고서 확인 뒤 엔딩
                 if (Battle.Over)
                     Run.TransitionTo(this, Battle.Outcome == Combat.BattleOutcome.Fallen ? RunPhase.Fallen : RunPhase.BattleResult); // 06 6.9 구현 규칙
                 else if (Battle.StepCount % Battle.StepsPerGameMinute != 0) return;

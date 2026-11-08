@@ -174,6 +174,11 @@ namespace Talehold.Sim.Combat
         }
     }
 
+    sealed class SpawnStep : IBattleSystem
+    {
+        public void Step(BattleSim battle) => battle.SpawnDue();
+    }
+
     public interface IBattleSystem
     {
         void Step(BattleSim battle);
@@ -234,6 +239,44 @@ namespace Talehold.Sim.Combat
         public float Morale { get; internal set; } = 100f;
         /// <summary>지금까지 등장한 적 수 (사망 비율의 분모).</summary>
         public int EnemiesSpawned { get; private set; }
+        /// <summary>이 전투의 캠페인 웨이브. 없으면 null(시스템 테스트).</summary>
+        public WavePlan Wave { get; internal set; }
+        readonly List<(long step, EnemyDef def, string approach)> _spawns = new List<(long, EnemyDef, string)>();
+        /// <summary>아직 등장하지 않은 적 수. 남아 있으면 승리하지 않는다.</summary>
+        public int PendingSpawns => _spawns.Count;
+
+        /// <summary>웨이브 등장 (06 6.9 구현 규칙): 방향마다 데이터 순서로 2~4명씩 묶어 k번째 묶음을 k × 3초에.</summary>
+        public void ScheduleWave(WavePlan wave)
+        {
+            Wave = wave;
+            var b = Balance.Waves;
+            foreach (var dir in wave.Approaches)
+            {
+                var units = wave.Units.Where(u => u.Approach == dir).ToList();
+                int i = 0, group = 0;
+                while (i < units.Count)
+                {
+                    int size = Rng.Range(b.GroupMin, b.GroupMax + 1);
+                    long at = StepCount + group * StepsFor(b.GroupSeconds);
+                    for (int k = 0; k < size && i < units.Count; k++, i++) _spawns.Add((at, Data.Enemy(units[i].Enemy), dir));
+                    group++;
+                }
+            }
+            var ordered = _spawns.OrderBy(x => x.step).ToList(); // 안정 정렬: 같은 스텝이면 방향·데이터 순서
+            _spawns.Clear();
+            _spawns.AddRange(ordered);
+        }
+
+        /// <summary>등장할 때가 된 적을 세운다 (Commands 단계, 명령 다음).</summary>
+        internal void SpawnDue()
+        {
+            var due = new List<(long step, EnemyDef def, string approach)>();
+            foreach (var s in _spawns) if (s.step <= StepCount) due.Add(s);
+            if (due.Count == 0) return;
+            foreach (var s in due) _spawns.Remove(s);
+            foreach (var s in due) SpawnEnemy(s.def, s.approach);
+        }
+
         /// <summary>약탈 상태 (06 6.10). 전투 시작 때의 재고를 기억한다.</summary>
         public BattleLoot Loot { get; private set; }
         /// <summary>재고 키 → 이번 전투에서 빼앗긴 양 (여파가 웨이브 사실로 남긴다).</summary>
@@ -357,6 +400,7 @@ namespace Talehold.Sim.Combat
                 if (z.Kind == ZoneKinds.Wall) foreach (var s in z.Slots) _cover.Add(Tile.From(s));
             foreach (var t in map.Def.Towers) _cover.Add(Tile.From(t.Pos));
             Register(BattleStage.Commands, new BattleCommands());
+            Register(BattleStage.Commands, new SpawnStep());
             Register(BattleStage.ResidentDecisions, new ResidentBattleAI(data));
             Register(BattleStage.EnemyDecisions, new EnemyAI());
             Register(BattleStage.Movement, new BattleMovement());
@@ -485,7 +529,7 @@ namespace Talehold.Sim.Combat
         public System.Collections.Generic.List<Tile> Exits()
         {
             var list = new List<Tile>();
-            foreach (var kv in Map.Def.Approaches)
+            foreach (var kv in Map.Def.Approaches.OrderBy(k => k.Key, StringComparer.Ordinal)) // Dictionary 순서에 기대지 않는다
                 foreach (var p in kv.Value)
                 {
                     var t = Tile.From(p);

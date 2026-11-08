@@ -85,6 +85,54 @@ namespace Talehold.Data
             }
         }
 
+        // ---------- 캠페인 (02 2.6) ----------
+
+        static void ValidateCampaigns(GameData data, List<DataError> errors)
+        {
+            foreach (var c in data.Campaigns)
+            {
+                string src = "campaigns/" + c.Id + ".json";
+                var map = data.Map(c.Map);
+                if (map == null) { errors.Add(new DataError(src, $"맵 '{c.Map}'가 없습니다")); continue; }
+                var ids = new HashSet<string>();
+                long previous = long.MinValue;
+                int finals = 0;
+                foreach (var w in c.Waves)
+                {
+                    string at = $"웨이브 {w.Id}";
+                    if (!ids.Add(w.Id ?? "")) errors.Add(new DataError(src, $"{at}: ID가 중복됩니다"));
+                    if (w.Day < 1 || w.Day > c.Days) errors.Add(new DataError(src, $"{at}: day {w.Day}는 1~{c.Days}"));
+                    if (w.Hour < 0 || w.Hour > 23) errors.Add(new DataError(src, $"{at}: hour {w.Hour}는 0~23"));
+                    long t = (long)w.Day * 24 + w.Hour;
+                    if (t == previous) errors.Add(new DataError(src, $"{at}: 앞 웨이브와 시각이 같습니다"));
+                    else if (t < previous) errors.Add(new DataError(src, $"{at}: 날짜 순서가 아닙니다"));
+                    previous = t;
+                    if (w.Final) finals++;
+                    float fixedCost = 0f;
+                    foreach (var kv in w.Fixed)
+                    {
+                        var e = data.Enemy(kv.Key);
+                        if (e == null) errors.Add(new DataError(src, $"{at}: 고정 유닛 '{kv.Key}'가 없습니다"));
+                        else fixedCost += e.Cost * kv.Value;
+                    }
+                    if (fixedCost > w.Budget) errors.Add(new DataError(src, $"{at}: 고정 유닛 비용 {fixedCost}이 예산 {w.Budget}을 넘습니다"));
+                    if (w.Variants.Count == 0) errors.Add(new DataError(src, $"{at}: variants가 비었습니다"));
+                    foreach (var v in w.Variants)
+                    {
+                        if (v.Weight <= 0f) errors.Add(new DataError(src, $"{at}: 변형 가중치는 양수"));
+                        foreach (var u in v.Units.Keys.Where(u => data.Enemy(u) == null))
+                            errors.Add(new DataError(src, $"{at}: 적 '{u}'가 없습니다"));
+                        foreach (var a in v.Approaches.Where(a => !map.Approaches.ContainsKey(a)))
+                            errors.Add(new DataError(src, $"{at}: 접근로 '{a}'가 맵에 없습니다"));
+                        if (w.Directions < 1 || w.Directions > v.Approaches.Distinct().Count())
+                            errors.Add(new DataError(src, $"{at}: directions {w.Directions}가 변형의 접근로 수보다 많습니다"));
+                        if (v.Units.Count == 0) errors.Add(new DataError(src, $"{at}: 변형의 units가 비었습니다"));
+                    }
+                }
+                if (finals != 1) errors.Add(new DataError(src, $"최종전(final: true)은 하나여야 합니다 ({finals}개)"));
+            }
+        }
+
         // ---------- 적 (06 6.9) ----------
 
         static void ValidateEnemies(GameData data, List<DataError> errors)
@@ -159,6 +207,7 @@ namespace Talehold.Data
                 errors.Add(new DataError("moodFactors.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
             ValidateWeapons(data, errors);
             ValidateEnemies(data, errors);
+            ValidateCampaigns(data, errors);
             var battle = data.Balance?.Battle;
             if (battle != null && (battle.StepSeconds <= 0f || battle.UnitRadius <= 0f || battle.SpeedBase <= 0f || battle.SeparationPasses < 0))
                 errors.Add(new DataError("balance.json", "battle: stepSeconds·unitRadius·speedBase는 양수, separationPasses는 0 이상"));

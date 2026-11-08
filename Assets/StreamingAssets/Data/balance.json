@@ -67,6 +67,8 @@
     },
     "decisions": { "decisionSeconds": 0.5, "sightRange": 8, "zoneReach": 4, "nearZoneExtra": 2, "zoneThreatMax": 5, "distanceMax": 20, "threatPowerMax": 10, "surroundRange": 1.5, "rescueReach": 1.5 },
     "fear": { "perEnemy": 0.6, "enemyRange": 5, "maxEnemies": 5, "injured": 2, "injuredHpRatio": 0.7, "allyDownRange": 8, "allyDown": 10, "allyDownByLabel": { "friend": 20, "best_friend": 30 }, "hit": 2, "decayBase": 0.5, "decayPerWil": 0.05, "friendRange": 3, "perFriend": 0.5, "friendLabels": ["friend", "best_friend"], "cohesionDivisor": 100, "momentum": 0.5, "stages": [40, 70, 90] },
+    "waves": { "mainShare": 0.6, "groupMin": 2, "groupMax": 4, "groupSeconds": 3 },
+    "scouting": { "base": 0.3, "perSkill": 0.06, "perAgi": 0.01, "min": 0.3, "max": 0.95, "sizeSpread": 0.5, "high": 0.8, "medium": 0.55, "departDays": 5, "departHour": 8, "returnDays": 3, "returnHour": 18, "skills": ["ranged", "command"] },
     "loot": {
       "seconds": 10, "fraction": 0.1, "waveCap": 0.5, "damageAfter": 3,
       "facilities": [

@@ -40,6 +40,9 @@ namespace Talehold.Data
         /// <summary>적 유닛 (06 6.9).</summary>
         public List<EnemyDef> Enemies { get; set; } = new List<EnemyDef>();
         public EnemyDef Enemy(string id) => Enemies.Find(e => e.Id == id);
+        /// <summary>캠페인 (02 2.6).</summary>
+        public List<CampaignDef> Campaigns { get; set; } = new List<CampaignDef>();
+        public CampaignDef Campaign(string id) => Campaigns.Find(c => c.Id == id);
         /// <summary>언어별 문자열 표 (07 7.12). 키 = strings/ 폴더의 파일 이름(ko).</summary>
         public Dictionary<string, Talehold.Data.Text.Strings> Languages { get; set; } = new Dictionary<string, Talehold.Data.Text.Strings>();
         public const string DefaultLanguage = "ko";
@@ -136,6 +139,7 @@ namespace Talehold.Data
             ["archetypes.json"] = new Loader(true, (path, data) => data.Archetypes = JsonData.LoadFile<List<ArchetypeDef>>(path)),
             ["heroes.json"] = new Loader(true, (path, data) => data.Heroes = JsonData.LoadFile<HeroesDef>(path)),
             ["maps"] = new Loader(true, (path, data) => data.Maps.Add(LoadMap(path))),
+            ["campaigns"] = new Loader(false, (path, data) => data.Campaigns.Add(JsonData.LoadFile<CampaignDef>(path))),
         };
 
         static MapDef LoadMap(string path)

@@ -22,7 +22,7 @@ namespace Talehold.Sim.Combat
                     if (u.Enemy != null && !u.Down && u.Enemy.State != EnemyState.Retreat) EnemyAI.StartRetreat(battle, u);
 
             if (battle.KeepFallen || CombatCapable(battle) == 0) Finish(battle, BattleOutcome.Fallen);
-            else if (battle.EnemiesSpawned > 0 && EnemiesLeft(battle) == 0) Finish(battle, BattleOutcome.Defended);
+            else if (battle.EnemiesSpawned > 0 && battle.PendingSpawns == 0 && EnemiesLeft(battle) == 0) Finish(battle, BattleOutcome.Defended);
         }
 
         static void Finish(BattleSim battle, BattleOutcome outcome)

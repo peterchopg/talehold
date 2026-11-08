@@ -89,6 +89,12 @@ namespace Talehold.Sim.Combat
             else if (world.Run.Phase == RunPhase.Muster && now >= wave.Value)
             {
                 world.Battle = StartBattle(world, _data, world.Deployment ?? DefaultPlan(world, _data));
+                var plan = world.Waves.FirstOrDefault(w => !w.Fought && w.Tick == wave.Value);
+                if (plan != null)
+                {
+                    plan.Fought = true;
+                    world.Battle.ScheduleWave(plan);
+                }
                 world.Run.TransitionTo(world, RunPhase.Battle);
             }
         }
