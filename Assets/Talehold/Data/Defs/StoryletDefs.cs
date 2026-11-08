@@ -99,6 +99,25 @@ namespace Talehold.Data
         public string ChoiceLogKey(string choice) => "story." + Id + "." + choice + ".log";
     }
 
+    /// <summary>스토리텔러 수치 (05 5.7 스토리텔러 구현 규칙).</summary>
+    public sealed class StorytellerBalance
+    {
+        public float WaveEnd { get; set; } = 40f;
+        public float BigFact { get; set; } = 15f;
+        public float DailyDecay { get; set; } = 8f;
+        public float CalmAbove { get; set; } = 60f;
+        public float TenseMultiplier { get; set; } = 0.3f;
+        public float QuietDays { get; set; } = 3f;
+        public float QuietMultiplier { get; set; } = 2f;
+        public float AfterWaveDays { get; set; } = 2f;
+        public string EveCategory { get; set; } = "personal";
+        public float EveMultiplier { get; set; } = 2f;
+        public float DecisionSoonDays { get; set; } = 2f;
+        public float DecisionSoonMultiplier { get; set; } = 0.3f;
+        public float DecisionLateDays { get; set; } = 4f;
+        public float DecisionLateMultiplier { get; set; } = 2f;
+    }
+
     /// <summary>스토리렛 엔진 수치 (05 5.7 구현 규칙).</summary>
     public sealed class StoryletsBalance
     {

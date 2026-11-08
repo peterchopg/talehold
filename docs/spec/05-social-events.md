@@ -317,7 +317,7 @@ primary    := 숫자 | '문자열' | true | false | 경로 | 호출 ('.' 이름)
 - **데이터**: `storylets/` 폴더의 `*.json`(배열). 필드는 위 표와 같고, `decision`은 성주 결정(5.11 단계 8)과 함께 받는다. 문구는 사건 정의의 `text` 대신 문자열 `story.{id}`이고, 자리표시자는 배역 순서 `{0}` `{1}`…, `onFact`면 그 뒤에 계기 사실 첫 관련 캐릭터의 이름이 붙는다(7.12 조사 규칙 그대로).
 - **발생 시점**
   - `hourly`: 정시 단계(틱 7)에서 `hourly` 스토리렛이 하나라도 있으면 `Events` 스트림으로 `storylets.hourlyChance`(0.06)를 굴린다(스토리텔러가 배수를 정하기 전의 기본값). 통과하면 후보(날짜 범위·쿨다운·`once`·배역·조건을 모두 통과한 것, 데이터 순서)를 `weight`로 하나 고른다(`Events`). 한 정시에 하나.
-  - `onFact`: `trigger.fact`(사실 `subType`)가 기록되면 틱 9단계(`FactReactions`)에서 기록 순서대로 처리한다. 확률 없이 후보면 발생한다. 그 안에서 생긴 사실도 같은 단계에서 이어 처리하되 깊이 3까지. 계기 사실은 사건 사실의 원인(`Trigger`).
+  - `onFact`: `trigger.fact`(사실 `subType`)가 기록되면 틱 9단계(`FactReactions`)에서 기록 순서대로 처리한다. 확률 없이 후보면 발생한다. 관련 캐릭터가 없는 사실에는 반응하지 않는다(`fact.actor`가 없으므로). 그 안에서 생긴 사실도 같은 단계에서 이어 처리하되 깊이 3까지. 계기 사실은 사건 사실의 원인(`Trigger`).
   - `scheduled`: `trigger.day`·`trigger.hour` 정시에 한 번(정시 단계). 배역이 비거나 조건이 거짓이면 일어나지 않는다.
 - **배역 묶기**(위 "배역 묶기" 그대로): 후보는 `Active` 주민 중 아직 이 사건에 묶이지 않은 사람, `filter`의 `self`는 후보, 앞서 묶인 배역은 이름으로. `priority`는 숫자 식(없으면 0, 음수는 0으로). 상위 3명 중 `priority + 1` 가중치 추첨(`Events`). 배역이 없는 스토리렛도 된다.
 - **조건·filter 어휘** (`DslVocabulary.ForStorylets`): 배역 이름(과 `self`)마다 그 자체(개체)·`.stress` `.loyalty` `.mood`(숫자)·`.race` `.job` `.age`(문자열)·`.skill.{기술}`(숫자)·`.skill.{기술}.interest`(문자열)·`.need.{욕구}`(숫자), 그리고 `day`, `phase`, `fortress.cohesion` `.mood` `.support` `.tension`, `onFact`면 `fact.actor`(개체). 함수 `relation(a, b).affinity|trust|respect`, `label(a, b)`(없으면 `''`), `hoursWorkedNear(a, b)`, `has(a, '특성')`, `memory(a, '타입', b?)`, `resource('food'|'material'|'silver')`, `daysSince('사실 subType')`(없었으면 9999).
@@ -401,6 +401,15 @@ duration := '(' 숫자 ('d' | 'h') ')'            기분에만, 기분에는 반
 ```
 - p를 통과하면 후보 중 `weight`로 하나를 고른다(`Events`). 한 정시에 최대 하나.
 - 목표 밀도: **하루 평균 의미 있는 사건(중요도 3+) 1~2개**, 성주 결정 사건 3~4일에 1개. 헤드리스로 측정한다(8.9).
+
+#### 스토리텔러 구현 규칙 (W6, 5.11 단계 9)
+- `Storyteller`(스토리렛 엔진 안)가 긴장도 T(0~100)와 시각들을 가진다. 사실 기록을 받아 갱신한다: 웨이브 결과 사실(`WaveDefended`·`WaveFallen`) → T `+waveEnd`(40)·웨이브 종료 시각, 그 밖의 중요도 4+ 사실 → T `+bigFact`(15), 중요도 3+ 사실 → 마지막 의미 있는 사실 시각. 매일 00:00 T `−dailyDecay`(8). 0~100으로 자른다.
+- 정시 발생 확률 = `hourlyChance` × 배수. 배수: T > `calmAbove`(60)이면 ×`tenseMultiplier`(0.3), 중요도 3+ 사실이 없던 시간이 `quietDays`(3)일 이상이면 ×`quietMultiplier`(2). 둘 다면 곱한다.
+- 후보 거르기: 웨이브 종료 후 `afterWaveDays`(2)일 동안 중요도 4+ 스토리렛은 후보가 아니다.
+- 가중치 배수: 웨이브 전날(다음 웨이브 날짜 − 1일)에는 `category: personal` ×2. **결정 사건**(`decision`이 있는 스토리렛)은 마지막 결정이 열린 뒤 `decisionSoonDays`(2)일 미만이면 ×0.3, `decisionLateDays`(4)일 초과(또는 아직 없음)면 ×2.
+- `onFact`·`scheduled`는 조절하지 않는다.
+- 헤드리스 지표(8.9): "스토리렛 사건/일"(중요도 3+ 스토리렛 사실), "결정 사건/4일"(결정이 열린 수), 기존 "하루 중요도 3+ 사실"(모든 사실).
+- 수치는 `balance.storyteller`.
 
 ## 5.8 이벤트 로그와 연대기
 

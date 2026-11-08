@@ -52,6 +52,9 @@ namespace Talehold.Sim.Core
         public System.Collections.Generic.SortedDictionary<string, Combat.ScoutReport> Reports { get; } =
             new System.Collections.Generic.SortedDictionary<string, Combat.ScoutReport>(StringComparer.Ordinal);
 
+        /// <summary>스토리텔러: 긴장도와 페이싱 (05 5.7).</summary>
+        public Events.Storyteller Storyteller { get; private set; } = new Events.Storyteller();
+
         /// <summary>대기 중인 성주 결정 (05 5.7). urgent가 있으면 생활 시계가 멈춘다.</summary>
         public Events.DecisionQueue Decisions { get; } = new Events.DecisionQueue();
 
@@ -88,6 +91,7 @@ namespace Talehold.Sim.Core
             Clock = new SimClock(startTick);
             Log = new EventLog(log, Ids, Raise);
             Run = new RunState(initialPhase);
+            Storyteller = new Events.Storyteller(startTick);
             Run.RegisterCommands(this);
             Daily.At(0, 0, "log-prune", w => w.Log.Prune(w.Clock.Tick)); // 임시 사실 정리 (12.5)
 
