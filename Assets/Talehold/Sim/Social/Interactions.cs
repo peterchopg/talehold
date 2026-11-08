@@ -52,10 +52,12 @@ namespace Talehold.Sim.Social
         readonly Dictionary<string, RaceDef> _races;
         readonly Dictionary<string, TraitDef> _traits;
         readonly HashSet<Activity> _interruptible;
+        readonly LineSelector _lines;
 
         public InteractionSystem(GameData data, RelationSystem relations = null)
         {
             _data = data;
+            _lines = new LineSelector(data);
             _b = data.Balance.Interactions;
             _relations = relations ?? new RelationSystem(data);
             _moods = data.MoodFactors.ToDictionary(m => m.Id);
@@ -171,6 +173,8 @@ namespace Talehold.Sim.Social
             var causes = trigger.HasValue ? new[] { new CauseCandidate(trigger.Value, CauseKind.Trigger, 1f) } : null;
             var entry = world.Log.Record(now, LogType.Interaction, kind.Id, kind.Importance, new[] { self.Id, target.Id }, causes,
                 textKey: "log.interaction." + kind.Id + (success ? "" : ".fail"), textArgs: new[] { self.Name, target.Name });
+            // 대사 (5.9): 관계가 바뀌기 전 상태로 고른다. 화자 = 시도자.
+            entry.LineId = _lines.Pick(world, self, target, LineKeys.For(kind.Id, success));
 
             foreach (var e in success ? kind.Success : kind.Failure) Apply(world, self, target, e, entry.Id);
 
@@ -289,7 +293,8 @@ namespace Talehold.Sim.Social
             _target = target;
         }
 
-        Character Who(string role) => role == "self" ? _self : role == "target" ? _target : throw new NotSupportedException(role);
+        /// <summary>self와 speaker(대사 조건, 5.9)는 시도자다.</summary>
+        Character Who(string role) => role == "self" || role == "speaker" ? _self : role == "target" ? _target : throw new NotSupportedException(role);
 
         public DslValue Resolve(IReadOnlyList<string> path, List<SourceRef> sources)
         {
@@ -300,6 +305,7 @@ namespace Talehold.Sim.Social
                 case "stress": return DslValue.Of(c.Stress);
                 case "mood": return DslValue.Of(c.Mood);
                 case "cha": return DslValue.Of(c.Stats[StatId.Cha]);
+                case "race": return DslValue.Of(c.RaceId);
                 default: throw new NotSupportedException($"상호작용 조건에는 '{string.Join(".", path)}'가 없습니다");
             }
         }

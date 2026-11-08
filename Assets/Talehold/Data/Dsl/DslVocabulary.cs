@@ -200,6 +200,25 @@ namespace Talehold.Data.Dsl
             return v;
         }
 
+        /// <summary>대사 조건의 어휘 (05 5.9 구현 규칙). 상호작용 어휘의 self 대신 speaker, 그리고 종족.</summary>
+        public static DslVocabulary ForLines(GameData data)
+        {
+            var traits = new HashSet<string>(data.Traits.Select(t => t.Id));
+            var v = new DslVocabulary();
+            foreach (var who in new[] { "speaker", "target" })
+                v.Path(who, DslKind.Entity).Path(who + ".race", DslKind.String)
+                 .Path(who + ".stress", DslKind.Number).Path(who + ".mood", DslKind.Number).Path(who + ".cha", DslKind.Number);
+            v.Function("valueGap", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
+             .Function("has", DslKind.Bool, 2, null, DslKind.Entity, DslKind.String)
+             .Function("relation", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity);
+            v._functions["has"].SecondArgValues = traits;
+            v._functions["relation"].Members = new Dictionary<string, DslKind>
+            {
+                ["affinity"] = DslKind.Number, ["trust"] = DslKind.Number, ["respect"] = DslKind.Number,
+            };
+            return v;
+        }
+
         /// <summary>count 함수의 필터 (04 4.13 gate 어휘).</summary>
         public static readonly IReadOnlyCollection<string> GateCountFilters = new[]
         {

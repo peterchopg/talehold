@@ -404,6 +404,14 @@ primary    := 숫자 | '문자열' | true | false | 경로 | 호출 ('.' 이름)
 - 대사 선택은 View 연출이지만 결정론을 위해 Sim에서 골라 사실에 줄 ID를 담는다.
 - 대사 문장은 개발 중에 LLM으로 **미리 대량 생성 후 검수**해 테이블에 넣는다. 런타임 LLM은 쓰지 않는다.
 
+### 구현 규칙 (W4)
+- 테이블은 `lines/` 폴더의 `*.json`(파일 이름 순서로 이어 붙임, 08 8.6 로드 순서): `{ "id", "key", "conditions": [DSL 조건식…], "lines": [문장…] }`. 상호작용 대사는 `lines/interactions.json`. 줄 ID는 `항목 ID.순번`(`insult_elf_orc.1`). 항목 ID는 유일하고, 각 항목에 문장이 하나 이상 있어야 한다.
+- `key`는 상호작용 결과다: 성공이면 상호작용 ID(`chat`), 실패면 `ID.fail`(`chat.fail`). 화자는 시도자(`self`)다. 수동 상호작용(5.4)도 같다.
+- 조건 어휘: `speaker`·`target`(개체), `.race`(문자열), `.stress`·`.mood`·`.cha`(숫자), `has(a, '특성')`, `relation(a, b).affinity|trust|respect`, `valueGap(a, b)`. 검증기는 `.race`와 비교하는 문자열이 종족 ID인지도 본다.
+- 결과 처리(5.3) 안에서 사실을 기록한 직후, 관계가 바뀌기 전 상태로 고른다. 고른 줄 ID를 사실의 `LineId`에 담고(없으면 비움), 화자별 사용 시각을 남긴다. 최근 사용 판정 창은 `balance.json` `lines.repeatWindowHours`(24). 창을 지난 기록은 매일 00:00에 지운다.
+- 같은 조건 수 안의 후보 순서는 파일 순서 → 문장 순번이고, 하나를 `Social` 스트림으로 고른다(후보가 없으면 뽑지 않는다).
+- 말풍선 표시(동시 4개, 3초, 밀어내기)는 View 작업에서 한다.
+
 ## 5.10 MVP 콘텐츠 수량
 
 | 항목 | MVP | 최종 목표 |

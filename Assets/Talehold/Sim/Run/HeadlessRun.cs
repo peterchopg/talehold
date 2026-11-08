@@ -127,6 +127,10 @@ namespace Talehold.Sim.Run
         public int ThresholdFacts;
         /// <summary>상호작용 종류별 횟수 (05 5.3).</summary>
         public SortedDictionary<string, int> Interactions = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>대사(05 5.9)를 고르지 못해 아이콘만 뜬 상호작용 비율. 대사 표가 모자라면 커진다.</summary>
+        public int InteractionCount;
+        public int SilentInteractions;
+        public double SilentShare => InteractionCount == 0 ? 0 : (double)SilentInteractions / InteractionCount;
         /// <summary>걷고 있던 주민·분 (생활 이동이 일과를 얼마나 먹는지).</summary>
         public long WalkingMinutes;
 
@@ -189,7 +193,12 @@ namespace Talehold.Sim.Run
                     if (e.Importance >= 3) m.ImportantFacts++;
                     if (e.Type == LogType.Decision) Increment(m.Decisions, e.SubType);
                     if (e.Type == LogType.Threshold) m.ThresholdFacts++;
-                    if (e.Type == LogType.Interaction) Increment(m.Interactions, e.SubType);
+                    if (e.Type == LogType.Interaction)
+                    {
+                        Increment(m.Interactions, e.SubType);
+                        m.InteractionCount++;
+                        if (e.LineId == null) m.SilentInteractions++;
+                    }
                 }
             });
 
@@ -324,6 +333,7 @@ namespace Talehold.Sim.Run
             Row("하루 중요도 3+ 사실", r => r.ImportantPerDay);
             Row("임계 사실", r => r.ThresholdFacts);
             Row("걷는 시간 비율", r => r.WalkingShare);
+            Row("대사 없는 상호작용 비율", r => r.SilentShare);
             Row("결속도 (정시 평균)", r => r.CohesionAverage);
             Row("성주 지지도 (정시 평균)", r => r.SupportAverage);
             Row("종족 긴장도 (정시 평균)", r => r.RaceTensionAverage);

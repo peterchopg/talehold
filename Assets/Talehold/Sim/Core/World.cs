@@ -30,6 +30,8 @@ namespace Talehold.Sim.Core
         public Social.RelationRegistry Relations { get; } = new Social.RelationRegistry();
         /// <summary>요새 단위 지표 캐시 (05 5.6). 매 정시 갱신.</summary>
         public Social.FortressMetrics Metrics { get; } = new Social.FortressMetrics();
+        /// <summary>화자별 대사 사용 기록 (05 5.9).</summary>
+        public Social.LineHistory Lines { get; } = new Social.LineHistory();
 
         /// <summary>쌍별 상호작용 이력 (05 5.3 쿨다운·하루 상한).</summary>
         public Social.InteractionHistory Interactions { get; } = new Social.InteractionHistory();

@@ -61,6 +61,8 @@ namespace Talehold.Sim.Run
             relations.InitializeLabels(world);
             world.Daily.At(0, 0, "relations", relations.DailyUpdate);
             world.Daily.At(0, 0, "interactions-day", w => w.Interactions.ResetDay()); // 쌍별 하루 상한 (05 5.3)
+            long lineWindow = (long)(data.Balance.Lines.RepeatWindowHours * SimClock.MinutesPerHour);
+            world.Daily.At(0, 0, "lines-prune", w => w.Lines.PruneBefore(w.Clock.Tick - lineWindow)); // 대사 중복 창 (05 5.9)
             foreach (var c in world.Characters.All)
                 Silver.Mint(c.Wallet, rng.Range(data.Economy.StartWallet.Min, data.Economy.StartWallet.Max + 1));
             metrics.Compute(world); // 첫 정시 전에도 화면이 읽을 값
