@@ -84,6 +84,15 @@ namespace Talehold.Tools.Editor
             Canvas.ForceUpdateCanvases();
 
             var camera = bootstrap.Camera;
+            // -snapshotZoom n: 카메라 확대(직교 크기)와 고른 주민 중심
+            if (float.TryParse(Arg("-snapshotZoom"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zoom))
+            {
+                camera.orthographicSize = zoom;
+                var at = bootstrap.Markers.Selected.HasValue ? bootstrap.Markers.PositionOf(bootstrap.Markers.Selected.Value) : null;
+                if (at.HasValue) camera.transform.position = new Vector3(at.Value.x, at.Value.y - zoom * 0.15f, camera.transform.position.z);
+                bootstrap.Refresh(); // 글자 배율을 새 확대에 맞춘다
+                Canvas.ForceUpdateCanvases();
+            }
             const int width = 1600, height = 900;
             var rt = new RenderTexture(width, height, 24);
             camera.targetTexture = rt;
