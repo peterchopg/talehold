@@ -92,7 +92,7 @@ namespace Talehold.View.Ui
             _canvas.renderMode = camera != null ? RenderMode.ScreenSpaceCamera : RenderMode.ScreenSpaceOverlay;
             _canvas.worldCamera = camera;
             _canvas.planeDistance = 1f;
-            _canvas.sortingOrder = 100;
+            _canvas.sortingOrder = 32000; // 맵 스프라이트(건물·성벽·이름표·말풍선)보다 항상 위
             var scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);

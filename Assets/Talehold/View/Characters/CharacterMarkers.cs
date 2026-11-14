@@ -18,8 +18,9 @@ namespace Talehold.View.Characters
             public Character Character;
             public Transform Root;
             public SpriteRenderer Body;
-            /// <summary>아트 에셋이 있으면 원래 색, 없으면 화이트박스 원판에 주민 색 (09 9.8).</summary>
-            public Color Tint;
+            /// <summary>도형 아트의 머리·그림자·선택 고리 (09 9.8 W6). 아트 에셋이 있으면 머리는 없다.</summary>
+            public SpriteRenderer Head, Shadow, Ring;
+            public bool HasArt;
             public TextMesh Name;
             public Vector2 From;
             public Vector2 To;
@@ -27,31 +28,49 @@ namespace Talehold.View.Characters
 
         readonly List<Marker> _markers = new List<Marker>();
         Grid _grid;
+        Talehold.Data.PlaceholderArtBalance _art;
         long _lastTick = -1;
 
         public CharacterId? Selected { get; set; }
 
-        public void Build(World world, Grid grid)
+        public void Build(World world, Grid grid, Talehold.Data.PlaceholderArtBalance art = null)
         {
             _grid = grid;
-            var sprite = WhiteboxSprites.Disc();
+            _art = art ?? new Talehold.Data.PlaceholderArtBalance();
             foreach (var c in world.Characters.All)
             {
                 var root = new GameObject($"Character {c.Id.Value} {c.Name}").transform;
                 root.SetParent(transform, false);
 
-                var body = new GameObject("Body").AddComponent<SpriteRenderer>();
-                body.transform.SetParent(root, false);
-                var art = Art.ArtRegistry.Current.Character(c.ArchetypeId); // 같은 이름의 에셋이 있으면 그것 (09 9.7)
-                body.sprite = art != null ? art : sprite;
-                var tint = art != null ? Color.white : ColorOf(c.Id);
-                body.color = tint;
+                var shadow = Part(root, "Shadow", PlaceholderArt.Shadow, Color.white);
+                var ring = Part(root, "Ring", PlaceholderArt.Ring, Ui.UiTheme.GoldLight);
+                var body = Part(root, "Body", null, Color.white);
+                var asset = Art.ArtRegistry.Current.Character(c.ArchetypeId); // 같은 이름의 에셋이 있으면 그것 (09 9.7)
+                SpriteRenderer head = null;
+                if (asset != null) body.sprite = asset;
+                else
+                {
+                    body.sprite = PlaceholderArt.Body; // 머리 + 몸 실루엣 (09 9.8 W6)
+                    head = Part(root, "Head", PlaceholderArt.Head, Skin(c.RaceId));
+                }
 
-                var name = WhiteboxSprites.Label(root, c.Name, new Vector3(0f, 0.45f, 0f), Color.white, SortingOrders.CharacterLabels, 0.1f);
+                var name = WhiteboxSprites.Label(root, c.Name, new Vector3(0f, 0.85f, 0f), Color.white, SortingOrders.CharacterLabels, 0.1f);
                 var p = Position(c);
-                _markers.Add(new Marker { Character = c, Root = root, Body = body, Tint = tint, Name = name, From = p, To = p });
+                _markers.Add(new Marker { Character = c, Root = root, Body = body, Head = head, Shadow = shadow, Ring = ring, HasArt = asset != null, Name = name, From = p, To = p });
             }
         }
+
+        static SpriteRenderer Part(Transform root, string name, Sprite sprite, Color color)
+        {
+            var sr = new GameObject(name).AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(root, false);
+            sr.sprite = sprite;
+            sr.color = color;
+            return sr;
+        }
+
+        Color Skin(string race) => PlaceholderArt.Hex(_art.Skin.TryGetValue(race ?? "", out var hex) ? hex : _art.JobDefault);
+        Color JobColor(string job) => PlaceholderArt.Hex(_art.Jobs.TryGetValue(job ?? "none", out var hex) ? hex : _art.JobDefault);
 
         /// <summary>새 틱이 지났으면 보간 구간을 갱신하고, alpha(0~1)만큼 보간해 그린다.</summary>
         public void Refresh(World world, float alpha)
@@ -75,16 +94,35 @@ namespace Talehold.View.Characters
                     m.To = unit != null ? new Vector2(unit.Position.X, unit.Position.Y) : Position(m.Character);
                 }
                 var u2 = battle?.Unit(Talehold.Sim.Combat.UnitKey.Resident(m.Character.Id));
-                m.Body.color = u2 != null && u2.Down ? m.Tint * 0.35f : m.Tint;
+                bool down = u2 != null && u2.Down;
+                var tint = m.HasArt ? Color.white : JobColor(m.Character.JobId); // 몸은 직무 색 (09 9.8 W6)
+                m.Body.color = down ? tint * 0.4f : tint;
+                if (m.Head != null) m.Head.color = down ? Skin(m.Character.RaceId) * 0.5f : Skin(m.Character.RaceId);
                 var p = Vector2.Lerp(m.From, m.To, alpha);
                 var world3 = IsoMapping.ToWorld(_grid, p.x, p.y);
                 m.Root.position = world3;
 
+                // 걷는 동안 위아래로 살짝 흔들린다(View 시간만 쓴다, Sim과 무관). 쓰러지면 눕는다.
+                bool walking = (m.To - m.From).sqrMagnitude > 1e-6f && !down;
+                float bob = walking ? Mathf.Abs(Mathf.Sin(Time.unscaledTime * 12f + m.Character.Id.Value)) * 0.05f : 0f;
+                var pose = Quaternion.Euler(0, 0, down ? 80f : 0f);
+                m.Body.transform.localPosition = new Vector3(0f, bob, 0f);
+                m.Body.transform.localRotation = pose;
+                if (m.Head != null)
+                {
+                    m.Head.transform.localPosition = new Vector3(0f, bob, 0f);
+                    m.Head.transform.localRotation = pose;
+                }
+
                 int order = SortingOrders.Characters - Mathf.RoundToInt(world3.y * 100f);
+                m.Shadow.sortingOrder = order - 3;
+                m.Ring.sortingOrder = order - 2;
                 m.Body.sortingOrder = order;
+                if (m.Head != null) m.Head.sortingOrder = order + 1;
                 bool selected = Selected.HasValue && Selected.Value == m.Character.Id;
-                m.Root.localScale = selected ? Vector3.one * 1.35f : Vector3.one;
+                m.Ring.enabled = selected; // 선택하면 발밑에 금색 고리
                 m.Name.color = selected ? new Color(1f, 0.9f, 0.4f) : Color.white;
+                m.Name.transform.localScale = Vector3.one * LabelScale.Value;
             }
         }
 
@@ -131,7 +169,5 @@ namespace Talehold.View.Characters
             return new Vector2(x, y);
         }
 
-        /// <summary>ID로 정해지는 색. 화이트박스에서 사람을 구분하는 용도.</summary>
-        static Color ColorOf(CharacterId id) => Color.HSVToRGB((id.Value * 0.137f) % 1f, 0.55f, 0.95f);
     }
 }

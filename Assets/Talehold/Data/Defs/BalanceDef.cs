@@ -58,6 +58,9 @@ namespace Talehold.Data
         /// <summary>초상화 목록 (07 7.3, 03 3.9).</summary>
         public PortraitsBalance Portraits { get; set; } = new PortraitsBalance();
 
+        /// <summary>그림 에셋 전의 도형 아트 색·높이 (09 9.8 W6 프로그래머 아트).</summary>
+        public PlaceholderArtBalance PlaceholderArt { get; set; } = new PlaceholderArtBalance();
+
         /// <summary>HUD 표시 구간 (07 7.3 W6 UI 2차).</summary>
         public HudBalance Hud { get; set; } = new HudBalance();
 
@@ -355,6 +358,31 @@ namespace Talehold.Data
         /// <summary>여파: 쓰러뜨린 적 하나당.</summary>
         public float PerKill { get; set; } = 2f;
         public List<FameSourceDef> Sources { get; set; } = new List<FameSourceDef>();
+    }
+
+    /// <summary>도형 아트 (09 9.8 W6 프로그래머 아트). 색은 16진, 높이는 월드 단위(칸 너비 1).</summary>
+    public sealed class PlaceholderArtBalance
+    {
+        public float WallHeight { get; set; } = 0.35f;
+        public float TowerHeight { get; set; } = 0.9f;
+        public float BuildingHeight { get; set; } = 0.55f;
+        public float RoofHeight { get; set; } = 0.4f;
+        public int BuildingReach { get; set; } = 2;
+        public int PlazaRadius { get; set; } = 2;
+        public int FieldRadius { get; set; } = 2;
+        public string Grass { get; set; } = "7EA35C";
+        public string GrassOutside { get; set; } = "5E7A4A";
+        public string Path { get; set; } = "B99C6E";
+        public string Stone { get; set; } = "A39D90";
+        public string Paving { get; set; } = "B8B1A2";
+        public string Field { get; set; } = "8C6B45";
+        public string Wall { get; set; } = "D9CBB0";
+        public string RoofDefault { get; set; } = "9A5B3E";
+        public string Enemy { get; set; } = "7E2B27";
+        public Dictionary<string, string> Roofs { get; set; } = new Dictionary<string, string>();
+        public Dictionary<string, string> Skin { get; set; } = new Dictionary<string, string>();
+        public Dictionary<string, string> Jobs { get; set; } = new Dictionary<string, string>();
+        public string JobDefault { get; set; } = "8C7A62";
     }
 
     /// <summary>HUD 표시 구간 (07 7.3 W6 UI 2차, 7.4 라벨 + 막대).</summary>

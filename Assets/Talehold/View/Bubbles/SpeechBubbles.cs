@@ -107,10 +107,11 @@ namespace Talehold.View.Bubbles
             foreach (var (slot, b, at) in order.OrderBy(o => o.at.y).ThenBy(o => o.bubble.FactId))
             {
                 slot.Text.text = b.Text == null ? $"[{b.Icon}]" : $"[{b.Icon}] {b.Text}";
+                slot.Root.localScale = Vector3.one * LabelScale.Value; // 확대해도 글자가 거의 같은 크기
                 slot.Root.position = at + HeadOffset;
                 var size = slot.Text.GetComponent<MeshRenderer>().bounds.size;
                 var box = new Vector2(size.x + Padding * 2f, size.y + Padding * 2f);
-                slot.Back.size = box;
+                slot.Back.size = box / LabelScale.Value; // 판은 말풍선(배율 적용됨)의 자식이라 월드 크기를 배율로 나눈다
 
                 var rect = new Rect((Vector2)slot.Root.position - box / 2f, box);
                 for (int guard = 0; guard < placed.Count && placed.Any(r => r.Overlaps(rect)); guard++)

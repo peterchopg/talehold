@@ -43,6 +43,7 @@ namespace Talehold.View
         DecisionPanel _decisions;
         Jobs.JobBoardPanel _jobs;
         Ui.GameHud _hud;
+        float _referenceZoom = 10f;
         Camera _camera;
         MovementSystem _speed;
         bool _built;
@@ -68,11 +69,11 @@ namespace Talehold.View
 
             _map = new GameObject("Map").AddComponent<WhiteboxMapView>();
             _map.transform.SetParent(transform, false);
-            _map.Build(world.Map.Def, _runner.Data.Strings);
+            _map.Build(world.Map.Def, _runner.Data.Strings, _runner.Data.Balance.PlaceholderArt);
 
             _markers = new GameObject("Characters").AddComponent<CharacterMarkers>();
             _markers.transform.SetParent(transform, false);
-            _markers.Build(world, _map.Grid);
+            _markers.Build(world, _map.Grid, _runner.Data.Balance.PlaceholderArt);
 
             _speed = new MovementSystem(_runner.Data); // 표시용 속도 계산만 쓴다
 
@@ -84,6 +85,7 @@ namespace Talehold.View
                 var center = IsoMapping.ToWorld(_map.Grid, (grid.Width - 1) / 2f, (grid.Height - 1) / 2f);
                 _camera.transform.position = new Vector3(center.x, center.y, -10f);
                 _camera.orthographicSize = Mathf.Clamp((grid.Width + grid.Height) * 0.25f / 2f + 1f, minZoom, maxZoom);
+                _referenceZoom = _camera.orthographicSize; // 처음 배율에서 글자가 기본 크기
                 _camera.backgroundColor = new Color(0.12f, 0.13f, 0.15f);
                 _camera.clearFlags = CameraClearFlags.SolidColor;
             }
@@ -140,6 +142,8 @@ namespace Talehold.View
         /// <summary>그리기만. 에디터 도구가 틱을 직접 돌린 뒤 부른다.</summary>
         public void Refresh()
         {
+            if (_camera != null) LabelScale.Set(_camera.orthographicSize, _referenceZoom); // 맵 위 글자 배율 (09 9.8 W6)
+            _map.ScaleLabels();
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _bubbles.Refresh();
