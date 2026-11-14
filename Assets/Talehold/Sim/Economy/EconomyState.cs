@@ -87,6 +87,10 @@ namespace Talehold.Sim.Economy
         /// <summary>식사 방법별 횟수 (헤드리스 지표).</summary>
         public SortedDictionary<string, int> MealsByMethod { get; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
 
+        /// <summary>굶은 끼니의 까닭 (헤드리스 지표): 시장에 먹을 것이 없었다 / 있었지만 돈이 없었다.</summary>
+        public int StarvedNoFood { get; private set; }
+        public int StarvedNoMoney { get; private set; }
+
         /// <summary>방법이 지금 가능한가. 배급은 정책(단계 6) 전까지 항상 불가.</summary>
         bool Possible(World world, Character c, MealMethodDef m)
         {
@@ -121,6 +125,12 @@ namespace Talehold.Sim.Economy
                 if (!Possible(world, c, m)) continue;
                 bool ate = m.Method == MealMethods.Starve || Buy(world, c.Wallet, m.Item, 1).Quantity == 1;
                 if (!ate) continue;
+                if (m.Method == MealMethods.Starve)
+                {
+                    bool anyFood = _def.MealMethods.Any(x => x.Item != null && Market.Stock(x.Item) > 0);
+                    if (anyFood) StarvedNoMoney++;
+                    else StarvedNoFood++;
+                }
                 MealsByMethod[m.Method] = (MealsByMethod.TryGetValue(m.Method, out var n) ? n : 0) + 1;
                 if (m.MoodFactor != null)
                 {

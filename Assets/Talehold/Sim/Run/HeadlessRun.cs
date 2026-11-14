@@ -69,6 +69,7 @@ namespace Talehold.Sim.Run
 
             // 규칙 1: 필요한 농부 수 = ceil(인구 × 하루 식사 수 / 추정치). 무직 → 채집꾼 → 생업 직무 순, 농업이 높은 사람부터.
             int need = (int)Math.Ceiling(people.Count * _data.Economy.MealsPerDay / _farmerDailyEstimate);
+            if (world.Economy != null && world.Economy.Market.Stock(ItemIds.Food) < people.Count * _data.Economy.MealsPerDay) need++; // 시장 식량이 하루치 미만이면 한 명 더 (8.9 규칙 1)
             int farmers = people.Count(c => c.JobId == Farmer);
             foreach (var c in people.Where(c => c.JobId != Farmer && IsFarmCandidate(c))
                          .OrderBy(FarmGroup).ThenByDescending(c => c.Skill("farming")?.Level ?? 0).ThenBy(c => c.Id.Value))

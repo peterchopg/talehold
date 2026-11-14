@@ -49,7 +49,7 @@ namespace Talehold.Tests
         {
             var (world, c, _) = Setup();
             RunHours(world, 4);
-            Assert.AreEqual(100 - 4 * 5, c.Need(NeedIds.Hunger), 0.01);
+            Assert.AreEqual(100 - 4 * 4, c.Need(NeedIds.Hunger), 0.01, "배고픔 시간당 4 (03 3.9, W6)");
             Assert.AreEqual(100 - 4 * 4, c.Need(NeedIds.Sleep), 0.01);
             Assert.AreEqual(100 - 4 * 3, c.Need(NeedIds.Recreation), 0.01);
             Assert.AreEqual(100 - 4 * _data.Balance.State.NeedDecayPerHour[NeedIds.Social], c.Need(NeedIds.Social), 0.01, "사교 감소는 튜닝값 (W4 전까지 0)");
@@ -60,7 +60,7 @@ namespace Talehold.Tests
         {
             var (world, c, _) = Setup("human", 10, "glutton");
             RunHours(world, 4);
-            Assert.AreEqual(100 - 4 * 5 * 1.3, c.Need(NeedIds.Hunger), 0.01, "대식가는 배고픔 ×1.3");
+            Assert.AreEqual(100 - 4 * 4 * 1.3, c.Need(NeedIds.Hunger), 0.01, "대식가는 배고픔 ×1.3");
         }
 
         [Test]

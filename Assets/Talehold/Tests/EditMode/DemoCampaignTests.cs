@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -179,6 +180,51 @@ namespace Talehold.Tests
                   .Append(f.Count(e => e.Type == LogType.Death)).Append('\n');
             }
             File.WriteAllText(Path.Combine(Application.dataPath, "..", "FirstWinterSurvey.txt"), sb.ToString());
+        }
+
+        /// <summary>배고픔 진단 (W6). 평소에는 돌리지 않는다: -testFilter HungerSurvey.</summary>
+        [Test, Explicit]
+        public void HungerSurvey()
+        {
+            var sb = new StringBuilder("campaign seed endDay starveNoFood starveNoMoney canteen raw critHungerPerResDay farmersAvg marketFoodAvg stockpileFoodAvg brokeAvg injuredAvg\n");
+            foreach (var campaign in new[] { (string)null, "first_winter" })
+                for (ulong seed = 1; seed <= 10; seed++)
+                {
+                    var w = NewRun.Create(_data, seed, "first_winter", RunPhase.Life, campaign);
+                    var bot = new BasicBot(_data);
+                    long end = w.Clock.Tick + 40L * SimClock.MinutesPerDay, last = -1;
+                    double farmers = 0, market = 0, stock = 0, broke = 0, injured = 0, samples = 0, crit = 0, resMin = 0;
+                    while (w.Clock.Tick < end && w.Run.Phase != RunPhase.Chronicle && w.Run.Phase != RunPhase.Over)
+                    {
+                        if (w.Run.Phase == RunPhase.WaveAlert) w.Enqueue(new ConfirmDeploymentCommand());
+                        if (w.Run.Phase == RunPhase.BattleResult) w.Enqueue(new AcknowledgeCommand());
+                        bot.BeforeTick(w);
+                        w.Tick();
+                        if (w.Clock.Tick == last) continue;
+                        last = w.Clock.Tick;
+                        foreach (var c in w.Characters.Present().Where(c => c.Status == Talehold.Sim.Characters.CharacterStatus.Active))
+                        {
+                            resMin++;
+                            if (c.Needs[0] < _data.Balance.State.CriticalNeedBelow) crit++;
+                        }
+                        if (w.Clock.Minute != 0) continue;
+                        var eco = w.Economy;
+                        samples++;
+                        farmers += w.Characters.Present().Count(c => c.JobId == "farmer");
+                        market += eco.Market.Stock("food");
+                        stock += eco.Stockpile.Food;
+                        broke += w.Characters.Present().Count(c => c.Wallet.Balance < eco.Price(w, "food"));
+                        injured += w.Characters.Present().Count(c => c.Injury != Talehold.Sim.Characters.InjuryLevel.None);
+                    }
+                    var e2 = w.Economy;
+                    int Meals(string k) => e2.MealsByMethod.TryGetValue(k, out var n) ? n : 0;
+                    sb.Append(campaign ?? "none").Append(' ').Append(seed).Append(' ').Append(w.Clock.Day).Append(' ')
+                      .Append(e2.StarvedNoFood).Append(' ').Append(e2.StarvedNoMoney).Append(' ').Append(Meals("canteen")).Append(' ').Append(Meals("raw")).Append(' ')
+                      .Append((crit / Math.Max(1, resMin) * SimClock.MinutesPerDay).ToString("0")).Append(' ')
+                      .Append((farmers / samples).ToString("0.0")).Append(' ').Append((market / samples).ToString("0.0")).Append(' ')
+                      .Append((stock / samples).ToString("0.0")).Append(' ').Append((broke / samples).ToString("0.0")).Append(' ').Append((injured / samples).ToString("0.0")).Append('\n');
+                }
+            File.WriteAllText(Path.Combine(Application.dataPath, "..", "HungerSurvey.txt"), sb.ToString());
         }
     }
 }
