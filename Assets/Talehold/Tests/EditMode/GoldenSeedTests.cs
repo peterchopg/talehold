@@ -21,9 +21,9 @@ namespace Talehold.Tests
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
             // 상호작용 (05 5.3): 사교 행동·상호작용 결과·사교 감소 2.5 복원
-            [1] = "6708ac3d3cd757d6",
-            [2] = "897b3177b599b716",
-            [3] = "03220a7730639ecd",
+            [1] = "0f8118232cb6c446",
+            [2] = "be5de05c02c49293",
+            [3] = "65f03f049814688e",
         };
 
         static GameData _data;

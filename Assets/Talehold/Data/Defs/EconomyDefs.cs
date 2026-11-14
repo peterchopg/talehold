@@ -45,9 +45,20 @@ namespace Talehold.Data
     }
 
     /// <summary>economy.json 루트.</summary>
+    /// <summary>시작 창고 재고 (02 2.5).</summary>
+    public sealed class StartStockDef
+    {
+        public int Food { get; set; }
+        public int Material { get; set; }
+    }
+
     public sealed class EconomyDef
     {
         public int StartTreasury { get; set; }
+        /// <summary>시작 요새 창고 재고 (02 2.5, 13 시작 재고).</summary>
+        public StartStockDef StartStockpile { get; set; } = new StartStockDef();
+        /// <summary>시작 시장 위탁 식량. 주인은 시작 농부들.</summary>
+        public int StartMarketFood { get; set; }
         public IntRange StartWallet { get; set; } = new IntRange();
         public int MealsPerDay { get; set; } = 3;
         /// <summary>품목 → 기본가. gift·gearDelivery처럼 재화가 아닌 값도 있다.</summary>

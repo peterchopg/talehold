@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.AI;
 using Talehold.Sim.Characters;
@@ -16,6 +17,24 @@ namespace Talehold.Sim.Run
     public static class NewRun
     {
         /// <param name="campaignId">붙일 캠페인(02 2.6). 없으면 웨이브가 없다(시스템 테스트·골든 시드).</param>
+        /// <summary>시작 재고 (13 시작 재고): 창고 식량·자재, 시장 위탁 식량(주인 = 시작 농부들, ID 순 균등).</summary>
+        static void StartStock(World world, GameData data)
+        {
+            var eco = world.Economy;
+            var def = data.Economy;
+            eco.Stockpile.Food += def.StartStockpile.Food;
+            eco.Stockpile.Material += def.StartStockpile.Material;
+            int food = def.StartMarketFood;
+            if (food <= 0) return;
+            var farmers = world.Characters.All.Where(c => c.Status == CharacterStatus.Active && data.Job(c.JobId ?? JobKinds.None)?.Output?.Item == ItemIds.Food).OrderBy(c => c.Id.Value).ToList();
+            if (farmers.Count == 0) { eco.Stockpile.Food += food; return; }
+            for (int i = 0; i < farmers.Count; i++)
+            {
+                int share = food / farmers.Count + (i < food % farmers.Count ? 1 : 0);
+                if (share > 0) eco.Market.Deposit(world, farmers[i].Id, ItemIds.Food, share);
+            }
+        }
+
         public static World Create(GameData data, ulong seed, string mapId, RunPhase initialPhase = RunPhase.Prologue, string campaignId = null, RunOptions options = null)
         {
             var map = data.Map(mapId) ?? throw new ArgumentException($"맵 '{mapId}'가 없습니다", nameof(mapId));
@@ -79,6 +98,7 @@ namespace Talehold.Sim.Run
             world.Daily.At(0, 0, "lines-prune", w => w.Lines.PruneBefore(w.Clock.Tick - lineWindow)); // 대사 중복 창 (05 5.9)
             foreach (var c in world.Characters.All)
                 world.Economy.Mint(c.Wallet, rng.Range(data.Economy.StartWallet.Min, data.Economy.StartWallet.Max + 1));
+            StartStock(world, data); // 시작 창고·시장 재고 (02 2.5, 13 시작 재고)
             metrics.Compute(world); // 첫 정시 전에도 화면이 읽을 값
             if (campaignId != null)
             {
