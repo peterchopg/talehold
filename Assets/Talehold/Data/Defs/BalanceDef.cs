@@ -383,6 +383,17 @@ namespace Talehold.Data
         public Dictionary<string, string> Skin { get; set; } = new Dictionary<string, string>();
         public Dictionary<string, string> Jobs { get; set; } = new Dictionary<string, string>();
         public string JobDefault { get; set; } = "8C7A62";
+
+        // 일상 표현 (09 9.8 W6 일상 표현)
+        /// <summary>시작 카메라 직교 크기 (광장 중심).</summary>
+        public float CameraStartZoom { get; set; } = 6.5f;
+        /// <summary>머리카락 색 팔레트(16진). 주민마다 원형 ID로 하나. JSON 목록은 기본값에 덧붙으므로 비워 둔다.</summary>
+        public List<string> Hair { get; set; } = new List<string>();
+        /// <summary>활동(Character.Activity 이름) → "글자|색".</summary>
+        public Dictionary<string, string> ActivityIcons { get; set; } = new Dictionary<string, string>();
+        /// <summary>상호작용 ID → "글자|색".</summary>
+        public Dictionary<string, string> InteractionEmotes { get; set; } = new Dictionary<string, string>();
+        public float EmoteSeconds { get; set; } = 2.5f;
     }
 
     /// <summary>HUD 표시 구간 (07 7.3 W6 UI 2차, 7.4 라벨 + 막대).</summary>

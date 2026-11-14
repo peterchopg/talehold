@@ -143,13 +143,18 @@
     "lifeImportance": 3
   },
   "placeholderArt": {
-    "wallHeight": 0.35, "towerHeight": 0.9, "buildingHeight": 0.55, "roofHeight": 0.4, "buildingReach": 2, "plazaRadius": 2, "fieldRadius": 2,
+    "wallHeight": 0.5, "towerHeight": 1.5, "buildingHeight": 0.95, "roofHeight": 0.65, "buildingReach": 2, "plazaRadius": 2, "fieldRadius": 2,
     "grass": "7EA35C", "grassOutside": "5E7A4A", "path": "B99C6E", "stone": "A39D90", "paving": "B8B1A2", "field": "8C6B45", "wall": "D9CBB0",
     "roofDefault": "9A5B3E", "enemy": "7E2B27",
     "roofs": { "smithy": "6E4A3A", "tavern": "B5763A", "canteen": "C08B3E", "infirmary": "E3E0D6", "quarters": "4F6FA0", "market": "C9607E", "training_ground": "7A6A55" },
     "skin": { "human": "F0C9A0", "elf": "F7E1C8", "orc": "8FAE6A", "dwarf": "D9A07E" },
     "jobs": { "farmer": "6F9A45", "cook": "E8E2D2", "innkeeper": "A8643C", "gatherer": "8C6B45", "smith": "5A4A42", "knight": "B9C2CC", "soldier": "7C8A99", "scout": "4F7A5A", "healer": "E9E4F2", "laborer": "B98A4E", "none": "9E8F7A" },
-    "jobDefault": "8C7A62"
+    "jobDefault": "8C7A62",
+    "cameraStartZoom": 6.5,
+    "hair": ["3B2A20", "6B4423", "A0522D", "D9B26F", "1F1F2A", "8A8A8A", "B5462F", "E8D9A8"],
+    "activityIcons": { "Working": "일|8C6B45", "Training": "훈|7C8A99", "Eating": "밥|C08B3E", "Resting": "쉼|4F8C8C", "Socializing": "♪|5B7DB1", "Sleeping": "Z|5B5B8C" },
+    "interactionEmotes": { "chat": "♪|5B7DB1", "deep_talk": "…|7E62A8", "compliment": "★|D9A03C", "comfort": "♥|D95C7A", "reconcile": "♥|D95C7A", "passive_teach": "!|4F8C8C", "argue": "!|D08A3C", "insult": "!|C8463D", "brawl": "!|B6413A", "friction": "…|8C7A62" },
+    "emoteSeconds": 2.5
   },
   "hud": {
     "moodBands": [-30, -10, 10, 30],

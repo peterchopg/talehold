@@ -23,7 +23,7 @@ namespace Talehold.View.Bubbles
             public SpriteRenderer Back;
         }
 
-        static readonly Vector3 HeadOffset = new Vector3(0f, 0.75f, 0f);
+        static readonly Vector3 HeadOffset = new Vector3(0f, 1.6f, 0f); // 2등신 머리 위 (09 9.8 W6)
         const float CharacterSize = 0.09f;
         const float Padding = 0.08f;
         const float Gap = 0.04f;
