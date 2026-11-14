@@ -60,15 +60,18 @@ namespace Talehold.View.Map
             Color grass = PlaceholderArt.Hex(art.Grass), outside = PlaceholderArt.Hex(art.GrassOutside), path = PlaceholderArt.Hex(art.Path);
             Color stone = PlaceholderArt.Hex(art.Stone), paving = PlaceholderArt.Hex(art.Paving), fieldColor = PlaceholderArt.Hex(art.Field);
             var grid = map.Grid;
-            for (int y = 0; y < grid.Height; y++)
-                for (int x = 0; x < grid.Width; x++)
+            int margin = Mathf.Max(0, art.Props.Margin); // 맵 둘레 성 밖 풀밭 (09 9.8 W6 소품·건물 외관)
+            for (int y = -margin; y < grid.Height + margin; y++)
+                for (int x = -margin; x < grid.Width + margin; x++)
                 {
                     var t = new SimTile(x, y);
                     var cell = IsoMapping.ToCell(t);
                     float n = PlaceholderArt.Noise(x, y);
                     UnityEngine.Tilemaps.Tile sprite = plain;
                     Color c;
-                    if (!grid.IsWalkable(t)) c = stone;
+                    bool inGrid = x >= 0 && y >= 0 && x < grid.Width && y < grid.Height;
+                    if (!inGrid) c = outside;
+                    else if (!grid.IsWalkable(t)) c = stone;
                     else if (layout.Paving.Contains(t)) { c = paving; sprite = paved; }
                     else if (layout.Field.Contains(t)) { c = fieldColor; sprite = field; }
                     else if (layout.Path.Contains(t)) c = path;
@@ -94,7 +97,12 @@ namespace Talehold.View.Map
                 int x0 = tiles.Min(t => t.X), x1 = tiles.Max(t => t.X), y0 = tiles.Min(t => t.Y), y1 = tiles.Max(t => t.Y);
                 string key = place ?? "quarters";
                 var roof = PlaceholderArt.Hex(art.Roofs.TryGetValue(key, out var hex) ? hex : art.RoofDefault);
-                PlaceAt("Building " + key, PlaceholderArt.Box(PlaceholderArt.Footprint(Grid, x0, y0, x1, y1), art.BuildingHeight, art.RoofHeight, wallColor, roof, true));
+                var facade = new PlaceholderArt.Facade
+                {
+                    Door = PlaceholderArt.Hex(art.Props.Door), Window = PlaceholderArt.Hex(art.Props.Window), Chimney = wallTop,
+                    HasChimney = place != null && art.Props.Chimneys.Contains(place),
+                };
+                PlaceAt("Building " + key, PlaceholderArt.Box(PlaceholderArt.Footprint(Grid, x0, y0, x1, y1), art.BuildingHeight, art.RoofHeight, wallColor, roof, true, facade));
                 if (place != null && !placeTops.ContainsKey(place))
                     placeTops[place] = IsoMapping.ToWorld(Grid, (x0 + x1) / 2f, (y0 + y1) / 2f) + new Vector3(0f, art.BuildingHeight + art.RoofHeight + 0.35f, 0f);
             }
@@ -117,12 +125,73 @@ namespace Talehold.View.Map
                 PlaceAt("Stall " + key, PlaceholderArt.Box(PlaceholderArt.Footprint(Grid, p.X + 0.2f, p.Y + 0.2f, p.X - 0.2f, p.Y - 0.2f), art.WallHeight, art.RoofHeight * 0.6f, wallColor, roof, true));
             }
 
+            Props(layout, art, wallTop);
+
             // 이름표: 구역은 첫 자리 위, 작업장은 건물 지붕 위(없으면 그 칸 위)
             foreach (var zone in map.Zones) Label(zone.Id, IsoMapping.ToWorld(Grid, zone.Slots[0][0], zone.Slots[0][1]) + new Vector3(0f, 0.75f, 0f));
             foreach (var key in map.Workplaces.Keys.OrderBy(k => k, System.StringComparer.Ordinal))
             {
                 var p = map.Workplaces[key][0];
                 Label(key, placeTops.TryGetValue(key, out var top) ? top : IsoMapping.ToWorld(Grid, p[0], p[1]) + new Vector3(0f, 0.9f, 0f));
+            }
+        }
+
+        /// <summary>소품을 놓는다 (09 9.8 W6 소품·건물 외관). 바닥 앞쪽 점으로 정렬.</summary>
+        void Props(PlaceholderArt.Layout layout, PlaceholderArtBalance art, Color stone)
+        {
+            var pb = art.Props;
+            var wood = PlaceholderArt.Hex(pb.Wood);
+            var parent = new GameObject("Props").transform;
+            parent.SetParent(transform, false);
+            foreach (var prop in layout.Props)
+            {
+                var foot = IsoMapping.ToWorld(Grid, prop.X, prop.Y);
+                switch (prop.Kind)
+                {
+                    case "fence":
+                    {
+                        // 변 양 끝: 북(y-0.5)·동(x+0.5)·남(y+0.5)·서(x-0.5)
+                        float x = prop.X, y = prop.Y;
+                        Vector2 a, b;
+                        switch (prop.Dir)
+                        {
+                            case 0: a = IsoMapping.ToWorld(Grid, x - 0.5f, y - 0.5f); b = IsoMapping.ToWorld(Grid, x + 0.5f, y - 0.5f); break;
+                            case 1: a = IsoMapping.ToWorld(Grid, x + 0.5f, y - 0.5f); b = IsoMapping.ToWorld(Grid, x + 0.5f, y + 0.5f); break;
+                            case 2: a = IsoMapping.ToWorld(Grid, x - 0.5f, y + 0.5f); b = IsoMapping.ToWorld(Grid, x + 0.5f, y + 0.5f); break;
+                            default: a = IsoMapping.ToWorld(Grid, x - 0.5f, y - 0.5f); b = IsoMapping.ToWorld(Grid, x - 0.5f, y + 0.5f); break;
+                        }
+                        PlaceAt("Fence", PlaceholderArt.Fence(a, b, wood), parent);
+                        break;
+                    }
+                    case "crate":
+                        PlaceAt("Crate", PlaceholderArt.Box(PlaceholderArt.Footprint(Grid, prop.X + 0.28f, prop.Y + 0.28f, prop.X - 0.28f, prop.Y - 0.28f), 0.3f, 0f, wood, Color.Lerp(wood, Color.white, 0.2f), false), parent);
+                        break;
+                    case "table":
+                        PlaceAt("Table", PlaceholderArt.Box(PlaceholderArt.Footprint(Grid, prop.X + 0.18f, prop.Y + 0.18f, prop.X - 0.18f, prop.Y - 0.18f), 0.22f, 0f, Color.Lerp(wood, Color.black, 0.2f), wood, false), parent);
+                        break;
+                    case "anvil":
+                    {
+                        var iron = PlaceholderArt.Hex(pb.Iron);
+                        PlaceAt("Anvil", PlaceholderArt.Box(PlaceholderArt.Footprint(Grid, prop.X + 0.3f, prop.Y + 0.34f, prop.X - 0.3f, prop.Y - 0.34f), 0.22f, 0f, iron, Color.Lerp(iron, Color.white, 0.25f), false), parent);
+                        break;
+                    }
+                    default:
+                    {
+                        var sprite = PlaceholderArt.PropSprite(prop.Kind, pb, stone);
+                        if (sprite == null) break;
+                        var go = new GameObject(prop.Kind);
+                        go.transform.SetParent(parent, false);
+                        go.transform.position = foot + new Vector3(0f, prop.Lift, 0f);
+                        go.transform.localScale = Vector3.one * prop.Scale;
+                        var sr = go.AddComponent<SpriteRenderer>();
+                        sr.sprite = sprite;
+                        sr.flipX = prop.Flip;
+                        // 깃발은 탑 바닥 앞쪽 점보다 조금 앞으로 정렬해 탑 위에 그린다
+                        float sortY = prop.Lift > 0f ? foot.y - Grid.cellSize.y * 0.5f - 0.01f : foot.y;
+                        sr.sortingOrder = SortingOrders.Characters - Mathf.RoundToInt(sortY * 100f);
+                        break;
+                    }
+                }
             }
         }
 
@@ -142,10 +211,10 @@ namespace Talehold.View.Map
             PlaceAt(name, (box.sprite, box.origin + offset, box.frontY + offset.y));
         }
 
-        void PlaceAt(string name, (Sprite sprite, Vector2 origin, float frontY) box)
+        void PlaceAt(string name, (Sprite sprite, Vector2 origin, float frontY) box, Transform parent = null)
         {
             var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
+            go.transform.SetParent(parent != null ? parent : transform, false);
             go.transform.position = new Vector3(box.origin.x, box.origin.y, 0f);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = box.sprite;

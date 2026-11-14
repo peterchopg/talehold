@@ -25,6 +25,8 @@ namespace Talehold.View.Map
             public List<(List<SimTile> tiles, string place)> Buildings = new List<(List<SimTile>, string)>();
             public HashSet<SimTile> Field = new HashSet<SimTile>();
             public HashSet<SimTile> Paving = new HashSet<SimTile>();
+            /// <summary>소품(나무·작물·울타리·분수·작업장 소품·깃발), 놓은 순서대로.</summary>
+            public List<Prop> Props = new List<Prop>();
         }
 
         static readonly (int dx, int dy)[] Dirs = { (0, -1), (1, 0), (0, 1), (-1, 0) }; // 북·동·남·서
@@ -83,7 +85,136 @@ namespace Talehold.View.Map
                 foreach (var p in farm)
                     foreach (var t in Square(SimTile.From(p), b.FieldRadius))
                         if (In(t) && grid.IsWalkable(t) && layout.Inside.Contains(t) && !layout.Path.Contains(t)) layout.Field.Add(t);
+
+            PlaceProps(map, b, layout);
             return layout;
+        }
+
+        /// <summary>소품 하나: 종류, 칸 좌표(연속), 크기, 좌우 뒤집기, 변 방향(울타리), 위로 띄움(깃발).</summary>
+        public struct Prop
+        {
+            public string Kind;
+            public float X, Y;
+            public float Scale;
+            public bool Flip;
+            public int Dir;
+            public float Lift;
+        }
+
+        /// <summary>소품 배치 (09 9.8 W6 소품·건물 외관). 좌표 무늬(Noise)와 ID 순서만 쓴다.</summary>
+        static void PlaceProps(MapDef map, PlaceholderArtBalance b, Layout layout)
+        {
+            var pb = b.Props ?? new PlaceholderPropsBalance();
+            var grid = map.Grid;
+            bool InGrid(SimTile t) => t.X >= 0 && t.Y >= 0 && t.X < grid.Width && t.Y < grid.Height;
+
+            // 구조물(성벽·건물·탑) 칸, 비워 둘 칸
+            var structures = new HashSet<SimTile>(layout.Walls);
+            foreach (var (tiles, _) in layout.Buildings) foreach (var t in tiles) structures.Add(t);
+            var reserved = new HashSet<SimTile>(layout.Path);
+            reserved.UnionWith(layout.Field);
+            reserved.UnionWith(layout.Paving);
+            foreach (var z in map.Zones)
+            {
+                foreach (var sl in z.Slots) reserved.Add(SimTile.From(sl));
+                if (z.Fallback != null && z.Fallback.Length == 2) reserved.Add(SimTile.From(z.Fallback));
+            }
+            foreach (var kv in map.Workplaces) foreach (var p in kv.Value) reserved.Add(SimTile.From(p));
+            foreach (var g in map.GatePassage) reserved.Add(SimTile.From(g));
+            var occupied = new HashSet<SimTile>();
+            var plaza = map.Spawn != null ? SimTile.From(map.Spawn) : (SimTile?)null;
+
+            // 광장 분수
+            if (plaza.HasValue)
+            {
+                layout.Props.Add(new Prop { Kind = "fountain", X = plaza.Value.X, Y = plaza.Value.Y, Scale = 1f });
+                foreach (var t in Square(plaza.Value, 1)) occupied.Add(t);
+            }
+
+            // 작업장 소품: 가까운 빈 칸부터 (같으면 y, x 순)
+            foreach (var key in pb.Near.Keys.OrderBy(k => k, System.StringComparer.Ordinal))
+            {
+                if (!map.Workplaces.TryGetValue(key, out var pts) || pts.Count == 0) continue;
+                var c = SimTile.From(pts[0]);
+                var free = Square(c, pb.NearRadius)
+                    .Where(t => InGrid(t) && grid.IsWalkable(t) && layout.Inside.Contains(t) && !reserved.Contains(t) && !occupied.Contains(t))
+                    .OrderBy(t => (t.X - c.X) * (t.X - c.X) + (t.Y - c.Y) * (t.Y - c.Y)).ThenBy(t => t.Y).ThenBy(t => t.X).ToList();
+                int i = 0;
+                foreach (var kind in pb.Near[key])
+                {
+                    if (i >= free.Count) break;
+                    var t = free[i++];
+                    occupied.Add(t);
+                    layout.Props.Add(new Prop { Kind = kind, X = t.X, Y = t.Y, Scale = 1f, Flip = Noise(t.X + 5, t.Y + 9) > 0.5f });
+                }
+            }
+
+            // 밭: 작물 + 가장자리 울타리
+            foreach (var t in layout.Field.OrderBy(t => t.Y).ThenBy(t => t.X))
+            {
+                int n = Mathf.Max(0, pb.CropsPerTile);
+                for (int i = 0; i < n; i++)
+                    layout.Props.Add(new Prop { Kind = "crop", X = t.X + (i + 0.5f) / n - 0.5f, Y = t.Y + (i % 2 == 0 ? -0.18f : 0.18f), Scale = 1f, Flip = i % 2 == 1 });
+                for (int d = 0; d < Dirs.Length; d++)
+                {
+                    var nb = new SimTile(t.X + Dirs[d].dx, t.Y + Dirs[d].dy);
+                    if (!layout.Field.Contains(nb) && !layout.Path.Contains(nb))
+                        layout.Props.Add(new Prop { Kind = "fence", X = t.X, Y = t.Y, Dir = d, Scale = 1f });
+                }
+            }
+
+            // 망루·성채 탑 깃발
+            float top = b.TowerHeight + b.RoofHeight;
+            var towerTiles = map.Towers.Select(tw => SimTile.From(tw.Pos)).ToList();
+            if (map.Keep.Area.Count == 2)
+            {
+                var a = SimTile.From(map.Keep.Area[0]);
+                var z = SimTile.From(map.Keep.Area[1]);
+                towerTiles.AddRange(new[] { new SimTile(a.X, a.Y), new SimTile(z.X, a.Y), new SimTile(a.X, z.Y), new SimTile(z.X, z.Y) });
+            }
+            foreach (var t in towerTiles) layout.Props.Add(new Prop { Kind = "flag", X = t.X, Y = t.Y, Scale = 1f, Lift = top });
+            structures.UnionWith(towerTiles);
+
+            // 적 접근로(선분) 1칸 이내는 비운다
+            var lanes = new HashSet<SimTile>();
+            foreach (var key in map.Approaches.Keys.OrderBy(k => k, System.StringComparer.Ordinal))
+            {
+                var pts = map.Approaches[key];
+                for (int i = 0; i + 1 < pts.Count; i++)
+                {
+                    var a = SimTile.From(pts[i]);
+                    var z = SimTile.From(pts[i + 1]);
+                    int steps = Mathf.Max(Mathf.Abs(z.X - a.X), Mathf.Abs(z.Y - a.Y));
+                    for (int s = 0; s <= steps; s++)
+                    {
+                        float k = steps == 0 ? 0f : s / (float)steps;
+                        var p = new SimTile(Mathf.RoundToInt(Mathf.Lerp(a.X, z.X, k)), Mathf.RoundToInt(Mathf.Lerp(a.Y, z.Y, k)));
+                        foreach (var q in Square(p, 1)) lanes.Add(q);
+                    }
+                }
+            }
+
+            // 나무: 성 밖(여백 포함)은 촘촘히, 성 안 빈 풀밭은 드문드문
+            int m = Mathf.Max(0, pb.Margin);
+            for (int y = -m; y < grid.Height + m; y++)
+                for (int x = -m; x < grid.Width + m; x++)
+                {
+                    var t = new SimTile(x, y);
+                    if (InGrid(t) && !grid.IsWalkable(t)) continue;
+                    if (reserved.Contains(t) || occupied.Contains(t) || lanes.Contains(t)) continue;
+                    bool inside = layout.Inside.Contains(t);
+                    if (Noise(x + 101, y + 57) >= (inside ? pb.TreeInside : pb.TreeOutside)) continue;
+                    if (Square(t, pb.TreeClear).Any(structures.Contains)) continue;
+                    if (inside && Square(t, 1).Any(reserved.Contains)) continue; // 성 안은 길·밭·자리에서 한 칸 띄운다
+                    layout.Props.Add(new Prop
+                    {
+                        Kind = "tree",
+                        X = x + (Noise(x + 13, y + 3) - 0.5f) * 0.4f,
+                        Y = y + (Noise(x + 7, y + 21) - 0.5f) * 0.4f,
+                        Scale = Mathf.Lerp(pb.TreeScaleMin, pb.TreeScaleMax, Noise(x + 31, y + 17)),
+                        Flip = Noise(x + 5, y + 9) > 0.5f,
+                    });
+                }
         }
 
         static IEnumerable<SimTile> Square(SimTile c, int r)
@@ -262,7 +393,14 @@ namespace Talehold.View.Map
         /// 바닥 네 모서리(월드)와 높이로 입체 상자 + 지붕을 그린 스프라이트. 스프라이트 원점(왼쪽 아래)의 월드 위치와
         /// 정렬에 쓸 바닥 앞쪽 점의 y를 함께 돌려준다.
         /// </summary>
-        public static (Sprite sprite, Vector2 origin, float frontY) Box(Vector2[] corners, float height, float roof, Color wall, Color top, bool hipRoof)
+        /// <summary>건물 외관: 문·창문 색, 굴뚝 (09 9.8 W6 소품·건물 외관).</summary>
+        public sealed class Facade
+        {
+            public Color Door, Window, Chimney;
+            public bool HasChimney;
+        }
+
+        public static (Sprite sprite, Vector2 origin, float frontY) Box(Vector2[] corners, float height, float roof, Color wall, Color top, bool hipRoof, Facade facade = null)
         {
             var west = corners.OrderBy(c => c.x).First();
             var east = corners.OrderByDescending(c => c.x).First();
@@ -271,12 +409,16 @@ namespace Talehold.View.Map
             var up = new Vector2(0, height);
             var center = (west + east + south + north) / 4f + up;
             var apex = center + new Vector2(0, roof);
-            var max = new Vector2(east.x, Mathf.Max(north.y + height, apex.y));
+            var chimneyBase = Vector2.Lerp(apex, east + up, 0.42f);
+            float maxY = Mathf.Max(north.y + height, apex.y);
+            if (facade != null && facade.HasChimney && hipRoof) maxY = Mathf.Max(maxY, chimneyBase.y + 0.36f);
+            var max = new Vector2(east.x, maxY);
             var r = new Raster(new Vector2(west.x, south.y), max);
             var edge = Color.Lerp(wall, Color.black, 0.55f);
 
             r.Fill(Shade(wall, 0.78f), west, south, south + up, west + up);   // 왼쪽 벽
             r.Fill(Shade(wall, 0.94f), south, east, east + up, south + up);   // 오른쪽 벽
+            if (facade != null) Facades(r, facade, edge, west, south, east, height);
             if (hipRoof && roof > 0f)
             {
                 r.Fill(Shade(top, 1.08f), north + up, west + up, apex);
@@ -293,7 +435,203 @@ namespace Talehold.View.Map
             r.Line(edge, south, south + up);
             r.Line(edge, west + up, south + up);
             r.Line(edge, south + up, east + up);
+            if (facade != null && facade.HasChimney && hipRoof && roof > 0f)
+            {
+                // 굴뚝: 지붕 오른쪽 면 위 작은 기둥 (두 면 명암 + 어두운 윗면)
+                var cb = chimneyBase;
+                r.Fill(Shade(facade.Chimney, 0.8f), cb + new Vector2(-0.07f, -0.06f), cb + new Vector2(0f, -0.09f), cb + new Vector2(0f, 0.3f), cb + new Vector2(-0.07f, 0.33f));
+                r.Fill(facade.Chimney, cb + new Vector2(0f, -0.09f), cb + new Vector2(0.07f, -0.06f), cb + new Vector2(0.07f, 0.33f), cb + new Vector2(0f, 0.3f));
+                r.Fill(Shade(facade.Chimney, 0.45f), cb + new Vector2(-0.07f, 0.33f), cb + new Vector2(0f, 0.3f), cb + new Vector2(0.07f, 0.33f), cb + new Vector2(0f, 0.36f));
+            }
             return (r.ToSprite(), r.Min, south.y);
+        }
+
+        /// <summary>오른쪽(남동) 벽 가운데 문, 두 벽에 길이에 따라 창문.</summary>
+        static void Facades(Raster r, Facade f, Color edge, Vector2 west, Vector2 south, Vector2 east, float h)
+        {
+            Vector2 At(Vector2 a, Vector2 b, float u, float v) => a + (b - a) * u + new Vector2(0f, v);
+            void Quad(Color c, Vector2 a, Vector2 b, float u0, float u1, float v0, float v1) =>
+                r.Fill(c, At(a, b, u0, v0), At(a, b, u1, v0), At(a, b, u1, v1), At(a, b, u0, v1));
+            void Window(Vector2 a, Vector2 b, float u, float len)
+            {
+                float hw = 0.08f / len, fw = 0.105f / len;
+                Quad(edge, a, b, u - fw, u + fw, h * 0.4f, h * 0.76f);
+                Quad(f.Window, a, b, u - hw, u + hw, h * 0.44f, h * 0.72f);
+                Quad(edge, a, b, u - 0.012f / len, u + 0.012f / len, h * 0.44f, h * 0.72f); // 창살
+            }
+            float leftLen = Vector2.Distance(west, south), rightLen = Vector2.Distance(south, east);
+            int nl = Mathf.Max(1, Mathf.FloorToInt(leftLen / 0.7f));
+            for (int i = 0; i < nl; i++) Window(west, south, (i + 0.5f) / nl, leftLen);
+            int nr = Mathf.Max(1, Mathf.FloorToInt(rightLen / 0.7f));
+            for (int i = 0; i < nr; i++)
+            {
+                float u = (i + 0.5f) / nr;
+                if (Mathf.Abs(u - 0.5f) * rightLen < 0.26f) continue; // 문 자리
+                Window(south, east, u, rightLen);
+            }
+            float dh = 0.14f / rightLen, dv = Mathf.Min(0.56f, h * 0.62f);
+            Quad(edge, south, east, 0.5f - dh - 0.025f / rightLen, 0.5f + dh + 0.025f / rightLen, 0f, dv + 0.03f);
+            Quad(f.Door, south, east, 0.5f - dh, 0.5f + dh, 0f, dv);
+        }
+
+        /// <summary>칸 변 하나의 울타리(기둥 둘 + 가로대 둘). a·b는 변 양 끝(월드).</summary>
+        public static (Sprite sprite, Vector2 origin, float frontY) Fence(Vector2 a, Vector2 b, Color wood)
+        {
+            var r = new Raster(Vector2.Min(a, b) - new Vector2(0.04f, 0f), Vector2.Max(a, b) + new Vector2(0.04f, 0.26f));
+            var dark = Color.Lerp(wood, Color.black, 0.45f);
+            foreach (float hgt in new[] { 0.08f, 0.17f })
+            {
+                r.Fill(dark, a + new Vector2(0, hgt - 0.025f), b + new Vector2(0, hgt - 0.025f), b + new Vector2(0, hgt + 0.025f), a + new Vector2(0, hgt + 0.025f));
+                r.Fill(wood, a + new Vector2(0, hgt - 0.012f), b + new Vector2(0, hgt - 0.012f), b + new Vector2(0, hgt + 0.018f), a + new Vector2(0, hgt + 0.018f));
+            }
+            foreach (var p in new[] { a, b, Vector2.Lerp(a, b, 0.5f) })
+            {
+                r.Fill(dark, p + new Vector2(-0.03f, 0f), p + new Vector2(0.03f, 0f), p + new Vector2(0.03f, 0.24f), p + new Vector2(-0.03f, 0.24f));
+                r.Fill(wood, p + new Vector2(-0.018f, 0.01f), p + new Vector2(0.018f, 0.01f), p + new Vector2(0.018f, 0.225f), p + new Vector2(-0.018f, 0.225f));
+            }
+            return (r.ToSprite(), r.Min, Mathf.Min(a.y, b.y));
+        }
+
+        // ---------- 소품 (09 9.8 W6 소품·건물 외관) ----------
+
+        /// <summary>거리 함수(SDF)로 도형을 겹쳐 칠하는 작은 캔버스. 나중에 칠한 것이 위, 테두리는 어두운 갈색.</summary>
+        sealed class Canvas
+        {
+            readonly Color32[] _px;
+            readonly int _w, _h;
+            static readonly Color32 Outline = new Color32(40, 30, 22, 255);
+            public Canvas(int w, int h) { _w = w; _h = h; _px = new Color32[w * h]; }
+
+            public void Shape(System.Func<float, float, float> sdf, Color fill, bool outline = true)
+            {
+                var c = (Color32)fill;
+                for (int y = 0; y < _h; y++)
+                    for (int x = 0; x < _w; x++)
+                    {
+                        float d = sdf(x + 0.5f, y + 0.5f);
+                        if (d < -0.5f) Blend(x, y, c);
+                        else if (outline && d < 1.2f) Blend(x, y, Outline);
+                    }
+            }
+
+            void Blend(int x, int y, Color32 c)
+            {
+                int i = y * _w + x;
+                if (c.a == 255 || _px[i].a == 0) { _px[i] = c.a == 255 ? c : new Color32(c.r, c.g, c.b, (byte)Mathf.Max(_px[i].a, c.a)); return; }
+                _px[i] = Color32.Lerp(_px[i], new Color32(c.r, c.g, c.b, _px[i].a), c.a / 255f);
+            }
+
+            public Sprite ToSprite(float footY, float ppu, float pivotX = 0.5f)
+            {
+                var tex = new Texture2D(_w, _h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                tex.SetPixels32(_px);
+                tex.Apply();
+                return Sprite.Create(tex, new Rect(0, 0, _w, _h), new Vector2(pivotX, footY / _h), ppu);
+            }
+        }
+
+        static System.Func<float, float, float> Circle(float cx, float cy, float r) => (x, y) => Vector2.Distance(new Vector2(x, y), new Vector2(cx, cy)) - r;
+        static System.Func<float, float, float> Oval(float cx, float cy, float rx, float ry) =>
+            (x, y) => (new Vector2((x - cx) / rx, (y - cy) / ry).magnitude - 1f) * Mathf.Min(rx, ry);
+        static System.Func<float, float, float> RBox(float cx, float cy, float hx, float hy, float rr) => (x, y) => RoundedBox(x - cx, y - cy, hx, hy, rr);
+        static System.Func<float, float, float> Union(params System.Func<float, float, float>[] fs) => (x, y) => fs.Min(f => f(x, y));
+        static readonly Color Soft = new Color(0f, 0f, 0f, 0.28f);
+
+        static readonly Dictionary<string, Sprite> _props = new Dictionary<string, Sprite>();
+
+        /// <summary>그릴 줄 아는 소품 종류 (데이터 검증용).</summary>
+        public static readonly string[] PropKinds = { "tree", "crop", "fence", "fountain", "flag", "barrel", "sack", "dummy", "crate", "table", "anvil" };
+
+        /// <summary>종류별 소품 스프라이트(발이 피벗). 나무·작물·분수·통·자루·허수아비·깃발. 상자·탁자·모루는 Box로 그린다.</summary>
+        public static Sprite PropSprite(string kind, PlaceholderPropsBalance pb, Color stone)
+        {
+            if (_props.TryGetValue(kind, out var cached) && cached != null) return cached;
+            Sprite s = null;
+            switch (kind)
+            {
+                case "tree":
+                {
+                    var c = new Canvas(64, 92);
+                    c.Shape(Oval(32, 7, 22, 6), Soft, false);
+                    c.Shape(RBox(32, 18, 5, 13, 2), Hex(pb.Trunk));
+                    c.Shape(Union(Circle(19, 44, 15), Circle(45, 44, 15), Circle(32, 62, 20), Circle(32, 44, 17)), Hex(pb.LeafDark));
+                    c.Shape(Union(Circle(28, 66, 12), Circle(19, 49, 8), Circle(42, 52, 7)), Hex(pb.Leaf), false);
+                    s = c.ToSprite(7, 70f);
+                    break;
+                }
+                case "crop":
+                {
+                    var c = new Canvas(26, 24);
+                    var leaf = Hex(pb.Crop);
+                    c.Shape(RBox(13, 7, 1.5f, 6, 1), Color.Lerp(leaf, Color.black, 0.3f), false);
+                    c.Shape(Oval(7, 12, 6, 3), leaf);
+                    c.Shape(Oval(19, 14, 6, 3), leaf);
+                    c.Shape(Oval(13, 18, 3, 5.5f), leaf);
+                    s = c.ToSprite(2, 96f);
+                    break;
+                }
+                case "fountain":
+                {
+                    var c = new Canvas(100, 86);
+                    var water = Hex(pb.Water);
+                    c.Shape(Oval(50, 18, 44, 15), Color.Lerp(stone, Color.black, 0.25f));
+                    c.Shape(Oval(50, 25, 44, 15), stone);
+                    c.Shape(Oval(50, 26, 36, 10.5f), water, false);
+                    c.Shape(RBox(50, 40, 5, 14, 2), stone);
+                    c.Shape(Oval(50, 54, 15, 5), stone);
+                    var spray = Color.Lerp(water, Color.white, 0.45f);
+                    c.Shape(Circle(50, 64, 5.5f), spray, false);
+                    c.Shape(Union(Circle(39, 52, 2.5f), Circle(61, 52, 2.5f), Circle(33, 40, 2.2f), Circle(67, 40, 2.2f)), spray, false);
+                    s = c.ToSprite(6, 74f); // 광장 중심이 보이게 조금 크게
+                    break;
+                }
+                case "barrel":
+                {
+                    var c = new Canvas(30, 40);
+                    var wood = Hex(pb.Wood);
+                    c.Shape(Oval(15, 4, 13, 4), Soft, false);
+                    c.Shape(RBox(15, 18, 11, 14, 5), wood);
+                    c.Shape(Union(RBox(15, 10, 11, 1.3f, 0), RBox(15, 26, 11, 1.3f, 0)), Hex(pb.Iron), false);
+                    c.Shape(Oval(15, 31, 9.5f, 3.2f), Color.Lerp(wood, Color.white, 0.2f));
+                    s = c.ToSprite(4, 96f);
+                    break;
+                }
+                case "sack":
+                {
+                    var c = new Canvas(32, 32);
+                    var straw = Hex(pb.Straw);
+                    c.Shape(Oval(16, 4, 13, 3.5f), Soft, false);
+                    c.Shape(Union(Oval(16, 13, 12, 10), RBox(16, 25, 4, 3.5f, 1.5f)), straw);
+                    c.Shape(RBox(16, 21.5f, 5, 1.2f, 0), Hex(pb.Trunk), false);
+                    s = c.ToSprite(3, 96f);
+                    break;
+                }
+                case "dummy":
+                {
+                    var c = new Canvas(40, 72);
+                    var wood = Hex(pb.Wood);
+                    var straw = Hex(pb.Straw);
+                    c.Shape(Oval(20, 4, 12, 3.5f), Soft, false);
+                    c.Shape(RBox(20, 22, 2.5f, 20, 1), wood);
+                    c.Shape(RBox(20, 42, 16, 2.5f, 1), wood);
+                    c.Shape(Oval(20, 37, 8, 11), straw);
+                    c.Shape(Circle(20, 56, 8), straw);
+                    c.Shape(Circle(20, 37, 3.5f), Hex(pb.Flag), false); // 과녁
+                    s = c.ToSprite(3, 80f);
+                    break;
+                }
+                case "flag":
+                {
+                    var c = new Canvas(40, 52);
+                    c.Shape(RBox(4, 26, 1.6f, 25, 1), Hex(pb.Iron));
+                    c.Shape(RBox(19, 41, 13, 8, 1), Hex(pb.Flag));
+                    c.Shape(RBox(19, 41, 13, 1.5f, 0), Hex(pb.Straw), false);
+                    s = c.ToSprite(0, 96f, 4f / 40f);
+                    break;
+                }
+            }
+            _props[kind] = s;
+            return s;
         }
 
         static Color Shade(Color c, float k) => new Color(Mathf.Clamp01(c.r * k), Mathf.Clamp01(c.g * k), Mathf.Clamp01(c.b * k), 1f);

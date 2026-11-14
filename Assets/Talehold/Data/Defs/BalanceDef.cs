@@ -394,6 +394,39 @@ namespace Talehold.Data
         /// <summary>상호작용 ID → "글자|색".</summary>
         public Dictionary<string, string> InteractionEmotes { get; set; } = new Dictionary<string, string>();
         public float EmoteSeconds { get; set; } = 2.5f;
+
+        /// <summary>소품·건물 외관 (09 9.8 W6 소품·건물 외관).</summary>
+        public PlaceholderPropsBalance Props { get; set; } = new PlaceholderPropsBalance();
+    }
+
+    /// <summary>소품 배치와 색 (09 9.8 W6 소품·건물 외관). 목록 기본값은 비워 둔다(JSON 목록은 덧붙는다).</summary>
+    public sealed class PlaceholderPropsBalance
+    {
+        /// <summary>맵 둘레에 이어 그리는 성 밖 풀밭 칸 수.</summary>
+        public int Margin { get; set; } = 6;
+        public float TreeOutside { get; set; } = 0.3f;
+        public float TreeInside { get; set; } = 0.05f;
+        /// <summary>성벽·건물·탑에서 나무를 띄우는 칸 수.</summary>
+        public int TreeClear { get; set; } = 2;
+        public float TreeScaleMin { get; set; } = 0.85f;
+        public float TreeScaleMax { get; set; } = 1.2f;
+        public int CropsPerTile { get; set; } = 2;
+        public int NearRadius { get; set; } = 2;
+        /// <summary>장소 ID → 소품 종류 목록(barrel, crate, table, anvil, dummy, sack).</summary>
+        public Dictionary<string, List<string>> Near { get; set; } = new Dictionary<string, List<string>>();
+        /// <summary>지붕에 굴뚝이 있는 장소 ID.</summary>
+        public List<string> Chimneys { get; set; } = new List<string>();
+        public string Leaf { get; set; } = "5E8C3E";
+        public string LeafDark { get; set; } = "3F6A2E";
+        public string Trunk { get; set; } = "6B4A30";
+        public string Crop { get; set; } = "8DB255";
+        public string Wood { get; set; } = "A9784A";
+        public string Iron { get; set; } = "5C5A58";
+        public string Straw { get; set; } = "D9B26F";
+        public string Water { get; set; } = "6FA8D6";
+        public string Flag { get; set; } = "C8463D";
+        public string Door { get; set; } = "5A3E2B";
+        public string Window { get; set; } = "F2D98A";
     }
 
     /// <summary>HUD 표시 구간 (07 7.3 W6 UI 2차, 7.4 라벨 + 막대).</summary>
