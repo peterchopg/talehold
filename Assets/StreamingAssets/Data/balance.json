@@ -154,7 +154,24 @@
     "hair": ["3B2A20", "6B4423", "A0522D", "D9B26F", "1F1F2A", "8A8A8A", "B5462F", "E8D9A8"],
     "activityIcons": { "Working": "일|8C6B45", "Training": "훈|7C8A99", "Eating": "밥|C08B3E", "Resting": "쉼|4F8C8C", "Socializing": "♪|5B7DB1", "Sleeping": "Z|5B5B8C" },
     "interactionEmotes": { "chat": "♪|5B7DB1", "deep_talk": "…|7E62A8", "compliment": "★|D9A03C", "comfort": "♥|D95C7A", "reconcile": "♥|D95C7A", "passive_teach": "!|4F8C8C", "argue": "!|D08A3C", "insult": "!|C8463D", "brawl": "!|B6413A", "friction": "…|8C7A62" },
-    "emoteSeconds": 2.5
+    "emoteSeconds": 2.5,
+    "props": {
+      "margin": 6, "treeOutside": 0.3, "treeInside": 0.06, "treeClear": 2, "treeScaleMin": 0.85, "treeScaleMax": 1.2,
+      "cropsPerTile": 2, "nearRadius": 2,
+      "near": {
+        "smithy": ["anvil", "barrel", "crate"],
+        "tavern": ["table", "barrel", "barrel"],
+        "canteen": ["table", "table", "sack"],
+        "market": ["crate", "sack", "barrel"],
+        "training_ground": ["dummy", "dummy", "dummy"],
+        "infirmary": ["crate"],
+        "quarters": ["barrel"],
+        "gather_site": ["crate", "sack"]
+      },
+      "chimneys": ["smithy", "canteen", "tavern"],
+      "leaf": "5E8C3E", "leafDark": "3F6A2E", "trunk": "6B4A30", "crop": "8DB255", "wood": "A9784A", "iron": "5C5A58",
+      "straw": "D9B26F", "water": "6FA8D6", "flag": "C8463D", "door": "5A3E2B", "window": "F2D98A"
+    }
   },
   "hud": {
     "moodBands": [-30, -10, 10, 30],
