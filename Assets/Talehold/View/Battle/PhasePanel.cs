@@ -62,7 +62,7 @@ namespace Talehold.View.Battle
             if (_runner == null || _runner.World == null) return;
             var world = _runner.World;
             var s = _data.Strings;
-            GUI.skin.font = WhiteboxSprites.Font;
+            Ui.UiTheme.ApplyImgui(); // HUD와 같은 색 (07 7.3 W6 UI 2차)
             var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = 16 };
 
             switch (world.Run.Phase)

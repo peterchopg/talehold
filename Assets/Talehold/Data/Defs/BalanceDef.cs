@@ -58,6 +58,9 @@ namespace Talehold.Data
         /// <summary>초상화 목록 (07 7.3, 03 3.9).</summary>
         public PortraitsBalance Portraits { get; set; } = new PortraitsBalance();
 
+        /// <summary>HUD 표시 구간 (07 7.3 W6 UI 2차).</summary>
+        public HudBalance Hud { get; set; } = new HudBalance();
+
         /// <summary>알림 피드 (07 7.3, 7.7).</summary>
         public FeedBalance Feed { get; set; } = new FeedBalance();
 
@@ -352,6 +355,24 @@ namespace Talehold.Data
         /// <summary>여파: 쓰러뜨린 적 하나당.</summary>
         public float PerKill { get; set; } = 2f;
         public List<FameSourceDef> Sources { get; set; } = new List<FameSourceDef>();
+    }
+
+    /// <summary>HUD 표시 구간 (07 7.3 W6 UI 2차, 7.4 라벨 + 막대).</summary>
+    public sealed class HudBalance
+    {
+        /// <summary>요새 분위기 라벨 경계(오름차순). 경계 수 + 1개의 라벨 hud.mood.0 …</summary>
+        public List<float> MoodBands { get; set; } = new List<float>(); // JSON 목록은 기본값에 덧붙으므로 비워 둔다
+        /// <summary>호감 → 하트 수 경계(오름차순). 넘은 경계 수가 하트 수.</summary>
+        public List<float> HeartAffinity { get; set; } = new List<float>();
+        /// <summary>욕구 막대가 붉어지는 값.</summary>
+        public float NeedLow { get; set; } = 30f;
+        /// <summary>특성 태그 → 칩 색(16진).</summary>
+        public Dictionary<string, string> TraitTagColors { get; set; } = new Dictionary<string, string>();
+        public string TraitDefaultColor { get; set; } = "8C7A62";
+        /// <summary>최근 소식 칸 수.</summary>
+        public int FeedShown { get; set; } = 6;
+        /// <summary>카드의 관계 수.</summary>
+        public int CardRelations { get; set; } = 3;
     }
 
     public sealed class LogBalance

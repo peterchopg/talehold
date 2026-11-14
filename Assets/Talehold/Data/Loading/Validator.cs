@@ -77,6 +77,13 @@ namespace Talehold.Data
             foreach (var n in NeedIds.All) yield return "need." + n;
             foreach (var m in data.Memories) yield return "memory." + m.Id;
             foreach (var r in data.TraitRules) yield return r.LogKey;
+            foreach (var map in data.Maps) // 장소 이름표 (07 7.3 W6 UI 2차)
+            {
+                foreach (var w in map.Workplaces.Keys) yield return "place." + w;
+                foreach (var z in map.Zones) yield return "place." + z.Id;
+            }
+            if (data.Balance?.Hud != null)
+                for (int i = 0; i <= data.Balance.Hud.MoodBands.Count; i++) yield return "hud.mood." + i;
             foreach (var st in data.Storylets.Where(st => st.Speaker != null)) // 화자 대사 (07 7.13, 14.5)
             {
                 yield return st.TextKey;

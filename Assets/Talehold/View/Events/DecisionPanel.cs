@@ -19,6 +19,9 @@ namespace Talehold.View.Events
         bool _inboxOpen;
         int? _open;
 
+        /// <summary>알림함 목록을 열고 닫는다 (HUD 명령 메뉴).</summary>
+        public void ToggleInbox() => _inboxOpen = !_inboxOpen;
+
         public void Build(SimRunner runner)
         {
             _runner = runner;
@@ -58,17 +61,13 @@ namespace Talehold.View.Events
             if (_runner == null || _runner.World == null) return;
             var world = _runner.World;
             var s = _data.Strings;
-            GUI.skin.font = WhiteboxSprites.Font;
+            Ui.UiTheme.ApplyImgui(); // HUD와 같은 색 (07 7.3 W6 UI 2차)
 
             var urgent = world.Decisions.Items.FirstOrDefault(d => d.Urgent);
             if (urgent != null) _open = urgent.Id;
 
             int count = world.Decisions.Items.Count;
-            var inboxRect = new Rect(Screen.width - 10f - 4 * 46f - 120f, 4f, 112f, WhiteboxBootstrap.TopBarHeight - 8f);
-            var normal = GUI.backgroundColor;
-            if (count > 0) GUI.backgroundColor = new Color(1f, 0.85f, 0.4f);
-            if (GUI.Button(inboxRect, s.Get("hud.inbox", count.ToString()))) _inboxOpen = !_inboxOpen;
-            GUI.backgroundColor = normal;
+            var inboxRect = new Rect(Screen.width / 2f - 56f, Screen.height * 0.22f, 112f, 0f); // 알림함 목록 자리 (버튼은 HUD 명령 메뉴)
 
             if (_inboxOpen && urgent == null)
             {

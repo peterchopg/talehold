@@ -142,6 +142,15 @@
     "whyContributors": 3,
     "lifeImportance": 3
   },
+  "hud": {
+    "moodBands": [-30, -10, 10, 30],
+    "heartAffinity": [10, 30, 50, 70],
+    "needLow": 30,
+    "traitTagColors": { "fear": "B85450", "combat": "A8443C", "social": "C9607E", "work": "5F8F45", "order": "4F6FA0", "drink": "9A6B3F", "race": "7E62A8", "need": "7FA650", "schedule": "4F8C8C", "stress": "8E3B5E", "injury": "6F6255" },
+    "traitDefaultColor": "8C7A62",
+    "feedShown": 6,
+    "cardRelations": 3
+  },
   "portraits": {
     "angerHours": 6,
     "anxietyStress": 60,

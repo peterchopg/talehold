@@ -42,12 +42,13 @@ namespace Talehold.View
         PhasePanel _phase;
         DecisionPanel _decisions;
         Jobs.JobBoardPanel _jobs;
+        Ui.GameHud _hud;
         Camera _camera;
         MovementSystem _speed;
         bool _built;
 
-        public const float TopBarHeight = 32f;
-        static readonly Color CurrentSpeedColor = new Color(1f, 0.85f, 0.4f);
+        /// <summary>IMGUI 창이 피할 위쪽 높이(화면 픽셀). HUD 상단 바(07 7.3 W6 UI 2차) 아래.</summary>
+        public const float TopBarHeight = 80f;
 
         public Camera Camera => _camera;
         public CharacterMarkers Markers => _markers;
@@ -67,7 +68,7 @@ namespace Talehold.View
 
             _map = new GameObject("Map").AddComponent<WhiteboxMapView>();
             _map.transform.SetParent(transform, false);
-            _map.Build(world.Map.Def);
+            _map.Build(world.Map.Def, _runner.Data.Strings);
 
             _markers = new GameObject("Characters").AddComponent<CharacterMarkers>();
             _markers.transform.SetParent(transform, false);
@@ -120,6 +121,10 @@ namespace Talehold.View
             _jobs.transform.SetParent(transform, false);
             _jobs.Build(_runner);
 
+            _hud = new GameObject("HUD").AddComponent<Ui.GameHud>(); // 게임 화면 HUD (07 7.3 W6 UI 2차)
+            _hud.transform.SetParent(transform, false);
+            _hud.Build(_runner, _markers, _camera, _feed, _portraits, _info, _decisions, _jobs);
+
             _built = true;
             Refresh();
             return true;
@@ -138,7 +143,10 @@ namespace Talehold.View
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _bubbles.Refresh();
+            _hud?.Refresh();
         }
+
+        public Ui.GameHud Hud => _hud;
 
         void HandleInput()
         {
@@ -172,6 +180,7 @@ namespace Talehold.View
             if (Mathf.Abs(scroll) > 0.01f)
                 _camera.orthographicSize = Mathf.Clamp(_camera.orthographicSize * (scroll > 0 ? 0.9f : 1.1f), minZoom, maxZoom);
 
+            if (Ui.GameHud.PointerOverUi()) return; // HUD 위 클릭은 맵으로 보내지 않는다
             var world = _camera.ScreenToWorldPoint(mouse.position.ReadValue());
             if (mouse.leftButton.wasPressedThisFrame)
                 _markers.Selected = _markers.Pick(world);
@@ -180,75 +189,6 @@ namespace Talehold.View
                 _runner.World.Enqueue(new DebugMoveCommand(_markers.Selected.Value, IsoMapping.WorldToTile(_map.Grid, world)));
         }
 
-        void OnGUI()
-        {
-            if (!_built) return;
-            var world = _runner.World;
-            var strings = _runner.Data.Strings;
-            GUI.skin.font = WhiteboxSprites.Font;
 
-            DrawTopBar(TopBar.Build(world, _runner.Data, _runner.Paused, _runner.SpeedIndex));
-
-            // 화이트박스 디버그 줄 (07 7.3 구현 규칙: hud.* 키)
-            string text = "";
-            if (_markers.Selected.HasValue)
-            {
-                var c = world.Characters.Get(_markers.Selected.Value);
-                if (c != null)
-                {
-                    string action = c.Action == null ? "-" : c.Action.Def.Id + (c.Action.Performing ? "" : " (" + strings.Get("hud.moving") + ")");
-                    text += strings.Get("hud.debug.selected", c.Name, action, c.Position.ToString(), c.Move.Destination?.ToString() ?? "-", _speed.SpeedOf(c).ToString("0.0"));
-                    var t = c.Traces?.Latest;
-                    if (t != null)
-                    {
-                        var top = t.Chosen.Factors.OrderByDescending(f => System.Math.Abs(f.Delta)).Take(factorsShown);
-                        text += "\n" + strings.Get("hud.debug.why", t.Chosen.ToString(), t.RunnerUp?.ToString() ?? "-", string.Join(" · ", top));
-                    }
-                    text += "\n";
-                }
-            }
-
-            foreach (var r in world.Commands.LastRejections) text += strings.Get("hud.rejected", strings.Get(r.Result.ErrorKey)) + "\n";
-            text += strings.Get("hud.help") + " · " + world.Run.Phase;
-
-            GUI.Label(new Rect(12, Screen.height - 110f, 1400, 104), text); // 좌측은 초상화 목록, 디버그 줄은 아래
-        }
-
-        void DrawTopBar(TopBar bar)
-        {
-            GUI.Box(new Rect(0, 0, Screen.width, TopBarHeight), GUIContent.none);
-            float x = 10f, y = 4f, h = TopBarHeight - 8f;
-            var label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft };
-            foreach (var cell in new[] { bar.Date, bar.Wave, bar.Silver, bar.Food, bar.Material })
-            {
-                if (cell.Text == null) continue;
-                var content = new GUIContent(cell.Text, cell.Tooltip);
-                float w = label.CalcSize(content).x + 18f;
-                GUI.Label(new Rect(x, y, w, h), content, label);
-                x += w;
-            }
-
-            float bx = Screen.width - 10f - bar.Speeds.Count * 46f;
-            var normal = GUI.backgroundColor;
-            foreach (var b in bar.Speeds)
-            {
-                GUI.backgroundColor = b.Current ? CurrentSpeedColor : normal;
-                if (GUI.Button(new Rect(bx, y, 42f, h), b.Text) && !_info.Open.HasValue)
-                {
-                    if (b.Index == TopBar.PauseIndex) _runner.Paused = true;
-                    else { _runner.SpeedIndex = b.Index; _runner.Paused = false; }
-                }
-                bx += 46f;
-            }
-            GUI.backgroundColor = normal;
-
-            if (!string.IsNullOrEmpty(GUI.tooltip))
-            {
-                var tip = new GUIContent(GUI.tooltip);
-                var size = GUI.skin.box.CalcSize(tip);
-                var mouse = Event.current.mousePosition;
-                GUI.Box(new Rect(mouse.x + 12f, mouse.y + 16f, size.x + 8f, size.y + 4f), tip);
-            }
-        }
     }
 }

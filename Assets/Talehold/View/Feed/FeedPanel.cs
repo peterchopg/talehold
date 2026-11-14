@@ -49,29 +49,5 @@ namespace Talehold.View.Feed
             return _markers.Focus(item.Actors[0], _camera);
         }
 
-        void OnGUI()
-        {
-            if (_feed == null) return;
-            GUI.skin.font = WhiteboxSprites.Font;
-            var area = new Rect(Screen.width - width - 8f, top, width, Screen.height * 0.6f);
-            GUI.Box(area, _data.Strings.Get("feed.title"));
-
-            var style = new GUIStyle(GUI.skin.button) { alignment = TextAnchor.UpperLeft, wordWrap = true };
-            float inner = width - 28f;
-            var view = new Rect(0, 0, inner, _feed.Items.Sum(i => style.CalcHeight(new GUIContent(i.Label(_data.Strings)), inner) + 2f));
-            _scroll = GUI.BeginScrollView(new Rect(area.x + 4f, area.y + 22f, width - 8f, area.height - 26f), _scroll, view);
-            float y = 0f;
-            var normal = GUI.contentColor;
-            foreach (var item in _feed.Items)
-            {
-                var content = new GUIContent(item.Label(_data.Strings));
-                float h = style.CalcHeight(content, inner);
-                GUI.contentColor = item.Highlight ? HighlightColor : normal;
-                if (GUI.Button(new Rect(0, y, inner, h), content, style)) Focus(item);
-                y += h + 2f;
-            }
-            GUI.contentColor = normal;
-            GUI.EndScrollView();
-        }
     }
 }

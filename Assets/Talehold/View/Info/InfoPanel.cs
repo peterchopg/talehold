@@ -76,7 +76,7 @@ namespace Talehold.View.Info
             var info = Refresh();
             if (info == null) return;
             var s = _data.Strings;
-            GUI.skin.font = WhiteboxSprites.Font;
+            Ui.UiTheme.ApplyImgui(); // HUD와 같은 색 (07 7.3 W6 UI 2차)
 
             float w = Mathf.Min(640f, Screen.width - 420f), h = Screen.height * 0.75f;
             var area = new Rect((Screen.width - w) / 2f, WhiteboxBootstrap.TopBarHeight + 10f, w, h);

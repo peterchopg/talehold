@@ -75,7 +75,13 @@ namespace Talehold.Tools.Editor
                 }
                 Debug.Log("[Whitebox] " + Talehold.View.Battle.PhasePanel.BattleText(w, runner.Data));
             }
+            // HUD 카드가 보이게 주민 한 명을 고른다(-snapshotSelect 번호, 기본 0)
+            int pick = int.TryParse(Arg("-snapshotSelect"), out var sel) ? sel : 0;
+            var residents = runner.World.Characters.All.Where(c => c.Status == Talehold.Sim.Characters.CharacterStatus.Active).OrderBy(c => c.Id.Value).ToList();
+            if (pick >= 0 && pick < residents.Count) bootstrap.Markers.Selected = residents[pick].Id;
             bootstrap.Refresh();
+            bootstrap.Hud?.Refresh(true);
+            Canvas.ForceUpdateCanvases();
 
             var camera = bootstrap.Camera;
             const int width = 1600, height = 900;

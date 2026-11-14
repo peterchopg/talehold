@@ -73,7 +73,8 @@ namespace Talehold.View.Portraits
             }
         }
 
-        void Click(CharacterId id)
+        /// <summary>선택·카메라 이동, 두 번 누르면 정보창 (HUD 주민 목록이 부른다).</summary>
+        public void Click(CharacterId id)
         {
             _markers.Focus(id, _camera);
             bool twice = _lastClicked == id && Time.unscaledTime - _lastClickTime <= doubleClickSeconds;
@@ -82,50 +83,5 @@ namespace Talehold.View.Portraits
             if (twice) OpenInfo?.Invoke(id);
         }
 
-        void OnGUI()
-        {
-            if (_world == null) return;
-            GUI.skin.font = WhiteboxSprites.Font;
-            var s = _data.Strings;
-            var rows = Rows;
-            var area = new Rect(8f, WhiteboxBootstrap.TopBarHeight + 6f, width, Screen.height * 0.6f);
-            GUI.Box(area, GUIContent.none);
-
-            var style = new GUIStyle(GUI.skin.button) { alignment = TextAnchor.UpperLeft, wordWrap = true, richText = true };
-            float inner = width - 28f;
-            var contents = new List<GUIContent>();
-            float total = 0f;
-            foreach (var row in rows)
-            {
-                string text = row.Label(s);
-                var warnings = string.Join(" · ", row.WarningLabels(s));
-                if (warnings.Length > 0) text += $"\n<color=#{ColorUtility.ToHtmlStringRGB(WarningColor)}>! {warnings}</color>";
-                var content = new GUIContent(text);
-                contents.Add(content);
-                total += Mathf.Max(style.CalcHeight(content, inner), PortraitSize + 4f) + 2f; // 초상화가 있는 줄의 높이까지
-            }
-
-            _scroll = GUI.BeginScrollView(new Rect(area.x + 4f, area.y + 4f, width - 8f, area.height - 8f), _scroll, new Rect(0, 0, inner, total));
-            float y = 0f;
-            var normal = GUI.backgroundColor;
-            for (int i = 0; i < rows.Count; i++)
-            {
-                float h = style.CalcHeight(contents[i], inner);
-                GUI.backgroundColor = _markers.Selected == rows[i].Id ? new Color(1f, 0.85f, 0.4f) : normal;
-                var c = _world.Characters.Get(rows[i].Id);
-                var portrait = c == null ? null : Art.ArtRegistry.Current.Portrait(c.ArchetypeId, rows[i].Emotion); // 초상화 에셋 (09 9.7)
-                if (portrait != null)
-                {
-                    h = Mathf.Max(h, PortraitSize + 4f);
-                    if (GUI.Button(new Rect(0, y, inner, h), GUIContent.none, style)) Click(rows[i].Id);
-                    DrawSprite(new Rect(2f, y + 2f, PortraitSize, PortraitSize), portrait);
-                    GUI.Label(new Rect(PortraitSize + 6f, y + 2f, inner - PortraitSize - 8f, h - 4f), contents[i], new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true });
-                }
-                else if (GUI.Button(new Rect(0, y, inner, h), contents[i], style)) Click(rows[i].Id);
-                y += h + 2f;
-            }
-            GUI.backgroundColor = normal;
-            GUI.EndScrollView();
-        }
     }
 }
