@@ -82,5 +82,28 @@ namespace Talehold.Tests
             foreach (var job in _data.Jobs) Assert.IsTrue(art.Jobs.ContainsKey(job.Id), "직무 색 " + job.Id);
             Assert.IsTrue(ColorUtility.TryParseHtmlString("#" + art.Grass, out _));
         }
+
+        [Test]
+        public void DailyLifeIconsAreValidData()
+        {
+            var art = _data.Balance.PlaceholderArt;
+            var activities = System.Enum.GetNames(typeof(Talehold.Sim.Characters.Activity));
+            foreach (var kv in art.ActivityIcons)
+            {
+                CollectionAssert.Contains(activities, kv.Key, "활동 이름");
+                Assert.IsTrue(PlaceholderArt.Icon(kv.Value).HasValue, kv.Value);
+            }
+            foreach (var kv in art.InteractionEmotes)
+            {
+                Assert.IsNotNull(_data.Interaction(kv.Key), "상호작용 ID " + kv.Key);
+                Assert.IsTrue(PlaceholderArt.Icon(kv.Value).HasValue, kv.Value);
+            }
+            foreach (var x in _data.Interactions) Assert.IsTrue(art.InteractionEmotes.ContainsKey(x.Id), "모든 상호작용에 감정 아이콘 " + x.Id);
+            Assert.AreEqual(("♥", PlaceholderArt.Hex("D95C7A")), PlaceholderArt.Icon("♥|D95C7A").Value);
+            Assert.IsFalse(PlaceholderArt.Icon("bad").HasValue);
+            Assert.Greater(art.Hair.Count, 3, "JSON 목록이 기본값에 덧붙지 않는다");
+            Assert.AreEqual(PlaceholderArt.HairColor(art, "garon"), PlaceholderArt.HairColor(art, "garon"), "같은 원형은 같은 머리색");
+            Assert.Greater(art.CameraStartZoom, 0f);
+        }
     }
 }

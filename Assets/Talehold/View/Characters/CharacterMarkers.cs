@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Talehold.View.Characters
 {
     /// <summary>
-    /// 캐릭터 화이트박스 표식(원 + 이름). Sim의 연속 좌표를 틱 사이에서 보간한다 (08 8.4).
+    /// 주민 표식(2등신 도형 + 활동 몸짓·아이콘, 09 9.8 W6 일상 표현). Sim의 연속 좌표를 틱 사이에서 보간한다 (08 8.4).
     /// Sim 상태를 읽기만 한다.
     /// </summary>
     public sealed class CharacterMarkers : MonoBehaviour
@@ -17,13 +17,24 @@ namespace Talehold.View.Characters
         {
             public Character Character;
             public Transform Root;
+            /// <summary>몸·얼굴·머리카락·눈을 묶어 자세(기울기·앉기·눕기)를 한 번에 준다 (09 9.8 W6 일상 표현).</summary>
+            public Transform Figure;
             public SpriteRenderer Body;
-            /// <summary>도형 아트의 머리·그림자·선택 고리 (09 9.8 W6). 아트 에셋이 있으면 머리는 없다.</summary>
-            public SpriteRenderer Head, Shadow, Ring;
+            /// <summary>도형 아트의 얼굴·머리카락·눈·그림자·선택 고리. 아트 에셋이 있으면 얼굴·머리카락·눈은 없다.</summary>
+            public SpriteRenderer Head, Hair, Eyes, Shadow, Ring, Arrow;
+            /// <summary>머리 위 아이콘(활동 또는 상호작용 감정).</summary>
+            public Transform Icon;
+            public SpriteRenderer IconBack;
+            public TextMesh IconGlyph;
             public bool HasArt;
+            public bool FacingLeft;
             public TextMesh Name;
             public Vector2 From;
             public Vector2 To;
+            /// <summary>상호작용 감정 아이콘: 글자·색·시작 시각(실시간).</summary>
+            public string EmoteGlyph;
+            public Color EmoteColor;
+            public float EmoteAt = -100f;
         }
 
         readonly List<Marker> _markers = new List<Marker>();
@@ -32,6 +43,9 @@ namespace Talehold.View.Characters
         long _lastTick = -1;
 
         public CharacterId? Selected { get; set; }
+
+        /// <summary>말풍선이 떠 있는 주민인가 (그동안은 아이콘을 숨기고 이름을 보인다). 부트스트랩이 정한다.</summary>
+        public System.Func<CharacterId, bool> HasBubble { get; set; }
 
         public void Build(World world, Grid grid, Talehold.Data.PlaceholderArtBalance art = null)
         {
@@ -44,19 +58,56 @@ namespace Talehold.View.Characters
 
                 var shadow = Part(root, "Shadow", PlaceholderArt.Shadow, Color.white);
                 var ring = Part(root, "Ring", PlaceholderArt.Ring, Ui.UiTheme.GoldLight);
-                var body = Part(root, "Body", null, Color.white);
+                var figure = new GameObject("Figure").transform;
+                figure.SetParent(root, false);
+                var body = Part(figure, "Body", null, Color.white);
                 var asset = Art.ArtRegistry.Current.Character(c.ArchetypeId); // 같은 이름의 에셋이 있으면 그것 (09 9.7)
-                SpriteRenderer head = null;
+                SpriteRenderer head = null, hair = null, eyes = null;
                 if (asset != null) body.sprite = asset;
                 else
                 {
-                    body.sprite = PlaceholderArt.Body; // 머리 + 몸 실루엣 (09 9.8 W6)
-                    head = Part(root, "Head", PlaceholderArt.Head, Skin(c.RaceId));
+                    body.sprite = PlaceholderArt.Body; // 2등신: 몸 + 얼굴 + 머리카락 + 눈 (09 9.8 W6 일상 표현)
+                    head = Part(figure, "Head", PlaceholderArt.Head, Skin(c.RaceId));
+                    hair = Part(figure, "Hair", PlaceholderArt.Hair, PlaceholderArt.HairColor(_art, c.ArchetypeId));
+                    eyes = Part(figure, "Eyes", PlaceholderArt.Eyes, Color.white);
                 }
 
-                var name = WhiteboxSprites.Label(root, c.Name, new Vector3(0f, 0.85f, 0f), Color.white, SortingOrders.CharacterLabels, 0.1f);
+                var arrow = Part(root, "Arrow", PlaceholderArt.Arrow, Ui.UiTheme.Gold);
+                var icon = new GameObject("Icon").transform;
+                icon.SetParent(root, false);
+                var iconBack = Part(icon, "Back", PlaceholderArt.IconBubble, Color.white);
+                var glyph = WhiteboxSprites.Label(icon, "", new Vector3(0f, -0.02f, 0f), Color.white, SortingOrders.CharacterLabels + 2, 0.09f);
+                glyph.anchor = TextAnchor.MiddleCenter;
+                glyph.fontStyle = FontStyle.Bold;
+
+                var name = WhiteboxSprites.Label(root, c.Name, new Vector3(0f, 1.35f, 0f), Color.white, SortingOrders.CharacterLabels, 0.1f);
                 var p = Position(c);
-                _markers.Add(new Marker { Character = c, Root = root, Body = body, Head = head, Shadow = shadow, Ring = ring, HasArt = asset != null, Name = name, From = p, To = p });
+                _markers.Add(new Marker
+                {
+                    Character = c, Root = root, Figure = figure, Body = body, Head = head, Hair = hair, Eyes = eyes, Shadow = shadow, Ring = ring,
+                    Arrow = arrow, Icon = icon, IconBack = iconBack, IconGlyph = glyph, HasArt = asset != null, Name = name, From = p, To = p,
+                });
+            }
+            world.Events.Subscribe(OnBatch);
+        }
+
+        /// <summary>상호작용 사실 → 두 사람 머리 위 감정 아이콘 (09 9.8 W6 일상 표현).</summary>
+        void OnBatch(IReadOnlyList<SimEvent> batch)
+        {
+            foreach (var e in batch)
+            {
+                if (!(e is Talehold.Sim.Log.FactRecorded f) || f.Entry.Type != Talehold.Sim.Log.LogType.Interaction) continue;
+                if (!_art.InteractionEmotes.TryGetValue(f.Entry.SubType, out var spec)) continue;
+                var icon = PlaceholderArt.Icon(spec);
+                if (!icon.HasValue) continue;
+                foreach (var id in f.Entry.Actors)
+                    foreach (var m in _markers)
+                        if (m.Character.Id == id)
+                        {
+                            m.EmoteGlyph = icon.Value.glyph;
+                            m.EmoteColor = icon.Value.color;
+                            m.EmoteAt = Time.unscaledTime;
+                        }
             }
         }
 
@@ -72,6 +123,12 @@ namespace Talehold.View.Characters
         Color Skin(string race) => PlaceholderArt.Hex(_art.Skin.TryGetValue(race ?? "", out var hex) ? hex : _art.JobDefault);
         Color JobColor(string job) => PlaceholderArt.Hex(_art.Jobs.TryGetValue(job ?? "none", out var hex) ? hex : _art.JobDefault);
 
+        Marker MarkerOf(CharacterId id)
+        {
+            foreach (var m in _markers) if (m.Character.Id == id) return m;
+            return null;
+        }
+
         /// <summary>새 틱이 지났으면 보간 구간을 갱신하고, alpha(0~1)만큼 보간해 그린다.</summary>
         public void Refresh(World world, float alpha)
         {
@@ -79,10 +136,12 @@ namespace Talehold.View.Characters
             long key = battle != null ? -1 - battle.StepCount : world.Clock.Tick; // 전투 중에는 스텝마다 보간 구간을 바꾼다
             bool newTick = key != _lastTick;
             _lastTick = key;
+            float now = Time.unscaledTime;
 
             foreach (var m in _markers)
             {
-                bool present = m.Character.Status == CharacterStatus.Active;
+                var c = m.Character;
+                bool present = c.Status == CharacterStatus.Active;
                 m.Root.gameObject.SetActive(present);
                 if (!present) continue;
 
@@ -90,39 +149,89 @@ namespace Talehold.View.Characters
                 {
                     // 직전 구간의 끝점에서 이번 틱의 Sim 위치까지 보간한다.
                     m.From = m.To;
-                    var unit = battle?.Unit(Talehold.Sim.Combat.UnitKey.Resident(m.Character.Id));
-                    m.To = unit != null ? new Vector2(unit.Position.X, unit.Position.Y) : Position(m.Character);
+                    var unit = battle?.Unit(Talehold.Sim.Combat.UnitKey.Resident(c.Id));
+                    m.To = unit != null ? new Vector2(unit.Position.X, unit.Position.Y) : Position(c);
                 }
-                var u2 = battle?.Unit(Talehold.Sim.Combat.UnitKey.Resident(m.Character.Id));
+                var u2 = battle?.Unit(Talehold.Sim.Combat.UnitKey.Resident(c.Id));
                 bool down = u2 != null && u2.Down;
-                var tint = m.HasArt ? Color.white : JobColor(m.Character.JobId); // 몸은 직무 색 (09 9.8 W6)
+                var tint = m.HasArt ? Color.white : JobColor(c.JobId); // 몸은 직무 색 (09 9.8 W6)
                 m.Body.color = down ? tint * 0.4f : tint;
-                if (m.Head != null) m.Head.color = down ? Skin(m.Character.RaceId) * 0.5f : Skin(m.Character.RaceId);
+                if (m.Head != null) m.Head.color = down ? Skin(c.RaceId) * 0.5f : Skin(c.RaceId);
                 var p = Vector2.Lerp(m.From, m.To, alpha);
                 var world3 = IsoMapping.ToWorld(_grid, p.x, p.y);
                 m.Root.position = world3;
 
-                // 걷는 동안 위아래로 살짝 흔들린다(View 시간만 쓴다, Sim과 무관). 쓰러지면 눕는다.
+                // 보는 방향: 상호작용 중이면 상대 쪽, 아니면 움직이는 쪽 (화면 x)
+                var moveScreen = IsoMapping.ToWorld(_grid, m.To.x, m.To.y) - IsoMapping.ToWorld(_grid, m.From.x, m.From.y);
+                var partner = c.Action != null && !c.Action.Completed && c.Action.Target.HasValue ? MarkerOf(c.Action.Target.Value) : null;
+                if (partner != null && partner.Root.gameObject.activeSelf) m.FacingLeft = partner.Root.position.x < world3.x;
+                else if (Mathf.Abs(moveScreen.x) > 1e-4f) m.FacingLeft = moveScreen.x < 0f;
+                foreach (var sr in new[] { m.Body, m.Head, m.Hair, m.Eyes })
+                    if (sr != null) sr.flipX = m.FacingLeft;
+
+                // 활동 몸짓 (View 시간만 쓴다, Sim과 무관)
                 bool walking = (m.To - m.From).sqrMagnitude > 1e-6f && !down;
-                float bob = walking ? Mathf.Abs(Mathf.Sin(Time.unscaledTime * 12f + m.Character.Id.Value)) * 0.05f : 0f;
-                var pose = Quaternion.Euler(0, 0, down ? 80f : 0f);
-                m.Body.transform.localPosition = new Vector3(0f, bob, 0f);
-                m.Body.transform.localRotation = pose;
-                if (m.Head != null)
-                {
-                    m.Head.transform.localPosition = new Vector3(0f, bob, 0f);
-                    m.Head.transform.localRotation = pose;
-                }
+                var activity = battle != null ? Activity.Battle : c.Activity;
+                float t = now + c.Id.Value * 0.37f;
+                float y = 0f, angle = 0f;
+                if (down || activity == Activity.Sleeping) angle = m.FacingLeft ? -85f : 85f;          // 눕기
+                else if (walking) y = Mathf.Abs(Mathf.Sin(t * 12f)) * 0.07f;                            // 걷기 흔들림
+                else if (activity == Activity.Working || activity == Activity.Training)
+                    angle = Mathf.Sin(t * 7f) * 11f * (m.FacingLeft ? -1f : 1f);                        // 일하는 반복 동작
+                else if (activity == Activity.Eating || activity == Activity.Resting || activity == Activity.Socializing)
+                    y = -0.09f;                                                                         // 앉은 자세
+                m.Figure.localPosition = new Vector3(0f, y, 0f);
+                m.Figure.localRotation = Quaternion.Euler(0, 0, angle);
 
                 int order = SortingOrders.Characters - Mathf.RoundToInt(world3.y * 100f);
                 m.Shadow.sortingOrder = order - 3;
                 m.Ring.sortingOrder = order - 2;
                 m.Body.sortingOrder = order;
                 if (m.Head != null) m.Head.sortingOrder = order + 1;
-                bool selected = Selected.HasValue && Selected.Value == m.Character.Id;
-                m.Ring.enabled = selected; // 선택하면 발밑에 금색 고리
+                if (m.Eyes != null) m.Eyes.sortingOrder = order + 2;
+                if (m.Hair != null) m.Hair.sortingOrder = order + 3;
+
+                bool selected = Selected.HasValue && Selected.Value == c.Id;
+                bool bubble = HasBubble != null && HasBubble(c.Id);
+                m.Ring.enabled = selected; // 선택: 발밑 금색 고리 + 머리 위 화살표
+                m.Arrow.enabled = selected;
+                float scale = LabelScale.Value;
+                m.Arrow.transform.localPosition = new Vector3(0f, 1.42f + Mathf.Sin(now * 3f) * 0.06f, 0f);
+                m.Arrow.transform.localScale = Vector3.one * scale;
+                m.Arrow.sortingOrder = SortingOrders.CharacterLabels + 3;
+
+                // 이름: 고른 주민과 말풍선이 떠 있는 주민만
+                m.Name.gameObject.SetActive(selected || bubble);
                 m.Name.color = selected ? new Color(1f, 0.9f, 0.4f) : Color.white;
-                m.Name.transform.localScale = Vector3.one * LabelScale.Value;
+                m.Name.transform.localScale = Vector3.one * scale;
+                m.Name.transform.localPosition = new Vector3(0f, selected ? 1.68f : 1.35f, 0f);
+
+                // 머리 위 아이콘: 상호작용 감정(떠오르며 사라짐) > 활동. 말풍선이 있으면 숨긴다.
+                string glyph = null;
+                Color color = Color.white;
+                float rise = 0f;
+                float age = now - m.EmoteAt;
+                if (age >= 0f && age < _art.EmoteSeconds && m.EmoteGlyph != null)
+                {
+                    glyph = m.EmoteGlyph;
+                    color = m.EmoteColor;
+                    rise = age / _art.EmoteSeconds * 0.18f;
+                }
+                else if (!walking && !down && _art.ActivityIcons.TryGetValue(activity.ToString(), out var spec))
+                {
+                    var icon = PlaceholderArt.Icon(spec);
+                    if (icon.HasValue) { glyph = icon.Value.glyph; color = icon.Value.color; }
+                }
+                bool showIcon = glyph != null && !bubble;
+                m.Icon.gameObject.SetActive(showIcon);
+                if (showIcon)
+                {
+                    m.IconGlyph.text = glyph;
+                    m.IconGlyph.color = color;
+                    m.Icon.localPosition = new Vector3(0.38f, 1.25f + rise, 0f);
+                    m.Icon.localScale = Vector3.one * scale;
+                    m.IconBack.sortingOrder = SortingOrders.CharacterLabels + 1;
+                }
             }
         }
 

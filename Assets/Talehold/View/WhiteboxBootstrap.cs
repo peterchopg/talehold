@@ -84,8 +84,15 @@ namespace Talehold.View
                 var grid = world.Map.Grid;
                 var center = IsoMapping.ToWorld(_map.Grid, (grid.Width - 1) / 2f, (grid.Height - 1) / 2f);
                 _camera.transform.position = new Vector3(center.x, center.y, -10f);
-                _camera.orthographicSize = Mathf.Clamp((grid.Width + grid.Height) * 0.25f / 2f + 1f, minZoom, maxZoom);
-                _referenceZoom = _camera.orthographicSize; // 처음 배율에서 글자가 기본 크기
+                _referenceZoom = Mathf.Clamp((grid.Width + grid.Height) * 0.25f / 2f + 1f, minZoom, maxZoom); // 맵 전체가 보이는 크기에서 글자가 기본 크기
+                var art = _runner.Data.Balance.PlaceholderArt;
+                _camera.orthographicSize = Mathf.Clamp(art.CameraStartZoom, minZoom, maxZoom); // 광장 중심 가까이 (09 9.8 W6 일상 표현)
+                var spawn = world.Map.Def.Spawn;
+                if (spawn != null)
+                {
+                    var plaza = IsoMapping.ToWorld(_map.Grid, spawn[0], spawn[1]);
+                    _camera.transform.position = new Vector3(plaza.x, plaza.y, -10f);
+                }
                 _camera.backgroundColor = new Color(0.12f, 0.13f, 0.15f);
                 _camera.clearFlags = CameraClearFlags.SolidColor;
             }
@@ -93,6 +100,7 @@ namespace Talehold.View
             _bubbles = new GameObject("Bubbles").AddComponent<SpeechBubbles>();
             _bubbles.transform.SetParent(transform, false);
             _bubbles.Build(world, _runner.Data, _markers, _camera);
+            _markers.HasBubble = id => _bubbles.Board.Active.Any(b => b.Speaker == id); // 말풍선이 있으면 아이콘을 숨기고 이름을 보인다
 
             _feed = new GameObject("Feed").AddComponent<FeedPanel>();
             _feed.transform.SetParent(transform, false);

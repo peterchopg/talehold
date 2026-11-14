@@ -307,44 +307,127 @@ namespace Talehold.View.Map
 
         // ---------- 사람 ----------
 
-        static Sprite _body, _head, _shadow, _ring;
+        static Sprite _body, _head, _hair, _eyes, _shadow, _ring, _bubble, _arrow;
 
-        /// <summary>몸 실루엣(어깨 넓은 둥근 몸통 + 다리), 흰색. 발이 피벗.</summary>
-        public static Sprite Body => _body != null ? _body : _body = Person(false);
-        /// <summary>머리 원, 흰색. 몸과 같은 피벗(발).</summary>
-        public static Sprite Head => _head != null ? _head : _head = Person(true);
+        // 2등신 (09 9.8 W6 일상 표현): 캔버스 48×84, 발이 피벗. 머리 중심 (24, 54) 반지름 16, 몸통은 작게.
+        const int PW = 48, PH = 84;
+        static readonly Vector2 HeadCenter = new Vector2(24, 56);
+        const float HeadRadius = 16f;
+
+        /// <summary>몸(둥근 몸통 + 다리), 흰색(직무 색으로 물들인다). 발이 피벗.</summary>
+        public static Sprite Body => _body != null ? _body : _body = Person(Part.Body);
+        /// <summary>얼굴 원, 흰색(피부색).</summary>
+        public static Sprite Head => _head != null ? _head : _head = Person(Part.Head);
+        /// <summary>머리카락: 정수리 덮개 + 오른쪽으로 내린 앞머리(좌우 뒤집어 보는 방향을 보인다).</summary>
+        public static Sprite Hair => _hair != null ? _hair : _hair = Person(Part.Hair);
+        /// <summary>눈 두 점(오른쪽으로 치우침), 색 그대로.</summary>
+        public static Sprite Eyes => _eyes != null ? _eyes : _eyes = Person(Part.Eyes);
         public static Sprite Shadow => _shadow != null ? _shadow : _shadow = Ellipse(64, 32, new Color(0f, 0f, 0f, 0.35f), false, 110f);
         public static Sprite Ring => _ring != null ? _ring : _ring = Ellipse(80, 40, Color.white, true, 100f);
+        /// <summary>머리 위 아이콘 원(흰 바탕 + 갈색 테두리).</summary>
+        public static Sprite IconBubble => _bubble != null ? _bubble : _bubble = Bubble(40);
+        /// <summary>선택 화살표 ▼ (흰색, 금색으로 물들인다).</summary>
+        public static Sprite Arrow => _arrow != null ? _arrow : _arrow = Triangle(32, 24);
 
-        static Sprite Person(bool head)
+        enum Part { Body, Head, Hair, Eyes }
+
+        static Sprite Person(Part part)
         {
-            const int w = 40, h = 72;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[w * h];
+            var tex = new Texture2D(PW, PH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[PW * PH];
             var outline = new Color32(40, 30, 22, 255);
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
+            for (int y = 0; y < PH; y++)
+                for (int x = 0; x < PW; x++)
                 {
                     float fx = x + 0.5f, fy = y + 0.5f;
+                    var p = new Vector2(fx, fy);
+                    float head = Vector2.Distance(p, HeadCenter) - HeadRadius;
                     float d;
-                    if (head) d = Vector2.Distance(new Vector2(fx, fy), new Vector2(20, 56)) - 11f;           // 머리
-                    else
+                    switch (part)
                     {
-                        float torso = RoundedBox(fx - 20, fy - 30, 13f, 13f, 6f);                          // 몸통
-                        float legs = Mathf.Min(RoundedBox(fx - 14.5f, fy - 9, 4.5f, 9f, 2.5f), RoundedBox(fx - 25.5f, fy - 9, 4.5f, 9f, 2.5f));
-                        d = Mathf.Min(torso, legs);
+                        case Part.Head: d = head; break;
+                        case Part.Hair:
+                            // 정수리 덮개(머리보다 조금 큰 원의 위쪽) + 오른쪽 앞머리
+                            float cap = Mathf.Max(Vector2.Distance(p, HeadCenter + new Vector2(-1, 2)) - (HeadRadius + 1.5f), 56f - fy);
+                            float bang = RoundedBox(fx - 32, fy - 62, 7f, 5f, 4f); // 눈을 가리지 않게 위로
+                            d = Mathf.Min(cap, Mathf.Max(bang, head - 1.5f));
+                            break;
+                        case Part.Eyes:
+                            d = Mathf.Min(Vector2.Distance(p, new Vector2(21, 50)), Vector2.Distance(p, new Vector2(30, 50))) - 3f;
+                            break;
+                        default:
+                            float torso = RoundedBox(fx - 24, fy - 26, 10.5f, 11f, 5f);
+                            float legs = Mathf.Min(RoundedBox(fx - 19.5f, fy - 7, 3.8f, 7f, 2.5f), RoundedBox(fx - 28.5f, fy - 7, 3.8f, 7f, 2.5f));
+                            d = Mathf.Min(torso, legs);
+                            break;
                     }
-                    if (d > 1.5f) px[y * w + x] = new Color32(0, 0, 0, 0);
-                    else if (d > -0.5f) px[y * w + x] = outline;
+                    if (part == Part.Eyes)
+                    {
+                        px[y * PW + x] = d < 0.5f ? new Color32(35, 25, 20, (byte)(255 * Mathf.Clamp01(0.5f - d + 0.5f))) : new Color32(0, 0, 0, 0);
+                        continue;
+                    }
+                    if (d > 1.5f) px[y * PW + x] = new Color32(0, 0, 0, 0);
+                    else if (d > -0.5f) px[y * PW + x] = outline;
                     else
                     {
-                        byte v = (byte)(head ? 255 : (fx < 20 ? 255 : 228)); // 오른쪽을 살짝 어둡게
-                        px[y * w + x] = new Color32(v, v, v, 255);
+                        byte v = (byte)(fx < 24 ? 255 : 232); // 오른쪽을 살짝 어둡게
+                        px[y * PW + x] = new Color32(v, v, v, 255);
                     }
                 }
             tex.SetPixels32(px);
             tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), 100f); // 키 약 0.7칸
+            return Sprite.Create(tex, new Rect(0, 0, PW, PH), new Vector2(0.5f, 0f), 72f); // 키 약 1.17칸 (사람이 주인공으로 보이게)
+        }
+
+        static Sprite Bubble(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[size * size];
+            float c = size / 2f, r = size / 2f - 1.5f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(c, c)) - r;
+                    px[y * size + x] = d > 0.5f ? new Color32(0, 0, 0, 0) : d > -2.5f ? new Color32(90, 66, 45, 255) : new Color32(255, 251, 240, 255);
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 70f);
+        }
+
+        static Sprite Triangle(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float t = (y + 0.5f) / h;                 // 0 = 아래 꼭짓점
+                    float half = t * (w / 2f - 2f);
+                    float dx = Mathf.Abs(x + 0.5f - w / 2f);
+                    px[y * w + x] = dx <= half ? (dx >= half - 2.5f || y >= h - 3 ? new Color32(90, 66, 45, 255) : new Color32(255, 255, 255, 255)) : new Color32(0, 0, 0, 0);
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), 90f);
+        }
+
+        /// <summary>"글자|색" 데이터 → (글자, 색). 형식이 틀리면 null.</summary>
+        public static (string glyph, Color color)? Icon(string spec)
+        {
+            if (string.IsNullOrEmpty(spec)) return null;
+            int bar = spec.IndexOf('|');
+            if (bar <= 0) return null;
+            return (spec.Substring(0, bar), Hex(spec.Substring(bar + 1)));
+        }
+
+        /// <summary>주민의 머리카락 색: 원형 ID 글자 합으로 팔레트에서 고른다(실행마다 같다).</summary>
+        public static Color HairColor(PlaceholderArtBalance art, string archetypeId)
+        {
+            if (art.Hair.Count == 0) return Color.gray;
+            int sum = 0;
+            foreach (char ch in archetypeId ?? "") sum += ch;
+            return Hex(art.Hair[sum % art.Hair.Count]);
         }
 
         static float RoundedBox(float x, float y, float hx, float hy, float r)
