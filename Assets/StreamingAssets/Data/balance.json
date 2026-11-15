@@ -171,6 +171,14 @@
       "chimneys": ["smithy", "canteen", "tavern"],
       "leaf": "5E8C3E", "leafDark": "3F6A2E", "trunk": "6B4A30", "crop": "8DB255", "wood": "A9784A", "iron": "5C5A58",
       "straw": "D9B26F", "water": "6FA8D6", "flag": "C8463D", "door": "5A3E2B", "window": "F2D98A"
+    },
+    "expressions": {
+      "calm":    { "mouth": 0.35, "open": 0,    "brow": 0,    "eyes": 1 },
+      "joy":     { "mouth": 1,    "open": 0.45, "brow": 0.35, "eyes": 0.4, "blush": true },
+      "anger":   { "mouth": -0.6, "open": 0.15, "brow": -1,   "eyes": 0.85 },
+      "sorrow":  { "mouth": -0.8, "open": 0,    "brow": 1,    "eyes": 0.65, "tear": true },
+      "anxiety": { "mouth": -0.25,"open": 0,    "brow": 0.8,  "eyes": 1.1, "sweat": true },
+      "fear":    { "mouth": -0.5, "open": 0.7,  "brow": 1,    "eyes": 1.35, "sweat": true }
     }
   },
   "hud": {

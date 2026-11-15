@@ -58,6 +58,7 @@ namespace Talehold.View.Ui
         // 카드
         RectTransform _card;
         Image _portrait;
+        readonly List<Image> _residentFaces = new List<Image>();
         Text _portraitInitial, _cardName, _cardSub, _cardJob, _cardAction, _moodLabel, _stressLabel, _loyaltyLabel;
         RectTransform _traitsRow, _moodFill, _stressFill, _loyaltyFill;
         Image _moodFillImage, _stressFillImage, _loyaltyFillImage;
@@ -372,9 +373,13 @@ namespace Talehold.View.Ui
                 r.offsetMax = new Vector2(-10, -52 - i * 36);
                 var back = b.GetComponent<Image>();
                 name.alignment = TextAnchor.MiddleLeft;
-                name.rectTransform.Fill(36, 0, 120, 0);
+                name.rectTransform.Fill(42, 0, 120, 0);
                 var dot = UiKit.Image(b.transform, "Emotion", UiTheme.Circle, UiTheme.Good, false);
-                dot.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(10, 0), new Vector2(18, 18));
+                dot.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(4, 0), new Vector2(30, 30)); // 감정 색 테두리
+                var face = UiKit.Image(dot.transform, "Face", null, Color.white, false);
+                face.rectTransform.Fill(2, 2, 2, 2);
+                face.preserveAspect = true;
+                _residentFaces.Add(face);
                 var job = UiKit.Text(b.transform, "Job", 15, UiTheme.InkMuted, TextAnchor.MiddleRight, FontStyle.Bold);
                 job.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(-34, 0), new Vector2(110, 30));
                 var warn = UiKit.Text(b.transform, "Warn", 17, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -404,6 +409,10 @@ namespace Talehold.View.Ui
                 r.name.text = row.Name;
                 r.job.text = c?.JobId == null ? _data.Strings.Get("info.no_job") : _data.Job(c.JobId)?.Name ?? c.JobId;
                 r.dot.color = EmotionColor(row.Emotion);
+                var face = _residentFaces[i];
+                face.sprite = c == null ? null : Art.ArtRegistry.Current.Portrait(c.ArchetypeId, row.Emotion)
+                    ?? PlaceholderPortrait.Get(_data.Balance.PlaceholderArt, c.ArchetypeId, c.RaceId, c.JobId, row.Emotion);
+                face.enabled = face.sprite != null;
                 r.warn.transform.parent.gameObject.SetActive(row.Warnings != PortraitWarnings.None);
                 r.back.color = _markers.Selected == row.Id ? UiTheme.GoldLight : UiTheme.Parchment;
             }
@@ -588,6 +597,9 @@ namespace Talehold.View.Ui
             if (card == null) return;
 
             var art = Art.ArtRegistry.Current.Portrait(card.ArchetypeId, card.Emotion);
+            var who = world.Characters.Get(id.Value);
+            if (art == null && who != null) // 그림이 없으면 도형 초상화 (09 9.8 W6 도형 초상화)
+                art = PlaceholderPortrait.Get(_data.Balance.PlaceholderArt, who.ArchetypeId, who.RaceId, who.JobId, card.Emotion);
             _portrait.sprite = art;
             _portrait.enabled = art != null;
             _portraitInitial.text = art == null ? card.Name.Substring(0, 1) : "";

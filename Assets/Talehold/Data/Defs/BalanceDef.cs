@@ -397,6 +397,25 @@ namespace Talehold.Data
 
         /// <summary>소품·건물 외관 (09 9.8 W6 소품·건물 외관).</summary>
         public PlaceholderPropsBalance Props { get; set; } = new PlaceholderPropsBalance();
+
+        /// <summary>도형 초상화 표정: 감정 ID(EmotionIds) → 얼굴 수치 (09 9.8 W6 도형 초상화).</summary>
+        public Dictionary<string, PortraitExpression> Expressions { get; set; } = new Dictionary<string, PortraitExpression>();
+    }
+
+    /// <summary>도형 초상화 표정 수치 (09 9.8 W6 도형 초상화).</summary>
+    public sealed class PortraitExpression
+    {
+        /// <summary>입꼬리: -1 처짐 ~ 1 웃음.</summary>
+        public float Mouth { get; set; }
+        /// <summary>입 벌림 0~1.</summary>
+        public float Open { get; set; }
+        /// <summary>눈썹 안쪽: -1 찌푸림 ~ 1 올라감.</summary>
+        public float Brow { get; set; }
+        /// <summary>눈 크기: 0.3 실눈 ~ 1.4 크게 뜸.</summary>
+        public float Eyes { get; set; } = 1f;
+        public bool Blush { get; set; }
+        public bool Tear { get; set; }
+        public bool Sweat { get; set; }
     }
 
     /// <summary>소품 배치와 색 (09 9.8 W6 소품·건물 외관). 목록 기본값은 비워 둔다(JSON 목록은 덧붙는다).</summary>
