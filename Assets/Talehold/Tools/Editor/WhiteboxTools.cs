@@ -79,11 +79,17 @@ namespace Talehold.Tools.Editor
             int pick = int.TryParse(Arg("-snapshotSelect"), out var sel) ? sel : 0;
             var residents = runner.World.Characters.All.Where(c => c.Status == Talehold.Sim.Characters.CharacterStatus.Active).OrderBy(c => c.Id.Value).ToList();
             if (pick >= 0 && pick < residents.Count) bootstrap.Markers.Selected = residents[pick].Id;
+            // 렌더 크기를 먼저 정해야 HUD 패널 영역(말풍선 HUD 피하기)이 그림과 맞는다
+            const int width = 1600, height = 900;
+            var camera = bootstrap.Camera;
+            var rt = new RenderTexture(width, height, 24);
+            camera.targetTexture = rt;
+            camera.aspect = (float)width / height;
             bootstrap.Refresh();
             bootstrap.Hud?.Refresh(true);
             Canvas.ForceUpdateCanvases();
+            bootstrap.Refresh(); // 배치된 HUD 패널을 보고 말풍선을 다시 놓는다
 
-            var camera = bootstrap.Camera;
             // -snapshotZoom n: 카메라 확대(직교 크기)와 고른 주민 중심
             if (float.TryParse(Arg("-snapshotZoom"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zoom))
             {
@@ -93,10 +99,6 @@ namespace Talehold.Tools.Editor
                 bootstrap.Refresh(); // 글자 배율을 새 확대에 맞춘다
                 Canvas.ForceUpdateCanvases();
             }
-            const int width = 1600, height = 900;
-            var rt = new RenderTexture(width, height, 24);
-            camera.targetTexture = rt;
-            camera.aspect = (float)width / height;
             camera.Render();
             RenderTexture.active = rt;
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false);

@@ -49,6 +49,9 @@ namespace Talehold.View.Bubbles
 
         public BubbleBoard Board => _board;
 
+        /// <summary>지금 보이는 HUD 패널의 월드 영역 (W6 말풍선 펼치기와 HUD 피하기). 없으면 HUD를 피하지 않는다.</summary>
+        public System.Func<IReadOnlyList<Rect>> Blockers;
+
         public void Build(World world, GameData data, CharacterMarkers markers, Camera camera, WhiteboxMapView map = null)
         {
             _world = world;
@@ -176,6 +179,8 @@ namespace Talehold.View.Bubbles
             bool iconOnly = s >= bb.IconOnlyScale;
             var placed = new List<Rect>();
             var cover = new List<Rect>();
+            var hud = Blockers?.Invoke() ?? (IReadOnlyList<Rect>)System.Array.Empty<Rect>();
+            Rect view = View(bb.EdgeMargin * s);
 
             // 화면 아래(앞)쪽 화자부터 놓고, 이미 놓인 말풍선과 겹치면 위로 쌓는다.
             foreach (var (slot, b, at) in order.OrderBy(o => o.at.y).ThenBy(o => o.bubble.FactId))
@@ -183,7 +188,7 @@ namespace Talehold.View.Bubbles
                 Vector2 size = Measure(slot, b, iconOnly, s, out var content);
                 Vector2 tip = at + HeadOffset;
                 var rect = new Rect(tip.x - size.x / 2f, tip.y + TailHeight * s, size.x, size.y);
-                rect = BubbleLayout.Stack(rect, placed, StackGap * s);
+                rect = BubbleLayout.Place(rect, placed, hud, view, StackGap * s, bb.SpreadMax * s, bb.StackWeight);
                 placed.Add(rect);
                 cover.Add(rect);
                 cover.Add(new Rect(tip.x - SpeakerHalfWidth, tip.y - SpeakerHeight, SpeakerHalfWidth * 2f, rect.yMin - tip.y + SpeakerHeight)); // 꼬리와 화자
@@ -191,6 +196,15 @@ namespace Talehold.View.Bubbles
             }
 
             _map?.FadePlates(r => BubbleLayout.Covered(r, cover), bb.CoveredLabelAlpha);
+        }
+
+        /// <summary>카메라가 보는 월드 영역에서 margin만큼 안쪽. 카메라가 없으면 제한하지 않는다.</summary>
+        Rect View(float margin)
+        {
+            if (_camera == null || !_camera.orthographic) return new Rect(-1e6f, -1e6f, 2e6f, 2e6f);
+            float hh = _camera.orthographicSize, hw = hh * _camera.aspect;
+            Vector2 c = _camera.transform.position;
+            return new Rect(c.x - hw + margin, c.y - hh + margin, 2f * (hw - margin), 2f * (hh - margin));
         }
 
         /// <summary>글자·아이콘을 채우고 판 크기(월드)를 돌려준다. content = (이름·대사 묶음 너비, 높이, 이름 높이).</summary>
@@ -226,10 +240,13 @@ namespace Talehold.View.Bubbles
             slot.Back.size = rect.size;
             slot.Edge.size = rect.size + Vector2.one * EdgeWidth * 2f * s;
 
-            // 꼬리: 화자 쪽(판 안으로 가둔 x)에서 머리까지. 위로 쌓였으면 길게 늘인다.
+            // 꼬리: 화자 쪽(판 안으로 가둔 x)에서 머리를 향해 비스듬히. 위로 쌓였거나 옆으로 밀렸으면 길게 늘인다.
             float tx = Mathf.Clamp(tip.x, rect.xMin + TailWidth * s, rect.xMax - TailWidth * s);
-            slot.Tail.transform.position = new Vector3(tx, rect.yMin + EdgeWidth * s * 0.5f, 0f); // 판 뒤에서 시작해 테두리 아래로 나온다
-            float length = Mathf.Max(TailHeight * s, rect.yMin + EdgeWidth * s - tip.y);
+            var tailBase = new Vector2(tx, rect.yMin + EdgeWidth * s * 0.5f); // 판 뒤에서 시작해 테두리 아래로 나온다
+            var toTip = tip - tailBase;
+            float length = Mathf.Max(TailHeight * s, toTip.magnitude + EdgeWidth * s * 0.5f);
+            slot.Tail.transform.position = tailBase;
+            slot.Tail.transform.rotation = Quaternion.Euler(0f, 0f, toTip.sqrMagnitude > 1e-6f ? Mathf.Atan2(toTip.x, -toTip.y) * Mathf.Rad2Deg : 0f);
             slot.Tail.transform.localScale = new Vector3(s, length / TailHeight, 1f);
 
             float d = IconDiameter * s;

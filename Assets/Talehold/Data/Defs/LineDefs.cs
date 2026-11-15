@@ -39,6 +39,12 @@ namespace Talehold.Data
         public float IconOnlyScale { get; set; } = 0.85f;
         /// <summary>말풍선에 덮인 장소 이름표의 불투명도.</summary>
         public float CoveredLabelAlpha { get; set; } = 0.25f;
+        /// <summary>겹칠 때 옆으로 펼치는 최대 가로 이동 (월드 단위 × 글자 배율, W6 말풍선 펼치기).</summary>
+        public float SpreadMax { get; set; } = 3f;
+        /// <summary>자리 고르기에서 세로(위로 쌓기) 이동에 곱하는 비용. 1보다 크면 옆으로 펼치기를 더 좋아한다.</summary>
+        public float StackWeight { get; set; } = 3f;
+        /// <summary>카메라 가장자리에서 말풍선을 들여 놓는 여백 (월드 단위 × 글자 배율).</summary>
+        public float EdgeMargin { get; set; } = 0.15f;
         /// <summary>실패한 상호작용의 아이콘 원 색 (16진수).</summary>
         public string FailColor { get; set; } = "B6413A";
         /// <summary>상호작용 ID → 그림 아이콘 ID (09 9.8 W6 그림 아이콘).</summary>

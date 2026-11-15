@@ -68,6 +68,70 @@ namespace Talehold.View.Bubbles
             return box;
         }
 
+        /// <summary>
+        /// 자리 고르기 (05 5.9 W6 말풍선 펼치기와 HUD 피하기). 놓인 말풍선과 HUD 패널을 모두 피하는 자리를 먼저 찾고,
+        /// 없으면 HUD를 빼고 말풍선만 피하는 자리, 그래도 없으면 보이는 영역 안 가로 위치에서 위로 쌓는다.
+        /// </summary>
+        public static Rect Place(Rect box, IReadOnlyList<Rect> placed, IReadOnlyList<Rect> hud, Rect view, float gap, float spreadMax, float stackWeight = 1f)
+        {
+            if (TryPlace(box, placed.Concat(hud).ToList(), view, gap, spreadMax, stackWeight, out var all)) return all;
+            if (TryPlace(box, placed, view, gap, spreadMax, stackWeight, out var bubblesOnly)) return bubblesOnly;
+            box.x = ClampX(box, view);
+            return Stack(box, placed, gap);
+        }
+
+        /// <summary>
+        /// 장애물과 겹치지 않고, 보이는 영역 안이며, 원래 자리보다 아래로 가지 않고, 가로 이동이 spreadMax
+        /// (보이는 영역으로 밀어 넣은 거리가 더 크면 그 거리) 이하인 후보 중 비용(가로 + stackWeight × 세로)이 가장 작은 자리.
+        /// 같으면 세로 이동이 작은 쪽, 그다음 왼쪽.
+        /// </summary>
+        public static bool TryPlace(Rect box, IReadOnlyList<Rect> obstacles, Rect view, float gap, float spreadMax, float stackWeight, out Rect result)
+        {
+            float w = box.width, h = box.height;
+            float x0 = box.x;
+            float clampedX = ClampX(box, view);
+            float limit = Mathf.Max(spreadMax, Mathf.Abs(clampedX - x0));
+
+            var xs = new List<float> { clampedX };
+            var ys = new List<float> { box.y };
+            foreach (var o in obstacles)
+            {
+                xs.Add(o.xMax + gap);
+                xs.Add(o.xMin - gap - w);
+                ys.Add(o.yMax + gap);
+                ys.Add(o.yMin - gap - h);
+            }
+
+            const float Eps = 1e-4f;
+            bool found = false;
+            result = box;
+            float bestCost = float.PositiveInfinity, bestDy = float.PositiveInfinity;
+            foreach (float x in xs)
+            {
+                float dx = Mathf.Abs(x - x0);
+                if (dx > limit + Eps || x < view.xMin - Eps || x + w > view.xMax + Eps) continue;
+                foreach (float y in ys)
+                {
+                    float dy = y - box.y;
+                    if (dy < -Eps || y < view.yMin - Eps || y + h > view.yMax + Eps) continue;
+                    var c = new Rect(x, y, w, h);
+                    if (obstacles.Any(o => o.Overlaps(c))) continue;
+                    float cost = dx + stackWeight * dy;
+                    bool better = !found || cost < bestCost - Eps
+                        || (Mathf.Abs(cost - bestCost) <= Eps && (dy < bestDy - Eps || (Mathf.Abs(dy - bestDy) <= Eps && x < result.x)));
+                    if (!better) continue;
+                    found = true;
+                    result = c;
+                    bestCost = cost;
+                    bestDy = dy;
+                }
+            }
+            return found;
+        }
+
+        static float ClampX(Rect box, Rect view) =>
+            view.width >= box.width ? Mathf.Clamp(box.x, view.xMin, view.xMax - box.width) : view.center.x - box.width / 2f;
+
         /// <summary>이름표가 말풍선 하나라도에 덮이는지.</summary>
         public static bool Covered(Rect label, IReadOnlyList<Rect> bubbles) => bubbles.Any(b => b.Overlaps(label));
 
