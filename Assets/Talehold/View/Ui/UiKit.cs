@@ -74,17 +74,37 @@ namespace Talehold.View.Ui
             return t;
         }
 
-        /// <summary>색 원 안의 한 글자 아이콘 (아이콘 에셋 전까지).</summary>
-        public static Image Icon(Transform parent, string glyph, Color color, float size)
+        /// <summary>
+        /// 색 원 아이콘. 안에는 아이콘 그림(<see cref="UiIcons"/>: 에셋 → 도형)을, 없으면 한 글자를 넣는다 (09 9.8 W6 그림 아이콘).
+        /// </summary>
+        public static Image Icon(Transform parent, string glyph, Color color, float size, string iconId = null)
         {
-            var img = Image(parent, "Icon " + glyph, UiTheme.Circle, color, false);
+            var img = Image(parent, "Icon " + (iconId ?? glyph), UiTheme.Circle, color, false);
             img.rectTransform.sizeDelta = new Vector2(size, size);
             var ring = Image(img.transform, "Ring", UiTheme.Circle, new Color(1f, 1f, 1f, 0.25f), false);
             ring.rectTransform.Fill(2, 2, 2, 2);
             var t = Text(img.transform, "Glyph", Mathf.RoundToInt(size * 0.52f), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             t.rectTransform.Fill();
-            t.text = glyph;
+            var pic = Image(img.transform, "Picture", null, Color.white, false);
+            float pad = size * 0.16f;
+            pic.rectTransform.Fill(pad, pad, pad, pad);
+            pic.preserveAspect = true;
+            SetIcon(img, iconId, glyph);
             return img;
+        }
+
+        /// <summary>아이콘 내용을 바꾼다: 그림이 있으면 그림, 없으면 글자.</summary>
+        public static void SetIcon(Image icon, string iconId, string glyph)
+        {
+            var sprite = UiIcons.Get(iconId);
+            var pic = icon.transform.Find("Picture")?.GetComponent<Image>();
+            var text = icon.transform.Find("Glyph")?.GetComponent<Text>();
+            if (pic != null)
+            {
+                pic.sprite = sprite;
+                pic.enabled = sprite != null;
+            }
+            if (text != null) text.text = sprite != null ? "" : glyph;
         }
 
         /// <summary>붉은 원 배지 (숫자 또는 !). 비우면 숨긴다.</summary>
