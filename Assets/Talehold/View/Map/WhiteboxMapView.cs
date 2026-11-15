@@ -32,6 +32,21 @@ namespace Talehold.View.Map
             foreach (var p in _plates) p.localScale = scale;
         }
 
+        /// <summary>말풍선에 덮인 장소 이름표를 흐리게 한다 (05 5.9 W6 말풍선 정리). covered는 이름표 판의 월드 사각형을 받는다.</summary>
+        public void FadePlates(System.Func<Rect, bool> covered, float alpha)
+        {
+            foreach (var p in _plates)
+            {
+                var bg = p.GetComponent<SpriteRenderer>();
+                if (bg == null) continue;
+                var b = bg.bounds;
+                float a = covered(new Rect(b.min.x, b.min.y, b.size.x, b.size.y)) ? alpha : 1f;
+                bg.color = new Color(PlateFill.r, PlateFill.g, PlateFill.b, PlateFill.a * a);
+                var tm = p.GetComponentInChildren<TextMesh>();
+                if (tm != null) tm.color = new Color(PlateText.r, PlateText.g, PlateText.b, a);
+            }
+        }
+
         /// <summary>맵 해석 결과 (09 9.8 W6 프로그래머 아트). 테스트·스냅샷 확인용.</summary>
         public PlaceholderArt.Layout Layout { get; private set; }
 

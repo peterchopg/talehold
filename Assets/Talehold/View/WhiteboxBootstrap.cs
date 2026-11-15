@@ -99,8 +99,8 @@ namespace Talehold.View
 
             _bubbles = new GameObject("Bubbles").AddComponent<SpeechBubbles>();
             _bubbles.transform.SetParent(transform, false);
-            _bubbles.Build(world, _runner.Data, _markers, _camera);
-            _markers.HasBubble = id => _bubbles.Board.Active.Any(b => b.Speaker == id); // 말풍선이 있으면 아이콘을 숨기고 이름을 보인다
+            _bubbles.Build(world, _runner.Data, _markers, _camera, _map);
+            _markers.HasBubble = id => _bubbles.Board.Active.Any(b => b.Speaker == id); // 말풍선이 있으면 머리 위 아이콘을 숨긴다(이름은 말풍선 안에)
 
             _feed = new GameObject("Feed").AddComponent<FeedPanel>();
             _feed.transform.SetParent(transform, false);

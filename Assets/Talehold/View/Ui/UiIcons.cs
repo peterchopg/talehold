@@ -22,6 +22,7 @@ namespace Talehold.View.Ui
             "hud_food", "hud_material", "hud_silver", "hud_people", "hud_mood", "hud_wave", "hud_inbox", "hud_info",
             "hud_news", "hud_commands", "hud_time",
             "feed_relation", "feed_event", "feed_battle", "feed_economy", "feed_hero", "feed_state",
+            "talk_dots", "talk_pair", "talk_book", "talk_bolt", "talk_anger", "talk_burst",
         };
 
         /// <summary>소식 종류의 아이콘 ID.</summary>
@@ -48,12 +49,12 @@ namespace Talehold.View.Ui
             return PlaceholderArt.RoundedBox(u, v, h, h, r);
         };
 
-        /// <summary>다섯 꼭짓점 별 (극좌표로 바깥·안쪽 반지름 사이를 오간다).</summary>
-        static SdfFn Star(float cx, float cy, float outer, float inner) => (x, y) =>
+        /// <summary>꼭짓점 별 (극좌표로 바깥·안쪽 반지름 사이를 오간다). 기본 다섯 꼭짓점.</summary>
+        static SdfFn Star(float cx, float cy, float outer, float inner, int points = 5) => (x, y) =>
         {
             float dx = x - cx, dy = y - cy;
             float a = Mathf.Atan2(dx, dy); // 위가 0
-            float k = Mathf.Repeat(a / (Mathf.PI * 2f / 5f), 1f);
+            float k = Mathf.Repeat(a / (Mathf.PI * 2f / points), 1f);
             float tri = Mathf.Abs(k - 0.5f) * 2f; // 꼭짓점에서 1, 사이에서 0
             return Mathf.Sqrt(dx * dx + dy * dy) - Mathf.Lerp(inner, outer, tri * tri);
         };
@@ -78,6 +79,10 @@ namespace Talehold.View.Ui
             c.Shape(PlaceholderArt.Circle(32, 52, 4f), White, false);
             c.Shape(PlaceholderArt.Circle(32, 13, 4.5f), White, false);
         }
+
+        /// <summary>둥근 말풍선 + 왼쪽 아래 꼬리.</summary>
+        static SdfFn Balloon(float cx, float cy, float hx, float hy, float tailX, float tailY) =>
+            PlaceholderArt.Union(PlaceholderArt.RBox(cx, cy, hx, hy, hy * 0.7f), PlaceholderArt.Seg(cx - hx * 0.45f, cy - hy * 0.4f, tailX, tailY, 3f));
 
         static Sprite Draw(string id)
         {
@@ -149,6 +154,34 @@ namespace Talehold.View.Ui
                     break;
                 case "feed_hero": // 별
                     c.Shape(Star(32, 31, 26, 11), White, false);
+                    break;
+                case "talk_dots": // 점 셋 말풍선
+                    c.Shape(Balloon(32, 36, 24, 16, 12, 10), White, false);
+                    foreach (float x0 in new[] { 21f, 32f, 43f }) c.Shape(PlaceholderArt.Circle(x0, 36, 3.8f), Detail, false);
+                    break;
+                case "talk_pair": // 겹친 말풍선 둘
+                    c.Shape(Balloon(38, 42, 19, 12, 54, 24), new Color(1f, 1f, 1f, 0.7f), false);
+                    c.Shape(Balloon(26, 27, 19, 12, 10, 8), White, false);
+                    foreach (float x0 in new[] { 19f, 26f, 33f }) c.Shape(PlaceholderArt.Circle(x0, 27, 2.6f), Detail, false);
+                    break;
+                case "talk_book": // 펼친 책
+                    c.Shape(PlaceholderArt.Union(PlaceholderArt.RBox(19, 32, 12, 17, 2), PlaceholderArt.RBox(45, 32, 12, 17, 2)), White, false);
+                    foreach (float y0 in new[] { 40f, 33f, 26f })
+                    {
+                        c.Shape(PlaceholderArt.RBox(19, y0, 7, 1.2f, 1), Detail, false);
+                        c.Shape(PlaceholderArt.RBox(45, y0, 7, 1.2f, 1), Detail, false);
+                    }
+                    break;
+                case "talk_bolt": // 번개
+                    c.Shape(PlaceholderArt.Union(PlaceholderArt.Seg(40, 56, 22, 31, 4.5f), PlaceholderArt.Seg(22, 31, 42, 31, 4.5f), PlaceholderArt.Seg(42, 31, 24, 7, 4.5f)), White, false);
+                    break;
+                case "talk_anger": // 화난 십자 표시(네 모서리 꺾쇠)
+                    foreach (var (sx, sy) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
+                        c.Shape(PlaceholderArt.Union(PlaceholderArt.Seg(32 + sx * 7, 32 + sy * 22, 32 + sx * 7, 32 + sy * 7, 4f), PlaceholderArt.Seg(32 + sx * 7, 32 + sy * 7, 32 + sx * 22, 32 + sy * 7, 4f)), White, false);
+                    break;
+                case "talk_burst": // 터지는 별
+                    c.Shape(Star(32, 32, 28, 14, 8), White, false);
+                    c.Shape(Star(32, 32, 14, 8, 8), Detail, false);
                     break;
                 default:
                     return null;

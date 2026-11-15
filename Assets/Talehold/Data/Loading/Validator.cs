@@ -365,6 +365,15 @@ namespace Talehold.Data
             var ids = new HashSet<string>();
             if (data.Balance?.Bubbles != null && (data.Balance.Bubbles.MaxVisible <= 0 || data.Balance.Bubbles.Seconds <= 0f))
                 errors.Add(new DataError("balance.json", "bubbles: maxVisible·seconds는 양수"));
+            if (data.Balance?.Bubbles != null)
+            {
+                var bubbles = data.Balance.Bubbles;
+                if (bubbles.LineChars <= 0 || bubbles.MaxLines <= 0)
+                    errors.Add(new DataError("balance.json", "bubbles: lineChars·maxLines는 양수"));
+                var interactionIds = new HashSet<string>(data.Interactions.Select(x => x.Id));
+                foreach (var key in bubbles.Icons.Keys.Where(k => !interactionIds.Contains(k)).OrderBy(k => k, System.StringComparer.Ordinal))
+                    errors.Add(new DataError("balance.json", $"bubbles.icons: 알 수 없는 상호작용 '{key}'"));
+            }
             foreach (var bad in data.Interactions.Where(x => x.Emotion != null && !EmotionIds.All.Contains(x.Emotion)))
                 errors.Add(new DataError("interactions.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
             foreach (var bad in data.MoodFactors.Where(x => x.Emotion != null && !EmotionIds.All.Contains(x.Emotion)))
