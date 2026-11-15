@@ -495,7 +495,7 @@ namespace Talehold.View.Map
         // ---------- 소품 (09 9.8 W6 소품·건물 외관) ----------
 
         /// <summary>거리 함수(SDF)로 도형을 겹쳐 칠하는 작은 캔버스. 나중에 칠한 것이 위, 테두리는 어두운 갈색.</summary>
-        sealed class Canvas
+        internal sealed class Canvas
         {
             readonly Color32[] _px;
             readonly int _w, _h;
@@ -530,11 +530,11 @@ namespace Talehold.View.Map
             }
         }
 
-        static System.Func<float, float, float> Circle(float cx, float cy, float r) => (x, y) => Vector2.Distance(new Vector2(x, y), new Vector2(cx, cy)) - r;
-        static System.Func<float, float, float> Oval(float cx, float cy, float rx, float ry) =>
+        internal static System.Func<float, float, float> Circle(float cx, float cy, float r) => (x, y) => Vector2.Distance(new Vector2(x, y), new Vector2(cx, cy)) - r;
+        internal static System.Func<float, float, float> Oval(float cx, float cy, float rx, float ry) =>
             (x, y) => (new Vector2((x - cx) / rx, (y - cy) / ry).magnitude - 1f) * Mathf.Min(rx, ry);
-        static System.Func<float, float, float> RBox(float cx, float cy, float hx, float hy, float rr) => (x, y) => RoundedBox(x - cx, y - cy, hx, hy, rr);
-        static System.Func<float, float, float> Union(params System.Func<float, float, float>[] fs) => (x, y) => fs.Min(f => f(x, y));
+        internal static System.Func<float, float, float> RBox(float cx, float cy, float hx, float hy, float rr) => (x, y) => RoundedBox(x - cx, y - cy, hx, hy, rr);
+        internal static System.Func<float, float, float> Union(params System.Func<float, float, float>[] fs) => (x, y) => fs.Min(f => f(x, y));
         static readonly Color Soft = new Color(0f, 0f, 0f, 0.28f);
 
         static readonly Dictionary<string, Sprite> _props = new Dictionary<string, Sprite>();
@@ -759,16 +759,16 @@ namespace Talehold.View.Map
             return (spec.Substring(0, bar), Hex(spec.Substring(bar + 1)));
         }
 
-        /// <summary>주민의 머리카락 색: 원형 ID 글자 합으로 팔레트에서 고른다(실행마다 같다).</summary>
+        /// <summary>주민의 머리카락 색: 원형 ID 해시로 팔레트에서 고른다(실행마다 같다).</summary>
         public static Color HairColor(PlaceholderArtBalance art, string archetypeId)
         {
             if (art.Hair.Count == 0) return Color.gray;
-            int sum = 0;
-            foreach (char ch in archetypeId ?? "") sum += ch;
-            return Hex(art.Hair[sum % art.Hair.Count]);
+            uint hash = 2166136261u; // FNV-1a: 글자 합보다 원형마다 고르게 퍼진다
+            foreach (char ch in archetypeId ?? "") hash = unchecked((hash ^ ch) * 16777619u);
+            return Hex(art.Hair[(int)(hash % (uint)art.Hair.Count)]);
         }
 
-        static float RoundedBox(float x, float y, float hx, float hy, float r)
+        internal static float RoundedBox(float x, float y, float hx, float hy, float r)
         {
             float qx = Mathf.Abs(x) - hx + r, qy = Mathf.Abs(y) - hy + r;
             return new Vector2(Mathf.Max(qx, 0), Mathf.Max(qy, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0) - r;

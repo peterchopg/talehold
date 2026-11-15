@@ -152,6 +152,45 @@ namespace Talehold.Tools.Editor
             }
         }
 
+        /// <summary>
+        /// 도형 초상화 표 (09 9.8 W6 도형 초상화): 원형(줄) × 감정(칸)을 한 장의 PNG로. -sheetPath 경로 (기본 Temp/portraits.png).
+        /// </summary>
+        [MenuItem("Talehold/화이트박스/도형 초상화 표")]
+        public static void PortraitSheet()
+        {
+            string path = Arg("-sheetPath") ?? Path.Combine("Temp", "portraits.png");
+            var result = Talehold.Data.DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            if (!result.IsValid) throw new InvalidOperationException("데이터 오류");
+            var data = result.Data;
+            var art = data.Balance.PlaceholderArt;
+            var people = data.Archetypes.OrderBy(a => a.Id, StringComparer.Ordinal).Take(4).ToList();
+            var emotions = Talehold.Data.EmotionIds.All;
+            int w = Talehold.View.Portraits.PlaceholderPortrait.W, h = Talehold.View.Portraits.PlaceholderPortrait.H;
+            var sheet = new Texture2D(w * emotions.Length, h * people.Count, TextureFormat.RGBA32, false);
+            var back = Enumerable.Repeat(new Color32(222, 205, 170, 255), sheet.width * sheet.height).ToArray();
+            sheet.SetPixels32(back);
+            for (int row = 0; row < people.Count; row++)
+                for (int col = 0; col < emotions.Length; col++)
+                {
+                    var a = people[row];
+                    var job = data.Jobs.Count > 0 ? data.Jobs[(row * 3) % data.Jobs.Count].Id : null;
+                    var sprite = Talehold.View.Portraits.PlaceholderPortrait.Get(art, a.Id, a.Race, job, emotions[col]);
+                    var px = sprite.texture.GetPixels32();
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                        {
+                            var p = px[y * w + x];
+                            if (p.a == 0) continue;
+                            int sx = col * w + x, sy = (people.Count - 1 - row) * h + y;
+                            var under = sheet.GetPixel(sx, sy);
+                            sheet.SetPixel(sx, sy, Color.Lerp(under, p, p.a / 255f));
+                        }
+                }
+            sheet.Apply();
+            File.WriteAllBytes(path, sheet.EncodeToPNG());
+            Debug.Log($"[Whitebox] 도형 초상화 표 → {path} ({string.Join(", ", emotions)})");
+        }
+
         static string Arg(string name)
         {
             var args = Environment.GetCommandLineArgs();

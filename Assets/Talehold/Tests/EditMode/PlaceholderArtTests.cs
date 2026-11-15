@@ -107,6 +107,29 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void PortraitExpressionsCoverEveryEmotion()
+        {
+            var art = _data.Balance.PlaceholderArt;
+            foreach (var emotion in EmotionIds.All)
+            {
+                Assert.IsTrue(art.Expressions.ContainsKey(emotion), "표정 " + emotion);
+                var e = art.Expressions[emotion];
+                Assert.That(e.Mouth, Is.InRange(-1f, 1f));
+                Assert.That(e.Open, Is.InRange(0f, 1f));
+                Assert.That(e.Brow, Is.InRange(-1f, 1f));
+                Assert.That(e.Eyes, Is.InRange(0.3f, 1.5f));
+            }
+            foreach (var key in art.Expressions.Keys) CollectionAssert.Contains(EmotionIds.All, key, "감정 ID");
+            Assert.Greater(art.Expressions[EmotionIds.Joy].Mouth, art.Expressions[EmotionIds.Sorrow].Mouth, "기쁨은 웃고 슬픔은 처진다");
+            Assert.AreSame(art.Expressions[EmotionIds.Calm], Talehold.View.Portraits.PlaceholderPortrait.Expression(art, "unknown"), "없는 감정은 평온");
+
+            var calm = Talehold.View.Portraits.PlaceholderPortrait.Get(art, "garon", "human", "smith", EmotionIds.Calm);
+            Assert.IsNotNull(calm);
+            Assert.AreSame(calm, Talehold.View.Portraits.PlaceholderPortrait.Get(art, "garon", "human", "smith", EmotionIds.Calm), "같은 얼굴은 다시 쓴다");
+            Assert.AreNotSame(calm, Talehold.View.Portraits.PlaceholderPortrait.Get(art, "garon", "human", "smith", EmotionIds.Anger), "감정마다 다른 얼굴");
+        }
+
+        [Test]
         public void PropsArePlacedOnFreeTilesDeterministically()
         {
             var art = _data.Balance.PlaceholderArt;
