@@ -118,6 +118,21 @@ namespace Talehold.View.Ui
             Refresh(true);
         }
 
+        /// <summary>지금 보이는 HUD 패널들의 월드 영역 (05 5.9 W6 말풍선 HUD 피하기). 캔버스 바로 아래 패널만 본다.</summary>
+        public IReadOnlyList<Rect> Blockers()
+        {
+            var rects = new List<Rect>();
+            if (_canvas == null) return rects;
+            var corners = new Vector3[4];
+            foreach (Transform child in _canvas.transform)
+            {
+                if (!child.gameObject.activeInHierarchy || !(child is RectTransform rt)) continue;
+                rt.GetWorldCorners(corners);
+                rects.Add(Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y));
+            }
+            return rects;
+        }
+
         /// <summary>HUD 위에 마우스가 있는가 (맵 클릭을 막는다).</summary>
         public static bool PointerOverUi() => EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 

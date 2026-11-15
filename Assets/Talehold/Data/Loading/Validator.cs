@@ -373,6 +373,8 @@ namespace Talehold.Data
                 var bubbles = data.Balance.Bubbles;
                 if (bubbles.LineChars <= 0 || bubbles.MaxLines <= 0)
                     errors.Add(new DataError("balance.json", "bubbles: lineChars·maxLines는 양수"));
+                if (bubbles.SpreadMax < 0f || bubbles.EdgeMargin < 0f || bubbles.StackWeight <= 0f)
+                    errors.Add(new DataError("balance.json", "bubbles: spreadMax·edgeMargin은 0 이상, stackWeight는 양수"));
                 var interactionIds = new HashSet<string>(data.Interactions.Select(x => x.Id));
                 foreach (var key in bubbles.Icons.Keys.Where(k => !interactionIds.Contains(k)).OrderBy(k => k, System.StringComparer.Ordinal))
                     errors.Add(new DataError("balance.json", $"bubbles.icons: 알 수 없는 상호작용 '{key}'"));

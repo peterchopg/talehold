@@ -112,6 +112,60 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void PlaceSpreadsSidewaysBeforeStacking()
+        {
+            var view = new Rect(-10, -10, 20, 20);
+            var free = BubbleLayout.Place(new Rect(0, 0, 2, 1), new List<Rect>(), new List<Rect>(), view, 0.1f, 1.6f);
+            Assert.AreEqual(new Rect(0, 0, 2, 1), free, "장애물이 없으면 그대로");
+
+            // 같은 자리 말풍선: 옆 2.1 이동이 위 1.1 × 세로 비용 3보다 싸서 옆으로, 좌우 같으면 왼쪽
+            var obstacles = new List<Rect> { new Rect(0, 0, 2, 1) };
+            var side = BubbleLayout.Place(new Rect(0, 0, 2, 1), obstacles, new List<Rect>(), view, 0.1f, 2.5f, 3f);
+            Assert.AreEqual(0f, side.y, 1e-4f, "옆이 비면 위로 쌓지 않는다");
+            Assert.AreEqual(-2.1f, side.x, 1e-4f, "같은 거리면 왼쪽");
+
+            // 가로 이동 한도보다 멀면 위로 쌓는다
+            var up = BubbleLayout.Place(new Rect(0, 0, 2, 1), obstacles, new List<Rect>(), view, 0.1f, 1f, 3f);
+            Assert.AreEqual(0f, up.x, 1e-4f);
+            Assert.AreEqual(1.1f, up.y, 1e-4f);
+
+            // 반쯤 겹치면 가까운 오른쪽으로 조금만
+            var near = BubbleLayout.Place(new Rect(1.5f, 0, 2, 1), obstacles, new List<Rect>(), view, 0.1f, 1.6f, 3f);
+            var plain = BubbleLayout.Place(new Rect(0, 0, 2, 1), obstacles, new List<Rect>(), view, 0.1f, 2.5f, 1f);
+            Assert.AreEqual(1.1f, plain.y, 1e-4f, "세로 비용이 1이면 짧은 위로");
+            Assert.AreEqual(2.1f, near.x, 1e-4f);
+            Assert.AreEqual(0f, near.y, 1e-4f);
+        }
+
+        [Test]
+        public void PlaceStaysInsideViewAndAvoidsHud()
+        {
+            var view = new Rect(0, 0, 10, 10);
+            // 화면 오른쪽 밖으로 나가면 안으로 밀어 넣는다(한도보다 멀어도)
+            var edge = BubbleLayout.Place(new Rect(9.5f, 2, 3, 1), new List<Rect>(), new List<Rect>(), view, 0.1f, 0.5f);
+            Assert.AreEqual(7f, edge.x, 1e-4f);
+            Assert.AreEqual(2f, edge.y, 1e-4f);
+
+            // 왼쪽 위 HUD 패널 밑이면 패널을 피한다(아래로는 내려가지 않는다)
+            var hud = new List<Rect> { new Rect(0, 6, 4, 4) };
+            var avoid = BubbleLayout.Place(new Rect(1, 5.5f, 2, 1), new List<Rect>(), hud, view, 0.1f, 4f);
+            Assert.IsFalse(hud[0].Overlaps(avoid), avoid.ToString());
+            Assert.GreaterOrEqual(avoid.y, 5.5f - 1e-4f, "꼬리가 머리를 가리키도록 아래로 가지 않는다");
+            Assert.IsTrue(avoid.xMin >= view.xMin && avoid.xMax <= view.xMax && avoid.yMax <= view.yMax);
+
+            // HUD를 피할 곳이 없으면 HUD를 빼고 말풍선만 피한다(화면 밖으로 쌓지 않는다)
+            var wall = new List<Rect> { new Rect(0, 0, 10, 10) };
+            var underHud = BubbleLayout.Place(new Rect(4, 2, 2, 1), new List<Rect>(), wall, view, 0.1f, 1f);
+            Assert.AreEqual(new Rect(4, 2, 2, 1), underHud);
+
+            // 말풍선끼리도 둘 곳이 없으면 위로 쌓는다
+            var crowd = new List<Rect> { new Rect(3, 2, 4, 1) };
+            var stacked = BubbleLayout.Place(new Rect(4, 2, 2, 1), crowd, new List<Rect>(), view, 0.1f, 1f, 100f);
+            Assert.AreEqual(4f, stacked.x, 1e-4f);
+            Assert.AreEqual(3.1f, stacked.y, 1e-4f);
+        }
+
+        [Test]
         public void CoveredLabelsAndFailureKeys()
         {
             var bubbles = new List<Rect> { new Rect(0, 0, 2, 1) };
