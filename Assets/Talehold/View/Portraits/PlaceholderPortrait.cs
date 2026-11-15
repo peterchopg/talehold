@@ -25,6 +25,10 @@ namespace Talehold.View.Portraits
             return art.Expressions.TryGetValue(EmotionIds.Calm, out var calm) ? calm : new PortraitExpression();
         }
 
+        /// <summary>그 종족의 얼굴 특징. 없으면 기본(둥근 귀, 수염·엄니 없음).</summary>
+        public static RaceLook Look(PlaceholderArtBalance art, string raceId) =>
+            raceId != null && art.Races.TryGetValue(raceId, out var look) ? look : new RaceLook();
+
         /// <summary>같은 (원형, 종족, 직무, 감정)이면 같은 스프라이트.</summary>
         public static Sprite Get(PlaceholderArtBalance art, string archetypeId, string raceId, string jobId, string emotion)
         {
@@ -33,7 +37,7 @@ namespace Talehold.View.Portraits
             var skin = PlaceholderArt.Hex(art.Skin.TryGetValue(raceId ?? "", out var s) ? s : art.JobDefault);
             var job = PlaceholderArt.Hex(art.Jobs.TryGetValue(jobId ?? "none", out var j) ? j : art.JobDefault);
             var hair = PlaceholderArt.HairColor(art, archetypeId);
-            var sprite = Draw(skin, hair, job, Expression(art, emotion));
+            var sprite = Draw(skin, hair, job, Expression(art, emotion), Look(art, raceId));
             Cache[key] = sprite;
             return sprite;
         }
@@ -56,22 +60,42 @@ namespace Talehold.View.Portraits
 
         static Color Shade(Color c, float k) => new Color(c.r * k, c.g * k, c.b * k, 1f);
 
-        static Sprite Draw(Color skin, Color hair, Color job, PortraitExpression e)
+        static Sprite Draw(Color skin, Color hair, Color job, PortraitExpression e, RaceLook look)
         {
             var c = new PlaceholderArt.Canvas(W, H);
+            float fw = Mathf.Clamp(look.FaceWidth, 0.8f, 1.2f);
+            float hw = 50f * fw; // 얼굴 반너비
             // 어깨·목
             c.Shape(PlaceholderArt.RBox(80, 14, 64, 36, 28), job);
             c.Shape(PlaceholderArt.Oval(80, 50, 22, 7), Shade(job, 0.8f));
             c.Shape(PlaceholderArt.RBox(80, 56, 13, 12, 5), Shade(skin, 0.86f));
             // 귀·얼굴
-            c.Shape(PlaceholderArt.Union(PlaceholderArt.Circle(31, 96, 9), PlaceholderArt.Circle(129, 96, 9)), skin);
-            var head = PlaceholderArt.Oval(80, 100, 50, 52);
+            // 귀: earPoint만큼 끝이 위·바깥으로 길어진다
+            float ear = Mathf.Clamp01(look.EarPoint);
+            float exL = 80f - hw - 1f, exR = 80f + hw + 1f;
+            var ears = PlaceholderArt.Union(
+                PlaceholderArt.Circle(exL, 96, 9), PlaceholderArt.Circle(exR, 96, 9),
+                Seg(exL + 2f, 96, exL - 20f * ear, 96 + 26f * ear, 7f - 2.5f * ear),
+                Seg(exR - 2f, 96, exR + 20f * ear, 96 + 26f * ear, 7f - 2.5f * ear));
+            c.Shape(ears, skin);
+            var head = PlaceholderArt.Oval(80, 100, hw, 52);
             c.Shape(head, skin);
             // 머리카락: 정수리 덮개 + 옆머리 + 앞머리
-            var cap = Max(PlaceholderArt.Oval(80, 106, 55, 51), (x, y) => 120f - y);
-            var locks = PlaceholderArt.Union(PlaceholderArt.RBox(33, 108, 8, 18, 6), PlaceholderArt.RBox(127, 108, 8, 18, 6));
+            var cap = Max(PlaceholderArt.Oval(80, 106, hw + 5f, 51), (x, y) => 120f - y);
+            var locks = PlaceholderArt.Union(PlaceholderArt.RBox(80f - hw + 3f, 108, 8, 18, 6), PlaceholderArt.RBox(80f + hw - 3f, 108, 8, 18, 6));
             var bangs = Max(PlaceholderArt.Union(PlaceholderArt.Oval(98, 130, 30, 13), PlaceholderArt.Oval(60, 133, 24, 11)), (x, y) => head(x, y) - 2f);
             c.Shape(PlaceholderArt.Union(cap, locks, bangs), hair);
+
+            // 수염: 턱을 덮는 머리카락 색 + 콧수염 (입은 그 위에 그린다)
+            if (look.Beard)
+            {
+                var beard = Max(PlaceholderArt.Oval(80, 84, hw + 4f, 50f), (x, y) => y - 82f);
+                c.Shape(PlaceholderArt.Union(beard, PlaceholderArt.Oval(70, 79, 12, 5), PlaceholderArt.Oval(90, 79, 12, 5)), hair);
+            }
+
+            // 코
+            float nose = Mathf.Clamp01(look.Nose);
+            if (nose > 0.05f) c.Shape(PlaceholderArt.Oval(80, 84, 3f + 6f * nose, 2.5f + 5f * nose), Shade(skin, 0.88f), nose > 0.4f);
 
             // 볼 홍조
             if (e.Blush) c.Shape(PlaceholderArt.Union(PlaceholderArt.Oval(53, 80, 10, 5), PlaceholderArt.Oval(107, 80, 10, 5)), Cheek, false);
@@ -94,8 +118,8 @@ namespace Talehold.View.Portraits
             float brow = Mathf.Clamp(e.Brow, -1f, 1f);
             var browColor = Shade(hair, 0.7f);
             c.Shape(PlaceholderArt.Union(
-                Seg(50, 110 - brow * 1.5f, 72, 110 + brow * 6f, 2.6f),
-                Seg(88, 110 + brow * 6f, 110, 110 - brow * 1.5f, 2.6f)), browColor, false);
+                Seg(50, 110 - brow * 1.5f, 72, 110 + brow * 6f, 2.6f * Mathf.Clamp(look.Brow, 0.5f, 2f)),
+                Seg(88, 110 + brow * 6f, 110, 110 - brow * 1.5f, 2.6f * Mathf.Clamp(look.Brow, 0.5f, 2f))), browColor, false);
 
             // 입: 벌리면 웃는 D 모양(입꼬리 ≥ 0) 또는 O 모양, 다물면 곡선
             float mouth = Mathf.Clamp(e.Mouth, -1f, 1f), open = Mathf.Clamp01(e.Open);
@@ -105,6 +129,10 @@ namespace Talehold.View.Portraits
                 else c.Shape(PlaceholderArt.Oval(80, 70, 6f + open * 2f, 3f + open * 7f), MouthIn);
             }
             else c.Shape(Curve(x => 72f + mouth * 5f * (Mathf.Pow((x - 80f) / 11f, 2f) - 0.5f), 69f, 91f, 1.8f), Ink, false);
+
+            // 엄니: 아랫입술 양쪽에서 위로
+            if (look.Tusks)
+                c.Shape(PlaceholderArt.Union(PlaceholderArt.RBox(69, 69, 3f, 6f, 2.5f), PlaceholderArt.RBox(91, 69, 3f, 6f, 2.5f)), new Color(0.97f, 0.95f, 0.86f));
 
             // 눈물·식은땀
             if (e.Tear) c.Shape(PlaceholderArt.Oval(101, 80, 3.5f, 5.5f), Drop);
