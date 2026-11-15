@@ -759,13 +759,21 @@ namespace Talehold.View.Map
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), 90f);
         }
 
-        /// <summary>"글자|색" 데이터 → (글자, 색). 형식이 틀리면 null.</summary>
+        /// <summary>"글자|색[|그림 아이콘 ID]" 데이터 → (글자, 색). 형식이 틀리면 null.</summary>
         public static (string glyph, Color color)? Icon(string spec)
         {
             if (string.IsNullOrEmpty(spec)) return null;
-            int bar = spec.IndexOf('|');
-            if (bar <= 0) return null;
-            return (spec.Substring(0, bar), Hex(spec.Substring(bar + 1)));
+            var parts = spec.Split('|');
+            if (parts.Length < 2 || parts[0].Length == 0) return null;
+            return (parts[0], Hex(parts[1]));
+        }
+
+        /// <summary>"글자|색|그림 아이콘 ID"의 그림 ID (09 9.8 W6 맵 그림 아이콘). 없으면 null.</summary>
+        public static string IconId(string spec)
+        {
+            if (string.IsNullOrEmpty(spec)) return null;
+            var parts = spec.Split('|');
+            return parts.Length >= 3 && parts[2].Length > 0 ? parts[2] : null;
         }
 
         /// <summary>주민의 머리카락 색: 원형 ID 해시로 팔레트에서 고른다(실행마다 같다).</summary>

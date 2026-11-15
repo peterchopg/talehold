@@ -26,6 +26,8 @@ namespace Talehold.View.Characters
             public Transform Icon;
             public SpriteRenderer IconBack;
             public TextMesh IconGlyph;
+            /// <summary>머리 위 그림 아이콘 (09 9.8 W6 그림 아이콘). 그림이 없으면 글자.</summary>
+            public SpriteRenderer IconPicture;
             public bool HasArt;
             public bool FacingLeft;
             public TextMesh Name;
@@ -33,11 +35,13 @@ namespace Talehold.View.Characters
             public Vector2 To;
             /// <summary>상호작용 감정 아이콘: 글자·색·시작 시각(실시간).</summary>
             public string EmoteGlyph;
+            public string EmoteIconId;
             public Color EmoteColor;
             public float EmoteAt = -100f;
         }
 
         readonly List<Marker> _markers = new List<Marker>();
+        const float IconPictureSize = 0.4f; // 머리 위 흰 원(약 0.57) 안의 그림 너비
         Grid _grid;
         Talehold.Data.PlaceholderArtBalance _art;
         long _lastTick = -1;
@@ -79,13 +83,14 @@ namespace Talehold.View.Characters
                 var glyph = WhiteboxSprites.Label(icon, "", new Vector3(0f, -0.02f, 0f), Color.white, SortingOrders.CharacterLabels + 2, 0.09f);
                 glyph.anchor = TextAnchor.MiddleCenter;
                 glyph.fontStyle = FontStyle.Bold;
+                var picture = Part(icon, "Picture", null, Color.white);
 
                 var name = WhiteboxSprites.Label(root, c.Name, new Vector3(0f, 1.35f, 0f), Color.white, SortingOrders.CharacterLabels, 0.1f);
                 var p = Position(c);
                 _markers.Add(new Marker
                 {
                     Character = c, Root = root, Figure = figure, Body = body, Head = head, Hair = hair, Eyes = eyes, Shadow = shadow, Ring = ring,
-                    Arrow = arrow, Icon = icon, IconBack = iconBack, IconGlyph = glyph, HasArt = asset != null, Name = name, From = p, To = p,
+                    Arrow = arrow, Icon = icon, IconBack = iconBack, IconGlyph = glyph, IconPicture = picture, HasArt = asset != null, Name = name, From = p, To = p,
                 });
             }
             world.Events.Subscribe(OnBatch);
@@ -105,6 +110,7 @@ namespace Talehold.View.Characters
                         if (m.Character.Id == id)
                         {
                             m.EmoteGlyph = icon.Value.glyph;
+                            m.EmoteIconId = PlaceholderArt.IconId(spec);
                             m.EmoteColor = icon.Value.color;
                             m.EmoteAt = Time.unscaledTime;
                         }
@@ -207,26 +213,33 @@ namespace Talehold.View.Characters
                 m.Name.transform.localPosition = new Vector3(0f, selected ? 1.68f : 1.35f, 0f);
 
                 // 머리 위 아이콘: 상호작용 감정(떠오르며 사라짐) > 활동. 말풍선이 있으면 숨긴다.
-                string glyph = null;
+                string glyph = null, iconId = null;
                 Color color = Color.white;
                 float rise = 0f;
                 float age = now - m.EmoteAt;
                 if (age >= 0f && age < _art.EmoteSeconds && m.EmoteGlyph != null)
                 {
                     glyph = m.EmoteGlyph;
+                    iconId = m.EmoteIconId;
                     color = m.EmoteColor;
                     rise = age / _art.EmoteSeconds * 0.18f;
                 }
                 else if (!walking && !down && _art.ActivityIcons.TryGetValue(activity.ToString(), out var spec))
                 {
                     var icon = PlaceholderArt.Icon(spec);
-                    if (icon.HasValue) { glyph = icon.Value.glyph; color = icon.Value.color; }
+                    if (icon.HasValue) { glyph = icon.Value.glyph; color = icon.Value.color; iconId = PlaceholderArt.IconId(spec); }
                 }
                 bool showIcon = glyph != null && !bubble;
                 m.Icon.gameObject.SetActive(showIcon);
                 if (showIcon)
                 {
-                    m.IconGlyph.text = glyph;
+                    var picture = Ui.UiIcons.Get(iconId); // 흰 그림을 데이터 색으로 물들인다, 없으면 글자
+                    m.IconPicture.sprite = picture;
+                    m.IconPicture.enabled = picture != null;
+                    m.IconPicture.color = color;
+                    m.IconPicture.sortingOrder = SortingOrders.CharacterLabels + 2;
+                    if (picture != null) m.IconPicture.transform.localScale = Vector3.one * (IconPictureSize / Mathf.Max(0.0001f, picture.bounds.size.x));
+                    m.IconGlyph.text = picture != null ? "" : glyph;
                     m.IconGlyph.color = color;
                     m.Icon.localPosition = new Vector3(0.38f, 1.25f + rise, 0f);
                     m.Icon.localScale = Vector3.one * scale;

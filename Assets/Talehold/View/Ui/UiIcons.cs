@@ -23,6 +23,7 @@ namespace Talehold.View.Ui
             "hud_news", "hud_commands", "hud_time",
             "feed_relation", "feed_event", "feed_battle", "feed_economy", "feed_hero", "feed_state",
             "talk_dots", "talk_pair", "talk_book", "talk_bolt", "talk_anger", "talk_burst",
+            "act_work", "act_rest", "act_note", "act_sleep",
         };
 
         /// <summary>소식 종류의 아이콘 ID.</summary>
@@ -182,6 +183,30 @@ namespace Talehold.View.Ui
                 case "talk_burst": // 터지는 별
                     c.Shape(Star(32, 32, 28, 14, 8), White, false);
                     c.Shape(Star(32, 32, 14, 8, 8), Detail, false);
+                    break;
+                case "act_work": // 망치
+                    c.Shape(PlaceholderArt.Seg(16, 10, 38, 40, 4f), White, false);              // 자루
+                    c.Shape(PlaceholderArt.RBox(42, 44, 15, 8, 2), White, false);              // 머리 (기울이지 않은 단순형)
+                    c.Shape(PlaceholderArt.RBox(42, 44, 15, 1.5f, 1), Detail, false);
+                    break;
+                case "act_rest": // 김 나는 잔
+                    c.Shape(PlaceholderArt.RBox(28, 22, 15, 13, 4), White, false);
+                    c.Shape(Max(PlaceholderArt.Circle(45, 24, 8), (x, y) => -PlaceholderArt.Circle(45, 24, 4)(x, y)), White, false); // 손잡이
+                    foreach (float x0 in new[] { 22f, 34f })
+                        c.Shape(PlaceholderArt.Union(PlaceholderArt.Seg(x0, 40, x0 + 3, 47, 2f), PlaceholderArt.Seg(x0 + 3, 47, x0, 54, 2f)), White, false);
+                    break;
+                case "act_note": // 음표
+                    c.Shape(PlaceholderArt.Oval(22, 16, 9, 7), White, false);
+                    c.Shape(PlaceholderArt.Oval(44, 22, 9, 7), White, false);
+                    c.Shape(PlaceholderArt.Union(PlaceholderArt.RBox(29, 34, 2.5f, 18, 1), PlaceholderArt.RBox(51, 40, 2.5f, 18, 1)), White, false);
+                    c.Shape(PlaceholderArt.Seg(29, 51, 51, 57, 4f), White, false);
+                    break;
+                case "act_sleep": // Zz
+                    foreach (var (cx, cy, h) in new[] { (24f, 26f, 13f), (46f, 44f, 8f) })
+                        c.Shape(PlaceholderArt.Union(
+                            PlaceholderArt.Seg(cx - h, cy + h, cx + h, cy + h, 3.5f),
+                            PlaceholderArt.Seg(cx + h, cy + h, cx - h, cy - h, 3.5f),
+                            PlaceholderArt.Seg(cx - h, cy - h, cx + h, cy - h, 3.5f)), White, false);
                     break;
                 default:
                     return null;
