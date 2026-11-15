@@ -5,6 +5,7 @@ using Talehold.Sim.Core;
 using Talehold.Sim.Log;
 using Talehold.View.Characters;
 using Talehold.View.Map;
+using Talehold.View.Ui;
 using UnityEngine;
 using LogType = Talehold.Sim.Log.LogType;
 
@@ -12,69 +13,137 @@ namespace Talehold.View.Bubbles
 {
     /// <summary>
     /// 말풍선 (05 5.9). 상호작용 사실(틱 11단계 발행)을 받아 화자 머리 위에 띄운다. Sim 상태는 읽기만 한다.
-    /// 화이트박스: 어두운 상자 + "[이름] 대사" 글자.
+    /// W6 말풍선 정리: 양피지 판 + 테두리 + 꼬리, 왼쪽 색 원 아이콘, "화자 → 상대" 이름 줄, 줄 바꾼 대사. 멀리서는 아이콘만.
     /// </summary>
     public sealed class SpeechBubbles : MonoBehaviour
     {
         sealed class Slot
         {
             public Transform Root;
-            public TextMesh Text;
-            public SpriteRenderer Back;
+            public SpriteRenderer Edge, Back, Tail, Circle, Picture;
+            public TextMesh Glyph, Title, Text;
         }
 
-        static readonly Vector3 HeadOffset = new Vector3(0f, 1.6f, 0f); // 2등신 머리 위 (09 9.8 W6)
-        const float CharacterSize = 0.09f;
-        const float Padding = 0.08f;
-        const float Gap = 0.04f;
+        static readonly Vector3 HeadOffset = new Vector3(0f, 1.3f, 0f); // 2등신 머리 위 (09 9.8 W6)
+        static readonly Color FillColor = new Color(0.98f, 0.95f, 0.87f, 0.97f);
+        static readonly Color EdgeColor = new Color(0.36f, 0.26f, 0.17f, 1f);
+        static readonly Color Ink = new Color(0.23f, 0.17f, 0.12f);
+        static readonly Color TitleInk = new Color(0.45f, 0.32f, 0.18f);
+        const float TextSize = 0.13f;
+        const float TitleSize = 0.1f;
+        const float IconDiameter = 0.5f;
+        const float PadX = 0.13f, PadY = 0.09f, IconGap = 0.1f, LineGap = 0.03f, EdgeWidth = 0.035f;
+        const float TailWidth = 0.3f, TailHeight = 0.22f;
+        const float StackGap = 0.05f;
+        const float SpeakerHalfWidth = 0.3f, SpeakerHeight = 1.2f; // 화자 몸을 덮는 이름표도 흐리게
 
         readonly List<Slot> _slots = new List<Slot>();
         GameData _data;
+        World _world;
         CharacterMarkers _markers;
+        WhiteboxMapView _map;
         Camera _camera;
         BubbleBoard _board;
+        Color _fail;
+        static Sprite _tail;
 
         public BubbleBoard Board => _board;
 
-        public void Build(World world, GameData data, CharacterMarkers markers, Camera camera)
+        public void Build(World world, GameData data, CharacterMarkers markers, Camera camera, WhiteboxMapView map = null)
         {
+            _world = world;
             _data = data;
             _markers = markers;
             _camera = camera;
-            _board = new BubbleBoard(data.Balance.Bubbles.MaxVisible, data.Balance.Bubbles.Seconds);
+            _map = map;
+            var b = data.Balance.Bubbles;
+            _board = new BubbleBoard(b.MaxVisible, b.Seconds);
+            _fail = UiTheme.Hex(b.FailColor);
 
-            var box = Ui.UiTheme.WorldPlate; // HUD와 같은 양피지 말풍선 (07 7.3 W6 UI 2차)
-            for (int i = 0; i < data.Balance.Bubbles.MaxVisible; i++)
+            for (int i = 0; i < b.MaxVisible; i++)
             {
                 var root = new GameObject("Bubble " + i).transform;
                 root.SetParent(transform, false);
-                var back = new GameObject("Back").AddComponent<SpriteRenderer>();
-                back.transform.SetParent(root, false);
-                back.sprite = box;
-                back.drawMode = SpriteDrawMode.Sliced;
-                back.color = new Color(0.97f, 0.93f, 0.84f, 0.95f);
-                back.sortingOrder = SortingOrders.Bubbles;
-                var text = WhiteboxSprites.Label(root, "", Vector3.zero, new Color(0.23f, 0.17f, 0.12f), SortingOrders.Bubbles + 1, CharacterSize);
-                text.anchor = TextAnchor.MiddleCenter;
+                var s = new Slot { Root = root };
+                s.Edge = Renderer(root, "Edge", UiTheme.WorldPlate, EdgeColor, SortingOrders.Bubbles, true);
+                s.Back = Renderer(root, "Back", UiTheme.WorldPlate, FillColor, SortingOrders.Bubbles + 1, true);
+                s.Tail = Renderer(root, "Tail", TailSprite, Color.white, SortingOrders.Bubbles + 2, false);
+                s.Circle = Renderer(root, "Icon", UiTheme.Circle, Color.gray, SortingOrders.Bubbles + 3, false);
+                s.Picture = Renderer(root, "Picture", null, Color.white, SortingOrders.Bubbles + 4, false);
+                s.Glyph = WhiteboxSprites.Label(root, "", Vector3.zero, Color.white, SortingOrders.Bubbles + 4, TextSize);
+                s.Glyph.anchor = TextAnchor.MiddleCenter;
+                s.Glyph.fontStyle = FontStyle.Bold;
+                s.Title = WhiteboxSprites.Label(root, "", Vector3.zero, TitleInk, SortingOrders.Bubbles + 4, TitleSize);
+                s.Title.anchor = TextAnchor.UpperLeft;
+                s.Title.alignment = TextAlignment.Left;
+                s.Title.fontStyle = FontStyle.Bold;
+                s.Text = WhiteboxSprites.Label(root, "", Vector3.zero, Ink, SortingOrders.Bubbles + 4, TextSize);
+                s.Text.anchor = TextAnchor.UpperLeft;
+                s.Text.alignment = TextAlignment.Left;
                 root.gameObject.SetActive(false);
-                _slots.Add(new Slot { Root = root, Text = text, Back = back });
+                _slots.Add(s);
             }
 
             world.Events.Subscribe(OnBatch);
         }
 
+        static SpriteRenderer Renderer(Transform root, string name, Sprite sprite, Color color, int order, bool sliced)
+        {
+            var r = new GameObject(name).AddComponent<SpriteRenderer>();
+            r.transform.SetParent(root, false);
+            r.sprite = sprite;
+            if (sliced) r.drawMode = SpriteDrawMode.Sliced;
+            r.color = color;
+            r.sortingOrder = order;
+            return r;
+        }
+
+        /// <summary>아래로 뾰족한 꼬리. 윗변은 판과 이어지도록 캔버스 밖으로 내보내 테두리를 그리지 않는다.</summary>
+        static Sprite TailSprite
+        {
+            get
+            {
+                if (_tail != null) return _tail;
+                const int w = 24, h = 20;
+                var c = new PlaceholderArt.Canvas(w, h);
+                c.Shape((x, y) =>
+                {
+                    // 꼭짓점 (12,1), 윗변 y=24(캔버스 밖)의 이등변 삼각형
+                    float half = Mathf.Lerp(0f, 10f, Mathf.Clamp01((y - 1f) / 23f));
+                    float side = Mathf.Abs(x - 12f) - half;
+                    return Mathf.Max(side * 0.9f, 1f - y);
+                }, FillColor);
+                _tail = c.ToSprite(h, w / TailWidth);
+                return _tail;
+            }
+        }
+
         void OnBatch(IReadOnlyList<SimEvent> batch)
         {
+            var bb = _data.Balance.Bubbles;
+            var emotes = _data.Balance.PlaceholderArt?.InteractionEmotes;
             foreach (var f in batch.OfType<FactRecorded>())
             {
                 var e = f.Entry;
                 if (e.Type != LogType.Interaction || e.Actors.Count == 0) continue;
                 var kind = _data.Interaction(e.SubType);
+                Color tint = Color.gray;
+                if (emotes != null && emotes.TryGetValue(e.SubType, out var spec))
+                {
+                    var icon = PlaceholderArt.Icon(spec);
+                    if (icon.HasValue) tint = icon.Value.color;
+                }
+                if (BubbleLayout.IsFailure(e.TextKey)) tint = _fail;
+                string speaker = _world.Characters.Get(e.Actors[0])?.Name ?? "";
+                string target = e.Actors.Count > 1 ? _world.Characters.Get(e.Actors[1])?.Name : null;
                 _board.Add(new Bubble
                 {
                     FactId = e.Id.Value,
                     Speaker = e.Actors[0],
                     Icon = kind?.Name ?? e.SubType,
+                    IconId = bb.Icons.TryGetValue(e.SubType, out var iconId) ? iconId : null,
+                    Tint = tint,
+                    Title = target == null ? speaker : speaker + " → " + target,
                     Text = _data.LineText(e.LineId),
                     Importance = e.Importance,
                     ShownAt = Time.unscaledTime,
@@ -93,7 +162,6 @@ namespace Talehold.View.Bubbles
                 return p.HasValue ? Vector2.Distance(center, p.Value) : float.MaxValue;
             });
 
-            // 화면 아래(앞)쪽 화자부터 놓고, 이미 놓인 말풍선과 겹치면 위로 쌓는다(가까이 선 동료끼리 글자가 뭉개지지 않게).
             var order = new List<(Slot slot, Bubble bubble, Vector3 at)>();
             for (int i = 0; i < _slots.Count; i++)
             {
@@ -103,25 +171,86 @@ namespace Talehold.View.Bubbles
                 if (at.HasValue) order.Add((_slots[i], b, at.Value));
             }
 
+            var bb = _data.Balance.Bubbles;
+            float s = LabelScale.Value; // 확대해도 글자가 거의 같은 크기
+            bool iconOnly = s >= bb.IconOnlyScale;
             var placed = new List<Rect>();
+            var cover = new List<Rect>();
+
+            // 화면 아래(앞)쪽 화자부터 놓고, 이미 놓인 말풍선과 겹치면 위로 쌓는다.
             foreach (var (slot, b, at) in order.OrderBy(o => o.at.y).ThenBy(o => o.bubble.FactId))
             {
-                slot.Text.text = b.Text == null ? $"[{b.Icon}]" : $"[{b.Icon}] {b.Text}";
-                slot.Root.localScale = Vector3.one * LabelScale.Value; // 확대해도 글자가 거의 같은 크기
-                slot.Root.position = at + HeadOffset;
-                var size = slot.Text.GetComponent<MeshRenderer>().bounds.size;
-                var box = new Vector2(size.x + Padding * 2f, size.y + Padding * 2f);
-                slot.Back.size = box / LabelScale.Value; // 판은 말풍선(배율 적용됨)의 자식이라 월드 크기를 배율로 나눈다
-
-                var rect = new Rect((Vector2)slot.Root.position - box / 2f, box);
-                for (int guard = 0; guard < placed.Count && placed.Any(r => r.Overlaps(rect)); guard++)
-                {
-                    float top = placed.Where(r => r.Overlaps(rect)).Max(r => r.yMax);
-                    rect.y = top + Gap;
-                }
-                slot.Root.position = new Vector3(rect.center.x, rect.center.y, slot.Root.position.z);
+                Vector2 size = Measure(slot, b, iconOnly, s, out var content);
+                Vector2 tip = at + HeadOffset;
+                var rect = new Rect(tip.x - size.x / 2f, tip.y + TailHeight * s, size.x, size.y);
+                rect = BubbleLayout.Stack(rect, placed, StackGap * s);
                 placed.Add(rect);
+                cover.Add(rect);
+                cover.Add(new Rect(tip.x - SpeakerHalfWidth, tip.y - SpeakerHeight, SpeakerHalfWidth * 2f, rect.yMin - tip.y + SpeakerHeight)); // 꼬리와 화자
+                Arrange(slot, rect, tip, content, iconOnly, s);
             }
+
+            _map?.FadePlates(r => BubbleLayout.Covered(r, cover), bb.CoveredLabelAlpha);
+        }
+
+        /// <summary>글자·아이콘을 채우고 판 크기(월드)를 돌려준다. content = (이름·대사 묶음 너비, 높이, 이름 높이).</summary>
+        Vector2 Measure(Slot slot, Bubble b, bool iconOnly, float s, out Vector3 content)
+        {
+            var bb = _data.Balance.Bubbles;
+            var picture = UiIcons.Get(b.IconId);
+            slot.Circle.color = b.Tint;
+            slot.Picture.sprite = picture;
+            slot.Picture.enabled = picture != null;
+            slot.Glyph.text = picture == null && !string.IsNullOrEmpty(b.Icon) ? b.Icon.Substring(0, 1) : "";
+
+            slot.Title.gameObject.SetActive(!iconOnly);
+            slot.Text.gameObject.SetActive(!iconOnly && b.Text != null);
+            content = Vector3.zero;
+            float d = IconDiameter * s;
+            if (iconOnly) return new Vector2(d + PadY * 2f * s, d + PadY * 2f * s);
+
+            slot.Title.text = b.Title ?? "";
+            slot.Text.text = string.Join("\n", BubbleLayout.Wrap(b.Text, bb.LineChars, bb.MaxLines));
+            slot.Title.transform.localScale = slot.Text.transform.localScale = Vector3.one * s;
+            var titleSize = slot.Title.GetComponent<MeshRenderer>().bounds.size;
+            var textSize = b.Text != null ? slot.Text.GetComponent<MeshRenderer>().bounds.size : Vector3.zero;
+            float w = Mathf.Max(titleSize.x, textSize.x);
+            float h = titleSize.y + (b.Text != null ? LineGap * s + textSize.y : 0f);
+            content = new Vector3(w, h, titleSize.y);
+            return new Vector2(PadX * s + d + IconGap * s + w + PadX * s, Mathf.Max(d, h) + PadY * 2f * s);
+        }
+
+        void Arrange(Slot slot, Rect rect, Vector2 tip, Vector3 content, bool iconOnly, float s)
+        {
+            slot.Root.position = new Vector3(rect.center.x, rect.center.y, 0f);
+            slot.Back.size = rect.size;
+            slot.Edge.size = rect.size + Vector2.one * EdgeWidth * 2f * s;
+
+            // 꼬리: 화자 쪽(판 안으로 가둔 x)에서 머리까지. 위로 쌓였으면 길게 늘인다.
+            float tx = Mathf.Clamp(tip.x, rect.xMin + TailWidth * s, rect.xMax - TailWidth * s);
+            slot.Tail.transform.position = new Vector3(tx, rect.yMin + EdgeWidth * s * 0.5f, 0f);
+            float length = Mathf.Max(TailHeight * s, rect.yMin + EdgeWidth * s - tip.y);
+            slot.Tail.transform.localScale = new Vector3(s, length / TailHeight, 1f);
+
+            float d = IconDiameter * s;
+            var iconCenter = iconOnly ? rect.center : new Vector2(rect.xMin + PadX * s + d / 2f, rect.center.y);
+            Size(slot.Circle, iconCenter, d);
+            if (slot.Picture.enabled) Size(slot.Picture, iconCenter, d * 0.7f);
+            slot.Glyph.transform.position = iconCenter;
+            slot.Glyph.transform.localScale = Vector3.one * s;
+            if (iconOnly) return;
+
+            float x0 = rect.xMin + PadX * s + d + IconGap * s;
+            float top = rect.center.y + content.y / 2f;
+            slot.Title.transform.position = new Vector3(x0, top, 0f);
+            slot.Text.transform.position = new Vector3(x0, top - content.z - LineGap * s, 0f);
+        }
+
+        static void Size(SpriteRenderer r, Vector2 center, float diameter)
+        {
+            r.transform.position = center;
+            float w = r.sprite != null ? r.sprite.bounds.size.x : 1f;
+            r.transform.localScale = Vector3.one * (diameter / Mathf.Max(0.0001f, w));
         }
     }
 }

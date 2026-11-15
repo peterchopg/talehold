@@ -14,6 +14,12 @@ namespace Talehold.View.Bubbles
         public string Icon;
         /// <summary>대사 문장. 없으면 아이콘만.</summary>
         public string Text;
+        /// <summary>이름 줄 ("화자 → 상대", W6 말풍선 정리).</summary>
+        public string Title;
+        /// <summary>원 안 그림 아이콘 ID (09 9.8). 없으면 Icon 첫 글자.</summary>
+        public string IconId;
+        /// <summary>아이콘 원 색.</summary>
+        public UnityEngine.Color Tint = UnityEngine.Color.gray;
         public int Importance;
         /// <summary>띄운 실제 시각(초).</summary>
         public float ShownAt;

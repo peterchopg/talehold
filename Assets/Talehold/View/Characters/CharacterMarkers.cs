@@ -200,8 +200,8 @@ namespace Talehold.View.Characters
                 m.Arrow.transform.localScale = Vector3.one * scale;
                 m.Arrow.sortingOrder = SortingOrders.CharacterLabels + 3;
 
-                // 이름: 고른 주민과 말풍선이 떠 있는 주민만
-                m.Name.gameObject.SetActive(selected || bubble);
+                // 이름: 고른 주민만 (말풍선에는 이름이 들어 있다, 05 5.9 W6 말풍선 정리)
+                m.Name.gameObject.SetActive(selected);
                 m.Name.color = selected ? new Color(1f, 0.9f, 0.4f) : Color.white;
                 m.Name.transform.localScale = Vector3.one * scale;
                 m.Name.transform.localPosition = new Vector3(0f, selected ? 1.68f : 1.35f, 0f);

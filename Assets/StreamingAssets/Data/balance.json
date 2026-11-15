@@ -216,7 +216,13 @@
   },
   "bubbles": {
     "maxVisible": 4,
-    "seconds": 3
+    "seconds": 3,
+    "lineChars": 14,
+    "maxLines": 2,
+    "iconOnlyScale": 0.85,
+    "coveredLabelAlpha": 0.25,
+    "failColor": "B6413A",
+    "icons": { "chat": "talk_dots", "deep_talk": "talk_pair", "compliment": "feed_hero", "comfort": "feed_relation", "reconcile": "feed_relation", "passive_teach": "talk_book", "argue": "talk_bolt", "insult": "talk_anger", "brawl": "talk_burst", "friction": "talk_bolt" }
   },
   "lines": {
     "repeatWindowHours": 24

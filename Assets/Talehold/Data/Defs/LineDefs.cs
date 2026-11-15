@@ -32,6 +32,17 @@ namespace Talehold.Data
         public int MaxVisible { get; set; } = 4;
         /// <summary>실제 시간(초). 배속과 무관.</summary>
         public float Seconds { get; set; } = 3f;
+        /// <summary>대사 한 줄 최대 글자 수 (W6 말풍선 정리).</summary>
+        public int LineChars { get; set; } = 14;
+        public int MaxLines { get; set; } = 2;
+        /// <summary>맵 글자 배율이 이 값 이상(멀리)이면 아이콘만.</summary>
+        public float IconOnlyScale { get; set; } = 0.85f;
+        /// <summary>말풍선에 덮인 장소 이름표의 불투명도.</summary>
+        public float CoveredLabelAlpha { get; set; } = 0.25f;
+        /// <summary>실패한 상호작용의 아이콘 원 색 (16진수).</summary>
+        public string FailColor { get; set; } = "B6413A";
+        /// <summary>상호작용 ID → 그림 아이콘 ID (09 9.8 W6 그림 아이콘).</summary>
+        public System.Collections.Generic.Dictionary<string, string> Icons { get; set; } = new System.Collections.Generic.Dictionary<string, string>();
     }
 
     /// <summary>캐릭터 정보창 v1 (07 7.8 구현 규칙).</summary>
