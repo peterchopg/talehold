@@ -107,6 +107,23 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void HudIconsAreDrawnForEveryKnownId()
+        {
+            foreach (var id in Talehold.View.Ui.UiIcons.Known)
+            {
+                var sprite = Talehold.View.Ui.UiIcons.Get(id);
+                Assert.IsNotNull(sprite, "그림 아이콘 " + id);
+                Assert.AreSame(sprite, Talehold.View.Ui.UiIcons.Get(id), "다시 쓴다");
+                var px = sprite.texture.GetPixels32();
+                Assert.Greater(px.Count(p => p.a > 200), px.Length / 25, "흰 그림이 비어 있지 않다 " + id); // 가장 가는 i도 넘는 기준
+            }
+            foreach (Talehold.View.Ui.FeedCategory c in System.Enum.GetValues(typeof(Talehold.View.Ui.FeedCategory)))
+                CollectionAssert.Contains(Talehold.View.Ui.UiIcons.Known, Talehold.View.Ui.UiIcons.Feed(c), "소식 종류마다 아이콘");
+            Assert.IsNull(Talehold.View.Ui.UiIcons.Get("no_such_icon"), "모르는 ID는 글자로 대신한다");
+            Assert.IsNull(Talehold.View.Ui.UiIcons.Get(null));
+        }
+
+        [Test]
         public void PortraitExpressionsCoverEveryEmotion()
         {
             var art = _data.Balance.PlaceholderArt;

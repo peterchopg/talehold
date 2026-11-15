@@ -38,14 +38,7 @@ namespace Talehold.View.Portraits
             return sprite;
         }
 
-        static System.Func<float, float, float> Seg(float ax, float ay, float bx, float by, float r) => (x, y) =>
-        {
-            var a = new Vector2(ax, ay);
-            var ab = new Vector2(bx, by) - a;
-            var p = new Vector2(x, y) - a;
-            float t = Mathf.Clamp01(Vector2.Dot(p, ab) / Mathf.Max(1e-4f, ab.sqrMagnitude));
-            return (p - ab * t).magnitude - r;
-        };
+        static System.Func<float, float, float> Seg(float ax, float ay, float bx, float by, float r) => PlaceholderArt.Seg(ax, ay, bx, by, r);
 
         /// <summary>점 목록을 잇는 굵은 선.</summary>
         static System.Func<float, float, float> Curve(System.Func<float, float> yOf, float x0, float x1, float r, int steps = 8)

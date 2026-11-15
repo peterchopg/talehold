@@ -535,6 +535,15 @@ namespace Talehold.View.Map
             (x, y) => (new Vector2((x - cx) / rx, (y - cy) / ry).magnitude - 1f) * Mathf.Min(rx, ry);
         internal static System.Func<float, float, float> RBox(float cx, float cy, float hx, float hy, float rr) => (x, y) => RoundedBox(x - cx, y - cy, hx, hy, rr);
         internal static System.Func<float, float, float> Union(params System.Func<float, float, float>[] fs) => (x, y) => fs.Min(f => f(x, y));
+        /// <summary>선분 a→b에서 반지름 r인 굵은 선.</summary>
+        internal static System.Func<float, float, float> Seg(float ax, float ay, float bx, float by, float r) => (x, y) =>
+        {
+            var a = new Vector2(ax, ay);
+            var ab = new Vector2(bx, by) - a;
+            var p = new Vector2(x, y) - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p, ab) / Mathf.Max(1e-4f, ab.sqrMagnitude));
+            return (p - ab * t).magnitude - r;
+        };
         static readonly Color Soft = new Color(0f, 0f, 0f, 0.28f);
 
         static readonly Dictionary<string, Sprite> _props = new Dictionary<string, Sprite>();
