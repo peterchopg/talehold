@@ -59,6 +59,17 @@ namespace Talehold.Tools.Editor
                 runner.World.Tick();
                 bootstrap.Refresh();
             }
+            // -snapshotDecision n: 결정이 생길 때까지 최대 n틱 더 돌리고 첫 결정 창을 연다 / -snapshotInbox: 알림함을 연다 (07 7.6 W6 UI 3차)
+            if (int.TryParse(Arg("-snapshotDecision"), out var decisionTicks))
+            {
+                var w = runner.World;
+                for (int i = 0; i < decisionTicks && w.Decisions.Items.Count == 0; i++) w.Tick();
+                var first = w.Decisions.Inbox.FirstOrDefault();
+                Debug.Log("[Whitebox] 결정 " + (first != null ? first.Storylet.Id + " @" + w.Clock : "없음"));
+                bootstrap.Refresh();
+                if (first != null) bootstrap.Decisions.Open(first.Id);
+            }
+            if (Environment.GetCommandLineArgs().Contains("-snapshotInbox")) bootstrap.Decisions.ToggleInbox();
             // -snapshotBattleSteps n: 다음 웨이브까지 돌리고(경보는 기본 배치로 확정) 전투 n스텝 뒤를 찍는다
             if (int.TryParse(Arg("-snapshotBattleSteps"), out var battleSteps))
             {

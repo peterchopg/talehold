@@ -160,6 +160,7 @@ namespace Talehold.View
         }
 
         public Ui.GameHud Hud => _hud;
+        public DecisionPanel Decisions => _decisions;
 
         void HandleInput()
         {

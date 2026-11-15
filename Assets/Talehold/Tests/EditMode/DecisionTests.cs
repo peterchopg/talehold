@@ -165,10 +165,67 @@ namespace Talehold.Tests
                 Assert.AreEqual(r > 0, likes.Contains(c.Name), c.Name);
                 Assert.AreEqual(r < 0, dislikes.Contains(c.Name), c.Name);
             }
-            var body = DecisionPanel.Body(w, _data, d);
-            StringAssert.DoesNotContain("‹", body);
-            StringAssert.Contains("남은 시간 24시간", body);
+            var m = DecisionPanel.Model(w, _data, d);
+            StringAssert.DoesNotContain("‹", m.Prompt + m.Title + m.DefaultLine);
+            Assert.AreEqual("남은 시간 24시간", m.Remaining);
             Assert.IsTrue(_data.Strings.Has("hud.inbox"));
+        }
+
+        [Test]
+        public void WindowModelNumbersChoicesAndShowsDefault()
+        {
+            var (w, _, d, _) = Opened();
+            var m = DecisionPanel.Model(w, _data, d);
+            Assert.AreEqual(d.Id, m.Id);
+            Assert.IsFalse(m.Urgent);
+            Assert.AreEqual(Feast.Decision.Choices.Count, m.Choices.Count);
+            for (int i = 0; i < m.Choices.Count; i++)
+            {
+                Assert.AreEqual(Feast.Decision.Choices[i].Id, m.Choices[i].Id);
+                StringAssert.StartsWith(DecisionPanel.Number(i) + " ", m.Choices[i].Label, "①②… 번호");
+                var (likes, dislikes) = DecisionPanel.Preview(w, Feast.Decision.Choices[i]);
+                CollectionAssert.AreEqual(likes, m.Choices[i].Likes);
+                CollectionAssert.AreEqual(dislikes, m.Choices[i].Dislikes);
+            }
+            Assert.AreEqual("①", DecisionPanel.Number(0));
+            Assert.AreEqual("③", DecisionPanel.Number(2));
+            StringAssert.StartsWith("답하지 않으면 → ", m.DefaultLine);
+            Assert.IsFalse(m.Warn, "24시간은 경고 아님");
+            Assert.IsFalse(string.IsNullOrEmpty(m.Title));
+            Assert.IsFalse(string.IsNullOrEmpty(m.Prompt));
+
+            // 같은 상태면 열쇠가 같아 판을 다시 짓지 않는다. 시간이 흘러 남은 시간이 바뀌면 열쇠도 바뀐다
+            Assert.AreEqual(m.Signature, DecisionPanel.Model(w, _data, d).Signature);
+            for (int i = 0; i < SimClock.MinutesPerHour; i++) w.Tick();
+            Assert.AreNotEqual(m.Signature, DecisionPanel.Model(w, _data, d).Signature);
+
+            var (uw, _, ud, _) = Opened(urgent: true);
+            var um = DecisionPanel.Model(uw, _data, ud);
+            Assert.IsTrue(um.Urgent);
+            Assert.IsNull(um.Remaining, "urgent는 남은 시간이 없다");
+            Assert.IsNull(um.DefaultLine);
+        }
+
+        [Test]
+        public void InboxRowsListRequestsAndWarnUnderThreshold()
+        {
+            var (w, _, d, _) = Opened();
+            var rows = DecisionPanel.InboxRows(w, _data);
+            Assert.AreEqual(1, rows.Count);
+            Assert.AreEqual(d.Id, rows[0].Id);
+            Assert.AreEqual("남은 시간 24시간", rows[0].Remaining);
+            Assert.IsFalse(rows[0].Warn);
+
+            int warn = _data.Balance.Decisions.InboxWarnHours;
+            Assert.AreEqual(12, warn);
+            for (int i = 0; i < (24 - warn + 1) * SimClock.MinutesPerHour; i++) w.Tick();
+            rows = DecisionPanel.InboxRows(w, _data);
+            Assert.AreEqual(warn - 1 + "", rows[0].Remaining.Replace("남은 시간 ", "").Replace("시간", ""));
+            Assert.IsTrue(rows[0].Warn, "기준 미만이면 빨간색");
+            Assert.IsTrue(_data.Strings.Has("decision.inbox.title") && _data.Strings.Has("decision.inbox.empty"));
+
+            var (uw, _, _, _) = Opened(urgent: true);
+            Assert.AreEqual(0, DecisionPanel.InboxRows(uw, _data).Count, "urgent는 알림함에 넣지 않는다");
         }
 
         [Test]

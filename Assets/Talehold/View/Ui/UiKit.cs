@@ -58,6 +58,24 @@ namespace Talehold.View.Ui
         /// <summary>판 안쪽(그림자 아래의 실제 판) Transform.</summary>
         public static Transform Inner(RectTransform panel) => panel.GetChild(0);
 
+        /// <summary>판 위쪽 머리띠: 아이콘 원 + 굵은 제목. 띠 RectTransform을 돌려준다(오른쪽에 글자·버튼을 더 붙인다).</summary>
+        public static RectTransform Header(Transform parent, string title, string glyph, string iconId = null)
+        {
+            var band = Image(parent, "Header", UiTheme.PanelPlain, UiTheme.HeaderBand).rectTransform;
+            band.anchorMin = new Vector2(0, 1);
+            band.anchorMax = new Vector2(1, 1);
+            band.pivot = new Vector2(0.5f, 1);
+            band.offsetMin = new Vector2(6, -46);
+            band.offsetMax = new Vector2(-6, -6);
+            var icon = Icon(band, glyph, UiTheme.Gold, 30, iconId);
+            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(30, 30));
+            var t = Text(band, "Title", 21, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            t.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(46, 0), new Vector2(200, 34));
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.text = title;
+            return band;
+        }
+
         public static Text Text(Transform parent, string name, int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft, FontStyle style = FontStyle.Normal)
         {
             var r = Rect(name, parent);
