@@ -400,6 +400,24 @@ namespace Talehold.Data
 
         /// <summary>도형 초상화 표정: 감정 ID(EmotionIds) → 얼굴 수치 (09 9.8 W6 도형 초상화).</summary>
         public Dictionary<string, PortraitExpression> Expressions { get; set; } = new Dictionary<string, PortraitExpression>();
+
+        /// <summary>종족 얼굴 특징: 종족 ID → 수치 (09 9.8 W6 종족 얼굴).</summary>
+        public Dictionary<string, RaceLook> Races { get; set; } = new Dictionary<string, RaceLook>();
+    }
+
+    /// <summary>종족 얼굴 특징 (09 9.8 W6 종족 얼굴). 기본값 = 둥근 귀, 수염·엄니 없음.</summary>
+    public sealed class RaceLook
+    {
+        /// <summary>뾰족 귀: 0 둥근 귀 ~ 1 길고 뾰족.</summary>
+        public float EarPoint { get; set; }
+        public bool Beard { get; set; }
+        public bool Tusks { get; set; }
+        /// <summary>초상화 얼굴 너비 배율.</summary>
+        public float FaceWidth { get; set; } = 1f;
+        /// <summary>코 크기: 0 작음 ~ 1 큼.</summary>
+        public float Nose { get; set; }
+        /// <summary>눈썹 굵기 배율.</summary>
+        public float Brow { get; set; } = 1f;
     }
 
     /// <summary>도형 초상화 표정 수치 (09 9.8 W6 도형 초상화).</summary>

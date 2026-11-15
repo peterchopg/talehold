@@ -164,6 +164,29 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void RaceLooksDistinguishRacesInPortraitsAndMap()
+        {
+            var art = _data.Balance.PlaceholderArt;
+            foreach (var race in _data.Races) Assert.IsTrue(art.Races.ContainsKey(race.Id), "종족 얼굴 " + race.Id);
+            Assert.IsTrue(art.Races.Values.Any(l => l.EarPoint > 0f), "뾰족 귀 종족이 있다");
+            Assert.IsTrue(art.Races.Values.Any(l => l.Beard), "수염 종족이 있다");
+            Assert.IsTrue(art.Races.Values.Any(l => l.Tusks), "엄니 종족이 있다");
+
+            var fallback = Talehold.View.Portraits.PlaceholderPortrait.Look(art, "unknown");
+            Assert.AreEqual(0f, fallback.EarPoint);
+            Assert.IsFalse(fallback.Beard || fallback.Tusks, "없는 종족은 기본 얼굴");
+
+            // 같은 원형·직무·감정이어도 종족마다 얼굴 픽셀이 다르다
+            var pixels = _data.Races.Select(r => Talehold.View.Portraits.PlaceholderPortrait.Get(art, "garon", r.Id, "smith", EmotionIds.Calm).texture.GetPixels32()).ToList();
+            for (int i = 0; i < pixels.Count; i++)
+                for (int j = i + 1; j < pixels.Count; j++)
+                    Assert.IsFalse(pixels[i].SequenceEqual(pixels[j]), _data.Races[i].Id + " / " + _data.Races[j].Id);
+
+            foreach (var sprite in new[] { PlaceholderArt.Ears, PlaceholderArt.Beard, PlaceholderArt.Tusks })
+                Assert.IsTrue(sprite.texture.GetPixels32().Any(px => px.a > 0), "맵 종족 부위가 비어 있지 않다");
+        }
+
+        [Test]
         public void PropsArePlacedOnFreeTilesDeterministically()
         {
             var art = _data.Balance.PlaceholderArt;

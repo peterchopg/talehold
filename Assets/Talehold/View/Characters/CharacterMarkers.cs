@@ -22,6 +22,8 @@ namespace Talehold.View.Characters
             public SpriteRenderer Body;
             /// <summary>도형 아트의 얼굴·머리카락·눈·그림자·선택 고리. 아트 에셋이 있으면 얼굴·머리카락·눈은 없다.</summary>
             public SpriteRenderer Head, Hair, Eyes, Shadow, Ring, Arrow;
+            /// <summary>종족 얼굴(09 9.8 W6 종족 얼굴). 그 종족에 없는 특징은 null.</summary>
+            public SpriteRenderer Ears, Beard, Tusks;
             /// <summary>머리 위 아이콘(활동 또는 상호작용 감정).</summary>
             public Transform Icon;
             public SpriteRenderer IconBack;
@@ -66,7 +68,7 @@ namespace Talehold.View.Characters
                 figure.SetParent(root, false);
                 var body = Part(figure, "Body", null, Color.white);
                 var asset = Art.ArtRegistry.Current.Character(c.ArchetypeId); // 같은 이름의 에셋이 있으면 그것 (09 9.7)
-                SpriteRenderer head = null, hair = null, eyes = null;
+                SpriteRenderer head = null, hair = null, eyes = null, ears = null, beard = null, tusks = null;
                 if (asset != null) body.sprite = asset;
                 else
                 {
@@ -74,6 +76,10 @@ namespace Talehold.View.Characters
                     head = Part(figure, "Head", PlaceholderArt.Head, Skin(c.RaceId));
                     hair = Part(figure, "Hair", PlaceholderArt.Hair, PlaceholderArt.HairColor(_art, c.ArchetypeId));
                     eyes = Part(figure, "Eyes", PlaceholderArt.Eyes, Color.white);
+                    var look = Portraits.PlaceholderPortrait.Look(_art, c.RaceId); // 종족 얼굴은 데이터 수치로 (종족 ID로 분기하지 않는다)
+                    if (look.EarPoint > 0f) ears = Part(figure, "Ears", PlaceholderArt.Ears, Skin(c.RaceId));
+                    if (look.Beard) beard = Part(figure, "Beard", PlaceholderArt.Beard, PlaceholderArt.HairColor(_art, c.ArchetypeId));
+                    if (look.Tusks) tusks = Part(figure, "Tusks", PlaceholderArt.Tusks, new Color(0.97f, 0.95f, 0.86f));
                 }
 
                 var arrow = Part(root, "Arrow", PlaceholderArt.Arrow, Ui.UiTheme.Gold);
@@ -89,7 +95,7 @@ namespace Talehold.View.Characters
                 var p = Position(c);
                 _markers.Add(new Marker
                 {
-                    Character = c, Root = root, Figure = figure, Body = body, Head = head, Hair = hair, Eyes = eyes, Shadow = shadow, Ring = ring,
+                    Character = c, Root = root, Figure = figure, Body = body, Head = head, Hair = hair, Eyes = eyes, Ears = ears, Beard = beard, Tusks = tusks, Shadow = shadow, Ring = ring,
                     Arrow = arrow, Icon = icon, IconBack = iconBack, IconGlyph = glyph, IconPicture = picture, HasArt = asset != null, Name = name, From = p, To = p,
                 });
             }
@@ -172,7 +178,7 @@ namespace Talehold.View.Characters
                 var partner = c.Action != null && !c.Action.Completed && c.Action.Target.HasValue ? MarkerOf(c.Action.Target.Value) : null;
                 if (partner != null && partner.Root.gameObject.activeSelf) m.FacingLeft = partner.Root.position.x < world3.x;
                 else if (Mathf.Abs(moveScreen.x) > 1e-4f) m.FacingLeft = moveScreen.x < 0f;
-                foreach (var sr in new[] { m.Body, m.Head, m.Hair, m.Eyes })
+                foreach (var sr in new[] { m.Body, m.Head, m.Hair, m.Eyes, m.Ears, m.Beard, m.Tusks })
                     if (sr != null) sr.flipX = m.FacingLeft;
 
                 // 활동 몸짓 (View 시간만 쓴다, Sim과 무관)
@@ -196,6 +202,9 @@ namespace Talehold.View.Characters
                 if (m.Head != null) m.Head.sortingOrder = order + 1;
                 if (m.Eyes != null) m.Eyes.sortingOrder = order + 2;
                 if (m.Hair != null) m.Hair.sortingOrder = order + 3;
+                if (m.Ears != null) m.Ears.sortingOrder = order;      // 머리 뒤
+                if (m.Beard != null) m.Beard.sortingOrder = order + 2; // 얼굴 위, 눈과 겹치지 않는다
+                if (m.Tusks != null) m.Tusks.sortingOrder = order + 3;
 
                 bool selected = Selected.HasValue && Selected.Value == c.Id;
                 bool bubble = HasBubble != null && HasBubble(c.Id);

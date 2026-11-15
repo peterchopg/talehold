@@ -365,6 +365,9 @@ namespace Talehold.Data
             var ids = new HashSet<string>();
             if (data.Balance?.Bubbles != null && (data.Balance.Bubbles.MaxVisible <= 0 || data.Balance.Bubbles.Seconds <= 0f))
                 errors.Add(new DataError("balance.json", "bubbles: maxVisible·seconds는 양수"));
+            if (data.Balance?.PlaceholderArt != null) // 종족 얼굴 (09 9.8 W6 종족 얼굴)
+                foreach (var key in data.Balance.PlaceholderArt.Races.Keys.Where(k => !races.Contains(k)).OrderBy(k => k, System.StringComparer.Ordinal))
+                    errors.Add(new DataError("balance.json", $"placeholderArt.races: 알 수 없는 종족 '{key}'"));
             if (data.Balance?.Bubbles != null)
             {
                 var bubbles = data.Balance.Bubbles;

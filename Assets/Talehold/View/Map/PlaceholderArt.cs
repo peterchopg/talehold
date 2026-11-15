@@ -654,7 +654,7 @@ namespace Talehold.View.Map
 
         // ---------- 사람 ----------
 
-        static Sprite _body, _head, _hair, _eyes, _shadow, _ring, _bubble, _arrow;
+        static Sprite _body, _head, _hair, _eyes, _shadow, _ring, _bubble, _arrow, _ears, _beard, _tusks;
 
         // 2등신 (09 9.8 W6 일상 표현): 캔버스 48×84, 발이 피벗. 머리 중심 (24, 54) 반지름 16, 몸통은 작게.
         const int PW = 48, PH = 84;
@@ -669,6 +669,10 @@ namespace Talehold.View.Map
         public static Sprite Hair => _hair != null ? _hair : _hair = Person(Part.Hair);
         /// <summary>눈 두 점(오른쪽으로 치우침), 색 그대로.</summary>
         public static Sprite Eyes => _eyes != null ? _eyes : _eyes = Person(Part.Eyes);
+        /// <summary>종족 얼굴 (09 9.8 W6 종족 얼굴): 뾰족 귀(흰색, 피부색), 수염(흰색, 머리카락 색), 엄니(색 그대로).</summary>
+        public static Sprite Ears => _ears != null ? _ears : _ears = Person(Part.Ears);
+        public static Sprite Beard => _beard != null ? _beard : _beard = Person(Part.Beard);
+        public static Sprite Tusks => _tusks != null ? _tusks : _tusks = Person(Part.Tusks);
         public static Sprite Shadow => _shadow != null ? _shadow : _shadow = Ellipse(64, 32, new Color(0f, 0f, 0f, 0.35f), false, 110f);
         public static Sprite Ring => _ring != null ? _ring : _ring = Ellipse(80, 40, Color.white, true, 100f);
         /// <summary>머리 위 아이콘 원(흰 바탕 + 갈색 테두리).</summary>
@@ -676,7 +680,7 @@ namespace Talehold.View.Map
         /// <summary>선택 화살표 ▼ (흰색, 금색으로 물들인다).</summary>
         public static Sprite Arrow => _arrow != null ? _arrow : _arrow = Triangle(32, 24);
 
-        enum Part { Body, Head, Hair, Eyes }
+        enum Part { Body, Head, Hair, Eyes, Ears, Beard, Tusks }
 
         static Sprite Person(Part part)
         {
@@ -702,6 +706,15 @@ namespace Talehold.View.Map
                         case Part.Eyes:
                             d = Mathf.Min(Vector2.Distance(p, new Vector2(21, 50)), Vector2.Distance(p, new Vector2(30, 50))) - 3f;
                             break;
+                        case Part.Ears: // 머리 양옆에서 위·바깥으로 뾰족하게
+                            d = Mathf.Min(SegDist(p, new Vector2(10, 55), new Vector2(3, 65)) - 2.6f, SegDist(p, new Vector2(38, 55), new Vector2(45, 65)) - 2.6f);
+                            break;
+                        case Part.Beard: // 얼굴 아래쪽(눈 아래)을 조금 넓게 덮는다
+                            d = Mathf.Max(Vector2.Distance(p, HeadCenter + new Vector2(1, -2)) - (HeadRadius + 1.5f), fy - 46.5f);
+                            break;
+                        case Part.Tusks: // 입 양쪽 위로 솟은 흰 엄니 둘
+                            d = Mathf.Min(RoundedBox(fx - 22, fy - 45, 1.4f, 2.6f, 1.2f), RoundedBox(fx - 31, fy - 45, 1.4f, 2.6f, 1.2f));
+                            break;
                         default:
                             float torso = RoundedBox(fx - 24, fy - 26, 10.5f, 11f, 5f);
                             float legs = Mathf.Min(RoundedBox(fx - 19.5f, fy - 7, 3.8f, 7f, 2.5f), RoundedBox(fx - 28.5f, fy - 7, 3.8f, 7f, 2.5f));
@@ -724,6 +737,13 @@ namespace Talehold.View.Map
             tex.SetPixels32(px);
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, PW, PH), new Vector2(0.5f, 0f), 72f); // 키 약 1.17칸 (사람이 주인공으로 보이게)
+        }
+
+        static float SegDist(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(p, a + ab * t);
         }
 
         static Sprite Bubble(int size)
