@@ -84,6 +84,23 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void MapIconsUseDrawnPictures()
+        {
+            var art = _data.Balance.PlaceholderArt;
+            foreach (var spec in art.ActivityIcons.Values.Concat(art.InteractionEmotes.Values))
+            {
+                var id = PlaceholderArt.IconId(spec);
+                Assert.IsNotNull(id, "그림 아이콘 ID가 있다: " + spec);
+                CollectionAssert.Contains(Talehold.View.Ui.UiIcons.Known, id, spec);
+                Assert.IsNotNull(Talehold.View.Ui.UiIcons.Get(id), id);
+            }
+            Assert.AreEqual(("♥", PlaceholderArt.Hex("D95C7A")), PlaceholderArt.Icon("♥|D95C7A|feed_relation").Value, "세 칸이어도 글자·색은 같다");
+            Assert.AreEqual("feed_relation", PlaceholderArt.IconId("♥|D95C7A|feed_relation"));
+            Assert.IsNull(PlaceholderArt.IconId("♥|D95C7A"), "그림 ID가 없으면 글자로");
+            Assert.IsNull(PlaceholderArt.IconId(null));
+        }
+
+        [Test]
         public void DailyLifeIconsAreValidData()
         {
             var art = _data.Balance.PlaceholderArt;

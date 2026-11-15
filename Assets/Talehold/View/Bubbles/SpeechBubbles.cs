@@ -67,7 +67,7 @@ namespace Talehold.View.Bubbles
                 var s = new Slot { Root = root };
                 s.Edge = Renderer(root, "Edge", UiTheme.WorldPlate, EdgeColor, SortingOrders.Bubbles, true);
                 s.Back = Renderer(root, "Back", UiTheme.WorldPlate, FillColor, SortingOrders.Bubbles + 1, true);
-                s.Tail = Renderer(root, "Tail", TailSprite, Color.white, SortingOrders.Bubbles + 2, false);
+                s.Tail = Renderer(root, "Tail", TailSprite, Color.white, SortingOrders.Bubbles - 1, false); // 모든 말풍선 뒤: 쌓인 말풍선의 긴 꼬리가 아래 말풍선을 가로지르지 않게
                 s.Circle = Renderer(root, "Icon", UiTheme.Circle, Color.gray, SortingOrders.Bubbles + 3, false);
                 s.Picture = Renderer(root, "Picture", null, Color.white, SortingOrders.Bubbles + 4, false);
                 s.Glyph = WhiteboxSprites.Label(root, "", Vector3.zero, Color.white, SortingOrders.Bubbles + 4, TextSize);
@@ -228,7 +228,7 @@ namespace Talehold.View.Bubbles
 
             // 꼬리: 화자 쪽(판 안으로 가둔 x)에서 머리까지. 위로 쌓였으면 길게 늘인다.
             float tx = Mathf.Clamp(tip.x, rect.xMin + TailWidth * s, rect.xMax - TailWidth * s);
-            slot.Tail.transform.position = new Vector3(tx, rect.yMin + EdgeWidth * s * 0.5f, 0f);
+            slot.Tail.transform.position = new Vector3(tx, rect.yMin + EdgeWidth * s * 0.5f, 0f); // 판 뒤에서 시작해 테두리 아래로 나온다
             float length = Mathf.Max(TailHeight * s, rect.yMin + EdgeWidth * s - tip.y);
             slot.Tail.transform.localScale = new Vector3(s, length / TailHeight, 1f);
 
