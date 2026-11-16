@@ -438,3 +438,26 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
   ```
 - **정리**: 생성 그림은 칸 규격을 지키지 않는다. `docs/art/tools/normalize_sheet.py`가 알파 덩어리로 줄·인물을 찾아 키를 맞춰 줄이고 32×48 칸에 발 기준으로 놓는다. 원본은 `{id}_raw.png`로 함께 둔다.
 - 출처는 9.10대로 `docs/art/asset-sources.csv`에 남긴다(도구, 날짜, 프롬프트는 `docs/art/characters.md`의 겉모습 + 9.14 틀).
+
+## 9.15 3D 배경 에셋 (2026-11-17)
+
+환경(건물·가구·소품)은 저폴리 3D 모델을 도트 렌더(9.9 4단계)로 그린다. 첫 대상은 선술집 가구(15.5 단계 5).
+
+| 항목 | 규격 |
+|------|------|
+| 단위 | 1칸 = 1 유닛, Y가 위. 피벗은 바닥 가운데 |
+| 폴리곤·텍스처 | 10K 이하, 텍스처 1K, PBR 끔 (도트 렌더에서는 디테일이 보이지 않는다) |
+| 파일 | `Assets/Art/Props3D/{propId}/{propId}.fbx`, 꺼낸 텍스처는 같은 폴더 `Textures/` |
+| 이름 | `{propId}` = 가구 ID (15.3, 예: `round_table`, `stool`, `barrel`, `bar_counter`, `hearth`, `shelf`, `long_table`, `bench`) |
+| 크기 맞춤 | 배치에서 같은 가구가 이어진 칸 묶음을 **물체 하나**로 보고, 모델을 그 묶음의 가로·세로와 정해진 높이에 맞춘다(여러 칸 가구가 칸마다 끊기지 않게) |
+| 방향 | 모델의 앞을 정하는 회전은 가구 정의에 둔다(생성 모델마다 앞 방향이 다르다) |
+
+- **만들기**: VARCO 이미지 스튜디오(3D 프롬프트 켬, 1장)로 기준 그림 → 3D 생성(폴리곤 10K, 텍스처 1K, 삼각형) → FBX(피벗 바닥)로 내려받는다. 이미지 50 + 3D 200포인트.
+- **프롬프트 틀** (캐릭터와 같은 공통 문구 + 물체):
+  ```
+  Stylized low-poly medieval fantasy game prop, chunky simple shapes, flat colors with warm wood and stone tones,
+  minimal fine detail, readable at very small size, cozy village tavern mood, single object, centered, plain background,
+  3/4 view. {물체 설명}
+  ```
+- 가져오기: FBX 축 변환을 굽고 내장 텍스처를 꺼낸다(`InteriorProtoTools`와 같은 방식). 재질은 URP Lit로 바꾼다.
+- 출처는 9.10대로 `docs/art/asset-sources.csv`에 남긴다.
