@@ -134,6 +134,7 @@ namespace Talehold.View
             _hud = new GameObject("HUD").AddComponent<Ui.GameHud>(); // 게임 화면 HUD (07 7.3 W6 UI 2차)
             _hud.transform.SetParent(transform, false);
             _hud.Build(_runner, _markers, _camera, _feed, _portraits, _info, _decisions, _jobs);
+            _phase.Mount((RectTransform)_hud.Canvas.transform); // 경보·전투 줄·결과 창도 HUD 판 (07 7.9 W6 UI 3차)
             _bubbles.Blockers = _hud.Blockers; // 말풍선이 HUD 패널 밑에 숨지 않게 (05 5.9 W6)
 
             _built = true;
@@ -157,6 +158,7 @@ namespace Talehold.View
             _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _bubbles.Refresh();
             _hud?.Refresh();
+            _phase?.Refresh();
         }
 
         public Ui.GameHud Hud => _hud;

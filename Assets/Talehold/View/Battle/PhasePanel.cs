@@ -3,18 +3,39 @@ using Talehold.Data;
 using Talehold.Sim.Combat;
 using Talehold.Sim.Core;
 using Talehold.Sim.Run;
+using Talehold.View.Ui;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Talehold.View.Battle
 {
     /// <summary>
-    /// 화이트박스 단계 창 (07 7.9 화이트박스 전투): 경보 → [기본 배치로 확정], 전투 상황 줄, 결과 → [확인], 함락.
+    /// 단계 창 (07 7.9 화이트박스 전투, W6 UI 3차: HUD 양피지 판): 경보 → [기본 배치로 확정], 전투 상황 줄, 결과 → [확인], 함락.
     /// 상태는 Command로만 바꾼다.
     /// </summary>
     public sealed class PhasePanel : MonoBehaviour
     {
+        public enum ViewKind { None, Window, Band }
+        public enum PhaseAction { None, Confirm, Acknowledge, AcknowledgeEnd }
+
+        /// <summary>단계별로 보여 줄 것 (씬 없이 시험한다).</summary>
+        public sealed class PhaseModel
+        {
+            public ViewKind Kind;
+            public string Title, Body, Button, IconId;
+            public bool Danger;
+            public PhaseAction Action;
+            public string Signature => Kind + "\u001f" + Title + "\u001f" + Body + "\u001f" + Button + "\u001f" + IconId + "\u001f" + Danger + "\u001f" + Action;
+        }
+
+        // 판 배치 (기준 해상도 픽셀, 07 7.9 W6 UI 3차)
+        const float WindowWidth = 560f, Pad = 22f, HeaderHeight = 52f, Gap = 8f, ButtonWidth = 220f, ButtonHeight = 40f;
+        const float BandWidth = 760f, BandHeight = 40f, BandTop = -84f;
+
         SimRunner _runner;
         GameData _data;
+        RectTransform _root, _view;
+        string _sig;
 
         public void Build(SimRunner runner)
         {
@@ -22,13 +43,25 @@ namespace Talehold.View.Battle
             _data = runner.Data;
         }
 
+        /// <summary>HUD 캔버스에 붙인다 (07 7.9 W6 UI 3차).</summary>
+        public void Mount(RectTransform root)
+        {
+            _root = root;
+            Refresh();
+        }
+
         /// <summary>경보 창의 문구 (테스트·스냅샷용).</summary>
         public static string AlertText(World world, GameData data)
         {
+            var wave = world.Waves.FirstOrDefault(w => !w.Fought);
+            return AlertTitle(world, data) + "\n" + ReportText(world, data, wave);
+        }
+
+        static string AlertTitle(World world, GameData data)
+        {
             var s = data.Strings;
             var wave = world.Waves.FirstOrDefault(w => !w.Fought);
-            string title = s.Get("hud.alert.title", wave == null ? "" : s.Get("wave.size." + wave.Def.Size));
-            return title + "\n" + ReportText(world, data, wave);
+            return s.Get("hud.alert.title", wave == null ? "" : s.Get("wave.size." + wave.Def.Size));
         }
 
         /// <summary>정찰 보고 요약. 보고가 없으면 규모만.</summary>
@@ -57,54 +90,136 @@ namespace Talehold.View.Battle
             return fact == null ? "" : data.Strings.Get(fact.TextKey, fact.TextArgs);
         }
 
-        void OnGUI()
+        /// <summary>지금 단계에서 보여 줄 창·줄 (07 7.9 W6 UI 3차).</summary>
+        public static PhaseModel Model(World world, GameData data)
         {
-            if (_runner == null || _runner.World == null) return;
-            var world = _runner.World;
-            var s = _data.Strings;
-            Ui.UiTheme.ApplyImgui(); // HUD와 같은 색 (07 7.3 W6 UI 2차)
-            var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = 16 };
-
+            var s = data.Strings;
             switch (world.Run.Phase)
             {
                 case RunPhase.WaveAlert:
-                    if (Window(AlertText(world, _data), s.Get("hud.alert.confirm"), style))
+                    return new PhaseModel
                     {
-                        world.Enqueue(new ConfirmDeploymentCommand());
-                        _runner.Paused = false;
-                    }
-                    break;
+                        Kind = ViewKind.Window, Title = AlertTitle(world, data), Body = ReportText(world, data, world.Waves.FirstOrDefault(w => !w.Fought)),
+                        Button = s.Get("hud.alert.confirm"), IconId = "hud_wave", Danger = true, Action = PhaseAction.Confirm,
+                    };
                 case RunPhase.Battle:
-                    var bar = new Rect(Screen.width / 2f - 360f, WhiteboxBootstrap.TopBarHeight + 4f, 720f, 26f);
-                    GUI.Box(bar, GUIContent.none);
-                    GUI.Label(bar, BattleText(world, _data), style);
-                    break;
+                    return new PhaseModel { Kind = ViewKind.Band, Body = BattleText(world, data) };
                 case RunPhase.BattleResult:
-                    if (Window(s.Get("hud.result.title") + "\n" + ResultText(world, _data), s.Get("hud.result.ok"), style))
+                    return new PhaseModel
                     {
-                        world.Enqueue(new AcknowledgeCommand());
-                        _runner.Paused = false;
-                    }
-                    break;
+                        Kind = ViewKind.Window, Title = s.Get("hud.result.title"), Body = ResultText(world, data),
+                        Button = s.Get("hud.result.ok"), IconId = "hud_news", Action = PhaseAction.Acknowledge,
+                    };
                 case RunPhase.Fallen:
                 case RunPhase.Chronicle:
+                {
                     // 연대기 화면(05 5.8) 전까지: 결과를 보여 주고 확인하면 런을 끝낸다(Over, 저장 삭제).
-                    bool fallen = world.Battle != null && world.Battle.Outcome == Talehold.Sim.Combat.BattleOutcome.Fallen;
-                    string title = s.Get(fallen ? "hud.result.fallen" : "hud.result.chronicle");
-                    if (Window(title + "\n" + ResultText(world, _data), s.Get("hud.result.ok"), style)) world.Enqueue(new AcknowledgeCommand());
-                    break;
+                    bool fallen = world.Battle != null && world.Battle.Outcome == BattleOutcome.Fallen;
+                    string result = ResultText(world, data);
+                    return new PhaseModel
+                    {
+                        Kind = ViewKind.Window, Title = s.Get("hud.result.title"),
+                        Body = s.Get(fallen ? "hud.result.fallen" : "hud.result.chronicle") + (result.Length > 0 ? "\n" + result : ""),
+                        Button = s.Get("hud.result.ok"), IconId = fallen ? "hud_wave" : "hud_news", Danger = fallen, Action = PhaseAction.AcknowledgeEnd,
+                    };
+                }
                 case RunPhase.Over:
-                    Window(s.Get("hud.result.over"), null, style);
-                    break;
+                    return new PhaseModel { Kind = ViewKind.Window, Title = s.Get("hud.result.title"), Body = s.Get("hud.result.over"), IconId = "hud_news" };
+                default:
+                    return new PhaseModel { Kind = ViewKind.None };
             }
         }
 
-        static bool Window(string text, string button, GUIStyle style)
+        void Update() => Refresh();
+
+        /// <summary>그리기만. 모델이 바뀐 때만 다시 짓는다. 에디터 스냅샷 도구도 부른다.</summary>
+        public void Refresh()
         {
-            var area = new Rect(Screen.width / 2f - 230f, Screen.height / 2f - 90f, 460f, 180f);
-            GUI.Box(area, GUIContent.none);
-            GUI.Label(new Rect(area.x + 12f, area.y + 10f, area.width - 24f, 110f), text, style);
-            return button != null && GUI.Button(new Rect(area.x + area.width / 2f - 90f, area.y + area.height - 50f, 180f, 36f), button);
+            var world = _runner?.World;
+            if (world == null || _root == null) return;
+            var m = Model(world, _data);
+            if (m.Signature == _sig) return;
+            Remove();
+            if (m.Kind == ViewKind.Window) _view = BuildWindow(m);
+            else if (m.Kind == ViewKind.Band) _view = BuildBand(m);
+            _sig = m.Signature;
+        }
+
+        void Remove()
+        {
+            if (_view == null) return;
+            _view.gameObject.SetActive(false);
+            if (Application.isPlaying) Destroy(_view.gameObject);
+            else DestroyImmediate(_view.gameObject); // 에디터 스냅샷 도구
+            _view = null;
+        }
+
+        static RectTransform AtTop(RectTransform r, float x, float y, float w, float h)
+        {
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1);
+            r.anchoredPosition = new Vector2(x, -y);
+            r.sizeDelta = new Vector2(w, h);
+            return r;
+        }
+
+        RectTransform BuildWindow(PhaseModel m)
+        {
+            var panel = UiKit.Panel(_root, "Phase").Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(WindowWidth, 200f));
+            var inner = UiKit.Inner(panel);
+            var head = UiKit.Header(inner, m.Title, "!", m.IconId);
+            var icon = head.Find("Icon " + m.IconId)?.GetComponent<Image>();
+            if (icon != null && m.Danger) icon.color = UiTheme.IconWave; // 경보·함락은 붉은 원
+
+            float w = WindowWidth - Pad * 2f;
+            float y = HeaderHeight + Gap * 2f;
+            var body = UiKit.Text(inner, "Body", 19, UiTheme.Ink, TextAnchor.UpperCenter);
+            body.verticalOverflow = VerticalWrapMode.Overflow;
+            body.text = m.Body ?? "";
+            AtTop(body.rectTransform, Pad, y, w, 30f);
+            float h = Mathf.Max(30f, body.preferredHeight);
+            body.rectTransform.sizeDelta = new Vector2(w, h);
+            y += h + Gap * 2f;
+
+            if (m.Button != null)
+            {
+                var action = m.Action;
+                var b = UiKit.Button(inner, "Action", () => Act(action), out var label, 18);
+                b.GetComponent<Image>().color = UiTheme.Gold;
+                label.text = m.Button;
+                AtTop(b.GetComponent<RectTransform>(), (WindowWidth - ButtonWidth) / 2f, y, ButtonWidth, ButtonHeight);
+                y += ButtonHeight + Gap;
+            }
+            panel.sizeDelta = new Vector2(WindowWidth, y + Pad);
+            return panel;
+        }
+
+        RectTransform BuildBand(PhaseModel m)
+        {
+            var panel = UiKit.Panel(_root, "Battle Band").Place(new Vector2(0.5f, 1f), new Vector2(0, BandTop), new Vector2(BandWidth, BandHeight));
+            var t = UiKit.Text(UiKit.Inner(panel), "Text", 17, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.rectTransform.Fill(12, 0, 12, 0);
+            t.text = m.Body;
+            return panel;
+        }
+
+        void Act(PhaseAction action)
+        {
+            var world = _runner.World;
+            Remove(); // 두 번 누르지 않게: 단계가 바뀌어 모델이 달라질 때 다시 짓는다
+            switch (action)
+            {
+                case PhaseAction.Confirm:
+                    world.Enqueue(new ConfirmDeploymentCommand());
+                    _runner.Paused = false;
+                    break;
+                case PhaseAction.Acknowledge:
+                    world.Enqueue(new AcknowledgeCommand());
+                    _runner.Paused = false;
+                    break;
+                case PhaseAction.AcknowledgeEnd:
+                    world.Enqueue(new AcknowledgeCommand());
+                    break;
+            }
         }
     }
 }
