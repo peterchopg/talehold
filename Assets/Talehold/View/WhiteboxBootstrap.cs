@@ -161,6 +161,7 @@ namespace Talehold.View
 
         public Ui.GameHud Hud => _hud;
         public DecisionPanel Decisions => _decisions;
+        public Jobs.JobBoardPanel Jobs => _jobs;
 
         void HandleInput()
         {

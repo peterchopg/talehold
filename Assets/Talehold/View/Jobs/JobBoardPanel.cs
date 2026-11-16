@@ -1,30 +1,38 @@
 using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
+using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Economy;
 using Talehold.Sim.Run;
+using Talehold.View.Portraits;
+using Talehold.View.Ui;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace Talehold.View.Jobs
 {
     /// <summary>
-    /// 화이트박스 직무 보드 (07 7.5 구현 규칙). 상단 바 [직무 보드] 또는 J로 열고, 열면 시간이 멈춘다.
-    /// 주민 이름을 눌러 고르고 다른 직무 줄의 [배치]를 누르면 AssignJob을 보낸다. 상태는 Command로만 바꾼다.
+    /// 직무 보드 (07 7.5 구현 규칙, W6 UI 3차: HUD 양피지 판). HUD 명령 메뉴 [직무 배치] 또는 J로 열고, 열면 시간이 멈춘다.
+    /// 주민 칩을 눌러 고르고 다른 직무 줄의 [배치]를 누르면 AssignJob을 보낸다. 상태는 Command로만 바꾼다.
     /// </summary>
     public sealed class JobBoardPanel : MonoBehaviour
     {
-        const float Width = 720f;
-        const float RowHeight = 30f;
+        // 판 배치 (기준 해상도 픽셀, 07 7.5 W6 UI 3차)
+        const float Width = 960f, Pad = 18f, HeaderHeight = 52f, StatusHeight = 30f, FooterHeight = 30f, Gap = 6f;
+        const float LeftWidth = 230f, RightWidth = 260f, RowPreferred = 60f, RowMin = 36f;
+        const float ChipHeight = 32f, FaceSize = 26f, AssignWidth = 72f;
+        const float ScreenMargin = 104f; // 상단 바와 아래 여백
 
         SimRunner _runner;
         GameData _data;
+        RectTransform _root, _panel;
+        string _sig;
         bool _open;
         bool _pausedByBoard;
         CharacterId? _selected;
         string _error;
-        Vector2 _scroll;
         readonly List<AssignJobCommand> _sent = new List<AssignJobCommand>();
 
         public bool IsOpen => _open;
@@ -33,6 +41,13 @@ namespace Talehold.View.Jobs
         {
             _runner = runner;
             _data = runner.Data;
+        }
+
+        /// <summary>HUD 캔버스에 붙인다 (07 7.5 W6 UI 3차).</summary>
+        public void Mount(RectTransform root)
+        {
+            _root = root;
+            Refresh();
         }
 
         public void Toggle()
@@ -47,6 +62,7 @@ namespace Talehold.View.Jobs
             _pausedByBoard = !_runner.Paused; // 열면 시간이 멈춘다 (7.5)
             _runner.Paused = true;
             _error = null;
+            Refresh();
         }
 
         void Close()
@@ -55,14 +71,18 @@ namespace Talehold.View.Jobs
             _selected = null;
             if (_pausedByBoard) _runner.Paused = false;
             _pausedByBoard = false;
+            Refresh();
         }
 
         void Update()
         {
             var keyboard = Keyboard.current;
-            if (keyboard == null || _runner == null) return;
-            if (keyboard.jKey.wasPressedThisFrame) Toggle();
-            if (_open && keyboard.escapeKey.wasPressedThisFrame) Close();
+            if (keyboard != null && _runner != null)
+            {
+                if (keyboard.jKey.wasPressedThisFrame) Toggle();
+                if (_open && keyboard.escapeKey.wasPressedThisFrame) Close();
+            }
+            Refresh();
         }
 
         /// <summary>보낸 명령의 결과: 처리되면 목록에서 빼고, 거절되면 그 사유를 보여 준다.</summary>
@@ -77,76 +97,171 @@ namespace Talehold.View.Jobs
             }
         }
 
-        void OnGUI()
+        /// <summary>그리기만. 내용이 바뀐 때만 판을 다시 짓는다. 에디터 스냅샷 도구도 부른다.</summary>
+        public void Refresh()
         {
-            if (_runner == null || _runner.World == null) return;
-            var world = _runner.World;
-            var s = _data.Strings;
-            Ui.UiTheme.ApplyImgui(); // HUD와 같은 색 (07 7.3 W6 UI 2차)
+            var world = _runner?.World;
+            if (world == null || _root == null) return;
             Collect(world);
+            if (!_open)
+            {
+                Remove();
+                return;
+            }
 
-            if (!_open) return; // 여는 버튼은 HUD 명령 메뉴
-
+            var s = _data.Strings;
             var rows = JobBoardModel.Rows(world, _data);
-            float height = Mathf.Min(Screen.height - 120f, 110f + rows.Count * (RowHeight + 4f));
-            var area = new Rect(Screen.width / 2f - Width / 2f, Screen.height / 2f - height / 2f, Width, height);
-            GUI.Box(area, s.Get("jobs.title"));
-
             var selected = _selected.HasValue ? world.Characters.Get(_selected.Value) : null;
             bool canAssign = world.Run.Phase == RunPhase.Life || world.Run.Phase == RunPhase.Muster;
-            string status = selected == null ? s.Get("jobs.pick")
-                : s.Get("jobs.selected", selected.Name, _data.Job(selected.JobId ?? JobKinds.None)?.Name ?? "");
-            if (!canAssign) status = s.Get("err.wrong_phase");
-            else if (_error != null) status = _error;
-            GUI.Label(new Rect(area.x + 12f, area.y + 24f, Width - 24f, 22f), status);
-
-            var view = new Rect(0, 0, Width - 40f, rows.Count * (RowHeight + 4f));
-            _scroll = GUI.BeginScrollView(new Rect(area.x + 8f, area.y + 50f, Width - 16f, height - 90f), _scroll, view);
-            float y = 0f;
-            foreach (var row in rows)
-            {
-                Row(world, row, selected, canAssign, y);
-                y += RowHeight + 4f;
-            }
-            GUI.EndScrollView();
-
-            GUI.Label(new Rect(area.x + 12f, area.y + height - 32f, Width - 120f, 24f), s.Get("jobs.applyNote"));
-            if (GUI.Button(new Rect(area.x + Width - 92f, area.y + height - 34f, 80f, 26f), s.Get("jobs.close"))) Close();
+            string status = !canAssign ? s.Get("err.wrong_phase")
+                : _error ?? (selected == null ? s.Get("jobs.pick")
+                : s.Get("jobs.selected", selected.Name, _data.Job(selected.JobId ?? JobKinds.None)?.Name ?? ""));
+            string sig = JobBoardModel.Signature(rows, _selected, _sent.Select(c => (c.Character, c.Job)), status, canAssign)
+                         + "|" + Mathf.RoundToInt(_root.rect.height); // 화면 높이가 바뀌면 줄 높이를 다시 맞춘다
+            if (sig == _sig && _panel != null) return;
+            Remove();
+            _panel = BuildPanel(world, rows, selected, canAssign, status, !canAssign || _error != null);
+            _sig = sig;
         }
 
-        void Row(World world, JobRow row, Sim.Characters.Character selected, bool canAssign, float y)
+        void Remove()
+        {
+            _sig = null;
+            if (_panel == null) return;
+            _panel.gameObject.SetActive(false);
+            if (Application.isPlaying) Destroy(_panel.gameObject);
+            else DestroyImmediate(_panel.gameObject); // 에디터 스냅샷 도구
+            _panel = null;
+        }
+
+        static RectTransform Top(RectTransform r, float x, float y, float w, float h)
+        {
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1);
+            r.anchoredPosition = new Vector2(x, -y);
+            r.sizeDelta = new Vector2(w, h);
+            return r;
+        }
+
+        RectTransform BuildPanel(World world, List<JobRow> rows, Character selected, bool canAssign, string status, bool statusBad)
         {
             var s = _data.Strings;
-            string head = row.Job.Name + " · " + s.Get("jobs.kind." + row.Job.Kind) + " · " + s.Get("jobs.count", row.Members.Count.ToString())
-                          + (row.DailyWages > 0 ? " · " + s.Get("jobs.wages", row.DailyWages.ToString()) : "");
-            GUI.Label(new Rect(4f, y + 4f, 210f, RowHeight), head);
+            float fixedHeight = HeaderHeight + Gap + StatusHeight + Gap + FooterHeight + Pad * 2f;
+            float available = Mathf.Max(0f, _root.rect.height - ScreenMargin - fixedHeight);
+            float rowHeight = JobBoardModel.RowHeight(rows.Count, available, RowPreferred, RowMin);
+            float height = fixedHeight + rows.Count * rowHeight;
 
-            float x = 218f;
+            var panel = UiKit.Panel(_root, "Job Board").Place(new Vector2(0.5f, 0.5f), new Vector2(0, -ScreenMargin / 4f), new Vector2(Width, height));
+            var inner = UiKit.Inner(panel);
+            var head = UiKit.Header(inner, s.Get("jobs.title"), s.Get("hud.icon.people"), "hud_people");
+            UiKit.Button(head, "Close", Close, out var closeLabel, 16)
+                .GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(84, 30));
+            closeLabel.text = s.Get("jobs.close");
+
+            float w = Width - Pad * 2f;
+            float y = HeaderHeight + Gap;
+            var statusText = UiKit.Text(inner, "Status", 16, statusBad ? UiTheme.Bad : UiTheme.InkMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
+            Top(statusText.rectTransform, Pad, y, w, StatusHeight);
+            statusText.text = status;
+            y += StatusHeight + Gap;
+
+            for (int i = 0; i < rows.Count; i++)
+            {
+                BuildRow(inner, world, rows[i], selected, canAssign, Pad, y, w, rowHeight - 4f, i);
+                y += rowHeight;
+            }
+
+            var note = UiKit.Text(inner, "Note", 14, UiTheme.InkMuted);
+            Top(note.rectTransform, Pad, y + Gap, w, FooterHeight - Gap);
+            note.text = s.Get("jobs.applyNote");
+            return panel;
+        }
+
+        void BuildRow(Transform parent, World world, JobRow row, Character selected, bool canAssign, float x, float y, float w, float h, int index)
+        {
+            var s = _data.Strings;
+            var band = UiKit.Image(parent, "Row " + row.Job.Id, UiTheme.PanelPlain, index % 2 == 0 ? UiTheme.ParchmentDark : new Color(0.93f, 0.88f, 0.76f));
+            Top(band.rectTransform, x, y, w, h);
+            var t = band.transform;
+
+            // 왼쪽 칸: 이름 + 종류 · 인원 · 하루 급여
+            bool tall = h >= 48f;
+            var name = UiKit.Text(t, "Name", 18, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            Top(name.rectTransform, 12f, tall ? 4f : 0f, LeftWidth - 16f, tall ? h * 0.55f : h);
+            name.text = row.Job.Name;
+            string sub = s.Get("jobs.kind." + row.Job.Kind) + " · " + s.Get("jobs.count", row.Members.Count.ToString())
+                         + (row.DailyWages > 0 ? " · " + s.Get("jobs.wages", row.DailyWages.ToString()) : "");
+            if (tall)
+            {
+                var info = UiKit.Text(t, "Info", 13, UiTheme.InkMuted);
+                Top(info.rectTransform, 12f, h * 0.55f, LeftWidth - 16f, h * 0.45f - 4f);
+                info.text = sub;
+            }
+            else name.text += "  <size=13><color=#" + ColorUtility.ToHtmlStringRGB(UiTheme.InkMuted) + ">" + sub + "</color></size>";
+
+            // 가운데: 주민 칩
+            float cx = LeftWidth, maxX = w - RightWidth;
+            float chipH = Mathf.Min(ChipHeight, h - 6f);
             foreach (var c in row.Members)
             {
                 var pending = _sent.LastOrDefault(cmd => cmd.Character == c.Id);
                 string label = pending == null ? c.Name : s.Get("jobs.pending", c.Name + " → " + (_data.Job(pending.Job)?.Name ?? pending.Job));
-                float w = Mathf.Max(64f, GUI.skin.button.CalcSize(new GUIContent(label)).x + 8f);
-                var normal = GUI.backgroundColor;
-                if (_selected == c.Id) GUI.backgroundColor = new Color(1f, 0.85f, 0.4f);
-                if (GUI.Button(new Rect(x, y, w, RowHeight - 4f), label)) { _selected = _selected == c.Id ? (CharacterId?)null : c.Id; _error = null; }
-                GUI.backgroundColor = normal;
-                x += w + 4f;
+                var id = c.Id;
+                var b = UiKit.Button(t, "Chip " + c.Name, () => { _selected = _selected == id ? (CharacterId?)null : id; _error = null; Refresh(); }, out var text, 15);
+                b.GetComponent<Image>().color = _selected == c.Id ? UiTheme.GoldLight : UiTheme.Parchment;
+                text.text = label;
+                text.alignment = TextAnchor.MiddleLeft;
+                text.horizontalOverflow = HorizontalWrapMode.Overflow;
+                float chipW = text.preferredWidth + FaceSize + 22f;
+                text.rectTransform.Fill(FaceSize + 10f, 1, 6, 1);
+                Top(b.GetComponent<RectTransform>(), cx, (h - chipH) / 2f, chipW, chipH);
+
+                var face = UiKit.Image(b.transform, "Face", Face(c), Color.white, false);
+                face.preserveAspect = true;
+                face.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(4, 0), new Vector2(FaceSize, Mathf.Min(FaceSize, chipH - 4f)));
+                face.enabled = face.sprite != null;
+                cx += chipW + 6f;
+                if (cx > maxX) break; // 칸을 넘으면 더 그리지 않는다(인원 수는 왼쪽 칸에)
             }
 
+            // 오른쪽 칸: [배치] + 미리보기
             if (selected == null || !canAssign) return;
             string hint = JobBoardModel.Hint(_data, selected, row.Job);
             if (hint == null) return; // 이미 그 직무
-            var assign = new Rect(Width - 40f - 260f, y, 70f, RowHeight - 4f);
-            if (GUI.Button(assign, s.Get("jobs.assign")))
-            {
-                var cmd = new AssignJobCommand(selected.Id, row.Job.Id);
-                world.Enqueue(cmd);
-                _sent.Add(cmd);
-                _selected = null;
-                _error = null;
-            }
-            GUI.Label(new Rect(assign.xMax + 6f, y + 4f, 190f, RowHeight), hint);
+            var jobId = row.Job.Id;
+            var who = selected.Id;
+            var assign = UiKit.Button(t, "Assign", () => Assign(world, who, jobId), out var assignLabel, 16);
+            assign.GetComponent<Image>().color = UiTheme.Gold;
+            assignLabel.text = s.Get("jobs.assign");
+            float ah = Mathf.Min(30f, h - 8f);
+            Top(assign.GetComponent<RectTransform>(), maxX + 6f, (h - ah) / 2f, AssignWidth, ah);
+            var hintText = UiKit.Text(t, "Hint", 14, UiTheme.Ink);
+            Top(hintText.rectTransform, maxX + AssignWidth + 12f, 2f, RightWidth - AssignWidth - 18f, h - 4f);
+            hintText.text = hint;
+        }
+
+        Sprite Face(Character c)
+        {
+            string emotion = PortraitList.EmotionOf(c, _data, false);
+            return Art.ArtRegistry.Current.Portrait(c.ArchetypeId, emotion)
+                   ?? PlaceholderPortrait.Get(_data.Balance.PlaceholderArt, c.ArchetypeId, c.RaceId, c.JobId, emotion);
+        }
+
+        void Assign(World world, CharacterId who, string jobId)
+        {
+            var cmd = new AssignJobCommand(who, jobId);
+            world.Enqueue(cmd);
+            _sent.Add(cmd);
+            _selected = null;
+            _error = null;
+            Refresh();
+        }
+
+        /// <summary>에디터 스냅샷 도구: 보드를 열고 주민 하나를 고른다.</summary>
+        public void OpenForSnapshot(CharacterId? select)
+        {
+            if (!_open) Open();
+            _selected = select;
+            Refresh();
         }
     }
 }

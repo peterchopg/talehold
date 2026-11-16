@@ -45,6 +45,37 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void SignatureChangesOnlyWithBoardContent()
+        {
+            var w = NewWorld();
+            var c = w.Characters.All.OrderBy(x => x.Id.Value).First();
+            var none = System.Array.Empty<(CharacterId, string)>();
+            string Sig(CharacterId? sel, (CharacterId, string)[] pending, string status = "s", bool can = true) =>
+                JobBoardModel.Signature(JobBoardModel.Rows(w, _data), sel, pending, status, can);
+
+            string baseSig = Sig(null, none);
+            Assert.AreEqual(baseSig, Sig(null, none), "같은 상태면 같은 열쇠 (판을 다시 짓지 않는다)");
+            Assert.AreNotEqual(baseSig, Sig(c.Id, none), "고르면 바뀐다");
+            Assert.AreNotEqual(baseSig, Sig(null, new[] { (c.Id, "soldier") }), "예약하면 바뀐다");
+            Assert.AreNotEqual(baseSig, Sig(null, none, "err"), "안내 줄이 바뀌면 바뀐다");
+            Assert.AreNotEqual(baseSig, Sig(null, none, "s", false), "배치 불가면 바뀐다");
+
+            string target = c.JobId == "soldier" ? "farmer" : "soldier";
+            w.Enqueue(new AssignJobCommand(c.Id, target));
+            w.Tick();
+            Assert.AreNotEqual(baseSig, Sig(null, none), "직무 인원이 바뀌면 바뀐다");
+        }
+
+        [Test]
+        public void RowHeightShrinksToFitButNotBelowMinimum()
+        {
+            Assert.AreEqual(60f, JobBoardModel.RowHeight(10, 800f, 60f, 36f), "넉넉하면 기본 높이");
+            Assert.AreEqual(50f, JobBoardModel.RowHeight(10, 500f, 60f, 36f), 1e-4f, "넘치면 줄인다");
+            Assert.AreEqual(36f, JobBoardModel.RowHeight(20, 300f, 60f, 36f), "최소 아래로는 줄이지 않는다");
+            Assert.AreEqual(60f, JobBoardModel.RowHeight(0, 300f, 60f, 36f));
+        }
+
+        [Test]
         public void HintShowsSkillAndWageChange()
         {
             var w = NewWorld();

@@ -43,6 +43,25 @@ namespace Talehold.View.Jobs
         }
 
         /// <summary>
+        /// 판을 다시 지을지 정하는 열쇠 (07 7.5 W6 UI 3차): 직무별 인원, 고른 주민, 예약(주민→직무), 안내 줄, 배치 가능 여부.
+        /// </summary>
+        public static string Signature(IReadOnlyList<JobRow> rows, CharacterId? selected, IEnumerable<(CharacterId who, string job)> pending, string status, bool canAssign)
+        {
+            var parts = rows.Select(r => r.Job.Id + "=" + string.Join(",", r.Members.Select(c => c.Id.Value)));
+            var sent = pending.Select(p => p.who.Value + ">" + p.job);
+            return string.Join(";", parts) + "|" + (selected?.Value.ToString() ?? "-") + "|" + string.Join(",", sent) + "|" + status + "|" + canAssign;
+        }
+
+        /// <summary>
+        /// 줄 높이: 줄이 많아 available을 넘으면 넘치지 않게 줄이되 min 아래로는 줄이지 않는다 (07 7.5 W6 UI 3차).
+        /// </summary>
+        public static float RowHeight(int rows, float available, float preferred, float min)
+        {
+            if (rows <= 0) return preferred;
+            return System.Math.Max(min, System.Math.Min(preferred, available / rows));
+        }
+
+        /// <summary>
         /// 고른 주민을 그 직무에 둘 때의 미리보기 1차 (07 7.5 예상 영향): 직무 기술 레벨·관심도, 고용 직무 급여 변화.
         /// 이미 그 직무면 null.
         /// </summary>
