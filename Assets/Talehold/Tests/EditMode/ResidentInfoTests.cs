@@ -33,6 +33,49 @@ namespace Talehold.Tests
                 .Concat(info.Life.SelectMany(l => new[] { l.Text }.Concat(l.Causes.Select(c => c.Text))));
 
         [Test]
+        public void PanelLinesCoverEveryTabAndExpandLife()
+        {
+            var c = _world.Characters.All.OrderBy(x => x.Id.Value).First();
+            var info = ResidentInfo.Build(_world, _data, c.Id, allLife: true);
+            var none = new HashSet<int>();
+
+            var overview = InfoPanel.Lines(info, InfoPanel.Tab.Overview, true, none, _data.Strings);
+            Assert.AreEqual(InfoPanel.LineKind.Section, overview[0].Kind);
+            Assert.AreEqual(info.Action, overview[0].Text, "개요는 지금 행동 제목으로 시작");
+            var bars = overview.Where(l => l.Kind == InfoPanel.LineKind.Bar).ToList();
+            Assert.AreEqual(info.Needs.Count + 2, bars.Count, "욕구 + 충성 + 스트레스 막대");
+            Assert.IsTrue(bars.Single(b => b.Text == info.Stress).Bad, "스트레스 막대는 빨간색");
+            Assert.IsFalse(bars.Single(b => b.Text == info.Loyalty).Bad);
+            Assert.AreEqual(info.ActionWhy.Count + info.MoodFactors.Count + info.Memories.Count + info.LoyaltyWhy.Count + info.StressWhy.Count,
+                overview.Count(l => l.Kind == InfoPanel.LineKind.Reason), "이유 줄은 모두 들여 쓴다");
+
+            var relations = InfoPanel.Lines(info, InfoPanel.Tab.Relations, true, none, _data.Strings);
+            Assert.AreEqual(info.Relations.Count, relations.Count(l => l.Kind == InfoPanel.LineKind.Section));
+
+            var life = InfoPanel.Lines(info, InfoPanel.Tab.Life, true, none, _data.Strings);
+            Assert.AreEqual(InfoPanel.LineKind.AllToggle, life[0].Kind);
+            StringAssert.StartsWith("☑", life[0].Text);
+            StringAssert.StartsWith("☐", InfoPanel.Lines(info, InfoPanel.Tab.Life, false, none, _data.Strings)[0].Text);
+            var rows = life.Where(l => l.Kind == InfoPanel.LineKind.LifeRow).ToList();
+            Assert.AreEqual(info.Life.Count, rows.Count);
+            Assert.AreEqual(0, life.Count(l => l.Kind == InfoPanel.LineKind.Cause), "접힌 줄은 원인을 숨긴다");
+            Assert.IsTrue(rows.All(r => r.Text.StartsWith("▶ ")));
+            Assert.AreEqual(info.Life.Count(l => l.Star), rows.Count(r => r.Star));
+
+            Assume.That(info.Life.Count > 0, "인생 기록이 있어야 펼치기를 본다");
+            var first = info.Life[0];
+            var opened = InfoPanel.Lines(info, InfoPanel.Tab.Life, true, new HashSet<int> { first.Entry.Value }, _data.Strings);
+            var openRow = opened.First(l => l.Kind == InfoPanel.LineKind.LifeRow);
+            Assert.IsTrue(openRow.Open);
+            StringAssert.StartsWith("▼ ", openRow.Text);
+            Assert.AreEqual(System.Math.Max(1, first.Causes.Count), opened.Count(l => l.Kind == InfoPanel.LineKind.Cause), "펼치면 원인(없으면 '없음' 한 줄)");
+
+            Assert.AreEqual(InfoPanel.Signature(InfoPanel.Tab.Life, life), InfoPanel.Signature(InfoPanel.Tab.Life, InfoPanel.Lines(info, InfoPanel.Tab.Life, true, none, _data.Strings)));
+            Assert.AreNotEqual(InfoPanel.Signature(InfoPanel.Tab.Life, life), InfoPanel.Signature(InfoPanel.Tab.Life, opened), "펼치면 다시 짓는다");
+            Assert.AreEqual(0, InfoPanel.Lines(null, InfoPanel.Tab.Overview, false, none, _data.Strings).Count);
+        }
+
+        [Test]
         public void MissingCharacterIsNull()
         {
             Assert.IsNull(ResidentInfo.Build(_world, _data, new CharacterId(9999)));

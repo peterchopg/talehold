@@ -1,21 +1,39 @@
 using System.Collections.Generic;
+using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Core;
-using Talehold.Sim.Log;
+using Talehold.View.Ui;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace Talehold.View.Info
 {
     /// <summary>
-    /// 캐릭터 정보창 v1 화면 (07 7.8). 화이트박스: 가운데 IMGUI 창, 탭 3개(개요·관계·인생 기록).
+    /// 캐릭터 정보창 (07 7.8, W6 UI 3차: HUD 양피지 판). 탭 3개(개요·관계·인생 기록).
     /// 열면 일시정지하고, 닫으면 열기 전 상태로 되돌린다. Sim 상태는 읽기만 한다.
     /// </summary>
     public sealed class InfoPanel : MonoBehaviour
     {
         public enum Tab { Overview, Relations, Life }
 
-        static readonly Color StarColor = new Color(1f, 0.85f, 0.4f);
+        public enum LineKind { Section, Text, Reason, Bar, LifeRow, Cause, AllToggle }
+
+        /// <summary>본문 한 줄 (씬 없이 시험한다).</summary>
+        public sealed class Line
+        {
+            public LineKind Kind;
+            public string Text;
+            public float Value;
+            public string Number;
+            public bool Star, Open, Bad; // Bad: 높을수록 나쁜 막대(스트레스)는 빨간색
+            public int Entry;
+            public override string ToString() => Kind + ":" + Text + ":" + Value + ":" + Number + ":" + Star + ":" + Open + ":" + Bad;
+        }
+
+        // 판 배치 (기준 해상도 픽셀, 07 7.8 W6 UI 3차)
+        const float Width = 760f, Top = 84f, Bottom = 20f, Pad = 16f, HeaderHeight = 52f, TabHeight = 36f, TabWidth = 150f, Gap = 6f;
+        const float BarLabelWidth = 190f, BarWidth = 300f, BarHeight = 26f, ReasonIndent = 22f, CauseIndent = 44f;
 
         SimRunner _runner;
         GameData _data;
@@ -23,8 +41,10 @@ namespace Talehold.View.Info
         long _builtTick = -1;
         bool _allLife;
         bool _wasPaused;
-        Vector2 _scroll;
         readonly HashSet<int> _expanded = new HashSet<int>();
+        RectTransform _root, _panel, _content;
+        ScrollRect _scroll;
+        string _panelSig, _bodySig;
 
         public CharacterId? Open { get; private set; }
         public Tab Current { get; set; }
@@ -36,6 +56,13 @@ namespace Talehold.View.Info
             _data = runner.Data;
         }
 
+        /// <summary>HUD 캔버스에 붙인다 (07 7.8 W6 UI 3차).</summary>
+        public void Mount(RectTransform root)
+        {
+            _root = root;
+            Draw();
+        }
+
         public void Show(CharacterId id)
         {
             if (!Open.HasValue) _wasPaused = _runner.Paused;
@@ -43,7 +70,7 @@ namespace Talehold.View.Info
             _runner.Paused = true;
             _builtTick = -1;
             _expanded.Clear();
-            _scroll = Vector2.zero;
+            Draw();
         }
 
         public void Close()
@@ -52,6 +79,7 @@ namespace Talehold.View.Info
             Open = null;
             _info = null;
             _runner.Paused = _wasPaused;
+            Draw();
         }
 
         ResidentInfo Refresh()
@@ -69,118 +97,256 @@ namespace Talehold.View.Info
         void Update()
         {
             if (Open.HasValue && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Close();
+            Draw();
         }
 
-        void OnGUI()
+        // ---------- 줄 목록 (씬 없이 시험) ----------
+
+        /// <summary>탭 본문 줄 목록 (07 7.8 W6 UI 3차).</summary>
+        public static List<Line> Lines(ResidentInfo info, Tab tab, bool allLife, ICollection<int> expanded, Talehold.Data.Text.Strings s)
         {
+            var lines = new List<Line>();
+            void Add(LineKind kind, string text, float value = 0f, string number = null) => lines.Add(new Line { Kind = kind, Text = text, Value = value, Number = number });
+            if (info == null) return lines;
+            switch (tab)
+            {
+                case Tab.Overview:
+                    Add(LineKind.Section, info.Action);
+                    foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
+                    Add(LineKind.Section, info.Mood);
+                    foreach (var l in info.MoodFactors) Add(LineKind.Reason, l);
+                    if (info.Memories.Count > 0)
+                    {
+                        Add(LineKind.Section, s.Get("info.memories"));
+                        foreach (var l in info.Memories) Add(LineKind.Reason, l);
+                    }
+                    foreach (var (label, value) in info.Needs) Add(LineKind.Bar, label, value, value.ToString("0"));
+                    Add(LineKind.Bar, info.Loyalty, info.LoyaltyValue);
+                    foreach (var l in info.LoyaltyWhy) Add(LineKind.Reason, l);
+                    Add(LineKind.Bar, info.Stress, info.StressValue);
+                    lines[lines.Count - 1].Bad = true;
+                    foreach (var l in info.StressWhy) Add(LineKind.Reason, l);
+                    Add(LineKind.Text, info.Wallet);
+                    if (info.Arrears != null) Add(LineKind.Text, info.Arrears);
+                    break;
+                case Tab.Relations:
+                    foreach (var r in info.Relations)
+                    {
+                        Add(LineKind.Section, r.Text);
+                        Add(LineKind.Text, r.Axes);
+                        if (r.Recent != null) Add(LineKind.Reason, r.Recent);
+                    }
+                    break;
+                case Tab.Life:
+                    Add(LineKind.AllToggle, (allLife ? "☑ " : "☐ ") + s.Get("info.life.all"));
+                    Add(LineKind.Section, info.LifeTitle);
+                    foreach (var line in info.Life)
+                    {
+                        bool open = expanded.Contains(line.Entry.Value);
+                        string text = (open ? "▼ " : "▶ ") + s.Get("info.life.line", line.Day.ToString(), line.Text) + (line.Star ? "  " + s.Get("info.life.star") : "");
+                        lines.Add(new Line { Kind = LineKind.LifeRow, Text = text, Star = line.Star, Open = open, Entry = line.Entry.Value });
+                        if (!open) continue;
+                        if (line.Causes.Count == 0) Add(LineKind.Cause, s.Get("info.cause.none"));
+                        foreach (var cause in line.Causes) Add(LineKind.Cause, cause.Text);
+                    }
+                    break;
+            }
+            return lines;
+        }
+
+        /// <summary>본문을 다시 지을지 정하는 열쇠: 탭과 줄 내용.</summary>
+        public static string Signature(Tab tab, IEnumerable<Line> lines) => tab + "\n" + string.Join("\n", lines.Select(l => l.ToString()));
+
+        // ---------- 그리기 ----------
+
+        /// <summary>그리기만. 바뀐 부분만 다시 짓는다. 에디터 스냅샷 도구도 부른다.</summary>
+        public void Draw()
+        {
+            if (_root == null || _runner?.World == null) return;
             var info = Refresh();
+            string panelSig = info == null ? null : info.Id.Value + "|" + info.Header + "|" + Current + "|" + Mathf.RoundToInt(_root.rect.height);
+            if (panelSig != _panelSig)
+            {
+                RemovePanel();
+                if (info != null) BuildPanel(info);
+                _panelSig = panelSig;
+            }
             if (info == null) return;
+
+            var lines = Lines(info, Current, _allLife, _expanded, _data.Strings);
+            string bodySig = Signature(Current, lines);
+            if (bodySig == _bodySig) return;
+            bool sameTab = _bodySig != null && _bodySig.StartsWith(Current + "\n");
+            UiKit.Clear(_content);
+            foreach (var line in lines) BuildLine(line);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_content);
+            if (!sameTab) _scroll.verticalNormalizedPosition = 1f; // 탭을 바꾸면 맨 위로
+            _bodySig = bodySig;
+        }
+
+        void RemovePanel()
+        {
+            _panelSig = _bodySig = null;
+            if (_panel == null) return;
+            _panel.gameObject.SetActive(false);
+            if (Application.isPlaying) Destroy(_panel.gameObject);
+            else DestroyImmediate(_panel.gameObject); // 에디터 스냅샷 도구
+            _panel = _content = null;
+            _scroll = null;
+        }
+
+        static RectTransform AtTop(RectTransform r, float x, float y, float w, float h)
+        {
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1);
+            r.anchoredPosition = new Vector2(x, -y);
+            r.sizeDelta = new Vector2(w, h);
+            return r;
+        }
+
+        void BuildPanel(ResidentInfo info)
+        {
             var s = _data.Strings;
-            Ui.UiTheme.ApplyImgui(); // HUD와 같은 색 (07 7.3 W6 UI 2차)
+            float height = Mathf.Max(300f, _root.rect.height - Top - Bottom);
+            _panel = UiKit.Panel(_root, "Info").Place(new Vector2(0.5f, 1f), new Vector2(0, -Top), new Vector2(Width, height));
+            var inner = UiKit.Inner(_panel);
+            var head = UiKit.Header(inner, info.Header, "i", "hud_info");
+            var title = head.Find("Title").GetComponent<Text>();
+            title.rectTransform.sizeDelta = new Vector2(Width - 170f, 34f);
+            title.horizontalOverflow = HorizontalWrapMode.Wrap;
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 13;
+            title.resizeTextMaxSize = title.fontSize;
+            UiKit.Button(head, "Close", Close, out var closeLabel, 16)
+                .GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(84, 30));
+            closeLabel.text = s.Get("info.close");
 
-            float w = Mathf.Min(640f, Screen.width - 420f), h = Screen.height * 0.75f;
-            var area = new Rect((Screen.width - w) / 2f, WhiteboxBootstrap.TopBarHeight + 10f, w, h);
-            GUI.Box(area, GUIContent.none);
-            GUILayout.BeginArea(new Rect(area.x + 8f, area.y + 6f, area.width - 16f, area.height - 12f));
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(info.Header);
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button(s.Get("info.close"), GUILayout.Width(60f))) { Close(); GUILayout.EndHorizontal(); GUILayout.EndArea(); return; }
-            GUILayout.EndHorizontal();
-
-            var tabs = new[] { s.Get("info.tab.overview"), s.Get("info.tab.relations"), s.Get("info.tab.life") };
-            var tab = (Tab)GUILayout.Toolbar((int)Current, tabs);
-            if (tab != Current) { Current = tab; _scroll = Vector2.zero; }
-
-            _scroll = GUILayout.BeginScrollView(_scroll);
-            switch (Current)
+            var tabs = new[] { (Tab.Overview, "info.tab.overview"), (Tab.Relations, "info.tab.relations"), (Tab.Life, "info.tab.life") };
+            for (int i = 0; i < tabs.Length; i++)
             {
-                case Tab.Overview: DrawOverview(info, s); break;
-                case Tab.Relations: DrawRelations(info); break;
-                case Tab.Life: DrawLife(info, s); break;
-            }
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
-        }
-
-        void DrawOverview(ResidentInfo info, Talehold.Data.Text.Strings s)
-        {
-            GUILayout.Label(info.Action);
-            foreach (var line in info.ActionWhy) GUILayout.Label("   " + line);
-            GUILayout.Space(6f);
-
-            GUILayout.Label(info.Mood);
-            foreach (var line in info.MoodFactors) GUILayout.Label("   " + line);
-            GUILayout.Space(6f);
-
-            if (info.Memories.Count > 0)
-            {
-                GUILayout.Label(s.Get("info.memories"));
-                foreach (var line in info.Memories) GUILayout.Label("   " + line);
-                GUILayout.Space(6f);
+                var tab = tabs[i].Item1;
+                var b = UiKit.Button(inner, "Tab " + tab, () => { Current = tab; Draw(); }, out var label, 17);
+                b.GetComponent<Image>().color = tab == Current ? UiTheme.Gold : UiTheme.ParchmentDark;
+                label.text = s.Get(tabs[i].Item2);
+                AtTop(b.GetComponent<RectTransform>(), Pad + i * (TabWidth + Gap), HeaderHeight + Gap, TabWidth, TabHeight);
             }
 
-            foreach (var (label, value) in info.Needs) Bar(label, value, value.ToString("0"));
-            GUILayout.Space(6f);
+            // 굴리는 본문
+            float bodyTop = HeaderHeight + Gap + TabHeight + Gap;
+            var viewport = UiKit.Image(inner, "Viewport", UiTheme.PanelPlain, new Color(0.36f, 0.27f, 0.18f, 0.06f)).rectTransform;
+            viewport.GetComponent<Image>().raycastTarget = true; // 휠·끌기를 받는다
+            viewport.gameObject.AddComponent<RectMask2D>();
+            viewport.anchorMin = Vector2.zero;
+            viewport.anchorMax = Vector2.one;
+            viewport.offsetMin = new Vector2(Pad, Pad);
+            viewport.offsetMax = new Vector2(-Pad, -bodyTop);
 
-            Bar(info.Loyalty, info.LoyaltyValue, null);
-            foreach (var line in info.LoyaltyWhy) GUILayout.Label("   " + line);
-            Bar(info.Stress, info.StressValue, null);
-            foreach (var line in info.StressWhy) GUILayout.Label("   " + line);
-            GUILayout.Space(6f);
+            _content = UiKit.Rect("Content", viewport);
+            _content.anchorMin = new Vector2(0, 1);
+            _content.anchorMax = new Vector2(1, 1);
+            _content.pivot = new Vector2(0.5f, 1);
+            _content.offsetMin = _content.offsetMax = Vector2.zero;
+            var layout = _content.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(12, 12, 10, 14);
+            layout.spacing = 3f;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            _content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            GUILayout.Label(info.Wallet);
-            if (info.Arrears != null) GUILayout.Label(info.Arrears);
+            _scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            _scroll.content = _content;
+            _scroll.viewport = viewport;
+            _scroll.horizontal = false;
+            _scroll.movementType = ScrollRect.MovementType.Clamped;
+            _scroll.scrollSensitivity = 30f;
         }
 
-        static void Bar(string label, float value, string number)
+        /// <summary>들여쓰기 칸 안에 글 한 줄.</summary>
+        Text TextRow(string name, string text, int size, Color color, float indent, FontStyle style = FontStyle.Normal, float topSpace = 0f)
         {
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(label, GUILayout.Width(150f));
-            var rect = GUILayoutUtility.GetRect(200f, 14f, GUILayout.Width(200f));
-            GUI.Box(rect, GUIContent.none);
-            var fill = new Rect(rect.x + 1f, rect.y + 1f, (rect.width - 2f) * Mathf.Clamp01(value / 100f), rect.height - 2f);
-            GUI.DrawTexture(fill, Texture2D.whiteTexture);
-            if (number != null) GUILayout.Label(number, GUILayout.Width(40f));
-            GUILayout.EndHorizontal();
+            var row = UiKit.Rect(name, _content);
+            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.padding = new RectOffset(Mathf.RoundToInt(indent), 0, Mathf.RoundToInt(topSpace), 0);
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = true;
+            h.childForceExpandHeight = false;
+            var t = UiKit.Text(row, "Text", size, color, TextAnchor.UpperLeft, style);
+            t.text = text;
+            return t;
         }
 
-        void DrawRelations(ResidentInfo info)
+        void BuildLine(Line line)
         {
-            foreach (var r in info.Relations)
+            switch (line.Kind)
             {
-                GUILayout.Label(r.Text + "   " + r.Axes);
-                if (r.Recent != null) GUILayout.Label("   " + r.Recent);
-            }
-        }
-
-        void DrawLife(ResidentInfo info, Talehold.Data.Text.Strings s)
-        {
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(info.LifeTitle);
-            GUILayout.FlexibleSpace();
-            bool all = GUILayout.Toggle(_allLife, s.Get("info.life.all"));
-            if (all != _allLife) { _allLife = all; _builtTick = -1; }
-            GUILayout.EndHorizontal();
-
-            var normal = GUI.contentColor;
-            foreach (var line in info.Life)
-            {
-                string text = s.Get("info.life.line", line.Day.ToString(), line.Text) + (line.Star ? "  " + s.Get("info.life.star") : "");
-                GUI.contentColor = line.Star ? StarColor : normal;
-                bool open = _expanded.Contains(line.Entry.Value);
-                if (GUILayout.Button((open ? "▼ " : "▶ ") + text, GUI.skin.label))
+                case LineKind.Section:
+                    TextRow("Section", line.Text, 19, UiTheme.Ink, 0f, FontStyle.Bold, 8f);
+                    break;
+                case LineKind.Text:
+                    TextRow("Text", line.Text, 17, UiTheme.Ink, 0f);
+                    break;
+                case LineKind.Reason:
+                    TextRow("Reason", line.Text, 15, UiTheme.InkMuted, ReasonIndent);
+                    break;
+                case LineKind.Cause:
+                    TextRow("Cause", line.Text, 15, UiTheme.InkMuted, CauseIndent);
+                    break;
+                case LineKind.Bar:
+                    BarRow(line);
+                    break;
+                case LineKind.LifeRow:
                 {
-                    if (open) _expanded.Remove(line.Entry.Value);
-                    else _expanded.Add(line.Entry.Value);
+                    int entry = line.Entry;
+                    var t = TextRow("Life " + entry, line.Text, 16, line.Star ? UiTheme.Gold : UiTheme.Ink, 0f, line.Star ? FontStyle.Bold : FontStyle.Normal);
+                    Clickable(t.transform.parent, () =>
+                    {
+                        if (!_expanded.Remove(entry)) _expanded.Add(entry);
+                        Draw();
+                    });
+                    break;
                 }
-                GUI.contentColor = normal;
-                if (!open) continue;
-                if (line.Causes.Count == 0) GUILayout.Label("      " + s.Get("info.cause.none"));
-                foreach (var cause in line.Causes) GUILayout.Label("      " + cause.Text);
+                case LineKind.AllToggle:
+                {
+                    var t = TextRow("All", line.Text, 15, UiTheme.Ink, 0f, FontStyle.Bold);
+                    Clickable(t.transform.parent, () =>
+                    {
+                        _allLife = !_allLife;
+                        _builtTick = -1;
+                        Draw();
+                    });
+                    break;
+                }
             }
-            GUI.contentColor = normal;
+        }
+
+        static void Clickable(Transform row, System.Action onClick)
+        {
+            var hit = row.gameObject.AddComponent<Image>();
+            hit.color = new Color(1f, 1f, 1f, 0f); // 줄 전체를 누르는 자리
+            var b = row.gameObject.AddComponent<Button>();
+            b.targetGraphic = hit;
+            var colors = b.colors;
+            colors.highlightedColor = new Color(UiTheme.GoldLight.r, UiTheme.GoldLight.g, UiTheme.GoldLight.b, 0.6f);
+            colors.normalColor = new Color(1f, 1f, 1f, 0f);
+            b.colors = colors;
+            b.onClick.AddListener(() => onClick());
+        }
+
+        void BarRow(Line line)
+        {
+            var row = UiKit.Rect("Bar", _content);
+            row.gameObject.AddComponent<LayoutElement>().minHeight = BarHeight;
+            var label = UiKit.Text(row, "Label", 17, UiTheme.Ink);
+            label.rectTransform.Place(new Vector2(0, 0.5f), Vector2.zero, new Vector2(BarLabelWidth, BarHeight));
+            label.text = line.Text;
+            var bar = UiKit.Bar(row, "Meter", out var fill, out var fillImage);
+            bar.Place(new Vector2(0, 0.5f), new Vector2(BarLabelWidth, 0), new Vector2(BarWidth, 12f));
+            UiKit.SetBar(fill, line.Value / 100f);
+            fillImage.color = line.Bad ? UiTheme.Bad : UiTheme.Good;
+            if (line.Number == null) return;
+            var number = UiKit.Text(row, "Number", 15, UiTheme.InkMuted);
+            number.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(BarLabelWidth + BarWidth + 10f, 0), new Vector2(60f, BarHeight));
+            number.text = line.Number;
         }
     }
 }

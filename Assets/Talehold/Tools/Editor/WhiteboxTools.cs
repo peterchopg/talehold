@@ -101,6 +101,13 @@ namespace Talehold.Tools.Editor
             bootstrap.Refresh();
             bootstrap.Hud?.Refresh(true);
             Canvas.ForceUpdateCanvases();
+            // -snapshotInfo n: 고른 주민의 정보창을 n번 탭(0 개요, 1 관계, 2 인생 기록)으로 연다 (07 7.8 W6 UI 3차)
+            if (int.TryParse(Arg("-snapshotInfo"), out var infoTab) && bootstrap.Markers.Selected.HasValue)
+            {
+                bootstrap.InfoPanel.Current = (Talehold.View.Info.InfoPanel.Tab)infoTab;
+                bootstrap.InfoPanel.Show(bootstrap.Markers.Selected.Value);
+                Canvas.ForceUpdateCanvases();
+            }
             if (snapshotJobs)
             {
                 bootstrap.Jobs.OpenForSnapshot(pick >= 0 && pick < residents.Count ? residents[pick].Id : (Talehold.Sim.Core.CharacterId?)null);
