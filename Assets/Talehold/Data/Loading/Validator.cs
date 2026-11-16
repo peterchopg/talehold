@@ -22,6 +22,7 @@ namespace Talehold.Data
             ValidateEconomy(data, errors);
             ValidateInteractions(data, errors);
             ValidateLines(data, errors);
+            ValidateWorld3d(data, errors);
             ValidateStrings(data, errors);
         }
 
@@ -352,6 +353,26 @@ namespace Talehold.Data
                 if (a.DefaultGear.TryGetValue("armor", out var aid) && !armors.Contains(aid))
                     errors.Add(new DataError("archetypes.json", $"{a.Id}: 방어구 '{aid}'가 weapons.json에 없습니다"));
             }
+        }
+
+        // ---------- 도트 3D 화면 (09 9.17) ----------
+
+        static void ValidateWorld3d(GameData data, List<DataError> errors)
+        {
+            var w = data.Balance?.World3d;
+            if (w == null) return;
+            const string src = "balance.json";
+            if (w.UnitsPerTexel <= 0f) errors.Add(new DataError(src, "world3d.unitsPerTexel은 양수"));
+            if (w.Scales.Count == 0 || w.Scales.Any(x => x <= 0)) errors.Add(new DataError(src, "world3d.scales는 양의 정수 목록"));
+            else if (!w.Scales.Contains(w.DefaultScale)) errors.Add(new DataError(src, $"world3d.defaultScale {w.DefaultScale}이 scales에 없습니다"));
+            if (w.CastleWallHeight <= 0f || w.TowerHeight <= 0f || w.BuildingHeight <= 0f)
+                errors.Add(new DataError(src, "world3d: castleWallHeight·towerHeight·buildingHeight는 양수"));
+            if (w.RoofPitch <= 0f || w.RoofPitch >= 80f) errors.Add(new DataError(src, "world3d.roofPitch는 0~80도"));
+            foreach (var surface in World3dBalance.Surfaces)
+                if (!w.Tiles.TryGetValue(surface, out var tile) || string.IsNullOrEmpty(tile))
+                    errors.Add(new DataError(src, $"world3d.tiles: '{surface}' 타일이 없습니다"));
+            foreach (var key in w.Tints.Keys.Where(k => !World3dBalance.Surfaces.Contains(k)).OrderBy(k => k, System.StringComparer.Ordinal))
+                errors.Add(new DataError(src, $"world3d.tints: 알 수 없는 면 '{key}'"));
         }
 
         // ---------- 대사 (05 5.9) ----------

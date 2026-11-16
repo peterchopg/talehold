@@ -46,6 +46,15 @@ namespace Talehold.View
         float _referenceZoom = 10f;
         Camera _camera;
         MovementSystem _speed;
+        World3D.PixelCamera _pixel;
+        World3D.MapView3D _map3d;
+
+        /// <summary>도트 3D 화면을 데이터와 상관없이 켠다 (에디터 스냅샷 도구, 09 9.17).</summary>
+        public static bool ForceWorld3d;
+
+        /// <summary>도트 3D 화면 (09 9.17). 꺼져 있으면 null.</summary>
+        public World3D.PixelCamera Pixel => _pixel;
+        public World3D.MapView3D Map3D => _map3d;
         bool _built;
 
         /// <summary>IMGUI 창이 피할 위쪽 높이(화면 픽셀). HUD 상단 바(07 7.3 W6 UI 2차) 아래.</summary>
@@ -97,6 +106,21 @@ namespace Talehold.View
                 _camera.clearFlags = CameraClearFlags.SolidColor;
             }
 
+            // 도트 3D 화면 (09 9.17 1단계): 맵·카메라만. 2D 맵·주민·적·말풍선은 다음 단계까지 숨긴다
+            var w3 = _runner.Data.Balance.World3d;
+            if (w3.Enabled || ForceWorld3d)
+            {
+                _pixel = new GameObject("Pixel Camera").AddComponent<World3D.PixelCamera>();
+                _pixel.transform.SetParent(transform, false);
+                _pixel.Build(w3);
+                _map3d = new GameObject("Map 3D").AddComponent<World3D.MapView3D>();
+                _map3d.transform.SetParent(transform, false);
+                _map3d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt);
+                var start = world.Map.Def.Spawn ?? new[] { world.Map.Grid.Width / 2, world.Map.Grid.Height / 2 };
+                _pixel.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
+                if (_camera != null) _camera.enabled = false;
+            }
+
             _bubbles = new GameObject("Bubbles").AddComponent<SpeechBubbles>();
             _bubbles.transform.SetParent(transform, false);
             _bubbles.Build(world, _runner.Data, _markers, _camera, _map);
@@ -133,9 +157,13 @@ namespace Talehold.View
 
             _hud = new GameObject("HUD").AddComponent<Ui.GameHud>(); // 게임 화면 HUD (07 7.3 W6 UI 2차)
             _hud.transform.SetParent(transform, false);
-            _hud.Build(_runner, _markers, _camera, _feed, _portraits, _info, _decisions, _jobs);
+            _hud.Build(_runner, _markers, _pixel != null ? null : _camera, _feed, _portraits, _info, _decisions, _jobs); // 3D: HUD는 화면 오버레이
+
             _phase.Mount((RectTransform)_hud.Canvas.transform); // 경보·전투 줄·결과 창도 HUD 판 (07 7.9 W6 UI 3차)
             _bubbles.Blockers = _hud.Blockers; // 말풍선이 HUD 패널 밑에 숨지 않게 (05 5.9 W6)
+
+            if (_pixel != null)
+                foreach (var go in new[] { _map.gameObject, _markers.gameObject, _enemies.gameObject, _bubbles.gameObject }) go.SetActive(false);
 
             _built = true;
             Refresh();
@@ -180,7 +208,16 @@ namespace Talehold.View
                     if (keyboard.digit3Key.wasPressedThisFrame) _runner.SpeedIndex = 2;
                 }
 
-                if (_camera != null)
+                if (_pixel != null)
+                {
+                    var move3 = Vector2.zero;
+                    if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) move3.y += 1;
+                    if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) move3.y -= 1;
+                    if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) move3.x -= 1;
+                    if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) move3.x += 1;
+                    _pixel.Pan(move3, Time.unscaledDeltaTime);
+                }
+                else if (_camera != null)
                 {
                     var move = Vector2.zero;
                     if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) move.y += 1;
@@ -191,6 +228,17 @@ namespace Talehold.View
                 }
             }
 
+            if (mouse != null && _pixel != null)
+            {
+                // 도트 3D: 휠은 배율 단계, 우클릭은 선택한 주민을 그 칸으로 (선택은 초상화 목록, 주민 표시는 2단계)
+                float s3 = mouse.scroll.ReadValue().y;
+                if (Mathf.Abs(s3) > 0.01f) _pixel.StepScale(s3 > 0 ? 1 : -1);
+                if (Ui.GameHud.PointerOverUi()) return;
+                var tile = _pixel.TileUnder(mouse.position.ReadValue());
+                if (tile.HasValue && mouse.rightButton.wasPressedThisFrame && _markers.Selected.HasValue)
+                    _runner.World.Enqueue(new DebugMoveCommand(_markers.Selected.Value, tile.Value));
+                return;
+            }
             if (mouse == null || _camera == null) return;
 
             float scroll = mouse.scroll.ReadValue().y;

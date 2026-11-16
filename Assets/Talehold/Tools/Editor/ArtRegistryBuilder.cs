@@ -33,14 +33,30 @@ namespace Talehold.Tools.Editor
             importer.ReadTextureSettings(settings);
             settings.spriteAlignment = (int)(feet ? SpriteAlignment.BottomCenter : SpriteAlignment.Center); // 피벗 (9.5)
             importer.SetTextureSettings(settings);
-            importer.textureCompression = key.Value.Kind == ArtKind.Tile || key.Value.Kind == ArtKind.Building
+            importer.textureCompression = key.Value.Kind == ArtKind.Building
                 ? TextureImporterCompression.Compressed : TextureImporterCompression.Uncompressed;
+            if (key.Value.Kind == ArtKind.Tile)
+            {
+                // 도트 타일 (09 9.16·9.17): 점 필터, 밉맵, 반복, 압축 없음
+                importer.filterMode = FilterMode.Point;
+                importer.mipmapEnabled = true;
+                importer.wrapMode = TextureWrapMode.Repeat;
+            }
         }
 
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
         {
             if (imported.Concat(deleted).Concat(moved).Concat(movedFrom).Any(p => p.StartsWith(ArtNames.Root, System.StringComparison.Ordinal)))
                 EditorApplication.delayCall += () => Rebuild(false);
+        }
+
+        /// <summary>Assets/Art를 임포트 설정째 다시 들이고 등록부를 다시 만든다(임포트 규칙을 바꾼 뒤). 배치모드에서도 부를 수 있다.</summary>
+        [MenuItem("Talehold/Art/Reimport Art")]
+        public static void ReimportArt()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art" }))
+                AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
+            Rebuild(true);
         }
 
         [MenuItem("Talehold/Art/Rebuild Registry")]

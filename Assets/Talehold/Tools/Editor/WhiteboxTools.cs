@@ -51,7 +51,12 @@ namespace Talehold.Tools.Editor
             EditorSceneManager.OpenScene(MainScene, OpenSceneMode.Single);
             var bootstrap = UnityEngine.Object.FindAnyObjectByType<WhiteboxBootstrap>();
             if (bootstrap == null) throw new InvalidOperationException("Main 장면에 WhiteboxBootstrap이 없습니다. SetupMainScene을 먼저 부르세요");
-            if (!bootstrap.Build()) throw new InvalidOperationException("런을 만들지 못했습니다(데이터 오류)");
+            // -snapshot3d: 도트 3D 화면으로 찍는다 (09 9.17). -snapshotScale n: 배율(기본 world3d.defaultScale)
+            bool view3d = Environment.GetCommandLineArgs().Contains("-snapshot3d");
+            WhiteboxBootstrap.ForceWorld3d = view3d;
+            bool built = bootstrap.Build();
+            WhiteboxBootstrap.ForceWorld3d = false;
+            if (!built) throw new InvalidOperationException("런을 만들지 못했습니다(데이터 오류)");
 
             var runner = bootstrap.GetComponent<SimRunner>();
             for (int i = 0; i < ticks; i++)
@@ -131,11 +136,21 @@ namespace Talehold.Tools.Editor
                 bootstrap.Refresh(); // 글자 배율을 새 확대에 맞춘다
                 Canvas.ForceUpdateCanvases();
             }
-            camera.Render();
-            RenderTexture.active = rt;
-            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-            tex.Apply();
+            Texture2D tex;
+            if (bootstrap.Pixel != null)
+            {
+                int scale = int.TryParse(Arg("-snapshotScale"), out var sc) ? sc : runner.Data.Balance.World3d.DefaultScale;
+                camera.targetTexture = null;
+                tex = bootstrap.Pixel.Capture(1920, 1080, scale);
+            }
+            else
+            {
+                camera.Render();
+                RenderTexture.active = rt;
+                tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                tex.Apply();
+            }
             camera.targetTexture = null;
             RenderTexture.active = null;
 
