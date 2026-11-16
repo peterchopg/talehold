@@ -143,6 +143,34 @@ namespace Talehold.Tools.Editor
             ShotPixel(proto, outDir, tag + "_close_x4", 4, 0, center + new Vector3(1.5f, 0, 2f));
         }
 
+        /// <summary>원형 시트(09 9.14)로 선술집 주민을 세운다: 지붕 걷음 ×3, 가까이 ×4, 180° 돌림 ×3, 두 건물 ×2.</summary>
+        [MenuItem("Talehold/실내 비교 시험/원형 시트 스냅샷")]
+        public static void SnapshotCast()
+        {
+            string outDir = Arg("-protoOut") ?? Path.Combine("Temp", "protocast");
+            Directory.CreateDirectory(outDir);
+            Setup();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var proto = UnityEngine.Object.FindAnyObjectByType<InteriorProto>();
+            proto.PixelLook = true;
+            proto.Style = InteriorProto.CharacterStyle.Sprite;
+            proto.LayoutOverride = layout =>
+            {
+                layout.pixel.useCast = true;
+                layout.pixel.unitsPerTexel = 1f / 32f;
+                layout.pixel.spritePpu = 32;
+                layout.pixel.outlineWidth = 0.03f;
+            };
+            proto.Build();
+            var center = proto.Target;
+            proto.Opened.Add("tavern");
+            ShotPixel(proto, outDir, "cast_roof_off_x3", 3, 0, center + new Vector3(0f, 0, 0.5f));
+            ShotPixel(proto, outDir, "cast_close_x4", 4, 0, center + new Vector3(1.5f, 0, 2f));
+            ShotPixel(proto, outDir, "cast_rotated_x3", 3, 2, center + new Vector3(0f, 0, 0.5f));
+            proto.Opened.Add("canteen");
+            ShotPixel(proto, outDir, "cast_wide_x2", 2, 0, center + new Vector3(6f, 0, -1.5f));
+        }
+
         /// <summary>외부 3D 모델 비교: -protoModel 에셋 경로. 도형 사람 자리에 모델을 세우고 도트 렌더로 찍는다.</summary>
         public static void SnapshotModel()
         {

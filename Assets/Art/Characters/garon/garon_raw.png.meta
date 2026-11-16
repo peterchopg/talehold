@@ -1,0 +1,1053 @@
+fileFormatVersion: 2
+guid: e7ba6f05543fcf64f8de9b0597bb619d
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4359991736142510932
+    second: garon_raw_0
+  - first:
+      213: 3217605707156790009
+    second: garon_raw_1
+  - first:
+      213: 916632324533831264
+    second: garon_raw_2
+  - first:
+      213: 4323645565276305414
+    second: garon_raw_3
+  - first:
+      213: 259694505506074885
+    second: garon_raw_4
+  - first:
+      213: -4842576031416399029
+    second: garon_raw_5
+  - first:
+      213: 5336989713005654458
+    second: garon_raw_6
+  - first:
+      213: 1036207515524689309
+    second: garon_raw_7
+  - first:
+      213: 1888275244036660263
+    second: garon_raw_8
+  - first:
+      213: 1347165766257106787
+    second: garon_raw_9
+  - first:
+      213: 8290747223323118631
+    second: garon_raw_10
+  - first:
+      213: -3592337352357521429
+    second: garon_raw_11
+  - first:
+      213: 2750427964104295318
+    second: garon_raw_12
+  - first:
+      213: 6051762316945886909
+    second: garon_raw_13
+  - first:
+      213: 3768131694411383116
+    second: garon_raw_14
+  - first:
+      213: -8142560978447568618
+    second: garon_raw_15
+  - first:
+      213: 9025685810463033044
+    second: garon_raw_16
+  - first:
+      213: 3292842207754136772
+    second: garon_raw_17
+  - first:
+      213: -3841512891716149970
+    second: garon_raw_18
+  - first:
+      213: 8431479394325501049
+    second: garon_raw_19
+  - first:
+      213: 8646318596284305499
+    second: garon_raw_20
+  - first:
+      213: -3018833625757726111
+    second: garon_raw_21
+  - first:
+      213: -7608512642213872635
+    second: garon_raw_22
+  - first:
+      213: 8681083634420013723
+    second: garon_raw_23
+  - first:
+      213: -2372625200604836178
+    second: garon_raw_24
+  - first:
+      213: -912519186471970856
+    second: garon_raw_25
+  - first:
+      213: 8664007924749070535
+    second: garon_raw_26
+  - first:
+      213: -1563309796313687873
+    second: garon_raw_27
+  - first:
+      213: 2517087890053826595
+    second: garon_raw_28
+  - first:
+      213: -7427261313175542312
+    second: garon_raw_29
+  - first:
+      213: -2483824785429736
+    second: garon_raw_30
+  - first:
+      213: -5672819867751465105
+    second: garon_raw_31
+  - first:
+      213: -4225809022552332447
+    second: garon_raw_32
+  - first:
+      213: -6919963767013476564
+    second: garon_raw_33
+  - first:
+      213: -5515490560533896668
+    second: garon_raw_34
+  - first:
+      213: 2508957326337072570
+    second: garon_raw_35
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: garon_raw_0
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 357
+        width: 282
+        height: 359
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45bb960426dc18c30800000000000000
+      internalID: 4359991736142510932
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_1
+      rect:
+        serializedVersion: 2
+        x: 563
+        y: 329
+        width: 285
+        height: 363
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fa9952d75b37ac20800000000000000
+      internalID: 3217605707156790009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_2
+      rect:
+        serializedVersion: 2
+        x: 849
+        y: 335
+        width: 258
+        height: 368
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 066ca7d1e3888bc00800000000000000
+      internalID: 916632324533831264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_3
+      rect:
+        serializedVersion: 2
+        x: 1092
+        y: 369
+        width: 279
+        height: 335
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 608bcf4ebbca00c30800000000000000
+      internalID: 4323645565276305414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_4
+      rect:
+        serializedVersion: 2
+        x: 1369
+        y: 341
+        width: 259
+        height: 353
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5017fced6ce9a9300800000000000000
+      internalID: 259694505506074885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_5
+      rect:
+        serializedVersion: 2
+        x: 2043
+        y: 683
+        width: 17
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4bca99a1c6bbccb0800000000000000
+      internalID: -4842576031416399029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_6
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 369
+        width: 267
+        height: 310
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab1bd9d0edbc01a40800000000000000
+      internalID: 5336989713005654458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_7
+      rect:
+        serializedVersion: 2
+        x: 1631
+        y: 321
+        width: 345
+        height: 355
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9d607cce39516e00800000000000000
+      internalID: 1036207515524689309
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_8
+      rect:
+        serializedVersion: 2
+        x: 1637
+        y: 634
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72c18f67450843a10800000000000000
+      internalID: 1888275244036660263
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_9
+      rect:
+        serializedVersion: 2
+        x: 1647
+        y: 629
+        width: 9
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36f5257702812b210800000000000000
+      internalID: 1347165766257106787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_10
+      rect:
+        serializedVersion: 2
+        x: 1878
+        y: 395
+        width: 294
+        height: 259
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72c0bb06ca6ae0370800000000000000
+      internalID: 8290747223323118631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_11
+      rect:
+        serializedVersion: 2
+        x: 1904
+        y: 643
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be7dc570634752ec0800000000000000
+      internalID: -3592337352357521429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_12
+      rect:
+        serializedVersion: 2
+        x: 1359
+        y: 634
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 693ccb439ab7b2620800000000000000
+      internalID: 2750427964104295318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_13
+      rect:
+        serializedVersion: 2
+        x: 286
+        y: 578
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbe87ae73cd2cf350800000000000000
+      internalID: 6051762316945886909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_14
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 576
+        width: 10
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c410848cfc71b4430800000000000000
+      internalID: 3768131694411383116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_15
+      rect:
+        serializedVersion: 2
+        x: 1364
+        y: 558
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 611fca56eefcffe80800000000000000
+      internalID: -8142560978447568618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_16
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 514
+        width: 9
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d6ceeaac6da14d70800000000000000
+      internalID: 9025685810463033044
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_17
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 383
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4cc299eaa8682bd20800000000000000
+      internalID: 3292842207754136772
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_18
+      rect:
+        serializedVersion: 2
+        x: 1621
+        y: 361
+        width: 23
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2ddc21d06430bac0800000000000000
+      internalID: -3841512891716149970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_19
+      rect:
+        serializedVersion: 2
+        x: 1645
+        y: 371
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9741cc556d1a20570800000000000000
+      internalID: 8431479394325501049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_20
+      rect:
+        serializedVersion: 2
+        x: 1213
+        y: 355
+        width: 25
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b50516204f4edf770800000000000000
+      internalID: 8646318596284305499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_21
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 27
+        width: 279
+        height: 321
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16ac4b4dfc2fa16d0800000000000000
+      internalID: -3018833625757726111
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_22
+      rect:
+        serializedVersion: 2
+        x: 808
+        y: 339
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50cf5c34012296690800000000000000
+      internalID: -7608512642213872635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_23
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 29
+        width: 255
+        height: 301
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9adf073297697870800000000000000
+      internalID: 8681083634420013723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_24
+      rect:
+        serializedVersion: 2
+        x: 565
+        y: 0
+        width: 255
+        height: 330
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eae0fc463fdb21fd0800000000000000
+      internalID: -2372625200604836178
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_25
+      rect:
+        serializedVersion: 2
+        x: 828
+        y: 0
+        width: 275
+        height: 328
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d71c9772a41653f0800000000000000
+      internalID: -912519186471970856
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_26
+      rect:
+        serializedVersion: 2
+        x: 1102
+        y: 25
+        width: 263
+        height: 311
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c076ddbd4dbc3870800000000000000
+      internalID: 8664007924749070535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_27
+      rect:
+        serializedVersion: 2
+        x: 1369
+        y: 17
+        width: 273
+        height: 307
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb895d4e5020e4ae0800000000000000
+      internalID: -1563309796313687873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_28
+      rect:
+        serializedVersion: 2
+        x: 1872
+        y: 0
+        width: 300
+        height: 316
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3288813991e7ee220800000000000000
+      internalID: 2517087890053826595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_29
+      rect:
+        serializedVersion: 2
+        x: 2057
+        y: 315
+        width: 18
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d5ab2edf211de890800000000000000
+      internalID: -7427261313175542312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_30
+      rect:
+        serializedVersion: 2
+        x: 1637
+        y: 256
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81beaf979fc27fff0800000000000000
+      internalID: -2483824785429736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_31
+      rect:
+        serializedVersion: 2
+        x: 1649
+        y: 27
+        width: 241
+        height: 265
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6f35ebd2681641b0800000000000000
+      internalID: -5672819867751465105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_32
+      rect:
+        serializedVersion: 2
+        x: 1365
+        y: 243
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 167a0225519ea55c0800000000000000
+      internalID: -4225809022552332447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_33
+      rect:
+        serializedVersion: 2
+        x: 820
+        y: 78
+        width: 16
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2776901e9957ff90800000000000000
+      internalID: -6919963767013476564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_34
+      rect:
+        serializedVersion: 2
+        x: 826
+        y: 31
+        width: 14
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4226b59be8a0573b0800000000000000
+      internalID: -5515490560533896668
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garon_raw_35
+      rect:
+        serializedVersion: 2
+        x: 1695
+        y: 0
+        width: 52
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abd5fe0356b91d220800000000000000
+      internalID: 2508957326337072570
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      garon_raw_0: 4359991736142510932
+      garon_raw_1: 3217605707156790009
+      garon_raw_10: 8290747223323118631
+      garon_raw_11: -3592337352357521429
+      garon_raw_12: 2750427964104295318
+      garon_raw_13: 6051762316945886909
+      garon_raw_14: 3768131694411383116
+      garon_raw_15: -8142560978447568618
+      garon_raw_16: 9025685810463033044
+      garon_raw_17: 3292842207754136772
+      garon_raw_18: -3841512891716149970
+      garon_raw_19: 8431479394325501049
+      garon_raw_2: 916632324533831264
+      garon_raw_20: 8646318596284305499
+      garon_raw_21: -3018833625757726111
+      garon_raw_22: -7608512642213872635
+      garon_raw_23: 8681083634420013723
+      garon_raw_24: -2372625200604836178
+      garon_raw_25: -912519186471970856
+      garon_raw_26: 8664007924749070535
+      garon_raw_27: -1563309796313687873
+      garon_raw_28: 2517087890053826595
+      garon_raw_29: -7427261313175542312
+      garon_raw_3: 4323645565276305414
+      garon_raw_30: -2483824785429736
+      garon_raw_31: -5672819867751465105
+      garon_raw_32: -4225809022552332447
+      garon_raw_33: -6919963767013476564
+      garon_raw_34: -5515490560533896668
+      garon_raw_35: 2508957326337072570
+      garon_raw_4: 259694505506074885
+      garon_raw_5: -4842576031416399029
+      garon_raw_6: 5336989713005654458
+      garon_raw_7: 1036207515524689309
+      garon_raw_8: 1888275244036660263
+      garon_raw_9: 1347165766257106787
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

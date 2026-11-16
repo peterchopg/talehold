@@ -1,0 +1,585 @@
+fileFormatVersion: 2
+guid: 97a829835b631204bbd3c0edb57b4e07
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5495176291552937128
+    second: ella_raw_0
+  - first:
+      213: 8380245756157699595
+    second: ella_raw_1
+  - first:
+      213: 2400994698956594664
+    second: ella_raw_2
+  - first:
+      213: -5393005196958338271
+    second: ella_raw_3
+  - first:
+      213: -7272826366421945890
+    second: ella_raw_4
+  - first:
+      213: -4668946477561302070
+    second: ella_raw_5
+  - first:
+      213: -1036307775970971838
+    second: ella_raw_6
+  - first:
+      213: 3312555547653310232
+    second: ella_raw_7
+  - first:
+      213: -2226470944179469645
+    second: ella_raw_8
+  - first:
+      213: 2672828590317585728
+    second: ella_raw_9
+  - first:
+      213: -8330986506868368247
+    second: ella_raw_10
+  - first:
+      213: -757540729665576005
+    second: ella_raw_11
+  - first:
+      213: 152911159898119116
+    second: ella_raw_12
+  - first:
+      213: -7035352852193921775
+    second: ella_raw_13
+  - first:
+      213: 342176507740063943
+    second: ella_raw_14
+  - first:
+      213: -8299452475732149349
+    second: ella_raw_15
+  - first:
+      213: 622843302841971702
+    second: ella_raw_16
+  - first:
+      213: 9114745501111313932
+    second: ella_raw_17
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: ella_raw_0
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 398
+        width: 237
+        height: 296
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a44924f8b9c24c40800000000000000
+      internalID: 5495176291552937128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_1
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 365
+        width: 242
+        height: 329
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0621426d1d9c4470800000000000000
+      internalID: 8380245756157699595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_2
+      rect:
+        serializedVersion: 2
+        x: 565
+        y: 398
+        width: 251
+        height: 291
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ed57ea25fb025120800000000000000
+      internalID: 2400994698956594664
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_3
+      rect:
+        serializedVersion: 2
+        x: 839
+        y: 362
+        width: 226
+        height: 324
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1237673c8523825b0800000000000000
+      internalID: -5393005196958338271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_4
+      rect:
+        serializedVersion: 2
+        x: 1109
+        y: 365
+        width: 231
+        height: 322
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed1335ce3fab11b90800000000000000
+      internalID: -7272826366421945890
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_5
+      rect:
+        serializedVersion: 2
+        x: 1359
+        y: 379
+        width: 250
+        height: 310
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac3b5a17ae1943fb0800000000000000
+      internalID: -4668946477561302070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_6
+      rect:
+        serializedVersion: 2
+        x: 1641
+        y: 398
+        width: 301
+        height: 298
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24f664f719b4e91f0800000000000000
+      internalID: -1036307775970971838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_7
+      rect:
+        serializedVersion: 2
+        x: 1902
+        y: 398
+        width: 270
+        height: 187
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81700ac48bf88fd20800000000000000
+      internalID: 3312555547653310232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_8
+      rect:
+        serializedVersion: 2
+        x: 28
+        y: 31
+        width: 229
+        height: 298
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b2447df87cf911e0800000000000000
+      internalID: -2226470944179469645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_9
+      rect:
+        serializedVersion: 2
+        x: 302
+        y: 25
+        width: 258
+        height: 304
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 045436f017bc71520800000000000000
+      internalID: 2672828590317585728
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_10
+      rect:
+        serializedVersion: 2
+        x: 577
+        y: 28
+        width: 235
+        height: 296
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98cd98559e3626c80800000000000000
+      internalID: -8330986506868368247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_11
+      rect:
+        serializedVersion: 2
+        x: 843
+        y: 23
+        width: 262
+        height: 300
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb3a46158bcac75f0800000000000000
+      internalID: -757540729665576005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_12
+      rect:
+        serializedVersion: 2
+        x: 1121
+        y: 29
+        width: 220
+        height: 294
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ccb9be7c3ef3f1200800000000000000
+      internalID: 152911159898119116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_13
+      rect:
+        serializedVersion: 2
+        x: 1384
+        y: 28
+        width: 225
+        height: 297
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11533771bd76d5e90800000000000000
+      internalID: -7035352852193921775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_14
+      rect:
+        serializedVersion: 2
+        x: 1633
+        y: 30
+        width: 248
+        height: 245
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c8845a88b7afb400800000000000000
+      internalID: 342176507740063943
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_15
+      rect:
+        serializedVersion: 2
+        x: 1888
+        y: 256
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9bbfb912fb62dc80800000000000000
+      internalID: -8299452475732149349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_16
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 55
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f370a81fa8c4a800800000000000000
+      internalID: 622843302841971702
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ella_raw_17
+      rect:
+        serializedVersion: 2
+        x: 1900
+        y: 30
+        width: 265
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0664d3cdb41e7e70800000000000000
+      internalID: 9114745501111313932
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      ella_raw_0: 5495176291552937128
+      ella_raw_1: 8380245756157699595
+      ella_raw_10: -8330986506868368247
+      ella_raw_11: -757540729665576005
+      ella_raw_12: 152911159898119116
+      ella_raw_13: -7035352852193921775
+      ella_raw_14: 342176507740063943
+      ella_raw_15: -8299452475732149349
+      ella_raw_16: 622843302841971702
+      ella_raw_17: 9114745501111313932
+      ella_raw_2: 2400994698956594664
+      ella_raw_3: -5393005196958338271
+      ella_raw_4: -7272826366421945890
+      ella_raw_5: -4668946477561302070
+      ella_raw_6: -1036307775970971838
+      ella_raw_7: 3312555547653310232
+      ella_raw_8: -2226470944179469645
+      ella_raw_9: 2672828590317585728
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

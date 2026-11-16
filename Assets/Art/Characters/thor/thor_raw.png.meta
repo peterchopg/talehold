@@ -1,0 +1,585 @@
+fileFormatVersion: 2
+guid: 66d15b109b87f984485c4ba4a57bbcd0
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3190779891847366021
+    second: thor_raw_0
+  - first:
+      213: 4192747566458042384
+    second: thor_raw_1
+  - first:
+      213: -2087567937197882490
+    second: thor_raw_2
+  - first:
+      213: 2920697571836535745
+    second: thor_raw_3
+  - first:
+      213: -2594939761868695493
+    second: thor_raw_4
+  - first:
+      213: -4351999341050295917
+    second: thor_raw_5
+  - first:
+      213: 8188540098896819995
+    second: thor_raw_6
+  - first:
+      213: 2532344731474662850
+    second: thor_raw_7
+  - first:
+      213: 3768497985727115252
+    second: thor_raw_8
+  - first:
+      213: 6137262886415637242
+    second: thor_raw_9
+  - first:
+      213: -2380943249294370004
+    second: thor_raw_10
+  - first:
+      213: -7955383445771936607
+    second: thor_raw_11
+  - first:
+      213: -524474060275472375
+    second: thor_raw_12
+  - first:
+      213: -2349591437705869507
+    second: thor_raw_13
+  - first:
+      213: -6544146164778666692
+    second: thor_raw_14
+  - first:
+      213: 8616060017770772956
+    second: thor_raw_15
+  - first:
+      213: 3622759585014483828
+    second: thor_raw_16
+  - first:
+      213: 5552977449546220273
+    second: thor_raw_17
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: thor_raw_0
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 369
+        width: 253
+        height: 324
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7a7af5089218b3d0800000000000000
+      internalID: -3190779891847366021
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_1
+      rect:
+        serializedVersion: 2
+        x: 306
+        y: 399
+        width: 230
+        height: 294
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0187d9392b1af2a30800000000000000
+      internalID: 4192747566458042384
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_2
+      rect:
+        serializedVersion: 2
+        x: 563
+        y: 397
+        width: 259
+        height: 296
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68343d285087703e0800000000000000
+      internalID: -2087567937197882490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_3
+      rect:
+        serializedVersion: 2
+        x: 829
+        y: 398
+        width: 262
+        height: 293
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c3a9a197f6688820800000000000000
+      internalID: 2920697571836535745
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_4
+      rect:
+        serializedVersion: 2
+        x: 835
+        y: 504
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b389740090cecfbd0800000000000000
+      internalID: -2594939761868695493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_5
+      rect:
+        serializedVersion: 2
+        x: 1104
+        y: 351
+        width: 263
+        height: 342
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39986fd38a79a93c0800000000000000
+      internalID: -4351999341050295917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_6
+      rect:
+        serializedVersion: 2
+        x: 1382
+        y: 397
+        width: 245
+        height: 297
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1779cfc5d983a170800000000000000
+      internalID: 8188540098896819995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_7
+      rect:
+        serializedVersion: 2
+        x: 1641
+        y: 379
+        width: 236
+        height: 280
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c51168cd12b42320800000000000000
+      internalID: 2532344731474662850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_8
+      rect:
+        serializedVersion: 2
+        x: 1877
+        y: 258
+        width: 283
+        height: 382
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ff2a00a3f46c4430800000000000000
+      internalID: 3768497985727115252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_9
+      rect:
+        serializedVersion: 2
+        x: 1384
+        y: 0
+        width: 288
+        height: 364
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afa1efd1410fb2550800000000000000
+      internalID: 6137262886415637242
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_10
+      rect:
+        serializedVersion: 2
+        x: 2059
+        y: 347
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2bd173cab035fed0800000000000000
+      internalID: -2380943249294370004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_11
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 28
+        width: 230
+        height: 309
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ac9dbec7ecc89190800000000000000
+      internalID: -7955383445771936607
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_12
+      rect:
+        serializedVersion: 2
+        x: 314
+        y: 29
+        width: 220
+        height: 307
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 908af57fe91b8b8f0800000000000000
+      internalID: -524474060275472375
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_13
+      rect:
+        serializedVersion: 2
+        x: 547
+        y: 23
+        width: 277
+        height: 306
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d370e3c3903946fd0800000000000000
+      internalID: -2349591437705869507
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_14
+      rect:
+        serializedVersion: 2
+        x: 839
+        y: 29
+        width: 252
+        height: 317
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c35f12a4cb58e25a0800000000000000
+      internalID: -6544146164778666692
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_15
+      rect:
+        serializedVersion: 2
+        x: 1100
+        y: 27
+        width: 253
+        height: 311
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd93ca2bfe4629770800000000000000
+      internalID: 8616060017770772956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_16
+      rect:
+        serializedVersion: 2
+        x: 1645
+        y: 26
+        width: 223
+        height: 268
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47b0e6bf5a0a64230800000000000000
+      internalID: 3622759585014483828
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: thor_raw_17
+      rect:
+        serializedVersion: 2
+        x: 1879
+        y: 36
+        width: 293
+        height: 206
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f205f5c193201d40800000000000000
+      internalID: 5552977449546220273
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      thor_raw_0: -3190779891847366021
+      thor_raw_1: 4192747566458042384
+      thor_raw_10: -2380943249294370004
+      thor_raw_11: -7955383445771936607
+      thor_raw_12: -524474060275472375
+      thor_raw_13: -2349591437705869507
+      thor_raw_14: -6544146164778666692
+      thor_raw_15: 8616060017770772956
+      thor_raw_16: 3622759585014483828
+      thor_raw_17: 5552977449546220273
+      thor_raw_2: -2087567937197882490
+      thor_raw_3: 2920697571836535745
+      thor_raw_4: -2594939761868695493
+      thor_raw_5: -4351999341050295917
+      thor_raw_6: 8188540098896819995
+      thor_raw_7: 2532344731474662850
+      thor_raw_8: 3768497985727115252
+      thor_raw_9: 6137262886415637242
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
