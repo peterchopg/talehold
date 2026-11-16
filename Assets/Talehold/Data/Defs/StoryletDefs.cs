@@ -65,6 +65,8 @@ namespace Talehold.Data
         public string LikedMood { get; set; }
         public string DislikedMood { get; set; }
         public float DefaultExpiresHours { get; set; } = 48f;
+        /// <summary>알림함·결정 창에서 남은 시간을 빨간색으로 쓰는 기준(시간 미만, 07 7.6).</summary>
+        public int InboxWarnHours { get; set; } = 12;
     }
 
     public sealed class StoryletLogDef

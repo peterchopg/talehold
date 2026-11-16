@@ -202,7 +202,7 @@
     "joyMood": 40,
     "warnStress": 60
   },
-  "decisions": { "loyaltyPerReaction": 1.5, "loyaltyMax": 10, "moodThreshold": 3, "likedMood": "decision_liked", "dislikedMood": "decision_disliked", "defaultExpiresHours": 48 },
+  "decisions": { "loyaltyPerReaction": 1.5, "loyaltyMax": 10, "moodThreshold": 3, "likedMood": "decision_liked", "dislikedMood": "decision_disliked", "defaultExpiresHours": 48, "inboxWarnHours": 12 },
   "fame": {
     "known": 30, "renowned": 60, "legend": 200, "perKill": 2,
     "sources": [

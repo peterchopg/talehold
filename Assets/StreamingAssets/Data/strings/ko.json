@@ -207,6 +207,8 @@
   "decision.likes": "좋아함: {0}",
   "decision.dislikes": "싫어함: {0}",
   "decision.close": "닫기",
+  "decision.inbox.title": "알림함 ({0})",
+  "decision.inbox.empty": "답을 기다리는 결정이 없습니다.",
   "hud.pause": "Ⅱ",
   "hud.speed": "{0}×",
   "hud.paused": "일시정지",

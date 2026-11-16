@@ -115,6 +115,7 @@ namespace Talehold.View.Ui
             BuildCard(root);
             BuildTime(root);
             BuildToast(root);
+            _decisions?.Mount(root); // 결정 창·알림함도 HUD 판 (07 7.6 W6 UI 3차), 다른 패널 위에
             Refresh(true);
         }
 
@@ -156,6 +157,7 @@ namespace Talehold.View.Ui
             RefreshCard(world, force);
             RefreshTime(world);
             RefreshToast(world);
+            _decisions?.Refresh();
         }
 
         // ---------- 상단 바 ----------
@@ -300,22 +302,7 @@ namespace Talehold.View.Ui
             }
         }
 
-        RectTransform Header(Transform parent, string title, string glyph, string iconId = null)
-        {
-            var band = UiKit.Image(parent, "Header", UiTheme.PanelPlain, UiTheme.HeaderBand).rectTransform;
-            band.anchorMin = new Vector2(0, 1);
-            band.anchorMax = new Vector2(1, 1);
-            band.pivot = new Vector2(0.5f, 1);
-            band.offsetMin = new Vector2(6, -46);
-            band.offsetMax = new Vector2(-6, -6);
-            var icon = UiKit.Icon(band, glyph, UiTheme.Gold, 30, iconId);
-            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(30, 30));
-            var t = UiKit.Text(band, "Title", 21, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            t.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(46, 0), new Vector2(200, 34));
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.text = title;
-            return band;
-        }
+        static RectTransform Header(Transform parent, string title, string glyph, string iconId = null) => UiKit.Header(parent, title, glyph, iconId);
 
         void RefreshFeed()
         {
