@@ -378,6 +378,11 @@ namespace Talehold.Data
                 errors.Add(new DataError(src, "world3d.residents: cellW·cellH는 양수, columns ≥ 8, rows ≥ 2 (09 9.14)"));
             if (r.WalkFps <= 0f || r.IdleFps <= 0f || r.PickRadius <= 0f || r.Lift < 0f)
                 errors.Add(new DataError(src, "world3d.residents: walkFps·idleFps·pickRadius는 양수, lift는 0 이상"));
+            var o = w.Overlay;
+            if (o.HeadHeight <= 0f || o.IconSize <= 0f || o.FontSize <= 0 || o.TitleSize <= 0 || o.NameSize <= 0)
+                errors.Add(new DataError(src, "world3d.overlay: headHeight·iconSize·글자 크기는 양수"));
+            if (o.Pad < 0f || o.IconGap < 0f || o.Edge < 0f || o.TailWidth <= 0f || o.TailHeight <= 0f || o.StackGap < 0f || o.EdgeMargin < 0f || o.EmoteRise < 0f)
+                errors.Add(new DataError(src, "world3d.overlay: 여백은 0 이상, 꼬리는 양수"));
         }
 
         // ---------- 대사 (05 5.9) ----------

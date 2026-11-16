@@ -49,6 +49,7 @@ namespace Talehold.View
         World3D.PixelCamera _pixel;
         World3D.MapView3D _map3d;
         World3D.ResidentSprites3D _residents3d;
+        World3D.WorldOverlay3D _overlay3d;
 
         /// <summary>도트 3D 화면을 데이터와 상관없이 켠다 (에디터 스냅샷 도구, 09 9.17).</summary>
         public static bool ForceWorld3d;
@@ -57,6 +58,7 @@ namespace Talehold.View
         public World3D.PixelCamera Pixel => _pixel;
         public World3D.MapView3D Map3D => _map3d;
         public World3D.ResidentSprites3D Residents3D => _residents3d;
+        public World3D.WorldOverlay3D Overlay3D => _overlay3d;
         bool _built;
 
         /// <summary>IMGUI 창이 피할 위쪽 높이(화면 픽셀). HUD 상단 바(07 7.3 W6 UI 2차) 아래.</summary>
@@ -131,6 +133,12 @@ namespace Talehold.View
             _bubbles.transform.SetParent(transform, false);
             _bubbles.Build(world, _runner.Data, _markers, _camera, _map);
             _markers.HasBubble = id => _bubbles.Board.Active.Any(b => b.Speaker == id); // 말풍선이 있으면 머리 위 아이콘을 숨긴다(이름은 말풍선 안에)
+            if (_pixel != null) // 말풍선·머리 위 아이콘·이름표 (09 9.17 3단계): 2D 말풍선 목록을 화면 오버레이로 그린다
+            {
+                _overlay3d = new GameObject("Overlay 3D").AddComponent<World3D.WorldOverlay3D>();
+                _overlay3d.transform.SetParent(transform, false);
+                _overlay3d.Build(world, _runner.Data, _runner.Data.Balance.World3d, _pixel, _residents3d, _bubbles.Board);
+            }
 
             _feed = new GameObject("Feed").AddComponent<FeedPanel>();
             _feed.transform.SetParent(transform, false);
@@ -167,6 +175,7 @@ namespace Talehold.View
 
             _phase.Mount((RectTransform)_hud.Canvas.transform); // 경보·전투 줄·결과 창도 HUD 판 (07 7.9 W6 UI 3차)
             _bubbles.Blockers = _hud.Blockers; // 말풍선이 HUD 패널 밑에 숨지 않게 (05 5.9 W6)
+            if (_overlay3d != null) _overlay3d.Blockers = _hud.ScreenBlockers; // 3D: 말풍선 자리는 화면 픽셀
 
             if (_pixel != null)
                 foreach (var go in new[] { _map.gameObject, _markers.gameObject, _enemies.gameObject, _bubbles.gameObject }) go.SetActive(false);
@@ -191,7 +200,8 @@ namespace Talehold.View
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _residents3d?.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _markers.Selected);
             _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
-            _bubbles.Refresh();
+            if (_overlay3d != null) _overlay3d.Refresh(_markers.Selected);
+            else _bubbles.Refresh();
             _hud?.Refresh();
             _phase?.Refresh();
         }
