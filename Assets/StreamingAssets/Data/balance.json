@@ -150,6 +150,7 @@
     "tints": { "outside": "B8C8A0", "field": "C8A884" },
     "roofs": { "quarters": "roof_slate", "infirmary": "roof_slate", "smithy": "roof_slate" },
     "light": { "pitch": 52, "yaw": 20, "intensity": 1.15, "shadowStrength": 0.65, "color": "FFE9C8", "sky": "9FB2C8", "equator": "8C8470", "ground": "4A4436" },
+    "residents": { "cellW": 32, "cellH": 48, "columns": 8, "rows": 2, "walkFps": 8, "idleFps": 1.5, "lift": 0.2, "pickRadius": 24, "ring": "F2C94C" },
     "bloom": 0.6, "bloomThreshold": 0.9, "vignette": 0.2
   },
   "placeholderArt": {

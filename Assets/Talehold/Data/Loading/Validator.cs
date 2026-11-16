@@ -373,6 +373,11 @@ namespace Talehold.Data
                     errors.Add(new DataError(src, $"world3d.tiles: '{surface}' 타일이 없습니다"));
             foreach (var key in w.Tints.Keys.Where(k => !World3dBalance.Surfaces.Contains(k)).OrderBy(k => k, System.StringComparer.Ordinal))
                 errors.Add(new DataError(src, $"world3d.tints: 알 수 없는 면 '{key}'"));
+            var r = w.Residents;
+            if (r.CellW <= 0 || r.CellH <= 0 || r.Columns < 8 || r.Rows < 2)
+                errors.Add(new DataError(src, "world3d.residents: cellW·cellH는 양수, columns ≥ 8, rows ≥ 2 (09 9.14)"));
+            if (r.WalkFps <= 0f || r.IdleFps <= 0f || r.PickRadius <= 0f || r.Lift < 0f)
+                errors.Add(new DataError(src, "world3d.residents: walkFps·idleFps·pickRadius는 양수, lift는 0 이상"));
         }
 
         // ---------- 대사 (05 5.9) ----------

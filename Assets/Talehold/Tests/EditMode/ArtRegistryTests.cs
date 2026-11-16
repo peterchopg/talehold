@@ -10,6 +10,8 @@ namespace Talehold.Tests
     {
         [TestCase("Assets/Art/Characters/garon/garon_front.png", ArtKind.Character, "garon", "front")]
         [TestCase("Assets/Art/Characters/old_bron/old_bron_back.psb", ArtKind.Character, "old_bron", "back")]
+        [TestCase("Assets/Art/Characters/garon/garon_sheet.png", ArtKind.Character, "garon", "sheet")]
+        [TestCase("Assets/Art/Characters/garon/garon_raw.png", ArtKind.Character, "garon", "raw")]
         [TestCase("Assets/Art/Enemies/raider/raider_front.png", ArtKind.Enemy, "raider", "front")]
         [TestCase("Assets/Art/Portraits/garon_joy.png", ArtKind.Portrait, "garon", "joy")]
         [TestCase("Assets/Art/Portraits/old_bron_calm.png", ArtKind.Portrait, "old_bron", "calm")]

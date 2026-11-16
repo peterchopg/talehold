@@ -140,6 +140,12 @@ namespace Talehold.Tools.Editor
             if (bootstrap.Pixel != null)
             {
                 int scale = int.TryParse(Arg("-snapshotScale"), out var sc) ? sc : runner.Data.Balance.World3d.DefaultScale;
+                // 고른 주민이 있으면 그 주민을 가운데에 (09 9.17 2단계)
+                if (bootstrap.Markers.Selected.HasValue && bootstrap.Residents3D != null)
+                {
+                    var at = bootstrap.Residents3D.PositionOf(bootstrap.Markers.Selected.Value);
+                    if (at.HasValue) bootstrap.Pixel.Target = at.Value;
+                }
                 camera.targetTexture = null;
                 tex = bootstrap.Pixel.Capture(1920, 1080, scale);
             }
