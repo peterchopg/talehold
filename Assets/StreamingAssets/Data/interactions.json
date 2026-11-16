@@ -1,12 +1,12 @@
 [
   {
-    "id": "chat", "name": "잡담", "importance": 1, "durationMinutes": 10, "cooldownHours": 1,
+    "id": "chat", "motion": "talk", "targetMotion": "talk", "name": "잡담", "importance": 1, "durationMinutes": 10, "cooldownHours": 1,
     "tendency": { "base": 10 },
     "successChance": 0.85,
     "success": [ { "who": "both", "axis": "affinity", "delta": 2 } ]
   },
   {
-    "id": "deep_talk", "name": "깊은 대화", "importance": 2, "durationMinutes": 30, "cooldownHours": 6,
+    "id": "deep_talk", "motion": "talk", "targetMotion": "talk", "name": "깊은 대화", "importance": 2, "durationMinutes": 30, "cooldownHours": 6,
     "condition": "relation(self, target).affinity >= 30",
     "tendency": { "base": 4, "socialDeficit": 4 },
     "successChance": 0.6,
@@ -14,7 +14,7 @@
     "failure": [ { "who": "both", "axis": "affinity", "delta": -3 }, { "who": "both", "moodFactor": "awkward_talk" } ]
   },
   {
-    "id": "compliment", "name": "칭찬", "importance": 2, "durationMinutes": 10, "cooldownHours": 6,
+    "id": "compliment", "motion": "talk", "targetMotion": "talk", "name": "칭찬", "importance": 2, "durationMinutes": 10, "cooldownHours": 6,
     "condition": "relation(self, target).respect >= 30",
     "tendency": { "base": 3, "traitMultipliers": { "kind": 2 } },
     "successChance": 0.75,
@@ -22,7 +22,7 @@
     "failure": [ { "who": "target", "axis": "affinity", "delta": -2 } ]
   },
   {
-    "id": "comfort", "name": "위로", "importance": 2, "durationMinutes": 30, "cooldownHours": 6,
+    "id": "comfort", "motion": "reach", "targetMotion": "mourn", "name": "위로", "importance": 2, "durationMinutes": 30, "cooldownHours": 6,
     "condition": "target.stress >= 50",
     "tendency": { "base": 8, "traitMultipliers": { "kind": 2, "cold": 0.3 } },
     "successChance": 0.65,
@@ -30,7 +30,7 @@
     "failure": [ { "who": "target", "axis": "affinity", "delta": -2 } ]
   },
   {
-    "id": "argue", "name": "언쟁", "importance": 2, "durationMinutes": 20, "cooldownHours": 6,
+    "id": "argue", "motion": "shout", "targetMotion": "shout", "name": "언쟁", "importance": 2, "durationMinutes": 20, "cooldownHours": 6,
     "condition": "valueGap(self, target) >= 2 || relation(self, target).affinity <= -10 || has(self, 'sharp_tongue')",
     "tendency": { "base": 3, "traitMultipliers": { "sharp_tongue": 3 } },
     "successChance": 0.3, "fixedChance": true,
@@ -42,13 +42,13 @@
     }
   },
   {
-    "id": "insult", "name": "모욕", "importance": 3, "emotion": "anger", "durationMinutes": 5, "cooldownHours": 6,
+    "id": "insult", "motion": "shout", "targetMotion": "refuse", "name": "모욕", "importance": 3, "emotion": "anger", "durationMinutes": 5, "cooldownHours": 6,
     "condition": "relation(self, target).affinity <= -20 || has(self, 'sharp_tongue')",
     "tendency": { "base": 2, "traitMultipliers": { "sharp_tongue": 3 } },
     "success": [ { "who": "target", "axis": "affinity", "delta": -10 }, { "who": "target", "moodFactor": "insulted" }, { "who": "target", "memory": "Insulted" } ]
   },
   {
-    "id": "brawl", "name": "주먹다짐", "importance": 3, "emotion": "anger", "durationMinutes": 10, "cooldownHours": 6, "selectable": false,
+    "id": "brawl", "motion": "punch", "targetMotion": "punch", "name": "주먹다짐", "importance": 3, "emotion": "anger", "durationMinutes": 10, "cooldownHours": 6, "selectable": false,
     "success": [ { "who": "both", "axis": "affinity", "delta": -12 }, { "who": "both", "memory": "Fought" } ]
   },
   {
@@ -60,7 +60,7 @@
     "success": [ { "who": "both", "axis": "affinity", "delta": -2 } ]
   },
   {
-    "id": "reconcile", "name": "화해", "importance": 3, "durationMinutes": 30, "cooldownHours": 6,
+    "id": "reconcile", "motion": "reach", "targetMotion": "reach", "name": "화해", "importance": 3, "durationMinutes": 30, "cooldownHours": 6,
     "condition": "false",
     "tendency": { "base": 6 },
     "successChance": 0.5,

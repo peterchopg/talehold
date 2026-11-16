@@ -80,6 +80,8 @@ namespace Talehold.Data
         public List<ActionDef> Actions { get; set; } = new List<ActionDef>();
         /// <summary>maps 폴더의 맵. 파일 이름 순.</summary>
         public List<MapDef> Maps { get; set; } = new List<MapDef>();
+        /// <summary>주민 동작 (09 9.18). View 전용.</summary>
+        public MotionsDef Motions { get; set; } = new MotionsDef();
 
         public MapDef Map(string id) => Maps.Find(m => m.Id == id);
     }
@@ -113,7 +115,7 @@ namespace Talehold.Data
             "balance.json", "schedule.json", "races.json", "ages.json", "skills.json", "traits.json",
             "moodFactors.json", "memories.json", "weapons.json", "abilities.json", "jobs.json",
             "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json",
-            "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json",
+            "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json", "motions.json",
             "maps", "campaigns", "storylets", "lines", "strings",
         };
 
@@ -141,6 +143,7 @@ namespace Talehold.Data
             ["moodFactors.json"] = new Loader(true, (path, data) => data.MoodFactors = JsonData.LoadFile<List<MoodFactorDef>>(path)),
             ["memories.json"] = new Loader(true, (path, data) => data.Memories = JsonData.LoadFile<List<MemoryDef>>(path)),
             ["weapons.json"] = new Loader(true, (path, data) => data.Weapons = JsonData.LoadFile<WeaponsDef>(path)),
+            ["motions.json"] = new Loader(true, (path, data) => data.Motions = JsonData.LoadFile<MotionsDef>(path)),
             ["enemies.json"] = new Loader(true, (path, data) => data.Enemies = JsonData.LoadFile<List<EnemyDef>>(path)),
             ["jobs.json"] = new Loader(true, (path, data) => data.Jobs = JsonData.LoadFile<List<JobDef>>(path)),
             ["economy.json"] = new Loader(true, (path, data) => data.Economy = JsonData.LoadFile<EconomyDef>(path)),

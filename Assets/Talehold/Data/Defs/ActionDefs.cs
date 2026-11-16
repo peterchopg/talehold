@@ -178,6 +178,13 @@ namespace Talehold.Data
         public ExecDef Exec { get; set; }
         /// <summary>전투 행동 실행 종류 (BattleExecKinds). 없으면 아직 실행이 없어 후보에서 빠진다(B3 능력·B10 구역 이동).</summary>
         public string BattleExec { get; set; }
+
+        /// <summary>수행 중 동작 (09 9.18.3). View만 읽는다.</summary>
+        public string Motion { get; set; }
+        /// <summary>동작을 다른 정의에서 가져온다 (MotionSources). 있으면 Motion보다 먼저.</summary>
+        public string MotionFrom { get; set; }
+        /// <summary>가는 길 동작. 없으면 보통 걸음.</summary>
+        public string MoveMotion { get; set; }
     }
 
     /// <summary>balance.json의 ai 블록 (04 4.2, 4.3, 4.11).</summary>

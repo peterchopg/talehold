@@ -591,17 +591,17 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 
 | 출처 | 필드 | 값 (1차) |
 |------|------|-----------|
-| 직무 `jobs.json` | `workMotion` | 농부 `dig` · 요리사 `stir` · 여관 주인 `serve` · 대장장이 `strike` · 인부 `strike` · 치유사 `tend` · 기사·병사 `attack` · 채집꾼·정찰병 — (성 밖 `Away`라 보이지 않음, 귀환은 `carry`) |
+| 직무 `jobs.json` | `workMotion` | 농부 `dig` · 요리사 `stir` · 여관 주인 `serve` · 대장장이 `strike` · 인부 `strike` · 치유사 `tend` · 기사·병사 `attack` · 채집꾼·정찰병 없음 (성 밖 `Away`라 보이지 않는다) |
 | 기술 `skills.json` | `trainMotion` | 근접·사격·마법 `attack` · 지휘 `shout` · 그 밖 `attack` |
-| 생활 행동 `actions.json` | `motion` | L1 직무 → 직무의 `workMotion` · L2 훈련 → 훈련 기술의 `trainMotion` · L3 `eat` · L4 `lie` · L5 `sit` · L6 `drink` · L7 상호작용이 정함 · L8 `reach` · L9 `lie` · L10 `tend` · L11 `idle` |
-| 붕괴 행동 `actions.json` | `motion` | X1 폭음 `sway` · X2 은둔 `slump` · X3 폭발 `shout` · X4 탈영 `walk` |
-| 강제 행동 (04 4.6.1) | `motion` | M1 집결: 가는 길 `run`, 도착 `guard` · M2 대피: 가는 길 `run`, 성채 안 `slump` |
-| 전투 행동 `actions.json` | `motion` | B1 `guard` · B2 `attack` · B4 구원: 가는 길 `run` · B5 `tend` · B6 후퇴 `run` · B7 도주 `run` · B8 돌격 `run` → `attack` · B9 얼어붙음 `tremble` · B10 `run` |
-| 능력 `abilities.json` (06 6.12) | `motion` | 방패 밀치기·회전 베기 `attack` · 도발 `shout` · 조준 사격·연사 `attack` · 응급 처치 `tend` · 화염구·보호막 `attack` · 집결 함성·돌격 신호 `shout` |
-| 상호작용 `interactions.json` | `motion`, `targetMotion` | 잡담·깊은 대화·칭찬·가르침·농담 `talk`/`talk` · 위로 `reach`/`mourn` · 선물 `reach`/`cheer` · 화해 `reach`/`reach` · 언쟁 `shout`/`shout` · 모욕 `shout`/`refuse` · 주먹다짐 `punch`/`punch` · 술자리 `drink`/`drink` · 수동 상호작용 `talk`/`talk` |
-| 구경꾼 반응 (05 5.3.1) | `motion` | 말리기 `reach` · 편들기 `shout` · 구경 `idle` |
+| 생활 행동 `actions.json` | `motion`, `motionFrom`, `moveMotion` | L1 직무 → `motionFrom: job`(직무의 `workMotion`) · L2 훈련 → `motionFrom: trainSkill`(훈련 기술의 `trainMotion`) · L3 `eat` · L4 `lie` · L5 `sit` · L6 `drink` · L7 상호작용이 정함 · L8 `reach` · L9 `lie` · L10 `tend` · L11 `idle` |
+| 붕괴 행동 `actions.json` | `motion` | X1 폭음 `sway` · X2 은둔 `slump` · X3 폭발 `shout` · X4 탈영 `idle` (걷는 동안은 걸음) |
+| 강제 행동 (04 4.6.1) | `motions.json`의 `forced` | M1 집결: 가는 길 `run`, 도착 `guard` · M2 대피: 가는 길 `run`, 성채 안 `slump` |
+| 전투 행동 `actions.json` | `motion`, `moveMotion` | B1 `guard` · B2 `guard`(치는 순간 `attack`, 9.18.5-2) · B4 구원: 가는 길 `run`, 그 뒤 `guard` · B5 `tend` · B6 후퇴·B7 도주: 가는 길 `run`, 그 뒤 감정 대기(공포면 `tremble`) · B8 돌격: 가는 길 `run`, 그 뒤 `guard` · B9 얼어붙음 `tremble` · B10 구역 이동: 가는 길 `run`, 그 뒤 `guard` |
+| 능력 `abilities.json` (06 6.12) | `motion` | 방패 밀치기·회전 베기 `attack` · 도발 `shout` · 조준 사격·연사 `attack` · 응급 처치 `tend` · 화염구·보호막 `attack` · 집결 함성·돌격 신호 `shout` (`abilities.json`이 생길 때 넣는다) |
+| 상호작용 `interactions.json` | `motion`, `targetMotion` | 잡담·깊은 대화·칭찬·가르침·농담 `talk`/`talk` · 위로 `reach`/`mourn` · 선물 `reach`/`cheer` · 화해 `reach`/`reach` · 언쟁 `shout`/`shout` · 모욕 `shout`/`refuse` · 주먹다짐 `punch`/`punch` · 술자리 `drink`/`drink` (상호작용이 생길 때) · 수동 상호작용(가르침·마찰)은 동작 없음(하던 동작을 그대로) |
+| 구경꾼 반응 (05 5.3.1) | `motion` | 말리기 `reach` · 편들기 `shout` · 구경 `idle` (Sim에 구경꾼 반응이 생길 때 넣는다) |
 | 적 `enemies.json` | 적 시트(9.18.4) | 사다리 오르기 `climb`, 성문 치기·약탈 `attack`·`carry` |
-| 감정 (03 3.9 감정 표시) | `world3d.residents.emotionIdles` | 대기일 때만: 공포 `tremble` · 슬픔 `mourn` · 기쁨 `idle` · 분노 `idle` · 불안 `idle` |
+| 감정 (03 3.9 감정 표시) | `motions.json`의 `emotionIdles` | 대기일 때만: 공포 `tremble` · 슬픔 `mourn` · 기쁨 `idle` · 분노 `idle` · 불안 `idle` |
 | 특성 `traits.json` | `gait` | 영구 부상 특성("다리를 저는") `limp` |
 
 ### 9.18.4 시트 묶음
@@ -674,20 +674,30 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 ```json
 {
   "sheets": {
-    "life":   { "suffix": "_life",   "rows": 4 },
-    "social": { "suffix": "_social", "rows": 3 }
+    "base":   { "suffix": "_sheet",  "rows": 2 },
+    "life":   { "suffix": "_life",   "rows": 4 }
   },
+  "defaults": { "idle": "idle", "walk": "walk", "injuredWalk": "limp", "down": "fall", "lying": "lie", "hurt": "hurt" },
+  "injuredWalkFrom": 1,
+  "forced": { "muster": { "move": "run", "stay": "guard" }, "evacuate": { "move": "run", "stay": "slump" } },
+  "emotionIdles": { "fear": "tremble", "sorrow": "mourn" },
   "motions": [
+    { "id": "walk", "sheet": "base", "front": { "row": 0, "col": 2 }, "back": { "row": 1, "col": 2 }, "frames": 4, "fps": 8, "loop": true, "holds": "weapon", "fallback": "idle" },
+    { "id": "run", "like": "walk", "fpsMul": 1.6, "holds": "weapon", "fallback": "walk" },
     { "id": "strike", "sheet": "life", "front": { "row": 0, "col": 0 }, "frames": 3, "fps": 4, "loop": true, "holds": "tool", "fallback": "idle" },
-    { "id": "talk", "sheet": "social", "front": { "row": 0, "col": 0 }, "back": { "row": 1, "col": 0 }, "frames": 2, "fps": 3, "loop": true, "fallback": "idle" },
     { "id": "attack", "sheet": "battle", "front": { "row": 0, "col": 2 }, "back": { "row": 1, "col": 2 }, "frames": 3, "fps": 6, "loop": false, "hitFrame": 1, "holds": "weapon", "fallback": "strike" }
   ]
 }
 ```
 
-- 검증기: 모든 `motion`·`workMotion`·`trainMotion`·`targetMotion`·`gait`·`emotionIdles` 값이 `motions.json`에 있다. 동작의 칸이 시트 줄·칸 범위 안이다. `fallback`을 따라가면 순환 없이 `idle`에 닿는다.
-- 수치(`fps`, `runFpsMul`, 흔들림 px)는 `motions.json`과 `world3d.residents`에 둔다.
-- `holds`: 그 동작에서 손에 드는 것. `none`(빈손) · `tool`(동작의 도구) · `weapon`(장착 무기). 9.18.10의 장비 그림이 이 값을 보고 무기를 겹친다.
+- `sheets`: 시트 이름 → 파일 이름 꼬리(`{id}{suffix}.png`)와 줄 수. 가로는 언제나 `world3d.residents.columns`(8)칸.
+- 동작: `front`(앞 줄 첫 칸)·`back`(뒤 줄 첫 칸, 없으면 앞 줄을 쓴다)·`frames`·`fps`·`loop`·`hitFrame`(1회 동작에서 맞는 칸, 0부터)·`holds`(손에 든 것: `none` 빈손 · `tool` 동작의 도구 · `weapon` 장착 무기. 9.18.10의 장비 그림이 이 값을 보고 무기를 겹친다)·`fallback`.
+- `like`: 그림 없이 다른 동작의 칸을 쓴다. `fpsMul`(재생 속도 배수)·`jitter`(좌우 흔들림, 렌더 칸)를 함께 쓴다(`run`·`tremble`).
+- `defaults`: 동작 고르기(9.18.5)가 쓰는 기본 동작. `injuredWalkFrom`: 이 부상 단계(경상 1) 이상이면 `injuredWalk`.
+- `forced`: 강제 행동(04 4.6.1)의 가는 길·도착 동작. `emotionIdles`: 감정 ID(03 3.9) → 대기 동작. 없는 감정은 `idle`.
+- 연결 필드: `jobs.json` `workMotion` · `skills.json` `trainMotion` · `actions.json` `motion`·`motionFrom`(`job`·`trainSkill`)·`moveMotion` · `interactions.json` `motion`·`targetMotion` · `traits.json` `gait`.
+- 검증기: 모든 연결 값·`defaults`·`forced`·`emotionIdles`가 동작 목록에 있다. 칸이 시트 줄·칸 범위 안이다(`frames`가 8칸을 넘지 않는다). `like`는 그림이 있는 동작을 가리킨다. `fallback`을 따라가면 순환 없이 `defaults.idle`에 닿는다. `holds`는 `none`·`tool`·`weapon`. `hitFrame`은 `frames` 안.
+- 이 파일은 View만 읽는다. Sim은 동작을 모른다.
 
 ### 9.18.8 구현 순서와 완료 기준
 

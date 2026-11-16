@@ -23,6 +23,7 @@ namespace Talehold.Data
             ValidateInteractions(data, errors);
             ValidateLines(data, errors);
             ValidateWorld3d(data, errors);
+            ValidateMotions(data, errors);
             ValidateStrings(data, errors);
         }
 
@@ -385,6 +386,106 @@ namespace Talehold.Data
                 errors.Add(new DataError(src, "world3d.overlay: headHeight·iconSize·글자 크기는 양수"));
             if (o.Pad < 0f || o.IconGap < 0f || o.Edge < 0f || o.TailWidth <= 0f || o.TailHeight <= 0f || o.StackGap < 0f || o.EdgeMargin < 0f || o.EmoteRise < 0f)
                 errors.Add(new DataError(src, "world3d.overlay: 여백은 0 이상, 꼬리는 양수"));
+        }
+
+        // ---------- 주민 동작 (09 9.18) ----------
+
+        static void ValidateMotions(GameData data, List<DataError> errors)
+        {
+            var m = data.Motions;
+            if (m == null) return;
+            const string src = "motions.json";
+            int columns = data.Balance?.World3d?.Residents?.Columns ?? 8;
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var d in m.Motions)
+            {
+                if (string.IsNullOrEmpty(d.Id)) { errors.Add(new DataError(src, "동작 id가 비어 있습니다")); continue; }
+                if (!ids.Add(d.Id)) errors.Add(new DataError(src, $"동작 '{d.Id}'가 중복입니다"));
+            }
+
+            foreach (var d in m.Motions.Where(d => !string.IsNullOrEmpty(d.Id)))
+            {
+                string at = $"동작 '{d.Id}'";
+                if (!MotionHolds.All.Contains(d.Holds)) errors.Add(new DataError(src, $"{at}: holds '{d.Holds}'는 none·tool·weapon 중 하나"));
+                if (d.FpsMul <= 0f || d.Jitter < 0f) errors.Add(new DataError(src, $"{at}: fpsMul은 양수, jitter는 0 이상"));
+                if (d.Like != null)
+                {
+                    var like = m.Motion(d.Like);
+                    if (like == null) errors.Add(new DataError(src, $"{at}: like '{d.Like}'가 없습니다"));
+                    else if (like.Like != null) errors.Add(new DataError(src, $"{at}: like '{d.Like}'는 그림이 있는 동작이어야 합니다"));
+                    if (d.Front != null || d.Back != null || d.Sheet != null) errors.Add(new DataError(src, $"{at}: like 동작은 sheet·front·back을 두지 않습니다"));
+                }
+                else
+                {
+                    if (d.Sheet == null || !m.Sheets.TryGetValue(d.Sheet, out var sheet))
+                        errors.Add(new DataError(src, $"{at}: 시트 '{d.Sheet}'가 없습니다"));
+                    else
+                    {
+                        if (d.Front == null) errors.Add(new DataError(src, $"{at}: front가 없습니다"));
+                        foreach (var c in new[] { d.Front, d.Back }.Where(c => c != null))
+                            if (c.Row < 0 || c.Row >= sheet.Rows || c.Col < 0 || c.Col + d.Frames > columns)
+                                errors.Add(new DataError(src, $"{at}: 칸 (줄 {c.Row}, 칸 {c.Col}~{c.Col + d.Frames - 1})이 시트 '{d.Sheet}'({sheet.Rows}줄 × {columns}칸) 밖입니다"));
+                    }
+                    if (d.Frames <= 0 || d.Fps <= 0f) errors.Add(new DataError(src, $"{at}: frames·fps는 양수"));
+                }
+                if (d.HitFrame >= 0 && (d.Loop || d.HitFrame >= Math.Max(1, d.Frames)))
+                    errors.Add(new DataError(src, $"{at}: hitFrame은 1회 동작의 칸 안이어야 합니다"));
+                if (d.Fallback == null)
+                {
+                    if (d.Id != m.Defaults.Idle) errors.Add(new DataError(src, $"{at}: fallback이 없습니다(끝은 '{m.Defaults.Idle}')"));
+                }
+                else if (!ids.Contains(d.Fallback)) errors.Add(new DataError(src, $"{at}: fallback '{d.Fallback}'가 없습니다"));
+                else
+                {
+                    var seen = new HashSet<string>(StringComparer.Ordinal) { d.Id };
+                    for (var cur = m.Motion(d.Fallback); cur != null; cur = m.Motion(cur.Fallback))
+                    {
+                        if (!seen.Add(cur.Id)) { errors.Add(new DataError(src, $"{at}: fallback이 순환합니다")); break; }
+                        if (cur.Fallback == null && cur.Id != m.Defaults.Idle) { errors.Add(new DataError(src, $"{at}: fallback이 '{m.Defaults.Idle}'에 닿지 않습니다")); break; }
+                    }
+                }
+            }
+
+            foreach (var kv in m.Sheets.OrderBy(k => k.Key, StringComparer.Ordinal))
+                if (string.IsNullOrEmpty(kv.Value.Suffix) || kv.Value.Rows <= 0)
+                    errors.Add(new DataError(src, $"시트 '{kv.Key}': suffix가 있고 rows는 양수"));
+            if (m.InjuredWalkFrom < 1) errors.Add(new DataError(src, "injuredWalkFrom은 1 이상(경상)"));
+
+            void Ref(string file, string where, string id)
+            {
+                if (id != null && !ids.Contains(id)) errors.Add(new DataError(file, $"{where}: 동작 '{id}'가 motions.json에 없습니다"));
+            }
+            var df = m.Defaults;
+            if (m.Motions.Count > 0) // 동작이 하나도 없으면(손으로 만든 시험 데이터) 기본 동작은 보지 않는다
+                foreach (var (name, id) in new[] { ("idle", df.Idle), ("walk", df.Walk), ("injuredWalk", df.InjuredWalk), ("down", df.Down), ("lying", df.Lying), ("hurt", df.Hurt) })
+                    Ref(src, "defaults." + name, id ?? "");
+            foreach (var kv in m.Forced.OrderBy(k => k.Key, StringComparer.Ordinal))
+            {
+                if (!ForcedMotionKeys.All.Contains(kv.Key)) errors.Add(new DataError(src, $"forced: 알 수 없는 강제 행동 '{kv.Key}'"));
+                Ref(src, $"forced.{kv.Key}.move", kv.Value.Move);
+                Ref(src, $"forced.{kv.Key}.stay", kv.Value.Stay);
+            }
+            foreach (var kv in m.EmotionIdles.OrderBy(k => k.Key, StringComparer.Ordinal))
+            {
+                if (!EmotionIds.All.Contains(kv.Key)) errors.Add(new DataError(src, $"emotionIdles: 알 수 없는 감정 '{kv.Key}'"));
+                Ref(src, $"emotionIdles.{kv.Key}", kv.Value);
+            }
+
+            foreach (var j in data.Jobs) Ref("jobs.json", $"직무 '{j.Id}' workMotion", j.WorkMotion);
+            foreach (var s in data.Skills) Ref("skills.json", $"기술 '{s.Id}' trainMotion", s.TrainMotion);
+            foreach (var t in data.Traits) Ref("traits.json", $"특성 '{t.Id}' gait", t.Gait);
+            foreach (var x in data.Interactions)
+            {
+                Ref("interactions.json", $"상호작용 '{x.Id}' motion", x.Motion);
+                Ref("interactions.json", $"상호작용 '{x.Id}' targetMotion", x.TargetMotion);
+            }
+            foreach (var a in data.Actions)
+            {
+                Ref("actions.json", $"행동 '{a.Id}' motion", a.Motion);
+                Ref("actions.json", $"행동 '{a.Id}' moveMotion", a.MoveMotion);
+                if (a.MotionFrom != null && !MotionSources.All.Contains(a.MotionFrom))
+                    errors.Add(new DataError("actions.json", $"행동 '{a.Id}': motionFrom '{a.MotionFrom}'는 job·trainSkill 중 하나"));
+            }
         }
 
         // ---------- 대사 (05 5.9) ----------

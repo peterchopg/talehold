@@ -42,6 +42,8 @@ namespace Talehold.Data
     {
         public string Id { get; set; }
         public string Name { get; set; }
+        /// <summary>이 기술을 훈련할 때 동작 (09 9.18.3).</summary>
+        public string TrainMotion { get; set; }
     }
 
     /// <summary>traits.json 항목 (03 3.10). 특성이 영향을 줄 수 있는 지점은 이 필드들로 고정된다.</summary>
@@ -57,6 +59,8 @@ namespace Talehold.Data
         public Dictionary<string, float> ActionMultipliers { get; set; } = new Dictionary<string, float>();
         public float FearGainMultiplier { get; set; } = 1f;
         public float OrderObedience { get; set; } = 1f;
+        /// <summary>걸음 동작 (09 9.18.3, 예: 영구 부상 limp). 없으면 보통 걸음.</summary>
+        public string Gait { get; set; }
         /// <summary>종족 태도 배수 (03 3.5: 개방적 0.5, 편협 1.5).</summary>
         public float RaceAttitudeMultiplier { get; set; } = 1f;
         /// <summary>사교 대상 점수의 위로 동기 (04 4.8: 다정함 0.3). 대상 스트레스가 높을 때 더한다.</summary>

@@ -72,6 +72,9 @@ namespace Talehold.Data
         public float CooldownHours { get; set; }
         /// <summary>false면 직접 고르지 않는다(주먹다짐: 악화로만).</summary>
         public bool Selectable { get; set; } = true;
+        /// <summary>시도자·대상의 동작 (09 9.18.3). View만 읽는다.</summary>
+        public string Motion { get; set; }
+        public string TargetMotion { get; set; }
         /// <summary>화면 이름 (말풍선 아이콘 자리, 로그). 없으면 ID.</summary>
         public string Name { get; set; }
         /// <summary>DSL 조건식. 없으면 항상 가능.</summary>

@@ -1,6 +1,6 @@
 [
   {
-    "id": "L1_Work", "category": "life", "base": 55, "minCommitMinutes": 60, "labelKey": "action.work",
+    "id": "L1_Work", "motionFrom": "job", "category": "life", "base": 55, "minCommitMinutes": 60, "labelKey": "action.work",
     "exec": { "kind": "stay", "place": "workplace", "activity": "Working" },
     "gate": ["self.job != 'none'", "workplaceOpen(self.job)"],
     "considerations": [
@@ -10,7 +10,7 @@
     ]
   },
   {
-    "id": "L2_Train", "category": "life", "base": 45, "minCommitMinutes": 60, "labelKey": "action.train",
+    "id": "L2_Train", "motionFrom": "trainSkill", "category": "life", "base": 45, "minCommitMinutes": 60, "labelKey": "action.train",
     "exec": { "kind": "stay", "place": "training_ground", "activity": "Training" },
     "gate": ["self.training != '' || self.hasPassion", "facilityOpen('training_ground')"],
     "considerations": [
@@ -20,7 +20,7 @@
     ]
   },
   {
-    "id": "L3_Eat", "category": "life", "base": 65, "minCommitMinutes": 30, "labelKey": "action.eat",
+    "id": "L3_Eat", "motion": "eat", "category": "life", "base": 65, "minCommitMinutes": 30, "labelKey": "action.eat",
     "exec": { "kind": "timed", "place": "canteen", "activity": "Eating", "durationMinutes": 30, "restore": { "hunger": 40 }, "consume": "meal" },
     "gate": ["canEat(self)"],
     "considerations": [
@@ -29,7 +29,7 @@
     ]
   },
   {
-    "id": "L4_Sleep", "category": "life", "base": 75, "minCommitMinutes": 240, "labelKey": "action.sleep",
+    "id": "L4_Sleep", "motion": "lie", "category": "life", "base": 75, "minCommitMinutes": 240, "labelKey": "action.sleep",
     "exec": { "kind": "stay", "place": "quarters", "activity": "Sleeping" },
     "gate": ["facilityOpen('quarters')", "schedule.slot == 'sleep' || self.need.sleep < 30"],
     "considerations": [
@@ -38,7 +38,7 @@
     ]
   },
   {
-    "id": "L5_Rest", "category": "life", "base": 45, "minCommitMinutes": 60, "labelKey": "action.rest",
+    "id": "L5_Rest", "motion": "sit", "category": "life", "base": 45, "minCommitMinutes": 60, "labelKey": "action.rest",
     "exec": { "kind": "stay", "place": "here", "activity": "Resting" },
     "considerations": [
       { "input": "self.need.recreation", "curve": "linear" },
@@ -46,7 +46,7 @@
     ]
   },
   {
-    "id": "L6_Drink", "category": "life", "base": 35, "minCommitMinutes": 60, "labelKey": "action.drink",
+    "id": "L6_Drink", "motion": "drink", "category": "life", "base": 35, "minCommitMinutes": 60, "labelKey": "action.drink",
     "exec": { "kind": "timed", "place": "tavern", "activity": "Resting", "durationMinutes": 60, "restore": { "social": 15 }, "consume": "drink" },
     "gate": ["facilityOpen('tavern')", "policy.drinking != 'banned'", "self.wallet >= price('drink')"],
     "considerations": [
@@ -69,7 +69,7 @@
     "memoryBonus": { "Insulted": -10 }
   },
   {
-    "id": "L8_Help", "category": "life", "target": "resident", "base": 40, "minCommitMinutes": 30, "labelKey": "action.help",
+    "id": "L8_Help", "motion": "reach", "category": "life", "target": "resident", "base": 40, "minCommitMinutes": 30, "labelKey": "action.help",
     "gate": ["count('needsHelp') >= 1"],
     "considerations": [
       { "input": "target.need", "curve": "linear" },
@@ -79,14 +79,14 @@
     "memoryBonus": { "SavedBy": 15, "LearnedFrom": 8 }
   },
   {
-    "id": "L9_GetTreatment", "category": "life", "base": 60, "labelKey": "action.get_treatment",
+    "id": "L9_GetTreatment", "motion": "lie", "category": "life", "base": 60, "labelKey": "action.get_treatment",
     "gate": ["self.injury >= 0.4", "!self.treated", "facilityOpen('infirmary')"],
     "considerations": [
       { "input": "self.injury", "curve": "step", "threshold": 0.4 }
     ]
   },
   {
-    "id": "L10_Treat", "category": "life", "target": "resident", "base": 55, "labelKey": "action.treat",
+    "id": "L10_Treat", "motion": "tend", "category": "life", "target": "resident", "base": 55, "labelKey": "action.treat",
     "gate": ["self.skill.healing >= 1 || self.job == 'healer'", "count('patients') >= 1"],
     "considerations": [
       { "input": "target.injury", "curve": "linear" },
@@ -95,11 +95,11 @@
     "relationBonus": { "affinity": 8, "trust": 4 }
   },
   {
-    "id": "L11_Wander", "category": "life", "base": 10, "minCommitMinutes": 15, "labelKey": "action.wander",
+    "id": "L11_Wander", "motion": "idle", "category": "life", "base": 10, "minCommitMinutes": 15, "labelKey": "action.wander",
     "exec": { "kind": "wander", "place": "here", "activity": "Idle", "durationMinutes": 15, "radius": 6 }
   },
   {
-    "id": "X1_Binge", "category": "breakdown", "base": 40, "minCommitMinutes": 180, "logImportance": 4, "labelKey": "action.binge",
+    "id": "X1_Binge", "motion": "sway", "category": "breakdown", "base": 40, "minCommitMinutes": 180, "logImportance": 4, "labelKey": "action.binge",
     "exec": { "kind": "stay", "place": "tavern", "activity": "Resting" },
     "gate": ["self.stress >= 70", "facilityOpen('tavern')", "self.wallet >= price('drink')"],
     "considerations": [
@@ -107,7 +107,7 @@
     ]
   },
   {
-    "id": "X2_Withdraw", "category": "breakdown", "base": 40, "minCommitMinutes": 240, "logImportance": 4, "labelKey": "action.withdraw",
+    "id": "X2_Withdraw", "motion": "slump", "category": "breakdown", "base": 40, "minCommitMinutes": 240, "logImportance": 4, "labelKey": "action.withdraw",
     "exec": { "kind": "stay", "place": "quarters", "activity": "Idle" },
     "gate": ["self.stress >= 70"],
     "considerations": [
@@ -115,7 +115,7 @@
     ]
   },
   {
-    "id": "X3_Outburst", "category": "breakdown", "target": "resident", "base": 40, "minCommitMinutes": 30, "logImportance": 4, "labelKey": "action.outburst",
+    "id": "X3_Outburst", "motion": "shout", "category": "breakdown", "target": "resident", "base": 40, "minCommitMinutes": 30, "logImportance": 4, "labelKey": "action.outburst",
     "gate": ["self.stress >= 70", "count('residentsNear', 4) >= 1"],
     "considerations": [
       { "input": "self.stress", "curve": "logistic", "mid": 0.85, "steepness": 12 },
@@ -125,7 +125,7 @@
     "memoryBonus": { "Insulted": 10 }
   },
   {
-    "id": "X4_Desert", "category": "breakdown", "base": 45, "logImportance": 4, "labelKey": "action.desert",
+    "id": "X4_Desert", "motion": "idle", "category": "breakdown", "base": 45, "logImportance": 4, "labelKey": "action.desert",
     "gate": ["self.stress >= 90", "self.loyalty < 30", "phase != 'Battle'"],
     "considerations": [
       { "input": "self.stress", "curve": "logistic", "mid": 0.9, "steepness": 15 },
@@ -134,7 +134,7 @@
     ]
   },
   {
-    "id": "B1_Hold", "category": "battle", "battleExec": "hold", "base": 40, "minCommitMinutes": 0, "labelKey": "action.hold",
+    "id": "B1_Hold", "motion": "guard", "category": "battle", "battleExec": "hold", "base": 40, "minCommitMinutes": 0, "labelKey": "action.hold",
     "gate": ["self.zone != ''"],
     "considerations": [
       { "input": "self.fear", "curve": "inverse" },
@@ -142,7 +142,7 @@
     ]
   },
   {
-    "id": "B2_Engage", "category": "battle", "battleExec": "engage", "target": "enemy", "base": 55, "minCommitMinutes": 0, "labelKey": "action.engage",
+    "id": "B2_Engage", "motion": "guard", "category": "battle", "battleExec": "engage", "target": "enemy", "base": 55, "minCommitMinutes": 0, "labelKey": "action.engage",
     "gate": ["count('enemiesInReach') >= 1"],
     "considerations": [
       { "input": "target.score", "curve": "linear" },
@@ -155,7 +155,7 @@
     "gate": ["self.abilityReady"]
   },
   {
-    "id": "B4_Rescue", "category": "battle", "battleExec": "rescue", "target": "ally", "base": 50, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.rescue",
+    "id": "B4_Rescue", "motion": "guard", "moveMotion": "run", "category": "battle", "battleExec": "rescue", "target": "ally", "base": 50, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.rescue",
     "gate": ["ally.inSight && ally.danger >= 0.5"],
     "considerations": [
       { "input": "target.danger", "curve": "linear" },
@@ -167,7 +167,7 @@
     "valueBonus": { "bond": 5 }
   },
   {
-    "id": "B5_TreatAlly", "category": "battle", "battleExec": "approach", "target": "ally", "base": 55, "minCommitMinutes": 0, "labelKey": "action.treat_ally",
+    "id": "B5_TreatAlly", "motion": "tend", "category": "battle", "battleExec": "approach", "target": "ally", "base": 55, "minCommitMinutes": 0, "labelKey": "action.treat_ally",
     "gate": ["self.skill.healing >= 1", "count('injuredAllies') >= 1"],
     "considerations": [
       { "input": "target.injury", "curve": "linear" },
@@ -177,7 +177,7 @@
     "relationBonus": { "affinity": 8, "trust": 4 }
   },
   {
-    "id": "B6_Retreat", "category": "battle", "battleExec": "retreat", "base": 20, "minCommitMinutes": 0, "labelKey": "action.retreat",
+    "id": "B6_Retreat", "moveMotion": "run", "category": "battle", "battleExec": "retreat", "base": 20, "minCommitMinutes": 0, "labelKey": "action.retreat",
     "considerations": [
       { "input": "self.fear", "curve": "logistic", "mid": 0.6, "steepness": 8 },
       { "input": "self.hpRatio", "curve": "inverse" }
@@ -185,7 +185,7 @@
     "valueBonus": { "survival": 4 }
   },
   {
-    "id": "B7_Flee", "category": "battle", "battleExec": "flee", "base": 30, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.flee",
+    "id": "B7_Flee", "moveMotion": "run", "category": "battle", "battleExec": "flee", "base": 30, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.flee",
     "gate": ["self.fear >= 70"],
     "considerations": [
       { "input": "self.fear", "curve": "logistic", "mid": 0.85, "steepness": 12 }
@@ -193,7 +193,7 @@
     "valueBonus": { "honor": -6 }
   },
   {
-    "id": "B8_Charge", "category": "battle", "battleExec": "charge", "base": 25, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.charge",
+    "id": "B8_Charge", "motion": "guard", "moveMotion": "run", "category": "battle", "battleExec": "charge", "base": 25, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.charge",
     "gate": ["count('enemiesNearZone') >= 1"],
     "considerations": [
       { "input": "self.hpRatio", "curve": "linear" },
@@ -202,14 +202,14 @@
     "valueBonus": { "honor": 4 }
   },
   {
-    "id": "B9_Freeze", "category": "battle", "battleExec": "freeze", "base": 35, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.freeze",
+    "id": "B9_Freeze", "motion": "tremble", "category": "battle", "battleExec": "freeze", "base": 35, "minCommitMinutes": 0, "logImportance": 3, "labelKey": "action.freeze",
     "gate": ["self.fear >= 90"],
     "considerations": [
       { "input": "self.fear", "curve": "logistic", "mid": 0.92, "steepness": 15 }
     ]
   },
   {
-    "id": "B10_MoveZone", "category": "battle", "battleExec": "moveZone", "base": 40, "minCommitMinutes": 0, "labelKey": "action.move_zone",
+    "id": "B10_MoveZone", "motion": "guard", "moveMotion": "run", "category": "battle", "battleExec": "moveZone", "base": 40, "minCommitMinutes": 0, "labelKey": "action.move_zone",
     "gate": ["self.moveOrder"],
     "considerations": [
       { "input": "self.fear", "curve": "inverse" }
