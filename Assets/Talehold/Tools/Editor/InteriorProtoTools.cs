@@ -114,6 +114,71 @@ namespace Talehold.Tools.Editor
             }
         }
 
+        /// <summary>
+        /// 도트 시트 비교: -protoSheet 시트 경로(프로젝트 기준), -protoTag 이름. 렌더 한 칸 = 1/32(시트 32×48 칸에 맞춤).
+        /// 모든 도트 캐릭터가 같은 시트를 쓴다. 지붕 걷음 ×3, 가까이 ×4 두 장.
+        /// </summary>
+        public static void SnapshotSheet()
+        {
+            string outDir = Arg("-protoOut") ?? Path.Combine("Temp", "protosheet");
+            string sheet = Arg("-protoSheet");
+            string tag = Arg("-protoTag") ?? "sheet";
+            Directory.CreateDirectory(outDir);
+            Setup();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var proto = UnityEngine.Object.FindAnyObjectByType<InteriorProto>();
+            proto.PixelLook = true;
+            proto.Style = InteriorProto.CharacterStyle.Sprite;
+            proto.LayoutOverride = layout =>
+            {
+                layout.pixel.sheet = sheet;
+                layout.pixel.unitsPerTexel = 1f / 32f;
+                layout.pixel.spritePpu = 32;
+                layout.pixel.outlineWidth = 0.03f;
+            };
+            proto.Build();
+            var center = proto.Target;
+            proto.Opened.Add("tavern");
+            ShotPixel(proto, outDir, tag + "_roof_off_x3", 3, 0, center + new Vector3(0f, 0, 0.5f));
+            ShotPixel(proto, outDir, tag + "_close_x4", 4, 0, center + new Vector3(1.5f, 0, 2f));
+        }
+
+        /// <summary>외부 3D 모델 비교: -protoModel 에셋 경로. 도형 사람 자리에 모델을 세우고 도트 렌더로 찍는다.</summary>
+        public static void SnapshotModel()
+        {
+            string outDir = Arg("-protoOut") ?? Path.Combine("Temp", "protomodel");
+            string tag = Arg("-protoTag") ?? "model";
+            Directory.CreateDirectory(outDir);
+            Setup();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var proto = UnityEngine.Object.FindAnyObjectByType<InteriorProto>();
+            proto.PixelLook = true;
+            proto.Style = InteriorProto.CharacterStyle.Mesh;
+            string modelPath = Arg("-protoModel");
+            // FBX: 축 변환을 굽고(Z 위 → Y 위), 내장 텍스처를 꺼낸다
+            var imp = (ModelImporter)AssetImporter.GetAtPath(modelPath);
+            string texDir = Path.GetDirectoryName(modelPath).Replace('\\', '/') + "/Textures";
+            if (!imp.bakeAxisConversion || !AssetDatabase.IsValidFolder(texDir))
+            {
+                imp.bakeAxisConversion = true;
+                if (!AssetDatabase.IsValidFolder(texDir)) AssetDatabase.CreateFolder(Path.GetDirectoryName(modelPath).Replace('\\', '/'), "Textures");
+                imp.ExtractTextures(texDir);
+                AssetDatabase.Refresh();
+                imp.SaveAndReimport();
+            }
+            proto.ModelTexture = AssetDatabase.FindAssets("t:Texture2D", new[] { texDir })
+                .Select(g => AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(g))).FirstOrDefault();
+            Debug.Log("[Proto] 모델 텍스처 " + (proto.ModelTexture != null ? proto.ModelTexture.name : "없음"));
+            proto.ModelOverride = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (proto.ModelOverride == null) throw new InvalidOperationException("모델을 찾지 못했습니다: " + Arg("-protoModel"));
+            proto.LayoutOverride = layout => { layout.pixel.unitsPerTexel = 1f / 32f; layout.pixel.outlineWidth = 0.03f; };
+            proto.Build();
+            var center = proto.Target;
+            proto.Opened.Add("tavern");
+            ShotPixel(proto, outDir, tag + "_roof_off_x3", 3, 0, center + new Vector3(0f, 0, 0.5f));
+            ShotPixel(proto, outDir, tag + "_close_x4", 4, 0, center + new Vector3(1.5f, 0, 2f));
+        }
+
         static void ShotPixel(InteriorProto proto, string outDir, string name, int scale, int yawStep, Vector3 target)
         {
             const int outW = 1920, outH = 1080;

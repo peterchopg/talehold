@@ -63,3 +63,7 @@ TestResults.xml
 
 # 헤드리스 러너 결과 (08 8.9)
 /HeadlessResults/
+
+# 시험용 외부 모델 (크기가 커서 저장소에 넣지 않는다, docs/art/comparison.md)
+/Assets/Talehold/Proto/Interior3D/Models/
+/Assets/Talehold/Proto/Interior3D/Models.meta

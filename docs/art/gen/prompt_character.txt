@@ -1,0 +1,5 @@
+Stylized low-poly medieval fantasy game asset, chunky simple shapes, flat colors with warm wood and stone tones, minimal fine detail, readable at very small size, cozy village tavern mood.
+
+Pixel art sprite sheet, chibi SD character 2 heads tall, human tavern keeper, short messy brown hair, blue shirt with rolled sleeves, brown leather apron, dark trousers, 3/4 top-down view, character about 24 px wide and 36 px tall (fits a 32x48 cell), 1 px dark outline, limited 16-color palette, transparent background.
+Rows: front, back, left, right.
+Columns: idle (2 frames), walk (4 frames), sit (1 frame).

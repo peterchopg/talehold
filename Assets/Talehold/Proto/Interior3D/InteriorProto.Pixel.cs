@@ -20,6 +20,9 @@ namespace Talehold.Proto
         public float seatHeight = 0.3f;
         public string pants = "#4A3A2E";
         public float bloom = 0.7f, bloomThreshold = 0.9f, vignette = 0.25f;
+        /// <summary>외부 도트 시트(프로젝트 기준 경로). 있으면 모든 도트 캐릭터가 이 시트를 쓴다. 줄: 앞·뒤·왼쪽·오른쪽, 칸: 대기·대기·걷기×4·앉기.</summary>
+        public string sheet;
+        public int cellW = 32, cellH = 48, sitCol = 6;
     }
 
     public sealed partial class InteriorProto
@@ -155,13 +158,44 @@ namespace Talehold.Proto
             public Transform Quad;
             public Material Mat;
             public Texture2D Front, Back, SitFront, SitBack;
+            public Texture2D Left, Right, SitLeft, SitRight; // 외부 시트에만
+        }
+
+        static Texture2D _sheetTex;
+        static string _sheetPath;
+
+        /// <summary>외부 시트의 (줄, 칸) 한 칸. 시트 줄 0이 맨 위.</summary>
+        Texture2D SheetCell(int row, int col)
+        {
+            var px = Px;
+            if (_sheetTex == null || _sheetPath != px.sheet)
+            {
+                _sheetTex = new Texture2D(2, 2);
+                _sheetTex.LoadImage(System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.dataPath, "..", px.sheet)));
+                _sheetPath = px.sheet;
+            }
+            int rows = _sheetTex.height / px.cellH;
+            var cell = new Texture2D(px.cellW, px.cellH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            cell.SetPixels(_sheetTex.GetPixels(col * px.cellW, (rows - 1 - row) * px.cellH, px.cellW, px.cellH));
+            cell.Apply();
+            return cell;
         }
 
         void MakeSprite(Person p)
         {
             var d = p.Def;
             Color body = Hex(d.body), skin = Hex(d.skin), hair = Hex(d.hair), pants = Hex(Px.pants);
-            var rig = new SpriteRig
+            SpriteRig rig;
+            if (!string.IsNullOrEmpty(Px.sheet))
+            {
+                int sit = Px.sitCol;
+                rig = new SpriteRig
+                {
+                    Front = SheetCell(0, 0), Back = SheetCell(1, 0), Left = SheetCell(2, 0), Right = SheetCell(3, 0),
+                    SitFront = SheetCell(0, sit), SitBack = SheetCell(1, sit), SitLeft = SheetCell(2, sit), SitRight = SheetCell(3, sit),
+                };
+            }
+            else rig = new SpriteRig
             {
                 Front = Chibi(true, false, body, skin, hair, pants),
                 Back = Chibi(false, false, body, skin, hair, pants),
@@ -201,9 +235,20 @@ namespace Talehold.Proto
                 var rig = p.Sprite;
                 if (rig == null) continue;
                 var f = p.Root.forward;
-                bool front = Vector3.Dot(f, toCam) > -0.01f;
-                bool right = Vector3.Dot(f, camRight) >= 0f;
-                var tex = p.Sitting ? (front ? rig.SitFront : rig.SitBack) : (front ? rig.Front : rig.Back);
+                float fd = Vector3.Dot(f, toCam), rd = Vector3.Dot(f, camRight);
+                bool front = fd > -0.01f;
+                bool right = rd >= 0f;
+                Texture2D tex;
+                if (rig.Left != null)
+                {
+                    // 외부 시트: 네 방향 그림을 그대로 (뒤집지 않는다)
+                    bool side = Mathf.Abs(rd) > Mathf.Abs(fd) + 0.01f;
+                    tex = p.Sitting
+                        ? (side ? (right ? rig.SitRight : rig.SitLeft) : (front ? rig.SitFront : rig.SitBack))
+                        : (side ? (right ? rig.Right : rig.Left) : (front ? rig.Front : rig.Back));
+                    right = true;
+                }
+                else tex = p.Sitting ? (front ? rig.SitFront : rig.SitBack) : (front ? rig.Front : rig.Back);
                 rig.Mat.SetTexture("_BaseMap", tex);
                 rig.Mat.SetTextureScale("_BaseMap", new Vector2(right ? 1f : -1f, 1f));
                 rig.Mat.SetTextureOffset("_BaseMap", new Vector2(right ? 0f : 1f, 0f));

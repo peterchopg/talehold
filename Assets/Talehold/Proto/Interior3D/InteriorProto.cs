@@ -41,6 +41,40 @@ namespace Talehold.Proto
         /// <summary>R로 고정해 둔 지붕 걷기 (건물 ID).</summary>
         public readonly HashSet<string> Opened = new HashSet<string>();
         public string Hovered { get; private set; }
+        /// <summary>도형 사람 대신 세울 외부 3D 모델 (예: VARCO 3D). 키를 사람 키(1.25)에 맞춘다.</summary>
+        public GameObject ModelOverride;
+        public Texture2D ModelTexture;
+
+        void ModelBody(Person p)
+        {
+            var go = Instantiate(ModelOverride, p.Upper);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            var rs = go.GetComponentsInChildren<Renderer>();
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            float k = 1.25f / Mathf.Max(0.01f, b.size.y);
+            go.transform.localScale *= k;
+            go.transform.localPosition = new Vector3(0, -(b.min.y - p.Root.position.y) * k, 0);
+            // FBX 재질은 내장 셰이더라 URP Lit로 바꾼다 (텍스처는 그대로)
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            foreach (var r in rs)
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = new Material(lit);
+                    var tex = mats[i] != null && mats[i].mainTexture != null ? mats[i].mainTexture : ModelTexture;
+                    if (tex != null) m.SetTexture("_BaseMap", tex);
+                    m.SetFloat("_Smoothness", 0f);
+                    mats[i] = m;
+                }
+                r.sharedMaterials = mats;
+            }
+        }
+
+        /// <summary>스냅샷 도구가 배치 데이터를 바꿔 볼 때 (예: 도트 시트 비교).</summary>
+        public System.Action<ProtoLayout> LayoutOverride;
 
         sealed class WallPiece
         {
@@ -84,6 +118,7 @@ namespace Talehold.Proto
         public void Build()
         {
             _l = JsonUtility.FromJson<ProtoLayout>(Layout.text);
+            LayoutOverride?.Invoke(_l);
             if (_root != null) Kill(_root.gameObject);
             _root = new GameObject("Built").transform;
             _root.SetParent(transform, false);
@@ -321,7 +356,8 @@ namespace Talehold.Proto
             p.Upper = Group(p.Root, "Upper");
             p.Head = Group(p.Upper, "Head");
             p.Head.localPosition = new Vector3(0, 0.98f, 0);
-            if (Style == CharacterStyle.Mesh) MeshBody(p, def);
+            if (Style == CharacterStyle.Mesh && ModelOverride != null) ModelBody(p);
+            else if (Style == CharacterStyle.Mesh) MeshBody(p, def);
             else MakeSprite(p);
 
             if (def.path != null && def.path.Length >= 4)
