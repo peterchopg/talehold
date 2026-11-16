@@ -143,7 +143,7 @@
     "lifeImportance": 3
   },
   "world3d": {
-    "enabled": false, "unitsPerTexel": 0.03125, "scales": [2, 3, 4], "defaultScale": 3, "pitch": 30, "yaw": 45, "panSpeed": 10, "background": "2E3B2A",
+    "enabled": true, "unitsPerTexel": 0.03125, "scales": [2, 3, 4], "defaultScale": 3, "pitch": 30, "yaw": 45, "panSpeed": 10, "background": "2E3B2A",
     "castleWallHeight": 1.4, "towerHeight": 2.4, "buildingHeight": 1.6, "roofPitch": 35, "roofOverhang": 0.3, "treeTrunk": "6B4A2E", "treeLeaves": "4E7A36", "treeHeight": 2.2,
     "tiles": { "ground": "ground_grass", "outside": "ground_grass", "path": "ground_dirt", "paving": "ground_cobble", "field": "ground_dirt",
                "castleWall": "wall_stone", "tower": "wall_stone", "buildingWall": "wall_plaster", "roof": "roof_clay" },
