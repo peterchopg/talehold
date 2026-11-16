@@ -153,7 +153,7 @@ namespace Talehold.Tests
         [Test]
         public void ValidatorChecksWorld3d()
         {
-            Assert.IsFalse(_data.Balance.World3d.Enabled, "다 옮기기 전까지 꺼 둔다 (09 9.17)");
+            Assert.IsTrue(_data.Balance.World3d.Enabled, "3단계까지 옮긴 뒤 기본으로 켠다 (09 9.17)");
             var b = new BalanceDef { World3d = new World3dBalance { DefaultScale = 5 } };
             b.World3d.Scales.AddRange(new[] { 2, 3 });
             b.World3d.Tiles["ground"] = "ground_grass";
