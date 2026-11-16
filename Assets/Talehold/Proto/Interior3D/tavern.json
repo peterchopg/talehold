@@ -1,0 +1,68 @@
+{
+  "note": "3D 실내 비교 시험 (09 9.9, 15). 행 0이 북쪽. # 벽, w 창 있는 벽, D 문, . 바닥, 나머지는 legend의 가구. people.path는 [열, 행, 열, 행, ...].",
+  "tile": 1.0,
+  "wallHeight": 1.9,
+  "cutHeight": 0.25,
+  "roofPitch": 35,
+  "ground": { "size": [44, 34], "center": [10, -8], "grass": "#7FA35B", "path": "#B89B6C" },
+  "paths": [ { "from": [6, -12], "to": [6, -16] }, { "from": [6, -16], "to": [21, -16] }, { "from": [21, -16], "to": [21, -10] } ],
+  "buildings": [
+    {
+      "id": "tavern", "origin": [0, 0], "roof": "#8E4A34", "wall": "#D9C7A3", "floor": "#9C7350", "hover": true,
+      "rows": [
+        "##############",
+        "#SS...HH...BB#",
+        "#............#",
+        "#.s......KKKK#",
+        "#sTs.........w",
+        "#.s....s.....#",
+        "#.....sTs....#",
+        "#......s.....w",
+        "#.bbbb.......#",
+        "#.LLLL.......#",
+        "#.bbbb.......#",
+        "##w###D###w###"
+      ]
+    },
+    {
+      "id": "canteen", "origin": [17, -3], "roof": "#5D6B7A", "wall": "#CBB89A", "floor": "#8D7B66", "hover": true,
+      "rows": [
+        "#########",
+        "#HH...BB#",
+        "#.......#",
+        "#.bbbb..#",
+        "#.LLLL..w",
+        "#.bbbb..#",
+        "####D####"
+      ]
+    }
+  ],
+  "legend": [
+    { "ch": "S", "kind": "box",      "size": [0.9, 1.5, 0.45], "y": 0,    "color": "#6E4B2E", "anchor": "north" },
+    { "ch": "H", "kind": "hearth",   "size": [1.0, 0.9, 0.8],  "y": 0,    "color": "#8A8A8A", "anchor": "north" },
+    { "ch": "B", "kind": "cylinder", "size": [0.7, 0.8, 0.7],  "y": 0,    "color": "#7A5230" },
+    { "ch": "K", "kind": "box",      "size": [1.0, 0.85, 0.6], "y": 0,    "color": "#5C3B22" },
+    { "ch": "T", "kind": "cylinder", "size": [0.9, 0.62, 0.9], "y": 0,    "color": "#8B5E3C" },
+    { "ch": "s", "kind": "cylinder", "size": [0.4, 0.36, 0.4], "y": 0,    "color": "#6F4A2D" },
+    { "ch": "L", "kind": "box",      "size": [1.0, 0.62, 0.8], "y": 0,    "color": "#8B5E3C" },
+    { "ch": "b", "kind": "box",      "size": [1.0, 0.36, 0.4], "y": 0,    "color": "#6F4A2D" }
+  ],
+  "props": [
+    { "kind": "tree", "at": [-4, -14] }, { "kind": "tree", "at": [27, 2] }, { "kind": "tree", "at": [14, 3] },
+    { "kind": "tree", "at": [-3, 3] }, { "kind": "well", "at": [12, -14] }
+  ],
+  "people": [
+    { "name": "바텐더",   "building": "tavern", "at": [11, 2], "pose": "stand", "face": "s", "body": "#3E6E8E", "skin": "#F1C9A5", "hair": "#4A2E1C", "anim": "sway" },
+    { "name": "손님 1",   "building": "tavern", "at": [2, 3],  "pose": "sit",   "face": "s", "body": "#9E3B33", "skin": "#E8B48A", "hair": "#C9A13B" },
+    { "name": "손님 2",   "building": "tavern", "at": [1, 4],  "pose": "sit",   "face": "e", "body": "#4F7A3A", "skin": "#C68B5E", "hair": "#1E1E1E" },
+    { "name": "손님 3",   "building": "tavern", "at": [3, 4],  "pose": "sit",   "face": "w", "body": "#7A4E8E", "skin": "#F1C9A5", "hair": "#8A3A1E" },
+    { "name": "손님 4",   "building": "tavern", "at": [6, 6],  "pose": "sit",   "face": "e", "body": "#B07A2A", "skin": "#9A6A45", "hair": "#2B2B2B" },
+    { "name": "손님 5",   "building": "tavern", "at": [3, 8],  "pose": "sit",   "face": "s", "body": "#3A5A8E", "skin": "#E8B48A", "hair": "#6B4A2E" },
+    { "name": "손님 6",   "building": "tavern", "at": [4, 10], "pose": "sit",   "face": "n", "body": "#8E3A5A", "skin": "#F1C9A5", "hair": "#D8D0C0" },
+    { "name": "단골",     "building": "tavern", "at": [10, 4], "pose": "stand", "face": "n", "body": "#5A6B3A", "skin": "#C68B5E", "hair": "#3A2A1A" },
+    { "name": "들어오는 사람", "building": "tavern", "at": [6, 14], "pose": "walk", "face": "n", "body": "#2E6E6A", "skin": "#F1C9A5", "hair": "#A0522D",
+      "path": [6, 14, 6, 11, 6, 9, 7, 8, 7, 7], "sitAtEnd": "n" },
+    { "name": "요리사",   "building": "canteen", "at": [4, 1], "pose": "stand", "face": "n", "body": "#D0D0C8", "skin": "#E8B48A", "hair": "#2B2B2B", "anim": "sway" },
+    { "name": "식사 1",   "building": "canteen", "at": [3, 3], "pose": "sit",   "face": "s", "body": "#9E3B33", "skin": "#C68B5E", "hair": "#1E1E1E" }
+  ]
+}
