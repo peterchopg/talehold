@@ -43,12 +43,8 @@ namespace Talehold.Tests
             while (world.Run.Phase == RunPhase.Life) world.Tick();
             Assert.AreEqual(RunPhase.WaveAlert, world.Run.Phase);
             StringAssert.DoesNotContain("‹", PhasePanel.AlertText(world, _data));
-            var alert = PhasePanel.Model(world, _data);
-            Assert.AreEqual(PhasePanel.ViewKind.Window, alert.Kind);
-            Assert.AreEqual(PhasePanel.PhaseAction.Confirm, alert.Action);
-            Assert.IsTrue(alert.Danger, "경보는 붉은 아이콘");
-            Assert.AreEqual(_data.Strings.Get("hud.alert.confirm"), alert.Button);
-            Assert.AreEqual(PhasePanel.AlertText(world, _data), alert.Title + "\n" + alert.Body, "경보 제목 + 정찰 요약");
+            Assert.AreEqual(PhasePanel.ViewKind.None, PhasePanel.Model(world, _data).Kind, "경보는 배치 화면이 연다 (07 7.9 W6 배치 화면 1차)");
+            StringAssert.StartsWith(PhasePanel.AlertTitle(world, _data), PhasePanel.AlertText(world, _data));
 
             world.Enqueue(new ConfirmDeploymentCommand());
             while (world.Run.Phase != RunPhase.Battle) world.Tick();
