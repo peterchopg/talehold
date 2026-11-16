@@ -393,6 +393,7 @@ namespace Talehold.Data
         public Dictionary<string, string> Roofs { get; set; } = new Dictionary<string, string>();
         public World3dLight Light { get; set; } = new World3dLight();
         public World3dResidents Residents { get; set; } = new World3dResidents();
+        public World3dOverlay Overlay { get; set; } = new World3dOverlay();
         public float Bloom { get; set; } = 0.6f;
         public float BloomThreshold { get; set; } = 0.9f;
         public float Vignette { get; set; } = 0.2f;
@@ -414,6 +415,27 @@ namespace Talehold.Data
         /// <summary>좌클릭 선택 반경(렌더 칸).</summary>
         public float PickRadius { get; set; } = 24f;
         public string Ring { get; set; } = "F2C94C";
+    }
+
+    /// <summary>도트 3D 화면의 말풍선·머리 위 아이콘·이름표 (09 9.17 3단계). 크기는 기준 해상도(1920×1080) 픽셀.</summary>
+    public sealed class World3dOverlay
+    {
+        public int SortingOrder { get; set; } = 100;
+        /// <summary>발에서 머리 위 점까지 높이(유닛).</summary>
+        public float HeadHeight { get; set; } = 1.9f;
+        public float IconSize { get; set; } = 30f;
+        public int FontSize { get; set; } = 18;
+        public int TitleSize { get; set; } = 14;
+        public int NameSize { get; set; } = 16;
+        public float Pad { get; set; } = 10f;
+        public float IconGap { get; set; } = 8f;
+        public float Edge { get; set; } = 3f;
+        public float TailWidth { get; set; } = 18f;
+        public float TailHeight { get; set; } = 14f;
+        public float StackGap { get; set; } = 4f;
+        public float EdgeMargin { get; set; } = 16f;
+        /// <summary>감정 아이콘이 떠오르는 높이(픽셀).</summary>
+        public float EmoteRise { get; set; } = 18f;
     }
 
     /// <summary>도트 3D 화면의 해·주변광 (09 9.17).</summary>

@@ -23,6 +23,10 @@ namespace Talehold.View.World3D
 
         public Camera Camera => _cam;
         public int Scale { get; private set; }
+        /// <summary>화면 크기를 정해 둔다(스냅샷 도구). null이면 실제 화면.</summary>
+        public Vector2Int? ScreenOverride;
+        public int ScreenWidth => ScreenOverride?.x ?? Screen.width;
+        public int ScreenHeight => ScreenOverride?.y ?? Screen.height;
         /// <summary>카메라가 바라보는 바닥 점 (월드).</summary>
         public Vector3 Target { get => _target; set => _target = new Vector3(value.x, 0f, value.z); }
 
@@ -107,7 +111,7 @@ namespace Talehold.View.World3D
         public void Apply()
         {
             if (_cam == null) return;
-            var (w, h, ortho) = World3dPlan.RenderSize(Screen.width, Screen.height, Scale, _b.UnitsPerTexel);
+            var (w, h, ortho) = World3dPlan.RenderSize(ScreenWidth, ScreenHeight, Scale, _b.UnitsPerTexel);
             if (_rt == null || _rt.width != w || _rt.height != h)
             {
                 if (_rt != null) { _cam.targetTexture = null; _rt.Release(); }

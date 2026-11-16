@@ -170,6 +170,9 @@ namespace Talehold.View.World3D
 
         public int Count => _figures.Count;
 
+        /// <summary>그리는 주민 ID (시트가 있는 원형만).</summary>
+        public IEnumerable<CharacterId> Ids { get { foreach (var f in _figures) yield return f.Character.Id; } }
+
         static void Kill(Object o)
         {
             if (o == null) return;

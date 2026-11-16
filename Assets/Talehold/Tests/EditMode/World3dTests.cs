@@ -138,6 +138,19 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void HeadIconPrefersBubbleThenEmoteThenActivity()
+        {
+            var icons = new Dictionary<string, string> { ["Working"] = "일|8C6B45|act_work" };
+            var A = Talehold.Sim.Characters.Activity.Working;
+            Assert.IsNull(OverlayPlan.HeadIcon(A, true, 10f, 9f, 2.5f, "♥|D95C7A|feed_relation", icons), "말풍선이 있으면 숨긴다");
+            var emote = OverlayPlan.HeadIcon(A, false, 10f, 9f, 2.5f, "♥|D95C7A|feed_relation", icons);
+            Assert.AreEqual("♥|D95C7A|feed_relation", emote.Value.spec, "감정이 활동보다 먼저");
+            Assert.AreEqual(0.4f, emote.Value.rise, 1e-5f, "1초 / 2.5초만큼 떠오른다");
+            Assert.AreEqual("일|8C6B45|act_work", OverlayPlan.HeadIcon(A, false, 12f, 9f, 2.5f, "♥|D95C7A|feed_relation", icons).Value.spec, "감정 시간이 지나면 활동");
+            Assert.IsNull(OverlayPlan.HeadIcon(Talehold.Sim.Characters.Activity.Idle, false, 12f, -100f, 2.5f, null, icons), "대기는 아이콘 없음");
+        }
+
+        [Test]
         public void ValidatorChecksWorld3d()
         {
             Assert.IsFalse(_data.Balance.World3d.Enabled, "다 옮기기 전까지 꺼 둔다 (09 9.17)");
@@ -146,6 +159,7 @@ namespace Talehold.Tests
             b.World3d.Tiles["ground"] = "ground_grass";
             b.World3d.Tints["sky"] = "FFFFFF";
             b.World3d.Residents.Columns = 4;
+            b.World3d.Overlay.TailHeight = 0f;
             var data = new GameData { Balance = b };
             var errors = new List<DataError>();
             Validator.Validate(data, errors);
@@ -154,6 +168,7 @@ namespace Talehold.Tests
             StringAssert.Contains("'outside' 타일이 없습니다", all);
             StringAssert.Contains("알 수 없는 면 'sky'", all);
             StringAssert.Contains("world3d.residents", all);
+            StringAssert.Contains("world3d.overlay", all);
         }
     }
 }
