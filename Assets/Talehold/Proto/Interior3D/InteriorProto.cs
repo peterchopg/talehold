@@ -9,9 +9,9 @@ namespace Talehold.Proto
     // 3D 실내 비교 시험 (09 9.9 실내 비교 시험, 15 마을). 게임 Sim과 연결하지 않는 버리는 시험 코드다.
     // 배치·색·크기는 tavern.json에서 읽는다. 사람 몸 비율 같은 도형 치수만 여기 둔다.
 
-    [Serializable] public class ProtoGround { public float[] size, center; public string grass, path; }
+    [Serializable] public class ProtoGround { public float[] size, center; public string grass, path, grassTex, pathTex; }
     [Serializable] public class ProtoPath { public float[] from, to; }
-    [Serializable] public class ProtoBuilding { public string id, roof, wall, floor; public int[] origin; public bool hover; public string[] rows; }
+    [Serializable] public class ProtoBuilding { public string id, roof, wall, floor, floorTex, wallTex, roofTex; public int[] origin; public bool hover; public string[] rows; }
     [Serializable] public class ProtoPiece { public string ch, kind, color, anchor, model; public float[] size; public float y, yaw; public bool merge; }
     [Serializable] public class ProtoProp { public string kind; public float[] at; }
     [Serializable] public class ProtoPerson { public string name, building, pose, face, body, skin, hair, anim, sitAtEnd, archetype; public int[] at, path; }
@@ -81,6 +81,7 @@ namespace Talehold.Proto
             public List<Transform> Segments = new List<Transform>();
             public List<float> Heights = new List<float>();
             public List<float> Full = new List<float>();
+            public List<Mesh> FullMesh = new List<Mesh>(), CutMesh = new List<Mesh>(); // 타일 텍스처 벽: 늘이지 않고 메시를 바꾼다 (09 9.16)
             public List<Vector3> Normals = new List<Vector3>();
         }
 
@@ -180,14 +181,14 @@ namespace Talehold.Proto
         void BuildGround()
         {
             var g = _l.ground;
-            Box(_root, "Ground", new Vector3(g.center[0], -0.05f, g.center[1]), new Vector3(g.size[0], 0.1f, g.size[1]), g.grass);
+            Surface(_root, "Ground", new Vector3(g.center[0], -0.05f, g.center[1]), new Vector3(g.size[0], 0.1f, g.size[1]), g.grassTex, g.grass);
             foreach (var p in _l.paths)
             {
                 var a = new Vector3(p.from[0], 0.005f, p.from[1]);
                 var b = new Vector3(p.to[0], 0.005f, p.to[1]);
                 var mid = (a + b) / 2f;
                 var len = Vector3.Distance(a, b) + 1.2f;
-                var t = Box(_root, "Path", mid, new Vector3(1.2f, 0.02f, len), g.path);
+                var t = Surface(_root, "Path", mid, new Vector3(1.2f, 0.02f, len), g.pathTex, g.path);
                 t.rotation = Quaternion.LookRotation(b - a);
             }
         }
@@ -212,7 +213,8 @@ namespace Talehold.Proto
                 var at = new Vector3(ox + c, 0f, oz - r);
                 // 바닥 (판자 느낌으로 칸마다 조금씩 다른 밝기)
                 float shade = (c + r) % 2 == 0 ? 1f : 0.93f;
-                Box(root, "Floor", at + Vector3.up * 0.01f, new Vector3(1f, 0.02f, 1f), floor * shade);
+                if (TileTex(def.floorTex) != null) Surface(root, "Floor", at + Vector3.up * 0.01f, new Vector3(1f, 0.02f, 1f), def.floorTex, "#FFFFFF");
+                else Box(root, "Floor", at + Vector3.up * 0.01f, new Vector3(1f, 0.02f, 1f), floor * shade);
 
                 if (ch == '#' || ch == 'w' || ch == 'D')
                 {
@@ -222,6 +224,7 @@ namespace Talehold.Proto
                     if (c == 0) piece.Normals.Add(Vector3.left);
                     if (c == width - 1) piece.Normals.Add(Vector3.right);
                     float h = _l.wallHeight;
+                    _wallTex = def.wallTex;
                     if (ch == '#') AddSegment(piece, root, at, 0f, h, def.wall);
                     else if (ch == 'w') { AddSegment(piece, root, at, 0f, 0.75f, def.wall); AddSegment(piece, root, at, 1.35f, h - 1.35f, def.wall); WindowGlass(root, at, piece); }
                     else AddSegment(piece, root, at, 1.45f, h - 1.45f, def.wall); // 문 위 인방
@@ -241,13 +244,26 @@ namespace Talehold.Proto
                     _outline = true; BuildPiece(root, p, center, w, h); _outline = false;
                 }
             }
+            _roofTex = def.roofTex;
             built.Roof = BuildRoof(root, built.Area, def.roof, def.wall);
             _buildings.Add(built);
         }
 
         void AddSegment(WallPiece piece, Transform parent, Vector3 at, float baseY, float height, string color)
         {
-            var t = Box(parent, "Wall", at + Vector3.up * (baseY + height / 2f), new Vector3(1f, height, 1f), color);
+            Transform t;
+            if (TileTex(_wallTex) != null)
+            {
+                t = Surface(parent, "Wall", at + Vector3.up * (baseY + height / 2f), new Vector3(1f, height, 1f), _wallTex, "#FFFFFF");
+                piece.FullMesh.Add(BoxMesh(new Vector3(1f, height, 1f)));
+                piece.CutMesh.Add(BoxMesh(new Vector3(1f, _l.cutHeight, 1f)));
+            }
+            else
+            {
+                t = Box(parent, "Wall", at + Vector3.up * (baseY + height / 2f), new Vector3(1f, height, 1f), color);
+                piece.FullMesh.Add(null);
+                piece.CutMesh.Add(null);
+            }
             piece.Segments.Add(t);
             piece.Heights.Add(baseY);
             piece.Full.Add(height);
@@ -259,6 +275,8 @@ namespace Talehold.Proto
             piece.Segments.Add(glass);
             piece.Heights.Add(0.75f);
             piece.Full.Add(0.6f);
+            piece.FullMesh.Add(null);
+            piece.CutMesh.Add(null);
         }
 
         static bool RunMatches(string row, int c, int w, char ch, bool[,] used, int r)
@@ -326,7 +344,8 @@ namespace Talehold.Proto
                 Vector3 outward = alongX ? new Vector3(0, 0, side) : new Vector3(side, 0, 0);
                 float run = (span + over) / 2f;
                 var pos = c + outward * run + Vector3.up * (h + rise - run * Mathf.Tan(pitch));
-                var t = Box(roof.transform, "Roof Panel", pos, alongX ? new Vector3(length, 0.12f, slope) : new Vector3(slope, 0.12f, length), color);
+                var panelSize = alongX ? new Vector3(length, 0.12f, slope) : new Vector3(slope, 0.12f, length);
+                var t = TileTex(_roofTex) != null ? Surface(roof.transform, "Roof Panel", pos, panelSize, _roofTex, "#FFFFFF") : Box(roof.transform, "Roof Panel", pos, panelSize, color);
                 t.rotation = alongX ? Quaternion.Euler(side * _l.roofPitch, 0, 0) : Quaternion.Euler(0, 0, -side * _l.roofPitch);
                 // 박공(삼각 벽)
                 var gable = new GameObject("Gable");
@@ -335,7 +354,7 @@ namespace Talehold.Proto
                 Vector3 across = alongX ? Vector3.forward : Vector3.right;
                 var end = c + endAxis * side * (alongX ? area.width : area.height) / 2f;
                 gable.AddComponent<MeshFilter>().sharedMesh = Triangle(end + Vector3.up * h - across * span, end + Vector3.up * h + across * span, end + Vector3.up * (h + rise));
-                gable.AddComponent<MeshRenderer>().sharedMaterial = Mat(Hex(wall) * 0.9f);
+                gable.AddComponent<MeshRenderer>().sharedMaterial = TileTex(_wallTex) != null ? TileMat(_wallTex, Hex("#E6E6E6")) : Mat(Hex(wall) * 0.9f);
             }
             return roof;
         }
@@ -343,6 +362,10 @@ namespace Talehold.Proto
         static Mesh Triangle(Vector3 a, Vector3 b, Vector3 c)
         {
             var m = new Mesh { vertices = new[] { a, b, c, a, c, b } };
+            // 박공 UV: 벽 평면의 가로(x 또는 z)와 높이(y)를 유닛 그대로 (09 9.16)
+            bool xPlane = Mathf.Abs(a.x - b.x) > Mathf.Abs(a.z - b.z);
+            Vector2 Uv(Vector3 v) => new Vector2(xPlane ? v.x : v.z, v.y);
+            m.uv = new[] { Uv(a), Uv(b), Uv(c), Uv(a), Uv(c), Uv(b) };
             m.triangles = new[] { 0, 1, 2, 3, 4, 5 };
             m.RecalculateNormals();
             m.RecalculateBounds();
@@ -465,7 +488,8 @@ namespace Talehold.Proto
                         var seg = w.Segments[i];
                         if (w.Heights[i] > 0f) { seg.gameObject.SetActive(!cut); continue; }
                         float hh = cut ? _l.cutHeight : w.Full[i];
-                        seg.localScale = new Vector3(seg.localScale.x, hh, seg.localScale.z);
+                        if (w.FullMesh[i] != null) seg.GetComponent<MeshFilter>().sharedMesh = cut ? w.CutMesh[i] : w.FullMesh[i];
+                        else seg.localScale = new Vector3(seg.localScale.x, hh, seg.localScale.z);
                         seg.position = new Vector3(seg.position.x, hh / 2f, seg.position.z);
                     }
                 }
