@@ -4,7 +4,10 @@
     "references": [
         "Talehold.Sim",
         "Talehold.Data",
-        "Talehold.View"
+        "Talehold.View",
+        "Talehold.Proto",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"

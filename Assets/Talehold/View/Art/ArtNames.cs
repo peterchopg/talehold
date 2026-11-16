@@ -67,7 +67,8 @@ namespace Talehold.View.Art
             string id = parts[1];
             if (!name.StartsWith(id + "_", StringComparison.Ordinal)) return null;
             string dir = name.Substring(id.Length + 1);
-            return dir == "front" || dir == "back" ? new ArtKey(kind, id, dir) : (ArtKey?)null;
+            // front·back: 한 장 그림, sheet: 도트 시트(09 9.14), raw: 생성 원본(등록만 하고 쓰지 않는다)
+            return dir == "front" || dir == "back" || dir == "sheet" || dir == "raw" ? new ArtKey(kind, id, dir) : (ArtKey?)null;
         }
 
         /// <summary>{id}_{variant}: 마지막 '_' 뒤가 변형(감정·lv1·broken). 데이터 ID에 '_'가 있어도 된다.</summary>

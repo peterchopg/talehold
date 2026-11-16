@@ -139,6 +139,24 @@ namespace Talehold.View.Ui
             return rects;
         }
 
+        /// <summary>보이는 HUD 패널의 화면 영역(픽셀). 캔버스 모드와 상관없다 (도트 3D 말풍선, 09 9.17 3단계).</summary>
+        public IReadOnlyList<Rect> ScreenBlockers()
+        {
+            var rects = new List<Rect>();
+            if (_canvas == null) return rects;
+            var cam = _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera;
+            var corners = new Vector3[4];
+            foreach (Transform child in _canvas.transform)
+            {
+                if (!child.gameObject.activeInHierarchy || !(child is RectTransform rt)) continue;
+                rt.GetWorldCorners(corners);
+                var a = RectTransformUtility.WorldToScreenPoint(cam, corners[0]);
+                var c = RectTransformUtility.WorldToScreenPoint(cam, corners[2]);
+                rects.Add(Rect.MinMaxRect(a.x, a.y, c.x, c.y));
+            }
+            return rects;
+        }
+
         /// <summary>HUD 위에 마우스가 있는가 (맵 클릭을 막는다).</summary>
         public static bool PointerOverUi() => EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 

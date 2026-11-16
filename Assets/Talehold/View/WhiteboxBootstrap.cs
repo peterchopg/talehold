@@ -47,6 +47,19 @@ namespace Talehold.View
         float _referenceZoom = 10f;
         Camera _camera;
         MovementSystem _speed;
+        World3D.PixelCamera _pixel;
+        World3D.MapView3D _map3d;
+        World3D.ResidentSprites3D _residents3d;
+        World3D.WorldOverlay3D _overlay3d;
+
+        /// <summary>도트 3D 화면을 데이터와 상관없이 켠다 (에디터 스냅샷 도구, 09 9.17).</summary>
+        public static bool ForceWorld3d;
+
+        /// <summary>도트 3D 화면 (09 9.17). 꺼져 있으면 null.</summary>
+        public World3D.PixelCamera Pixel => _pixel;
+        public World3D.MapView3D Map3D => _map3d;
+        public World3D.ResidentSprites3D Residents3D => _residents3d;
+        public World3D.WorldOverlay3D Overlay3D => _overlay3d;
         bool _built;
 
         /// <summary>IMGUI 창이 피할 위쪽 높이(화면 픽셀). HUD 상단 바(07 7.3 W6 UI 2차) 아래.</summary>
@@ -98,10 +111,35 @@ namespace Talehold.View
                 _camera.clearFlags = CameraClearFlags.SolidColor;
             }
 
+            // 도트 3D 화면 (09 9.17 1단계): 맵·카메라만. 2D 맵·주민·적·말풍선은 다음 단계까지 숨긴다
+            var w3 = _runner.Data.Balance.World3d;
+            if (w3.Enabled || ForceWorld3d)
+            {
+                _pixel = new GameObject("Pixel Camera").AddComponent<World3D.PixelCamera>();
+                _pixel.transform.SetParent(transform, false);
+                _pixel.Build(w3);
+                _map3d = new GameObject("Map 3D").AddComponent<World3D.MapView3D>();
+                _map3d.transform.SetParent(transform, false);
+                _map3d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt);
+                var start = world.Map.Def.Spawn ?? new[] { world.Map.Grid.Width / 2, world.Map.Grid.Height / 2 };
+                _pixel.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
+                _residents3d = new GameObject("Residents 3D").AddComponent<World3D.ResidentSprites3D>();
+                _residents3d.transform.SetParent(transform, false);
+                _residents3d.Build(world, _pixel, w3);
+                _markers.Focused = id => { var at = _residents3d.PositionOf(id); if (at.HasValue) _pixel.Target = at.Value; };
+                if (_camera != null) _camera.enabled = false;
+            }
+
             _bubbles = new GameObject("Bubbles").AddComponent<SpeechBubbles>();
             _bubbles.transform.SetParent(transform, false);
             _bubbles.Build(world, _runner.Data, _markers, _camera, _map);
             _markers.HasBubble = id => _bubbles.Board.Active.Any(b => b.Speaker == id); // 말풍선이 있으면 머리 위 아이콘을 숨긴다(이름은 말풍선 안에)
+            if (_pixel != null) // 말풍선·머리 위 아이콘·이름표 (09 9.17 3단계): 2D 말풍선 목록을 화면 오버레이로 그린다
+            {
+                _overlay3d = new GameObject("Overlay 3D").AddComponent<World3D.WorldOverlay3D>();
+                _overlay3d.transform.SetParent(transform, false);
+                _overlay3d.Build(world, _runner.Data, _runner.Data.Balance.World3d, _pixel, _residents3d, _bubbles.Board);
+            }
 
             _feed = new GameObject("Feed").AddComponent<FeedPanel>();
             _feed.transform.SetParent(transform, false);
@@ -134,7 +172,7 @@ namespace Talehold.View
 
             _hud = new GameObject("HUD").AddComponent<Ui.GameHud>(); // 게임 화면 HUD (07 7.3 W6 UI 2차)
             _hud.transform.SetParent(transform, false);
-            _hud.Build(_runner, _markers, _camera, _feed, _portraits, _info, _decisions, _jobs);
+            _hud.Build(_runner, _markers, _pixel != null ? null : _camera, _feed, _portraits, _info, _decisions, _jobs); // 3D: HUD는 화면 오버레이
             _deploy = new GameObject("Deployment").AddComponent<DeploymentPanel>(); // 배치 화면 (07 7.9 W6 배치 화면 1차)
             _deploy.transform.SetParent(transform, false);
             _deploy.Build(_runner);
@@ -142,6 +180,10 @@ namespace Talehold.View
             _hud.OnWar = _deploy.Toggle;
             _phase.Mount((RectTransform)_hud.Canvas.transform); // 경보·전투 줄·결과 창도 HUD 판 (07 7.9 W6 UI 3차)
             _bubbles.Blockers = _hud.Blockers; // 말풍선이 HUD 패널 밑에 숨지 않게 (05 5.9 W6)
+            if (_overlay3d != null) _overlay3d.Blockers = _hud.ScreenBlockers; // 3D: 말풍선 자리는 화면 픽셀
+
+            if (_pixel != null)
+                foreach (var go in new[] { _map.gameObject, _markers.gameObject, _enemies.gameObject, _bubbles.gameObject }) go.SetActive(false);
 
             _built = true;
             Refresh();
@@ -161,8 +203,10 @@ namespace Talehold.View
             if (_camera != null) LabelScale.Set(_camera.orthographicSize, _referenceZoom); // 맵 위 글자 배율 (09 9.8 W6)
             _map.ScaleLabels();
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
+            _residents3d?.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _markers.Selected);
             _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
-            _bubbles.Refresh();
+            if (_overlay3d != null) _overlay3d.Refresh(_markers.Selected);
+            else _bubbles.Refresh();
             _hud?.Refresh();
             _deploy?.Refresh();
             _phase?.Refresh();
@@ -188,7 +232,16 @@ namespace Talehold.View
                     if (keyboard.digit3Key.wasPressedThisFrame) _runner.SpeedIndex = 2;
                 }
 
-                if (_camera != null)
+                if (_pixel != null)
+                {
+                    var move3 = Vector2.zero;
+                    if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) move3.y += 1;
+                    if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) move3.y -= 1;
+                    if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) move3.x -= 1;
+                    if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) move3.x += 1;
+                    _pixel.Pan(move3, Time.unscaledDeltaTime);
+                }
+                else if (_camera != null)
                 {
                     var move = Vector2.zero;
                     if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) move.y += 1;
@@ -199,6 +252,18 @@ namespace Talehold.View
                 }
             }
 
+            if (mouse != null && _pixel != null)
+            {
+                // 도트 3D: 휠은 배율 단계, 좌클릭은 주민 선택, 우클릭은 선택한 주민을 그 칸으로 (09 9.17 2단계)
+                float s3 = mouse.scroll.ReadValue().y;
+                if (Mathf.Abs(s3) > 0.01f) _pixel.StepScale(s3 > 0 ? 1 : -1);
+                if (Ui.GameHud.PointerOverUi()) return;
+                if (mouse.leftButton.wasPressedThisFrame) _markers.Selected = _residents3d.Pick(mouse.position.ReadValue());
+                var tile = _pixel.TileUnder(mouse.position.ReadValue());
+                if (tile.HasValue && mouse.rightButton.wasPressedThisFrame && _markers.Selected.HasValue)
+                    _runner.World.Enqueue(new DebugMoveCommand(_markers.Selected.Value, tile.Value));
+                return;
+            }
             if (mouse == null || _camera == null) return;
 
             float scroll = mouse.scroll.ReadValue().y;

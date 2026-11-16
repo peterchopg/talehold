@@ -51,7 +51,12 @@ namespace Talehold.Tools.Editor
             EditorSceneManager.OpenScene(MainScene, OpenSceneMode.Single);
             var bootstrap = UnityEngine.Object.FindAnyObjectByType<WhiteboxBootstrap>();
             if (bootstrap == null) throw new InvalidOperationException("Main 장면에 WhiteboxBootstrap이 없습니다. SetupMainScene을 먼저 부르세요");
-            if (!bootstrap.Build()) throw new InvalidOperationException("런을 만들지 못했습니다(데이터 오류)");
+            // -snapshot3d: 도트 3D 화면으로 찍는다 (09 9.17). -snapshotScale n: 배율(기본 world3d.defaultScale)
+            bool view3d = Environment.GetCommandLineArgs().Contains("-snapshot3d");
+            WhiteboxBootstrap.ForceWorld3d = view3d;
+            bool built = bootstrap.Build();
+            WhiteboxBootstrap.ForceWorld3d = false;
+            if (!built) throw new InvalidOperationException("런을 만들지 못했습니다(데이터 오류)");
 
             var runner = bootstrap.GetComponent<SimRunner>();
             for (int i = 0; i < ticks; i++)
@@ -137,11 +142,36 @@ namespace Talehold.Tools.Editor
                 bootstrap.Refresh(); // 글자 배율을 새 확대에 맞춘다
                 Canvas.ForceUpdateCanvases();
             }
-            camera.Render();
-            RenderTexture.active = rt;
-            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-            tex.Apply();
+            Texture2D tex;
+            if (bootstrap.Pixel != null)
+            {
+                int scale = int.TryParse(Arg("-snapshotScale"), out var sc) ? sc : runner.Data.Balance.World3d.DefaultScale;
+                // 고른 주민이 있으면 그 주민을 가운데에 (09 9.17 2단계)
+                if (bootstrap.Markers.Selected.HasValue && bootstrap.Residents3D != null)
+                {
+                    var at = bootstrap.Residents3D.PositionOf(bootstrap.Markers.Selected.Value);
+                    if (at.HasValue) bootstrap.Pixel.Target = at.Value;
+                }
+                camera.targetTexture = null;
+                bootstrap.Pixel.ScreenOverride = new Vector2Int(1920, 1080); // 머리 위 점·말풍선 자리를 캡처 크기로 계산
+                while (bootstrap.Pixel.Scale != scale && runner.Data.Balance.World3d.Scales.Contains(scale))
+                    bootstrap.Pixel.StepScale(scale > bootstrap.Pixel.Scale ? 1 : -1);
+                bootstrap.Pixel.Apply();
+                tex = bootstrap.Pixel.Capture(1920, 1080, scale);
+                // 화면 오버레이(말풍선·아이콘, HUD)는 카메라 렌더에 안 찍히므로 임시 카메라로 덧그린다 (09 9.17 3단계)
+                var canvases = new System.Collections.Generic.List<Canvas>();
+                if (bootstrap.Overlay3D != null) canvases.Add(bootstrap.Overlay3D.Canvas);
+                if (bootstrap.Hud != null && !Environment.GetCommandLineArgs().Contains("-snapshotNoHud")) canvases.Add(bootstrap.Hud.Canvas);
+                tex = ComposeUi(tex, canvases, bootstrap);
+            }
+            else
+            {
+                camera.Render();
+                RenderTexture.active = rt;
+                tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                tex.Apply();
+            }
             camera.targetTexture = null;
             RenderTexture.active = null;
 
@@ -229,6 +259,53 @@ namespace Talehold.Tools.Editor
             sheet.Apply();
             File.WriteAllBytes(path, sheet.EncodeToPNG());
             Debug.Log($"[Whitebox] 도형 초상화 표 → {path} ({string.Join(", ", emotions)})");
+        }
+
+        /// <summary>
+        /// 캡처한 그림 위에 오버레이 캔버스들을 덧그린다: 같은 크기 렌더 텍스처에 그림을 깔고, 캔버스를 잠시 화면 카메라 모드로 바꿔
+        /// 맵이 없는 곳을 보는 임시 카메라(지우지 않음)로 그린다.
+        /// </summary>
+        static Texture2D ComposeUi(Texture2D baseTex, System.Collections.Generic.List<Canvas> canvases, WhiteboxBootstrap bootstrap)
+        {
+            if (canvases.Count == 0) return baseTex;
+            int w = baseTex.width, h = baseTex.height;
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32); // 투명 바탕에 UI만 그린 뒤 CPU로 합친다
+            var camGo = new GameObject("Snapshot UI Camera");
+            camGo.transform.position = new Vector3(0f, -5000f, 0f);
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
+            cam.orthographic = true;
+            cam.nearClipPlane = 0.01f;
+            cam.farClipPlane = 10f;
+            cam.targetTexture = rt;
+            var modes = canvases.Select(c => (c, c.renderMode, c.worldCamera, c.planeDistance)).ToList();
+            foreach (var c in canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = 1f; }
+            Canvas.ForceUpdateCanvases();
+            bootstrap.Refresh(); // 캔버스 크기가 바뀐 뒤 자리를 다시 잡는다
+            Canvas.ForceUpdateCanvases();
+            cam.Render();
+            RenderTexture.active = rt;
+            var ui = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            ui.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            ui.Apply();
+            RenderTexture.active = null;
+            var basePx = baseTex.GetPixels32();
+            var uiPx = ui.GetPixels32();
+            for (int i = 0; i < basePx.Length; i++)
+            {
+                float a = uiPx[i].a / 255f;
+                if (a <= 0f) continue;
+                basePx[i] = Color32.Lerp(basePx[i], new Color32(uiPx[i].r, uiPx[i].g, uiPx[i].b, 255), a);
+            }
+            var outTex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            outTex.SetPixels32(basePx);
+            outTex.Apply();
+            foreach (var (c, mode, wc, pd) in modes) { c.renderMode = mode; c.worldCamera = wc; c.planeDistance = pd; }
+            cam.targetTexture = null;
+            UnityEngine.Object.DestroyImmediate(camGo);
+            UnityEngine.Object.DestroyImmediate(rt);
+            return outTex;
         }
 
         static string Arg(string name)

@@ -22,6 +22,7 @@ namespace Talehold.Data
             ValidateEconomy(data, errors);
             ValidateInteractions(data, errors);
             ValidateLines(data, errors);
+            ValidateWorld3d(data, errors);
             ValidateStrings(data, errors);
         }
 
@@ -354,6 +355,36 @@ namespace Talehold.Data
                 if (a.DefaultGear.TryGetValue("armor", out var aid) && !armors.Contains(aid))
                     errors.Add(new DataError("archetypes.json", $"{a.Id}: 방어구 '{aid}'가 weapons.json에 없습니다"));
             }
+        }
+
+        // ---------- 도트 3D 화면 (09 9.17) ----------
+
+        static void ValidateWorld3d(GameData data, List<DataError> errors)
+        {
+            var w = data.Balance?.World3d;
+            if (w == null) return;
+            const string src = "balance.json";
+            if (w.UnitsPerTexel <= 0f) errors.Add(new DataError(src, "world3d.unitsPerTexel은 양수"));
+            if (w.Scales.Count == 0 || w.Scales.Any(x => x <= 0)) errors.Add(new DataError(src, "world3d.scales는 양의 정수 목록"));
+            else if (!w.Scales.Contains(w.DefaultScale)) errors.Add(new DataError(src, $"world3d.defaultScale {w.DefaultScale}이 scales에 없습니다"));
+            if (w.CastleWallHeight <= 0f || w.TowerHeight <= 0f || w.BuildingHeight <= 0f)
+                errors.Add(new DataError(src, "world3d: castleWallHeight·towerHeight·buildingHeight는 양수"));
+            if (w.RoofPitch <= 0f || w.RoofPitch >= 80f) errors.Add(new DataError(src, "world3d.roofPitch는 0~80도"));
+            foreach (var surface in World3dBalance.Surfaces)
+                if (!w.Tiles.TryGetValue(surface, out var tile) || string.IsNullOrEmpty(tile))
+                    errors.Add(new DataError(src, $"world3d.tiles: '{surface}' 타일이 없습니다"));
+            foreach (var key in w.Tints.Keys.Where(k => !World3dBalance.Surfaces.Contains(k)).OrderBy(k => k, System.StringComparer.Ordinal))
+                errors.Add(new DataError(src, $"world3d.tints: 알 수 없는 면 '{key}'"));
+            var r = w.Residents;
+            if (r.CellW <= 0 || r.CellH <= 0 || r.Columns < 8 || r.Rows < 2)
+                errors.Add(new DataError(src, "world3d.residents: cellW·cellH는 양수, columns ≥ 8, rows ≥ 2 (09 9.14)"));
+            if (r.WalkFps <= 0f || r.IdleFps <= 0f || r.PickRadius <= 0f || r.Lift < 0f)
+                errors.Add(new DataError(src, "world3d.residents: walkFps·idleFps·pickRadius는 양수, lift는 0 이상"));
+            var o = w.Overlay;
+            if (o.HeadHeight <= 0f || o.IconSize <= 0f || o.FontSize <= 0 || o.TitleSize <= 0 || o.NameSize <= 0)
+                errors.Add(new DataError(src, "world3d.overlay: headHeight·iconSize·글자 크기는 양수"));
+            if (o.Pad < 0f || o.IconGap < 0f || o.Edge < 0f || o.TailWidth <= 0f || o.TailHeight <= 0f || o.StackGap < 0f || o.EdgeMargin < 0f || o.EmoteRise < 0f)
+                errors.Add(new DataError(src, "world3d.overlay: 여백은 0 이상, 꼬리는 양수"));
         }
 
         // ---------- 대사 (05 5.9) ----------

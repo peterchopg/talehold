@@ -1,0 +1,741 @@
+fileFormatVersion: 2
+guid: 10a3f0f41253aed4bb24adc23f92d723
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5873426463028564093
+    second: pia_raw_0
+  - first:
+      213: -7348258222158471945
+    second: pia_raw_1
+  - first:
+      213: 3339101897398194559
+    second: pia_raw_2
+  - first:
+      213: -160051155503986072
+    second: pia_raw_3
+  - first:
+      213: -4193129300113581550
+    second: pia_raw_4
+  - first:
+      213: 777699118997035897
+    second: pia_raw_5
+  - first:
+      213: 2024121666820311077
+    second: pia_raw_6
+  - first:
+      213: -1000270136321439735
+    second: pia_raw_7
+  - first:
+      213: -4037982185362845990
+    second: pia_raw_8
+  - first:
+      213: -7440494061671622864
+    second: pia_raw_9
+  - first:
+      213: 23938379976566861
+    second: pia_raw_10
+  - first:
+      213: 1856653633709167977
+    second: pia_raw_11
+  - first:
+      213: -5927699619574937515
+    second: pia_raw_12
+  - first:
+      213: 5464559783763338296
+    second: pia_raw_13
+  - first:
+      213: -2601162065798934302
+    second: pia_raw_14
+  - first:
+      213: -5352982220153591107
+    second: pia_raw_15
+  - first:
+      213: 7265619447009203172
+    second: pia_raw_16
+  - first:
+      213: -1177401340223207797
+    second: pia_raw_17
+  - first:
+      213: -6887653527273672649
+    second: pia_raw_18
+  - first:
+      213: -7936350863604055368
+    second: pia_raw_19
+  - first:
+      213: -7574071288351011836
+    second: pia_raw_20
+  - first:
+      213: 8229345567490504609
+    second: pia_raw_21
+  - first:
+      213: 6300776676072098250
+    second: pia_raw_22
+  - first:
+      213: 5430016137954194327
+    second: pia_raw_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: pia_raw_0
+      rect:
+        serializedVersion: 2
+        x: 549
+        y: 361
+        width: 267
+        height: 327
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d705237df3a928150800000000000000
+      internalID: 5873426463028564093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_1
+      rect:
+        serializedVersion: 2
+        x: 835
+        y: 379
+        width: 240
+        height: 307
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7fc9666641eb50a90800000000000000
+      internalID: -7348258222158471945
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_2
+      rect:
+        serializedVersion: 2
+        x: 1399
+        y: 349
+        width: 229
+        height: 335
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f71904ffb7fd65e20800000000000000
+      internalID: 3339101897398194559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_3
+      rect:
+        serializedVersion: 2
+        x: 1890
+        y: 345
+        width: 253
+        height: 357
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86a4b42725267cdf0800000000000000
+      internalID: -160051155503986072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_4
+      rect:
+        serializedVersion: 2
+        x: 1949
+        y: 683
+        width: 21
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21a92712e130fc5c0800000000000000
+      internalID: -4193129300113581550
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_5
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 345
+        width: 219
+        height: 304
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97bd3f17a31faca00800000000000000
+      internalID: 777699118997035897
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_6
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 441
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5280ff48eef171c10800000000000000
+      internalID: 2024121666820311077
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_7
+      rect:
+        serializedVersion: 2
+        x: 275
+        y: 327
+        width: 263
+        height: 325
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90801255c935e12f0800000000000000
+      internalID: -1000270136321439735
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_8
+      rect:
+        serializedVersion: 2
+        x: 1074
+        y: 341
+        width: 287
+        height: 329
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ade8718b89436f7c0800000000000000
+      internalID: -4037982185362845990
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_9
+      rect:
+        serializedVersion: 2
+        x: 1633
+        y: 313
+        width: 246
+        height: 357
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 037d8a4821e0eb890800000000000000
+      internalID: -7440494061671622864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_10
+      rect:
+        serializedVersion: 2
+        x: 1647
+        y: 432
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d48600b64db055000800000000000000
+      internalID: 23938379976566861
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_11
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 417
+        width: 18
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9655c2494a824c910800000000000000
+      internalID: 1856653633709167977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_12
+      rect:
+        serializedVersion: 2
+        x: 1108
+        y: 369
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55884003a949cbda0800000000000000
+      internalID: -5927699619574937515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_13
+      rect:
+        serializedVersion: 2
+        x: 1378
+        y: 353
+        width: 15
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 834691dbb2406db40800000000000000
+      internalID: 5464559783763338296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_14
+      rect:
+        serializedVersion: 2
+        x: 1003
+        y: 337
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e055d8f1e0d6ebd0800000000000000
+      internalID: -2601162065798934302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_15
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 31
+        width: 234
+        height: 269
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dba63c6380366b5b0800000000000000
+      internalID: -5352982220153591107
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_16
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 33
+        width: 230
+        height: 267
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e35724646aa4d460800000000000000
+      internalID: 7265619447009203172
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_17
+      rect:
+        serializedVersion: 2
+        x: 547
+        y: 31
+        width: 273
+        height: 271
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b864ded18b709afe0800000000000000
+      internalID: -1177401340223207797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_18
+      rect:
+        serializedVersion: 2
+        x: 837
+        y: 31
+        width: 278
+        height: 269
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 730f2eafb932a60a0800000000000000
+      internalID: -6887653527273672649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_19
+      rect:
+        serializedVersion: 2
+        x: 1126
+        y: 31
+        width: 237
+        height: 270
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b2040a20fa6cd190800000000000000
+      internalID: -7936350863604055368
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_20
+      rect:
+        serializedVersion: 2
+        x: 1376
+        y: 29
+        width: 227
+        height: 269
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40c4a5ada4e73e690800000000000000
+      internalID: -7574071288351011836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_21
+      rect:
+        serializedVersion: 2
+        x: 1651
+        y: 33
+        width: 216
+        height: 229
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a7f4345132843270800000000000000
+      internalID: 8229345567490504609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_22
+      rect:
+        serializedVersion: 2
+        x: 1711
+        y: 258
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac90852010bd07750800000000000000
+      internalID: 6300776676072098250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pia_raw_23
+      rect:
+        serializedVersion: 2
+        x: 1923
+        y: 23
+        width: 220
+        height: 206
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 793f56378ea4b5b40800000000000000
+      internalID: 5430016137954194327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      pia_raw_0: 5873426463028564093
+      pia_raw_1: -7348258222158471945
+      pia_raw_10: 23938379976566861
+      pia_raw_11: 1856653633709167977
+      pia_raw_12: -5927699619574937515
+      pia_raw_13: 5464559783763338296
+      pia_raw_14: -2601162065798934302
+      pia_raw_15: -5352982220153591107
+      pia_raw_16: 7265619447009203172
+      pia_raw_17: -1177401340223207797
+      pia_raw_18: -6887653527273672649
+      pia_raw_19: -7936350863604055368
+      pia_raw_2: 3339101897398194559
+      pia_raw_20: -7574071288351011836
+      pia_raw_21: 8229345567490504609
+      pia_raw_22: 6300776676072098250
+      pia_raw_23: 5430016137954194327
+      pia_raw_3: -160051155503986072
+      pia_raw_4: -4193129300113581550
+      pia_raw_5: 777699118997035897
+      pia_raw_6: 2024121666820311077
+      pia_raw_7: -1000270136321439735
+      pia_raw_8: -4037982185362845990
+      pia_raw_9: -7440494061671622864
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

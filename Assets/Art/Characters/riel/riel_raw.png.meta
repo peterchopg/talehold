@@ -1,0 +1,1105 @@
+fileFormatVersion: 2
+guid: 55dde9a80a376cd4f97a97ef68a68d1a
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3033896931341435690
+    second: riel_raw_0
+  - first:
+      213: 2232523945149053699
+    second: riel_raw_1
+  - first:
+      213: 7782160111872474713
+    second: riel_raw_2
+  - first:
+      213: 3392592332920198659
+    second: riel_raw_3
+  - first:
+      213: -862569663989059747
+    second: riel_raw_4
+  - first:
+      213: 6741233220416020031
+    second: riel_raw_5
+  - first:
+      213: 2637574974900320989
+    second: riel_raw_6
+  - first:
+      213: -6072800381553377699
+    second: riel_raw_7
+  - first:
+      213: 1520980390988098565
+    second: riel_raw_8
+  - first:
+      213: -8790817645105208616
+    second: riel_raw_9
+  - first:
+      213: 5021328366376720002
+    second: riel_raw_10
+  - first:
+      213: 7724608035570847209
+    second: riel_raw_11
+  - first:
+      213: 2877226567643045497
+    second: riel_raw_12
+  - first:
+      213: -6676685479934248582
+    second: riel_raw_13
+  - first:
+      213: -1321568963183847646
+    second: riel_raw_14
+  - first:
+      213: -7897570587174169340
+    second: riel_raw_15
+  - first:
+      213: -9043043459536708950
+    second: riel_raw_16
+  - first:
+      213: 4780985974956144571
+    second: riel_raw_17
+  - first:
+      213: 1514191561270685552
+    second: riel_raw_18
+  - first:
+      213: -5059663071257546252
+    second: riel_raw_19
+  - first:
+      213: -6472150617762464983
+    second: riel_raw_20
+  - first:
+      213: 6090163150406920015
+    second: riel_raw_21
+  - first:
+      213: -1747715467200288819
+    second: riel_raw_22
+  - first:
+      213: 1860544465437667114
+    second: riel_raw_23
+  - first:
+      213: -6521361418370799376
+    second: riel_raw_24
+  - first:
+      213: -4480273792413202322
+    second: riel_raw_25
+  - first:
+      213: 4009848163308296418
+    second: riel_raw_26
+  - first:
+      213: -4295342886580143347
+    second: riel_raw_27
+  - first:
+      213: 1998569358718349355
+    second: riel_raw_28
+  - first:
+      213: -8874174284193648069
+    second: riel_raw_29
+  - first:
+      213: 3948412440800044696
+    second: riel_raw_30
+  - first:
+      213: -7184911669587010344
+    second: riel_raw_31
+  - first:
+      213: -4951752181237842857
+    second: riel_raw_32
+  - first:
+      213: -4355514056580489811
+    second: riel_raw_33
+  - first:
+      213: 6624818854236201127
+    second: riel_raw_34
+  - first:
+      213: -4239976702674492540
+    second: riel_raw_35
+  - first:
+      213: -2263745111937268189
+    second: riel_raw_36
+  - first:
+      213: -3520379381668507665
+    second: riel_raw_37
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: riel_raw_0
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 337
+        width: 269
+        height: 357
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2301cd4f219a1a20800000000000000
+      internalID: 3033896931341435690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_1
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 349
+        width: 256
+        height: 345
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30bb92f13b48bfe10800000000000000
+      internalID: 2232523945149053699
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_2
+      rect:
+        serializedVersion: 2
+        x: 551
+        y: 675
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95e7f5dd369cffb60800000000000000
+      internalID: 7782160111872474713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_3
+      rect:
+        serializedVersion: 2
+        x: 563
+        y: 397
+        width: 246
+        height: 295
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3061c6780c8e41f20800000000000000
+      internalID: 3392592332920198659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_4
+      rect:
+        serializedVersion: 2
+        x: 794
+        y: 361
+        width: 295
+        height: 331
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5f67efe5798704f0800000000000000
+      internalID: -862569663989059747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_5
+      rect:
+        serializedVersion: 2
+        x: 1092
+        y: 325
+        width: 273
+        height: 368
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3e95fab5ebad8d50800000000000000
+      internalID: 6741233220416020031
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_6
+      rect:
+        serializedVersion: 2
+        x: 1363
+        y: 345
+        width: 266
+        height: 349
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ddab467177c8a9420800000000000000
+      internalID: 2637574974900320989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_7
+      rect:
+        serializedVersion: 2
+        x: 1637
+        y: 353
+        width: 246
+        height: 341
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5e77a16a3419bba0800000000000000
+      internalID: -6072800381553377699
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_8
+      rect:
+        serializedVersion: 2
+        x: 1879
+        y: 246
+        width: 281
+        height: 450
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50c2e2b6b9b9b1510800000000000000
+      internalID: 1520980390988098565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_9
+      rect:
+        serializedVersion: 2
+        x: 1892
+        y: 659
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d2a4427dedb00680800000000000000
+      internalID: -8790817645105208616
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_10
+      rect:
+        serializedVersion: 2
+        x: 1953
+        y: 640
+        width: 9
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2861a7a8b875fa540800000000000000
+      internalID: 5021328366376720002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_11
+      rect:
+        serializedVersion: 2
+        x: 798
+        y: 492
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ed0455e412533b60800000000000000
+      internalID: 7724608035570847209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_12
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 457
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97e1eaea156fde720800000000000000
+      internalID: 2877226567643045497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_13
+      rect:
+        serializedVersion: 2
+        x: 802
+        y: 445
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a79b28b3ee5a753a0800000000000000
+      internalID: -6676685479934248582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_14
+      rect:
+        serializedVersion: 2
+        x: 279
+        y: 443
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 227de3ba708d8ade0800000000000000
+      internalID: -1321568963183847646
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_15
+      rect:
+        serializedVersion: 2
+        x: 808
+        y: 407
+        width: 24
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40519e2e461366290800000000000000
+      internalID: -7897570587174169340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_16
+      rect:
+        serializedVersion: 2
+        x: 1363
+        y: 411
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aaa15e9b2e7a08280800000000000000
+      internalID: -9043043459536708950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_17
+      rect:
+        serializedVersion: 2
+        x: 855
+        y: 389
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb7b269d969795240800000000000000
+      internalID: 4780985974956144571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_18
+      rect:
+        serializedVersion: 2
+        x: 1878
+        y: 385
+        width: 22
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07fee63d33d730510800000000000000
+      internalID: 1514191561270685552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_19
+      rect:
+        serializedVersion: 2
+        x: 1709
+        y: 355
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f138827e3778c9b0800000000000000
+      internalID: -5059663071257546252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_20
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 21
+        width: 259
+        height: 306
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92b7177dd4d4e26a0800000000000000
+      internalID: -6472150617762464983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_21
+      rect:
+        serializedVersion: 2
+        x: 298
+        y: 35
+        width: 240
+        height: 293
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f47ad244e1b948450800000000000000
+      internalID: 6090163150406920015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_22
+      rect:
+        serializedVersion: 2
+        x: 549
+        y: 27
+        width: 259
+        height: 305
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc72219da0edeb7e0800000000000000
+      internalID: -1747715467200288819
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_23
+      rect:
+        serializedVersion: 2
+        x: 814
+        y: 0
+        width: 277
+        height: 325
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2f2b3f655bf1d910800000000000000
+      internalID: 1860544465437667114
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_24
+      rect:
+        serializedVersion: 2
+        x: 1104
+        y: 0
+        width: 273
+        height: 326
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f8221677587f75a0800000000000000
+      internalID: -6521361418370799376
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_25
+      rect:
+        serializedVersion: 2
+        x: 1371
+        y: 17
+        width: 257
+        height: 319
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6808ba29bed2d1c0800000000000000
+      internalID: -4480273792413202322
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_26
+      rect:
+        serializedVersion: 2
+        x: 1627
+        y: 0
+        width: 271
+        height: 322
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e85e31d8a7d5a730800000000000000
+      internalID: 4009848163308296418
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_27
+      rect:
+        serializedVersion: 2
+        x: 1955
+        y: 275
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0bb3e00760e364c0800000000000000
+      internalID: -4295342886580143347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_28
+      rect:
+        serializedVersion: 2
+        x: 2061
+        y: 268
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b20336d2e385cbb10800000000000000
+      internalID: 1998569358718349355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_29
+      rect:
+        serializedVersion: 2
+        x: 1939
+        y: 252
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b323bb3818998d480800000000000000
+      internalID: -8874174284193648069
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_30
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 224
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 896ae9002349bc630800000000000000
+      internalID: 3948412440800044696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_31
+      rect:
+        serializedVersion: 2
+        x: 1874
+        y: 59
+        width: 298
+        height: 186
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8dc15bf57e01a4c90800000000000000
+      internalID: -7184911669587010344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_32
+      rect:
+        serializedVersion: 2
+        x: 1357
+        y: 208
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75c7d8d60a7d74bb0800000000000000
+      internalID: -4951752181237842857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_33
+      rect:
+        serializedVersion: 2
+        x: 804
+        y: 103
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dad9c43ca0b1e83c0800000000000000
+      internalID: -4355514056580489811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_34
+      rect:
+        serializedVersion: 2
+        x: 804
+        y: 87
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a02f0ce5a510fb50800000000000000
+      internalID: 6624818854236201127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_35
+      rect:
+        serializedVersion: 2
+        x: 808
+        y: 79
+        width: 10
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 483a72d37a39825c0800000000000000
+      internalID: -4239976702674492540
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_36
+      rect:
+        serializedVersion: 2
+        x: 263
+        y: 61
+        width: 16
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 326c3f480df8590e0800000000000000
+      internalID: -2263745111937268189
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riel_raw_37
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 47
+        width: 20
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fef0a09aa99152fc0800000000000000
+      internalID: -3520379381668507665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      riel_raw_0: 3033896931341435690
+      riel_raw_1: 2232523945149053699
+      riel_raw_10: 5021328366376720002
+      riel_raw_11: 7724608035570847209
+      riel_raw_12: 2877226567643045497
+      riel_raw_13: -6676685479934248582
+      riel_raw_14: -1321568963183847646
+      riel_raw_15: -7897570587174169340
+      riel_raw_16: -9043043459536708950
+      riel_raw_17: 4780985974956144571
+      riel_raw_18: 1514191561270685552
+      riel_raw_19: -5059663071257546252
+      riel_raw_2: 7782160111872474713
+      riel_raw_20: -6472150617762464983
+      riel_raw_21: 6090163150406920015
+      riel_raw_22: -1747715467200288819
+      riel_raw_23: 1860544465437667114
+      riel_raw_24: -6521361418370799376
+      riel_raw_25: -4480273792413202322
+      riel_raw_26: 4009848163308296418
+      riel_raw_27: -4295342886580143347
+      riel_raw_28: 1998569358718349355
+      riel_raw_29: -8874174284193648069
+      riel_raw_3: 3392592332920198659
+      riel_raw_30: 3948412440800044696
+      riel_raw_31: -7184911669587010344
+      riel_raw_32: -4951752181237842857
+      riel_raw_33: -4355514056580489811
+      riel_raw_34: 6624818854236201127
+      riel_raw_35: -4239976702674492540
+      riel_raw_36: -2263745111937268189
+      riel_raw_37: -3520379381668507665
+      riel_raw_4: -862569663989059747
+      riel_raw_5: 6741233220416020031
+      riel_raw_6: 2637574974900320989
+      riel_raw_7: -6072800381553377699
+      riel_raw_8: 1520980390988098565
+      riel_raw_9: -8790817645105208616
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

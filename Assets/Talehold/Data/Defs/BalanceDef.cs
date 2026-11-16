@@ -61,6 +61,9 @@ namespace Talehold.Data
         /// <summary>그림 에셋 전의 도형 아트 색·높이 (09 9.8 W6 프로그래머 아트).</summary>
         public PlaceholderArtBalance PlaceholderArt { get; set; } = new PlaceholderArtBalance();
 
+        /// <summary>도트 3D 게임 화면 (09 9.17). enabled가 거짓이면 2D 화이트박스를 쓴다.</summary>
+        public World3dBalance World3d { get; set; } = new World3dBalance();
+
         /// <summary>HUD 표시 구간 (07 7.3 W6 UI 2차).</summary>
         public HudBalance Hud { get; set; } = new HudBalance();
 
@@ -358,6 +361,94 @@ namespace Talehold.Data
         /// <summary>여파: 쓰러뜨린 적 하나당.</summary>
         public float PerKill { get; set; } = 2f;
         public List<FameSourceDef> Sources { get; set; } = new List<FameSourceDef>();
+    }
+
+    /// <summary>도트 3D 게임 화면 (09 9.17). 길이는 유닛(1칸 = 1), 각도는 도, 색은 16진.</summary>
+    public sealed class World3dBalance
+    {
+        public bool Enabled { get; set; }
+        /// <summary>렌더 텍스처 한 칸의 월드 크기 (타일 32 px = 1유닛과 맞춘다).</summary>
+        public float UnitsPerTexel { get; set; } = 0.03125f;
+        /// <summary>화면 확대 배율 단계(정수). JSON 목록은 기본값에 덧붙으므로 비워 둔다.</summary>
+        public List<int> Scales { get; set; } = new List<int>();
+        public int DefaultScale { get; set; } = 3;
+        public float Pitch { get; set; } = 30f;
+        public float Yaw { get; set; } = 45f;
+        public float PanSpeed { get; set; } = 10f;
+        public string Background { get; set; } = "2E3B2A";
+        public float CastleWallHeight { get; set; } = 1.4f;
+        public float TowerHeight { get; set; } = 2.4f;
+        public float BuildingHeight { get; set; } = 1.6f;
+        public float RoofPitch { get; set; } = 35f;
+        public float RoofOverhang { get; set; } = 0.3f;
+        /// <summary>나무 소품: 줄기·잎 색, 기준 키(소품 크기 배율을 곱한다).</summary>
+        public string TreeTrunk { get; set; } = "6B4A2E";
+        public string TreeLeaves { get; set; } = "4E7A36";
+        public float TreeHeight { get; set; } = 2.2f;
+        /// <summary>면 → 타일 ID (9.16): ground·outside·path·paving·field·castleWall·tower·buildingWall·roof.</summary>
+        public Dictionary<string, string> Tiles { get; set; } = new Dictionary<string, string>();
+        /// <summary>면 → 곱할 색(16진). 없으면 흰색.</summary>
+        public Dictionary<string, string> Tints { get; set; } = new Dictionary<string, string>();
+        /// <summary>장소 ID → 지붕 타일 ID. 없으면 Tiles["roof"].</summary>
+        public Dictionary<string, string> Roofs { get; set; } = new Dictionary<string, string>();
+        public World3dLight Light { get; set; } = new World3dLight();
+        public World3dResidents Residents { get; set; } = new World3dResidents();
+        public World3dOverlay Overlay { get; set; } = new World3dOverlay();
+        public float Bloom { get; set; } = 0.6f;
+        public float BloomThreshold { get; set; } = 0.9f;
+        public float Vignette { get; set; } = 0.2f;
+
+        public static readonly string[] Surfaces = { "ground", "outside", "path", "paving", "field", "castleWall", "tower", "buildingWall", "roof" };
+    }
+
+    /// <summary>도트 3D 화면의 주민 판 (09 9.17 2단계).</summary>
+    public sealed class World3dResidents
+    {
+        public int CellW { get; set; } = 32;
+        public int CellH { get; set; } = 48;
+        public int Columns { get; set; } = 8;
+        public int Rows { get; set; } = 2;
+        public float WalkFps { get; set; } = 8f;
+        public float IdleFps { get; set; } = 1.5f;
+        /// <summary>판을 카메라 쪽으로 당기는 거리(유닛).</summary>
+        public float Lift { get; set; } = 0.2f;
+        /// <summary>좌클릭 선택 반경(렌더 칸).</summary>
+        public float PickRadius { get; set; } = 24f;
+        public string Ring { get; set; } = "F2C94C";
+    }
+
+    /// <summary>도트 3D 화면의 말풍선·머리 위 아이콘·이름표 (09 9.17 3단계). 크기는 기준 해상도(1920×1080) 픽셀.</summary>
+    public sealed class World3dOverlay
+    {
+        public int SortingOrder { get; set; } = 100;
+        /// <summary>발에서 머리 위 점까지 높이(유닛).</summary>
+        public float HeadHeight { get; set; } = 1.9f;
+        public float IconSize { get; set; } = 30f;
+        public int FontSize { get; set; } = 18;
+        public int TitleSize { get; set; } = 14;
+        public int NameSize { get; set; } = 16;
+        public float Pad { get; set; } = 10f;
+        public float IconGap { get; set; } = 8f;
+        public float Edge { get; set; } = 3f;
+        public float TailWidth { get; set; } = 18f;
+        public float TailHeight { get; set; } = 14f;
+        public float StackGap { get; set; } = 4f;
+        public float EdgeMargin { get; set; } = 16f;
+        /// <summary>감정 아이콘이 떠오르는 높이(픽셀).</summary>
+        public float EmoteRise { get; set; } = 18f;
+    }
+
+    /// <summary>도트 3D 화면의 해·주변광 (09 9.17).</summary>
+    public sealed class World3dLight
+    {
+        public float Pitch { get; set; } = 52f;
+        public float Yaw { get; set; } = 20f;
+        public float Intensity { get; set; } = 1.15f;
+        public float ShadowStrength { get; set; } = 0.65f;
+        public string Color { get; set; } = "FFE9C8";
+        public string Sky { get; set; } = "9FB2C8";
+        public string Equator { get; set; } = "8C8470";
+        public string Ground { get; set; } = "4A4436";
     }
 
     /// <summary>도형 아트 (09 9.8 W6 프로그래머 아트). 색은 16진, 높이는 월드 단위(칸 너비 1).</summary>
