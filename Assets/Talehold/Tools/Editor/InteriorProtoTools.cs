@@ -80,15 +80,51 @@ namespace Talehold.Tools.Editor
             Shot(proto, outDir, "5_wide", 1, 13f, center + new Vector3(7f, 0, -2f));
         }
 
-        static void Shot(InteriorProto proto, string outDir, string name, int yawStep, float zoom, Vector3 target)
+        const string Scene2DPath = Dir + "/Interior2D.unity";
+
+        /// <summary>2단계 2D 대응 장면: 같은 tavern.json을 게임의 2D 쿼터뷰 방식으로 (09 9.9 실내 비교 시험).</summary>
+        [MenuItem("Talehold/실내 비교 시험/2D 장면 만들기")]
+        public static void Setup2D()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var proto = new GameObject("Interior Proto 2D").AddComponent<InteriorProto2D>();
+            proto.Layout = AssetDatabase.LoadAssetAtPath<TextAsset>(LayoutPath);
+            proto.RendererIndex = 0; // 게임의 2D 렌더러
+            EditorSceneManager.SaveScene(scene, Scene2DPath);
+            Debug.Log($"[Proto2D] 장면 저장: {Scene2DPath}. 열고 Play: R 지붕, 휠 확대, 건물 위 마우스 = 지붕 걷기 (돌리기 없음)");
+        }
+
+        /// <summary>3D 스냅샷과 같은 구도(직교 크기 × 0.707)로 네 장. 2D는 돌리기가 없어 3_rotated는 찍지 않는다.</summary>
+        [MenuItem("Talehold/실내 비교 시험/2D 스냅샷")]
+        public static void Snapshot2D()
+        {
+            string outDir = Arg("-protoOut") ?? Path.Combine("Temp", "proto2d");
+            Directory.CreateDirectory(outDir);
+            Setup2D();
+            EditorSceneManager.OpenScene(Scene2DPath, OpenSceneMode.Single);
+            var proto = UnityEngine.Object.FindAnyObjectByType<InteriorProto2D>();
+            proto.Build();
+            const float k = 0.7071f;
+            Shot2D(proto, outDir, "1_roof_on", 9f * k, 6.5f, 5.5f);
+            proto.Opened.Add("tavern");
+            Shot2D(proto, outDir, "2_roof_off", 9f * k, 6.5f, 5.5f);
+            Shot2D(proto, outDir, "4_close", 4.2f * k, 4f, 4.5f);
+            proto.Opened.Add("canteen");
+            Shot2D(proto, outDir, "5_wide", 13f * k, 13.5f, 7.5f);
+        }
+
+        static void Shot2D(InteriorProto2D proto, string outDir, string name, float zoom, float tileX, float tileY)
+        {
+            proto.Zoom = zoom;
+            proto.LookAt(tileX, tileY);
+            proto.ApplyCamera();
+            proto.ApplyRoofs();
+            Render(proto.Camera, Path.Combine(outDir, name + ".png"));
+        }
+
+        static void Render(Camera cam, string path)
         {
             const int width = 1600, height = 900;
-            proto.YawStep = yawStep;
-            proto.Zoom = zoom;
-            proto.Target = target;
-            proto.SnapCamera();
-            proto.ApplyRoofs();
-            var cam = proto.Camera;
             var rt = new RenderTexture(width, height, 24);
             cam.targetTexture = rt;
             cam.aspect = (float)width / height;
@@ -100,9 +136,18 @@ namespace Talehold.Tools.Editor
             cam.targetTexture = null;
             RenderTexture.active = null;
             UnityEngine.Object.DestroyImmediate(rt);
-            string path = Path.Combine(outDir, name + ".png");
             File.WriteAllBytes(path, tex.EncodeToPNG());
             Debug.Log("[Proto] 스냅샷 " + Path.GetFullPath(path));
+        }
+
+        static void Shot(InteriorProto proto, string outDir, string name, int yawStep, float zoom, Vector3 target)
+        {
+            proto.YawStep = yawStep;
+            proto.Zoom = zoom;
+            proto.Target = target;
+            proto.SnapCamera();
+            proto.ApplyRoofs();
+            Render(proto.Camera, Path.Combine(outDir, name + ".png"));
         }
 
         static string Arg(string name)

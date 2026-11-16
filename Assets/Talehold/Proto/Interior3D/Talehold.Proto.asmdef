@@ -2,8 +2,11 @@
     "name": "Talehold.Proto",
     "rootNamespace": "Talehold.Proto",
     "references": [
+        "Talehold.Data",
+        "Talehold.View",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Universal.2D.Runtime",
         "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [],

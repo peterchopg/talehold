@@ -317,6 +317,9 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
   - 배치는 문자 격자 JSON(`tavern.json`)으로 읽는다. 가구 글자와 색·크기도 같은 파일에 둔다.
   - 스냅샷: `-executeMethod Talehold.Tools.Editor.InteriorProtoTools.Snapshot -protoOut 폴더` → 지붕 덮음·지붕 걷음·돌린 각도·가까이·두 건물 걷음 5장.
 - **2단계 2D 대응**: 같은 선술집을 지금 2D 쿼터뷰 방식(도형 스프라이트)으로 실내까지 그려 같은 각도로 비교한다.
+  - 장면 `Interior2D.unity`(`InteriorProto2D`). 같은 `tavern.json`, 게임과 같은 아이소메트릭 칸(1×0.5)·화면 아래쪽 점 정렬. 지붕 덮인 건물(`PlaceholderArt.Box`)과 사람 스프라이트는 게임 코드 그대로.
+  - 비율은 3D와 맞춘다: 2D 높이 = 3D 높이 × cos30° × (1/√2), 직교 크기 = 3D × 0.707. 사람은 게임 크기의 0.65배(3D 시험과 같은 키).
+  - 2D는 시점이 하나라 돌리기가 없다. 스냅샷: `-executeMethod Talehold.Tools.Editor.InteriorProtoTools.Snapshot2D -protoOut 폴더` → 지붕 덮음·걷음·가까이·두 건물 4장.
 - **3단계 실제 에셋 맛보기**: VARCO 3D로 가구 2~3개와 캐릭터 1명을 만들어 1단계 장면에 넣어 본다(생성은 사람이 하고 파일을 넘긴다).
 
 | 비교 항목 | 기준 |
