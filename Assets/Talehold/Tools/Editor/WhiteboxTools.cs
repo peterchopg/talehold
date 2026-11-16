@@ -70,6 +70,8 @@ namespace Talehold.Tools.Editor
                 if (first != null) bootstrap.Decisions.Open(first.Id);
             }
             if (Environment.GetCommandLineArgs().Contains("-snapshotInbox")) bootstrap.Decisions.ToggleInbox();
+            // -snapshotJobs: 직무 보드를 열고 -snapshotSelect 주민을 고른다 (07 7.5 W6 UI 3차)
+            bool snapshotJobs = Environment.GetCommandLineArgs().Contains("-snapshotJobs");
             // -snapshotBattleSteps n: 다음 웨이브까지 돌리고(경보는 기본 배치로 확정) 전투 n스텝 뒤를 찍는다
             if (int.TryParse(Arg("-snapshotBattleSteps"), out var battleSteps))
             {
@@ -99,6 +101,11 @@ namespace Talehold.Tools.Editor
             bootstrap.Refresh();
             bootstrap.Hud?.Refresh(true);
             Canvas.ForceUpdateCanvases();
+            if (snapshotJobs)
+            {
+                bootstrap.Jobs.OpenForSnapshot(pick >= 0 && pick < residents.Count ? residents[pick].Id : (Talehold.Sim.Core.CharacterId?)null);
+                Canvas.ForceUpdateCanvases();
+            }
             bootstrap.Refresh(); // 배치된 HUD 패널을 보고 말풍선을 다시 놓는다
 
             // -snapshotZoom n: 카메라 확대(직교 크기)와 고른 주민 중심
