@@ -57,7 +57,7 @@ namespace Talehold.View.Battle
             return AlertTitle(world, data) + "\n" + ReportText(world, data, wave);
         }
 
-        static string AlertTitle(World world, GameData data)
+        public static string AlertTitle(World world, GameData data)
         {
             var s = data.Strings;
             var wave = world.Waves.FirstOrDefault(w => !w.Fought);
@@ -97,11 +97,7 @@ namespace Talehold.View.Battle
             switch (world.Run.Phase)
             {
                 case RunPhase.WaveAlert:
-                    return new PhaseModel
-                    {
-                        Kind = ViewKind.Window, Title = AlertTitle(world, data), Body = ReportText(world, data, world.Waves.FirstOrDefault(w => !w.Fought)),
-                        Button = s.Get("hud.alert.confirm"), IconId = "hud_wave", Danger = true, Action = PhaseAction.Confirm,
-                    };
+                    return new PhaseModel { Kind = ViewKind.None }; // 경보는 배치 화면이 연다 (07 7.9 W6 배치 화면 1차)
                 case RunPhase.Battle:
                     return new PhaseModel { Kind = ViewKind.Band, Body = BattleText(world, data) };
                 case RunPhase.BattleResult:

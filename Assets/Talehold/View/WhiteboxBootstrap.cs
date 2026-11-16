@@ -40,6 +40,7 @@ namespace Talehold.View
         InfoPanel _info;
         EnemyMarkers _enemies;
         PhasePanel _phase;
+        DeploymentPanel _deploy;
         DecisionPanel _decisions;
         Jobs.JobBoardPanel _jobs;
         Ui.GameHud _hud;
@@ -134,6 +135,11 @@ namespace Talehold.View
             _hud = new GameObject("HUD").AddComponent<Ui.GameHud>(); // 게임 화면 HUD (07 7.3 W6 UI 2차)
             _hud.transform.SetParent(transform, false);
             _hud.Build(_runner, _markers, _camera, _feed, _portraits, _info, _decisions, _jobs);
+            _deploy = new GameObject("Deployment").AddComponent<DeploymentPanel>(); // 배치 화면 (07 7.9 W6 배치 화면 1차)
+            _deploy.transform.SetParent(transform, false);
+            _deploy.Build(_runner);
+            _deploy.Mount((RectTransform)_hud.Canvas.transform);
+            _hud.OnWar = _deploy.Toggle;
             _phase.Mount((RectTransform)_hud.Canvas.transform); // 경보·전투 줄·결과 창도 HUD 판 (07 7.9 W6 UI 3차)
             _bubbles.Blockers = _hud.Blockers; // 말풍선이 HUD 패널 밑에 숨지 않게 (05 5.9 W6)
 
@@ -158,12 +164,14 @@ namespace Talehold.View
             _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _bubbles.Refresh();
             _hud?.Refresh();
+            _deploy?.Refresh();
             _phase?.Refresh();
         }
 
         public Ui.GameHud Hud => _hud;
         public DecisionPanel Decisions => _decisions;
         public Jobs.JobBoardPanel Jobs => _jobs;
+        public DeploymentPanel Deployment => _deploy;
 
         void HandleInput()
         {
@@ -172,7 +180,7 @@ namespace Talehold.View
 
             if (keyboard != null)
             {
-                if (!_info.Open.HasValue && !_jobs.IsOpen) // 정보창·직무 보드가 열려 있으면 시간을 멈춰 둔다 (07 7.8, 7.5)
+                if (!_info.Open.HasValue && !_jobs.IsOpen && !_deploy.IsOpen) // 정보창·직무 보드·배치 화면이 열려 있으면 시간을 멈춰 둔다 (07 7.8, 7.5, 7.9)
                 {
                     if (keyboard.spaceKey.wasPressedThisFrame) _runner.Paused = !_runner.Paused;
                     if (keyboard.digit1Key.wasPressedThisFrame) _runner.SpeedIndex = 0;

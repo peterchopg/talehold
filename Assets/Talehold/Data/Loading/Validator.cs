@@ -82,6 +82,8 @@ namespace Talehold.Data
                 foreach (var w in map.Workplaces.Keys) yield return "place." + w;
                 foreach (var z in map.Zones) yield return "place." + z.Id;
             }
+            if (data.Balance?.Battle?.Orders != null) // 배치 화면 교전 방침 이름 (07 7.9 W6 배치 화면 1차)
+                foreach (var e in data.Balance.Battle.Orders.Engagements) yield return "deploy.order." + e.Id;
             if (data.Balance?.Hud != null)
                 for (int i = 0; i <= data.Balance.Hud.MoodBands.Count; i++) yield return "hud.mood." + i;
             foreach (var st in data.Storylets.Where(st => st.Speaker != null)) // 화자 대사 (07 7.13, 14.5)

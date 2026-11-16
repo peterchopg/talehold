@@ -74,6 +74,9 @@ namespace Talehold.View.Ui
 
         public Canvas Canvas => _canvas;
 
+        /// <summary>[전투 준비]를 누르면 부른다 (배치 화면). 없으면 경보 중에 기본 배치로 확정한다.</summary>
+        public System.Action OnWar;
+
         public void Build(SimRunner runner, CharacterMarkers markers, Camera camera, Feed.FeedPanel feed, PortraitPanel portraits,
             Info.InfoPanel info, Events.DecisionPanel decisions, Jobs.JobBoardPanel jobs)
         {
@@ -459,7 +462,8 @@ namespace Talehold.View.Ui
             }, out _infoButton, out _);
             Command(inner, 3, "hud_wave", s.Get("hud.icon.wave"), UiTheme.IconWave, s.Get("hud.cmd.war"), s.Get("hud.cmd.war.sub"), () =>
             {
-                if (_runner.World.Run.Phase == RunPhase.WaveAlert)
+                if (OnWar != null) OnWar(); // 배치 화면 (07 7.9 W6 배치 화면 1차)
+                else if (_runner.World.Run.Phase == RunPhase.WaveAlert)
                 {
                     _runner.World.Enqueue(new ConfirmDeploymentCommand());
                     _runner.Paused = false;
@@ -494,7 +498,7 @@ namespace Talehold.View.Ui
             UiKit.SetBadge(_inboxBadge, inbox > 0 ? inbox.ToString() : null);
             _infoButton.interactable = _markers.Selected.HasValue;
             bool alert = world.Run.Phase == RunPhase.WaveAlert;
-            _warButton.interactable = alert;
+            _warButton.interactable = alert || (OnWar != null && world.Run.Phase == RunPhase.Life);
             UiKit.SetBadge(_warBadge, alert ? "!" : null);
         }
 

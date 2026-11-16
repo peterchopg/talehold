@@ -115,6 +115,12 @@ namespace Talehold.Tools.Editor
                 bootstrap.InfoPanel.Show(bootstrap.Markers.Selected.Value);
                 Canvas.ForceUpdateCanvases();
             }
+            // -snapshotDeploy: 배치 화면을 열고 -snapshotSelect 주민을 고른다 (07 7.9 W6 배치 화면 1차)
+            if (Environment.GetCommandLineArgs().Contains("-snapshotDeploy"))
+            {
+                bootstrap.Deployment.OpenForSnapshot(pick >= 0 && pick < residents.Count ? residents[pick].Id : (Talehold.Sim.Core.CharacterId?)null);
+                Canvas.ForceUpdateCanvases();
+            }
             if (snapshotJobs)
             {
                 bootstrap.Jobs.OpenForSnapshot(pick >= 0 && pick < residents.Count ? residents[pick].Id : (Talehold.Sim.Core.CharacterId?)null);
