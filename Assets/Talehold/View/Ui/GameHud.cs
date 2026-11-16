@@ -115,6 +115,7 @@ namespace Talehold.View.Ui
             BuildCard(root);
             BuildTime(root);
             BuildToast(root);
+            _info?.Mount(root); // 정보창도 HUD 판 (07 7.8 W6 UI 3차)
             _jobs?.Mount(root); // 직무 보드도 HUD 판 (07 7.5 W6 UI 3차)
             _decisions?.Mount(root); // 결정 창·알림함도 HUD 판 (07 7.6 W6 UI 3차), 다른 패널 위에
             Refresh(true);
@@ -158,6 +159,7 @@ namespace Talehold.View.Ui
             RefreshCard(world, force);
             RefreshTime(world);
             RefreshToast(world);
+            _info?.Draw();
             _jobs?.Refresh();
             _decisions?.Refresh();
         }
