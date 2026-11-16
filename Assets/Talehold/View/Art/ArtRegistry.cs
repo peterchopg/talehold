@@ -77,6 +77,9 @@ namespace Talehold.View.Art
         /// <summary>타일 텍스처 (09 9.16): Tiles/{tileId}. 없으면 null(색으로 그린다).</summary>
         public Texture2D Tile(string tileId) => string.IsNullOrEmpty(tileId) ? null : Find(new ArtKey(ArtKind.Tile, tileId))?.texture;
 
+        /// <summary>원형 도트 시트 (09 9.14·9.17): Characters/{id}/{id}_sheet. 없으면 경고 한 번, null.</summary>
+        public Texture2D CharacterSheet(string archetypeId) => FindOrWarn(new ArtKey(ArtKind.Character, archetypeId, "sheet"))?.texture;
+
         public Sprite Enemy(string enemyId) => FindOrWarn(new ArtKey(ArtKind.Enemy, enemyId, "front"));
 
         /// <summary>초상화: 그 감정이 없으면 calm, 그것도 없으면 null.</summary>

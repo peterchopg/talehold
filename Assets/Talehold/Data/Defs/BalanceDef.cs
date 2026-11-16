@@ -392,11 +392,28 @@ namespace Talehold.Data
         /// <summary>장소 ID → 지붕 타일 ID. 없으면 Tiles["roof"].</summary>
         public Dictionary<string, string> Roofs { get; set; } = new Dictionary<string, string>();
         public World3dLight Light { get; set; } = new World3dLight();
+        public World3dResidents Residents { get; set; } = new World3dResidents();
         public float Bloom { get; set; } = 0.6f;
         public float BloomThreshold { get; set; } = 0.9f;
         public float Vignette { get; set; } = 0.2f;
 
         public static readonly string[] Surfaces = { "ground", "outside", "path", "paving", "field", "castleWall", "tower", "buildingWall", "roof" };
+    }
+
+    /// <summary>도트 3D 화면의 주민 판 (09 9.17 2단계).</summary>
+    public sealed class World3dResidents
+    {
+        public int CellW { get; set; } = 32;
+        public int CellH { get; set; } = 48;
+        public int Columns { get; set; } = 8;
+        public int Rows { get; set; } = 2;
+        public float WalkFps { get; set; } = 8f;
+        public float IdleFps { get; set; } = 1.5f;
+        /// <summary>판을 카메라 쪽으로 당기는 거리(유닛).</summary>
+        public float Lift { get; set; } = 0.2f;
+        /// <summary>좌클릭 선택 반경(렌더 칸).</summary>
+        public float PickRadius { get; set; } = 24f;
+        public string Ring { get; set; } = "F2C94C";
     }
 
     /// <summary>도트 3D 화면의 해·주변광 (09 9.17).</summary>

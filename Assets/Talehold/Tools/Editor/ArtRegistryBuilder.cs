@@ -35,6 +35,13 @@ namespace Talehold.Tools.Editor
             importer.SetTextureSettings(settings);
             importer.textureCompression = key.Value.Kind == ArtKind.Building
                 ? TextureImporterCompression.Compressed : TextureImporterCompression.Uncompressed;
+            if (key.Value.Kind == ArtKind.Character && (key.Value.Variant == "sheet" || key.Value.Variant == "raw"))
+            {
+                // 도트 시트 (09 9.17 2단계): 점 필터, 밉맵 없음 (칸을 UV로 고른다)
+                importer.filterMode = FilterMode.Point;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+            }
             if (key.Value.Kind == ArtKind.Tile)
             {
                 // 도트 타일 (09 9.16·9.17): 점 필터, 밉맵, 반복, 압축 없음

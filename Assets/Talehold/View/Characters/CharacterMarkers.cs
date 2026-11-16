@@ -257,6 +257,9 @@ namespace Talehold.View.Characters
             }
         }
 
+        /// <summary>있으면 Focus가 2D 카메라 대신 이것을 부른다 (도트 3D 화면, 09 9.17).</summary>
+        public System.Action<CharacterId> Focused;
+
         /// <summary>화면에 보이는 캐릭터의 지금(보간된) 월드 위치. 안 보이면 null.</summary>
         public Vector3? PositionOf(CharacterId id)
         {
@@ -271,6 +274,7 @@ namespace Talehold.View.Characters
             var at = PositionOf(id);
             if (!at.HasValue) return false;
             Selected = id;
+            if (Focused != null) { Focused(id); return true; } // 도트 3D 화면이 카메라를 옮긴다 (09 9.17 2단계)
             if (camera != null) camera.transform.position = new Vector3(at.Value.x, at.Value.y, camera.transform.position.z);
             return true;
         }

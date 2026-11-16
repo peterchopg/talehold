@@ -12,4 +12,132 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 06e493473e557144786c409ea6709cf2, type: 3}
   m_Name: ArtRegistry
   m_EditorClassIdentifier: Talehold.View::Talehold.View.Art.ArtRegistry
-  entries: []
+  entries:
+  - Kind: 0
+    Id: albert
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: e9cb6c86da2dff44eb0af3e18e290180, type: 3}
+  - Kind: 0
+    Id: albert
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: 8b8e0a1748fdb6e4783cfe07c26542fe, type: 3}
+  - Kind: 0
+    Id: bron
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: cb0c039361ecd614db87cd6a107727c7, type: 3}
+  - Kind: 0
+    Id: bron
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: 7bf556276523aa54296aea7844855c62, type: 3}
+  - Kind: 0
+    Id: cedric
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: f49aec8652749ed46aadd1abbbc7c70b, type: 3}
+  - Kind: 0
+    Id: cedric
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: bc3dbd014d8d859429cc31a3aa343902, type: 3}
+  - Kind: 0
+    Id: ella
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: 97a829835b631204bbd3c0edb57b4e07, type: 3}
+  - Kind: 0
+    Id: ella
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: 92f9a4f023508404a84467c21abe6bfd, type: 3}
+  - Kind: 0
+    Id: garon
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: e7ba6f05543fcf64f8de9b0597bb619d, type: 3}
+  - Kind: 0
+    Id: garon
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: e78631c3dcfee1240afb732a2fc057c3, type: 3}
+  - Kind: 0
+    Id: gruk
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: b1131e714262a0f4ca2a05c3a00214ad, type: 3}
+  - Kind: 0
+    Id: gruk
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: 3c9d74698c6be5a47a65e9f0e324e37e, type: 3}
+  - Kind: 0
+    Id: hanel
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: ce2c60b3a0674fe47b17c0a28b1d02ca, type: 3}
+  - Kind: 0
+    Id: hanel
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: 530887cad11171f418b9ddc45da6933a, type: 3}
+  - Kind: 0
+    Id: mira
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: 223574989b74cd64fbdda52b750e4293, type: 3}
+  - Kind: 0
+    Id: mira
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: 1fb5857dfa5231e4ba7bc5be46c98bd0, type: 3}
+  - Kind: 0
+    Id: oswald
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: 611594c905ca5334f88c36defcbcecd8, type: 3}
+  - Kind: 0
+    Id: oswald
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: 546f887ac12bc4442955e0d1b48acdc8, type: 3}
+  - Kind: 0
+    Id: pia
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: 10a3f0f41253aed4bb24adc23f92d723, type: 3}
+  - Kind: 0
+    Id: pia
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: e18ec726dde68bb40b9b66fb774add7f, type: 3}
+  - Kind: 0
+    Id: riel
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: 55dde9a80a376cd4f97a97ef68a68d1a, type: 3}
+  - Kind: 0
+    Id: riel
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: e80db827977683142aea2492ac747132, type: 3}
+  - Kind: 0
+    Id: thor
+    Variant: raw
+    Sprite: {fileID: 21300000, guid: 66d15b109b87f984485c4ba4a57bbcd0, type: 3}
+  - Kind: 0
+    Id: thor
+    Variant: sheet
+    Sprite: {fileID: 21300000, guid: 7750a1dfff2b29c4d8d493143cb643c6, type: 3}
+  - Kind: 4
+    Id: floor_wood
+    Variant: 
+    Sprite: {fileID: 21300000, guid: 93f1fbbfc3eeb1c4d897cd30e4aa967a, type: 3}
+  - Kind: 4
+    Id: ground_cobble
+    Variant: 
+    Sprite: {fileID: 21300000, guid: 411e86084706f7d43b2ba03ecb70b582, type: 3}
+  - Kind: 4
+    Id: ground_dirt
+    Variant: 
+    Sprite: {fileID: 21300000, guid: 1a73a2e76917c7f4c8b672bdfc43243a, type: 3}
+  - Kind: 4
+    Id: ground_grass
+    Variant: 
+    Sprite: {fileID: 21300000, guid: f3a6c9b5c24501945b4708316eb9005d, type: 3}
+  - Kind: 4
+    Id: roof_clay
+    Variant: 
+    Sprite: {fileID: 21300000, guid: 177cc72a2af7d86419ad619d695ae9a8, type: 3}
+  - Kind: 4
+    Id: roof_slate
+    Variant: 
+    Sprite: {fileID: 21300000, guid: b69c433d3f1a9084fbaf5a285e93fe5c, type: 3}
+  - Kind: 4
+    Id: wall_plaster
+    Variant: 
+    Sprite: {fileID: 21300000, guid: 780e9b1f6592af6458b69b39a361122d, type: 3}
+  - Kind: 4
+    Id: wall_stone
+    Variant: 
+    Sprite: {fileID: 21300000, guid: 5423dd93d17cfa14b930a0cc47201427, type: 3}

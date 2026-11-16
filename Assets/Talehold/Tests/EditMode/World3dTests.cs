@@ -11,7 +11,7 @@ using SimTile = Talehold.Data.Tile;
 
 namespace Talehold.Tests
 {
-    /// <summary>도트 3D 게임 화면 1단계 (09 9.17): 좌표, 렌더 크기, 맵 블록, 타일 상자, 데이터 검증.</summary>
+    /// <summary>도트 3D 게임 화면 (09 9.17): 좌표, 렌더 크기, 맵 블록, 타일 상자, 주민 그림 고르기, 데이터 검증.</summary>
     public class World3dTests
     {
         static GameData _data;
@@ -101,6 +101,43 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void ResidentPosePicksColumnByActivity()
+        {
+            var r = _data.Balance.World3d.Residents;
+            Assert.AreEqual(ResidentPose.LieCol, ResidentPose.Column(Talehold.Sim.Characters.Activity.Sleeping, false, false, 0f, r), "잠 → 눕기");
+            Assert.AreEqual(ResidentPose.LieCol, ResidentPose.Column(Talehold.Sim.Characters.Activity.Battle, true, true, 0f, r), "쓰러짐이 걷기보다 먼저");
+            Assert.AreEqual(ResidentPose.SitCol, ResidentPose.Column(Talehold.Sim.Characters.Activity.Eating, false, false, 0f, r), "식사 → 앉기");
+            var walk = Enumerable.Range(0, 40).Select(i => ResidentPose.Column(Talehold.Sim.Characters.Activity.Idle, true, false, i * 0.05f, r)).Distinct().OrderBy(x => x).ToList();
+            CollectionAssert.AreEqual(new[] { 2, 3, 4, 5 }, walk, "걷기는 칸 2~5를 돈다");
+            var idle = Enumerable.Range(0, 40).Select(i => ResidentPose.Column(Talehold.Sim.Characters.Activity.Working, false, false, i * 0.1f, r)).Distinct().OrderBy(x => x).ToList();
+            CollectionAssert.AreEqual(new[] { 0, 1 }, idle, "대기·일은 칸 0·1을 번갈아");
+        }
+
+        [Test]
+        public void ResidentPoseFacingAndUv()
+        {
+            var b = _data.Balance.World3d;
+            var toCam = -(Quaternion.Euler(0f, b.Yaw, 0f) * Vector3.forward);
+            var camRight = Quaternion.Euler(0f, b.Yaw, 0f) * Vector3.right;
+            Assert.AreEqual((0, false), ResidentPose.Facing(toCam + camRight * 0.5f, b.Yaw), "카메라 쪽·오른쪽 → 앞 줄, 그대로");
+            Assert.AreEqual((0, true), ResidentPose.Facing(toCam - camRight * 0.5f, b.Yaw), "카메라 쪽·왼쪽 → 앞 줄, 뒤집기");
+            Assert.AreEqual((1, false), ResidentPose.Facing(-toCam + camRight * 0.5f, b.Yaw), "등 돌림 → 뒤 줄");
+
+            var r = b.Residents;
+            var (scale, offset) = ResidentPose.Uv(0, 2, false, r);
+            Assert.AreEqual(new Vector2(1f / r.Columns, 1f / r.Rows), scale);
+            Assert.AreEqual(new Vector2(2f / r.Columns, 1f - 1f / r.Rows), offset, "줄 0은 텍스처 위쪽");
+            var (fs, fo) = ResidentPose.Uv(1, 2, true, r);
+            Assert.AreEqual(-1f / r.Columns, fs.x, 1e-6f, "뒤집으면 가로 타일링이 음수");
+            Assert.AreEqual(3f / r.Columns, fo.x, 1e-6f);
+            Assert.AreEqual(0f, fo.y, 1e-6f, "줄 1은 텍스처 아래쪽");
+
+            var size = ResidentPose.QuadSize(b);
+            Assert.AreEqual(r.CellW * b.UnitsPerTexel, size.x, 1e-6f, "그림 1 px = 렌더 한 칸");
+            Assert.Greater(size.y, r.CellH * b.UnitsPerTexel, "내려다보는 만큼 세로를 키운다");
+        }
+
+        [Test]
         public void ValidatorChecksWorld3d()
         {
             Assert.IsFalse(_data.Balance.World3d.Enabled, "다 옮기기 전까지 꺼 둔다 (09 9.17)");
@@ -108,6 +145,7 @@ namespace Talehold.Tests
             b.World3d.Scales.AddRange(new[] { 2, 3 });
             b.World3d.Tiles["ground"] = "ground_grass";
             b.World3d.Tints["sky"] = "FFFFFF";
+            b.World3d.Residents.Columns = 4;
             var data = new GameData { Balance = b };
             var errors = new List<DataError>();
             Validator.Validate(data, errors);
@@ -115,6 +153,7 @@ namespace Talehold.Tests
             StringAssert.Contains("world3d.defaultScale", all);
             StringAssert.Contains("'outside' 타일이 없습니다", all);
             StringAssert.Contains("알 수 없는 면 'sky'", all);
+            StringAssert.Contains("world3d.residents", all);
         }
     }
 }

@@ -48,6 +48,7 @@ namespace Talehold.View
         MovementSystem _speed;
         World3D.PixelCamera _pixel;
         World3D.MapView3D _map3d;
+        World3D.ResidentSprites3D _residents3d;
 
         /// <summary>도트 3D 화면을 데이터와 상관없이 켠다 (에디터 스냅샷 도구, 09 9.17).</summary>
         public static bool ForceWorld3d;
@@ -55,6 +56,7 @@ namespace Talehold.View
         /// <summary>도트 3D 화면 (09 9.17). 꺼져 있으면 null.</summary>
         public World3D.PixelCamera Pixel => _pixel;
         public World3D.MapView3D Map3D => _map3d;
+        public World3D.ResidentSprites3D Residents3D => _residents3d;
         bool _built;
 
         /// <summary>IMGUI 창이 피할 위쪽 높이(화면 픽셀). HUD 상단 바(07 7.3 W6 UI 2차) 아래.</summary>
@@ -118,6 +120,10 @@ namespace Talehold.View
                 _map3d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt);
                 var start = world.Map.Def.Spawn ?? new[] { world.Map.Grid.Width / 2, world.Map.Grid.Height / 2 };
                 _pixel.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
+                _residents3d = new GameObject("Residents 3D").AddComponent<World3D.ResidentSprites3D>();
+                _residents3d.transform.SetParent(transform, false);
+                _residents3d.Build(world, _pixel, w3);
+                _markers.Focused = id => { var at = _residents3d.PositionOf(id); if (at.HasValue) _pixel.Target = at.Value; };
                 if (_camera != null) _camera.enabled = false;
             }
 
@@ -183,6 +189,7 @@ namespace Talehold.View
             if (_camera != null) LabelScale.Set(_camera.orthographicSize, _referenceZoom); // 맵 위 글자 배율 (09 9.8 W6)
             _map.ScaleLabels();
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
+            _residents3d?.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _markers.Selected);
             _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _bubbles.Refresh();
             _hud?.Refresh();
@@ -230,10 +237,11 @@ namespace Talehold.View
 
             if (mouse != null && _pixel != null)
             {
-                // 도트 3D: 휠은 배율 단계, 우클릭은 선택한 주민을 그 칸으로 (선택은 초상화 목록, 주민 표시는 2단계)
+                // 도트 3D: 휠은 배율 단계, 좌클릭은 주민 선택, 우클릭은 선택한 주민을 그 칸으로 (09 9.17 2단계)
                 float s3 = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(s3) > 0.01f) _pixel.StepScale(s3 > 0 ? 1 : -1);
                 if (Ui.GameHud.PointerOverUi()) return;
+                if (mouse.leftButton.wasPressedThisFrame) _markers.Selected = _residents3d.Pick(mouse.position.ReadValue());
                 var tile = _pixel.TileUnder(mouse.position.ReadValue());
                 if (tile.HasValue && mouse.rightButton.wasPressedThisFrame && _markers.Selected.HasValue)
                     _runner.World.Enqueue(new DebugMoveCommand(_markers.Selected.Value, tile.Value));
