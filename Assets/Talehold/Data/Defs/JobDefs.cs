@@ -31,5 +31,7 @@ namespace Talehold.Data
         public JobOutputDef Output { get; set; }
         /// <summary>고용 직무의 하루 급여 (13.4). 생업은 0.</summary>
         public int Wage { get; set; }
+        /// <summary>일할 때 동작 (09 9.18.3). 없으면 대기.</summary>
+        public string WorkMotion { get; set; }
     }
 }

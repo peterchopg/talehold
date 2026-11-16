@@ -116,7 +116,7 @@
     "orderObedience": 0.8
   },
   {
-    "id": "limp", "name": "다리를 저는", "generated": false, "tags": ["injury"],
+    "id": "limp", "gait": "limp", "name": "다리를 저는", "generated": false, "tags": ["injury"],
     "description": "오래된 부상으로 걸음이 느리다."
   },
   {

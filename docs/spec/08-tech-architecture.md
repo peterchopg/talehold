@@ -79,7 +79,7 @@ Assets/
       archetypes.json  memories.json  moodFactors.json  titles.json  heroes.json
       actions.json  interactions.json  storylets/*.json  lines/*.json
       economy.json  jobs.json  facilities.json  policies.json
-      weapons.json  abilities.json  enemies.json
+      weapons.json  abilities.json  enemies.json  motions.json (View 전용, 09 9.18)
       maps/first_winter.json  campaigns/first_winter.json  campaigns/demo.json
       strings/ko.json
 docs/
