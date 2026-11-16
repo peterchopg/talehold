@@ -6,11 +6,11 @@
   "roofPitch": 35,
   "pixel": { "unitsPerTexel": 0.05, "scales": [2, 3, 4], "defaultScale": 3, "outline": "#1E1712", "outlineWidth": 0.04,
              "spritePpu": 20, "spriteLift": 0.2, "seatHeight": 0.3, "pants": "#4A3A2E", "bloom": 0.7, "bloomThreshold": 0.9, "vignette": 0.25 },
-  "ground": { "size": [44, 34], "center": [10, -8], "grass": "#7FA35B", "path": "#B89B6C" },
+  "ground": { "size": [44, 34], "center": [10, -8], "grass": "#7FA35B", "path": "#B89B6C", "grassTex": "ground_grass", "pathTex": "ground_dirt" },
   "paths": [ { "from": [6, -12], "to": [6, -16] }, { "from": [6, -16], "to": [21, -16] }, { "from": [21, -16], "to": [21, -10] } ],
   "buildings": [
     {
-      "id": "tavern", "origin": [0, 0], "roof": "#8E4A34", "wall": "#D9C7A3", "floor": "#9C7350", "hover": true,
+      "id": "tavern", "origin": [0, 0], "floorTex": "floor_wood", "wallTex": "wall_plaster", "roofTex": "roof_clay", "roof": "#8E4A34", "wall": "#D9C7A3", "floor": "#9C7350", "hover": true,
       "rows": [
         "##############",
         "#SS...HH...BB#",
@@ -27,7 +27,7 @@
       ]
     },
     {
-      "id": "canteen", "origin": [17, -3], "roof": "#5D6B7A", "wall": "#CBB89A", "floor": "#8D7B66", "hover": true,
+      "id": "canteen", "origin": [17, -3], "floorTex": "ground_cobble", "wallTex": "wall_stone", "roofTex": "roof_slate", "roof": "#5D6B7A", "wall": "#CBB89A", "floor": "#8D7B66", "hover": true,
       "rows": [
         "#########",
         "#HH...BB#",

@@ -197,6 +197,7 @@ namespace Talehold.Tools.Editor
             };
             proto.Build();
             var center = proto.Target;
+            ShotPixel(proto, outDir, "cast_roof_on_x2", 2, 0, center + new Vector3(6f, 0, -1.5f));
             proto.Opened.Add("tavern");
             ShotPixel(proto, outDir, "cast_roof_off_x3", 3, 0, center + new Vector3(0f, 0, 0.5f));
             ShotPixel(proto, outDir, "cast_close_x4", 4, 0, center + new Vector3(1.5f, 0, 2f));
