@@ -1,6 +1,12 @@
 # 09. 아트 · 오디오 파이프라인
 
-## 9.1 비주얼 방향 (기본안: 페인팅풍 SD, 비교 후 확정)
+## 9.1 비주얼 방향 (확정 2026-11-17: 3D 디오라마 + 도트 렌더 + 도트 캐릭터)
+
+> **확정.** 실내 비교 시험(9.9)과 캐릭터 제작 방법 비교(`docs/art/comparison.md`)를 거쳐 정했다. 아래 "기본안" 문단과 9.2·9.3의 페이퍼돌·본 리깅은 **쓰지 않는다**(기록으로 남긴다).
+> - **환경**(지형·건물·실내·가구): 저폴리 3D. 한 맵 + 지붕 걷기(15.2).
+> - **화면**: 낮은 해상도로 그려 정수배로 키우는 도트 렌더(9.9 4단계). 외곽선, 블룸·비네트.
+> - **캐릭터**: 도트 스프라이트 시트(9.14)를 3D 공간에 세운다. 시트는 ChatGPT 이미지로 만들고 정리 도구로 칸을 맞춘다.
+> - 만드는 순서: 주역(원형 12명) 시트 → 배경(건물·가구)을 하나씩.
 
 - **아기자기한 판타지 마을 + 그 안의 무거운 이야기.** 귀여운 겉모습과 상실·갈등의 대비가 감정을 만든다.
 - **기본안은 페인팅풍 SD 캐릭터**(2~2.5등신), 따뜻한 색감의 쿼터뷰 마을이다. 이 문서는 기본안을 기준으로 쓴다.
@@ -69,7 +75,7 @@ AI 이미지 도구는 **같은 캐릭터를 여러 프레임에서 일관되게
 
 | 분류 | 수량 | 우선 | 도구 |
 |------|------|------|------|
-| 원형 캐릭터 PSB | 12명 × 2방향 (아이 1, 노인 1 포함) | M: 8명 / F: 12명 | 비교 테스트 후 결정 (VARCO Image 또는 ChatGPT Image) → 레이어 분리 |
+| 원형 캐릭터 도트 시트 (9.14) | 12명 × 시트 1장 (아이 1, 노인 1 포함) | M: 8명 / F: 12명 | ChatGPT Image → 정리 도구 |
 | 초상화 | 12명 × 감정 6 | M: 8명 × 3 (평온·기쁨·분노) / F: 전부 | ChatGPT Image (기본 1장 → 표정 편집) |
 | 부관 초상화 | 1명 × 3 (평상, 다급, 침통) | M | ChatGPT Image |
 | 상인 | 1명 × 1방향 + 초상화 1 | F | ChatGPT Image |
@@ -126,7 +132,7 @@ AI 이미지 도구는 **같은 캐릭터를 여러 프레임에서 일관되게
 
 ```
 Assets/Art/
-  Characters/{archetypeId}/{archetypeId}_front.psb, {archetypeId}_back.psb
+  Characters/{archetypeId}/{archetypeId}_sheet.png  (9.14 도트 시트, 원본은 {archetypeId}_raw.png)
   Enemies/{enemyId}/{enemyId}_front.psb, {enemyId}_back.psb
   Rigs/small.asset, standard.asset, large.asset      (공통 뼈대 기준 파일)
   Animations/{clip}.anim                             (9.3, 체형 공용)
@@ -410,3 +416,25 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 | 캐릭터 | 2방향 PSB, 공통 뼈 이름, 9.3 클립 전부가 깨지지 않고 재생, 감정 6·장비 교체가 동작 |
 | 타일·건물 | 9.5 규격, 피벗, 정렬 레이어가 맞고 다른 에셋과 톤이 맞음 |
 | 모든 에셋 | 9.7 이름 규칙, 출처 기록 완료, 임시 에셋을 같은 이름으로 대체 |
+
+## 9.14 도트 캐릭터 시트 (확정 2026-11-17)
+
+| 항목 | 규격 |
+|------|------|
+| 칸 | 32×48 px, 발은 칸 아래 가운데(맨 아래 줄 y=47). 인물 키 약 40~44 px |
+| 줄 (2) | 0: 앞 3/4 (화면 오른쪽 아래를 봄), 1: 뒤 3/4 (화면 오른쪽 위를 봄). 왼쪽을 볼 때는 좌우로 뒤집는다 |
+| 칸 순서 (8) | 대기 1·2, 걷기 1~4, 앉기(의자 없이 무릎을 굽힌 자세), 눕기(잠·쓰러짐) |
+| 시트 크기 | 256×96 px, RGBA, 투명 배경 |
+| 그림 | 1 px 짙은 갈색 외곽선(검정 금지), 왼쪽 위 광원, 한 색에 그림자 한 단계, 인물 하나에 24색 이하 |
+| 렌더 | 그림 1 px = 렌더 한 칸(월드 1/32). 확대는 정수배만 |
+
+- **방향**: 쿼터뷰에서는 칸 방향을 보는 주민이 화면에서 대각선을 향하므로 앞·뒤 3/4 두 줄 + 뒤집기로 네 방향을 만든다. 카메라를 돌리면 카메라 기준으로 다시 고른다(9.9 4단계).
+- **만들기**: ChatGPT 이미지에 아래 틀을 쓴다. 화풍을 맞추려고 **한 대화에서 이어서** 만들고, 첫 시트(기준)를 함께 보여 준다. 인물별 설정은 `docs/art/characters.md`.
+  ```
+  Pixel art sprite sheet in the same style as the reference. {인물 설정}. Chibi SD, 2 heads tall, 3/4 top-down view.
+  Grid of 8 columns x 2 rows, equal cells, transparent background, 1 px dark brown outline, light from top-left.
+  Row 1: facing down-right (front 3/4). Row 2: facing up-right (back 3/4).
+  Columns: idle 1, idle 2, walk 1, walk 2, walk 3, walk 4, sitting (knees bent, no chair), lying down asleep.
+  ```
+- **정리**: 생성 그림은 칸 규격을 지키지 않는다. `docs/art/tools/normalize_sheet.py`가 알파 덩어리로 줄·인물을 찾아 키를 맞춰 줄이고 32×48 칸에 발 기준으로 놓는다. 원본은 `{id}_raw.png`로 함께 둔다.
+- 출처는 9.10대로 `docs/art/asset-sources.csv`에 남긴다(도구, 날짜, 프롬프트는 `docs/art/characters.md`의 겉모습 + 9.14 틀).

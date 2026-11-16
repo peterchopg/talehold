@@ -14,7 +14,7 @@ namespace Talehold.Proto
     [Serializable] public class ProtoBuilding { public string id, roof, wall, floor; public int[] origin; public bool hover; public string[] rows; }
     [Serializable] public class ProtoPiece { public string ch, kind, color, anchor; public float[] size; public float y; }
     [Serializable] public class ProtoProp { public string kind; public float[] at; }
-    [Serializable] public class ProtoPerson { public string name, building, pose, face, body, skin, hair, anim, sitAtEnd; public int[] at, path; }
+    [Serializable] public class ProtoPerson { public string name, building, pose, face, body, skin, hair, anim, sitAtEnd, archetype; public int[] at, path; }
     [Serializable]
     public class ProtoLayout
     {

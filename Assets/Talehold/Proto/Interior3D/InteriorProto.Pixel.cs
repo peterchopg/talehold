@@ -23,6 +23,9 @@ namespace Talehold.Proto
         /// <summary>외부 도트 시트(프로젝트 기준 경로). 있으면 모든 도트 캐릭터가 이 시트를 쓴다. 줄: 앞·뒤·왼쪽·오른쪽, 칸: 대기·대기·걷기×4·앉기.</summary>
         public string sheet;
         public int cellW = 32, cellH = 48, sitCol = 6;
+        /// <summary>원형 시트 폴더 (09 9.14): {castDir}/{id}/{id}_sheet.png, 줄 0 앞 3/4·줄 1 뒤 3/4, 왼쪽은 뒤집기.</summary>
+        public string castDir = "Assets/Art/Characters";
+        public bool useCast;
     }
 
     public sealed partial class InteriorProto
@@ -161,22 +164,23 @@ namespace Talehold.Proto
             public Texture2D Left, Right, SitLeft, SitRight; // 외부 시트에만
         }
 
-        static Texture2D _sheetTex;
-        static string _sheetPath;
+        static readonly System.Collections.Generic.Dictionary<string, Texture2D> _sheets = new System.Collections.Generic.Dictionary<string, Texture2D>();
 
-        /// <summary>외부 시트의 (줄, 칸) 한 칸. 시트 줄 0이 맨 위.</summary>
-        Texture2D SheetCell(int row, int col)
+        Texture2D SheetCell(int row, int col) => SheetCell(Px.sheet, row, col);
+
+        /// <summary>시트(프로젝트 기준 경로)의 (줄, 칸) 한 칸. 시트 줄 0이 맨 위.</summary>
+        Texture2D SheetCell(string path, int row, int col)
         {
             var px = Px;
-            if (_sheetTex == null || _sheetPath != px.sheet)
+            if (!_sheets.TryGetValue(path, out var sheet) || sheet == null)
             {
-                _sheetTex = new Texture2D(2, 2);
-                _sheetTex.LoadImage(System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.dataPath, "..", px.sheet)));
-                _sheetPath = px.sheet;
+                sheet = new Texture2D(2, 2);
+                sheet.LoadImage(System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.dataPath, "..", path)));
+                _sheets[path] = sheet;
             }
-            int rows = _sheetTex.height / px.cellH;
+            int rows = sheet.height / px.cellH;
             var cell = new Texture2D(px.cellW, px.cellH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            cell.SetPixels(_sheetTex.GetPixels(col * px.cellW, (rows - 1 - row) * px.cellH, px.cellW, px.cellH));
+            cell.SetPixels(sheet.GetPixels(col * px.cellW, (rows - 1 - row) * px.cellH, px.cellW, px.cellH));
             cell.Apply();
             return cell;
         }
@@ -186,7 +190,17 @@ namespace Talehold.Proto
             var d = p.Def;
             Color body = Hex(d.body), skin = Hex(d.skin), hair = Hex(d.hair), pants = Hex(Px.pants);
             SpriteRig rig;
-            if (!string.IsNullOrEmpty(Px.sheet))
+            if (Px.useCast && !string.IsNullOrEmpty(d.archetype))
+            {
+                // 원형 시트 (09 9.14): 앞·뒤 3/4 두 줄, 왼쪽은 뒤집기
+                string path = Px.castDir + "/" + d.archetype + "/" + d.archetype + "_sheet.png";
+                rig = new SpriteRig
+                {
+                    Front = SheetCell(path, 0, 0), Back = SheetCell(path, 1, 0),
+                    SitFront = SheetCell(path, 0, Px.sitCol), SitBack = SheetCell(path, 1, Px.sitCol),
+                };
+            }
+            else if (!string.IsNullOrEmpty(Px.sheet))
             {
                 int sit = Px.sitCol;
                 rig = new SpriteRig

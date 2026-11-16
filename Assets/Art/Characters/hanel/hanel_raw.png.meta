@@ -1,0 +1,1183 @@
+fileFormatVersion: 2
+guid: ce2c60b3a0674fe47b17c0a28b1d02ca
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6324333300328167410
+    second: hanel_raw_0
+  - first:
+      213: -5314134434430846499
+    second: hanel_raw_1
+  - first:
+      213: 8955543026895629893
+    second: hanel_raw_2
+  - first:
+      213: 6628266831032605129
+    second: hanel_raw_3
+  - first:
+      213: 8786928451650419414
+    second: hanel_raw_4
+  - first:
+      213: -5048013104964213812
+    second: hanel_raw_5
+  - first:
+      213: 1895523506812918440
+    second: hanel_raw_6
+  - first:
+      213: -8080222494437616277
+    second: hanel_raw_7
+  - first:
+      213: -8760498722565627612
+    second: hanel_raw_8
+  - first:
+      213: -8919805224127223154
+    second: hanel_raw_9
+  - first:
+      213: 6599863958248483381
+    second: hanel_raw_10
+  - first:
+      213: 7587875536665987273
+    second: hanel_raw_11
+  - first:
+      213: 8607194293991587134
+    second: hanel_raw_12
+  - first:
+      213: -4712860117436018969
+    second: hanel_raw_13
+  - first:
+      213: -8876998177700152269
+    second: hanel_raw_14
+  - first:
+      213: 1190096786460106264
+    second: hanel_raw_15
+  - first:
+      213: -4082734042586758213
+    second: hanel_raw_16
+  - first:
+      213: -6842464350740754292
+    second: hanel_raw_17
+  - first:
+      213: -5131261598408159879
+    second: hanel_raw_18
+  - first:
+      213: 7987686618444265186
+    second: hanel_raw_19
+  - first:
+      213: 5107819000113113495
+    second: hanel_raw_20
+  - first:
+      213: 948637453629165242
+    second: hanel_raw_21
+  - first:
+      213: -775908062359721846
+    second: hanel_raw_22
+  - first:
+      213: 8884771063889840137
+    second: hanel_raw_23
+  - first:
+      213: 3551392863033297260
+    second: hanel_raw_24
+  - first:
+      213: 4929411651816921928
+    second: hanel_raw_25
+  - first:
+      213: 8946535965292704227
+    second: hanel_raw_26
+  - first:
+      213: 3661252777497719152
+    second: hanel_raw_27
+  - first:
+      213: -4246357413723312521
+    second: hanel_raw_28
+  - first:
+      213: -9205393873399017888
+    second: hanel_raw_29
+  - first:
+      213: 3398768476389580138
+    second: hanel_raw_30
+  - first:
+      213: 1242446130153946223
+    second: hanel_raw_31
+  - first:
+      213: 3364534081825983217
+    second: hanel_raw_32
+  - first:
+      213: 6998055167438275030
+    second: hanel_raw_33
+  - first:
+      213: -5897818289148079808
+    second: hanel_raw_34
+  - first:
+      213: -3853944947133189613
+    second: hanel_raw_35
+  - first:
+      213: -5302050905674288220
+    second: hanel_raw_36
+  - first:
+      213: 1808301560839561713
+    second: hanel_raw_37
+  - first:
+      213: 6222198938335924665
+    second: hanel_raw_38
+  - first:
+      213: -4522986662412189705
+    second: hanel_raw_39
+  - first:
+      213: 8249558546852332519
+    second: hanel_raw_40
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: hanel_raw_0
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 351
+        width: 199
+        height: 343
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f7fb3ff0ab84c750800000000000000
+      internalID: 6324333300328167410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_1
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 313
+        width: 263
+        height: 381
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd9f31b23e66046b0800000000000000
+      internalID: -5314134434430846499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_2
+      rect:
+        serializedVersion: 2
+        x: 523
+        y: 327
+        width: 313
+        height: 367
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54e27d83fea784c70800000000000000
+      internalID: 8955543026895629893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_3
+      rect:
+        serializedVersion: 2
+        x: 845
+        y: 341
+        width: 272
+        height: 353
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c9d33490955cfb50800000000000000
+      internalID: 6628266831032605129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_4
+      rect:
+        serializedVersion: 2
+        x: 1090
+        y: 425
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6da75632fd071f970800000000000000
+      internalID: 8786928451650419414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_5
+      rect:
+        serializedVersion: 2
+        x: 1092
+        y: 417
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc3671993dad1f9b0800000000000000
+      internalID: -5048013104964213812
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_6
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 284
+        width: 265
+        height: 410
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8aa9cf626904e4a10800000000000000
+      internalID: 1895523506812918440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_7
+      rect:
+        serializedVersion: 2
+        x: 1398
+        y: 377
+        width: 199
+        height: 317
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b65dce0c3784ddf80800000000000000
+      internalID: -8080222494437616277
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_8
+      rect:
+        serializedVersion: 2
+        x: 1633
+        y: 321
+        width: 250
+        height: 379
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4216632b3d47c6680800000000000000
+      internalID: -8760498722565627612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_9
+      rect:
+        serializedVersion: 2
+        x: 1878
+        y: 293
+        width: 281
+        height: 375
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8a2936686c763480800000000000000
+      internalID: -8919805224127223154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_10
+      rect:
+        serializedVersion: 2
+        x: 1078
+        y: 401
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53aed4d6d4d679b50800000000000000
+      internalID: 6599863958248483381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_11
+      rect:
+        serializedVersion: 2
+        x: 1086
+        y: 403
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c84ada299c8d4960800000000000000
+      internalID: 7587875536665987273
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_12
+      rect:
+        serializedVersion: 2
+        x: 821
+        y: 357
+        width: 17
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3d33268b95e27770800000000000000
+      internalID: 8607194293991587134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_13
+      rect:
+        serializedVersion: 2
+        x: 1888
+        y: 369
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7eece1861be889eb0800000000000000
+      internalID: -4712860117436018969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_14
+      rect:
+        serializedVersion: 2
+        x: 223
+        y: 351
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33c746290319ec480800000000000000
+      internalID: -8876998177700152269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_15
+      rect:
+        serializedVersion: 2
+        x: 1367
+        y: 353
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81ed94dc8b2148010800000000000000
+      internalID: 1190096786460106264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_16
+      rect:
+        serializedVersion: 2
+        x: 1886
+        y: 351
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb3c83ff4073757c0800000000000000
+      internalID: -4082734042586758213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_17
+      rect:
+        serializedVersion: 2
+        x: 1888
+        y: 321
+        width: 26
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c80d2d90deeaa01a0800000000000000
+      internalID: -6842464350740754292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_18
+      rect:
+        serializedVersion: 2
+        x: 1892
+        y: 357
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97d474943c81ac8b0800000000000000
+      internalID: -5131261598408159879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_19
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 15
+        width: 240
+        height: 323
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e6f28da8a6f9de60800000000000000
+      internalID: 7987686618444265186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_20
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 18
+        width: 217
+        height: 315
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 799abb6715e92e640800000000000000
+      internalID: 5107819000113113495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_21
+      rect:
+        serializedVersion: 2
+        x: 509
+        y: 0
+        width: 299
+        height: 334
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abe823cecbc3a2d00800000000000000
+      internalID: 948637453629165242
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_22
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 325
+        width: 20
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a88efac6abb6b35f0800000000000000
+      internalID: -775908062359721846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_23
+      rect:
+        serializedVersion: 2
+        x: 820
+        y: 15
+        width: 255
+        height: 318
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 908c2d5853c0d4b70800000000000000
+      internalID: 8884771063889840137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_24
+      rect:
+        serializedVersion: 2
+        x: 1074
+        y: 13
+        width: 285
+        height: 320
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6905fa2ef4194130800000000000000
+      internalID: 3551392863033297260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_25
+      rect:
+        serializedVersion: 2
+        x: 1367
+        y: 15
+        width: 237
+        height: 333
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84b183ab7c9c86440800000000000000
+      internalID: 4929411651816921928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_26
+      rect:
+        serializedVersion: 2
+        x: 257
+        y: 246
+        width: 28
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e137854f0b782c70800000000000000
+      internalID: 8946535965292704227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_27
+      rect:
+        serializedVersion: 2
+        x: 1339
+        y: 256
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 071f9a3c0026fc230800000000000000
+      internalID: 3661252777497719152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_28
+      rect:
+        serializedVersion: 2
+        x: 1664
+        y: 18
+        width: 205
+        height: 273
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77eecad2e68e115c0800000000000000
+      internalID: -4246357413723312521
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_29
+      rect:
+        serializedVersion: 2
+        x: 539
+        y: 195
+        width: 7
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06e8e7e5b0fdf3080800000000000000
+      internalID: -9205393873399017888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_30
+      rect:
+        serializedVersion: 2
+        x: 1878
+        y: 0
+        width: 281
+        height: 230
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6d1ffcfbe9da2f20800000000000000
+      internalID: 3398768476389580138
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_31
+      rect:
+        serializedVersion: 2
+        x: 1337
+        y: 186
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6c72603c2e0e3110800000000000000
+      internalID: 1242446130153946223
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_32
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 140
+        width: 8
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1faceeddbe931be20800000000000000
+      internalID: 3364534081825983217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_33
+      rect:
+        serializedVersion: 2
+        x: 1078
+        y: 136
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d1ceb5f8161e1160800000000000000
+      internalID: 6998055167438275030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_34
+      rect:
+        serializedVersion: 2
+        x: 798
+        y: 99
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 041d685938db62ea0800000000000000
+      internalID: -5897818289148079808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_35
+      rect:
+        serializedVersion: 2
+        x: 802
+        y: 93
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 312f63a5d79048ac0800000000000000
+      internalID: -3853944947133189613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_36
+      rect:
+        serializedVersion: 2
+        x: 1053
+        y: 97
+        width: 8
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a3fe32fac45b66b0800000000000000
+      internalID: -5302050905674288220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_37
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 79
+        width: 6
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f160a450b0681910800000000000000
+      internalID: 1808301560839561713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_38
+      rect:
+        serializedVersion: 2
+        x: 277
+        y: 48
+        width: 12
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b15351c7f0b95650800000000000000
+      internalID: 6222198938335924665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_39
+      rect:
+        serializedVersion: 2
+        x: 286
+        y: 45
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ff7717289f1b31c0800000000000000
+      internalID: -4522986662412189705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hanel_raw_40
+      rect:
+        serializedVersion: 2
+        x: 1359
+        y: 17
+        width: 22
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e3cbe25ac15c7270800000000000000
+      internalID: 8249558546852332519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      hanel_raw_0: 6324333300328167410
+      hanel_raw_1: -5314134434430846499
+      hanel_raw_10: 6599863958248483381
+      hanel_raw_11: 7587875536665987273
+      hanel_raw_12: 8607194293991587134
+      hanel_raw_13: -4712860117436018969
+      hanel_raw_14: -8876998177700152269
+      hanel_raw_15: 1190096786460106264
+      hanel_raw_16: -4082734042586758213
+      hanel_raw_17: -6842464350740754292
+      hanel_raw_18: -5131261598408159879
+      hanel_raw_19: 7987686618444265186
+      hanel_raw_2: 8955543026895629893
+      hanel_raw_20: 5107819000113113495
+      hanel_raw_21: 948637453629165242
+      hanel_raw_22: -775908062359721846
+      hanel_raw_23: 8884771063889840137
+      hanel_raw_24: 3551392863033297260
+      hanel_raw_25: 4929411651816921928
+      hanel_raw_26: 8946535965292704227
+      hanel_raw_27: 3661252777497719152
+      hanel_raw_28: -4246357413723312521
+      hanel_raw_29: -9205393873399017888
+      hanel_raw_3: 6628266831032605129
+      hanel_raw_30: 3398768476389580138
+      hanel_raw_31: 1242446130153946223
+      hanel_raw_32: 3364534081825983217
+      hanel_raw_33: 6998055167438275030
+      hanel_raw_34: -5897818289148079808
+      hanel_raw_35: -3853944947133189613
+      hanel_raw_36: -5302050905674288220
+      hanel_raw_37: 1808301560839561713
+      hanel_raw_38: 6222198938335924665
+      hanel_raw_39: -4522986662412189705
+      hanel_raw_4: 8786928451650419414
+      hanel_raw_40: 8249558546852332519
+      hanel_raw_5: -5048013104964213812
+      hanel_raw_6: 1895523506812918440
+      hanel_raw_7: -8080222494437616277
+      hanel_raw_8: -8760498722565627612
+      hanel_raw_9: -8919805224127223154
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

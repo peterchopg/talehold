@@ -54,17 +54,17 @@
     { "kind": "tree", "at": [-3, 3] }, { "kind": "well", "at": [12, -14] }
   ],
   "people": [
-    { "name": "바텐더",   "building": "tavern", "at": [11, 2], "pose": "stand", "face": "s", "body": "#3E6E8E", "skin": "#F1C9A5", "hair": "#4A2E1C", "anim": "sway" },
-    { "name": "손님 1",   "building": "tavern", "at": [2, 3],  "pose": "sit",   "face": "s", "body": "#9E3B33", "skin": "#E8B48A", "hair": "#C9A13B" },
-    { "name": "손님 2",   "building": "tavern", "at": [1, 4],  "pose": "sit",   "face": "e", "body": "#4F7A3A", "skin": "#C68B5E", "hair": "#1E1E1E" },
-    { "name": "손님 3",   "building": "tavern", "at": [3, 4],  "pose": "sit",   "face": "w", "body": "#7A4E8E", "skin": "#F1C9A5", "hair": "#8A3A1E" },
-    { "name": "손님 4",   "building": "tavern", "at": [6, 6],  "pose": "sit",   "face": "e", "body": "#B07A2A", "skin": "#9A6A45", "hair": "#2B2B2B" },
-    { "name": "손님 5",   "building": "tavern", "at": [3, 8],  "pose": "sit",   "face": "s", "body": "#3A5A8E", "skin": "#E8B48A", "hair": "#6B4A2E" },
-    { "name": "손님 6",   "building": "tavern", "at": [4, 10], "pose": "sit",   "face": "n", "body": "#8E3A5A", "skin": "#F1C9A5", "hair": "#D8D0C0" },
-    { "name": "단골",     "building": "tavern", "at": [10, 4], "pose": "stand", "face": "n", "body": "#5A6B3A", "skin": "#C68B5E", "hair": "#3A2A1A" },
-    { "name": "들어오는 사람", "building": "tavern", "at": [6, 14], "pose": "walk", "face": "n", "body": "#2E6E6A", "skin": "#F1C9A5", "hair": "#A0522D",
+    { "name": "바텐더", "archetype": "mira",   "building": "tavern", "at": [11, 2], "pose": "stand", "face": "s", "body": "#3E6E8E", "skin": "#F1C9A5", "hair": "#4A2E1C", "anim": "sway" },
+    { "name": "손님 1", "archetype": "garon",   "building": "tavern", "at": [2, 3],  "pose": "sit",   "face": "s", "body": "#9E3B33", "skin": "#E8B48A", "hair": "#C9A13B" },
+    { "name": "손님 2", "archetype": "thor",   "building": "tavern", "at": [1, 4],  "pose": "sit",   "face": "e", "body": "#4F7A3A", "skin": "#C68B5E", "hair": "#1E1E1E" },
+    { "name": "손님 3", "archetype": "riel",   "building": "tavern", "at": [3, 4],  "pose": "sit",   "face": "w", "body": "#7A4E8E", "skin": "#F1C9A5", "hair": "#8A3A1E" },
+    { "name": "손님 4", "archetype": "albert",   "building": "tavern", "at": [6, 6],  "pose": "sit",   "face": "e", "body": "#B07A2A", "skin": "#9A6A45", "hair": "#2B2B2B" },
+    { "name": "손님 5", "archetype": "hanel",   "building": "tavern", "at": [3, 8],  "pose": "sit",   "face": "s", "body": "#3A5A8E", "skin": "#E8B48A", "hair": "#6B4A2E" },
+    { "name": "손님 6", "archetype": "cedric",   "building": "tavern", "at": [4, 10], "pose": "sit",   "face": "n", "body": "#8E3A5A", "skin": "#F1C9A5", "hair": "#D8D0C0" },
+    { "name": "단골", "archetype": "bron",     "building": "tavern", "at": [10, 4], "pose": "stand", "face": "n", "body": "#5A6B3A", "skin": "#C68B5E", "hair": "#3A2A1A" },
+    { "name": "들어오는 사람", "archetype": "thor", "building": "tavern", "at": [6, 14], "pose": "walk", "face": "n", "body": "#2E6E6A", "skin": "#F1C9A5", "hair": "#A0522D",
       "path": [6, 14, 6, 11, 6, 9, 7, 8, 7, 7], "sitAtEnd": "n" },
-    { "name": "요리사",   "building": "canteen", "at": [4, 1], "pose": "stand", "face": "n", "body": "#D0D0C8", "skin": "#E8B48A", "hair": "#2B2B2B", "anim": "sway" },
-    { "name": "식사 1",   "building": "canteen", "at": [3, 3], "pose": "sit",   "face": "s", "body": "#9E3B33", "skin": "#C68B5E", "hair": "#1E1E1E" }
+    { "name": "요리사", "archetype": "mira",   "building": "canteen", "at": [4, 1], "pose": "stand", "face": "n", "body": "#D0D0C8", "skin": "#E8B48A", "hair": "#2B2B2B", "anim": "sway" },
+    { "name": "식사 1", "archetype": "hanel",   "building": "canteen", "at": [3, 3], "pose": "sit",   "face": "s", "body": "#9E3B33", "skin": "#C68B5E", "hair": "#1E1E1E" }
   ]
 }
