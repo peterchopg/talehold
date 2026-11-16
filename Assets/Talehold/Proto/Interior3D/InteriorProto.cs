@@ -12,7 +12,7 @@ namespace Talehold.Proto
     [Serializable] public class ProtoGround { public float[] size, center; public string grass, path; }
     [Serializable] public class ProtoPath { public float[] from, to; }
     [Serializable] public class ProtoBuilding { public string id, roof, wall, floor; public int[] origin; public bool hover; public string[] rows; }
-    [Serializable] public class ProtoPiece { public string ch, kind, color, anchor; public float[] size; public float y; }
+    [Serializable] public class ProtoPiece { public string ch, kind, color, anchor, model; public float[] size; public float y, yaw; public bool merge; }
     [Serializable] public class ProtoProp { public string kind; public float[] at; }
     [Serializable] public class ProtoPerson { public string name, building, pose, face, body, skin, hair, anim, sitAtEnd, archetype; public int[] at, path; }
     [Serializable]
@@ -203,6 +203,7 @@ namespace Talehold.Proto
             var legend = new Dictionary<char, ProtoPiece>();
             foreach (var p in _l.legend) legend[p.ch[0]] = p;
             var floor = Hex(def.floor);
+            var used = new bool[depth, width]; // 묶어서 지은 가구 칸 (09 9.15)
 
             for (int r = 0; r < depth; r++)
             for (int c = 0; c < width; c++)
@@ -226,7 +227,19 @@ namespace Talehold.Proto
                     else AddSegment(piece, root, at, 1.45f, h - 1.45f, def.wall); // 문 위 인방
                     built.Walls.Add(piece);
                 }
-                else if (legend.TryGetValue(ch, out var p)) { _outline = true; BuildPiece(root, p, at); _outline = false; }
+                else if (legend.TryGetValue(ch, out var p) && !used[r, c])
+                {
+                    // 같은 가구가 이어진 칸은 물체 하나로 (가로로 이어진 길이 × 같은 길이가 이어진 줄 수)
+                    int w = 1, h = 1;
+                    if (p.merge)
+                    {
+                        while (c + w < width && def.rows[r][c + w] == ch && !used[r, c + w]) w++;
+                        while (r + h < depth && RunMatches(def.rows[r + h], c, w, ch, used, r + h)) h++;
+                    }
+                    for (int dr = 0; dr < h; dr++) for (int dc = 0; dc < w; dc++) used[r + dr, c + dc] = true;
+                    var center = at + new Vector3((w - 1) / 2f, 0f, -(h - 1) / 2f);
+                    _outline = true; BuildPiece(root, p, center, w, h); _outline = false;
+                }
             }
             built.Roof = BuildRoof(root, built.Area, def.roof, def.wall);
             _buildings.Add(built);
@@ -248,9 +261,20 @@ namespace Talehold.Proto
             piece.Full.Add(0.6f);
         }
 
-        void BuildPiece(Transform parent, ProtoPiece p, Vector3 at)
+        static bool RunMatches(string row, int c, int w, char ch, bool[,] used, int r)
         {
-            var size = new Vector3(p.size[0], p.size[1], p.size[2]);
+            for (int i = 0; i < w; i++) if (c + i >= row.Length || row[c + i] != ch || used[r, c + i]) return false;
+            return true;
+        }
+
+        void BuildPiece(Transform parent, ProtoPiece p, Vector3 at, int w = 1, int h = 1)
+        {
+            var size = new Vector3(p.size[0] + (w - 1), p.size[1], p.size[2] + (h - 1));
+            if (TryModel(parent, p, at, size))
+            {
+                if (p.kind == "hearth") FireLight(parent, at);
+                return;
+            }
             if (p.anchor == "north") at += Vector3.forward * (1f - size.z) / 2f;
             var center = at + Vector3.up * (p.y + size.y / 2f);
             switch (p.kind)
@@ -264,20 +288,25 @@ namespace Talehold.Proto
                     Box(parent, "Hearth Mouth", at + new Vector3(0, 0.3f, -size.z / 2f + 0.05f), new Vector3(size.x * 0.6f, 0.45f, 0.12f), "#2A1E18");
                     var fire = Prim(PrimitiveType.Sphere, parent, "Fire", at + new Vector3(0, 0.22f, -size.z / 2f + 0.12f), Vector3.one * 0.28f, "#FF9A3A");
                     Emit(fire, Hex("#FF7A1A") * 3f);
-                    var light = new GameObject("Fire Light").AddComponent<Light>();
-                    light.transform.SetParent(parent, false);
-                    light.transform.position = at + new Vector3(0, 0.6f, -0.9f);
-                    light.type = LightType.Point;
-                    light.color = Hex("#FFA24A");
-                    light.range = 5f;
-                    light.intensity = 2.2f;
-                    _fires.Add(light);
+                    FireLight(parent, at);
                     break;
                 }
                 default:
                     Box(parent, "Piece " + p.ch, center, size, p.color);
                     break;
             }
+        }
+
+        void FireLight(Transform parent, Vector3 at)
+        {
+            var light = new GameObject("Fire Light").AddComponent<Light>();
+            light.transform.SetParent(parent, false);
+            light.transform.position = at + new Vector3(0, 0.6f, -0.9f);
+            light.type = LightType.Point;
+            light.color = Hex("#FFA24A");
+            light.range = 5f;
+            light.intensity = 2.2f;
+            _fires.Add(light);
         }
 
         GameObject BuildRoof(Transform parent, Rect area, string color, string wall)

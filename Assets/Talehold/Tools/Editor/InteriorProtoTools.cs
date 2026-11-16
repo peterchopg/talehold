@@ -31,8 +31,42 @@ namespace Talehold.Tools.Editor
             var proto = go.AddComponent<InteriorProto>();
             proto.Layout = AssetDatabase.LoadAssetAtPath<TextAsset>(LayoutPath);
             proto.RendererIndex = index;
+            proto.PropModels = LoadPropModels();
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log($"[Proto] 장면 저장: {ScenePath} (렌더러 순번 {index}). 열고 Play: R 지붕, Q/E 돌리기, 휠 확대, 건물 위 마우스 = 지붕 걷기");
+        }
+
+        const string PropsDir = "Assets/Art/Props3D";
+
+        /// <summary>
+        /// 3D 배경 모델 (09 9.15): Props3D/{id}/{id}.fbx마다 축 변환을 굽고 내장 텍스처를 Textures/로 꺼낸 뒤 목록으로 돌려준다.
+        /// </summary>
+        static System.Collections.Generic.List<PropModel> LoadPropModels()
+        {
+            var list = new System.Collections.Generic.List<PropModel>();
+            if (!AssetDatabase.IsValidFolder(PropsDir)) return list;
+            foreach (var dir in AssetDatabase.GetSubFolders(PropsDir).OrderBy(d => d, StringComparer.Ordinal))
+            {
+                string id = Path.GetFileName(dir);
+                string fbx = dir + "/" + id + ".fbx";
+                var imp = AssetImporter.GetAtPath(fbx) as ModelImporter;
+                if (imp == null) continue;
+                string texDir = dir + "/Textures";
+                if (!imp.bakeAxisConversion || !AssetDatabase.IsValidFolder(texDir))
+                {
+                    imp.bakeAxisConversion = true;
+                    if (!AssetDatabase.IsValidFolder(texDir)) AssetDatabase.CreateFolder(dir, "Textures");
+                    imp.ExtractTextures(texDir);
+                    AssetDatabase.Refresh();
+                    imp.SaveAndReimport();
+                }
+                var tex = AssetDatabase.FindAssets("t:Texture2D", new[] { texDir })
+                    .Select(g => AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(g)))
+                    .FirstOrDefault(t => t != null && !t.name.Contains("normal"));
+                list.Add(new PropModel { id = id, prefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbx), texture = tex });
+            }
+            Debug.Log("[Proto] 3D 배경 모델 " + list.Count + "개: " + string.Join(", ", list.Select(m => m.id)));
+            return list;
         }
 
         /// <summary>Universal Renderer 자산을 만들고 파이프라인 렌더러 목록에 없으면 붙인다. 순번을 돌려준다.</summary>

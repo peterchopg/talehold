@@ -40,14 +40,14 @@
     }
   ],
   "legend": [
-    { "ch": "S", "kind": "box",      "size": [0.9, 1.5, 0.45], "y": 0,    "color": "#6E4B2E", "anchor": "north" },
-    { "ch": "H", "kind": "hearth",   "size": [1.0, 0.9, 0.8],  "y": 0,    "color": "#8A8A8A", "anchor": "north" },
-    { "ch": "B", "kind": "cylinder", "size": [0.7, 0.8, 0.7],  "y": 0,    "color": "#7A5230" },
-    { "ch": "K", "kind": "box",      "size": [1.0, 0.85, 0.6], "y": 0,    "color": "#5C3B22" },
-    { "ch": "T", "kind": "cylinder", "size": [0.9, 0.62, 0.9], "y": 0,    "color": "#8B5E3C" },
-    { "ch": "s", "kind": "cylinder", "size": [0.4, 0.36, 0.4], "y": 0,    "color": "#6F4A2D" },
-    { "ch": "L", "kind": "box",      "size": [1.0, 0.62, 0.8], "y": 0,    "color": "#8B5E3C" },
-    { "ch": "b", "kind": "box",      "size": [1.0, 0.36, 0.4], "y": 0,    "color": "#6F4A2D" }
+    { "ch": "S", "kind": "box", "model": "shelf", "merge": true,      "size": [0.9, 1.7, 0.45], "y": 0,    "color": "#6E4B2E", "anchor": "north" },
+    { "ch": "H", "kind": "hearth", "model": "hearth", "merge": true,   "size": [1.0, 1.6, 0.8],  "y": 0,    "color": "#8A8A8A", "anchor": "north" },
+    { "ch": "B", "kind": "cylinder", "model": "barrel", "size": [0.7, 0.8, 0.7],  "y": 0,    "color": "#7A5230" },
+    { "ch": "K", "kind": "box", "model": "bar_counter", "merge": true,      "size": [1.0, 0.85, 0.6], "y": 0,    "color": "#5C3B22" },
+    { "ch": "T", "kind": "cylinder", "model": "round_table", "size": [0.9, 0.62, 0.9], "y": 0,    "color": "#8B5E3C" },
+    { "ch": "s", "kind": "cylinder", "model": "stool", "size": [0.4, 0.36, 0.4], "y": 0,    "color": "#6F4A2D" },
+    { "ch": "L", "kind": "box", "model": "long_table", "merge": true,      "size": [1.0, 0.62, 0.8], "y": 0,    "color": "#8B5E3C" },
+    { "ch": "b", "kind": "box", "model": "bench", "merge": true,      "size": [1.0, 0.36, 0.4], "y": 0,    "color": "#6F4A2D" }
   ],
   "props": [
     { "kind": "tree", "at": [-4, -14] }, { "kind": "tree", "at": [27, 2] }, { "kind": "tree", "at": [14, 3] },
