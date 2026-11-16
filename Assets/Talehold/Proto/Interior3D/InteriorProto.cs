@@ -25,9 +25,10 @@ namespace Talehold.Proto
         public ProtoPiece[] legend;
         public ProtoProp[] props;
         public ProtoPerson[] people;
+        public ProtoPixel pixel;
     }
 
-    public sealed class InteriorProto : MonoBehaviour
+    public sealed partial class InteriorProto : MonoBehaviour
     {
         public TextAsset Layout;
         [Tooltip("파이프라인 렌더러 목록에서 Universal Renderer의 순번 (InteriorProtoTools.Setup이 채운다)")]
@@ -64,6 +65,7 @@ namespace Talehold.Proto
             public Vector3[] Path;
             public float Phase, Clock;
             public bool Sitting;
+            public SpriteRig Sprite;
         }
 
         ProtoLayout _l;
@@ -88,10 +90,13 @@ namespace Talehold.Proto
             _buildings.Clear(); _people.Clear(); _fires.Clear();
 
             SetupCameraAndLight();
+            SetupPixel();
             BuildGround();
             foreach (var b in _l.buildings) BuildBuilding(b);
+            _outline = true; // 가구·소품·사람에만 외곽선 (도트 렌더 시험)
             foreach (var p in _l.props) BuildProp(p);
             foreach (var p in _l.people) BuildPerson(p);
+            _outline = false;
 
             var tavern = _buildings[0].Area;
             Target = new Vector3(tavern.center.x, 0.6f, tavern.center.y);
@@ -186,7 +191,7 @@ namespace Talehold.Proto
                     else AddSegment(piece, root, at, 1.45f, h - 1.45f, def.wall); // 문 위 인방
                     built.Walls.Add(piece);
                 }
-                else if (legend.TryGetValue(ch, out var p)) BuildPiece(root, p, at);
+                else if (legend.TryGetValue(ch, out var p)) { _outline = true; BuildPiece(root, p, at); _outline = false; }
             }
             built.Roof = BuildRoof(root, built.Area, def.roof, def.wall);
             _buildings.Add(built);
@@ -312,25 +317,12 @@ namespace Talehold.Proto
             p.Root.rotation = Quaternion.Euler(0, Face(def.face), 0);
 
             p.StandLegs = Group(p.Root, "Stand Legs");
-            for (int s = -1; s <= 1; s += 2)
-                Box(p.StandLegs, "Leg", new Vector3(s * 0.08f, 0.14f, 0), new Vector3(0.11f, 0.28f, 0.12f), "#4A3A2E", local: true);
             p.SitLegs = Group(p.Root, "Sit Legs");
-            for (int s = -1; s <= 1; s += 2)
-            {
-                Box(p.SitLegs, "Thigh", new Vector3(s * 0.08f, 0.42f, 0.14f), new Vector3(0.11f, 0.11f, 0.28f), "#4A3A2E", local: true);
-                Box(p.SitLegs, "Shin", new Vector3(s * 0.08f, 0.2f, 0.26f), new Vector3(0.1f, 0.4f, 0.1f), "#4A3A2E", local: true);
-            }
-
             p.Upper = Group(p.Root, "Upper");
-            Prim(PrimitiveType.Capsule, p.Upper, "Body", new Vector3(0, 0.52f, 0), new Vector3(0.38f, 0.26f, 0.32f), def.body, local: true);
-            for (int s = -1; s <= 1; s += 2)
-                Prim(PrimitiveType.Capsule, p.Upper, "Arm", new Vector3(s * 0.22f, 0.54f, 0.02f), new Vector3(0.11f, 0.17f, 0.11f), def.body, local: true);
             p.Head = Group(p.Upper, "Head");
             p.Head.localPosition = new Vector3(0, 0.98f, 0);
-            Prim(PrimitiveType.Sphere, p.Head, "Face", Vector3.zero, Vector3.one * 0.5f, def.skin, local: true);
-            Prim(PrimitiveType.Sphere, p.Head, "Hair", new Vector3(0, 0.07f, -0.04f), new Vector3(0.53f, 0.42f, 0.52f), def.hair, local: true);
-            for (int s = -1; s <= 1; s += 2)
-                Prim(PrimitiveType.Sphere, p.Head, "Eye", new Vector3(s * 0.09f, -0.02f, 0.225f), Vector3.one * 0.065f, "#1A1410", local: true);
+            if (Style == CharacterStyle.Mesh) MeshBody(p, def);
+            else MakeSprite(p);
 
             if (def.path != null && def.path.Length >= 4)
             {
@@ -339,6 +331,26 @@ namespace Talehold.Proto
             }
             SetPose(p, def.pose == "sit");
             _people.Add(p);
+        }
+
+        /// <summary>B안: 도형 3D 사람.</summary>
+        void MeshBody(Person p, ProtoPerson def)
+        {
+            for (int s = -1; s <= 1; s += 2)
+                Box(p.StandLegs, "Leg", new Vector3(s * 0.08f, 0.14f, 0), new Vector3(0.11f, 0.28f, 0.12f), "#4A3A2E", local: true);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Box(p.SitLegs, "Thigh", new Vector3(s * 0.08f, 0.42f, 0.14f), new Vector3(0.11f, 0.11f, 0.28f), "#4A3A2E", local: true);
+                Box(p.SitLegs, "Shin", new Vector3(s * 0.08f, 0.2f, 0.26f), new Vector3(0.1f, 0.4f, 0.1f), "#4A3A2E", local: true);
+            }
+
+            Prim(PrimitiveType.Capsule, p.Upper, "Body", new Vector3(0, 0.52f, 0), new Vector3(0.38f, 0.26f, 0.32f), def.body, local: true);
+            for (int s = -1; s <= 1; s += 2)
+                Prim(PrimitiveType.Capsule, p.Upper, "Arm", new Vector3(s * 0.22f, 0.54f, 0.02f), new Vector3(0.11f, 0.17f, 0.11f), def.body, local: true);
+            Prim(PrimitiveType.Sphere, p.Head, "Face", Vector3.zero, Vector3.one * 0.5f, def.skin, local: true);
+            Prim(PrimitiveType.Sphere, p.Head, "Hair", new Vector3(0, 0.07f, -0.04f), new Vector3(0.53f, 0.42f, 0.52f), def.hair, local: true);
+            for (int s = -1; s <= 1; s += 2)
+                Prim(PrimitiveType.Sphere, p.Head, "Eye", new Vector3(s * 0.09f, -0.02f, 0.225f), Vector3.one * 0.065f, "#1A1410", local: true);
         }
 
         static void SetPose(Person p, bool sit)
@@ -361,6 +373,7 @@ namespace Talehold.Proto
             var rot = Quaternion.Euler(30f, _yawShown, 0f);
             Camera.transform.rotation = rot;
             Camera.transform.position = Target - rot * Vector3.forward * 60f;
+            AfterCamera();
         }
 
         public void SnapCamera()
@@ -408,13 +421,22 @@ namespace Talehold.Proto
                     string id = Hovered ?? _buildings[0].Def.id;
                     if (!Opened.Remove(id)) Opened.Add(id);
                 }
+                // T: 캐릭터 A안(도트 스프라이트) ↔ B안(도형 3D), P: 도트 렌더 켜기·끄기 (09 9.9 4단계)
+                if (kb.tKey.wasPressedThisFrame) { Style = Style == CharacterStyle.Sprite ? CharacterStyle.Mesh : CharacterStyle.Sprite; Build(); }
+                if (kb.pKey.wasPressedThisFrame) { PixelLook = !PixelLook; SetPixelOff(); Build(); }
             }
             if (mouse != null)
             {
                 float scroll = mouse.scroll.ReadValue().y;
-                if (Mathf.Abs(scroll) > 0.01f) Zoom = Mathf.Clamp(Zoom - Mathf.Sign(scroll) * 0.6f, 3f, 16f);
+                if (Mathf.Abs(scroll) > 0.01f)
+                {
+                    if (PixelLook) PixelScale = NextScale(scroll > 0 ? 1 : -1); // 도트는 정수배로만 확대
+                    else Zoom = Mathf.Clamp(Zoom - Mathf.Sign(scroll) * 0.6f, 3f, 16f);
+                }
                 Hovered = null;
-                var ray = Camera.ScreenPointToRay(mouse.position.ReadValue());
+                var mp = mouse.position.ReadValue();
+                if (PixelLook) mp /= Mathf.Max(1, PixelScale); // 카메라는 낮은 해상도 텍스처에 그린다
+                var ray = Camera.ScreenPointToRay(mp);
                 var plane = new Plane(Vector3.up, Vector3.up * _l.wallHeight * 0.5f);
                 if (plane.Raycast(ray, out float d))
                 {
@@ -505,6 +527,7 @@ namespace Talehold.Proto
             if (local) t.localPosition = pos; else t.position = pos;
             t.localScale = scale;
             go.GetComponent<MeshRenderer>().sharedMaterial = Mat(Hex(color));
+            AddOutline(go);
             return t;
         }
 
@@ -523,7 +546,7 @@ namespace Talehold.Proto
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit");
             m = new Material(shader) { name = "Proto " + key };
             m.SetColor("_BaseColor", c);
-            m.SetFloat("_Smoothness", 0.12f);
+            m.SetFloat("_Smoothness", PixelLook ? 0f : 0.12f);
             _mats[key] = m;
             return m;
         }

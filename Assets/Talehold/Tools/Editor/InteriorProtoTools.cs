@@ -68,6 +68,8 @@ namespace Talehold.Tools.Editor
             Setup();
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             var proto = UnityEngine.Object.FindAnyObjectByType<InteriorProto>();
+            proto.PixelLook = false; // 1단계 매끈한 3D 그대로 (도트 렌더는 SnapshotPixel)
+            proto.Style = InteriorProto.CharacterStyle.Mesh;
             proto.Build();
             var center = proto.Target;
 
@@ -78,6 +80,73 @@ namespace Talehold.Tools.Editor
             Shot(proto, outDir, "4_close", 0, 4.2f, center + new Vector3(-2.5f, 0, 1f));
             proto.Opened.Add("canteen");
             Shot(proto, outDir, "5_wide", 1, 13f, center + new Vector3(7f, 0, -2f));
+        }
+
+        /// <summary>
+        /// 4단계 도트 렌더 시험: 낮은 해상도(1920×1080 ÷ 배율)로 그려 정수배로 키운다. A안 도트 스프라이트, B안 도형 3D.
+        /// </summary>
+        [MenuItem("Talehold/실내 비교 시험/도트 스냅샷")]
+        public static void SnapshotPixel()
+        {
+            string outDir = Arg("-protoOut") ?? Path.Combine("Temp", "protopx");
+            Directory.CreateDirectory(outDir);
+            Setup();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var proto = UnityEngine.Object.FindAnyObjectByType<InteriorProto>();
+            proto.PixelLook = true;
+            foreach (var style in new[] { InteriorProto.CharacterStyle.Sprite, InteriorProto.CharacterStyle.Mesh })
+            {
+                proto.Style = style;
+                proto.Opened.Clear();
+                proto.Build();
+                var center = proto.Target;
+                string tag = style == InteriorProto.CharacterStyle.Sprite ? "A" : "B";
+                if (style == InteriorProto.CharacterStyle.Sprite) ShotPixel(proto, outDir, tag + "_1_roof_on", 3, 0, center);
+                proto.Opened.Add("tavern");
+                ShotPixel(proto, outDir, tag + "_2_roof_off", 3, 0, center);
+                ShotPixel(proto, outDir, tag + "_4_close", 4, 0, center + new Vector3(-2.5f, 0, 1f));
+                if (style == InteriorProto.CharacterStyle.Sprite)
+                {
+                    ShotPixel(proto, outDir, tag + "_3_rotated", 3, 2, center);
+                    proto.Opened.Add("canteen");
+                    ShotPixel(proto, outDir, tag + "_5_wide", 2, 1, center + new Vector3(7f, 0, -2f));
+                }
+            }
+        }
+
+        static void ShotPixel(InteriorProto proto, string outDir, string name, int scale, int yawStep, Vector3 target)
+        {
+            const int outW = 1920, outH = 1080;
+            int w = outW / scale, h = outH / scale;
+            proto.YawStep = yawStep;
+            proto.Zoom = proto.ZoomForTexels(h);
+            proto.Target = target;
+            proto.SnapCamera();
+            proto.ApplyRoofs();
+            var cam = proto.Camera;
+            var rt = new RenderTexture(w, h, 24) { filterMode = FilterMode.Point };
+            cam.targetTexture = rt;
+            cam.aspect = (float)w / h;
+            cam.Render();
+            RenderTexture.active = rt;
+            var low = new Texture2D(w, h, TextureFormat.RGB24, false);
+            low.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            low.Apply();
+            cam.targetTexture = null;
+            RenderTexture.active = null;
+            UnityEngine.Object.DestroyImmediate(rt);
+            // 정수배 최근접 확대
+            var src = low.GetPixels32();
+            var dst = new Color32[outW * outH];
+            for (int y = 0; y < outH; y++)
+                for (int x = 0; x < outW; x++)
+                    dst[y * outW + x] = src[(y / scale) * w + (x / scale)];
+            var big = new Texture2D(outW, outH, TextureFormat.RGB24, false);
+            big.SetPixels32(dst);
+            big.Apply();
+            string path = Path.Combine(outDir, name + ".png");
+            File.WriteAllBytes(path, big.EncodeToPNG());
+            Debug.Log("[Proto] 도트 스냅샷 " + Path.GetFullPath(path));
         }
 
         const string Scene2DPath = Dir + "/Interior2D.unity";
