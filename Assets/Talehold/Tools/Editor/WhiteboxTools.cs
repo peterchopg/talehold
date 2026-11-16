@@ -72,6 +72,13 @@ namespace Talehold.Tools.Editor
             if (Environment.GetCommandLineArgs().Contains("-snapshotInbox")) bootstrap.Decisions.ToggleInbox();
             // -snapshotJobs: 직무 보드를 열고 -snapshotSelect 주민을 고른다 (07 7.5 W6 UI 3차)
             bool snapshotJobs = Environment.GetCommandLineArgs().Contains("-snapshotJobs");
+            // -snapshotAlert: 다음 경보(WaveAlert)까지 돌린다 (07 7.9 W6 UI 3차)
+            if (Environment.GetCommandLineArgs().Contains("-snapshotAlert"))
+            {
+                var w = runner.World;
+                for (int guard = 0; guard < 200000 && w.Run.Phase != Talehold.Sim.Run.RunPhase.WaveAlert; guard++) w.Tick();
+                bootstrap.Refresh();
+            }
             // -snapshotBattleSteps n: 다음 웨이브까지 돌리고(경보는 기본 배치로 확정) 전투 n스텝 뒤를 찍는다
             if (int.TryParse(Arg("-snapshotBattleSteps"), out var battleSteps))
             {
