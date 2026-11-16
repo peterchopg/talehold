@@ -1,0 +1,559 @@
+fileFormatVersion: 2
+guid: 611594c905ca5334f88c36defcbcecd8
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4521374168939806212
+    second: oswald_raw_0
+  - first:
+      213: 4967904075816889058
+    second: oswald_raw_1
+  - first:
+      213: -6951060992387820723
+    second: oswald_raw_2
+  - first:
+      213: 5013415639664450002
+    second: oswald_raw_3
+  - first:
+      213: 6036615007304243302
+    second: oswald_raw_4
+  - first:
+      213: 8703077713803689422
+    second: oswald_raw_5
+  - first:
+      213: -5396061907261952290
+    second: oswald_raw_6
+  - first:
+      213: -8806633839938766673
+    second: oswald_raw_7
+  - first:
+      213: 6285370013749973628
+    second: oswald_raw_8
+  - first:
+      213: 1455974330450455103
+    second: oswald_raw_9
+  - first:
+      213: -1237334988694139241
+    second: oswald_raw_10
+  - first:
+      213: -8665848451257861671
+    second: oswald_raw_11
+  - first:
+      213: -2568426261660699574
+    second: oswald_raw_12
+  - first:
+      213: 6132412870092300156
+    second: oswald_raw_13
+  - first:
+      213: -6828865231504772270
+    second: oswald_raw_14
+  - first:
+      213: 5707078866959780795
+    second: oswald_raw_15
+  - first:
+      213: -2720586262169800813
+    second: oswald_raw_16
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: oswald_raw_0
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 380
+        width: 216
+        height: 280
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf147bb062ad041c0800000000000000
+      internalID: -4521374168939806212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_1
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 330
+        width: 256
+        height: 330
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2eae7459f6a81f440800000000000000
+      internalID: 4967904075816889058
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_2
+      rect:
+        serializedVersion: 2
+        x: 579
+        y: 383
+        width: 206
+        height: 276
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4356a01bded88f90800000000000000
+      internalID: -6951060992387820723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_3
+      rect:
+        serializedVersion: 2
+        x: 853
+        y: 383
+        width: 228
+        height: 313
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d9569946fa339540800000000000000
+      internalID: 5013415639664450002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_4
+      rect:
+        serializedVersion: 2
+        x: 1126
+        y: 381
+        width: 208
+        height: 280
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6685924ad5d56c350800000000000000
+      internalID: 6036615007304243302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_5
+      rect:
+        serializedVersion: 2
+        x: 1372
+        y: 384
+        width: 223
+        height: 300
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ecd33efd11b87c870800000000000000
+      internalID: 8703077713803689422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_6
+      rect:
+        serializedVersion: 2
+        x: 1631
+        y: 338
+        width: 234
+        height: 282
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ede62afe8465d15b0800000000000000
+      internalID: -5396061907261952290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_7
+      rect:
+        serializedVersion: 2
+        x: 1888
+        y: 383
+        width: 273
+        height: 191
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa8f38f9e2d88c580800000000000000
+      internalID: -8806633839938766673
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_8
+      rect:
+        serializedVersion: 2
+        x: 39
+        y: 13
+        width: 236
+        height: 286
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c729577e9be1a3750800000000000000
+      internalID: 6285370013749973628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_9
+      rect:
+        serializedVersion: 2
+        x: 309
+        y: 15
+        width: 212
+        height: 284
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3a269080f8a43410800000000000000
+      internalID: 1455974330450455103
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_10
+      rect:
+        serializedVersion: 2
+        x: 589
+        y: 15
+        width: 204
+        height: 284
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79e49ba226a14dee0800000000000000
+      internalID: -1237334988694139241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_11
+      rect:
+        serializedVersion: 2
+        x: 857
+        y: 15
+        width: 230
+        height: 284
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d9f7694fb8bcb780800000000000000
+      internalID: -8665848451257861671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_12
+      rect:
+        serializedVersion: 2
+        x: 1119
+        y: 15
+        width: 217
+        height: 284
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a44fde15ced1b5cd0800000000000000
+      internalID: -2568426261660699574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_13
+      rect:
+        serializedVersion: 2
+        x: 1365
+        y: 280
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7f92e1b305ba1550800000000000000
+      internalID: 6132412870092300156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_14
+      rect:
+        serializedVersion: 2
+        x: 1399
+        y: 15
+        width: 221
+        height: 286
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2537429b04ffa31a0800000000000000
+      internalID: -6828865231504772270
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_15
+      rect:
+        serializedVersion: 2
+        x: 1657
+        y: 15
+        width: 210
+        height: 244
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bbbc64afdfd933f40800000000000000
+      internalID: 5707078866959780795
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oswald_raw_16
+      rect:
+        serializedVersion: 2
+        x: 1891
+        y: 15
+        width: 270
+        height: 220
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39faf8675398e3ad0800000000000000
+      internalID: -2720586262169800813
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      oswald_raw_0: -4521374168939806212
+      oswald_raw_1: 4967904075816889058
+      oswald_raw_10: -1237334988694139241
+      oswald_raw_11: -8665848451257861671
+      oswald_raw_12: -2568426261660699574
+      oswald_raw_13: 6132412870092300156
+      oswald_raw_14: -6828865231504772270
+      oswald_raw_15: 5707078866959780795
+      oswald_raw_16: -2720586262169800813
+      oswald_raw_2: -6951060992387820723
+      oswald_raw_3: 5013415639664450002
+      oswald_raw_4: 6036615007304243302
+      oswald_raw_5: 8703077713803689422
+      oswald_raw_6: -5396061907261952290
+      oswald_raw_7: -8806633839938766673
+      oswald_raw_8: 6285370013749973628
+      oswald_raw_9: 1455974330450455103
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
