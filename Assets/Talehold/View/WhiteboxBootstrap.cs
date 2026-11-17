@@ -114,9 +114,9 @@ namespace Talehold.View
                 _camera.clearFlags = CameraClearFlags.SolidColor;
             }
 
-            // 도트 3D 화면 (09 9.17 1단계): 맵·카메라만. 2D 맵·주민·적·말풍선은 다음 단계까지 숨긴다
+            // 도트 화면: 기본은 등각 2D(9.19), 비교용 3D는 강제 선택으로 연다(9.17).
             var w3 = _runner.Data.Balance.World3d;
-            bool pixel2d = w3.Pixel2d.Enabled || ForcePixel2d;
+            bool pixel2d = ForcePixel2d || (w3.Pixel2d.Enabled && !ForceWorld3d);
             if (w3.Enabled || ForceWorld3d || pixel2d)
             {
                 _pixel = new GameObject("Pixel Camera").AddComponent<World3D.PixelCamera>();

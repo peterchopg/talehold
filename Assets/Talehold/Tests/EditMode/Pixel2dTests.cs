@@ -1,4 +1,6 @@
+using System.IO;
 using NUnit.Framework;
+using Talehold.Data;
 using Talehold.View.World3D;
 using UnityEngine;
 using SimTile = Talehold.Data.Tile;
@@ -8,6 +10,15 @@ namespace Talehold.Tests
     /// <summary>등각 도트 2D 비교 시험 (09 9.19): 좌표와 앞뒤 순서.</summary>
     public class Pixel2dTests
     {
+        [Test]
+        public void DefaultGameViewUsesPixel2d()
+        {
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(result.IsValid);
+            Assert.IsTrue(result.Data.Balance.World3d.Enabled);
+            Assert.IsTrue(result.Data.Balance.World3d.Pixel2d.Enabled);
+        }
+
         [Test]
         public void TileAndScreenRoundTrip()
         {
