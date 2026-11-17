@@ -40,7 +40,7 @@ namespace Talehold.Sim.Run
             var map = data.Map(mapId) ?? throw new ArgumentException($"맵 '{mapId}'가 없습니다", nameof(mapId));
 
             var world = new World(seed, (long)data.Balance.StartHour * SimClock.MinutesPerHour, initialPhase, data.Balance.Log);
-            world.AttachMap(map, data.Furniture);
+            world.AttachMap(map, data.Furniture, data.FacilitiesOf(mapId));
             world.Options = options ?? new RunOptions(); // 튜토리얼 등 (07 7.13)
             world.Setup = new Save.RunSetup { Seed = seed, Map = mapId, Campaign = campaignId, StartPhase = initialPhase, Tutorial = world.Options.Tutorial }; // 저장 (08 8.8)
 
@@ -50,6 +50,7 @@ namespace Talehold.Sim.Run
             world.Pipeline.Register(TickStage.ActionProgress, new LifeActionSystem(data, interactions));
             var passive = new Social.PassiveInteractionSystem(data, interactions);
             world.Pipeline.Register(TickStage.ActionProgress, new ProductionSystem(data, passive)); // 근무 구간 끝의 산출 확정 (13.5)
+            world.Pipeline.Register(TickStage.ActionProgress, new FacilityConstructionSystem(data)); // 행동 진행 끝: 공사·완공 (16.9)
             world.Pipeline.Register(TickStage.Decisions, new DecisionSystem(data, interactions));
             world.Pipeline.Register(TickStage.Thresholds, new Log.ThresholdSystem(data));
             var movement = new MovementSystem(data);
@@ -83,6 +84,7 @@ namespace Talehold.Sim.Run
             var payroll = new Payroll(data);
             world.Daily.At(data.Economy.PayHour, 0, "payroll", payroll.Run); // 급여 (13.8)
             JobAssignment.RegisterCommands(world, data);
+            FacilityOrders.RegisterCommands(world, data); // 시설 건설·강화 (16.6)
 
             // 관계 (05 5.1, 5.2): 첫인상 → 시작 템플릿(사연 사실) → 시작 라벨(사실 없음). 매일 00:00 감쇠·라벨.
             relations.CreateFirstImpressions(world);
@@ -94,6 +96,7 @@ namespace Talehold.Sim.Run
             var traitRules = new Characters.TraitRuleSystem(data);
             world.Daily.At(0, 0, "trait-rules", traitRules.Run); // 특성 변화 (03 3.10)
             world.Daily.At(0, 0, "interactions-day", w => w.Interactions.ResetDay()); // 쌍별 하루 상한 (05 5.3)
+            world.Daily.At(0, 0, "facility-demand", new FacilityDemandSystem(data).Run); // 수요 성장 (16.7)
             long lineWindow = (long)(data.Balance.Lines.RepeatWindowHours * SimClock.MinutesPerHour);
             world.Daily.At(0, 0, "lines-prune", w => w.Lines.PruneBefore(w.Clock.Tick - lineWindow)); // 대사 중복 창 (05 5.9)
             foreach (var c in world.Characters.All)

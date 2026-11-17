@@ -30,7 +30,7 @@
   },
   {
     "id": "L4_Sleep", "motion": "lie", "category": "life", "base": 75, "minCommitMinutes": 240, "labelKey": "action.sleep",
-    "exec": { "kind": "stay", "place": "quarters", "activity": "Sleeping" },
+    "exec": { "kind": "stay", "place": "quarters", "activity": "Sleeping", "jobBeds": true },
     "gate": ["facilityOpen('quarters')", "schedule.slot == 'sleep' || self.need.sleep < 30"],
     "considerations": [
       { "input": "self.need.sleep", "curve": "range", "min": 0.4 },
@@ -97,6 +97,15 @@
   {
     "id": "L11_Wander", "motion": "idle", "category": "life", "base": 10, "minCommitMinutes": 15, "labelKey": "action.wander",
     "exec": { "kind": "wander", "place": "here", "activity": "Idle", "durationMinutes": 15, "radius": 6 }
+  },
+  {
+    "id": "L12_Pray", "motion": "sit", "category": "life", "base": 40, "minCommitMinutes": 60, "labelKey": "action.pray",
+    "exec": { "kind": "timed", "place": "shrine", "activity": "Resting", "durationMinutes": 60, "stressRelief": 15 },
+    "gate": ["facilityOpen('shrine')", "self.stress >= 30"],
+    "considerations": [
+      { "input": "self.stress", "curve": "linear" },
+      { "input": "schedule.free", "curve": "linear" }
+    ]
   },
   {
     "id": "X1_Binge", "motion": "sway", "category": "breakdown", "base": 40, "minCommitMinutes": 180, "logImportance": 4, "labelKey": "action.binge",

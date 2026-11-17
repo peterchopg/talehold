@@ -84,9 +84,30 @@ namespace Talehold.Data
         public List<FurniturePlacementDef> Furniture { get; set; } = new List<FurniturePlacementDef>();
         /// <summary>건물 (15.3 단계 6). 없으면 막힌 덩어리를 건물로 본다(옛 맵).</summary>
         public List<BuildingDef> Buildings { get; set; } = new List<BuildingDef>();
+        /// <summary>맵 파일의 지형 격자(시설 건물을 찍기 전, 16.4 맵 합치기).</summary>
+        [JsonIgnore] public WalkableGrid BaseGrid { get; set; }
+        /// <summary>맵 파일에 직접 적힌 건물·가구(시설 것이 아닌 것).</summary>
+        [JsonIgnore] public List<BuildingDef> OwnBuildings { get; set; }
+        [JsonIgnore] public List<FurniturePlacementDef> OwnFurniture { get; set; }
+        /// <summary>시설 슬롯을 더하기 전 맵 파일의 구역 슬롯 (Zones와 같은 순서).</summary>
+        [JsonIgnore] public List<List<int[]>> OwnZoneSlots { get; set; }
 
         /// <summary>walkable을 풀어 둔 격자. 로더가 채운다.</summary>
         [JsonIgnore] public WalkableGrid Grid { get; set; }
+
+        /// <summary>런 전용 사본 (16.6 단계 5): 건물·가구 목록은 새로 만들고, 바뀌지 않는 것(지형 격자·구역)은 나눠 쓴다.</summary>
+        public MapDef CloneForRun()
+        {
+            var m = (MapDef)MemberwiseClone();
+            m.Buildings = new List<BuildingDef>(Buildings);
+            m.Furniture = new List<FurniturePlacementDef>(Furniture);
+            if (OwnBuildings != null) m.OwnBuildings = new List<BuildingDef>(OwnBuildings);
+            if (OwnFurniture != null) m.OwnFurniture = new List<FurniturePlacementDef>(OwnFurniture);
+            // 구역은 시설 레벨로 슬롯이 바뀌므로 런마다 따로 둔다
+            m.Zones = new List<ZoneDef>();
+            foreach (var z in Zones) m.Zones.Add(new ZoneDef { Id = z.Id, Kind = z.Kind, Slots = new List<int[]>(z.Slots), Fallback = z.Fallback, GateHp = z.GateHp });
+            return m;
+        }
     }
 
     /// <summary>

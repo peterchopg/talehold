@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+
+namespace Talehold.Data
+{
+    // 요새 시설과 성장 (docs/spec/16-facilities.md 16.4). 시설 ID로 분기하지 않는다(CLAUDE.md 규칙 12).
+
+    public static class FacilityKinds
+    {
+        /// <summary>필수: 처음부터 Lv1.</summary>
+        public const string Core = "core";
+        /// <summary>빈 부지에서 건설.</summary>
+        public const string Optional = "optional";
+        public static readonly IReadOnlyList<string> All = new[] { Core, Optional };
+    }
+
+    public static class FacilityGrowths
+    {
+        public const string Command = "command";
+        public const string Demand = "demand";
+        public const string Both = "both";
+        public static readonly IReadOnlyList<string> All = new[] { Command, Demand, Both };
+    }
+
+    /// <summary>수요 지표 종류 (16.7 단계 7).</summary>
+    public static class FacilityMetrics
+    {
+        /// <summary>그날 자리가 다 차서 후보에서 빠진 주민 수.</summary>
+        public const string TurnedAway = "turnedAway";
+        /// <summary>최근 7일 시장 거래액.</summary>
+        public const string MarketSales = "marketSales";
+        /// <summary>00:00에 스트레스가 balance facilities.stressedAt 이상인 주민 수 (단계 8, 사당).</summary>
+        public const string Stressed = "stressed";
+        public static readonly IReadOnlyList<string> All = new[] { TurnedAway, MarketSales, Stressed };
+    }
+
+    /// <summary>출전 지급 (16.5 단계 8d): 맨손인 주민에게 weapon, 방어구가 없는 주민에게 armor를 각각 count벌까지.</summary>
+    public sealed class FacilityIssueDef
+    {
+        public string Weapon { get; set; }
+        public string Armor { get; set; }
+        public int Count { get; set; }
+    }
+
+    /// <summary>수요 성장 (16.7 구현 규칙 단계 7).</summary>
+    public sealed class FacilityDemandDef
+    {
+        public string Metric { get; set; }
+        /// <summary>grow[L−1] = Lv L에서 커지는 기준.</summary>
+        public List<float> Grow { get; set; } = new List<float>();
+        public int GrowDays { get; set; } = 3;
+        /// <summary>지표가 이 값 이하인 날이 한산한 날. ShrinkRatio가 있으면 그쪽을 쓴다.</summary>
+        public float? ShrinkAtMost { get; set; }
+        /// <summary>지표가 grow[L−2] × 이 값 미만인 날이 한산한 날.</summary>
+        public float? ShrinkRatio { get; set; }
+        /// <summary>0이면 줄지 않는다.</summary>
+        public int ShrinkDays { get; set; }
+    }
+
+    /// <summary>레벨 효과 이름 (16.8).</summary>
+    public static class FacilityEffects
+    {
+        /// <summary>생업 산출의 시설 계수.</summary>
+        public const string Facility = "facility";
+        /// <summary>공사 속도 배수 (16.5 단계 8b, 목공소). 지어진 시설들의 값을 곱한다.</summary>
+        public const string BuildSpeed = "buildSpeed";
+    }
+
+    public static class FacilityZones
+    {
+        public static readonly IReadOnlyList<string> All = new[] { "center", "living", "food", "craft", "social", "military" };
+    }
+
+    public sealed class FacilityCostDef
+    {
+        public int Silver { get; set; }
+        public int Material { get; set; }
+        /// <summary>인부 작업량(인·시간).</summary>
+        public int Work { get; set; }
+    }
+
+    public sealed class FacilityFurnitureDef
+    {
+        public string Type { get; set; }
+        public int[] Pos { get; set; }
+    }
+
+    public sealed class FacilityLevelDef
+    {
+        /// <summary>건물(장소는 시설 ID). 밭·훈련소처럼 바깥 시설은 null.</summary>
+        public BuildingDef Building { get; set; }
+        public List<FacilityFurnitureDef> Furniture { get; set; } = new List<FacilityFurnitureDef>();
+        /// <summary>직무 ID → 정원.</summary>
+        public Dictionary<string, int> Jobs { get; set; } = new Dictionary<string, int>();
+        /// <summary>효과 이름 → 값 (16.8: facility, stockCap, quality, learn, teachChance …).</summary>
+        public Dictionary<string, float> Effects { get; set; } = new Dictionary<string, float>();
+        /// <summary>이 레벨이 맵 방어 구역에 더하는 배치 슬롯 (구역 ID → 좌표 목록, 16.5 단계 8c 병영).</summary>
+        public Dictionary<string, List<int[]>> ZoneSlots { get; set; } = new Dictionary<string, List<int[]>>();
+        /// <summary>출전 때 지급하는 장비 (16.5 단계 8d 무기고). 없으면 null.</summary>
+        public FacilityIssueDef Issue { get; set; }
+        public FacilityCostDef Cost { get; set; } = new FacilityCostDef();
+        /// <summary>선행 조건 "시설:레벨".</summary>
+        public List<string> Requires { get; set; } = new List<string>();
+    }
+
+    /// <summary>facilities.json의 시설 하나.</summary>
+    public sealed class FacilityDef
+    {
+        /// <summary>시설 ID = 장소 ID.</summary>
+        public string Id { get; set; }
+        public string Zone { get; set; }
+        public string Kind { get; set; } = FacilityKinds.Core;
+        public string Growth { get; set; } = FacilityGrowths.Command;
+        /// <summary>부지 [x, y, 가로, 세로]. 모든 레벨이 이 안.</summary>
+        public int[] Plot { get; set; }
+        public List<FacilityLevelDef> Levels { get; set; } = new List<FacilityLevelDef>();
+        /// <summary>수요 성장 지표 (growth가 demand·both일 때, 16.7).</summary>
+        public FacilityDemandDef Demand { get; set; }
+
+        /// <summary>게임 시작 레벨: core = 1, optional = 0(없음).</summary>
+        public int StartLevel => Kind == FacilityKinds.Core ? 1 : 0;
+
+        /// <summary>레벨 정의 (1부터). 0이나 범위 밖이면 null.</summary>
+        public FacilityLevelDef Level(int level) => level >= 1 && level <= Levels.Count ? Levels[level - 1] : null;
+
+        public bool PlotValid => Plot != null && Plot.Length == 4 && Plot[2] > 0 && Plot[3] > 0;
+        public bool InPlot(int x, int y) => PlotValid && x >= Plot[0] && y >= Plot[1] && x < Plot[0] + Plot[2] && y < Plot[1] + Plot[3];
+    }
+}

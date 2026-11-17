@@ -86,7 +86,11 @@ namespace Talehold.Sim.AI
             foreach (var def in _candidates)
             {
                 if (!DslEvaluator.AllTrue(def.ParsedGate, gates)) continue;
-                if (LifeActionSystem.SeatBlocked(world, c, def, _data)) continue; // 자리가 다 찼다 (15.3)
+                if (LifeActionSystem.SeatBlocked(world, c, def, _data))
+                {
+                    world.Map.Facilities.NoteTurnedAway(LifeActionSystem.PlaceOf(world, def.Exec, c, _data), c.Id); // 수요 지표 (16.7)
+                    continue; // 자리가 다 찼다 (15.3)
+                }
                 if (def.TargetSelector == null)
                 {
                     scores.Add(_scorer.Score(def, c, inputs, ai, def == current));

@@ -31,6 +31,7 @@ namespace Talehold.View.Ui
         Info.InfoPanel _info;
         Events.DecisionPanel _decisions;
         Jobs.JobBoardPanel _jobs;
+        Fortress.FacilityBoardPanel _facilities;
 
         Canvas _canvas;
         float _nextRefresh;
@@ -79,7 +80,7 @@ namespace Talehold.View.Ui
         public System.Action OnWar;
 
         public void Build(SimRunner runner, CharacterMarkers markers, Camera camera, Feed.FeedPanel feed, PortraitPanel portraits,
-            Info.InfoPanel info, Events.DecisionPanel decisions, Jobs.JobBoardPanel jobs)
+            Info.InfoPanel info, Events.DecisionPanel decisions, Jobs.JobBoardPanel jobs, Fortress.FacilityBoardPanel facilities = null)
         {
             _runner = runner;
             _data = runner.Data;
@@ -90,6 +91,7 @@ namespace Talehold.View.Ui
             _info = info;
             _decisions = decisions;
             _jobs = jobs;
+            _facilities = facilities;
 
             var canvasGo = new GameObject("HUD Canvas", typeof(RectTransform));
             canvasGo.transform.SetParent(transform, false);
@@ -121,6 +123,7 @@ namespace Talehold.View.Ui
             BuildToast(root);
             _info?.Mount(root); // 정보창도 HUD 판 (07 7.8 W6 UI 3차)
             _jobs?.Mount(root); // 직무 보드도 HUD 판 (07 7.5 W6 UI 3차)
+            _facilities?.Mount(root); // 시설 보드 (16.11 단계 9a)
             _decisions?.Mount(root); // 결정 창·알림함도 HUD 판 (07 7.6 W6 UI 3차), 다른 패널 위에
             Refresh(true);
         }
@@ -183,6 +186,7 @@ namespace Talehold.View.Ui
             RefreshToast(world);
             _info?.Draw();
             _jobs?.Refresh();
+            _facilities?.Refresh();
             _decisions?.Refresh();
         }
 
@@ -491,7 +495,7 @@ namespace Talehold.View.Ui
         void BuildCommands(RectTransform root)
         {
             var s = _data.Strings;
-            var panel = UiKit.Panel(root, "Commands").Place(new Vector2(0, 0), new Vector2(10, 10), new Vector2(330, 360));
+            var panel = UiKit.Panel(root, "Commands").Place(new Vector2(0, 0), new Vector2(10, 10), new Vector2(330, _facilities != null ? 434 : 360));
             var inner = UiKit.Inner(panel);
             Header(inner, s.Get("hud.commands.title"), "명", "hud_commands");
             Command(inner, 0, "hud_people", s.Get("hud.icon.people"), UiTheme.IconPeople, s.Get("hud.cmd.jobs"), s.Get("hud.cmd.jobs.sub"), () => _jobs.Toggle(), out _, out _);
@@ -509,6 +513,8 @@ namespace Talehold.View.Ui
                     _runner.Paused = false;
                 }
             }, out _warButton, out _warBadge);
+            if (_facilities != null)
+                Command(inner, 4, "hud_material", s.Get("facilities.icon"), UiTheme.Hex("8C6B45"), s.Get("hud.cmd.facilities"), s.Get("hud.cmd.facilities.sub"), () => _facilities.Toggle(), out _, out _);
         }
 
         void Command(Transform parent, int i, string iconId, string glyph, Color color, string title, string sub, System.Action onClick, out Button button, out Text badge)
@@ -724,7 +730,7 @@ namespace Talehold.View.Ui
                 int index = i;
                 var b = UiKit.Button(inner, "Speed " + i, () =>
                 {
-                    if (_info.Open.HasValue || _jobs.IsOpen) return;
+                    if (_info.Open.HasValue || _jobs.IsOpen || (_facilities?.IsOpen ?? false)) return;
                     if (index < 0) _runner.Paused = !_runner.Paused;
                     else { _runner.SpeedIndex = index; _runner.Paused = false; }
                     Refresh();

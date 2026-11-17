@@ -12,12 +12,15 @@ namespace Talehold.View.Jobs
         public JobDef Job { get; }
         public IReadOnlyList<Character> Members { get; }
         public int DailyWages { get; }
+        /// <summary>시설 정원 (16.5 단계 4). 없으면 null.</summary>
+        public int? Capacity { get; }
 
-        public JobRow(JobDef job, IReadOnlyList<Character> members, int dailyWages)
+        public JobRow(JobDef job, IReadOnlyList<Character> members, int dailyWages, int? capacity = null)
         {
             Job = job;
             Members = members;
             DailyWages = dailyWages;
+            Capacity = capacity;
         }
     }
 
@@ -38,7 +41,7 @@ namespace Talehold.View.Jobs
                 .Select(j =>
                 {
                     var members = people.Where(c => (c.JobId ?? JobKinds.None) == j.Id).ToList();
-                    return new JobRow(j, members, j.Kind == JobKinds.Employed ? j.Wage * members.Count : 0);
+                    return new JobRow(j, members, j.Kind == JobKinds.Employed ? j.Wage * members.Count : 0, world.Map?.Facilities?.JobCapacity(data, j.Id));
                 }).ToList();
         }
 
@@ -47,7 +50,7 @@ namespace Talehold.View.Jobs
         /// </summary>
         public static string Signature(IReadOnlyList<JobRow> rows, CharacterId? selected, IEnumerable<(CharacterId who, string job)> pending, string status, bool canAssign)
         {
-            var parts = rows.Select(r => r.Job.Id + "=" + string.Join(",", r.Members.Select(c => c.Id.Value)));
+            var parts = rows.Select(r => r.Job.Id + "=" + string.Join(",", r.Members.Select(c => c.Id.Value)) + "/" + (r.Capacity?.ToString() ?? "-"));
             var sent = pending.Select(p => p.who.Value + ">" + p.job);
             return string.Join(";", parts) + "|" + (selected?.Value.ToString() ?? "-") + "|" + string.Join(",", sent) + "|" + status + "|" + canAssign;
         }

@@ -51,6 +51,21 @@ namespace Talehold.Sim.Run
                 if (c.Injury != InjuryLevel.None) sb.Append("injury ").Append(c.Id.Value).Append(' ').Append(c.Injury).Append(' ').Append(c.InjuryUntil).Append('\n'); // 없으면 덤프 그대로
             }
 
+            if (world.Map != null) // 시작과 다른 시설 레벨 (16.5 단계 4)
+                foreach (var f in world.Map.Facilities.All)
+                    if (f.Level != f.Def.StartLevel) sb.Append("facility ").Append(f.Def.Id).Append(' ').Append(f.Level).Append('\n');
+            if (world.Map != null) // 수요 성장 (16.7 단계 7)
+            {
+                foreach (var f in world.Map.Facilities.All)
+                    if (f.Def.Demand != null)
+                        sb.Append("demand ").Append(f.Def.Id).Append(' ').Append(f.BusyDays).Append(' ').Append(f.QuietDays).Append(' ').Append(f.TurnedAwayCount).Append('\n');
+                sb.Append("sales");
+                foreach (var v in world.Map.Facilities.SalesDays) sb.Append(' ').Append(v);
+                sb.Append('\n');
+            }
+            if (world.Map != null) // 공사 줄 (16.6 단계 5)
+                foreach (var q in world.Map.Facilities.Queue)
+                    sb.Append("construction ").Append(q.Def.Id).Append(' ').Append(q.TargetLevel).Append(' ').Append(q.WorkMinutes.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)).Append('\n');
             if (world.Map != null) // 쥔 자리 (15.3)
                 foreach (var seat in world.Map.Seats.All)
                     if (seat.Occupant.HasValue) sb.Append("seat ").Append(seat.Index).Append(' ').Append(seat.Occupant.Value.Value).Append('\n');

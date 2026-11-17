@@ -9,10 +9,11 @@
     "output": { "item": "material", "perHour": 0.8, "statFactor": { "stat": "str", "base": 0.5, "perPoint": 0.05 } } },
   { "id": "smith", "workMotion": "strike", "name": "대장장이", "kind": "livelihood", "workplace": "smithy", "skill": "craft",
     "output": { "item": "gear", "perHour": 0.1, "input": "material", "inputPerOutput": 3, "requiresOrder": true } },
-  { "id": "knight", "workMotion": "attack", "defaultZone": "gate", "name": "기사", "kind": "employed", "workplace": "training_ground", "skill": "melee", "wage": 20 },
-  { "id": "soldier", "workMotion": "attack", "defaultZone": "gate", "name": "병사", "kind": "employed", "workplace": "training_ground", "skill": "melee", "wage": 12 },
+  { "id": "knight", "workMotion": "attack", "defaultZone": "gate", "name": "기사", "kind": "employed", "workplace": "training_ground", "skill": "melee", "wage": 20, "beds": "barracks" },
+  { "id": "soldier", "workMotion": "attack", "defaultZone": "gate", "name": "병사", "kind": "employed", "workplace": "training_ground", "skill": "melee", "wage": 12, "beds": "barracks" },
   { "id": "scout", "scouting": true, "name": "정찰병", "kind": "employed", "workplace": "gather_site", "skill": "ranged", "wage": 15 },
   { "id": "healer", "workMotion": "tend", "name": "치유사", "kind": "employed", "workplace": "infirmary", "skill": "healing", "wage": 12 },
-  { "id": "laborer", "workMotion": "strike", "name": "인부", "kind": "employed", "workplace": "keep", "skill": "craft", "wage": 10 },
+  { "id": "laborer", "workMotion": "strike", "name": "인부", "kind": "employed", "workplace": "keep", "skill": "craft", "wage": 10, "builds": true },
+  { "id": "carpenter", "workMotion": "strike", "name": "목수", "kind": "employed", "workplace": "workshop", "skill": "craft", "wage": 12, "builds": true },
   { "id": "none", "name": "무직", "kind": "none" }
 ]

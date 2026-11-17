@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 마을 확장 (15.5 단계 6 2차): 건물 키우기·방 나누기·창고·새 배치
-            [1] = "fe9a20a14381148f",
-            [2] = "37edcfa619a83f55",
-            [3] = "fc92fbbd70bfe53f",
+            // 수요 성장 (16.14 단계 7): 해시에 수요 상태(붐빈·한산한 날, 오늘 빠진 수, 시장 거래액)가 들어가고 시설이 쓰임에 따라 자란다
+            [1] = "8ac95da4fa929cc9",
+            [2] = "8b2fd2ee7d162b68",
+            [3] = "a70614de742cd354",
         };
 
         static GameData _data;

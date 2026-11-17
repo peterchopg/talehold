@@ -85,6 +85,9 @@ namespace Talehold.Data
         /// <summary>가구 (15.3).</summary>
         public List<FurnitureDef> Furniture { get; set; } = new List<FurnitureDef>();
         public FurnitureDef FurnitureType(string id) => ById(Furniture, id, x => x.Id);
+        /// <summary>시설 (16.4): 맵 ID → 시설 목록.</summary>
+        public Dictionary<string, List<FacilityDef>> Facilities { get; set; } = new Dictionary<string, List<FacilityDef>>();
+        public IReadOnlyList<FacilityDef> FacilitiesOf(string mapId) => mapId != null && Facilities.TryGetValue(mapId, out var list) ? list : (IReadOnlyList<FacilityDef>)Array.Empty<FacilityDef>();
 
         public MapDef Map(string id) => ById(Maps, id, x => x.Id);
 
@@ -154,6 +157,7 @@ namespace Talehold.Data
             ["moodFactors.json"] = new Loader(true, (path, data) => data.MoodFactors = JsonData.LoadFile<List<MoodFactorDef>>(path)),
             ["memories.json"] = new Loader(true, (path, data) => data.Memories = JsonData.LoadFile<List<MemoryDef>>(path)),
             ["weapons.json"] = new Loader(true, (path, data) => data.Weapons = JsonData.LoadFile<WeaponsDef>(path)),
+            ["facilities.json"] = new Loader(false, (path, data) => data.Facilities = JsonData.LoadFile<Dictionary<string, List<FacilityDef>>>(path)),
             ["furniture.json"] = new Loader(true, (path, data) => data.Furniture = JsonData.LoadFile<List<FurnitureDef>>(path)),
             ["motions.json"] = new Loader(true, (path, data) => data.Motions = JsonData.LoadFile<MotionsDef>(path)),
             ["enemies.json"] = new Loader(true, (path, data) => data.Enemies = JsonData.LoadFile<List<EnemyDef>>(path)),
@@ -234,6 +238,9 @@ namespace Talehold.Data
                 foreach (var file in files)
                     Run(loader, file, name + "/" + Path.GetFileName(file), data, errors);
             }
+
+            // 시설 시작 레벨로 맵을 합친다 (16.4 구현 규칙). 검증은 합친 맵으로 한다.
+            foreach (var map in data.Maps) MapComposer.Compose(map, data.FacilitiesOf(map.Id), f => f.StartLevel);
 
             Validator.Validate(data, errors);
             return new DataLoadResult(data, errors);

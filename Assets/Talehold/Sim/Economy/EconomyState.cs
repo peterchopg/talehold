@@ -64,11 +64,15 @@ namespace Talehold.Sim.Economy
             return (int)Math.Floor(basePrice * (1 + Math.Min(_def.FoodShortageMarkupMax, shortage)));
         }
 
+        /// <summary>런 시작부터 시장에서 오간 은화 누계 (16.7 marketSales).</summary>
+        public long SalesTotal { get; private set; }
+
         /// <summary>시장에서 산다. 세금은 오늘 세수에 더한다.</summary>
         public Purchase Buy(World world, Account buyer, string item, int quantity)
         {
             var p = Market.Buy(buyer, item, quantity, Price(world, item), TaxRate, Treasury, id => world.Characters.Get(id)?.Wallet);
             TaxToday += p.Tax;
+            SalesTotal += p.Paid;
             return p;
         }
 

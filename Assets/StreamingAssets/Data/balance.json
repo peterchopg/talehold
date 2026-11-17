@@ -157,7 +157,7 @@
     "walls": { "low": 0.3, "inner": 0.7 },
     "pixel2d": { "enabled": true, "zPerY": 0.01, "floorZ": 5, "propDrop": 0.25,
                  "floors": { "ground_grass": "grass", "ground_dirt": "dirt", "ground_cobble": "cobble", "floor_wood": "wood" },
-                 "blocks": { "castleWall": "stone_tall", "tower": "stone_tower", "high": "plaster_tall", "low": "plaster_low", "inner": "plaster_inner" },
+                 "blocks": { "castleWall": "stone_tall", "tower": "stone_tower", "high": "plaster_tall", "low": "plaster_low", "inner": "plaster_inner", "scaffold": "plaster_low", "scaffoldTint": "C8A26A" },
                  "props": { "table": "table", "bar_counter": "bar_counter", "barrel": "barrel", "shelf": "shelf", "stove": "hearth", "bedroll": "bed",
                             "anvil": "anvil", "dummy": "dummy", "crate": "crate", "stall": "stall", "forge": "forge", "cot": "cot", "crop": "bush" },
                  "seatProps": { "table": "stool" }, "trees": ["tree_oak", "tree_pine", "tree_oak", "bush"] },
@@ -176,7 +176,7 @@
       "orc": { "earPoint": 0.4, "tusks": true, "faceWidth": 1.08, "nose": 0.5, "brow": 1.7 },
       "dwarf": { "beard": true, "faceWidth": 1.06, "nose": 1, "brow": 1.3 }
     },
-    "jobs": { "farmer": "6F9A45", "cook": "E8E2D2", "innkeeper": "A8643C", "gatherer": "8C6B45", "smith": "5A4A42", "knight": "B9C2CC", "soldier": "7C8A99", "scout": "4F7A5A", "healer": "E9E4F2", "laborer": "B98A4E", "none": "9E8F7A" },
+    "jobs": { "farmer": "6F9A45", "cook": "E8E2D2", "innkeeper": "A8643C", "gatherer": "8C6B45", "smith": "5A4A42", "knight": "B9C2CC", "soldier": "7C8A99", "scout": "4F7A5A", "healer": "E9E4F2", "laborer": "B98A4E", "carpenter": "A07850", "none": "9E8F7A" },
     "jobDefault": "8C7A62",
     "cameraStartZoom": 6.5,
     "hair": ["3B2A20", "6B4423", "A0522D", "D9B26F", "1F1F2A", "8A8A8A", "B5462F", "E8D9A8"],
@@ -257,6 +257,10 @@
   },
   "lines": {
     "repeatWindowHours": 24
+  },
+  "facilities": {
+    "collab": 0.3,
+    "stressedAt": 60
   },
   "passive": {
     "chatChance": 0.3,

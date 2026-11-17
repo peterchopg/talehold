@@ -4,6 +4,7 @@ using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Fortress;
+using Talehold.Sim.Log;
 using Talehold.Sim.Run;
 
 namespace Talehold.Sim.AI
@@ -74,9 +75,11 @@ namespace Talehold.Sim.AI
         readonly IReadOnlyList<MoodFactorDef> _moodFactors;
         readonly Social.InteractionSystem _interactions;
         readonly float _approach;
+        readonly GameData _data;
 
         public LifeActionSystem(GameData data, Social.InteractionSystem interactions = null)
         {
+            _data = data;
             _reevaluateMinutes = data.Balance.Ai.ReevaluateMinutes;
             _moodFactors = data.MoodFactors;
             _interactions = interactions ?? new Social.InteractionSystem(data);
@@ -168,8 +171,20 @@ namespace Talehold.Sim.AI
                 int i = IndexOfNeed(pair.Key);
                 c.Needs[i] = Math.Min(Character.NeedMax, c.Needs[i] + pair.Value);
             }
+            if (consumed && a.Def.Exec.StressRelief > 0f) Relieve(world, c, a.Def.Exec);
             c.Activity = Activity.Idle;
             a.Completed = true;
+        }
+
+        /// <summary>스트레스를 덜어 주는 행동의 완료 (16.5 단계 8): 사실을 남기고 그 사실을 원인으로 스트레스를 줄인다 (12.6).</summary>
+        void Relieve(World world, Character c, ExecDef exec)
+        {
+            long now = world.Clock.Tick;
+            string place = PlaceOf(world, exec, c, _data);
+            string placeName = place == null ? "" : FacilityOrders.PlaceName(_data, place);
+            var fact = world.Log.Record(now, LogType.StateChange, "StressRelieved", 1, new[] { c.Id },
+                textKey: "log.action.StressRelieved", textArgs: new[] { c.Name, placeName });
+            c.StressTrack.Change(fact.Id, -exec.StressRelief, now);
         }
 
         /// <summary>새 행동을 시작한다: 장소를 정하고 걷기 시작한다. 이동 중에는 Idle.</summary>
@@ -194,8 +209,9 @@ namespace Talehold.Sim.AI
             if (map == null) return null;
             if (exec.Kind == ExecKinds.Wander) return WanderTarget(world, c, exec.Radius);
 
-            string place = PlaceOf(exec, c, data);
+            string place = PlaceOf(world, exec, c, data);
             if (place == null) return null;
+            if (place == ConstructionSite.Place) return ConstructionSite.SpotFor(map, c.Id);
             // 이 장소·활동에 자리가 있으면 가장 가까운 빈 자리를 쥐고 그 칸으로 (15.3)
             if (map.Seats.Covers(place, exec.Activity))
                 return map.Seats.Reserve(place, exec.Activity, c, state)?.Tile;
@@ -204,12 +220,27 @@ namespace Talehold.Sim.AI
         }
 
         /// <summary>행동의 장소 ID: here·wander·interact면 null, workplace면 직무의 작업장.</summary>
-        public static string PlaceOf(ExecDef exec, Character c, GameData data)
+        public static string PlaceOf(World world, ExecDef exec, Character c, GameData data)
         {
             if (exec == null || exec.Kind == ExecKinds.Wander || exec.Kind == ExecKinds.Interact) return null;
             string place = exec.Place ?? ExecPlaces.Here;
             if (place == ExecPlaces.Here) return null;
-            if (place == ExecPlaces.Workplace) place = data.Job(c.JobId ?? JobKinds.None)?.Workplace;
+            if (place == ExecPlaces.Workplace)
+            {
+                var job = data.Job(c.JobId ?? JobKinds.None);
+                // 건설 직무는 공사가 있으면 공사 현장에서 일한다 (16.6 단계 9b)
+                if (job != null && job.Builds && (world?.Map?.Facilities?.Queue.Count ?? 0) > 0) return ConstructionSite.Place;
+                return job?.Workplace;
+            }
+            if (exec.JobBeds)
+            {
+                // 직무의 침상 시설 (16.5 단계 8c): 지어져 있고 빈 자리가 있으면 그곳, 아니면 원래 장소
+                string beds = data.Job(c.JobId ?? JobKinds.None)?.Beds;
+                var map = world?.Map;
+                if (beds != null && map != null && (map.Facilities?.Find(beds)?.Level ?? 0) >= 1
+                    && map.Seats.Covers(beds, exec.Activity) && map.Seats.AnyFree(beds, exec.Activity, c.Id))
+                    return beds;
+            }
             return place;
         }
 
@@ -218,7 +249,7 @@ namespace Talehold.Sim.AI
         {
             var seats = world.Map?.Seats;
             if (seats == null || def.Exec == null) return false;
-            string place = PlaceOf(def.Exec, c, data);
+            string place = PlaceOf(world, def.Exec, c, data);
             return place != null && seats.Covers(place, def.Exec.Activity) && !seats.AnyFree(place, def.Exec.Activity, c.Id);
         }
 

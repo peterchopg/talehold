@@ -81,6 +81,10 @@ namespace Talehold.Data
         public Dictionary<string, float> Restore { get; set; } = new Dictionary<string, float>();
         /// <summary>완료할 때의 소비 (13.7). "meal"이면 식사 방법 순서로 먹고, 굶으면 restore를 적용하지 않는다.</summary>
         public string Consume { get; set; }
+        /// <summary>완료할 때 줄이는 스트레스 (16.5 단계 8, 사당 기도). 사실을 남기고 그 사실을 원인으로 바꾼다.</summary>
+        public float StressRelief { get; set; }
+        /// <summary>직무에 침상 시설(jobs.json beds)이 있고 지어져 빈 자리가 있으면 place 대신 그곳으로 간다 (16.5 단계 8c).</summary>
+        public bool JobBeds { get; set; }
     }
 
     public static class ExecConsumes
