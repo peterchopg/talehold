@@ -1,0 +1,170 @@
+{
+ "sheet": "pia_verbs.png",
+ "cell": [
+  32,
+  48
+ ],
+ "skin": "F7C9A2",
+ "skinTol": 40,
+ "tools": {
+  "hammer": {
+   "angles": [
+    "tools_child/hammer_a0.png",
+    "tools_child/hammer_a1.png",
+    "tools_child/hammer_a2.png"
+   ],
+   "grip": [
+    [
+     2,
+     9
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ]
+  },
+  "hoe": {
+   "angles": [
+    "tools_child/hoe_a0.png",
+    "tools_child/hoe_a1.png",
+    "tools_child/hoe_a2.png"
+   ],
+   "grip": [
+    [
+     1,
+     18
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     3,
+     3
+    ]
+   ]
+  },
+  "spear": {
+   "angles": [
+    "tools_child/spear_a0.png",
+    "tools_child/spear_a1.png",
+    "tools_child/spear_a2.png"
+   ],
+   "grip": [
+    [
+     2,
+     22
+    ],
+    [
+     6,
+     3
+    ],
+    [
+     4,
+     4
+    ]
+   ]
+  }
+ },
+ "frames": [
+  {
+   "hand": [
+    20,
+    20
+   ],
+   "angle": 0,
+   "behind": false
+  },
+  {
+   "hand": [
+    26,
+    33
+   ],
+   "angle": 1
+  },
+  {
+   "hand": [
+    20,
+    41
+   ],
+   "angle": 2
+  },
+  {
+   "hand": [
+    25,
+    15
+   ],
+   "angle": 0,
+   "behind": true
+  },
+  {
+   "hand": [
+    27,
+    28
+   ],
+   "angle": 1,
+   "behind": true
+  },
+  {
+   "hand": [
+    20,
+    41
+   ],
+   "angle": 2,
+   "behind": true
+  },
+  {
+   "hand": [
+    10,
+    39
+   ],
+   "angle": 1
+  },
+  {
+   "hand": [
+    26,
+    38
+   ],
+   "angle": 1
+  }
+ ],
+ "plays": {
+  "swing": [
+   0,
+   1,
+   2
+  ],
+  "swing_back": [
+   3,
+   4,
+   5
+  ],
+  "thrust": [
+   6,
+   7
+  ]
+ },
+ "uses": [
+  [
+   "swing",
+   "hammer"
+  ],
+  [
+   "swing_back",
+   "hammer"
+  ],
+  [
+   "swing",
+   "hoe"
+  ],
+  [
+   "thrust",
+   "spear"
+  ]
+ ]
+}
