@@ -1,0 +1,18 @@
+{
+  "referenceHeight": 43,
+  "tools": [
+    {"id": "hammer", "name": "망치", "length": 14, "angles": [{"sprite": "hammer_a0", "grip": [4, 10]}, {"sprite": "hammer_a1", "grip": [3, 4]}, {"sprite": "hammer_a2", "grip": [2, 2]}]},
+    {"id": "hoe", "name": "괭이", "length": 28, "angles": [{"sprite": "hoe_a0", "grip": [2, 21]}, {"sprite": "hoe_a1", "grip": [6, 2]}, {"sprite": "hoe_a2", "grip": [5, 4]}]},
+    {"id": "saw", "name": "톱", "length": 16, "angles": []},
+    {"id": "ladle", "name": "국자", "length": 12, "angles": []},
+    {"id": "jug", "name": "주전자", "length": 10, "angles": []},
+    {"id": "pitchfork", "name": "쇠스랑", "length": 32, "angles": []},
+    {"id": "kitchen_knife", "name": "부엌칼", "length": 9, "angles": []},
+    {"id": "axe", "name": "도끼", "length": 18, "angles": []},
+    {"id": "sword", "name": "검", "length": 20, "angles": []},
+    {"id": "spear", "name": "창", "length": 34, "angles": [{"sprite": "spear_a0", "grip": [3, 26]}, {"sprite": "spear_a1", "grip": [7, 3]}, {"sprite": "spear_a2", "grip": [5, 5]}]},
+    {"id": "bow", "name": "활", "length": 22, "angles": []},
+    {"id": "crossbow", "name": "석궁", "length": 16, "angles": []},
+    {"id": "staff", "name": "지팡이", "length": 34, "angles": []}
+  ]
+}

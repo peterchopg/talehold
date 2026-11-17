@@ -24,6 +24,7 @@ namespace Talehold.Data
             ValidateLines(data, errors);
             ValidateWorld3d(data, errors);
             ValidateMotions(data, errors);
+            ValidateTools(data, errors);
             ValidateFurniture(data, errors);
             ValidateFacilities(data, errors);
             ValidateStrings(data, errors);
@@ -610,6 +611,69 @@ namespace Talehold.Data
                         errors.Add(new DataError(src, $"{at}: 작업장 좌표 ({p[0]},{p[1]})가 실내가 아닙니다"));
                 foreach (var f in map.Furniture.Where(f => f.Place == b.Place && f.Pos != null && f.Pos.Length == 2 && !b.IsRoom(Tile.From(f.Pos))))
                     errors.Add(new DataError(src, $"{at}: 가구 '{f.Type}' ({f.Pos[0]},{f.Pos[1]})가 실내가 아닙니다"));
+            }
+        }
+
+        // ---------- 도구·기준점 (09 9.18.11) ----------
+
+        static void ValidateTools(GameData data, List<DataError> errors)
+        {
+            const string src = "tools.json";
+            var tools = data.Tools ?? new ToolsDef();
+            if (tools.ReferenceHeight <= 0) errors.Add(new DataError(src, "referenceHeight는 양수"));
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var t in tools.Tools)
+            {
+                string at = $"도구 '{t.Id}'";
+                if (string.IsNullOrEmpty(t.Id) || !ids.Add(t.Id)) errors.Add(new DataError(src, $"{at}: id가 비었거나 중복입니다"));
+                if (t.Length <= 0) errors.Add(new DataError(src, $"{at}: length는 양수"));
+                if (t.Angles.Count != 0 && t.Angles.Count != 3) errors.Add(new DataError(src, $"{at}: angles는 0개(그림 없음) 또는 3개(위·앞·앞 아래)"));
+                foreach (var a in t.Angles)
+                    if (string.IsNullOrEmpty(a.Sprite) || a.Grip == null || a.Grip.Length != 2)
+                        errors.Add(new DataError(src, $"{at}: 각도마다 sprite와 grip [x, y]가 필요합니다"));
+            }
+            if (ids.Contains(ToolSlots.Weapon)) errors.Add(new DataError(src, $"'{ToolSlots.Weapon}'은 동작의 특별 값이라 도구 ID로 쓸 수 없습니다"));
+
+            if (data.Weapons != null)
+                foreach (var w in data.Weapons.Weapons)
+                {
+                    if (!WeaponVerbs.All.Contains(w.Verb ?? "")) errors.Add(new DataError("weapons.json", $"무기 '{w.Id}': verb '{w.Verb}'는 swing·thrust·shoot 중 하나"));
+                    if (data.Tools != null && tools.Tools.Count > 0 && w.Id != data.Weapons.DefaultWeapon && !ids.Contains(w.Id ?? ""))
+                        errors.Add(new DataError(src, $"무기 '{w.Id}'의 손 그림 항목이 없습니다"));
+                }
+            if (data.Motions != null)
+                foreach (var m in data.Motions.Motions.Where(m => m.Tool != null && m.Tool != ToolSlots.Weapon && !ids.Contains(m.Tool)))
+                    errors.Add(new DataError("motions.json", $"동작 '{m.Id}': tool '{m.Tool}'가 tools.json에 없습니다"));
+
+            int cw = data.Balance?.World3d?.Residents?.CellW ?? 32, ch = data.Balance?.World3d?.Residents?.CellH ?? 48;
+            int columns = data.Balance?.World3d?.Residents?.Columns ?? 8;
+            foreach (var kv in data.Anchors.OrderBy(k => k.Key, StringComparer.Ordinal))
+            {
+                string asrc = $"anchors/{kv.Key}.json";
+                if (!data.Archetypes.Any(a => a.Id == kv.Key)) errors.Add(new DataError(asrc, $"원형 '{kv.Key}'가 archetypes.json에 없습니다"));
+                foreach (var sheet in kv.Value.Sheets.OrderBy(k => k.Key, StringComparer.Ordinal))
+                {
+                    if (data.Motions == null || !data.Motions.Sheets.TryGetValue(sheet.Key, out var sd))
+                    {
+                        errors.Add(new DataError(asrc, $"시트 '{sheet.Key}'가 motions.json에 없습니다"));
+                        continue;
+                    }
+                    var cells = new HashSet<(int, int)>();
+                    foreach (var a in sheet.Value)
+                    {
+                        string at = $"{sheet.Key} ({a.Row},{a.Col})";
+                        if (a.Row < 0 || a.Row >= sd.Rows || a.Col < 0 || a.Col >= columns) errors.Add(new DataError(asrc, $"{at}: 칸이 시트 밖입니다"));
+                        if (!cells.Add((a.Row, a.Col))) errors.Add(new DataError(asrc, $"{at}: 같은 칸이 두 번 있습니다"));
+                        if (a.Angle < 0 || a.Angle > 2) errors.Add(new DataError(asrc, $"{at}: angle은 0·1·2"));
+                        bool handOk = a.Hand != null && a.Hand.Length == 2 && a.Hand[0] >= 0 && a.Hand[1] >= 0 && a.Hand[0] < cw && a.Hand[1] < ch;
+                        if (!handOk) errors.Add(new DataError(asrc, $"{at}: hand는 칸({cw}×{ch}) 안의 [x, y]"));
+                        var f = a.Fist;
+                        bool fistOk = f != null && f.Length == 4 && f[0] >= 0 && f[1] >= 0 && f[2] > 0 && f[3] > 0 && f[0] + f[2] <= cw && f[1] + f[3] <= ch;
+                        if (!fistOk) errors.Add(new DataError(asrc, $"{at}: fist는 칸 안의 [x, y, w, h]"));
+                        else if (handOk && (a.Hand[0] < f[0] || a.Hand[1] < f[1] || a.Hand[0] >= f[0] + f[2] || a.Hand[1] >= f[1] + f[3]))
+                            errors.Add(new DataError(asrc, $"{at}: fist가 hand를 품어야 합니다"));
+                    }
+                }
             }
         }
 

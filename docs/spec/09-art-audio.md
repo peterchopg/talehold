@@ -802,9 +802,11 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 
 - `weapon`은 그 주민이 지금 든 무기(06 6.6 전투 능력의 무기, 무기고 지급 포함)의 그림이다. 무기 정의(`weapons.json`)에 동사 종류(`swing`·`thrust`·`shoot`)를 둔다.
 
-**데이터와 도구**
-- `tools.json`(새): 도구·무기 그림 ID → 각도 그림 3장 경로, 기준 길이. 무기는 무기 ID와 같은 ID로 둔다.
-- 인물별 기준점 `Characters/{id}/{id}_anchors.json`: 칸마다 손 점 [x, y], 주먹 영역 [x, y, w, h], 도구 각도(0·1·2), 몸 뒤 여부. 손을 쓰지 않는 칸은 비운다.
+**데이터와 도구** (구현 규칙 단계 ①, 2026-11-18)
+- **`tools.json`**: `referenceHeight`(기준 키 px, 43)와 `tools` 목록. 도구마다 `id`, `name`, `length`(기준 키 인물용 길이 px), `angles`(각도 0·1·2 순서로 정확히 3개, 또는 그림이 아직 없으면 빈 목록). 각도마다 `sprite`(`Resources/Pixel2D/Tools/` 안 이름)와 `grip` [x, y](그 그림 안의 쥐는 점). 검증기: ID 중복 없음, `length` 양수, `angles`는 0개 또는 3개, `grip`은 두 정수.
+- **무기**: `weapons.json`의 무기마다 `verb`(`swing` 내려치기 · `thrust` 찌르기 · `shoot` 쏘기)를 둔다. 기본 무기(맨손)를 뺀 무기는 같은 ID의 `tools.json` 항목이 있어야 한다(그림은 아직 없어도 된다).
+- **동작**: `motions.json`의 동작에 `tool`(도구 ID 또는 `weapon` = 그 주민이 든 무기, 없으면 얹지 않음)을 둔다. 검증기: 도구 ID가 `tools.json`에 있다. 칸 배치를 work 시트로 옮기는 것은 일괄 생성(④) 때 한다(그때까지는 life 시트 그림을 쓴다).
+- **기준점** `anchors/{원형 ID}.json`(데이터 폴더): `sheets` = 시트 ID(`motions.json` `sheets`의 키) → 칸 목록. 칸마다 `row`, `col`, `hand` [x, y], `fist` [x, y, w, h], `angle`(0·1·2), `behind`. 손을 쓰지 않는 칸은 적지 않는다. 검증기: 원형 ID가 있다, 시트가 있다, 줄·칸이 시트 안, `hand`가 칸(`residents.cellW`×`cellH`) 안, `fist`가 칸 안이고 `hand`를 품는다, `angle` 0~2, 같은 칸 중복 없음.
 - 만들기: `find_hands.py`(피부색 덩어리로 손 후보) → 확대 미리보기에서 사람이 고름(고르는 도구는 일괄 생성 전에 만든다) → `overlay_trial.py`로 겹친 미리보기 확인. 시험에서 주먹이 붙거나 피부·옷 색이 비슷하면 자동 후보가 섞였다(사람이 고른다).
 - **구현 순서**: ① `tools.json`·기준점 형식·검증기 ② View에서 얹기(앞뒤·뒤집기·주먹 다시 그리기) ③ 기준점 고르는 도구 ④ 12명 일괄 생성(base·work·social·battle) ⑤ 도구·무기 그림. ①~③은 가론 시험 그림으로 확인한다.
 

@@ -24,6 +24,8 @@ namespace Talehold.Data
         public float Interval { get; set; }
         /// <summary>사거리(타일, 중심 거리).</summary>
         public float Range { get; set; }
+        /// <summary>쓰는 동사 swing·thrust·shoot (09 9.18.11). 손에 얹는 그림은 같은 ID의 tools.json 항목.</summary>
+        public string Verb { get; set; } = WeaponVerbs.Swing;
     }
 
     public sealed class ArmorDef
