@@ -23,6 +23,23 @@ namespace Talehold.View.World3D
             return IdleCol + Mathf.FloorToInt(Mathf.Repeat(time * r.IdleFps, 2f));
         }
 
+        /// <summary>
+        /// 여유를 둔 방향 (09 9.17 방향 규칙): 앞·뒤 성분이나 좌우 성분의 크기가 hold보다 작으면 그 축은 직전 값을 유지한다.
+        /// 맵의 대각선 이동은 화면에서 정확히 가로·세로라 한 축이 경계 위에 놓이므로, 여유가 없으면 그림이 갑자기 뒤집힌다.
+        /// </summary>
+        public static (int row, bool flip) Facing(Vector3 dir, float yaw, int prevRow, bool prevFlip, float hold)
+        {
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 1e-8f) return (prevRow, prevFlip);
+            dir.Normalize();
+            var rot = Quaternion.Euler(0f, yaw, 0f);
+            float front = Vector3.Dot(dir, -(rot * Vector3.forward));
+            float right = Vector3.Dot(dir, rot * Vector3.right);
+            int row = Mathf.Abs(front) < hold ? prevRow : (front > 0f ? 0 : 1);
+            bool flip = Mathf.Abs(right) < hold ? prevFlip : right < 0f;
+            return (row, flip);
+        }
+
         /// <summary>보는 방향(월드 바닥 평면) → 줄(앞 0·뒤 1)과 좌우 뒤집기. 카메라 방위 yaw(도).</summary>
         public static (int row, bool flip) Facing(Vector3 dir, float yaw)
         {

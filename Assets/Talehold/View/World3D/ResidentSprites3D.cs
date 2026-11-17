@@ -22,6 +22,8 @@ namespace Talehold.View.World3D
             public Material Mat;
             public Vector2 From, To;
             public Vector3 Facing;
+            public int Row;
+            public bool Flip;
             public float Phase;
             public ResidentMotion Atlas;
             public System.Func<string, bool> Has; // 매 프레임 메서드 그룹 대리자를 만들지 않게 한 번만
@@ -162,7 +164,9 @@ namespace Talehold.View.World3D
 
                 var activity = battle != null ? Activity.Battle : c.Activity;
                 int col = ResidentPose.Column(activity, walking, down, now + f.Phase, _b.Residents);
-                var (row, flip) = ResidentPose.Facing(f.Facing, _b.Yaw);
+                (f.Row, f.Flip) = ResidentPose.Facing(f.Facing, _b.Yaw, f.Row, f.Flip, _b.Residents.FacingHold);
+                int row = f.Row;
+                bool flip = f.Flip;
                 var (scale, offset) = ResidentPose.Uv(row, col, flip, _b.Residents);
                 // 전투의 순간 동작은 9.17 단계 4에서 잇는다. 생활은 MotionPlan을 쓴다.
                 if (battle == null)
