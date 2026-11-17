@@ -1,5 +1,5 @@
 {
-  "sheets": {"base": {"suffix": "_sheet", "rows": 2}, "life": {"suffix": "_life", "rows": 4}, "social": {"suffix": "_social", "rows": 3}, "battle": {"suffix": "_battle", "rows": 2}},
+  "sheets": {"base": {"suffix": "_sheet", "rows": 2}, "life": {"suffix": "_life", "rows": 4}, "social": {"suffix": "_social", "rows": 3}, "battle": {"suffix": "_battle", "rows": 2}, "craft": {"suffix": "_craft", "rows": 1}},
   "defaults": {"idle": "idle", "walk": "walk", "injuredWalk": "limp", "down": "fall", "lying": "lie", "hurt": "hurt"},
   "injuredWalkFrom": 1,
   "forced": {"muster": {"move": "run", "stay": "guard"}, "evacuate": {"move": "run", "stay": "slump"}},
@@ -17,6 +17,9 @@
     {"id": "tend", "sheet": "life", "front": {"row": 1, "col": 2}, "frames": 2, "fps": 2, "loop": true, "holds": "tool", "fallback": "sit"},
     {"id": "eat", "sheet": "life", "front": {"row": 1, "col": 4}, "frames": 2, "fps": 2, "loop": true, "holds": "tool", "fallback": "sit"},
     {"id": "drink", "sheet": "life", "front": {"row": 1, "col": 6}, "frames": 2, "fps": 1.5, "loop": true, "holds": "tool", "fallback": "eat"},
+    {"id": "pray", "sheet": "craft", "front": {"row": 0, "col": 0}, "frames": 2, "fps": 1, "loop": true, "holds": "none", "fallback": "sit"},
+    {"id": "saw", "sheet": "craft", "front": {"row": 0, "col": 2}, "frames": 3, "fps": 4, "loop": true, "holds": "tool", "fallback": "strike"},
+    {"id": "build", "sheet": "craft", "front": {"row": 0, "col": 5}, "frames": 3, "fps": 4, "loop": true, "holds": "tool", "fallback": "strike"},
     {"id": "carry", "sheet": "life", "front": {"row": 2, "col": 0}, "back": {"row": 3, "col": 0}, "frames": 4, "fps": 8, "loop": true, "holds": "tool", "fallback": "walk"},
     {"id": "limp", "sheet": "life", "front": {"row": 2, "col": 4}, "back": {"row": 3, "col": 4}, "frames": 4, "fps": 6, "loop": true, "holds": "none", "fallback": "walk"},
     {"id": "talk", "sheet": "social", "front": {"row": 0, "col": 0}, "back": {"row": 1, "col": 0}, "frames": 2, "fps": 3, "loop": true, "holds": "none", "fallback": "idle"},

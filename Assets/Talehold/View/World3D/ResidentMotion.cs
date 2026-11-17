@@ -54,6 +54,10 @@ namespace Talehold.View.World3D
         {
             var a = c.Action;
             bool performing = a != null && !a.Completed && a.Performing;
+            var job = data.Job(c.JobId);
+            // 공사 현장 근무 (09 9.18.3): 근무 장소가 공사 현장이면 직무의 현장 동작·현장 가는 길 동작
+            bool site = a != null && !a.Completed && job != null && (job.SiteMotion != null || job.SiteMoveMotion != null)
+                        && Talehold.Sim.AI.LifeActionSystem.PlaceOf(world, a.Def.Exec, c, data) == Talehold.Sim.Fortress.ConstructionSite.Place;
             return new MotionState
             {
                 Hidden = c.Status != CharacterStatus.Active,
@@ -62,8 +66,8 @@ namespace Talehold.View.World3D
                 Walking = walking,
                 Injury = (int)c.Injury,
                 Gait = GaitOf(c, data),
-                MoveMotion = a != null && !a.Completed ? a.Def.MoveMotion : null,
-                Action = performing ? MotionPlan.ActionMotion(a.Def, data.Job(c.JobId), SkillDef(data, TrainSkill(c))) : null,
+                MoveMotion = a != null && !a.Completed ? (site && job.SiteMoveMotion != null ? job.SiteMoveMotion : a.Def.MoveMotion) : null,
+                Action = performing ? (site && job.SiteMotion != null ? job.SiteMotion : MotionPlan.ActionMotion(a.Def, job, SkillDef(data, TrainSkill(c)))) : null,
                 Interaction = Interaction(world, c, data),
                 Emotion = PortraitList.EmotionOf(c, data, false),
             };

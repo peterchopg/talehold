@@ -535,6 +535,12 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 ## 9.18 주민 동작 (초안 2026-11-17)
 
 > 상태: **초안.** 한 인물 시험(9.18.8 단계 3)이 끝나면 칸 배치와 제작 방법을 확정한다.
+>
+> **v2 (2026-11-18, 사용자와 목록 확정)**: 캐릭터 그림은 하나씩 덧대지 않고 이 목록대로 **한 번에(일괄) 만든다.** 확정한 것:
+> - **진단**: 12명 모두 base·life 시트만 있고 social·battle 시트가 없다. 그래서 병사·기사의 근무·훈련(`attack`)이 대신할 동작 `strike`(망치질)로, 대화·방어가 `idle`로 그려졌다. 방향이 갑자기 뒤집히던 것은 코드 문제였다(9.17 방향 여유).
+> - **자리 방향**: 일·생활 자리는 카메라 쪽(남·서)을 보게 둔다. 그러면 혼자 하는 동작은 앞 3/4만으로 일하는 쪽을 본다(뒷모습을 그리지 않음). 밭고랑·제단·작업대 자리를 북쪽에서 남·서쪽으로 돌렸다. 식탁의 북·동 자리는 앞 줄로 그린다(앉아 둘러앉은 모습).
+> - **새 동작**: `pray`(기도) · `saw`(톱질) · `build`(공사), 공사 현장 가는 길은 그림 없이 `carry`. 새 시트 `craft`.
+> - **도구**: 동작 그림에 넣는다(9.18.1 유지).
 
 9.14 시트는 대기·걷기·앉기·눕기 넷뿐이라, 일·훈련·식사·대화·전투가 모두 "서 있기" 아니면 "앉기"로 보인다. 판단(04)과 기록(12)이 있어도 화면에서 **무엇을 하는지** 읽히지 않으면 P1(설명 가능한 인과)이 무너진다. 이 절은 주민이 하는 일을 화면에 보이게 할 동작 목록과, 행동·상호작용·능력·상태를 동작에 잇는 규칙을 정한다. 9.3(본 리깅 클립)을 대신한다.
 
@@ -548,6 +554,7 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 - **동작은 Sim을 바꾸지 않는다.** 공격·피격의 순간은 Sim이 정한 사실의 시각에 맞춰 재생할 뿐이다(9.3의 규칙을 그대로 둔다, 08 8.2).
 - **없는 그림은 대신한다.** 동작마다 `fallback`이 있고, 그 인물의 시트에 칸이 없으면 대신할 동작으로 내려간다(끝은 `idle`). 그래서 시트를 하나씩 늘려 가도 게임이 깨지지 않는다.
 - **방향**: 마주 보는 동작(대화·말다툼·주먹질·전투)은 앞·뒤 3/4 두 줄을 그린다. 혼자 하는 동작(일·식사·감정)은 앞 3/4만 그리고, 뒤를 봐야 할 때도 앞 줄을 쓴다(좌우 뒤집기는 그대로).
+- **일하는 자리는 카메라 쪽을 본다** (v2): 가구 자리(15.3)의 `facing`은 일·기도 자리면 `S` 또는 `W`(화면 앞쪽)다. 그래야 앞 3/4 그림이 일하는 대상을 본다. 새 가구를 넣을 때도 지킨다(시험이 확인한다).
 
 ### 9.18.2 동작 목록
 
@@ -567,6 +574,9 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 | `tend` | 무릎 꿇고 손 쓰기 (치료·응급 처치·밭 돌보기) | 2 | F | 반복 | 붕대 | life | sit |
 | `eat` | 앉아 먹기 | 2 | F | 반복 | 그릇 | life | sit |
 | `drink` | 앉아 마시기 | 2 | F | 반복 | 잔 | life | eat |
+| `pray` | 무릎 꿇고 손 모으기 (사당 기도) | 2 | F | 반복 | — | craft | sit |
+| `saw` | 톱질 (목수) | 3 | F | 반복 | 톱 | craft | strike |
+| `build` | 들어 올려 박기 (공사 현장) | 3 | F | 반복 | 망치 + 널빤지 | craft | strike |
 | `carry` | 짐 지고 걷기 (나르기·채집 귀환·약탈) | 4 | FB | 반복 | 자루 | life | walk |
 | `limp` | 절뚝 걷기 (경상 이상·영구 부상) | 4 | FB | 반복 | — | life | walk |
 | `talk` | 손짓하며 말하기 | 2 | FB | 반복 | — | social | idle |
@@ -595,9 +605,10 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 
 | 출처 | 필드 | 값 (1차) |
 |------|------|-----------|
-| 직무 `jobs.json` | `workMotion` | 농부 `dig` · 요리사 `stir` · 여관 주인 `serve` · 대장장이 `strike` · 인부·목수 `strike` · 치유사 `tend` · 기사·병사 `attack` · 채집꾼·정찰병 없음 (성 밖 `Away`라 보이지 않는다) |
+| 직무 `jobs.json` | `workMotion` | 농부 `dig` · 요리사 `stir` · 여관 주인 `serve` · 대장장이·인부 `strike` · 목수 `saw` · 치유사 `tend` · 기사·병사 `attack` · 채집꾼·정찰병 없음 (성 밖 `Away`라 보이지 않는다) |
+| 직무 `jobs.json` (v2) | `siteMotion`, `siteMoveMotion` | 근무 장소가 공사 현장(16.6 단계 9b)일 때: 인부·목수 `build` / 가는 길 `carry` |
 | 기술 `skills.json` | `trainMotion` | 근접·사격·마법 `attack` · 지휘 `shout` · 그 밖 `attack` |
-| 생활 행동 `actions.json` | `motion`, `motionFrom`, `moveMotion` | L1 직무 → `motionFrom: job`(직무의 `workMotion`) · L2 훈련 → `motionFrom: trainSkill`(훈련 기술의 `trainMotion`) · L3 `eat` · L4 `lie` · L5 `sit` · L6 `drink` · L7 상호작용이 정함 · L8 `reach` · L9 `lie` · L10 `tend` · L11 `idle` |
+| 생활 행동 `actions.json` | `motion`, `motionFrom`, `moveMotion` | L1 직무 → `motionFrom: job`(직무의 `workMotion`) · L2 훈련 → `motionFrom: trainSkill`(훈련 기술의 `trainMotion`) · L3 `eat` · L4 `lie` · L5 `sit` · L6 `drink` · L7 상호작용이 정함 · L8 `reach` · L9 `lie` · L10 `tend` · L11 `idle` · L12 기도 `pray` |
 | 붕괴 행동 `actions.json` | `motion` | X1 폭음 `sway` · X2 은둔 `slump` · X3 폭발 `shout` · X4 탈영 `idle` (걷는 동안은 걸음) |
 | 강제 행동 (04 4.6.1) | `motions.json`의 `forced` | M1 집결: 가는 길 `run`, 도착 `guard` · M2 대피: 가는 길 `run`, 성채 안 `slump` |
 | 전투 행동 `actions.json` | `motion`, `moveMotion` | B1 `guard` · B2 `guard`(치는 순간 `attack`, 9.18.5-2) · B4 구원: 가는 길 `run`, 그 뒤 `guard` · B5 `tend` · B6 후퇴·B7 도주: 가는 길 `run`, 그 뒤 감정 대기(공포면 `tremble`) · B8 돌격: 가는 길 `run`, 그 뒤 `guard` · B9 얼어붙음 `tremble` · B10 구역 이동: 가는 길 `run`, 그 뒤 `guard` |
@@ -618,9 +629,10 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 | life | `{id}_life.png` | 0: `strike` 3 · `dig` 3 · `stir` 2 / 1: `serve` 2 · `tend` 2 · `eat` 2 · `drink` 2 / 2: `carry` 앞 4 · `limp` 앞 4 / 3: `carry` 뒤 4 · `limp` 뒤 4 |
 | social | `{id}_social.png` | 0: `talk` · `shout` · `punch` · `reach` (앞, 각 2) / 1: `talk` · `shout` · `punch` (뒤, 각 2) · `cheer` 2 / 2: `mourn` 2 · `slump` 2 · `sway` 2 · `refuse` 1 · `salute` 1 |
 | battle | `{id}_battle.png` | 0: `guard` 앞 2 · `attack` 앞 3 · `hurt` 앞 1 · `fall` 2 / 1: `guard` 뒤 2 · `attack` 뒤 3 · `hurt` 뒤 1 · (빈칸 2) |
+| craft (v2) | `{id}_craft.png` | 0: `pray` 2 · `saw` 3 · `build` 3 (앞만) |
 | enemy | `{enemyId}_sheet.png` | 적 전용. 0: 앞 `walk` 4 · `attack` 3 · `hurt` 1 / 1: 뒤 같은 순서 / 2: `climb` 뒤 4 · `fall` 2 · `carry` 앞 2 |
 
-- 한 인물 새 칸은 약 70개(life 32 · social 24 · battle 14)다.
+- 한 인물 새 칸은 약 78개(life 32 · social 24 · battle 14 · craft 8)다. life는 12명 모두 이미 있으므로 일괄 생성의 본체는 social·battle·craft 46칸 × 12명이다.
 - 칸 배치는 `motions.json` 하나에 둔다(인물마다 같다). 정리 도구(`normalize_sheet.py`)는 이 배치를 읽어 줄마다 칸 수를 맞춘다.
 - 칸이 비어 있는(투명) 동작은 그 인물에게 없는 것으로 보고 `fallback`을 쓴다.
 

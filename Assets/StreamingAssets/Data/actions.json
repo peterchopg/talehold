@@ -99,7 +99,7 @@
     "exec": { "kind": "wander", "place": "here", "activity": "Idle", "durationMinutes": 15, "radius": 6 }
   },
   {
-    "id": "L12_Pray", "motion": "sit", "category": "life", "base": 40, "minCommitMinutes": 60, "labelKey": "action.pray",
+    "id": "L12_Pray", "motion": "pray", "category": "life", "base": 40, "minCommitMinutes": 60, "labelKey": "action.pray",
     "exec": { "kind": "timed", "place": "shrine", "activity": "Resting", "durationMinutes": 60, "stressRelief": 15 },
     "gate": ["facilityOpen('shrine')", "self.stress >= 30"],
     "considerations": [
