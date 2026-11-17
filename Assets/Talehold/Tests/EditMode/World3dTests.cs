@@ -120,6 +120,17 @@ namespace Talehold.Tests
             Assert.AreEqual((0, true), ResidentPose.Facing(toCam - camRight * 0.5f, b.Yaw), "카메라 쪽·왼쪽 → 앞 줄, 뒤집기");
             Assert.AreEqual((1, false), ResidentPose.Facing(-toCam + camRight * 0.5f, b.Yaw), "등 돌림 → 뒤 줄");
 
+            // 방향 여유 (09 9.17): 경계 가까운 축은 직전 값을 유지한다
+            float hold = b.Residents.FacingHold;
+            Assert.AreEqual((1, false), ResidentPose.Facing(camRight + toCam * 0.05f, b.Yaw, 1, false, hold), "화면 가로 이동: 앞뒤는 직전(뒤) 그대로");
+            Assert.AreEqual((0, false), ResidentPose.Facing(camRight + toCam * 0.05f, b.Yaw, 0, false, hold), "화면 가로 이동: 앞뒤는 직전(앞) 그대로");
+            Assert.AreEqual((0, true), ResidentPose.Facing(toCam + camRight * 0.05f, b.Yaw, 0, true, hold), "화면 세로 이동: 좌우는 직전(뒤집힘) 그대로");
+            Assert.AreEqual((1, true), ResidentPose.Facing(-toCam - camRight, b.Yaw, 0, false, hold), "경계에서 멀면 바로 바뀐다");
+            Assert.AreEqual((0, true), ResidentPose.Facing(Vector3.zero, b.Yaw, 0, true, hold), "방향이 없으면 그대로");
+            var grid = World3dPlan.ToWorld(1, 1) - World3dPlan.ToWorld(0, 0);
+            var (gRow, _) = ResidentPose.Facing(grid, b.Yaw, 1, false, hold);
+            Assert.AreEqual(1, gRow, "맵 대각선 (+1,+1) 이동은 화면 가로: 앞뒤 축이 경계라 직전 줄 유지");
+
             var r = b.Residents;
             var (scale, offset) = ResidentPose.Uv(0, 2, false, r);
             Assert.AreEqual(new Vector2(1f / r.Columns, 1f / r.Rows), scale);

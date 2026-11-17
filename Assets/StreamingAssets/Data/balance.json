@@ -162,7 +162,7 @@
                  "props": { "table": "table", "bar_counter": "bar_counter", "barrel": "barrel", "shelf": "shelf", "stove": "hearth", "bedroll": "bed",
                             "anvil": "anvil", "dummy": "dummy", "crate": "crate", "stall": "stall", "forge": "forge", "cot": "cot", "crop": "bush", "altar": "altar", "workbench": "workbench", "weapon_rack": "weapon_rack" },
                  "seatProps": { "table": "stool" }, "trees": ["tree_oak", "tree_pine", "tree_oak", "bush"] },
-    "residents": { "cellW": 32, "cellH": 48, "columns": 8, "rows": 2, "walkFps": 8, "idleFps": 1.5, "lift": 0.2, "pickRadius": 24, "ring": "F2C94C" },
+    "residents": { "cellW": 32, "cellH": 48, "columns": 8, "rows": 2, "walkFps": 8, "idleFps": 1.5, "lift": 0.2, "pickRadius": 24, "ring": "F2C94C", "facingHold": 0.3 },
     "bloom": 0.6, "bloomThreshold": 0.9, "vignette": 0.2
   },
   "placeholderArt": {

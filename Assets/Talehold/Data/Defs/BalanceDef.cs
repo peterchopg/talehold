@@ -419,6 +419,8 @@ namespace Talehold.Data
         /// <summary>좌클릭 선택 반경(렌더 칸).</summary>
         public float PickRadius { get; set; } = 24f;
         public string Ring { get; set; } = "F2C94C";
+        /// <summary>보는 방향의 여유: 앞·뒤나 좌우 성분이 이보다 작으면 직전 방향을 유지한다 (09 9.17 방향 규칙).</summary>
+        public float FacingHold { get; set; } = 0.3f;
     }
 
     /// <summary>열린 건물의 벽 (09 9.17 구현 규칙, 15.2). 길이는 유닛.</summary>
