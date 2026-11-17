@@ -696,7 +696,12 @@ namespace Talehold.Data
                 Ref(src, $"emotionIdles.{kv.Key}", kv.Value);
             }
 
-            foreach (var j in data.Jobs) Ref("jobs.json", $"직무 '{j.Id}' workMotion", j.WorkMotion);
+            foreach (var j in data.Jobs)
+            {
+                Ref("jobs.json", $"직무 '{j.Id}' workMotion", j.WorkMotion);
+                Ref("jobs.json", $"직무 '{j.Id}' siteMotion", j.SiteMotion);
+                Ref("jobs.json", $"직무 '{j.Id}' siteMoveMotion", j.SiteMoveMotion);
+            }
             foreach (var s in data.Skills) Ref("skills.json", $"기술 '{s.Id}' trainMotion", s.TrainMotion);
             foreach (var t in data.Traits) Ref("traits.json", $"특성 '{t.Id}' gait", t.Gait);
             foreach (var x in data.Interactions)
