@@ -53,6 +53,7 @@ namespace Talehold.View
         World3D.WorldOverlay3D _overlay3d;
         /// <summary>실내 보기: 모든 건물의 지붕을 걷는다 (V, 15.2).</summary>
         public bool InteriorView { get; set; }
+        readonly System.Collections.Generic.List<Vector3> _feet = new System.Collections.Generic.List<Vector3>();
 
         /// <summary>도트 3D 화면을 데이터와 상관없이 켠다 (에디터 스냅샷 도구, 09 9.17).</summary>
         public static bool ForceWorld3d;
@@ -196,14 +197,17 @@ namespace Talehold.View
         {
             if (!_built) return;
             HandleInput();
-            Refresh();
+            Refresh(false); // HUD는 자기 Update에서 0.2초마다 갱신한다
         }
 
         /// <summary>그리기만. 에디터 도구가 틱을 직접 돌린 뒤 부른다.</summary>
-        public void Refresh()
+        public void Refresh() => Refresh(true);
+
+        /// <summary>그리기. everything이 거짓이면(매 프레임) 스스로 갱신 주기를 가진 HUD는 건너뛴다.</summary>
+        public void Refresh(bool everything)
         {
             if (_camera != null) LabelScale.Set(_camera.orthographicSize, _referenceZoom); // 맵 위 글자 배율 (09 9.8 W6)
-            _map.ScaleLabels();
+            if (_pixel == null) _map.ScaleLabels(); // 3D에서는 2D 맵이 숨어 있다
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _residents3d?.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _markers.Selected);
             if (_map3d != null && _pixel != null) // 지붕 걷기 1차: 마우스·고른 주민·가림·실내 보기 (09 9.17, 15.2)
@@ -212,12 +216,13 @@ namespace Talehold.View
                 var mouse = Mouse.current;
                 if (mouse != null && !Application.isBatchMode && !Ui.GameHud.PointerOverUi()) hover = _pixel.ScreenRay(mouse.position.ReadValue());
                 var selectedFoot = _markers.Selected.HasValue ? _residents3d.PositionOf(_markers.Selected.Value) : null;
-                _map3d.UpdateCutaway(_pixel.Forward, hover, _residents3d.VisibleFeet.ToList(), selectedFoot, InteriorView);
+                _residents3d.FillVisibleFeet(_feet);
+                _map3d.UpdateCutaway(_pixel.Forward, hover, _feet, selectedFoot, InteriorView);
             }
-            _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
+            if (_pixel == null) _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha); // 3D 적은 9.17 단계 4
             if (_overlay3d != null) _overlay3d.Refresh(_markers.Selected);
             else _bubbles.Refresh();
-            _hud?.Refresh();
+            if (everything) _hud?.Refresh();
             _deploy?.Refresh();
             _phase?.Refresh();
         }

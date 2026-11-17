@@ -24,6 +24,7 @@ namespace Talehold.View.World3D
             public Vector3 Facing;
             public float Phase;
             public ResidentMotion Atlas;
+            public System.Func<string, bool> Has; // 매 프레임 메서드 그룹 대리자를 만들지 않게 한 번만
         }
 
         readonly List<Figure> _figures = new List<Figure>();
@@ -156,7 +157,8 @@ namespace Talehold.View.World3D
                 if (battle == null)
                 {
                     var state = ResidentMotion.State(world, c, _data, walking);
-                    var id = MotionPlan.Choose(state, _data.Motions, f.Atlas.Has);
+                    if (f.Has == null) f.Has = f.Atlas.Has;
+                    var id = MotionPlan.Choose(state, _data.Motions, f.Has);
                     var motion = _data.Motions.Motion(id);
                     if (motion != null)
                     {
@@ -203,6 +205,14 @@ namespace Talehold.View.World3D
         /// <summary>그리는 주민 ID (시트가 있는 원형만).</summary>
         /// <summary>그려지는 주민의 발 위치 (가림 걷기, 09 9.17).</summary>
         public IEnumerable<Vector3> VisibleFeet { get { foreach (var f in _figures) if (f.Root.gameObject.activeSelf) yield return f.Root.position; } }
+
+        /// <summary>그려지는 주민의 발 위치를 buffer에 채운다(할당 없음, 가림 걷기가 매 프레임 부른다).</summary>
+        public void FillVisibleFeet(List<Vector3> buffer)
+        {
+            buffer.Clear();
+            for (int i = 0; i < _figures.Count; i++)
+                if (_figures[i].Root.gameObject.activeSelf) buffer.Add(_figures[i].Root.position);
+        }
 
         public IEnumerable<CharacterId> Ids { get { foreach (var f in _figures) yield return f.Character.Id; } }
 

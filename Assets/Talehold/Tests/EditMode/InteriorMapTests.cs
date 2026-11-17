@@ -107,6 +107,30 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void FurnitureModelsAreRegisteredAndPlaced()
+        {
+            var registry = Talehold.View.Art.ArtRegistry.Current;
+            foreach (var f in _data.Furniture)
+            {
+                if (f.Look.Model != null) Assert.IsNotNull(registry.Model(f.Look.Model), $"{f.Id}: 모델 '{f.Look.Model}'이 레지스트리에 있다");
+                if (f.Look.SeatModel != null) Assert.IsNotNull(registry.Model(f.Look.SeatModel), $"{f.Id}: 의자 모델 '{f.Look.SeatModel}'");
+            }
+            var host = new GameObject("Furniture Model Test");
+            try
+            {
+                var view = host.AddComponent<MapView3D>();
+                view.Build(Map, _data.Balance.World3d, _data.Balance.PlaceholderArt, _data.Furniture);
+                int tables = Map.Furniture.Count(p => p.Type == "table");
+                int expected = Map.Furniture.Count(p => _data.FurnitureType(p.Type).Look.Model != null) + tables * 4;
+                Assert.AreEqual(expected, view.ModelCount, "모델이 있는 가구와 식탁 의자마다 모델 하나");
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
         public void World3dBuildsBlocksFromBuildingDefs()
         {
             var layout = PlaceholderArt.Analyze(Map, _data.Balance.PlaceholderArt);

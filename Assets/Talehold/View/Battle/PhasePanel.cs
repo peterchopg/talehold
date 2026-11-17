@@ -36,6 +36,7 @@ namespace Talehold.View.Battle
         GameData _data;
         RectTransform _root, _view;
         string _sig;
+        (long, Talehold.Sim.Run.RunPhase, long) _modelKey = (long.MinValue, default, 0);
 
         public void Build(SimRunner runner)
         {
@@ -133,6 +134,10 @@ namespace Talehold.View.Battle
         {
             var world = _runner?.World;
             if (world == null || _root == null) return;
+            // 모델은 Sim 상태에서만 나온다: 틱·단계·전투 스텝이 그대로면 다시 만들지 않는다(매 프레임 문자열 할당 방지)
+            var key = (world.Clock.Tick, world.Run.Phase, world.Battle?.StepCount ?? -1);
+            if (key.Equals(_modelKey)) return;
+            _modelKey = key;
             var m = Model(world, _data);
             if (m.Signature == _sig) return;
             Remove();

@@ -25,9 +25,9 @@ namespace Talehold.View.World3D
         public static bool Occludes(Bounds box, Vector3 foot, IReadOnlyList<float> probes, Vector3 cameraForward)
         {
             var dir = ToCamera(cameraForward);
-            foreach (var h in probes)
+            for (int i = 0; i < probes.Count; i++) // 매 프레임 부른다: 열거자 할당 없이
             {
-                var p = foot + Vector3.up * h;
+                var p = foot + Vector3.up * probes[i];
                 if (box.Contains(p)) return true;
                 if (box.IntersectRay(new Ray(p, dir))) return true;
             }
