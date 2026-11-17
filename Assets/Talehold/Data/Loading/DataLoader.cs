@@ -82,6 +82,10 @@ namespace Talehold.Data
         public List<MapDef> Maps { get; set; } = new List<MapDef>();
         /// <summary>주민 동작 (09 9.18). View 전용.</summary>
         public MotionsDef Motions { get; set; } = new MotionsDef();
+        /// <summary>손에 얹는 도구·무기 그림 (09 9.18.11).</summary>
+        public ToolsDef Tools { get; set; } = new ToolsDef();
+        /// <summary>원형 ID → 손 기준점 (09 9.18.11).</summary>
+        public Dictionary<string, CharacterAnchorsDef> Anchors { get; set; } = new Dictionary<string, CharacterAnchorsDef>();
         /// <summary>가구 (15.3).</summary>
         public List<FurnitureDef> Furniture { get; set; } = new List<FurnitureDef>();
         public FurnitureDef FurnitureType(string id) => ById(Furniture, id, x => x.Id);
@@ -127,10 +131,10 @@ namespace Talehold.Data
         public static readonly IReadOnlyList<string> LoadOrder = new[]
         {
             "balance.json", "schedule.json", "races.json", "ages.json", "skills.json", "traits.json",
-            "moodFactors.json", "memories.json", "weapons.json", "abilities.json", "jobs.json",
+            "moodFactors.json", "memories.json", "weapons.json", "tools.json", "abilities.json", "jobs.json",
             "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json",
             "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json", "motions.json", "furniture.json",
-            "maps", "campaigns", "storylets", "lines", "strings",
+            "maps", "campaigns", "storylets", "lines", "strings", "anchors",
         };
 
         sealed class Loader
@@ -157,6 +161,13 @@ namespace Talehold.Data
             ["moodFactors.json"] = new Loader(true, (path, data) => data.MoodFactors = JsonData.LoadFile<List<MoodFactorDef>>(path)),
             ["memories.json"] = new Loader(true, (path, data) => data.Memories = JsonData.LoadFile<List<MemoryDef>>(path)),
             ["weapons.json"] = new Loader(true, (path, data) => data.Weapons = JsonData.LoadFile<WeaponsDef>(path)),
+            ["tools.json"] = new Loader(false, (path, data) => data.Tools = JsonData.LoadFile<ToolsDef>(path)),
+            ["anchors"] = new Loader(false, (path, data) =>
+            {
+                var a = JsonData.LoadFile<CharacterAnchorsDef>(path);
+                a.Id = Path.GetFileNameWithoutExtension(path);
+                data.Anchors[a.Id] = a;
+            }),
             ["facilities.json"] = new Loader(false, (path, data) => data.Facilities = JsonData.LoadFile<Dictionary<string, List<FacilityDef>>>(path)),
             ["furniture.json"] = new Loader(true, (path, data) => data.Furniture = JsonData.LoadFile<List<FurnitureDef>>(path)),
             ["motions.json"] = new Loader(true, (path, data) => data.Motions = JsonData.LoadFile<MotionsDef>(path)),

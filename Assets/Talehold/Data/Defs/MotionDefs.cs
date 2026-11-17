@@ -51,6 +51,8 @@ namespace Talehold.Data
         /// <summary>1회 동작에서 맞는 칸(0부터). 없으면 −1.</summary>
         public int HitFrame { get; set; } = -1;
         public string Holds { get; set; } = MotionHolds.None;
+        /// <summary>손에 얹는 도구 ID, 또는 "weapon"(든 무기). 없으면 얹지 않는다 (09 9.18.11).</summary>
+        public string Tool { get; set; }
         public string Fallback { get; set; }
         /// <summary>그림 없이 이 동작의 칸을 쓴다(run·tremble).</summary>
         public string Like { get; set; }
