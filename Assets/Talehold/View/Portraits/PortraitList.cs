@@ -70,11 +70,10 @@ namespace Talehold.View.Portraits
         {
             var b = data.Balance.Portraits;
             if (angry) return EmotionIds.Anger;
-            foreach (var f in c.MoodFactors.Items)
-            {
-                var def = data.MoodFactors.Find(d => d.Id == f.DefId);
-                if (def?.Emotion == EmotionIds.Sorrow) return EmotionIds.Sorrow;
-            }
+            var items = c.MoodFactors.Items; // 화면 갱신마다 부른다: 할당 없이 찾는다
+            for (int i = 0; i < items.Count; i++)
+                for (int k = 0; k < data.MoodFactors.Count; k++)
+                    if (data.MoodFactors[k].Id == items[i].DefId) { if (data.MoodFactors[k].Emotion == EmotionIds.Sorrow) return EmotionIds.Sorrow; break; }
             if (c.Stress >= b.AnxietyStress) return EmotionIds.Anxiety;
             if (c.Mood >= b.JoyMood) return EmotionIds.Joy;
             return EmotionIds.Calm;

@@ -4,6 +4,7 @@ using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Log;
+using LogType = Talehold.Sim.Log.LogType;
 using Talehold.View.Art;
 using Talehold.View.Portraits;
 using UnityEngine;
@@ -53,7 +54,6 @@ namespace Talehold.View.World3D
         {
             var a = c.Action;
             bool performing = a != null && !a.Completed && a.Performing;
-            var skill = c.TrainingSkill ?? c.Skills.Find(s => s.Interest == InterestLevel.Passion)?.Id;
             return new MotionState
             {
                 Hidden = c.Status != CharacterStatus.Active,
@@ -61,24 +61,69 @@ namespace Talehold.View.World3D
                 DownFor = float.MaxValue, // 생활 빈사는 눕기. 쓰러지는 순간은 전투 단계에서 잇는다.
                 Walking = walking,
                 Injury = (int)c.Injury,
-                Gait = c.Traits.OrderBy(t => t, System.StringComparer.Ordinal).Select(t => data.Traits.Find(d => d.Id == t)?.Gait).FirstOrDefault(g => g != null),
+                Gait = GaitOf(c, data),
                 MoveMotion = a != null && !a.Completed ? a.Def.MoveMotion : null,
-                Action = performing ? MotionPlan.ActionMotion(a.Def, data.Job(c.JobId), data.Skills.Find(s => s.Id == skill)) : null,
+                Action = performing ? MotionPlan.ActionMotion(a.Def, data.Job(c.JobId), SkillDef(data, TrainSkill(c))) : null,
                 Interaction = Interaction(world, c, data),
                 Emotion = PortraitList.EmotionOf(c, data, false),
             };
         }
 
+        // 화면 갱신마다 주민마다 부르므로 LINQ·붙잡는 람다 없이 반복문으로 쓴다(할당 없음).
+
+        /// <summary>특성 ID 순(서수)으로 처음 걸음(gait)이 있는 특성의 걸음.</summary>
+        static string GaitOf(Character c, GameData data)
+        {
+            string bestTrait = null, gait = null;
+            foreach (var t in c.Traits)
+            {
+                if (bestTrait != null && string.CompareOrdinal(t, bestTrait) >= 0) continue;
+                for (int i = 0; i < data.Traits.Count; i++)
+                    if (data.Traits[i].Id == t && data.Traits[i].Gait != null) { bestTrait = t; gait = data.Traits[i].Gait; break; }
+            }
+            return gait;
+        }
+
+        static string TrainSkill(Character c)
+        {
+            if (c.TrainingSkill != null) return c.TrainingSkill;
+            foreach (var s in c.Skills) if (s.Interest == InterestLevel.Passion) return s.Id;
+            return null;
+        }
+
+        static SkillDef SkillDef(GameData data, string id)
+        {
+            if (id == null) return null;
+            for (int i = 0; i < data.Skills.Count; i++) if (data.Skills[i].Id == id) return data.Skills[i];
+            return null;
+        }
+
         // 묶여 있는 동안만 최근 능동 상호작용을 읽는다. 수동 마찰·가르침은 하던 동작을 바꾸지 않는다.
+        // 가장 최근 사실부터(사실 ID 큰 순) 거꾸로 본다: 휘발 기록 → 영구 기록.
         static string Interaction(World world, Character c, GameData data)
         {
             if (c.BusyUntilTick <= world.Clock.Tick) return null;
-            var entry = world.Log.Permanent.Concat(world.Log.Volatile)
-                .Where(e => e.Type == Talehold.Sim.Log.LogType.Interaction && e.Actors.Contains(c.Id) && e.Actors.Count >= 2)
-                .OrderByDescending(e => e.Id.Value)
-                .FirstOrDefault(e => data.Interaction(e.SubType)?.Selectable == true
-                    && world.Characters.Get(e.Actors[0])?.Action?.PerformStartTick == e.Tick);
-            return entry == null ? null : MotionPlan.InteractionMotion(data.Interaction(entry.SubType), entry.Actors[0] == c.Id);
+            LogEntry best = null;
+            Scan(world.Log.Volatile, world, c, data, ref best);
+            Scan(world.Log.Permanent, world, c, data, ref best);
+            return best == null ? null : MotionPlan.InteractionMotion(data.Interaction(best.SubType), best.Actors[0] == c.Id);
+        }
+
+        static void Scan(IReadOnlyList<LogEntry> entries, World world, Character c, GameData data, ref LogEntry best)
+        {
+            for (int i = entries.Count - 1; i >= 0; i--)
+            {
+                var e = entries[i];
+                if (best != null && e.Id.Value <= best.Id.Value) continue;
+                if (e.Type != LogType.Interaction || e.Actors.Count < 2) continue;
+                bool involved = false;
+                for (int k = 0; k < e.Actors.Count; k++) if (e.Actors[k] == c.Id) { involved = true; break; }
+                if (!involved) continue;
+                var def = data.Interaction(e.SubType);
+                if (def == null || !def.Selectable) continue;
+                if (world.Characters.Get(e.Actors[0])?.Action?.PerformStartTick != e.Tick) continue;
+                best = e;
+            }
         }
     }
 }

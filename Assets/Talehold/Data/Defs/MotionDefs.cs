@@ -98,6 +98,11 @@ namespace Talehold.Data
         public Dictionary<string, string> EmotionIdles { get; set; } = new Dictionary<string, string>();
         public List<MotionDef> Motions { get; set; } = new List<MotionDef>();
 
-        public MotionDef Motion(string id) => id == null ? null : Motions.Find(m => m.Id == id);
+        public MotionDef Motion(string id)
+        {
+            if (id == null) return null;
+            for (int i = 0; i < Motions.Count; i++) if (Motions[i].Id == id) return Motions[i];
+            return null;
+        }
     }
 }

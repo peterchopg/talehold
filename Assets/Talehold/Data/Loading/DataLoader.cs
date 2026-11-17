@@ -39,22 +39,22 @@ namespace Talehold.Data
         public List<JobDef> Jobs { get; set; } = new List<JobDef>();
         public EconomyDef Economy { get; set; } = new EconomyDef();
         public List<InteractionDef> Interactions { get; set; } = new List<InteractionDef>();
-        public InteractionDef Interaction(string id) => Interactions.Find(i => i.Id == id);
+        public InteractionDef Interaction(string id) => ById(Interactions, id, x => x.Id);
         /// <summary>기억 타입 (03 3.12).</summary>
         public List<MemoryDef> Memories { get; set; } = new List<MemoryDef>();
-        public MemoryDef Memory(string id) => Memories.Find(m => m.Id == id);
+        public MemoryDef Memory(string id) => ById(Memories, id, x => x.Id);
         /// <summary>무기·방어구·품질 (06 6.6, 03 3.15).</summary>
         public WeaponsDef Weapons { get; set; } = new WeaponsDef();
         /// <summary>적 유닛 (06 6.9).</summary>
         public List<EnemyDef> Enemies { get; set; } = new List<EnemyDef>();
-        public EnemyDef Enemy(string id) => Enemies.Find(e => e.Id == id);
+        public EnemyDef Enemy(string id) => ById(Enemies, id, x => x.Id);
         /// <summary>특성 변화 규칙 (03 3.10). 파일 순서 그대로.</summary>
         public List<TraitRuleDef> TraitRules { get; set; } = new List<TraitRuleDef>();
         /// <summary>스토리렛 (05 5.7). 파일 이름 순서, 파일 안 순서.</summary>
         public List<StoryletDef> Storylets { get; set; } = new List<StoryletDef>();
         /// <summary>캠페인 (02 2.6).</summary>
         public List<CampaignDef> Campaigns { get; set; } = new List<CampaignDef>();
-        public CampaignDef Campaign(string id) => Campaigns.Find(c => c.Id == id);
+        public CampaignDef Campaign(string id) => ById(Campaigns, id, x => x.Id);
         /// <summary>언어별 문자열 표 (07 7.12). 키 = strings/ 폴더의 파일 이름(ko).</summary>
         public Dictionary<string, Talehold.Data.Text.Strings> Languages { get; set; } = new Dictionary<string, Talehold.Data.Text.Strings>();
         public const string DefaultLanguage = "ko";
@@ -74,7 +74,7 @@ namespace Talehold.Data
             var set = LineSets.Find(s => s.Id == lineId.Substring(0, dot));
             return set != null && index >= 0 && index < set.Lines.Count ? set.Lines[index] : null;
         }
-        public JobDef Job(string id) => Jobs.Find(j => j.Id == id);
+        public JobDef Job(string id) => ById(Jobs, id, x => x.Id);
 
         /// <summary>Utility AI 행동 (04). 파일 순서 그대로.</summary>
         public List<ActionDef> Actions { get; set; } = new List<ActionDef>();
@@ -84,9 +84,17 @@ namespace Talehold.Data
         public MotionsDef Motions { get; set; } = new MotionsDef();
         /// <summary>가구 (15.3).</summary>
         public List<FurnitureDef> Furniture { get; set; } = new List<FurnitureDef>();
-        public FurnitureDef FurnitureType(string id) => Furniture.Find(f => f.Id == id);
+        public FurnitureDef FurnitureType(string id) => ById(Furniture, id, x => x.Id);
 
-        public MapDef Map(string id) => Maps.Find(m => m.Id == id);
+        public MapDef Map(string id) => ById(Maps, id, x => x.Id);
+
+        /// <summary>ID로 찾기. 람다가 id를 붙잡지 않아 매 호출 할당이 없다(화면 갱신마다 부른다).</summary>
+        static T ById<T>(List<T> list, string id, Func<T, string> key) where T : class
+        {
+            if (id == null) return null;
+            for (int i = 0; i < list.Count; i++) if (key(list[i]) == id) return list[i];
+            return null;
+        }
     }
 
     public sealed class DataLoadResult
