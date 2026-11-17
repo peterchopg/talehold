@@ -1,18 +1,18 @@
 {
   "sheets": {
     "base": [
-      {"row": 0, "col": 0, "hand": [25, 35], "fist": [22, 32, 6, 6], "angle": 1, "behind": false},
-      {"row": 0, "col": 1, "hand": [25, 34], "fist": [22, 31, 6, 6], "angle": 1, "behind": false},
-      {"row": 0, "col": 2, "hand": [11, 37], "fist": [8, 34, 6, 6], "angle": 1, "behind": false},
-      {"row": 0, "col": 3, "hand": [10, 36], "fist": [7, 33, 6, 6], "angle": 1, "behind": false},
-      {"row": 0, "col": 4, "hand": [9, 36], "fist": [6, 33, 6, 6], "angle": 1, "behind": false},
-      {"row": 0, "col": 5, "hand": [24, 36], "fist": [21, 33, 6, 6], "angle": 1, "behind": false},
-      {"row": 1, "col": 0, "hand": [23, 36], "fist": [20, 33, 6, 6], "angle": 1, "behind": true},
-      {"row": 1, "col": 1, "hand": [23, 36], "fist": [20, 33, 6, 6], "angle": 1, "behind": true},
-      {"row": 1, "col": 2, "hand": [24, 34], "fist": [21, 31, 6, 6], "angle": 1, "behind": true},
-      {"row": 1, "col": 3, "hand": [22, 35], "fist": [19, 32, 6, 6], "angle": 1, "behind": true},
-      {"row": 1, "col": 4, "hand": [21, 36], "fist": [18, 33, 6, 6], "angle": 1, "behind": true},
-      {"row": 1, "col": 5, "hand": [22, 37], "fist": [19, 34, 6, 6], "angle": 1, "behind": true}
+      {"row": 0, "col": 0, "hand": [25, 35], "fist": [22, 32, 6, 6], "angle": 0, "behind": false},
+      {"row": 0, "col": 1, "hand": [25, 34], "fist": [22, 31, 6, 6], "angle": 0, "behind": false},
+      {"row": 0, "col": 2, "hand": [11, 37], "fist": [8, 34, 6, 6], "angle": 0, "behind": false},
+      {"row": 0, "col": 3, "hand": [10, 36], "fist": [7, 33, 6, 6], "angle": 0, "behind": false},
+      {"row": 0, "col": 4, "hand": [9, 36], "fist": [6, 33, 6, 6], "angle": 0, "behind": false},
+      {"row": 0, "col": 5, "hand": [24, 36], "fist": [21, 33, 6, 6], "angle": 0, "behind": false},
+      {"row": 1, "col": 0, "hand": [23, 36], "fist": [20, 33, 6, 6], "angle": 0, "behind": true},
+      {"row": 1, "col": 1, "hand": [23, 36], "fist": [20, 33, 6, 6], "angle": 0, "behind": true},
+      {"row": 1, "col": 2, "hand": [24, 34], "fist": [21, 31, 6, 6], "angle": 0, "behind": true},
+      {"row": 1, "col": 3, "hand": [22, 35], "fist": [19, 32, 6, 6], "angle": 0, "behind": true},
+      {"row": 1, "col": 4, "hand": [21, 36], "fist": [18, 33, 6, 6], "angle": 0, "behind": true},
+      {"row": 1, "col": 5, "hand": [22, 37], "fist": [19, 34, 6, 6], "angle": 0, "behind": true}
     ],
     "work": [
       {"row": 0, "col": 0, "hand": [23, 12], "fist": [20, 9, 6, 6], "angle": 0, "behind": false},
@@ -33,6 +33,18 @@
       {"row": 2, "col": 3, "hand": [19, 37], "fist": [16, 34, 6, 6], "angle": 1, "behind": false},
       {"row": 2, "col": 4, "hand": [20, 37], "fist": [17, 34, 6, 6], "angle": 2, "behind": false},
       {"row": 2, "col": 5, "hand": [22, 34], "fist": [19, 31, 6, 6], "angle": 2, "behind": false}
+    ],
+    "battle": [
+      {"row": 0, "col": 0, "hand": [23, 32], "fist": [20, 29, 6, 6], "angle": 0, "behind": false},
+      {"row": 0, "col": 1, "hand": [24, 33], "fist": [21, 30, 6, 6], "angle": 0, "behind": false},
+      {"row": 0, "col": 2, "hand": [25, 32], "fist": [22, 29, 6, 6], "angle": 1, "behind": false},
+      {"row": 0, "col": 3, "hand": [26, 30], "fist": [23, 27, 6, 6], "angle": 1, "behind": false},
+      {"row": 0, "col": 4, "hand": [24, 32], "fist": [21, 29, 6, 6], "angle": 1, "behind": false},
+      {"row": 1, "col": 0, "hand": [25, 27], "fist": [22, 24, 6, 6], "angle": 0, "behind": true},
+      {"row": 1, "col": 1, "hand": [26, 27], "fist": [23, 24, 6, 6], "angle": 0, "behind": true},
+      {"row": 1, "col": 2, "hand": [25, 25], "fist": [22, 22, 6, 6], "angle": 1, "behind": true},
+      {"row": 1, "col": 3, "hand": [27, 25], "fist": [24, 22, 6, 6], "angle": 1, "behind": true},
+      {"row": 1, "col": 4, "hand": [26, 27], "fist": [23, 24, 6, 6], "angle": 1, "behind": true}
     ]
   }
 }

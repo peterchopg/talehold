@@ -1,7 +1,7 @@
 [
-  { "id": "melee", "trainMotion": "attack", "name": "근접전" },
-  { "id": "ranged", "trainMotion": "attack", "name": "사격" },
-  { "id": "magic", "trainMotion": "attack", "name": "마법" },
+  { "id": "melee", "trainMotion": "practice", "name": "근접전" },
+  { "id": "ranged", "trainMotion": "practice", "name": "사격" },
+  { "id": "magic", "trainMotion": "practice", "name": "마법" },
   { "id": "farming", "name": "농업" },
   { "id": "craft", "name": "제작" },
   { "id": "cooking", "name": "요리" },

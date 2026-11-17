@@ -62,6 +62,8 @@ namespace Talehold.View.Ui
         Image _portrait;
         readonly List<Image> _residentFaces = new List<Image>();
         Text _portraitInitial, _cardName, _cardSub, _cardJob, _cardAction, _moodLabel, _stressLabel, _loyaltyLabel;
+        Button _followButton;
+        Text _followLabel;
         RectTransform _traitsRow, _moodFill, _stressFill, _loyaltyFill;
         Image _moodFillImage, _stressFillImage, _loyaltyFillImage;
         readonly List<(Text label, RectTransform fill, Image image)> _needRows = new List<(Text, RectTransform, Image)>();
@@ -78,6 +80,8 @@ namespace Talehold.View.Ui
 
         /// <summary>[전투 준비]를 누르면 부른다 (배치 화면). 없으면 경보 중에 기본 배치로 확정한다.</summary>
         public System.Action OnWar;
+        public System.Action<CharacterId> OnToggleFollow;
+        public System.Func<CharacterId, bool> IsFollowing;
 
         public void Build(SimRunner runner, CharacterMarkers markers, Camera camera, Feed.FeedPanel feed, PortraitPanel portraits,
             Info.InfoPanel info, Events.DecisionPanel decisions, Jobs.JobBoardPanel jobs, Fortress.FacilityBoardPanel facilities = null)
@@ -605,6 +609,8 @@ namespace Talehold.View.Ui
 
             // 관계
             Section(inner, s.Get("hud.card.relations"), new Vector2(790, -12));
+            _followButton = UiKit.Button(inner, "Follow", () => { if (_markers.Selected.HasValue) OnToggleFollow?.Invoke(_markers.Selected.Value); }, out _followLabel, 14);
+            _followButton.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(940, -12), new Vector2(92, 28));
             for (int i = 0; i < _data.Balance.Hud.CardRelations; i++)
             {
                 var name = UiKit.Text(inner, "Rel " + i, 17, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -664,6 +670,9 @@ namespace Talehold.View.Ui
             _cardSub.text = card.Subtitle;
             _cardJob.text = card.Job + "  ·  " + card.Fame + (card.Hero ? "  ·  " + _data.Strings.Get("hud.card.hero") : "");
             _cardAction.text = card.Action;
+            bool following = IsFollowing?.Invoke(id.Value) == true;
+            _followLabel.text = _data.Strings.Get(following ? "hud.card.unfollow" : "hud.card.follow");
+            _followButton.image.color = following ? UiTheme.GoldLight : UiTheme.ParchmentDark;
 
             SetState(_moodLabel, _moodFill, _moodFillImage, (card.Mood + 100f) / 200f, card.MoodLabel, card.Mood >= 0 ? UiTheme.Good : UiTheme.Bad);
             SetState(_stressLabel, _stressFill, _stressFillImage, card.Stress / 100f, card.Stress.ToString("0"), card.Stress >= 60 ? UiTheme.Bad : UiTheme.IconMood);

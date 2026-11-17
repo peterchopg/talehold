@@ -593,11 +593,13 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 | `salute` | 차렷·경례 (집결 도착·포상 받기) | 1 | F | 정지 | 대표 장비 | social | idle |
 | `guard` | 방어 자세 (자리 지키기·집결 대기) | 2 | FB | 반복 | 대표 무기 | battle | idle |
 | `attack` | 공격 (근접: 휘두르기 / 사격: 당겨 쏘기 / 마법: 지팡이 내뻗기) | 3 | FB | 1회 | 대표 무기 | battle | strike |
+| `practice` | 허수아비 훈련·기사/병사 근무 중 공격 연습 | 3 | FB | 반복 | 대표 무기 | battle (`attack` 칸 공유) | strike |
 | `hurt` | 맞고 움찔 | 1 | FB | 1회 | 대표 무기 | battle | idle |
 | `fall` | 쓰러지기 (끝나면 `lie`) | 2 | F | 1회 | — | battle | lie |
 | `tremble` | 떨기 (`guard`나 `idle`에 1 px 흔들림, View만) | — | — | 반복 | — | — | idle |
 
 - `run`·`tremble`은 새 그림 없이 재생 속도와 흔들림으로 만든다.
+- `practice`는 `attack`의 칸을 반복 재생한다. 전투의 순간 `attack`은 1회 재생한다. 생활 화면의 허수아비 훈련과 기사·병사 근무는 `practice`를 쓴다.
 - `attack`은 가운데 칸(`hitFrame` 1, 0부터 셈)이 **맞는 순간**이다. 사실 시각에 이 칸이 오도록 앞당겨 재생하고, 재생 속도는 무기 공격 간격(06 6.6)에 맞춘다.
 - 근접 무기가 없는 인물(아이·치유사)의 `attack`은 맨손 휘두르기로 그린다.
 
@@ -607,9 +609,9 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 
 | 출처 | 필드 | 값 (1차) |
 |------|------|-----------|
-| 직무 `jobs.json` | `workMotion` | 농부 `dig` · 요리사 `stir` · 여관 주인 `serve` · 대장장이·인부 `strike` · 목수 `saw` · 치유사 `tend` · 기사·병사 `attack` · 채집꾼·정찰병 없음 (성 밖 `Away`라 보이지 않는다) |
+| 직무 `jobs.json` | `workMotion` | 농부 `dig` · 요리사 `stir` · 여관 주인 `serve` · 대장장이·인부 `strike` · 목수 `saw` · 치유사 `tend` · 기사·병사 `practice` · 채집꾼·정찰병 없음 (성 밖 `Away`라 보이지 않는다) |
 | 직무 `jobs.json` (v2) | `siteMotion`, `siteMoveMotion` | 근무 장소가 공사 현장(16.6 단계 9b)일 때: 인부·목수 `build` / 가는 길 `carry` |
-| 기술 `skills.json` | `trainMotion` | 근접·사격·마법 `attack` · 지휘 `shout` · 그 밖 `attack` |
+| 기술 `skills.json` | `trainMotion` | 근접·사격·마법 `practice` · 지휘 `shout` · 그 밖 `practice` |
 | 생활 행동 `actions.json` | `motion`, `motionFrom`, `moveMotion` | L1 직무 → `motionFrom: job`(직무의 `workMotion`) · L2 훈련 → `motionFrom: trainSkill`(훈련 기술의 `trainMotion`) · L3 `eat` · L4 `lie` · L5 `sit` · L6 `drink` · L7 상호작용이 정함 · L8 `reach` · L9 `lie` · L10 `tend` · L11 `idle` · L12 기도 `pray` |
 | 붕괴 행동 `actions.json` | `motion` | X1 폭음 `sway` · X2 은둔 `slump` · X3 폭발 `shout` · X4 탈영 `idle` (걷는 동안은 걸음) |
 | 강제 행동 (04 4.6.1) | `motions.json`의 `forced` | M1 집결: 가는 길 `run`, 도착 `guard` · M2 대피: 가는 길 `run`, 성채 안 `slump` |

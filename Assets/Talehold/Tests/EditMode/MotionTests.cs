@@ -85,7 +85,7 @@ namespace Talehold.Tests
             var ids = M.Motions.Select(x => x.Id).ToList();
             foreach (var id in new[] { "idle", "walk", "run", "sit", "lie", "strike", "dig", "stir", "serve", "tend", "eat", "drink", "carry", "limp",
                                        "talk", "shout", "punch", "reach", "cheer", "mourn", "slump", "sway", "refuse", "salute",
-                                       "guard", "attack", "hurt", "fall", "tremble", "pray", "saw", "build" })
+                                       "guard", "attack", "practice", "hurt", "fall", "tremble", "pray", "saw", "build" })
                 CollectionAssert.Contains(ids, id, "9.18.2 동작 목록 (v2)");
             Assert.AreEqual(6, M.Sheets.Count, "base·life·social·battle·craft·work (9.18.4 v2, 9.18.11)");
             Assert.AreEqual("_sheet", M.Sheets["base"].Suffix, "기존 시트를 그대로 쓴다");
@@ -97,7 +97,7 @@ namespace Talehold.Tests
             Assert.AreEqual("strike", _data.Job("smith").WorkMotion);
             Assert.AreEqual("stir", _data.Job("cook").WorkMotion);
             Assert.AreEqual("dig", _data.Job("farmer").WorkMotion);
-            Assert.AreEqual("attack", _data.Skills.Find(s => s.Id == "melee").TrainMotion);
+            Assert.AreEqual("practice", _data.Skills.Find(s => s.Id == "melee").TrainMotion);
             Assert.AreEqual("limp", _data.Traits.Find(t => t.Id == "limp").Gait);
             Assert.AreEqual(MotionSources.Job, _data.Actions.Find(a => a.Id == "L1_Work").MotionFrom);
             Assert.AreEqual("run", _data.Actions.Find(a => a.Id == "B7_Flee").MoveMotion);
@@ -210,6 +210,11 @@ namespace Talehold.Tests
             var attack = M.Motion("attack");
             Assert.AreEqual(2, MotionPlan.Frame(attack, M, 99f, 5f), "1회 동작은 마지막 칸에서 멈춘다");
             Assert.AreEqual(0.5f, MotionPlan.Duration(attack, M), 1e-4f, "3칸 ÷ 6 fps");
+            var practice = M.Motion("practice");
+            Assert.AreEqual(0, MotionPlan.Frame(practice, M, 0f, 99f), "훈련은 마지막 칸에 멈추지 않는다");
+            Assert.AreEqual(1, MotionPlan.Frame(practice, M, 1f / 3f + 0.01f, 99f));
+            Assert.AreEqual(0, MotionPlan.Frame(practice, M, 1f + 0.01f, 99f), "훈련은 세 칸을 반복한다");
+            Assert.AreEqual(MotionPlan.Cell(attack, M, false, 1), MotionPlan.Cell(practice, M, false, 1));
             float start = MotionPlan.StartForHit(attack, M, 10f);
             Assert.AreEqual(attack.HitFrame, MotionPlan.Frame(attack, M, 0f, 10f - start), "맞는 칸이 사실 시각에 온다");
 
@@ -226,7 +231,7 @@ namespace Talehold.Tests
             var train = _data.Actions.Find(a => a.Id == "L2_Train");
             var melee = _data.Skills.Find(s => s.Id == "melee");
             Assert.AreEqual("strike", MotionPlan.ActionMotion(work, _data.Job("smith"), melee), "일은 직무 동작");
-            Assert.AreEqual("attack", MotionPlan.ActionMotion(train, _data.Job("smith"), melee), "훈련은 훈련 기술 동작");
+            Assert.AreEqual("practice", MotionPlan.ActionMotion(train, _data.Job("smith"), melee), "훈련은 훈련 기술 동작");
             Assert.IsNull(MotionPlan.ActionMotion(work, _data.Job("none"), null), "무직은 동작 없음 → 감정 대기");
             Assert.AreEqual("eat", MotionPlan.ActionMotion(_data.Actions.Find(a => a.Id == "L3_Eat"), null, null));
             var insult = _data.Interaction("insult");

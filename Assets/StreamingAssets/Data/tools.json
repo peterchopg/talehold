@@ -6,7 +6,7 @@
     {"id": "saw", "name": "톱", "length": 16, "angles": []},
     {"id": "ladle", "name": "국자", "length": 12, "angles": []},
     {"id": "jug", "name": "주전자", "length": 10, "angles": []},
-    {"id": "pitchfork", "name": "쇠스랑", "length": 32, "angles": []},
+    {"id": "pitchfork", "name": "쇠스랑", "length": 32, "angles": [{"sprite": "pitchfork_a0", "grip": [4, 25]}, {"sprite": "pitchfork_a1", "grip": [6, 5]}, {"sprite": "pitchfork_a2", "grip": [5, 5]}]},
     {"id": "kitchen_knife", "name": "부엌칼", "length": 9, "angles": []},
     {"id": "axe", "name": "도끼", "length": 18, "angles": []},
     {"id": "sword", "name": "검", "length": 20, "angles": []},

@@ -211,6 +211,8 @@
   "hud.card.traits": "특성",
   "hud.card.now": "지금 하는 일",
   "hud.card.why": "왜?",
+  "hud.card.follow": "시점 고정",
+  "hud.card.unfollow": "고정 해제",
   "hud.card.relations": "관계",
   "hud.card.state": "상태",
   "hud.card.mood": "기분",
@@ -264,7 +266,7 @@
   "hud.debug.selected": "{0} · {1} · {2} → {3} · 속도 {4}타일/분",
   "hud.debug.why": "왜? {0} (2위 {1}) · {2}",
   "hud.rejected": "거절: {0}",
-  "hud.help": "좌클릭 선택 · 우클릭 이동 · WASD 카메라 · 휠 확대 · Space 정지 · 1/2/3 속도 · 알림·초상화 클릭 이동 · 초상화 더블클릭 정보창 · Tab 경고 주민",
+  "hud.help": "좌클릭 선택 · 우클릭 이동 · WASD 카메라 · 휠 확대 · F 선택 주민 따라가기 · Space 정지 · 1/2/3 속도 · 알림·초상화 클릭 이동 · 초상화 더블클릭 정보창 · Tab 경고 주민",
 
   "emotion.fear": "공포",
   "emotion.anger": "분노",
