@@ -71,7 +71,7 @@ namespace Talehold.Tests
                 foreach (var w in map.Workplaces.Keys) CollectionAssert.Contains(keys, "place." + w);
                 foreach (var z in map.Zones) CollectionAssert.Contains(keys, "place." + z.Id);
             }
-            Assert.AreEqual("성채", _data.Strings.Get("place.keep"));
+            Assert.AreEqual("성", _data.Strings.Get("place.keep"), "가운데 성 (16.3)");
         }
 
         [Test]
