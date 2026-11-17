@@ -49,7 +49,32 @@ namespace Talehold.Sim.Fortress
         readonly List<Seat> _seats = new List<Seat>();
         public IReadOnlyList<Seat> All => _seats;
 
-        public SeatMap(MapDef map, IReadOnlyList<FurnitureDef> furniture)
+        public SeatMap(MapDef map, IReadOnlyList<FurnitureDef> furniture) => Build(map, furniture);
+
+        /// <summary>
+        /// 맵이 바뀐 뒤 자리 목록을 다시 짓는다 (16.9 ④). 같은 장소·칸·가구의 자리가 있으면 쥔 사람이 그대로 쥐고,
+        /// 없으면 놓는다. 돌려주는 것은 자리를 잃은 사람.
+        /// </summary>
+        public List<CharacterId> Rebuild(MapDef map, IReadOnlyList<FurnitureDef> furniture)
+        {
+            var held = new List<Seat>();
+            foreach (var s in _seats) if (s.Occupant.HasValue) held.Add(s);
+            _seats.Clear();
+            Build(map, furniture);
+            var lost = new List<CharacterId>();
+            foreach (var old in held)
+            {
+                Seat same = null;
+                foreach (var s in _seats)
+                    if (!s.Occupant.HasValue && s.Place == old.Place && s.Tile == old.Tile && s.Furniture == old.Furniture) { same = s; break; }
+                if (same == null) { lost.Add(old.Occupant.Value); continue; }
+                same.Occupant = old.Occupant;
+                same.Holder = old.Holder;
+            }
+            return lost;
+        }
+
+        void Build(MapDef map, IReadOnlyList<FurnitureDef> furniture)
         {
             if (map?.Furniture == null || furniture == null) return;
             foreach (var p in map.Furniture)

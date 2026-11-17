@@ -6,15 +6,18 @@ namespace Talehold.Sim.Fortress
     /// <summary>런에서 쓰는 요새 맵: 정의, 격자, 길찾기 (06 6.2, 08 8.4).</summary>
     public sealed class FortressMap
     {
-        public MapDef Def { get; }
+        /// <summary>맵 정의. 처음 완공 때 런 전용 사본으로 바뀐다(데이터의 맵은 바꾸지 않는다, 16.6 단계 5).</summary>
+        public MapDef Def { get; private set; }
         public WalkableGrid Grid => Def.Grid;
-        public Pathfinder Pathfinder { get; }
+        public Pathfinder Pathfinder { get; private set; }
         /// <summary>가구의 자리와 예약 (15.3).</summary>
         public SeatMap Seats { get; }
         /// <summary>시설의 지금 레벨 (16.5 단계 4).</summary>
         public FacilityLevels Facilities { get; }
 
-        readonly bool[] _inside;
+        bool[] _inside;
+        bool _ownDef;
+        readonly IReadOnlyList<FurnitureDef> _furniture;
 
         public FortressMap(MapDef def, IReadOnlyList<FurnitureDef> furniture = null, IReadOnlyList<FacilityDef> facilities = null)
         {
@@ -22,10 +25,44 @@ namespace Talehold.Sim.Fortress
             Pathfinder = new Pathfinder(def.Grid);
             Seats = new SeatMap(def, furniture);
             Facilities = new FacilityLevels(facilities);
-            // 성 안 = 성문 통로를 막고 성채에서 걸어서 닿는 칸 (06 6.2).
+            _furniture = furniture;
+            _inside = Inside(def);
+        }
+
+        /// <summary>성 안 = 성문 통로를 막고 성채에서 걸어서 닿는 칸 (06 6.2).</summary>
+        static bool[] Inside(MapDef def)
+        {
             var passage = new List<Tile>();
             foreach (var p in def.GatePassage) passage.Add(Tile.From(p));
-            _inside = def.Keep.Area.Count > 0 ? def.Grid.Reachable(Tile.From(def.Keep.Area[0]), passage) : new bool[def.Grid.Width * def.Grid.Height];
+            return def.Keep.Area.Count > 0 ? def.Grid.Reachable(Tile.From(def.Keep.Area[0]), passage) : new bool[def.Grid.Width * def.Grid.Height];
+        }
+
+        /// <summary>
+        /// 지금 시설 레벨로 맵을 다시 합친다 (16.9 ②~④): 건물·가구, 걸을 칸, 길찾기, 성 안 칸, 자리.
+        /// 돌려주는 것은 쥔 자리를 잃은 주민.
+        /// </summary>
+        public List<Core.CharacterId> Recompose()
+        {
+            if (!_ownDef) { Def = Def.CloneForRun(); _ownDef = true; }
+            MapComposer.Compose(Def, Facilities.Defs, Facilities.LevelOf);
+            Pathfinder = new Pathfinder(Def.Grid);
+            _inside = Inside(Def);
+            return Seats.Rebuild(Def, _furniture);
+        }
+
+        /// <summary>from에서 가장 가까운 걸을 칸 (체비셰프 거리 순, 같으면 y·x 순). 없으면 null.</summary>
+        public Tile? NearestWalkable(Tile from)
+        {
+            int max = System.Math.Max(Grid.Width, Grid.Height);
+            for (int r = 0; r <= max; r++)
+                for (int y = from.Y - r; y <= from.Y + r; y++)
+                    for (int x = from.X - r; x <= from.X + r; x++)
+                    {
+                        if (System.Math.Max(System.Math.Abs(x - from.X), System.Math.Abs(y - from.Y)) != r) continue;
+                        var t = new Tile(x, y);
+                        if (Grid.IsWalkable(t)) return t;
+                    }
+            return null;
         }
 
         public Tile Spawn => Tile.From(Def.Spawn);

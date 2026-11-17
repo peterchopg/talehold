@@ -23,13 +23,57 @@ namespace Talehold.Sim.Fortress
             }
         }
 
+        /// <summary>공사 하나 (16.6 단계 5): 목표 레벨, 쌓인 작업분, 필요한 작업분(인·시간 × 60), 주문 사실.</summary>
+        public sealed class Construction
+        {
+            public FacilityDef Def { get; }
+            public int TargetLevel { get; }
+            public int WorkMinutes { get; internal set; }
+            public int RequiredMinutes { get; }
+            public EntryId OrderFact { get; }
+
+            internal Construction(FacilityDef def, int targetLevel, int requiredMinutes, EntryId orderFact)
+            {
+                Def = def;
+                TargetLevel = targetLevel;
+                RequiredMinutes = requiredMinutes;
+                OrderFact = orderFact;
+            }
+        }
+
         readonly List<Entry> _entries = new List<Entry>();
         public IReadOnlyList<Entry> All => _entries;
+        readonly List<FacilityDef> _defs = new List<FacilityDef>();
+        /// <summary>시설 정의 (목록 순서). 맵 합치기에 쓴다.</summary>
+        public IReadOnlyList<FacilityDef> Defs => _defs;
+        readonly List<Construction> _queue = new List<Construction>();
+        /// <summary>공사 줄 (받은 순서). 맨 앞만 작업량을 받는다.</summary>
+        public IReadOnlyList<Construction> Queue => _queue;
 
         public FacilityLevels(IReadOnlyList<FacilityDef> facilities)
         {
             if (facilities == null) return;
-            foreach (var f in facilities) _entries.Add(new Entry(f, f.StartLevel));
+            foreach (var f in facilities) { _entries.Add(new Entry(f, f.StartLevel)); _defs.Add(f); }
+        }
+
+        /// <summary>그 시설의 지금 레벨. 모르는 시설이면 시작 레벨.</summary>
+        public int LevelOf(FacilityDef def) => Find(def.Id)?.Level ?? def.StartLevel;
+
+        /// <summary>그 시설의 공사. 없으면 null.</summary>
+        public Construction Pending(string id)
+        {
+            for (int i = 0; i < _queue.Count; i++) if (_queue[i].Def.Id == id) return _queue[i];
+            return null;
+        }
+
+        internal void Enqueue(FacilityDef def, int targetLevel, int requiredMinutes, EntryId orderFact) =>
+            _queue.Add(new Construction(def, targetLevel, requiredMinutes, orderFact));
+
+        /// <summary>완공: 레벨을 올리고 공사 줄에서 뺀다.</summary>
+        internal void Finish(Construction site)
+        {
+            _queue.Remove(site);
+            Find(site.Def.Id).Level = site.TargetLevel;
         }
 
         public Entry Find(string id)

@@ -92,6 +92,17 @@ namespace Talehold.Data
 
         /// <summary>walkable을 풀어 둔 격자. 로더가 채운다.</summary>
         [JsonIgnore] public WalkableGrid Grid { get; set; }
+
+        /// <summary>런 전용 사본 (16.6 단계 5): 건물·가구 목록은 새로 만들고, 바뀌지 않는 것(지형 격자·구역)은 나눠 쓴다.</summary>
+        public MapDef CloneForRun()
+        {
+            var m = (MapDef)MemberwiseClone();
+            m.Buildings = new List<BuildingDef>(Buildings);
+            m.Furniture = new List<FurniturePlacementDef>(Furniture);
+            if (OwnBuildings != null) m.OwnBuildings = new List<BuildingDef>(OwnBuildings);
+            if (OwnFurniture != null) m.OwnFurniture = new List<FurniturePlacementDef>(OwnFurniture);
+            return m;
+        }
     }
 
     /// <summary>

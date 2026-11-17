@@ -397,7 +397,7 @@ View는 Sim 상태를 **읽기만** 하고(8.2), 바꾸는 일은 모두 아래 
 | `AssignJob` | 주민, 직무 | `Life`, `Muster` |
 | `SetTraining` | 주민, 기술 또는 없음 | `Life` |
 | `SetPolicy` | 정책 ID, 선택지 | `Life` |
-| `OrderBuild` / `OrderUpgrade` | 구조물·시설, 자리(시설은 부지, 16.6) | `Life` |
+| `OrderBuild` / `OrderUpgrade` | 구조물·시설, 자리(시설은 시설 ID만: 부지는 시설마다 하나, 16.6 단계 5) | `Life` |
 | `OrderStockpile` | 품목, 수량 | `Life` |
 | `OrderCraft` | 장비 종류, 받을 사람(선택) | `Life` |
 | `MerchantTrade` | 품목, 수량, 사기/팔기 | `Life` (상인 방문일) |
