@@ -21,6 +21,31 @@ namespace Talehold.Data
         public static readonly IReadOnlyList<string> All = new[] { Command, Demand, Both };
     }
 
+    /// <summary>수요 지표 종류 (16.7 단계 7).</summary>
+    public static class FacilityMetrics
+    {
+        /// <summary>그날 자리가 다 차서 후보에서 빠진 주민 수.</summary>
+        public const string TurnedAway = "turnedAway";
+        /// <summary>최근 7일 시장 거래액.</summary>
+        public const string MarketSales = "marketSales";
+        public static readonly IReadOnlyList<string> All = new[] { TurnedAway, MarketSales };
+    }
+
+    /// <summary>수요 성장 (16.7 구현 규칙 단계 7).</summary>
+    public sealed class FacilityDemandDef
+    {
+        public string Metric { get; set; }
+        /// <summary>grow[L−1] = Lv L에서 커지는 기준.</summary>
+        public List<float> Grow { get; set; } = new List<float>();
+        public int GrowDays { get; set; } = 3;
+        /// <summary>지표가 이 값 이하인 날이 한산한 날. ShrinkRatio가 있으면 그쪽을 쓴다.</summary>
+        public float? ShrinkAtMost { get; set; }
+        /// <summary>지표가 grow[L−2] × 이 값 미만인 날이 한산한 날.</summary>
+        public float? ShrinkRatio { get; set; }
+        /// <summary>0이면 줄지 않는다.</summary>
+        public int ShrinkDays { get; set; }
+    }
+
     /// <summary>레벨 효과 이름 (16.8).</summary>
     public static class FacilityEffects
     {
@@ -72,6 +97,8 @@ namespace Talehold.Data
         /// <summary>부지 [x, y, 가로, 세로]. 모든 레벨이 이 안.</summary>
         public int[] Plot { get; set; }
         public List<FacilityLevelDef> Levels { get; set; } = new List<FacilityLevelDef>();
+        /// <summary>수요 성장 지표 (growth가 demand·both일 때, 16.7).</summary>
+        public FacilityDemandDef Demand { get; set; }
 
         /// <summary>게임 시작 레벨: core = 1, optional = 0(없음).</summary>
         public int StartLevel => Kind == FacilityKinds.Core ? 1 : 0;

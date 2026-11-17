@@ -119,8 +119,20 @@ namespace Talehold.Sim.Fortress
 
         void Complete(World world, FacilityLevels.Construction site)
         {
+            world.Map.Facilities.Finish(site);
+            FacilityChange.Apply(world);
+            world.Log.Record(world.Clock.Tick, LogType.Economy, "FacilityBuilt", 3, null,
+                new[] { new CauseCandidate(site.OrderFact, CauseKind.Trigger, 1f) },
+                textKey: "log.facility.Built", textArgs: new[] { FacilityOrders.PlaceName(_data, site.Def.Id), site.TargetLevel.ToString() });
+        }
+    }
+
+    /// <summary>시설 레벨이 바뀐 뒤 맵과 주민을 맞춘다 (16.9 ②~⑤). 완공과 수요 성장이 함께 쓴다.</summary>
+    public static class FacilityChange
+    {
+        public static void Apply(World world)
+        {
             var map = world.Map;
-            map.Facilities.Finish(site);
             var dropped = map.Recompose();
 
             // 쥔 자리가 없어졌거나, 막힌 칸에 섰거나, 경로가 막힌 칸을 지나면 행동을 끝내 다시 고르게 한다 (16.9 ⑤).
@@ -141,10 +153,6 @@ namespace Talehold.Sim.Fortress
                 c.Activity = Activity.Idle;
                 c.Move.Clear();
             }
-
-            world.Log.Record(world.Clock.Tick, LogType.Economy, "FacilityBuilt", 3, null,
-                new[] { new CauseCandidate(site.OrderFact, CauseKind.Trigger, 1f) },
-                textKey: "log.facility.Built", textArgs: new[] { FacilityOrders.PlaceName(_data, site.Def.Id), site.TargetLevel.ToString() });
         }
     }
 }

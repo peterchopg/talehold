@@ -421,6 +421,17 @@ namespace Talehold.Data
                     if (!FacilityZones.All.Contains(f.Zone)) errors.Add(new DataError(src, $"{at}: zone '{f.Zone}'"));
                     if (f.Kind == FacilityKinds.Core && !map.Workplaces.ContainsKey(f.Id ?? "")) errors.Add(new DataError(src, $"{at}: core 시설은 맵 workplaces에 장소가 있어야 합니다"));
                     if (f.Levels.Count == 0) errors.Add(new DataError(src, $"{at}: 레벨이 없습니다"));
+                    if (f.Growth != FacilityGrowths.Command && f.Levels.Count > 1)
+                    {
+                        var d = f.Demand;
+                        if (d == null) errors.Add(new DataError(src, $"{at}: growth '{f.Growth}'인 시설은 demand가 있어야 합니다 (16.7)"));
+                        else
+                        {
+                            if (!FacilityMetrics.All.Contains(d.Metric)) errors.Add(new DataError(src, $"{at}: demand.metric '{d.Metric}'"));
+                            if (d.Grow.Count != f.Levels.Count - 1) errors.Add(new DataError(src, $"{at}: demand.grow는 레벨 수 − 1 = {f.Levels.Count - 1}개여야 합니다"));
+                            if (d.GrowDays < 1 || d.ShrinkDays < 0) errors.Add(new DataError(src, $"{at}: demand의 growDays는 1 이상, shrinkDays는 0 이상"));
+                        }
+                    }
                     if (!f.PlotValid) { errors.Add(new DataError(src, $"{at}: plot은 [x, y, 가로, 세로]")); continue; }
                     for (int y = f.Plot[1]; y < f.Plot[1] + f.Plot[3]; y++)
                         for (int x = f.Plot[0]; x < f.Plot[0] + f.Plot[2]; x++)
