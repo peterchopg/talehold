@@ -129,7 +129,7 @@ namespace Talehold.View
         void AfterTick()
         {
             var phase = World.Run.Phase;
-            if (phase == RunPhase.Over && _lastPhase != RunPhase.Over) Save.SaveService.Delete(); // 연대기 확인 → 저장 삭제
+            if (autosave && phase == RunPhase.Over && _lastPhase != RunPhase.Over) Save.SaveService.Delete(); // 연대기 확인 → 저장 삭제
             else if (autosave)
             {
                 bool due = (phase == RunPhase.WaveAlert && _lastPhase != RunPhase.WaveAlert)
