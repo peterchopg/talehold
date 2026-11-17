@@ -14,6 +14,9 @@ namespace Talehold.Sim.Fortress
         public SeatMap Seats { get; }
         /// <summary>시설의 지금 레벨 (16.5 단계 4).</summary>
         public FacilityLevels Facilities { get; }
+        /// <summary>공사 칸: 공사 줄의 시설이 새로 늘어날 벽 칸. 막혀 있다 (16.6 단계 9b).</summary>
+        public IReadOnlyList<Tile> ConstructionTiles => _construction;
+        readonly List<Tile> _construction = new List<Tile>();
 
         bool[] _inside;
         bool _ownDef;
@@ -45,9 +48,31 @@ namespace Talehold.Sim.Fortress
         {
             if (!_ownDef) { Def = Def.CloneForRun(); _ownDef = true; }
             MapComposer.Compose(Def, Facilities.Defs, Facilities.LevelOf);
+            BlockConstruction();
             Pathfinder = new Pathfinder(Def.Grid);
             _inside = Inside(Def);
             return Seats.Rebuild(Def, _furniture);
+        }
+
+        /// <summary>공사 줄의 공사 칸을 걸을 수 없게 한다 (16.6-5, 단계 9b). 공사 줄 순서, 칸은 y·x 순.</summary>
+        void BlockConstruction()
+        {
+            _construction.Clear();
+            var grid = Def.Grid;
+            var cells = new bool[grid.Width * grid.Height];
+            bool any = false;
+            for (int y = 0; y < grid.Height; y++)
+                for (int x = 0; x < grid.Width; x++)
+                    cells[y * grid.Width + x] = grid.IsWalkable(new Tile(x, y));
+            foreach (var site in Facilities.Queue)
+                foreach (var t in ConstructionSite.BlockedTiles(site, Facilities.Find(site.Def.Id)?.Level ?? 0))
+                {
+                    if (!grid.IsWalkable(t)) continue;
+                    cells[grid.Index(t)] = false;
+                    _construction.Add(t);
+                    any = true;
+                }
+            if (any) Def.Grid = new WalkableGrid(grid.Width, grid.Height, cells);
         }
 
         /// <summary>from에서 가장 가까운 걸을 칸 (체비셰프 거리 순, 같으면 y·x 순). 없으면 null.</summary>

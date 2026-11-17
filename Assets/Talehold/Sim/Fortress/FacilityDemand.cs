@@ -85,7 +85,7 @@ namespace Talehold.Sim.Fortress
             if (changed)
             {
                 world.Map.Facilities.SetLevel(e, target);
-                FacilityChange.Apply(world);
+                FacilityChange.Apply(world, _data);
                 // 원인: 연속된 날 가운데 최근 것부터 저장 한도(12.8 maxCausesStored)만큼, 같은 비중.
                 int take = System.Math.Min(streak.Count, _data.Balance.Log.MaxCausesStored);
                 var causes = new List<CauseCandidate>();

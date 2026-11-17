@@ -129,7 +129,7 @@ namespace Talehold.View
                 {
                     _map2d = new GameObject("Map 2D Pixel").AddComponent<World3D.MapView2D>();
                     _map2d.transform.SetParent(transform, false);
-                    _map2d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture);
+                    _map2d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture, world.Map.ConstructionTiles);
                     _pixel.Target = World3D.World2dPlan.ToWorld(start[0], start[1]);
                 }
                 else
@@ -226,7 +226,7 @@ namespace Talehold.View
             _mapDirty = false;
             var map = _runner.World.Map.Def;
             var w3 = _runner.Data.Balance.World3d;
-            if (_map2d != null) _map2d.Rebuild(map, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture);
+            if (_map2d != null) _map2d.Rebuild(map, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture, _runner.World.Map.ConstructionTiles);
             if (_map3d != null) _map3d.Rebuild(map, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture);
         }
 

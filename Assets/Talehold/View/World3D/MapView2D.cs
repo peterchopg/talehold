@@ -24,7 +24,7 @@ namespace Talehold.View.World3D
         public int MissingCount { get; private set; }
 
         /// <summary>시설 레벨이 바뀐 뒤 그린 것을 지우고 다시 그린다 (16.11 단계 9a).</summary>
-        public void Rebuild(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture)
+        public void Rebuild(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture, IReadOnlyList<SimTile> scaffold = null)
         {
             for (int i = transform.childCount - 1; i >= 0; i--)
             {
@@ -34,10 +34,10 @@ namespace Talehold.View.World3D
             transform.DetachChildren();
             SpriteCount = 0;
             MissingCount = 0;
-            Build(map, b, art, furniture);
+            Build(map, b, art, furniture, scaffold);
         }
 
-        public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture)
+        public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture, IReadOnlyList<SimTile> scaffold = null)
         {
             _b = b;
             _p = b.Pixel2d;
@@ -92,6 +92,13 @@ namespace Talehold.View.World3D
                         bool low = World3dPlan.WallHeight(outward, forward, 1f, 0f) < 0.5f;
                         Block(low ? _p.Blocks.Low : _p.Blocks.High, t, tint);
                     }
+            }
+
+            // 공사 칸: 비계 블록 (16.11 단계 9b). 비계 그림이 생기면 blocks.scaffold만 바꾼다.
+            if (scaffold != null && !string.IsNullOrEmpty(_p.Blocks.Scaffold))
+            {
+                var scaffoldTint = PlaceholderArt.Hex(_p.Blocks.ScaffoldTint);
+                foreach (var t in scaffold.OrderBy(t => t.Y).ThenBy(t => t.X)) Block(_p.Blocks.Scaffold, t, scaffoldTint);
             }
 
             // 가구·의자
