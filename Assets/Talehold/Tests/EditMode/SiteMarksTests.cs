@@ -1,0 +1,67 @@
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using Talehold.Data;
+using Talehold.Sim.Core;
+using Talehold.Sim.Fortress;
+using Talehold.Sim.Run;
+using Talehold.View.World3D;
+using UnityEngine;
+
+namespace Talehold.Tests
+{
+    /// <summary>공사 표시와 새 소품 그림 (16.11 구현 규칙 단계 9c).</summary>
+    public class SiteMarksTests
+    {
+        static GameData _data;
+
+        [OneTimeSetUp]
+        public void LoadData()
+        {
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
+            _data = result.Data;
+        }
+
+        static World NewWorld() => NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+        static World3dPixel2dConstruction Look => _data.Balance.World3d.Pixel2d.Construction;
+
+        [Test]
+        public void EmptyPlotsGetSignsAndSitesGetScaffoldAndPiles()
+        {
+            var w = NewWorld();
+            var marks = SiteMarks.From(w, Look);
+            var workshopPlot = w.Map.Facilities.Find("workshop").Def.Plot;
+            var center = new Tile(workshopPlot[0] + workshopPlot[2] / 2, workshopPlot[1] + workshopPlot[3] / 2);
+            Assert.IsTrue(marks.Props.Contains((center, Look.Sign)), "빈 부지 가운데에 표지판");
+            Assert.IsEmpty(marks.Scaffold);
+
+            w.Enqueue(new OrderBuildCommand("workshop"));
+            w.Tick();
+            marks = SiteMarks.From(w, Look);
+            Assert.IsFalse(marks.Props.Contains((center, Look.Sign)), "공사가 시작되면 표지판 대신 현장");
+            CollectionAssert.AreEqual(w.Map.ConstructionTiles, marks.Scaffold, "비계 = 공사 칸");
+            Assert.IsTrue(marks.Props.Any(p => p.prop == Look.Pile), "현장에 자재 더미");
+            var site = w.Map.Facilities.Pending("workshop");
+            Assert.IsTrue(marks.Props.Where(p => p.prop == Look.Pile || p.prop == Look.Barrow).All(p => ConstructionSite.AtSite(site, p.tile)));
+        }
+
+        [Test]
+        public void DustCoversTheChangedBuildingEdge()
+        {
+            var shrine = _data.FacilitiesOf("first_winter").First(f => f.Id == "shrine");
+            var tiles = SiteMarks.DustTiles(shrine, 1);
+            Assert.IsNotEmpty(tiles);
+            Assert.IsTrue(tiles.All(t => shrine.Level(1).Building.IsBorder(t)), "먼지는 건물 테두리 칸");
+        }
+
+        [Test]
+        public void NewPropSpritesExist()
+        {
+            var p = _data.Balance.World3d.Pixel2d;
+            var names = new[] { Look.Scaffold, Look.Pile, Look.Barrow, Look.Sign, Look.Dust, p.Props["altar"], p.Props["workbench"], p.Props["weapon_rack"] };
+            foreach (var n in names)
+                Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Props/" + n), $"그림 Pixel2D/Props/{n}");
+        }
+    }
+}
