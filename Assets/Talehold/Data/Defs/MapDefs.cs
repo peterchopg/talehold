@@ -89,6 +89,8 @@ namespace Talehold.Data
         /// <summary>맵 파일에 직접 적힌 건물·가구(시설 것이 아닌 것).</summary>
         [JsonIgnore] public List<BuildingDef> OwnBuildings { get; set; }
         [JsonIgnore] public List<FurniturePlacementDef> OwnFurniture { get; set; }
+        /// <summary>시설 슬롯을 더하기 전 맵 파일의 구역 슬롯 (Zones와 같은 순서).</summary>
+        [JsonIgnore] public List<List<int[]>> OwnZoneSlots { get; set; }
 
         /// <summary>walkable을 풀어 둔 격자. 로더가 채운다.</summary>
         [JsonIgnore] public WalkableGrid Grid { get; set; }
@@ -101,6 +103,9 @@ namespace Talehold.Data
             m.Furniture = new List<FurniturePlacementDef>(Furniture);
             if (OwnBuildings != null) m.OwnBuildings = new List<BuildingDef>(OwnBuildings);
             if (OwnFurniture != null) m.OwnFurniture = new List<FurniturePlacementDef>(OwnFurniture);
+            // 구역은 시설 레벨로 슬롯이 바뀌므로 런마다 따로 둔다
+            m.Zones = new List<ZoneDef>();
+            foreach (var z in Zones) m.Zones.Add(new ZoneDef { Id = z.Id, Kind = z.Kind, Slots = new List<int[]>(z.Slots), Fallback = z.Fallback, GateHp = z.GateHp });
             return m;
         }
     }

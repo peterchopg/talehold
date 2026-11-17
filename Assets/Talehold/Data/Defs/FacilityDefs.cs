@@ -85,6 +85,8 @@ namespace Talehold.Data
         public Dictionary<string, int> Jobs { get; set; } = new Dictionary<string, int>();
         /// <summary>효과 이름 → 값 (16.8: facility, stockCap, quality, learn, teachChance …).</summary>
         public Dictionary<string, float> Effects { get; set; } = new Dictionary<string, float>();
+        /// <summary>이 레벨이 맵 방어 구역에 더하는 배치 슬롯 (구역 ID → 좌표 목록, 16.5 단계 8c 병영).</summary>
+        public Dictionary<string, List<int[]>> ZoneSlots { get; set; } = new Dictionary<string, List<int[]>>();
         public FacilityCostDef Cost { get; set; } = new FacilityCostDef();
         /// <summary>선행 조건 "시설:레벨".</summary>
         public List<string> Requires { get; set; } = new List<string>();

@@ -30,7 +30,7 @@
   },
   {
     "id": "L4_Sleep", "motion": "lie", "category": "life", "base": 75, "minCommitMinutes": 240, "labelKey": "action.sleep",
-    "exec": { "kind": "stay", "place": "quarters", "activity": "Sleeping" },
+    "exec": { "kind": "stay", "place": "quarters", "activity": "Sleeping", "jobBeds": true },
     "gate": ["facilityOpen('quarters')", "schedule.slot == 'sleep' || self.need.sleep < 30"],
     "considerations": [
       { "input": "self.need.sleep", "curve": "range", "min": 0.4 },
