@@ -19,6 +19,19 @@ namespace Talehold.View.World3D
         public PlaceholderArt.Layout Layout { get; private set; }
         public int BlockCount { get; private set; }
 
+        /// <summary>바닥·벽 네 면·지붕으로 나눠 지은 건물 (지붕 걷기, 09 9.17 구현 규칙).</summary>
+        public sealed class BuildingView
+        {
+            public string Place;
+            public Bounds Box;
+            public GameObject Roof;
+            public readonly List<(Vector3 outward, GameObject full, GameObject low)> Walls = new List<(Vector3, GameObject, GameObject)>();
+            public bool Open { get; internal set; }
+        }
+
+        readonly List<BuildingView> _buildings = new List<BuildingView>();
+        public IReadOnlyList<BuildingView> Buildings => _buildings;
+
         public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art)
         {
             _b = b;
@@ -82,16 +95,82 @@ namespace Talehold.View.World3D
 
         void BuildBlock(World3dPlan.Block block)
         {
+            if (block.Roof) { BuildBuilding(block); return; }
             var a = block.Area;
             // 타일 (x0..x1−1, y0..y1−1)를 덮는 월드 상자: 가운데 = 칸 가운데들의 가운데
             var center = World3dPlan.ToWorld(a.x + (a.width - 1) / 2f, a.y + (a.height - 1) / 2f, block.Height / 2f);
             var size = new Vector3(a.width, block.Height, a.height);
             _surfaces.Box(transform, block.Surface + (block.Place != null ? " " + block.Place : ""), center, size, TileOf(block.Surface), Tint(block.Surface));
-            if (block.Roof) Roof(block, center);
+        }
+
+        /// <summary>건물: 바닥 + 벽 네 면(높은 벽·낮은 벽 한 쌍) + 지붕. 걷기는 UpdateCutaway.</summary>
+        void BuildBuilding(World3dPlan.Block block)
+        {
+            var a = block.Area;
+            var cut = _b.Cutaway;
+            float h = block.Height, t = cut.WallThickness, low = cut.LowWall;
+            var root = new GameObject("Building " + block.Place).transform;
+            root.SetParent(transform, false);
+            float x0 = a.x - 0.5f, x1 = a.x + a.width - 0.5f, z0 = -(a.y + a.height - 0.5f), z1 = -(a.y - 0.5f);
+            float cx = (x0 + x1) / 2f, cz = (z0 + z1) / 2f, w = x1 - x0, d = z1 - z0;
+            _surfaces.Box(root, "Floor", new Vector3(cx, 0.01f, cz), new Vector3(w, 0.02f, d), TileOf("buildingFloor"), Tint("buildingFloor"));
+
+            var view = new BuildingView { Place = block.Place };
+            var walls = new[]
+            {
+                ("North", Vector3.forward, new Vector3(cx, 0f, z1 - t / 2f), new Vector2(w, t)),
+                ("South", Vector3.back, new Vector3(cx, 0f, z0 + t / 2f), new Vector2(w, t)),
+                ("East", Vector3.right, new Vector3(x1 - t / 2f, 0f, cz), new Vector2(t, d - 2f * t)),
+                ("West", Vector3.left, new Vector3(x0 + t / 2f, 0f, cz), new Vector2(t, d - 2f * t)),
+            };
+            foreach (var (name, outward, at, size) in walls)
+            {
+                var full = _surfaces.Box(root, "Wall " + name, at + Vector3.up * h / 2f, new Vector3(size.x, h, size.y), TileOf(block.Surface), Tint(block.Surface)).gameObject;
+                GameObject lowWall = null;
+                if (low > 0f)
+                {
+                    lowWall = _surfaces.Box(root, "Wall " + name + " Low", at + Vector3.up * low / 2f, new Vector3(size.x, low, size.y), TileOf(block.Surface), Tint(block.Surface)).gameObject;
+                    lowWall.SetActive(false);
+                }
+                view.Walls.Add((outward, full, lowWall));
+            }
+            var center = World3dPlan.ToWorld(a.x + (a.width - 1) / 2f, a.y + (a.height - 1) / 2f, h / 2f);
+            var (roof, rise) = Roof(block, center);
+            view.Roof = roof.gameObject;
+            view.Box = CutawayPlan.BoxOf(a, h + rise);
+            _buildings.Add(view);
+        }
+
+        /// <summary>
+        /// 지붕 걷기 (09 9.17 구현 규칙): 마우스 광선이 닿거나, 고른 주민·그려지는 주민을 가리거나, 실내 보기면
+        /// 지붕을 숨기고 카메라를 향한 벽을 낮은 벽으로 바꾼다.
+        /// </summary>
+        public void UpdateCutaway(Vector3 cameraForward, Ray? hover, IReadOnlyList<Vector3> feet, Vector3? selected, bool interiorView)
+        {
+            if (_b == null) return;
+            var cut = _b.Cutaway;
+            foreach (var bld in _buildings)
+            {
+                bool hovered = hover.HasValue && bld.Box.IntersectRay(hover.Value);
+                bool selectedHidden = selected.HasValue && CutawayPlan.Occludes(bld.Box, selected.Value, cut.ProbeHeights, cameraForward);
+                bool anyHidden = false;
+                if (cut.Occluders)
+                    foreach (var f in feet)
+                        if (CutawayPlan.Occludes(bld.Box, f, cut.ProbeHeights, cameraForward)) { anyHidden = true; break; }
+                bool open = CutawayPlan.Open(hovered, selectedHidden, anyHidden, cut.Occluders, interiorView);
+                bld.Open = open;
+                bld.Roof.SetActive(!open);
+                foreach (var (outward, full, low) in bld.Walls)
+                {
+                    bool lowered = open && low != null && CutawayPlan.FacesCamera(outward, cameraForward);
+                    full.SetActive(!lowered);
+                    if (low != null) low.SetActive(lowered);
+                }
+            }
         }
 
         /// <summary>박공지붕: 긴 변을 따라 용마루, 처마는 roofOverhang만큼 나온다.</summary>
-        void Roof(World3dPlan.Block block, Vector3 boxCenter)
+        (Transform root, float rise) Roof(World3dPlan.Block block, Vector3 boxCenter)
         {
             var root = new GameObject("Roof " + block.Place).transform;
             root.SetParent(transform, false);
@@ -120,6 +199,7 @@ namespace Talehold.View.World3D
                 gable.AddComponent<MeshFilter>().sharedMesh = TileSurfaces.Triangle(end + Vector3.up * h - across * span, end + Vector3.up * h + across * span, end + Vector3.up * (h + rise));
                 gable.AddComponent<MeshRenderer>().sharedMaterial = _surfaces.Material(TileOf(block.Surface), Tint(block.Surface) * 0.92f);
             }
+            return (root, rise);
         }
 
         void Tree(PlaceholderArt.Prop p)

@@ -199,6 +199,9 @@ namespace Talehold.View.World3D
         public int Count => _figures.Count;
 
         /// <summary>그리는 주민 ID (시트가 있는 원형만).</summary>
+        /// <summary>그려지는 주민의 발 위치 (가림 걷기, 09 9.17).</summary>
+        public IEnumerable<Vector3> VisibleFeet { get { foreach (var f in _figures) if (f.Root.gameObject.activeSelf) yield return f.Root.position; } }
+
         public IEnumerable<CharacterId> Ids { get { foreach (var f in _figures) yield return f.Character.Id; } }
 
         static void Kill(Object o)

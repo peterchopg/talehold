@@ -63,6 +63,12 @@ namespace Talehold.Tools.Editor
             bool built = bootstrap.Build();
             WhiteboxBootstrap.ForceWorld3d = false;
             if (!built) throw new InvalidOperationException("런을 만들지 못했습니다(데이터 오류)");
+            // -snapshotInterior: 실내 보기(모든 건물 지붕 걷기, 15.2). -snapshotNoCutaway: 가림 걷기를 끄고 찍는다(비교용)
+            bootstrap.InteriorView = Environment.GetCommandLineArgs().Contains("-snapshotInterior");
+            bool noCutaway = Environment.GetCommandLineArgs().Contains("-snapshotNoCutaway");
+            var cutawayBalance = bootstrap.GetComponent<SimRunner>().Data.Balance.World3d.Cutaway;
+            bool occluders = cutawayBalance.Occluders;
+            if (noCutaway) cutawayBalance.Occluders = false;
 
             var runner = bootstrap.GetComponent<SimRunner>();
             for (int i = 0; i < ticks; i++)
@@ -224,6 +230,7 @@ namespace Talehold.Tools.Editor
 
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
             File.WriteAllBytes(path, tex.EncodeToPNG());
+            cutawayBalance.Occluders = occluders;
             Debug.Log($"[Whitebox] {runner.World.Clock} 스냅샷 저장: {Path.GetFullPath(path)}");
 
             // IMGUI 패널은 카메라 렌더에 안 찍히므로 알림 피드는 글로 남긴다.

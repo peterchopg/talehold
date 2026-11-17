@@ -51,6 +51,8 @@ namespace Talehold.View
         World3D.MapView3D _map3d;
         World3D.ResidentSprites3D _residents3d;
         World3D.WorldOverlay3D _overlay3d;
+        /// <summary>실내 보기: 모든 건물의 지붕을 걷는다 (V, 15.2).</summary>
+        public bool InteriorView { get; set; }
 
         /// <summary>도트 3D 화면을 데이터와 상관없이 켠다 (에디터 스냅샷 도구, 09 9.17).</summary>
         public static bool ForceWorld3d;
@@ -204,6 +206,14 @@ namespace Talehold.View
             _map.ScaleLabels();
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _residents3d?.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _markers.Selected);
+            if (_map3d != null && _pixel != null) // 지붕 걷기 1차: 마우스·고른 주민·가림·실내 보기 (09 9.17, 15.2)
+            {
+                Ray? hover = null;
+                var mouse = Mouse.current;
+                if (mouse != null && !Application.isBatchMode && !Ui.GameHud.PointerOverUi()) hover = _pixel.ScreenRay(mouse.position.ReadValue());
+                var selectedFoot = _markers.Selected.HasValue ? _residents3d.PositionOf(_markers.Selected.Value) : null;
+                _map3d.UpdateCutaway(_pixel.Forward, hover, _residents3d.VisibleFeet.ToList(), selectedFoot, InteriorView);
+            }
             _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             if (_overlay3d != null) _overlay3d.Refresh(_markers.Selected);
             else _bubbles.Refresh();
@@ -240,6 +250,7 @@ namespace Talehold.View
                     if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) move3.x -= 1;
                     if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) move3.x += 1;
                     _pixel.Pan(move3, Time.unscaledDeltaTime);
+                    if (keyboard.vKey.wasPressedThisFrame) InteriorView = !InteriorView;
                 }
                 else if (_camera != null)
                 {

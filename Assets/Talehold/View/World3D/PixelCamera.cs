@@ -138,6 +138,12 @@ namespace Talehold.View.World3D
             tr.position = rot * local;
         }
 
+        /// <summary>카메라 앞 방향(월드).</summary>
+        public Vector3 Forward => Quaternion.Euler(_b.Pitch, _b.Yaw, 0f) * Vector3.forward;
+
+        /// <summary>화면 점(픽셀)에서 나가는 광선. 카메라가 없으면 null.</summary>
+        public Ray? ScreenRay(Vector2 screen) => _cam == null ? (Ray?)null : _cam.ScreenPointToRay(screen / Mathf.Max(1, Scale));
+
         /// <summary>화면 점(픽셀) 아래의 바닥 칸. 바닥을 못 맞히면 null.</summary>
         public SimTile? TileUnder(Vector2 screen)
         {
