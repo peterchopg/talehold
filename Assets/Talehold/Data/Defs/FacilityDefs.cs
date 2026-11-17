@@ -33,6 +33,14 @@ namespace Talehold.Data
         public static readonly IReadOnlyList<string> All = new[] { TurnedAway, MarketSales, Stressed };
     }
 
+    /// <summary>출전 지급 (16.5 단계 8d): 맨손인 주민에게 weapon, 방어구가 없는 주민에게 armor를 각각 count벌까지.</summary>
+    public sealed class FacilityIssueDef
+    {
+        public string Weapon { get; set; }
+        public string Armor { get; set; }
+        public int Count { get; set; }
+    }
+
     /// <summary>수요 성장 (16.7 구현 규칙 단계 7).</summary>
     public sealed class FacilityDemandDef
     {
@@ -87,6 +95,8 @@ namespace Talehold.Data
         public Dictionary<string, float> Effects { get; set; } = new Dictionary<string, float>();
         /// <summary>이 레벨이 맵 방어 구역에 더하는 배치 슬롯 (구역 ID → 좌표 목록, 16.5 단계 8c 병영).</summary>
         public Dictionary<string, List<int[]>> ZoneSlots { get; set; } = new Dictionary<string, List<int[]>>();
+        /// <summary>출전 때 지급하는 장비 (16.5 단계 8d 무기고). 없으면 null.</summary>
+        public FacilityIssueDef Issue { get; set; }
         public FacilityCostDef Cost { get; set; } = new FacilityCostDef();
         /// <summary>선행 조건 "시설:레벨".</summary>
         public List<string> Requires { get; set; } = new List<string>();

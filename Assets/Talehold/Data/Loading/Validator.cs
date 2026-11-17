@@ -421,6 +421,13 @@ namespace Talehold.Data
                     if (!FacilityZones.All.Contains(f.Zone)) errors.Add(new DataError(src, $"{at}: zone '{f.Zone}'"));
                     if (f.Kind == FacilityKinds.Core && !map.Workplaces.ContainsKey(f.Id ?? "")) errors.Add(new DataError(src, $"{at}: core 시설은 맵 workplaces에 장소가 있어야 합니다"));
                     if (f.Levels.Count == 0) errors.Add(new DataError(src, $"{at}: 레벨이 없습니다"));
+                    foreach (var lv in f.Levels.Where(l => l.Issue != null))
+                    {
+                        var iss = lv.Issue;
+                        if (iss.Count <= 0 || (iss.Weapon == null && iss.Armor == null)) errors.Add(new DataError(src, $"{at}: issue는 weapon·armor 중 하나와 양수 count가 필요합니다"));
+                        if (iss.Weapon != null && data.Weapons?.Weapon(iss.Weapon) == null) errors.Add(new DataError(src, $"{at}: issue.weapon '{iss.Weapon}'가 weapons.json에 없습니다"));
+                        if (iss.Armor != null && data.Weapons?.Armor(iss.Armor) == null) errors.Add(new DataError(src, $"{at}: issue.armor '{iss.Armor}'가 weapons.json에 없습니다"));
+                    }
                     foreach (var lv in f.Levels)
                         foreach (var zs in lv.ZoneSlots)
                         {
