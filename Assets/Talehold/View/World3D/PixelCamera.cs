@@ -20,6 +20,10 @@ namespace Talehold.View.World3D
         RawImage _screen;
         Volume _volume;
         Vector3 _target;
+        bool _flat;
+
+        /// <summary>등각 도트 2D 비교 시험(09 9.19): 기울이지 않고 XY 평면을 정면으로 본다.</summary>
+        public bool Flat => _flat;
 
         public Camera Camera => _cam;
         public int Scale { get; private set; }
@@ -28,11 +32,12 @@ namespace Talehold.View.World3D
         public int ScreenWidth => ScreenOverride?.x ?? Screen.width;
         public int ScreenHeight => ScreenOverride?.y ?? Screen.height;
         /// <summary>카메라가 바라보는 바닥 점 (월드).</summary>
-        public Vector3 Target { get => _target; set => _target = new Vector3(value.x, 0f, value.z); }
+        public Vector3 Target { get => _target; set => _target = _flat ? new Vector3(value.x, value.y, 0f) : new Vector3(value.x, 0f, value.z); }
 
-        public void Build(World3dBalance b)
+        public void Build(World3dBalance b, bool flat = false)
         {
             _b = b;
+            _flat = flat;
             Scale = b.DefaultScale;
 
             var camGo = new GameObject("Pixel Camera");
@@ -99,8 +104,8 @@ namespace Talehold.View.World3D
         public void Pan(Vector2 dir, float dt)
         {
             var rot = Quaternion.Euler(0f, _b.Yaw, 0f);
-            var right = rot * Vector3.right;
-            var up = rot * Vector3.forward;
+            var right = _flat ? Vector3.right : rot * Vector3.right;
+            var up = _flat ? Vector3.up : rot * Vector3.forward;
             float speed = _b.PanSpeed * (_b.Scales.Count > 0 ? (float)_b.DefaultScale / Scale : 1f);
             _target += (right * dir.x + up * dir.y) * speed * dt;
         }
@@ -126,7 +131,7 @@ namespace Talehold.View.World3D
         void Place(float ortho)
         {
             _cam.orthographicSize = ortho;
-            var rot = Quaternion.Euler(_b.Pitch, _b.Yaw, 0f);
+            var rot = _flat ? Quaternion.identity : Quaternion.Euler(_b.Pitch, _b.Yaw, 0f);
             var tr = _cam.transform;
             tr.rotation = rot;
             tr.position = _target - rot * Vector3.forward * 150f;
@@ -144,6 +149,7 @@ namespace Talehold.View.World3D
         /// <summary>화면 점(픽셀) 아래의 바닥 칸. 바닥을 못 맞히면 null.</summary>
         public SimTile? TileUnder(Vector2 screen)
         {
+            if (_flat) return World2dPlan.ToTile(_cam.ScreenToWorldPoint(screen / Mathf.Max(1, Scale)));
             var ray = _cam.ScreenPointToRay(screen / Mathf.Max(1, Scale)); // 카메라는 낮은 해상도 텍스처에 그린다
             var ground = new Plane(Vector3.up, Vector3.zero);
             return ground.Raycast(ray, out float d) ? World3dPlan.ToTile(ray.GetPoint(d)) : (SimTile?)null;

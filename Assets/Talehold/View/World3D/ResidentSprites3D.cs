@@ -25,7 +25,11 @@ namespace Talehold.View.World3D
             public float Phase;
             public ResidentMotion Atlas;
             public System.Func<string, bool> Has; // 매 프레임 메서드 그룹 대리자를 만들지 않게 한 번만
+            public Mesh FlatMesh; // 2D 비교 화면: 스프라이트 셰이더는 재질 타일링을 쓰지 않아 칸을 메시 UV로 고른다
         }
+
+        static readonly Vector2[] QuadUv = { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+        readonly Vector2[] _uv = new Vector2[4];
 
         readonly List<Figure> _figures = new List<Figure>();
         World3dBalance _b;
@@ -38,13 +42,18 @@ namespace Talehold.View.World3D
         Vector3 _toCam;
         int _seenCharacters;
 
+        bool _flat;
+        string _tex = "_BaseMap";
+
         public void Build(World world, PixelCamera cam, World3dBalance b, GameData data)
         {
             _b = b;
             _data = data;
             _cam = cam;
-            _size = ResidentPose.QuadSize(b);
-            _lit = Shader.Find("Universal Render Pipeline/Lit");
+            _flat = cam != null && cam.Flat; // 등각 도트 2D 비교 시험 (09 9.19): 세우지 않고 화면 평면에 그린다
+            _size = _flat ? new Vector2(b.Residents.CellW, b.Residents.CellH) * b.UnitsPerTexel : ResidentPose.QuadSize(b);
+            _lit = Shader.Find(_flat ? "Universal Render Pipeline/2D/Sprite-Unlit-Default" : "Universal Render Pipeline/Lit");
+            _tex = _flat ? "_MainTex" : "_BaseMap";
             _ringMat = new Material(_lit) { name = "Resident Ring" };
             _ringMat.SetColor("_BaseColor", PlaceholderArt.Hex(b.Residents.Ring));
             _ringMat.EnableKeyword("_EMISSION");
@@ -68,7 +77,7 @@ namespace Talehold.View.World3D
             quad.transform.SetParent(root, false);
             quad.transform.localScale = new Vector3(_size.x, _size.y, 1f);
             var mat = new Material(_lit) { name = "Resident " + c.ArchetypeId };
-            mat.SetTexture("_BaseMap", sheet);
+            mat.SetTexture(_tex, sheet);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetFloat("_Smoothness", 0f);
             mat.SetFloat("_AlphaClip", 1f);
@@ -95,6 +104,7 @@ namespace Talehold.View.World3D
                 Character = c, Root = root, Quad = quad.transform, Ring = ring.transform, Mat = mat,
                 From = p, To = p, Facing = _toCam, Phase = c.Id.Value * 0.37f,
                 Atlas = new ResidentMotion(Art.ArtRegistry.Current, c.ArchetypeId, _data.Motions, _b.Residents.Columns),
+                FlatMesh = _flat ? quad.GetComponent<MeshFilter>().mesh : null,
             });
         }
 
@@ -137,8 +147,9 @@ namespace Talehold.View.World3D
                 }
                 bool down = unit != null && unit.Down;
                 var p = Vector2.Lerp(f.From, f.To, alpha);
-                var feet = World3dPlan.ToWorld(p.x, p.y);
-                f.Root.position = feet;
+                var feet = World3dPlan.ToWorld(p.x, p.y); // 방향 계산은 3D 좌표로(두 화면이 같은 방위)
+                var drawn = _flat ? World2dPlan.ToWorld(p.x, p.y) : feet;
+                f.Root.position = drawn;
 
                 // 보는 방향: 상호작용 상대 → 움직이는 쪽 → 마지막 방향
                 var move = World3dPlan.ToWorld(f.To.x, f.To.y) - World3dPlan.ToWorld(f.From.x, f.From.y);
@@ -164,15 +175,31 @@ namespace Talehold.View.World3D
                     {
                         int frame = MotionPlan.Frame(motion, _data.Motions, now + f.Phase, now + f.Phase);
                         var cell = MotionPlan.Cell(motion, _data.Motions, row == 1, frame);
-                        f.Mat.SetTexture("_BaseMap", f.Atlas.Sheet(cell.sheet));
+                        f.Mat.SetTexture(_tex, f.Atlas.Sheet(cell.sheet));
                         (scale, offset) = ResidentPose.Uv(cell.row, cell.col, flip, _b.Residents.Columns, _data.Motions.Sheets[cell.sheet].Rows);
                     }
                 }
-                else f.Mat.SetTexture("_BaseMap", f.Atlas.Sheet("base"));
-                f.Mat.SetTextureScale("_BaseMap", scale);
-                f.Mat.SetTextureOffset("_BaseMap", offset);
-                f.Mat.SetColor("_BaseColor", down ? new Color(0.55f, 0.55f, 0.55f) : Color.white);
+                else f.Mat.SetTexture(_tex, f.Atlas.Sheet("base"));
+                if (f.FlatMesh != null)
+                {
+                    for (int k = 0; k < 4; k++) _uv[k] = offset + Vector2.Scale(QuadUv[k], scale);
+                    f.FlatMesh.uv = _uv;
+                }
+                else
+                {
+                    f.Mat.SetTextureScale(_tex, scale);
+                    f.Mat.SetTextureOffset(_tex, offset);
+                }
+                var tint = down ? new Color(0.55f, 0.55f, 0.55f) : Color.white;
+                f.Mat.SetColor(_flat ? "_Color" : "_BaseColor", tint);
 
+                if (_flat)
+                {
+                    f.Quad.rotation = Quaternion.identity;
+                    f.Quad.position = new Vector3(drawn.x, drawn.y + _size.y / 2f, drawn.y * _b.Pixel2d.ZPerY - 0.001f);
+                    f.Ring.gameObject.SetActive(false);
+                    continue;
+                }
                 f.Quad.rotation = rot;
                 f.Quad.position = feet + toCam * _b.Residents.Lift + Vector3.up * (_size.y / 2f);
                 f.Ring.gameObject.SetActive(selected.HasValue && selected.Value == c.Id);

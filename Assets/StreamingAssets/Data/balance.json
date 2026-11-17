@@ -155,6 +155,12 @@
     "overlay": { "sortingOrder": 100, "headHeight": 1.9, "iconSize": 30, "fontSize": 18, "titleSize": 14, "nameSize": 16, "pad": 10, "iconGap": 8, "edge": 3,
                  "tailWidth": 18, "tailHeight": 14, "stackGap": 4, "edgeMargin": 16, "emoteRise": 18 },
     "walls": { "low": 0.3, "inner": 0.7 },
+    "pixel2d": { "enabled": false, "zPerY": 0.01, "floorZ": 5, "propDrop": 0.25,
+                 "floors": { "ground_grass": "grass", "ground_dirt": "dirt", "ground_cobble": "cobble", "floor_wood": "wood" },
+                 "blocks": { "castleWall": "stone_tall", "tower": "stone_tower", "high": "plaster_tall", "low": "plaster_low", "inner": "plaster_inner" },
+                 "props": { "table": "table", "bar_counter": "bar_counter", "barrel": "barrel", "shelf": "shelf", "stove": "hearth", "bedroll": "bed",
+                            "anvil": "anvil", "dummy": "dummy", "crate": "crate", "stall": "stall", "forge": "forge", "cot": "cot", "crop": "bush" },
+                 "seatProps": { "table": "stool" }, "trees": ["tree_oak", "tree_pine", "tree_oak", "bush"] },
     "residents": { "cellW": 32, "cellH": 48, "columns": 8, "rows": 2, "walkFps": 8, "idleFps": 1.5, "lift": 0.2, "pickRadius": 24, "ring": "F2C94C" },
     "bloom": 0.6, "bloomThreshold": 0.9, "vignette": 0.2
   },

@@ -49,11 +49,14 @@ namespace Talehold.View
         MovementSystem _speed;
         World3D.PixelCamera _pixel;
         World3D.MapView3D _map3d;
+        World3D.MapView2D _map2d;
         World3D.ResidentSprites3D _residents3d;
         World3D.WorldOverlay3D _overlay3d;
 
         /// <summary>도트 3D 화면을 데이터와 상관없이 켠다 (에디터 스냅샷 도구, 09 9.17).</summary>
         public static bool ForceWorld3d;
+        /// <summary>등각 도트 2D 화면을 데이터와 상관없이 켠다 (에디터 스냅샷 도구, 09 9.19).</summary>
+        public static bool ForcePixel2d;
 
         /// <summary>도트 3D 화면 (09 9.17). 꺼져 있으면 null.</summary>
         public World3D.PixelCamera Pixel => _pixel;
@@ -113,16 +116,27 @@ namespace Talehold.View
 
             // 도트 3D 화면 (09 9.17 1단계): 맵·카메라만. 2D 맵·주민·적·말풍선은 다음 단계까지 숨긴다
             var w3 = _runner.Data.Balance.World3d;
-            if (w3.Enabled || ForceWorld3d)
+            bool pixel2d = w3.Pixel2d.Enabled || ForcePixel2d;
+            if (w3.Enabled || ForceWorld3d || pixel2d)
             {
                 _pixel = new GameObject("Pixel Camera").AddComponent<World3D.PixelCamera>();
                 _pixel.transform.SetParent(transform, false);
-                _pixel.Build(w3);
-                _map3d = new GameObject("Map 3D").AddComponent<World3D.MapView3D>();
-                _map3d.transform.SetParent(transform, false);
-                _map3d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture);
+                _pixel.Build(w3, pixel2d);
                 var start = world.Map.Def.Spawn ?? new[] { world.Map.Grid.Width / 2, world.Map.Grid.Height / 2 };
-                _pixel.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
+                if (pixel2d) // 등각 도트 2D 비교 시험 (09 9.19)
+                {
+                    _map2d = new GameObject("Map 2D Pixel").AddComponent<World3D.MapView2D>();
+                    _map2d.transform.SetParent(transform, false);
+                    _map2d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture);
+                    _pixel.Target = World3D.World2dPlan.ToWorld(start[0], start[1]);
+                }
+                else
+                {
+                    _map3d = new GameObject("Map 3D").AddComponent<World3D.MapView3D>();
+                    _map3d.transform.SetParent(transform, false);
+                    _map3d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture);
+                    _pixel.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
+                }
                 _residents3d = new GameObject("Residents 3D").AddComponent<World3D.ResidentSprites3D>();
                 _residents3d.transform.SetParent(transform, false);
                 _residents3d.Build(world, _pixel, w3, _runner.Data);
