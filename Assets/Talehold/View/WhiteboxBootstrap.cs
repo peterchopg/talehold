@@ -1,5 +1,6 @@
 using System.Linq;
 using Talehold.Sim.AI;
+using Talehold.Sim.Core;
 using Talehold.Sim.Fortress;
 using Talehold.View.Battle;
 using Talehold.View.Bubbles;
@@ -55,6 +56,7 @@ namespace Talehold.View
         World3D.MapView2D _map2d;
         World3D.ResidentSprites3D _residents3d;
         World3D.WorldOverlay3D _overlay3d;
+        CharacterId? _following;
 
         /// <summary>도트 3D 화면을 데이터와 상관없이 켠다 (에디터 스냅샷 도구, 09 9.17).</summary>
         public static bool ForceWorld3d;
@@ -145,7 +147,7 @@ namespace Talehold.View
                 _residents3d.transform.SetParent(transform, false);
                 _residents3d.Build(world, _pixel, w3, _runner.Data);
                 _markers.Focused = id => { var at = _residents3d.PositionOf(id); if (at.HasValue) _pixel.Target = at.Value; };
-                if (_camera != null) _camera.enabled = false;
+                if (_camera != null) _camera.cullingMask = 0; // 도트 화면 뒤의 빈 배경만 렌더해 Game View 경고를 막는다
             }
 
             _bubbles = new GameObject("Bubbles").AddComponent<SpeechBubbles>();
@@ -196,6 +198,8 @@ namespace Talehold.View
             _hud = new GameObject("HUD").AddComponent<Ui.GameHud>(); // 게임 화면 HUD (07 7.3 W6 UI 2차)
             _hud.transform.SetParent(transform, false);
             _hud.Build(_runner, _markers, _pixel != null ? null : _camera, _feed, _portraits, _info, _decisions, _jobs, _facilities); // 3D: HUD는 화면 오버레이
+            _hud.OnToggleFollow = ToggleFollow;
+            _hud.IsFollowing = IsFollowing;
             _deploy = new GameObject("Deployment").AddComponent<DeploymentPanel>(); // 배치 화면 (07 7.9 W6 배치 화면 1차)
             _deploy.transform.SetParent(transform, false);
             _deploy.Build(_runner);
@@ -267,6 +271,7 @@ namespace Talehold.View
             if (_pixel == null) _map.ScaleLabels(); // 3D에서는 2D 맵이 숨어 있다
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _residents3d?.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _markers.Selected);
+            FollowCharacter();
             if (_pixel == null || _pixel.Flat) _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             if (_overlay3d != null) _overlay3d.Refresh(_markers.Selected);
             else _bubbles.Refresh();
@@ -281,6 +286,26 @@ namespace Talehold.View
         public Fortress.FacilityBoardPanel Facilities => _facilities;
         public DeploymentPanel Deployment => _deploy;
 
+        bool IsFollowing(CharacterId id) => _following == id;
+
+        void ToggleFollow(CharacterId id)
+        {
+            if (_following == id) _following = null;
+            else if (_markers.Selected == id) _following = id;
+            FollowCharacter();
+            _hud?.Refresh();
+        }
+
+        void FollowCharacter()
+        {
+            if (!_following.HasValue) return;
+            if (_markers.Selected != _following) { _following = null; return; }
+            var at = _pixel != null ? _residents3d.PositionOf(_following.Value) : _markers.PositionOf(_following.Value);
+            if (!at.HasValue) { _following = null; return; }
+            if (_pixel != null) _pixel.Target = at.Value;
+            else if (_camera != null) _camera.transform.position = new Vector3(at.Value.x, at.Value.y, _camera.transform.position.z);
+        }
+
         void HandleInput()
         {
             var keyboard = Keyboard.current;
@@ -294,6 +319,7 @@ namespace Talehold.View
                     if (keyboard.digit1Key.wasPressedThisFrame) _runner.SpeedIndex = 0;
                     if (keyboard.digit2Key.wasPressedThisFrame) _runner.SpeedIndex = 1;
                     if (keyboard.digit3Key.wasPressedThisFrame) _runner.SpeedIndex = 2;
+                    if (keyboard.fKey.wasPressedThisFrame && _markers.Selected.HasValue) ToggleFollow(_markers.Selected.Value);
                 }
 
                 if (_pixel != null)
@@ -303,7 +329,11 @@ namespace Talehold.View
                     if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) move3.y -= 1;
                     if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) move3.x -= 1;
                     if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) move3.x += 1;
-                    _pixel.Pan(move3, Time.unscaledDeltaTime);
+                    if (move3.sqrMagnitude > 0f)
+                    {
+                        _following = null;
+                        _pixel.Pan(move3, Time.unscaledDeltaTime);
+                    }
                 }
                 else if (_camera != null)
                 {
@@ -312,7 +342,11 @@ namespace Talehold.View
                     if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) move.y -= 1;
                     if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) move.x -= 1;
                     if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) move.x += 1;
-                    _camera.transform.position += (Vector3)(move * panSpeed * _camera.orthographicSize / 10f * Time.unscaledDeltaTime);
+                    if (move.sqrMagnitude > 0f)
+                    {
+                        _following = null;
+                        _camera.transform.position += (Vector3)(move * panSpeed * _camera.orthographicSize / 10f * Time.unscaledDeltaTime);
+                    }
                 }
             }
 
