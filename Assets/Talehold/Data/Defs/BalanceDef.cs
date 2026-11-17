@@ -456,6 +456,9 @@ namespace Talehold.Data
         public string High { get; set; }
         public string Low { get; set; }
         public string Inner { get; set; }
+        /// <summary>공사 칸(비계) 블록 그림과 색 (16.11 단계 9b).</summary>
+        public string Scaffold { get; set; }
+        public string ScaffoldTint { get; set; } = "C8A26A";
     }
 
     /// <summary>장소의 바닥 타일과 벽 색.</summary>

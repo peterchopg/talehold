@@ -211,6 +211,7 @@ namespace Talehold.Sim.AI
 
             string place = PlaceOf(world, exec, c, data);
             if (place == null) return null;
+            if (place == ConstructionSite.Place) return ConstructionSite.SpotFor(map, c.Id);
             // 이 장소·활동에 자리가 있으면 가장 가까운 빈 자리를 쥐고 그 칸으로 (15.3)
             if (map.Seats.Covers(place, exec.Activity))
                 return map.Seats.Reserve(place, exec.Activity, c, state)?.Tile;
@@ -224,7 +225,13 @@ namespace Talehold.Sim.AI
             if (exec == null || exec.Kind == ExecKinds.Wander || exec.Kind == ExecKinds.Interact) return null;
             string place = exec.Place ?? ExecPlaces.Here;
             if (place == ExecPlaces.Here) return null;
-            if (place == ExecPlaces.Workplace) return data.Job(c.JobId ?? JobKinds.None)?.Workplace;
+            if (place == ExecPlaces.Workplace)
+            {
+                var job = data.Job(c.JobId ?? JobKinds.None);
+                // 건설 직무는 공사가 있으면 공사 현장에서 일한다 (16.6 단계 9b)
+                if (job != null && job.Builds && (world?.Map?.Facilities?.Queue.Count ?? 0) > 0) return ConstructionSite.Place;
+                return job?.Workplace;
+            }
             if (exec.JobBeds)
             {
                 // 직무의 침상 시설 (16.5 단계 8c): 지어져 있고 빈 자리가 있으면 그곳, 아니면 원래 장소

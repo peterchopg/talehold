@@ -76,6 +76,7 @@ namespace Talehold.Sim.Fortress
             if (cost.Material > 0) eco.Stockpile.Material -= cost.Material;
 
             facilities.Enqueue(entry.Def, target, cost.Work * SimClock.MinutesPerHour, fact.Id);
+            FacilityChange.Apply(w, data); // 공사 칸을 막고 건설 직무 주민을 현장으로 (단계 9b)
             return CommandResult.Ok();
         }
 
@@ -110,7 +111,8 @@ namespace Talehold.Sim.Fortress
             var site = facilities.Queue[0];
             int workers = 0;
             foreach (var c in world.Characters.Present())
-                if (c.Status == CharacterStatus.Active && c.Activity == Activity.Working && c.JobId != null && _builderJobs.Contains(c.JobId)) workers++;
+                if (c.Status == CharacterStatus.Active && c.Activity == Activity.Working && c.JobId != null && _builderJobs.Contains(c.JobId)
+                    && ConstructionSite.AtSite(site, c.Position)) workers++; // 현장에서 일하는 사람만 (단계 9b)
             if (workers == 0) return;
             site.WorkMinutes += workers * facilities.EffectProduct(FacilityEffects.BuildSpeed); // 목공소 (16.5 단계 8b)
             if (site.WorkMinutes < site.RequiredMinutes) return;
@@ -121,7 +123,7 @@ namespace Talehold.Sim.Fortress
         void Complete(World world, FacilityLevels.Construction site)
         {
             world.Map.Facilities.Finish(site);
-            FacilityChange.Apply(world);
+            FacilityChange.Apply(world, _data);
             world.Log.Record(world.Clock.Tick, LogType.Economy, "FacilityBuilt", 3, null,
                 new[] { new CauseCandidate(site.OrderFact, CauseKind.Trigger, 1f) },
                 textKey: "log.facility.Built", textArgs: new[] { FacilityOrders.PlaceName(_data, site.Def.Id), site.TargetLevel.ToString() });
@@ -134,7 +136,8 @@ namespace Talehold.Sim.Fortress
     /// <summary>시설 레벨이 바뀐 뒤 맵과 주민을 맞춘다 (16.9 ②~⑤). 완공과 수요 성장이 함께 쓴다.</summary>
     public static class FacilityChange
     {
-        public static void Apply(World world)
+        /// <summary>data가 있으면 일하는 건설 직무 주민의 행동도 끝내 공사 현장을 다시 고르게 한다 (단계 9b).</summary>
+        public static void Apply(World world, GameData data = null)
         {
             var map = world.Map;
             var dropped = map.Recompose();
@@ -143,7 +146,9 @@ namespace Talehold.Sim.Fortress
             // 쥔 자리가 없어졌거나, 막힌 칸에 섰거나, 경로가 막힌 칸을 지나면 행동을 끝내 다시 고르게 한다 (16.9 ⑤).
             foreach (var c in world.Characters.Present())
             {
-                bool interrupt = dropped.Contains(c.Id);
+                bool interrupt = dropped.Contains(c.Id)
+                    || (data != null && c.JobId != null && data.Job(c.JobId)?.Builds == true
+                        && c.Action != null && !c.Action.Completed && c.Action.Def.Exec?.Place == ExecPlaces.Workplace);
                 if (!map.Grid.IsWalkable(c.Position))
                 {
                     var to = map.NearestWalkable(c.Position);

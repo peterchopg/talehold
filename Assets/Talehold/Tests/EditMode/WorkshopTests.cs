@@ -66,6 +66,8 @@ namespace Talehold.Tests
             people[1].JobId = "carpenter";
             people[0].Activity = Activity.Working;
             people[1].Activity = Activity.Working;
+            people[0].Position = ConstructionSite.SpotFor(w.Map, people[0].Id).Value; // 현장에 선 사람만 센다 (단계 9b)
+            people[1].Position = ConstructionSite.SpotFor(w.Map, people[1].Id).Value;
             var construction = new FacilityConstructionSystem(_data);
 
             float before = site.WorkMinutes;
