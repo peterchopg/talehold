@@ -47,6 +47,26 @@ namespace Talehold.Data
         public FurnitureLookDef Look { get; set; } = new FurnitureLookDef();
     }
 
+    /// <summary>맵 buildings 항목 (15.3 단계 6 구현 규칙): 테두리 칸이 벽, 그 안이 실내.</summary>
+    public sealed class BuildingDef
+    {
+        /// <summary>장소 ID (맵 workplaces 키).</summary>
+        public string Place { get; set; }
+        /// <summary>[x, y, 가로, 세로], 바깥 벽 포함.</summary>
+        public int[] Rect { get; set; }
+        public List<int[]> Doors { get; set; } = new List<int[]>();
+
+        public bool Valid => Rect != null && Rect.Length == 4 && Rect[2] >= 3 && Rect[3] >= 3;
+        public bool Contains(Tile t) => Valid && t.X >= Rect[0] && t.Y >= Rect[1] && t.X < Rect[0] + Rect[2] && t.Y < Rect[1] + Rect[3];
+        public bool IsInterior(Tile t) => Valid && t.X > Rect[0] && t.Y > Rect[1] && t.X < Rect[0] + Rect[2] - 1 && t.Y < Rect[1] + Rect[3] - 1;
+        public bool IsBorder(Tile t) => Contains(t) && !IsInterior(t);
+        public bool IsDoor(Tile t)
+        {
+            foreach (var d in Doors) if (d != null && d.Length == 2 && d[0] == t.X && d[1] == t.Y) return true;
+            return false;
+        }
+    }
+
     /// <summary>맵 furniture 항목: 가구 하나의 배치.</summary>
     public sealed class FurniturePlacementDef
     {

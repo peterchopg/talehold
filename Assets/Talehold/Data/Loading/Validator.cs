@@ -419,6 +419,7 @@ namespace Talehold.Data
             {
                 string msrc = $"maps/{map.Id}.json";
                 if (map.Grid == null) continue;
+                ValidateBuildings(map, msrc, errors);
                 var bodies = new Dictionary<Tile, int>(); // 가구 칸 → 가구 번호 (자기 칸 위 자리는 된다: 침상)
                 for (int i = 0; i < map.Furniture.Count; i++)
                     if (map.Furniture[i].Pos != null && map.Furniture[i].Pos.Length == 2) bodies[Tile.From(map.Furniture[i].Pos)] = i;
@@ -444,6 +445,52 @@ namespace Talehold.Data
                         if (!seats.Add(t)) errors.Add(new DataError(msrc, $"{st}: 다른 자리와 겹칩니다"));
                     }
                 }
+            }
+        }
+
+        /// <summary>건물 정의 (15.3 단계 6 구현 규칙): 비트맵과 맞는지, 문, 겹침, 작업장·가구가 실내인지.</summary>
+        static void ValidateBuildings(MapDef map, string src, List<DataError> errors)
+        {
+            var grid = map.Grid;
+            var gate = new HashSet<Tile>(map.GatePassage.Select(Tile.From));
+            bool[] reach = map.Spawn != null && map.Spawn.Length == 2 ? grid.Reachable(Tile.From(map.Spawn), gate) : null;
+            var owner = new Dictionary<Tile, int>();
+            for (int i = 0; i < map.Buildings.Count; i++)
+            {
+                var b = map.Buildings[i];
+                string at = $"건물 #{i} '{b.Place}'";
+                if (!b.Valid) { errors.Add(new DataError(src, $"{at}: rect는 [x, y, 가로, 세로]이고 가로·세로는 3 이상")); continue; }
+                if (b.Place == null || !map.Workplaces.ContainsKey(b.Place)) errors.Add(new DataError(src, $"{at}: 장소가 workplaces에 없습니다"));
+                for (int y = b.Rect[1]; y < b.Rect[1] + b.Rect[3]; y++)
+                    for (int x = b.Rect[0]; x < b.Rect[0] + b.Rect[2]; x++)
+                    {
+                        var t = new Tile(x, y);
+                        if (!grid.InBounds(t)) { errors.Add(new DataError(src, $"{at}: ({x},{y})가 맵 밖입니다")); continue; }
+                        if (owner.TryGetValue(t, out var other)) errors.Add(new DataError(src, $"{at}: ({x},{y})가 건물 #{other}와 겹칩니다"));
+                        else owner[t] = i;
+                        bool open = b.IsInterior(t) || b.IsDoor(t);
+                        if (open != grid.IsWalkable(t))
+                            errors.Add(new DataError(src, $"{at}: ({x},{y})는 {(open ? "걸을 수 있어야" : "막혀 있어야")} 합니다(벽·문·실내와 비트맵이 다름)"));
+                        else if (open && reach != null && !reach[grid.Index(t)])
+                            errors.Add(new DataError(src, $"{at}: ({x},{y})에 시작점에서 가는 길이 없습니다"));
+                    }
+                if (b.Doors.Count == 0) errors.Add(new DataError(src, $"{at}: 문이 없습니다"));
+                foreach (var d in b.Doors)
+                {
+                    if (d == null || d.Length != 2) { errors.Add(new DataError(src, $"{at}: 문은 [x, y]")); continue; }
+                    var t = Tile.From(d);
+                    bool corner = (t.X == b.Rect[0] || t.X == b.Rect[0] + b.Rect[2] - 1) && (t.Y == b.Rect[1] || t.Y == b.Rect[1] + b.Rect[3] - 1);
+                    if (!b.IsBorder(t) || corner) { errors.Add(new DataError(src, $"{at}: 문 ({t.X},{t.Y})은 모서리가 아닌 테두리 칸이어야 합니다")); continue; }
+                    int nx = t.X == b.Rect[0] ? -1 : t.X == b.Rect[0] + b.Rect[2] - 1 ? 1 : 0;
+                    int ny = nx != 0 ? 0 : t.Y == b.Rect[1] ? -1 : 1;
+                    if (!grid.IsWalkable(new Tile(t.X + nx, t.Y + ny)) || !grid.IsWalkable(new Tile(t.X - nx, t.Y - ny)))
+                        errors.Add(new DataError(src, $"{at}: 문 ({t.X},{t.Y})의 바로 바깥·안 칸이 걸을 수 있어야 합니다"));
+                }
+                if (b.Place != null && map.Workplaces.TryGetValue(b.Place, out var points))
+                    foreach (var p in points.Where(p => p != null && p.Length == 2 && !b.IsInterior(Tile.From(p))))
+                        errors.Add(new DataError(src, $"{at}: 작업장 좌표 ({p[0]},{p[1]})가 실내가 아닙니다"));
+                foreach (var f in map.Furniture.Where(f => f.Place == b.Place && f.Pos != null && f.Pos.Length == 2 && !b.IsInterior(Tile.From(f.Pos))))
+                    errors.Add(new DataError(src, $"{at}: 가구 '{f.Type}' ({f.Pos[0]},{f.Pos[1]})가 실내가 아닙니다"));
             }
         }
 
