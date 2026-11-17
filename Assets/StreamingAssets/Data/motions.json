@@ -41,7 +41,7 @@
     {"id": "salute", "sheet": "social", "front": {"row": 2, "col": 7}, "frames": 1, "fps": 1, "loop": true, "holds": "weapon", "fallback": "idle"},
     {"id": "guard", "tool": "weapon", "sheet": "battle", "front": {"row": 0, "col": 0}, "back": {"row": 1, "col": 0}, "frames": 2, "fps": 2, "loop": true, "holds": "weapon", "fallback": "idle"},
     {"id": "attack", "tool": "weapon", "sheet": "battle", "front": {"row": 0, "col": 2}, "back": {"row": 1, "col": 2}, "frames": 3, "fps": 6, "loop": false, "hitFrame": 1, "holds": "weapon", "fallback": "strike"},
-    {"id": "practice", "like": "attack", "tool": "weapon", "fpsMul": 0.5, "loop": true, "holds": "weapon", "fallback": "strike"},
+    {"id": "practice", "tool": "weapon", "sheet": "work", "front": {"row": 0, "col": 3}, "back": {"row": 1, "col": 3}, "frames": 3, "fps": 3, "loop": true, "holds": "weapon", "fallback": "strike"},
     {"id": "hurt", "sheet": "battle", "front": {"row": 0, "col": 5}, "back": {"row": 1, "col": 5}, "frames": 1, "fps": 4, "loop": false, "holds": "weapon", "fallback": "idle"},
     {"id": "fall", "sheet": "battle", "front": {"row": 0, "col": 6}, "frames": 2, "fps": 3, "loop": false, "holds": "none", "fallback": "lie"},
     {"id": "tremble", "like": "idle", "jitter": 1, "holds": "weapon", "fallback": "idle"}
