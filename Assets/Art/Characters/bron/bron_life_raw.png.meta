@@ -1,0 +1,2067 @@
+fileFormatVersion: 2
+guid: 4d2732a93509fb84cb4084f354b09deb
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4694206138698472059
+    second: bron_life_raw_0
+  - first:
+      213: -6720228451106516362
+    second: bron_life_raw_1
+  - first:
+      213: -7339163809301388011
+    second: bron_life_raw_2
+  - first:
+      213: 3300552517486385725
+    second: bron_life_raw_3
+  - first:
+      213: 8686425216125308273
+    second: bron_life_raw_4
+  - first:
+      213: -1670276638759425892
+    second: bron_life_raw_5
+  - first:
+      213: -585952337472441906
+    second: bron_life_raw_6
+  - first:
+      213: -6906566254793286011
+    second: bron_life_raw_7
+  - first:
+      213: 3381353763660852257
+    second: bron_life_raw_8
+  - first:
+      213: -2422135094749240979
+    second: bron_life_raw_9
+  - first:
+      213: 55819180113745876
+    second: bron_life_raw_10
+  - first:
+      213: 6811914730944642181
+    second: bron_life_raw_11
+  - first:
+      213: -4806067515164804270
+    second: bron_life_raw_12
+  - first:
+      213: 3010664270869641358
+    second: bron_life_raw_13
+  - first:
+      213: 6310217680146303786
+    second: bron_life_raw_14
+  - first:
+      213: -1028299508117685164
+    second: bron_life_raw_15
+  - first:
+      213: -1732801022494992801
+    second: bron_life_raw_16
+  - first:
+      213: 7646776140840782235
+    second: bron_life_raw_17
+  - first:
+      213: -8566508229827335969
+    second: bron_life_raw_18
+  - first:
+      213: 8888745512694721316
+    second: bron_life_raw_19
+  - first:
+      213: 1136124631538047524
+    second: bron_life_raw_20
+  - first:
+      213: -4032365671532363133
+    second: bron_life_raw_21
+  - first:
+      213: 7597607299660117363
+    second: bron_life_raw_22
+  - first:
+      213: 5518588510211704158
+    second: bron_life_raw_23
+  - first:
+      213: 1560707112342893175
+    second: bron_life_raw_24
+  - first:
+      213: 2418647550676293829
+    second: bron_life_raw_25
+  - first:
+      213: -3652714416780388618
+    second: bron_life_raw_26
+  - first:
+      213: -8731744508259365672
+    second: bron_life_raw_27
+  - first:
+      213: -3151545269354848604
+    second: bron_life_raw_28
+  - first:
+      213: 3579568939302385651
+    second: bron_life_raw_29
+  - first:
+      213: 8587821726650187506
+    second: bron_life_raw_30
+  - first:
+      213: 1312686276851704004
+    second: bron_life_raw_31
+  - first:
+      213: 2614949327281916561
+    second: bron_life_raw_32
+  - first:
+      213: 6570502270335155773
+    second: bron_life_raw_33
+  - first:
+      213: 2765376433084318064
+    second: bron_life_raw_34
+  - first:
+      213: -8892089386127296098
+    second: bron_life_raw_35
+  - first:
+      213: -4179083859671465900
+    second: bron_life_raw_36
+  - first:
+      213: -765005821935572604
+    second: bron_life_raw_37
+  - first:
+      213: 358311170139466527
+    second: bron_life_raw_38
+  - first:
+      213: 8714657606782784809
+    second: bron_life_raw_39
+  - first:
+      213: -2568789636014106078
+    second: bron_life_raw_40
+  - first:
+      213: 7381874493344706929
+    second: bron_life_raw_41
+  - first:
+      213: 4471379914764327842
+    second: bron_life_raw_42
+  - first:
+      213: -122662666222294971
+    second: bron_life_raw_43
+  - first:
+      213: -6778194013714258085
+    second: bron_life_raw_44
+  - first:
+      213: -4661989399924550440
+    second: bron_life_raw_45
+  - first:
+      213: 8111486161832388814
+    second: bron_life_raw_46
+  - first:
+      213: -1499850328895561790
+    second: bron_life_raw_47
+  - first:
+      213: 8624531202463242139
+    second: bron_life_raw_48
+  - first:
+      213: 6919622387828423636
+    second: bron_life_raw_49
+  - first:
+      213: 8935922982343692188
+    second: bron_life_raw_50
+  - first:
+      213: -5895100484924153559
+    second: bron_life_raw_51
+  - first:
+      213: 6316473135008193916
+    second: bron_life_raw_52
+  - first:
+      213: -5067512525924769168
+    second: bron_life_raw_53
+  - first:
+      213: 7333001841324425814
+    second: bron_life_raw_54
+  - first:
+      213: -8171124054200533147
+    second: bron_life_raw_55
+  - first:
+      213: -2904539601373834650
+    second: bron_life_raw_56
+  - first:
+      213: -4128694100390721810
+    second: bron_life_raw_57
+  - first:
+      213: -5768557715916570855
+    second: bron_life_raw_58
+  - first:
+      213: -3282464195268260530
+    second: bron_life_raw_59
+  - first:
+      213: -3542443957896305946
+    second: bron_life_raw_60
+  - first:
+      213: 3310486243083814487
+    second: bron_life_raw_61
+  - first:
+      213: 3191205283498252421
+    second: bron_life_raw_62
+  - first:
+      213: -5346387066959883605
+    second: bron_life_raw_63
+  - first:
+      213: 7250954558590113358
+    second: bron_life_raw_64
+  - first:
+      213: 3320518781348255806
+    second: bron_life_raw_65
+  - first:
+      213: -3352495065925466227
+    second: bron_life_raw_66
+  - first:
+      213: 3437611739670977268
+    second: bron_life_raw_67
+  - first:
+      213: 5229378769200210591
+    second: bron_life_raw_68
+  - first:
+      213: 6473110786102658134
+    second: bron_life_raw_69
+  - first:
+      213: -6966454303253450807
+    second: bron_life_raw_70
+  - first:
+      213: 111731499573283837
+    second: bron_life_raw_71
+  - first:
+      213: 1780444452401501797
+    second: bron_life_raw_72
+  - first:
+      213: 2295933332106275386
+    second: bron_life_raw_73
+  - first:
+      213: -468790010243280868
+    second: bron_life_raw_74
+  - first:
+      213: 2995726814154977529
+    second: bron_life_raw_75
+  - first:
+      213: 2104396316470899994
+    second: bron_life_raw_76
+  - first:
+      213: -7010728475252957088
+    second: bron_life_raw_77
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: bron_life_raw_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 783
+        width: 181
+        height: 273
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5856b684364dadeb0800000000000000
+      internalID: -4694206138698472059
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_1
+      rect:
+        serializedVersion: 2
+        x: 175
+        y: 783
+        width: 194
+        height: 259
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 672925a34d3fcb2a0800000000000000
+      internalID: -6720228451106516362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_2
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 765
+        width: 181
+        height: 289
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5152036666d062a90800000000000000
+      internalID: -7339163809301388011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_3
+      rect:
+        serializedVersion: 2
+        x: 549
+        y: 976
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3a1c4f070bedcd20800000000000000
+      internalID: 3300552517486385725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_4
+      rect:
+        serializedVersion: 2
+        x: 555
+        y: 771
+        width: 168
+        height: 300
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17d052f16b16c8870800000000000000
+      internalID: 8686425216125308273
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_5
+      rect:
+        serializedVersion: 2
+        x: 737
+        y: 801
+        width: 168
+        height: 236
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c986c1e1f3cf1d8e0800000000000000
+      internalID: -1670276638759425892
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_6
+      rect:
+        serializedVersion: 2
+        x: 907
+        y: 769
+        width: 188
+        height: 275
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec135ad14774ed7f0800000000000000
+      internalID: -585952337472441906
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_7
+      rect:
+        serializedVersion: 2
+        x: 1094
+        y: 759
+        width: 176
+        height: 284
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58e98557592f620a0800000000000000
+      internalID: -6906566254793286011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_8
+      rect:
+        serializedVersion: 2
+        x: 1279
+        y: 822
+        width: 169
+        height: 242
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12c6fe6355bfcee20800000000000000
+      internalID: 3381353763660852257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_9
+      rect:
+        serializedVersion: 2
+        x: 312
+        y: 789
+        width: 29
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d61e67fd6f8d26ed0800000000000000
+      internalID: -2422135094749240979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_10
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 810
+        width: 21
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d75552af3f46c000800000000000000
+      internalID: 55819180113745876
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_11
+      rect:
+        serializedVersion: 2
+        x: 545
+        y: 791
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58cb4325b58c88e50800000000000000
+      internalID: 6811914730944642181
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_12
+      rect:
+        serializedVersion: 2
+        x: 700
+        y: 797
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25bbe000f0b6d4db0800000000000000
+      internalID: -4806067515164804270
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_13
+      rect:
+        serializedVersion: 2
+        x: 706
+        y: 795
+        width: 7
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e883523043708c920800000000000000
+      internalID: 3010664270869641358
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_14
+      rect:
+        serializedVersion: 2
+        x: 712
+        y: 771
+        width: 11
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2b82801c85629750800000000000000
+      internalID: 6310217680146303786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_15
+      rect:
+        serializedVersion: 2
+        x: 722
+        y: 783
+        width: 17
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45cbfe7ab0fbab1f0800000000000000
+      internalID: -1028299508117685164
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_16
+      rect:
+        serializedVersion: 2
+        x: 736
+        y: 777
+        width: 40
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5690cb96aad3f7e0800000000000000
+      internalID: -1732801022494992801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_17
+      rect:
+        serializedVersion: 2
+        x: 941
+        y: 791
+        width: 11
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b994fbfb26ece1a60800000000000000
+      internalID: 7646776140840782235
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_18
+      rect:
+        serializedVersion: 2
+        x: 1011
+        y: 795
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd86eabf626ad1980800000000000000
+      internalID: -8566508229827335969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_19
+      rect:
+        serializedVersion: 2
+        x: 1221
+        y: 791
+        width: 27
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42b240ff2fa2b5b70800000000000000
+      internalID: 8888745512694721316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_20
+      rect:
+        serializedVersion: 2
+        x: 1281
+        y: 771
+        width: 29
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42a956b355354cf00800000000000000
+      internalID: 1136124631538047524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_21
+      rect:
+        serializedVersion: 2
+        x: 1359
+        y: 793
+        width: 10
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38285df39c82a08c0800000000000000
+      internalID: -4032365671532363133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_22
+      rect:
+        serializedVersion: 2
+        x: 131
+        y: 797
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 375f72fc59f107960800000000000000
+      internalID: 7597607299660117363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_23
+      rect:
+        serializedVersion: 2
+        x: 523
+        y: 783
+        width: 23
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5588b4e207f59c40800000000000000
+      internalID: 5518588510211704158
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_24
+      rect:
+        serializedVersion: 2
+        x: 1107
+        y: 783
+        width: 12
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 772bf9589deb8a510800000000000000
+      internalID: 1560707112342893175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_25
+      rect:
+        serializedVersion: 2
+        x: 1317
+        y: 777
+        width: 21
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c8ddeef123c09120800000000000000
+      internalID: 2418647550676293829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_26
+      rect:
+        serializedVersion: 2
+        x: 1368
+        y: 775
+        width: 31
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f65bd14793fe4dc0800000000000000
+      internalID: -3652714416780388618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_27
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 526
+        width: 180
+        height: 256
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8dc8bbbe1ac92d680800000000000000
+      internalID: -8731744508259365672
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_28
+      rect:
+        serializedVersion: 2
+        x: 161
+        y: 764
+        width: 15
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ae9a8e66467344d0800000000000000
+      internalID: -3151545269354848604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_29
+      rect:
+        serializedVersion: 2
+        x: 167
+        y: 783
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f7f3242cfe2da130800000000000000
+      internalID: 3579568939302385651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_30
+      rect:
+        serializedVersion: 2
+        x: 186
+        y: 528
+        width: 187
+        height: 252
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2febd533c521e2770800000000000000
+      internalID: 8587821726650187506
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_31
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 775
+        width: 25
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c0a641c639973210800000000000000
+      internalID: 1312686276851704004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_32
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 759
+        width: 25
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19a094efe8a2a4420800000000000000
+      internalID: 2614949327281916561
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_33
+      rect:
+        serializedVersion: 2
+        x: 595
+        y: 756
+        width: 24
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3e793bb00d1f2b50800000000000000
+      internalID: 6570502270335155773
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_34
+      rect:
+        serializedVersion: 2
+        x: 698
+        y: 769
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0714a3cd637906620800000000000000
+      internalID: 2765376433084318064
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_35
+      rect:
+        serializedVersion: 2
+        x: 721
+        y: 512
+        width: 183
+        height: 264
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e997cdcc0d3f89480800000000000000
+      internalID: -8892089386127296098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_36
+      rect:
+        serializedVersion: 2
+        x: 722
+        y: 777
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 450c6b11f59e006c0800000000000000
+      internalID: -4179083859671465900
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_37
+      rect:
+        serializedVersion: 2
+        x: 774
+        y: 775
+        width: 32
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 489ac6412472265f0800000000000000
+      internalID: -765005821935572604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_38
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 285
+        width: 181
+        height: 234
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f1ba73f5c1af8f400800000000000000
+      internalID: 358311170139466527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_39
+      rect:
+        serializedVersion: 2
+        x: 186
+        y: 264
+        width: 171
+        height: 256
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 925917fcbeea0f870800000000000000
+      internalID: 8714657606782784809
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_40
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 512
+        width: 365
+        height: 259
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22a9ca2af63d95cd0800000000000000
+      internalID: -2568789636014106078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_41
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 287
+        width: 179
+        height: 225
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 171f358adbfa17660800000000000000
+      internalID: 7381874493344706929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_42
+      rect:
+        serializedVersion: 2
+        x: 533
+        y: 264
+        width: 200
+        height: 249
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ab185397588d0e30800000000000000
+      internalID: 4471379914764327842
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_43
+      rect:
+        serializedVersion: 2
+        x: 737
+        y: 244
+        width: 173
+        height: 262
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5482e9874f63c4ef0800000000000000
+      internalID: -122662666222294971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_44
+      rect:
+        serializedVersion: 2
+        x: 889
+        y: 501
+        width: 196
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b57e1e9f4740fe1a0800000000000000
+      internalID: -6778194013714258085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_45
+      rect:
+        serializedVersion: 2
+        x: 913
+        y: 254
+        width: 176
+        height: 247
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d45cde47594d4fb0800000000000000
+      internalID: -4661989399924550440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_46
+      rect:
+        serializedVersion: 2
+        x: 933
+        y: 536
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec8248c00b9c19070800000000000000
+      internalID: 8111486161832388814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_47
+      rect:
+        serializedVersion: 2
+        x: 938
+        y: 536
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2cf5de982167f2be0800000000000000
+      internalID: -1499850328895561790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_48
+      rect:
+        serializedVersion: 2
+        x: 1083
+        y: 501
+        width: 185
+        height: 257
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9718151f6d70b770800000000000000
+      internalID: 8624531202463242139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_49
+      rect:
+        serializedVersion: 2
+        x: 1267
+        y: 514
+        width: 181
+        height: 258
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4db7a5666ef670060800000000000000
+      internalID: 6919622387828423636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_50
+      rect:
+        serializedVersion: 2
+        x: 1273
+        y: 246
+        width: 165
+        height: 257
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9f48de9b96c20c70800000000000000
+      internalID: 8935922982343692188
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_51
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 285
+        width: 186
+        height: 209
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 921ecd0b755603ea0800000000000000
+      internalID: -5895100484924153559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_52
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 221
+        width: 11
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7d1675a9de98a750800000000000000
+      internalID: 6316473135008193916
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_53
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 241
+        width: 59
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 072696dd4349ca9b0800000000000000
+      internalID: -5067512525924769168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_54
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 245
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6528d61a25e04c560800000000000000
+      internalID: 7333001841324425814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_55
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 264
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56f3ab517f55a9e80800000000000000
+      internalID: -8171124054200533147
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_56
+      rect:
+        serializedVersion: 2
+        x: 788
+        y: 264
+        width: 18
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 662de081f9001b7d0800000000000000
+      internalID: -2904539601373834650
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_57
+      rect:
+        serializedVersion: 2
+        x: 939
+        y: 240
+        width: 23
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee6c5f7279ee3b6c0800000000000000
+      internalID: -4128694100390721810
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_58
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 238
+        width: 25
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91f347c0257f1ffa0800000000000000
+      internalID: -5768557715916570855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_59
+      rect:
+        serializedVersion: 2
+        x: 611
+        y: 250
+        width: 15
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4dc815a4385272d0800000000000000
+      internalID: -3282464195268260530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_60
+      rect:
+        serializedVersion: 2
+        x: 1138
+        y: 241
+        width: 24
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e2acdc2df5b6dec0800000000000000
+      internalID: -3542443957896305946
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_61
+      rect:
+        serializedVersion: 2
+        x: 1235
+        y: 234
+        width: 27
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75604d8c2b531fd20800000000000000
+      internalID: 3310486243083814487
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_62
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 13
+        width: 181
+        height: 234
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58853403c40794c20800000000000000
+      internalID: 3191205283498252421
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_63
+      rect:
+        serializedVersion: 2
+        x: 181
+        y: 226
+        width: 15
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba21d1af941ddc5b0800000000000000
+      internalID: -5346387066959883605
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_64
+      rect:
+        serializedVersion: 2
+        x: 193
+        y: 0
+        width: 178
+        height: 245
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e46534bf0c090a460800000000000000
+      internalID: 7250954558590113358
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_65
+      rect:
+        serializedVersion: 2
+        x: 221
+        y: 234
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3896402d3ad41e20800000000000000
+      internalID: 3320518781348255806
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_66
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 14
+        width: 184
+        height: 230
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d874344ff7b8971d0800000000000000
+      internalID: -3352495065925466227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_67
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 233
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fa1dcaf9a9d4bf20800000000000000
+      internalID: 3437611739670977268
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_68
+      rect:
+        serializedVersion: 2
+        x: 376
+        y: 228
+        width: 7
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f92e52eb84c729840800000000000000
+      internalID: 5229378769200210591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_69
+      rect:
+        serializedVersion: 2
+        x: 551
+        y: 13
+        width: 175
+        height: 227
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6540665c6fb15d950800000000000000
+      internalID: 6473110786102658134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_70
+      rect:
+        serializedVersion: 2
+        x: 748
+        y: 228
+        width: 27
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cf269698be225f90800000000000000
+      internalID: -6966454303253450807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_71
+      rect:
+        serializedVersion: 2
+        x: 901
+        y: 0
+        width: 182
+        height: 235
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfb8946f433fc8100800000000000000
+      internalID: 111731499573283837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_72
+      rect:
+        serializedVersion: 2
+        x: 1102
+        y: 230
+        width: 19
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 566d4b7dbc865b810800000000000000
+      internalID: 1780444452401501797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_73
+      rect:
+        serializedVersion: 2
+        x: 1269
+        y: 0
+        width: 179
+        height: 237
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3a6c20833bccdf10800000000000000
+      internalID: 2295933332106275386
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_74
+      rect:
+        serializedVersion: 2
+        x: 728
+        y: 0
+        width: 174
+        height: 229
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c10923d28f58e79f0800000000000000
+      internalID: -468790010243280868
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_75
+      rect:
+        serializedVersion: 2
+        x: 1093
+        y: 13
+        width: 173
+        height: 218
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f0f1d95aa5f29920800000000000000
+      internalID: 2995726814154977529
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_76
+      rect:
+        serializedVersion: 2
+        x: 1253
+        y: 210
+        width: 17
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1573eddc41543d10800000000000000
+      internalID: 2104396316470899994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bron_life_raw_77
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 21
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 060e4df9893e4be90800000000000000
+      internalID: -7010728475252957088
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

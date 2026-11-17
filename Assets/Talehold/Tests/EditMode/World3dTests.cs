@@ -170,5 +170,54 @@ namespace Talehold.Tests
             StringAssert.Contains("world3d.residents", all);
             StringAssert.Contains("world3d.overlay", all);
         }
+        [Test]
+        public void AllCharactersRenderLifeMotionIncludingLateJoiners()
+        {
+            var world = NewRun.Create(_data, 12345UL, "first_winter", RunPhase.Life, "first_winter");
+            var host = new GameObject("Life motion renderer test");
+            try
+            {
+                var sprites = host.AddComponent<ResidentSprites3D>();
+                sprites.Build(world, null, _data.Balance.World3d, _data);
+                int startingCount = sprites.Count;
+                var generator = new Talehold.Sim.Characters.CharacterGenerator(_data);
+                foreach (var archetype in _data.Archetypes.Where(a =>
+                    world.Characters.All.All(c => c.ArchetypeId != a.Id)).ToArray())
+                {
+                    var newcomer = generator.Generate(world.Ids.NextCharacter(), archetype,
+                        world.Rng[Talehold.Sim.Core.RngStream.Generation]);
+                    newcomer.Position = world.Map.Spawn;
+                    world.Characters.Add(newcomer);
+                }
+                Assert.Less(startingCount, world.Characters.All.Count, "새 주민을 포함해 검사");
+                var eat = _data.Actions.First(a => a.Motion == "eat");
+                foreach (var character in world.Characters.All)
+                {
+                    character.Action = new Talehold.Sim.AI.ActionState(eat, world.Clock.Tick);
+                    character.Action.PerformStartTick = world.Clock.Tick;
+                }
+
+                sprites.Refresh(world, 0f, null);
+
+                Assert.AreEqual(12, sprites.Count, "12명 모두 3D 그림 생성");
+                foreach (var character in world.Characters.All)
+                {
+                    Assert.IsNotNull(sprites.PositionOf(character.Id), character.ArchetypeId);
+                    var root = host.transform.Find($"Resident {character.Id.Value} {character.Name}");
+                    Assert.IsNotNull(root, character.ArchetypeId);
+                    var material = root.Find("Sprite").GetComponent<MeshRenderer>().sharedMaterial;
+                    Assert.AreSame(Talehold.View.Art.ArtRegistry.Current.CharacterSheet(character.ArchetypeId, "life"),
+                        material.GetTexture("_BaseMap"), character.ArchetypeId + " 식사에 life 시트 사용");
+                }
+            }
+            finally
+            {
+                var materials = new HashSet<Material>(host.GetComponentsInChildren<MeshRenderer>(true)
+                    .Select(r => r.sharedMaterial).Where(m => m != null));
+                Object.DestroyImmediate(host);
+                foreach (var material in materials) Object.DestroyImmediate(material);
+            }
+        }
+
     }
 }

@@ -1,0 +1,1692 @@
+fileFormatVersion: 2
+guid: 1618c02b42b4d3b4785dfc1877db020e
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7231673061784844432
+    second: gruk_life_raw_0
+  - first:
+      213: 3367029454939043591
+    second: gruk_life_raw_1
+  - first:
+      213: -5813755107124948315
+    second: gruk_life_raw_2
+  - first:
+      213: -6233450196402007012
+    second: gruk_life_raw_3
+  - first:
+      213: -1104168852094100412
+    second: gruk_life_raw_4
+  - first:
+      213: 6826870157514124513
+    second: gruk_life_raw_5
+  - first:
+      213: 7015107039805839490
+    second: gruk_life_raw_6
+  - first:
+      213: -7735240918022034196
+    second: gruk_life_raw_7
+  - first:
+      213: 3368890478155105770
+    second: gruk_life_raw_8
+  - first:
+      213: -2616507179214982116
+    second: gruk_life_raw_9
+  - first:
+      213: 4618132892881005456
+    second: gruk_life_raw_10
+  - first:
+      213: 8688454297892714103
+    second: gruk_life_raw_11
+  - first:
+      213: -6007072634544623011
+    second: gruk_life_raw_12
+  - first:
+      213: 947074377283116265
+    second: gruk_life_raw_13
+  - first:
+      213: 3701433768033067795
+    second: gruk_life_raw_14
+  - first:
+      213: -758361062009309847
+    second: gruk_life_raw_15
+  - first:
+      213: 3454119346116750936
+    second: gruk_life_raw_16
+  - first:
+      213: 214645532366444113
+    second: gruk_life_raw_17
+  - first:
+      213: 2393726688190524475
+    second: gruk_life_raw_18
+  - first:
+      213: 7712895387968325819
+    second: gruk_life_raw_19
+  - first:
+      213: -3452211011009654872
+    second: gruk_life_raw_20
+  - first:
+      213: 4442067189284883233
+    second: gruk_life_raw_21
+  - first:
+      213: 6360294869507036035
+    second: gruk_life_raw_22
+  - first:
+      213: 4700547853665875225
+    second: gruk_life_raw_23
+  - first:
+      213: -4500427883289902851
+    second: gruk_life_raw_24
+  - first:
+      213: 6069661221456177804
+    second: gruk_life_raw_25
+  - first:
+      213: 6995051778642919903
+    second: gruk_life_raw_26
+  - first:
+      213: -2811863981918191880
+    second: gruk_life_raw_27
+  - first:
+      213: -7763603857416317410
+    second: gruk_life_raw_28
+  - first:
+      213: -607620166291881679
+    second: gruk_life_raw_29
+  - first:
+      213: -5883128718256664178
+    second: gruk_life_raw_30
+  - first:
+      213: 5893615208141643239
+    second: gruk_life_raw_31
+  - first:
+      213: -2471952984475546642
+    second: gruk_life_raw_32
+  - first:
+      213: -3990123388242558477
+    second: gruk_life_raw_33
+  - first:
+      213: 5113969777068063268
+    second: gruk_life_raw_34
+  - first:
+      213: -7908976692404838708
+    second: gruk_life_raw_35
+  - first:
+      213: -5558755776367173573
+    second: gruk_life_raw_36
+  - first:
+      213: -3832200302219816399
+    second: gruk_life_raw_37
+  - first:
+      213: -8822632227964344228
+    second: gruk_life_raw_38
+  - first:
+      213: -8918818096701757275
+    second: gruk_life_raw_39
+  - first:
+      213: -6849543061661014262
+    second: gruk_life_raw_40
+  - first:
+      213: -697711716715139649
+    second: gruk_life_raw_41
+  - first:
+      213: -3589581015724385610
+    second: gruk_life_raw_42
+  - first:
+      213: 8130324611800404855
+    second: gruk_life_raw_43
+  - first:
+      213: -4911044498643202972
+    second: gruk_life_raw_44
+  - first:
+      213: -8859176226022242775
+    second: gruk_life_raw_45
+  - first:
+      213: -6623512258553052141
+    second: gruk_life_raw_46
+  - first:
+      213: 5592542577891968365
+    second: gruk_life_raw_47
+  - first:
+      213: -3876247193198899806
+    second: gruk_life_raw_48
+  - first:
+      213: -2594711213828636689
+    second: gruk_life_raw_49
+  - first:
+      213: 5208216453585734799
+    second: gruk_life_raw_50
+  - first:
+      213: -686673147903096822
+    second: gruk_life_raw_51
+  - first:
+      213: -2941213221066376394
+    second: gruk_life_raw_52
+  - first:
+      213: -4139919520923210742
+    second: gruk_life_raw_53
+  - first:
+      213: -3025583556229587906
+    second: gruk_life_raw_54
+  - first:
+      213: 1445044941220401649
+    second: gruk_life_raw_55
+  - first:
+      213: 956904565101319642
+    second: gruk_life_raw_56
+  - first:
+      213: 9030425492645390115
+    second: gruk_life_raw_57
+  - first:
+      213: 190351657743121385
+    second: gruk_life_raw_58
+  - first:
+      213: 2271886470215982757
+    second: gruk_life_raw_59
+  - first:
+      213: 5310766232035798235
+    second: gruk_life_raw_60
+  - first:
+      213: 8209208035500580299
+    second: gruk_life_raw_61
+  - first:
+      213: -322837138164901574
+    second: gruk_life_raw_62
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: gruk_life_raw_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 822
+        width: 180
+        height: 263
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 098727ba5501c5460800000000000000
+      internalID: 7231673061784844432
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_1
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 793
+        width: 178
+        height: 275
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7073be133771abe20800000000000000
+      internalID: 3367029454939043591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_2
+      rect:
+        serializedVersion: 2
+        x: 545
+        y: 771
+        width: 184
+        height: 294
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a254bc5884615fa0800000000000000
+      internalID: -5813755107124948315
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_3
+      rect:
+        serializedVersion: 2
+        x: 732
+        y: 824
+        width: 188
+        height: 238
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c149e5692165e79a0800000000000000
+      internalID: -6233450196402007012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_4
+      rect:
+        serializedVersion: 2
+        x: 969
+        y: 1056
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44c51e677443da0f0800000000000000
+      internalID: -1104168852094100412
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_5
+      rect:
+        serializedVersion: 2
+        x: 975
+        y: 1057
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ec285aec3aedbe50800000000000000
+      internalID: 6826870157514124513
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_6
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 791
+        width: 162
+        height: 253
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28818f06faaaa5160800000000000000
+      internalID: 7015107039805839490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_7
+      rect:
+        serializedVersion: 2
+        x: 917
+        y: 815
+        width: 174
+        height: 239
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cecea3d3e57e6a490800000000000000
+      internalID: -7735240918022034196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_8
+      rect:
+        serializedVersion: 2
+        x: 925
+        y: 815
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae581ad6a04b0ce20800000000000000
+      internalID: 3368890478155105770
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_9
+      rect:
+        serializedVersion: 2
+        x: 1092
+        y: 822
+        width: 172
+        height: 217
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c14b1a6559c40bbd0800000000000000
+      internalID: -2616507179214982116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_10
+      rect:
+        serializedVersion: 2
+        x: 1265
+        y: 785
+        width: 183
+        height: 254
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09b28bde567e61040800000000000000
+      internalID: 4618132892881005456
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_11
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 548
+        width: 184
+        height: 264
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7767c198627939870800000000000000
+      internalID: 8688454297892714103
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_12
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 791
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d527ff5044792aca0800000000000000
+      internalID: -6007072634544623011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_13
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 801
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ec95d9d02fa42d00800000000000000
+      internalID: 947074377283116265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_14
+      rect:
+        serializedVersion: 2
+        x: 537
+        y: 779
+        width: 17
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3132f37a6622e5330800000000000000
+      internalID: 3701433768033067795
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_15
+      rect:
+        serializedVersion: 2
+        x: 1094
+        y: 809
+        width: 17
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 965727fc1a2c975f0800000000000000
+      internalID: -758361062009309847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_16
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 542
+        width: 174
+        height: 246
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85ee71d9e3f7fef20800000000000000
+      internalID: 3454119346116750936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_17
+      rect:
+        serializedVersion: 2
+        x: 515
+        y: 777
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 156935579f29af200800000000000000
+      internalID: 214645532366444113
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_18
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 783
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3ce7fa8db9383120800000000000000
+      internalID: 2393726688190524475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_19
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 787
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb8c99d9d75b90b60800000000000000
+      internalID: 7712895387968325819
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_20
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 774
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8afc31740684710d0800000000000000
+      internalID: -3452211011009654872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_21
+      rect:
+        serializedVersion: 2
+        x: 722
+        y: 530
+        width: 184
+        height: 270
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12b4eb5d29465ad30800000000000000
+      internalID: 4442067189284883233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_22
+      rect:
+        serializedVersion: 2
+        x: 1043
+        y: 777
+        width: 22
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 383d4bb4c7e444850800000000000000
+      internalID: 6360294869507036035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_23
+      rect:
+        serializedVersion: 2
+        x: 1428
+        y: 779
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 915ba7b4e53bb3140800000000000000
+      internalID: 4700547853665875225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_24
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 524
+        width: 200
+        height: 250
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df00e373fa44b81c0800000000000000
+      internalID: -4500427883289902851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_25
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 540
+        width: 177
+        height: 242
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8aebd3f8b4cb3450800000000000000
+      internalID: 6069661221456177804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_26
+      rect:
+        serializedVersion: 2
+        x: 905
+        y: 518
+        width: 367
+        height: 262
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd1c973088a631160800000000000000
+      internalID: 6995051778642919903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_27
+      rect:
+        serializedVersion: 2
+        x: 1092
+        y: 767
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fefc093b904af8d0800000000000000
+      internalID: -2811863981918191880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_28
+      rect:
+        serializedVersion: 2
+        x: 1267
+        y: 517
+        width: 181
+        height: 263
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1619ddcc63224490800000000000000
+      internalID: -7763603857416317410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_29
+      rect:
+        serializedVersion: 2
+        x: 706
+        y: 752
+        width: 19
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1310fc59dac4197f0800000000000000
+      internalID: -607620166291881679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_30
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 540
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e819964d99dea5ea0800000000000000
+      internalID: -5883128718256664178
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_31
+      rect:
+        serializedVersion: 2
+        x: 545
+        y: 548
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ed5f1c5ec35ac150800000000000000
+      internalID: 5893615208141643239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_32
+      rect:
+        serializedVersion: 2
+        x: 569
+        y: 534
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eeb4eda8bdbd1bdd0800000000000000
+      internalID: -2471952984475546642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_33
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 248
+        width: 351
+        height: 281
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f103d14beb30a8c0800000000000000
+      internalID: -3990123388242558477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_34
+      rect:
+        serializedVersion: 2
+        x: 167
+        y: 527
+        width: 19
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42ab932da6878f640800000000000000
+      internalID: 5113969777068063268
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_35
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 246
+        width: 190
+        height: 272
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cce9d501a9bad3290800000000000000
+      internalID: -7908976692404838708
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_36
+      rect:
+        serializedVersion: 2
+        x: 539
+        y: 260
+        width: 172
+        height: 262
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b30eb7ca2155bd2b0800000000000000
+      internalID: -5558755776367173573
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_37
+      rect:
+        serializedVersion: 2
+        x: 724
+        y: 248
+        width: 176
+        height: 277
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1321b06012a41dac0800000000000000
+      internalID: -3832200302219816399
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_38
+      rect:
+        serializedVersion: 2
+        x: 909
+        y: 252
+        width: 174
+        height: 262
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c58a544abb6bf8580800000000000000
+      internalID: -8822632227964344228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_39
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 232
+        width: 186
+        height: 280
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a824c9e13ef93480800000000000000
+      internalID: -8918818096701757275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_40
+      rect:
+        serializedVersion: 2
+        x: 1256
+        y: 494
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0724f730e881f0a0800000000000000
+      internalID: -6849543061661014262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_41
+      rect:
+        serializedVersion: 2
+        x: 1269
+        y: 242
+        width: 169
+        height: 272
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbde099e3ea3156f0800000000000000
+      internalID: -697711716715139649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_42
+      rect:
+        serializedVersion: 2
+        x: 635
+        y: 281
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ba1349a51f3f2ec0800000000000000
+      internalID: -3589581015724385610
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_43
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 264
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7739afa7827b4d070800000000000000
+      internalID: 8130324611800404855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_44
+      rect:
+        serializedVersion: 2
+        x: 189
+        y: 262
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46c4c3e5c0778dbb0800000000000000
+      internalID: -4911044498643202972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_45
+      rect:
+        serializedVersion: 2
+        x: 279
+        y: 266
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 926cb5d0922ed0580800000000000000
+      internalID: -8859176226022242775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_46
+      rect:
+        serializedVersion: 2
+        x: 284
+        y: 266
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 314008791be8414a0800000000000000
+      internalID: -6623512258553052141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_47
+      rect:
+        serializedVersion: 2
+        x: 322
+        y: 258
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d658f7218d3bc9d40800000000000000
+      internalID: 5592542577891968365
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_48
+      rect:
+        serializedVersion: 2
+        x: 374
+        y: 262
+        width: 19
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ad46cb07bdc43ac0800000000000000
+      internalID: -3876247193198899806
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_49
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 252
+        width: 20
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fef750df5ebbdfbd0800000000000000
+      internalID: -2594711213828636689
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_50
+      rect:
+        serializedVersion: 2
+        x: 871
+        y: 248
+        width: 11
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8c825d254d474840800000000000000
+      internalID: 5208216453585734799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_51
+      rect:
+        serializedVersion: 2
+        x: 1083
+        y: 258
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a08cf6ef8627876f0800000000000000
+      internalID: -686673147903096822
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_52
+      rect:
+        serializedVersion: 2
+        x: 186
+        y: 11
+        width: 158
+        height: 238
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63bf7ad9826be27d0800000000000000
+      internalID: -2941213221066376394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_53
+      rect:
+        serializedVersion: 2
+        x: 497
+        y: 248
+        width: 17
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0caaa4412d0c86c0800000000000000
+      internalID: -4139919520923210742
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_54
+      rect:
+        serializedVersion: 2
+        x: 541
+        y: 12
+        width: 167
+        height: 241
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3c1cac29c7f206d0800000000000000
+      internalID: -3025583556229587906
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_55
+      rect:
+        serializedVersion: 2
+        x: 1083
+        y: 250
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f1dae5c7b4dd0410800000000000000
+      internalID: 1445044941220401649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_56
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 12
+        width: 174
+        height: 235
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad550dec1ab974d00800000000000000
+      internalID: 956904565101319642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_57
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 0
+        width: 166
+        height: 244
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 327a2cbe324825d70800000000000000
+      internalID: 9030425492645390115
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_58
+      rect:
+        serializedVersion: 2
+        x: 703
+        y: 0
+        width: 201
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9eb7f2ef2d344a200800000000000000
+      internalID: 190351657743121385
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_59
+      rect:
+        serializedVersion: 2
+        x: 732
+        y: 7
+        width: 7
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ae5d3b25bc578f10800000000000000
+      internalID: 2271886470215982757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_60
+      rect:
+        serializedVersion: 2
+        x: 905
+        y: 0
+        width: 178
+        height: 247
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bdc22a910c1a3b940800000000000000
+      internalID: 5310766232035798235
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_61
+      rect:
+        serializedVersion: 2
+        x: 1082
+        y: 0
+        width: 173
+        height: 241
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bcd5b4bc637fce170800000000000000
+      internalID: 8209208035500580299
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gruk_life_raw_62
+      rect:
+        serializedVersion: 2
+        x: 1269
+        y: 0
+        width: 169
+        height: 239
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a399063555d058bf0800000000000000
+      internalID: -322837138164901574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

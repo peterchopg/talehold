@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using Talehold.Data;
 using Talehold.View.Art;
@@ -12,6 +13,10 @@ namespace Talehold.Tests
         [TestCase("Assets/Art/Characters/old_bron/old_bron_back.psb", ArtKind.Character, "old_bron", "back")]
         [TestCase("Assets/Art/Characters/garon/garon_sheet.png", ArtKind.Character, "garon", "sheet")]
         [TestCase("Assets/Art/Characters/garon/garon_raw.png", ArtKind.Character, "garon", "raw")]
+        [TestCase("Assets/Art/Characters/bron/bron_life.png", ArtKind.Character, "bron", "life")]
+        [TestCase("Assets/Art/Characters/bron/bron_social.png", ArtKind.Character, "bron", "social")]
+        [TestCase("Assets/Art/Characters/bron/bron_battle.png", ArtKind.Character, "bron", "battle")]
+        [TestCase("Assets/Art/Characters/bron/bron_life_raw.png", ArtKind.Character, "bron", "life_raw")]
         [TestCase("Assets/Art/Enemies/raider/raider_front.png", ArtKind.Enemy, "raider", "front")]
         [TestCase("Assets/Art/Portraits/garon_joy.png", ArtKind.Portrait, "garon", "joy")]
         [TestCase("Assets/Art/Portraits/old_bron_calm.png", ArtKind.Portrait, "old_bron", "calm")]
@@ -38,6 +43,32 @@ namespace Talehold.Tests
         public void RejectsOffRuleNames(string path)
         {
             Assert.IsFalse(ArtNames.Parse(path).HasValue, path ?? "null");
+        }
+
+        [Test]
+        public void EveryBaseCharacterHasCompleteLifeSheet()
+        {
+            var registry = ArtRegistry.Current;
+            var ids = registry.Entries.Where(e => e.Kind == ArtKind.Character && e.Variant == "sheet")
+                .Select(e => e.Id).Distinct().ToArray();
+            Assert.AreEqual(12, ids.Length, "12명의 base 시트를 기준으로 검사");
+            foreach (var id in ids)
+            {
+                var texture = registry.CharacterSheet(id, "life");
+                Assert.IsNotNull(texture, id + "/life 등록");
+                Assert.AreEqual(256, texture.width, id + "/life 폭");
+                Assert.AreEqual(192, texture.height, id + "/life 높이");
+                var pixels = texture.GetPixels32();
+                for (int row = 0; row < 4; row++)
+                    for (int col = 0; col < 8; col++)
+                    {
+                        bool filled = false;
+                        for (int y = row * 48; y < (row + 1) * 48 && !filled; y++)
+                            for (int x = col * 32; x < (col + 1) * 32; x++)
+                                if (pixels[y * texture.width + x].a > 0) { filled = true; break; }
+                        Assert.IsTrue(filled, id + "/life " + row + "," + col);
+                    }
+            }
         }
 
         static Sprite Dummy()

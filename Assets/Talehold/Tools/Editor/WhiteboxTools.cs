@@ -15,6 +15,12 @@ namespace Talehold.Tools.Editor
     /// </summary>
     public static class WhiteboxTools
     {
+        sealed class MotionFixtureCommand : Talehold.Sim.Core.Command
+        {
+            public Talehold.Sim.Core.CharacterId Who;
+            public string Motion;
+        }
+
         const string MainScene = "Assets/Scenes/Main.unity";
         const string RunnerName = "Talehold";
 
@@ -64,6 +70,46 @@ namespace Talehold.Tools.Editor
                 runner.World.Tick();
                 bootstrap.Refresh();
             }
+            // 실제 생활 진행에서 요청한 주민·동작이 나타나는 순간을 찾는다.
+            string motionId = Arg("-snapshotMotion"), residentId = Arg("-snapshotResident");
+            Talehold.Sim.Characters.Character motionResident = null;
+            if (motionId != null && residentId != null)
+            {
+                motionResident = runner.World.Characters.All.First(c => c.ArchetypeId == residentId);
+                bool fixture = Environment.GetCommandLineArgs().Contains("-snapshotFixture");
+                if (fixture)
+                {
+                    // 저장하지 않는 확인용 런에만 등록한다. 게임의 AI·데이터는 바꾸지 않는다.
+                    runner.World.Commands.Register<MotionFixtureCommand>((w, cmd) =>
+                    {
+                        var c = w.Characters.Get(cmd.Who);
+                        var def = runner.Data.Actions.First(a => a.Motion == cmd.Motion);
+                        string place = def.Exec.Place;
+                        if (w.Map.Def.Workplaces.TryGetValue(place, out var points) && points.Count > 0)
+                            c.Position = Talehold.Data.Tile.From(points[c.Id.Value % points.Count]);
+                        Talehold.Sim.AI.LifeActionSystem.Start(w, c, def, runner.Data);
+                        new Talehold.Sim.AI.LifeActionSystem(runner.Data).Tick(w);
+                        return Talehold.Sim.Core.CommandResult.Ok();
+                    });
+                    runner.World.Enqueue(new MotionFixtureCommand { Who = motionResident.Id, Motion = motionId });
+                    runner.World.Tick();
+                    bootstrap.Refresh();
+                    runner.World.Tick(); // 보간의 출발점도 확인용 위치로 맞춘다.
+                    bootstrap.Refresh();
+                    Debug.Log("[MotionSnapshot] FIXTURE (AI 선택 증거 아님)");
+                }
+                bool found = false;
+                for (int guard = 0; guard < 10080; guard++)
+                {
+                    var state = Talehold.View.World3D.ResidentMotion.State(runner.World, motionResident, runner.Data, motionResident.Move.Moving);
+                    if (!state.Hidden && !state.Walking && state.Action == motionId) { found = true; break; }
+                    runner.World.Tick();
+                    bootstrap.Refresh();
+                }
+                if (!found) throw new InvalidOperationException("생활 동작을 찾지 못했습니다: " + residentId + "/" + motionId);
+                bootstrap.Refresh();
+                Debug.Log("[MotionSnapshot] " + residentId + "/" + motionId + " @" + runner.World.Clock);
+            }
             // -snapshotDecision n: 결정이 생길 때까지 최대 n틱 더 돌리고 첫 결정 창을 연다 / -snapshotInbox: 알림함을 연다 (07 7.6 W6 UI 3차)
             if (int.TryParse(Arg("-snapshotDecision"), out var decisionTicks))
             {
@@ -103,6 +149,7 @@ namespace Talehold.Tools.Editor
             // HUD 카드가 보이게 주민 한 명을 고른다(-snapshotSelect 번호, 기본 0)
             int pick = int.TryParse(Arg("-snapshotSelect"), out var sel) ? sel : 0;
             var residents = runner.World.Characters.All.Where(c => c.Status == Talehold.Sim.Characters.CharacterStatus.Active).OrderBy(c => c.Id.Value).ToList();
+            if (motionResident != null) pick = residents.FindIndex(c => c.Id == motionResident.Id);
             if (pick >= 0 && pick < residents.Count) bootstrap.Markers.Selected = residents[pick].Id;
             // 렌더 크기를 먼저 정해야 HUD 패널 영역(말풍선 HUD 피하기)이 그림과 맞는다
             const int width = 1600, height = 900;

@@ -26,6 +26,56 @@ namespace Talehold.Tests
         static bool Base(string id) => BaseOnly.Contains(id);
         static bool All(string id) => true;
 
+        [Test]
+        public void LifeSheetRequiresEveryFrameAndFallsBackWhenOneIsEmpty()
+        {
+            var registry = ScriptableObject.CreateInstance<Talehold.View.Art.ArtRegistry>();
+            var tex = new Texture2D(256, 192);
+            tex.SetPixels(new Color[256 * 192]);
+            for (int col = 0; col < 3; col++) tex.SetPixel(col * 32 + 10, 191, Color.white);
+            tex.Apply();
+            var sprite = Sprite.Create(tex, new Rect(0, 0, 256, 192), Vector2.zero);
+            registry.SetEntries(new[] { new Talehold.View.Art.ArtRegistry.Entry
+                { Kind = Talehold.View.Art.ArtKind.Character, Id = "bron", Variant = "life", Sprite = sprite } });
+            var atlas = new ResidentMotion(registry, "bron", M, 8);
+            Assert.IsTrue(atlas.Has("strike"));
+            Assert.IsFalse(atlas.Has("eat"));
+            Assert.AreSame(tex, registry.CharacterSheet("bron", "life"));
+            Assert.IsNull(registry.CharacterSheet("bron", "social"));
+            tex.SetPixel(42, 191, Color.clear);
+            tex.Apply();
+            atlas = new ResidentMotion(registry, "bron", M, 8);
+            Assert.IsFalse(atlas.Has("strike"), "중간 프레임이 비면 동작 전체를 대신한다");
+            Assert.AreEqual("idle", MotionPlan.Resolve("strike", M, atlas.Has));
+            Object.DestroyImmediate(sprite);
+            Object.DestroyImmediate(tex);
+            Object.DestroyImmediate(registry);
+        }
+
+        [Test]
+        public void FourRowSheetUvSelectsBottomRowAndMirrorsInsideCell()
+        {
+            var (scale, offset) = ResidentPose.Uv(3, 7, true, 8, 4);
+            Assert.AreEqual(new Vector2(-0.125f, 0.25f), scale);
+            Assert.AreEqual(new Vector2(1f, 0f), offset);
+        }
+
+        [Test]
+        public void LivingStateUsesPerformingActionAndStopsCompletedWork()
+        {
+            var world = Talehold.Sim.Run.NewRun.Create(_data, 12345UL, "first_winter", Talehold.Sim.Run.RunPhase.Life, "first_winter");
+            var c = world.Characters.All.First(x => x.ArchetypeId == "bron");
+            var def = _data.Actions.Find(a => a.MotionFrom == MotionSources.Job);
+            c.Action = new Talehold.Sim.AI.ActionState(def, world.Clock.Tick);
+            Assert.IsNull(ResidentMotion.State(world, c, _data, false).Action, "도착 전에는 일하지 않는다");
+            c.Action.PerformStartTick = world.Clock.Tick;
+            Assert.AreEqual("strike", ResidentMotion.State(world, c, _data, false).Action);
+            c.Action.Completed = true;
+            Assert.IsNull(ResidentMotion.State(world, c, _data, false).Action);
+            c.Status = Talehold.Sim.Characters.CharacterStatus.Away;
+            Assert.IsTrue(ResidentMotion.State(world, c, _data, false).Hidden);
+        }
+
         // ---------- 단계 1: 데이터 ----------
 
         [Test]

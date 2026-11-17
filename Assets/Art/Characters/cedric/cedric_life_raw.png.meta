@@ -1,0 +1,1192 @@
+fileFormatVersion: 2
+guid: 747696399d822e543a6da5677f0ee9b3
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2004291509441198363
+    second: cedric_life_raw_0
+  - first:
+      213: -8410137707692994850
+    second: cedric_life_raw_1
+  - first:
+      213: 365451472486220851
+    second: cedric_life_raw_2
+  - first:
+      213: 2043234615596584955
+    second: cedric_life_raw_3
+  - first:
+      213: -7219824664834817781
+    second: cedric_life_raw_4
+  - first:
+      213: 5369941514178218835
+    second: cedric_life_raw_5
+  - first:
+      213: 2952387520942658202
+    second: cedric_life_raw_6
+  - first:
+      213: 7570406803060472912
+    second: cedric_life_raw_7
+  - first:
+      213: 5263274535885766781
+    second: cedric_life_raw_8
+  - first:
+      213: -8807576434326626612
+    second: cedric_life_raw_9
+  - first:
+      213: 5032265133817130343
+    second: cedric_life_raw_10
+  - first:
+      213: -1198611986527888028
+    second: cedric_life_raw_11
+  - first:
+      213: 1861163905390387274
+    second: cedric_life_raw_12
+  - first:
+      213: -8902847692988848636
+    second: cedric_life_raw_13
+  - first:
+      213: -3798760091515538454
+    second: cedric_life_raw_14
+  - first:
+      213: -9213280109458074791
+    second: cedric_life_raw_15
+  - first:
+      213: -5396364700502475234
+    second: cedric_life_raw_16
+  - first:
+      213: -419428951086057007
+    second: cedric_life_raw_17
+  - first:
+      213: -9029345167207082248
+    second: cedric_life_raw_18
+  - first:
+      213: -1918405725727898717
+    second: cedric_life_raw_19
+  - first:
+      213: 452623627486166334
+    second: cedric_life_raw_20
+  - first:
+      213: 8384699018158029644
+    second: cedric_life_raw_21
+  - first:
+      213: -5442724933439003037
+    second: cedric_life_raw_22
+  - first:
+      213: 5234960587156234802
+    second: cedric_life_raw_23
+  - first:
+      213: 942270985118981776
+    second: cedric_life_raw_24
+  - first:
+      213: -8429266681071294921
+    second: cedric_life_raw_25
+  - first:
+      213: 7299200539462486207
+    second: cedric_life_raw_26
+  - first:
+      213: 6599626663318385335
+    second: cedric_life_raw_27
+  - first:
+      213: -1977830622997525034
+    second: cedric_life_raw_28
+  - first:
+      213: -7706022607033545526
+    second: cedric_life_raw_29
+  - first:
+      213: -1382166590304950336
+    second: cedric_life_raw_30
+  - first:
+      213: -7870543988344408859
+    second: cedric_life_raw_31
+  - first:
+      213: -9024339383792899649
+    second: cedric_life_raw_32
+  - first:
+      213: -183545205571232429
+    second: cedric_life_raw_33
+  - first:
+      213: -6018909563111937640
+    second: cedric_life_raw_34
+  - first:
+      213: -8498347638039648139
+    second: cedric_life_raw_35
+  - first:
+      213: -1711021948574724774
+    second: cedric_life_raw_36
+  - first:
+      213: -7731339374466621657
+    second: cedric_life_raw_37
+  - first:
+      213: -15594989506984994
+    second: cedric_life_raw_38
+  - first:
+      213: 1387355697488932731
+    second: cedric_life_raw_39
+  - first:
+      213: -245500443930935158
+    second: cedric_life_raw_40
+  - first:
+      213: 6908191866543809173
+    second: cedric_life_raw_41
+  - first:
+      213: -5482051506069796668
+    second: cedric_life_raw_42
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: cedric_life_raw_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 824
+        width: 178
+        height: 250
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b19f296328ca0db10800000000000000
+      internalID: 2004291509441198363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_1
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 536
+        width: 168
+        height: 262
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ede47dc4050394b80800000000000000
+      internalID: -8410137707692994850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_2
+      rect:
+        serializedVersion: 2
+        x: 181
+        y: 824
+        width: 178
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3344f209d28521500800000000000000
+      internalID: 365451472486220851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_3
+      rect:
+        serializedVersion: 2
+        x: 190
+        y: 548
+        width: 350
+        height: 250
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bff8a6fae070b5c10800000000000000
+      internalID: 2043234615596584955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_4
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 795
+        width: 186
+        height: 263
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b01cae738b70ecb90800000000000000
+      internalID: -7219824664834817781
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_5
+      rect:
+        serializedVersion: 2
+        x: 541
+        y: 546
+        width: 170
+        height: 252
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35b47312b5dd58a40800000000000000
+      internalID: 5369941514178218835
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_6
+      rect:
+        serializedVersion: 2
+        x: 549
+        y: 824
+        width: 178
+        height: 251
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a925511deccf8f820800000000000000
+      internalID: 2952387520942658202
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_7
+      rect:
+        serializedVersion: 2
+        x: 575
+        y: 797
+        width: 27
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05cbe9da0ec7f0960800000000000000
+      internalID: 7570406803060472912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_8
+      rect:
+        serializedVersion: 2
+        x: 722
+        y: 779
+        width: 198
+        height: 280
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7084daed48ea0940800000000000000
+      internalID: 5263274535885766781
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_9
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 819
+        width: 173
+        height: 239
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cce1cd3c5e335c580800000000000000
+      internalID: -8807576434326626612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_10
+      rect:
+        serializedVersion: 2
+        x: 1083
+        y: 787
+        width: 16
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76de0c42a7236d540800000000000000
+      internalID: 5032265133817130343
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_11
+      rect:
+        serializedVersion: 2
+        x: 1088
+        y: 787
+        width: 175
+        height: 272
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46dda7fafbcad5fe0800000000000000
+      internalID: -1198611986527888028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_12
+      rect:
+        serializedVersion: 2
+        x: 1275
+        y: 783
+        width: 173
+        height: 276
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a40a29906be24d910800000000000000
+      internalID: 1861163905390387274
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_13
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 629
+        width: 5
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4066ef9413bb27480800000000000000
+      internalID: -8902847692988848636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_14
+      rect:
+        serializedVersion: 2
+        x: 710
+        y: 548
+        width: 190
+        height: 232
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae3394ec2d7184bc0800000000000000
+      internalID: -3798760091515538454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_15
+      rect:
+        serializedVersion: 2
+        x: 903
+        y: 532
+        width: 188
+        height: 241
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9535493fd8ad32080800000000000000
+      internalID: -9213280109458074791
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_16
+      rect:
+        serializedVersion: 2
+        x: 1087
+        y: 546
+        width: 174
+        height: 225
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1eb71465e24c15b0800000000000000
+      internalID: -5396364700502475234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_17
+      rect:
+        serializedVersion: 2
+        x: 1266
+        y: 536
+        width: 182
+        height: 242
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d9300a5793ed2af0800000000000000
+      internalID: -419428951086057007
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_18
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 264
+        width: 357
+        height: 271
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f65b32f86251b280800000000000000
+      internalID: -9029345167207082248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_19
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 258
+        width: 178
+        height: 279
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a3c9e618247065e0800000000000000
+      internalID: -1918405725727898717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_20
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 283
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3df2458aca084600800000000000000
+      internalID: 452623627486166334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_21
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 268
+        width: 175
+        height: 259
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4b30ed355f6c5470800000000000000
+      internalID: 8384699018158029644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_22
+      rect:
+        serializedVersion: 2
+        x: 726
+        y: 262
+        width: 171
+        height: 262
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 366e434828e8774b0800000000000000
+      internalID: -5442724933439003037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_23
+      rect:
+        serializedVersion: 2
+        x: 912
+        y: 270
+        width: 165
+        height: 252
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2322e920be056a840800000000000000
+      internalID: 5234960587156234802
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_24
+      rect:
+        serializedVersion: 2
+        x: 1080
+        y: 254
+        width: 194
+        height: 265
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09e9c26f77e931d00800000000000000
+      internalID: 942270985118981776
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_25
+      rect:
+        serializedVersion: 2
+        x: 1273
+        y: 272
+        width: 168
+        height: 248
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 736a5bd1d9a350b80800000000000000
+      internalID: -8429266681071294921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_26
+      rect:
+        serializedVersion: 2
+        x: 180
+        y: 260
+        width: 12
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb84003c738fb4560800000000000000
+      internalID: 7299200539462486207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_27
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 242
+        width: 25
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b2f945eb75969b50800000000000000
+      internalID: 6599626663318385335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_28
+      rect:
+        serializedVersion: 2
+        x: 376
+        y: 264
+        width: 11
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ddc75207855d84e0800000000000000
+      internalID: -1977830622997525034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_29
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 258
+        width: 11
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: accc2a46445be0590800000000000000
+      internalID: -7706022607033545526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_30
+      rect:
+        serializedVersion: 2
+        x: 551
+        y: 264
+        width: 11
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c7e5742fce81dce0800000000000000
+      internalID: -1382166590304950336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_31
+      rect:
+        serializedVersion: 2
+        x: 756
+        y: 248
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e435a941f536c290800000000000000
+      internalID: -7870543988344408859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_32
+      rect:
+        serializedVersion: 2
+        x: 758
+        y: 266
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb9e478b42b13c280800000000000000
+      internalID: -9024339383792899649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_33
+      rect:
+        serializedVersion: 2
+        x: 981
+        y: 266
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35d53b5ab9ae37df0800000000000000
+      internalID: -183545205571232429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_34
+      rect:
+        serializedVersion: 2
+        x: 1209
+        y: 260
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 899e28354a9887ca0800000000000000
+      internalID: -6018909563111937640
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_35
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 167
+        height: 259
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 578edd079ddcf0a80800000000000000
+      internalID: -8498347638039648139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_36
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 0
+        width: 164
+        height: 260
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5d8e486a9a3148e0800000000000000
+      internalID: -1711021948574724774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_37
+      rect:
+        serializedVersion: 2
+        x: 364
+        y: 7
+        width: 172
+        height: 252
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72f1de22dc3c4b490800000000000000
+      internalID: -7731339374466621657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_38
+      rect:
+        serializedVersion: 2
+        x: 542
+        y: 0
+        width: 167
+        height: 259
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed3092e807898cff0800000000000000
+      internalID: -15594989506984994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_39
+      rect:
+        serializedVersion: 2
+        x: 728
+        y: 0
+        width: 168
+        height: 257
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7f21f508a0e04310800000000000000
+      internalID: 1387355697488932731
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_40
+      rect:
+        serializedVersion: 2
+        x: 908
+        y: 0
+        width: 166
+        height: 249
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a80cb4f95aec79cf0800000000000000
+      internalID: -245500443930935158
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_41
+      rect:
+        serializedVersion: 2
+        x: 1078
+        y: 0
+        width: 182
+        height: 242
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5922695c6e3dedf50800000000000000
+      internalID: 6908191866543809173
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cedric_life_raw_42
+      rect:
+        serializedVersion: 2
+        x: 1274
+        y: 9
+        width: 164
+        height: 238
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c8805c4337dbe3b0800000000000000
+      internalID: -5482051506069796668
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

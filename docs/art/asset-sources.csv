@@ -39,3 +39,30 @@ Assets/Art/Tiles/roof_slate.png,ChatGPT 이미지 (chatgpt.com),2026-11-17,docs/
 Assets/Art/Tiles/ground_grass.png,ChatGPT 이미지 (chatgpt.com),2026-11-17,docs/art/tiles.md 프롬프트 (8타일 격자),slice_tiles.py로 잘라 32x32 축소 + 밝기·대비 조정,OpenAI 이용약관 확인 필요 (11 Q11)
 Assets/Art/Tiles/ground_dirt.png,ChatGPT 이미지 (chatgpt.com),2026-11-17,docs/art/tiles.md 프롬프트 (8타일 격자),slice_tiles.py로 잘라 32x32 축소 + 밝기·대비 조정,OpenAI 이용약관 확인 필요 (11 Q11)
 Assets/Art/Tiles/ground_cobble.png,ChatGPT 이미지 (chatgpt.com),2026-11-17,docs/art/tiles.md 프롬프트 (8타일 격자),slice_tiles.py로 잘라 32x32 축소,OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art/Characters/bron/bron_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/bron-life-trial.md,없음 (원본),기존 base와 동일
+docs/art/cast/bron_life_hoe_patch.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/bron-life-trial.md 괭이 수정,"(0,3)만 사용",기존 base와 동일
+Assets/Art/Characters/bron/bron_life.png,normalize_sheet.py,2026-11-17,docs/art/bron-life-trial.md 재현 명령,괭이 칸 교체 + 공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일
+Assets/Art/Characters/mira/mira_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/mira-life-trial.md,없음 (원본),기존 base와 동일
+docs/art/cast/mira_life_hoe_patch.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/mira-life-trial.md 괭이 수정,"(0,3)만 사용",기존 base와 동일
+Assets/Art/Characters/mira/mira_life.png,normalize_sheet.py,2026-11-17,docs/art/mira-life-trial.md 재현 명령,괭이 칸 교체 + 공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일
+Assets/Art/Characters/hanel/hanel_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/hanel-life-trial.md,없음 (원본),기존 base와 동일
+docs/art/cast/hanel_life_hoe_patch.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/hanel-life-trial.md 괭이 수정,"(0,3)만 사용",기존 base와 동일
+Assets/Art/Characters/hanel/hanel_life.png,normalize_sheet.py,2026-11-17,docs/art/hanel-life-trial.md 재현 명령,괭이 칸 교체 + 공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일
+Assets/Art/Characters/garon/garon_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/garon-life-trial.md,없음 (원본),기존 base와 동일
+Assets/Art/Characters/garon/garon_life.png,normalize_sheet.py,2026-11-17,docs/art/garon-life-trial.md 재현 명령,공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일
+Assets/Art/Characters/riel/riel_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/riel-life-trial.md,없음 (원본),기존 base와 동일
+Assets/Art/Characters/riel/riel_life.png,normalize_sheet.py,2026-11-17,docs/art/riel-life-trial.md 재현 명령,공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일
+Assets/Art/Characters/thor/thor_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/thor-life-trial.md,없음 (원본),기존 base와 동일
+Assets/Art/Characters/thor/thor_life.png,normalize_sheet.py,2026-11-17,docs/art/thor-life-trial.md 재현 명령,공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일
+Assets/Art/Characters/albert/albert_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/albert-life-trial.md 두 번째 시안,없음 (원본),기존 base와 동일
+Assets/Art/Characters/albert/albert_life.png,normalize_sheet.py,2026-11-17,docs/art/albert-life-trial.md 재현 명령,공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일
+Assets/Art/Characters/cedric/cedric_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/cedric-life-trial.md,없음 (원본),기존 base와 동일
+Assets/Art/Characters/cedric/cedric_life.png,normalize_sheet.py,2026-11-17,docs/art/cedric-life-trial.md 재현 명령,공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일
+Assets/Art/Characters/pia/pia_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/pia-life-trial.md,없음 (원본),기존 base와 동일
+Assets/Art/Characters/pia/pia_life.png,normalize_sheet.py,2026-11-17,docs/art/pia-life-trial.md 재현 명령,공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일
+Assets/Art/Characters/oswald/oswald_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/oswald-life-trial.md,없음 (원본),기존 base와 동일
+Assets/Art/Characters/oswald/oswald_life.png,normalize_sheet.py,2026-11-17,docs/art/oswald-life-trial.md 재현 명령,공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일
+Assets/Art/Characters/gruk/gruk_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/gruk-life-trial.md,없음 (원본),기존 base와 동일
+Assets/Art/Characters/gruk/gruk_life.png,normalize_sheet.py,2026-11-17,docs/art/gruk-life-trial.md 재현 명령,공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일
+Assets/Art/Characters/ella/ella_life_raw.png,ChatGPT 이미지 (기존 웹 대화),2026-11-17,docs/art/ella-life-trial.md,없음 (원본),기존 base와 동일
+Assets/Art/Characters/ella/ella_life.png,normalize_sheet.py,2026-11-17,docs/art/ella-life-trial.md 재현 명령,공통 배율 축소 + 알파 이진화 + 발 정렬,원본과 동일

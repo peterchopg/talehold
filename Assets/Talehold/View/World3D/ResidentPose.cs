@@ -37,8 +37,11 @@ namespace Talehold.View.World3D
 
         /// <summary>재질 UV(타일링, 오프셋): 시트 칸 (row, col), 뒤집으면 가로 타일링을 음수로.</summary>
         public static (Vector2 scale, Vector2 offset) Uv(int row, int col, bool flip, World3dResidents r)
+        => Uv(row, col, flip, r.Columns, r.Rows);
+
+        public static (Vector2 scale, Vector2 offset) Uv(int row, int col, bool flip, int columns, int rows)
         {
-            float w = 1f / r.Columns, h = 1f / r.Rows;
+            float w = 1f / columns, h = 1f / rows;
             float u0 = col * w, v0 = 1f - (row + 1) * h; // 텍스처 v는 아래가 0, 시트 줄 0은 맨 위
             return flip ? (new Vector2(-w, h), new Vector2(u0 + w, v0)) : (new Vector2(w, h), new Vector2(u0, v0));
         }
