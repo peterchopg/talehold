@@ -17,12 +17,30 @@ namespace Talehold.View.World3D
         public List<SimTile> Scaffold { get; } = new List<SimTile>();
         /// <summary>(칸, 소품 그림 이름).</summary>
         public List<(SimTile tile, string prop)> Props { get; } = new List<(SimTile, string)>();
+        /// <summary>이미 열린 야외 시설의 부지 바닥 그림. Sim의 길 찾기에는 영향이 없다.</summary>
+        public List<(SimTile tile, string sprite)> Floors { get; } = new List<(SimTile, string)>();
 
-        public static SiteMarks From(World world, World3dPixel2dConstruction look)
+        public static SiteMarks From(World world, World3dPixel2dConstruction look,
+            IReadOnlyDictionary<string, World3dPixel2dSiteFloor> siteFloors = null)
         {
             var marks = new SiteMarks();
             var map = world?.Map;
             if (map == null || look == null) return marks;
+            if (siteFloors != null)
+                foreach (var e in map.Facilities.All)
+                {
+                    if (e.Level < 1 || e.Def.Level(e.Level)?.Building != null ||
+                        !siteFloors.TryGetValue(e.Def.Id, out var floor) || string.IsNullOrEmpty(floor?.Sprite)) continue;
+                    var p = e.Def.Plot;
+                    if (p == null || p.Length != 4) continue;
+                    int inset = Mathf.Max(0, floor.Inset);
+                    for (int y = p[1] + inset; y < p[1] + p[3] - inset; y++)
+                        for (int x = p[0] + inset; x < p[0] + p[2] - inset; x++)
+                        {
+                            var t = new SimTile(x, y);
+                            if (map.Def.Grid.IsWalkable(t)) marks.Floors.Add((t, floor.Sprite));
+                        }
+                }
             marks.Scaffold.AddRange(map.ConstructionTiles);
             // 현장: 현장 칸 가운데 부지에서 가장 먼 칸들(인부가 서는 가까운 칸을 피한다)
             foreach (var site in map.Facilities.Queue)

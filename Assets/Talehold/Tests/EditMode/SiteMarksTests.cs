@@ -56,10 +56,27 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void OutdoorFacilityFloorsFollowBuiltPlots()
+        {
+            var w = NewWorld();
+            var siteFloors = _data.Balance.World3d.Pixel2d.SiteFloors;
+            var marks = SiteMarks.From(w, Look, siteFloors);
+            foreach (var id in new[] { "farm", "training_ground", "market" })
+            {
+                var plot = w.Map.Facilities.Find(id).Def.Plot;
+                Assert.IsTrue(marks.Floors.Any(f => f.sprite == siteFloors[id].Sprite &&
+                    f.tile.X >= plot[0] && f.tile.X < plot[0] + plot[2] &&
+                    f.tile.Y >= plot[1] && f.tile.Y < plot[1] + plot[3]), id + " 야외 바닥");
+                Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Floors/" + siteFloors[id].Sprite));
+            }
+            Assert.IsTrue(marks.Floors.All(f => w.Map.Def.Grid.IsWalkable(f.tile)), "막힌 칸에는 바닥을 덮지 않는다");
+        }
+
+        [Test]
         public void NewPropSpritesExist()
         {
             var p = _data.Balance.World3d.Pixel2d;
-            var names = new[] { Look.Scaffold, Look.Pile, Look.Barrow, Look.Sign, Look.Dust, p.Props["altar"], p.Props["workbench"], p.Props["weapon_rack"] };
+            var names = new[] { Look.Scaffold, Look.Pile, Look.Barrow, Look.Sign, Look.Dust, p.Props["altar"], p.Props["workbench"], p.Props["weapon_rack"], p.Props["wheelbarrow"] };
             foreach (var n in names)
                 Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Props/" + n), $"그림 Pixel2D/Props/{n}");
         }
