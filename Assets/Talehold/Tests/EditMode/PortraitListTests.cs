@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -78,8 +79,13 @@ namespace Talehold.Tests
             var angry = PortraitList.AngryCharacters(world, _data, window);
             CollectionAssert.AreEquivalent(new[] { ids[0], ids[1] }, angry.ToArray(), "모욕의 관련 캐릭터만, 잡담은 아님");
 
+            long recorded = world.Clock.Tick;
             for (int i = 0; i <= window; i++) world.Tick();
-            Assert.IsFalse(PortraitList.AngryCharacters(world, _data, window).Contains(ids[1]), "angerHours가 지나면 풀린다");
+            // 그사이 생활에서 새로 생긴 분노 상호작용이 있으면 그것 때문에 화가 나 있을 수 있다. 우리가 넣은 모욕만으로는 풀려야 한다.
+            var angerKinds = new HashSet<string>(_data.Interactions.Where(x => x.Emotion == EmotionIds.Anger).Select(x => x.Id));
+            bool newer = world.Log.Permanent.Concat(world.Log.Volatile).Any(e => e.Tick > recorded && e.Type == LogType.Interaction
+                && angerKinds.Contains(e.SubType) && e.Actors.Contains(ids[1]) && world.Clock.Tick - e.Tick <= window);
+            Assert.AreEqual(newer, PortraitList.AngryCharacters(world, _data, window).Contains(ids[1]), "angerHours가 지나면 넣은 모욕으로는 풀린다");
         }
 
         [Test]

@@ -38,7 +38,7 @@ namespace Talehold.Tests
                     Assert.IsTrue(b.IsRoom(Tile.From(f.Pos)), $"{b.Place}: 가구 {f.Type}는 방 안");
             }
             var tavern = Map.Buildings.First(b => b.Place == "tavern");
-            Assert.AreEqual(1, tavern.Partitions.Count, "선술집: 홀 + 저장고");
+            Assert.AreEqual(0, tavern.Partitions.Count, "선술집 Lv1: 홀만 (16.5, 저장고는 Lv2)");
             Assert.AreEqual(2, Map.Buildings.First(b => b.Place == "quarters").Partitions.Count, "숙소: 방 3개");
             Assert.IsTrue(_data.Furniture.Any(f => f.Seats.Count == 0 && f.Activities.Count == 0), "장식 가구가 있다");
         }
@@ -146,7 +146,7 @@ namespace Talehold.Tests
             Assert.AreEqual(7, blocks.Count, "성 + 시설 6 (16.3)");
             Assert.IsTrue(blocks.All(b => b.Def != null), "건물 정의로 짓는다");
             var tavern = blocks.First(b => b.Place == "tavern");
-            Assert.AreEqual(new RectInt(46, 26, 12, 9), tavern.Area);
+            Assert.AreEqual(new RectInt(50, 26, 8, 9), tavern.Area, "선술집 Lv1 건물 (16.5)");
         }
     }
 }

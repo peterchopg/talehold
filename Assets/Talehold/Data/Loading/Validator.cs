@@ -25,6 +25,7 @@ namespace Talehold.Data
             ValidateWorld3d(data, errors);
             ValidateMotions(data, errors);
             ValidateFurniture(data, errors);
+            ValidateFacilities(data, errors);
             ValidateStrings(data, errors);
         }
 
@@ -391,6 +392,84 @@ namespace Talehold.Data
                 errors.Add(new DataError(src, "world3d.overlay: headHeight·iconSize·글자 크기는 양수"));
             if (o.Pad < 0f || o.IconGap < 0f || o.Edge < 0f || o.TailWidth <= 0f || o.TailHeight <= 0f || o.StackGap < 0f || o.EdgeMargin < 0f || o.EmoteRise < 0f)
                 errors.Add(new DataError(src, "world3d.overlay: 여백은 0 이상, 꼬리는 양수"));
+        }
+
+        // ---------- 요새 시설 (16.4) ----------
+
+        static void ValidateFacilities(GameData data, List<DataError> errors)
+        {
+            const string src = "facilities.json";
+            foreach (var kv in data.Facilities.OrderBy(k => k.Key, StringComparer.Ordinal))
+            {
+                var map = data.Map(kv.Key);
+                if (map == null) { errors.Add(new DataError(src, $"맵 '{kv.Key}'가 없습니다")); continue; }
+                var list = kv.Value;
+                var ids = new HashSet<string>(StringComparer.Ordinal);
+                var owner = new Dictionary<Tile, string>();
+                // 전투 지점: 집결 슬롯·대피 지점·망루·사다리·접근로는 부지 밖이어야 한다
+                var battle = new List<Tile>();
+                foreach (var z in map.Zones) { battle.AddRange(z.Slots.Where(p => p != null && p.Length == 2).Select(Tile.From)); if (z.Fallback != null && z.Fallback.Length == 2) battle.Add(Tile.From(z.Fallback)); }
+                battle.AddRange(map.Towers.Where(t => t.Pos != null && t.Pos.Length == 2).Select(t => Tile.From(t.Pos)));
+                foreach (var l in map.LadderPoints.Values) battle.AddRange(l.Where(p => p != null && p.Length == 2).Select(Tile.From));
+                foreach (var l in map.Approaches.Values) battle.AddRange(l.Where(p => p != null && p.Length == 2).Select(Tile.From));
+                foreach (var f in list)
+                {
+                    string at = $"{kv.Key} 시설 '{f.Id}'";
+                    if (string.IsNullOrEmpty(f.Id) || !ids.Add(f.Id)) errors.Add(new DataError(src, $"{at}: id가 비었거나 중복입니다"));
+                    if (!FacilityKinds.All.Contains(f.Kind)) errors.Add(new DataError(src, $"{at}: kind '{f.Kind}'"));
+                    if (!FacilityGrowths.All.Contains(f.Growth)) errors.Add(new DataError(src, $"{at}: growth '{f.Growth}'"));
+                    if (!FacilityZones.All.Contains(f.Zone)) errors.Add(new DataError(src, $"{at}: zone '{f.Zone}'"));
+                    if (f.Kind == FacilityKinds.Core && !map.Workplaces.ContainsKey(f.Id ?? "")) errors.Add(new DataError(src, $"{at}: core 시설은 맵 workplaces에 장소가 있어야 합니다"));
+                    if (f.Levels.Count == 0) errors.Add(new DataError(src, $"{at}: 레벨이 없습니다"));
+                    if (!f.PlotValid) { errors.Add(new DataError(src, $"{at}: plot은 [x, y, 가로, 세로]")); continue; }
+                    for (int y = f.Plot[1]; y < f.Plot[1] + f.Plot[3]; y++)
+                        for (int x = f.Plot[0]; x < f.Plot[0] + f.Plot[2]; x++)
+                        {
+                            var t = new Tile(x, y);
+                            if (map.Grid != null && !map.Grid.InBounds(t)) { errors.Add(new DataError(src, $"{at}: 부지 ({x},{y})가 맵 밖입니다")); continue; }
+                            if (map.BaseGrid != null && !map.BaseGrid.IsWalkable(t)) errors.Add(new DataError(src, $"{at}: 부지 ({x},{y})가 지형(성벽 등) 위입니다"));
+                            if (owner.TryGetValue(t, out var other)) errors.Add(new DataError(src, $"{at}: 부지 ({x},{y})가 '{other}' 부지와 겹칩니다"));
+                            else owner[t] = f.Id;
+                        }
+                    foreach (var t in battle.Where(t => f.InPlot(t.X, t.Y)))
+                        errors.Add(new DataError(src, $"{at}: 전투 지점 ({t.X},{t.Y})이 부지 안입니다"));
+                    BuildingDef previous = null;
+                    for (int i = 0; i < f.Levels.Count; i++)
+                    {
+                        var lv = f.Levels[i];
+                        string lat = $"{at} Lv{i + 1}";
+                        var b = lv.Building;
+                        if (b != null)
+                        {
+                            if (!b.Valid) errors.Add(new DataError(src, $"{lat}: 건물 rect가 잘못됐습니다"));
+                            else
+                            {
+                                if (!f.InPlot(b.Rect[0], b.Rect[1]) || !f.InPlot(b.Rect[0] + b.Rect[2] - 1, b.Rect[1] + b.Rect[3] - 1))
+                                    errors.Add(new DataError(src, $"{lat}: 건물이 부지 밖입니다"));
+                                if (previous != null && previous.Valid && !(b.Contains(new Tile(previous.Rect[0], previous.Rect[1])) && b.Contains(new Tile(previous.Rect[0] + previous.Rect[2] - 1, previous.Rect[1] + previous.Rect[3] - 1))))
+                                    errors.Add(new DataError(src, $"{lat}: 건물이 이전 레벨 건물을 덮지 않습니다(줄어들 수 없음)"));
+                            }
+                            previous = b;
+                        }
+                        foreach (var p in lv.Furniture)
+                        {
+                            if (p.Pos == null || p.Pos.Length != 2) { errors.Add(new DataError(src, $"{lat}: 가구 pos는 [x, y]")); continue; }
+                            if (data.FurnitureType(p.Type) == null) errors.Add(new DataError(src, $"{lat}: 가구 '{p.Type}'가 furniture.json에 없습니다"));
+                            if (!f.InPlot(p.Pos[0], p.Pos[1])) errors.Add(new DataError(src, $"{lat}: 가구 '{p.Type}' ({p.Pos[0]},{p.Pos[1]})가 부지 밖입니다"));
+                            else if (b != null && b.Valid && !b.IsRoom(Tile.From(p.Pos))) errors.Add(new DataError(src, $"{lat}: 가구 '{p.Type}' ({p.Pos[0]},{p.Pos[1]})가 방 안이 아닙니다"));
+                        }
+                        foreach (var job in lv.Jobs.Keys.Where(j => data.Job(j) == null)) errors.Add(new DataError(src, $"{lat}: 직무 '{job}'가 jobs.json에 없습니다"));
+                        foreach (var r in lv.Requires)
+                        {
+                            var parts = (r ?? "").Split(':');
+                            var target = parts.Length == 2 ? list.FirstOrDefault(x => x.Id == parts[0]) : null;
+                            if (target == null || !int.TryParse(parts[1], out int need) || target.Level(need) == null)
+                                errors.Add(new DataError(src, $"{lat}: requires '{r}'가 있는 시설·레벨을 가리키지 않습니다"));
+                        }
+                        if (lv.Cost.Silver < 0 || lv.Cost.Material < 0 || lv.Cost.Work < 0) errors.Add(new DataError(src, $"{lat}: 비용은 0 이상"));
+                    }
+                }
+            }
         }
 
         // ---------- 가구와 자리 (15.3) ----------
