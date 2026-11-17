@@ -70,7 +70,10 @@ namespace Talehold.Tests
         {
             Assert.IsTrue(_data.Anchors.ContainsKey("garon"), "가론 시험 기준점");
             Assert.IsNull(_data.Anchors["garon"].At("base", 0, 0), "광장 대기·이동 중에는 쇠스랑을 들지 않는다");
-            Assert.IsNotNull(_data.Anchors["garon"].At("battle", 0, 2), "허수아비 훈련 중에는 쇠스랑을 든다");
+            Assert.IsNotNull(_data.Anchors["garon"].At("battle", 0, 2), "전투 공격 칸에도 무기 기준점이 있다");
+            for (int row = 0; row <= 1; row++)
+                for (int col = 3; col <= 5; col++)
+                    Assert.IsNotNull(_data.Anchors["garon"].At("work", row, col), $"가론 훈련 찌르기 기준점 {row}/{col}");
             var a = _data.Anchors["garon"].At("work", 0, 0);
             Assert.IsNotNull(a);
             Assert.AreEqual("work", _data.Motions.Motion("strike").Sheet);

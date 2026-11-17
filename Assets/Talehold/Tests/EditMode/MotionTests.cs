@@ -214,7 +214,9 @@ namespace Talehold.Tests
             Assert.AreEqual(0, MotionPlan.Frame(practice, M, 0f, 99f), "훈련은 마지막 칸에 멈추지 않는다");
             Assert.AreEqual(1, MotionPlan.Frame(practice, M, 1f / 3f + 0.01f, 99f));
             Assert.AreEqual(0, MotionPlan.Frame(practice, M, 1f + 0.01f, 99f), "훈련은 세 칸을 반복한다");
-            Assert.AreEqual(MotionPlan.Cell(attack, M, false, 1), MotionPlan.Cell(practice, M, false, 1));
+            Assert.AreEqual(1f, MotionPlan.Duration(practice, M), 1e-4f);
+            Assert.AreEqual(("work", 0, 4), MotionPlan.Cell(practice, M, false, 1), "훈련은 두 손 찌르기 그림");
+            Assert.AreEqual(("work", 1, 4), MotionPlan.Cell(practice, M, true, 1));
             float start = MotionPlan.StartForHit(attack, M, 10f);
             Assert.AreEqual(attack.HitFrame, MotionPlan.Frame(attack, M, 0f, 10f - start), "맞는 칸이 사실 시각에 온다");
 
