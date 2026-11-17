@@ -149,6 +149,14 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void GaronPreviewSeedDrawsGaronAndGrukFirst()
+        {
+            var rng = new Rng(12347UL)[RngStream.Generation];
+            var roster = StartingRoster.Draw(_data, rng);
+            CollectionAssert.AreEqual(new[] { "garon", "gruk" }, roster.Candidates.Take(2).Select(a => a.Id));
+        }
+
+        [Test]
         public void Roster_CreatesCharactersWithSequentialIds()
         {
             var world = new World(5UL);
