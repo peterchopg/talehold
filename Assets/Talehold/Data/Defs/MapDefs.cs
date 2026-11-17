@@ -84,6 +84,11 @@ namespace Talehold.Data
         public List<FurniturePlacementDef> Furniture { get; set; } = new List<FurniturePlacementDef>();
         /// <summary>건물 (15.3 단계 6). 없으면 막힌 덩어리를 건물로 본다(옛 맵).</summary>
         public List<BuildingDef> Buildings { get; set; } = new List<BuildingDef>();
+        /// <summary>맵 파일의 지형 격자(시설 건물을 찍기 전, 16.4 맵 합치기).</summary>
+        [JsonIgnore] public WalkableGrid BaseGrid { get; set; }
+        /// <summary>맵 파일에 직접 적힌 건물·가구(시설 것이 아닌 것).</summary>
+        [JsonIgnore] public List<BuildingDef> OwnBuildings { get; set; }
+        [JsonIgnore] public List<FurniturePlacementDef> OwnFurniture { get; set; }
 
         /// <summary>walkable을 풀어 둔 격자. 로더가 채운다.</summary>
         [JsonIgnore] public WalkableGrid Grid { get; set; }

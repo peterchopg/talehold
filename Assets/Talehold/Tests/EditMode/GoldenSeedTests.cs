@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 맵 v3 (16.14 단계 2): 64×64, 가운데 성, 구역 배치, 전투 데이터 다시 정함
-            [1] = "ec04e62042686ad5",
-            [2] = "47fa4130365422cc",
-            [3] = "f6998e869fdee121",
+            // 시설 Lv1로 시작 (16.14 단계 3): facilities.json의 시작 레벨로 맵을 합친다
+            [1] = "3b8833f68a2c5cda",
+            [2] = "59d70b99b6f19597",
+            [3] = "b843079c7bb20e17",
         };
 
         static GameData _data;

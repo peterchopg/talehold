@@ -1,0 +1,78 @@
+using System.Collections.Generic;
+
+namespace Talehold.Data
+{
+    // 요새 시설과 성장 (docs/spec/16-facilities.md 16.4). 시설 ID로 분기하지 않는다(CLAUDE.md 규칙 12).
+
+    public static class FacilityKinds
+    {
+        /// <summary>필수: 처음부터 Lv1.</summary>
+        public const string Core = "core";
+        /// <summary>빈 부지에서 건설.</summary>
+        public const string Optional = "optional";
+        public static readonly IReadOnlyList<string> All = new[] { Core, Optional };
+    }
+
+    public static class FacilityGrowths
+    {
+        public const string Command = "command";
+        public const string Demand = "demand";
+        public const string Both = "both";
+        public static readonly IReadOnlyList<string> All = new[] { Command, Demand, Both };
+    }
+
+    public static class FacilityZones
+    {
+        public static readonly IReadOnlyList<string> All = new[] { "center", "living", "food", "craft", "social", "military" };
+    }
+
+    public sealed class FacilityCostDef
+    {
+        public int Silver { get; set; }
+        public int Material { get; set; }
+        /// <summary>인부 작업량(인·시간).</summary>
+        public int Work { get; set; }
+    }
+
+    public sealed class FacilityFurnitureDef
+    {
+        public string Type { get; set; }
+        public int[] Pos { get; set; }
+    }
+
+    public sealed class FacilityLevelDef
+    {
+        /// <summary>건물(장소는 시설 ID). 밭·훈련소처럼 바깥 시설은 null.</summary>
+        public BuildingDef Building { get; set; }
+        public List<FacilityFurnitureDef> Furniture { get; set; } = new List<FacilityFurnitureDef>();
+        /// <summary>직무 ID → 정원.</summary>
+        public Dictionary<string, int> Jobs { get; set; } = new Dictionary<string, int>();
+        /// <summary>효과 이름 → 값 (16.8: facility, stockCap, quality, learn, teachChance …).</summary>
+        public Dictionary<string, float> Effects { get; set; } = new Dictionary<string, float>();
+        public FacilityCostDef Cost { get; set; } = new FacilityCostDef();
+        /// <summary>선행 조건 "시설:레벨".</summary>
+        public List<string> Requires { get; set; } = new List<string>();
+    }
+
+    /// <summary>facilities.json의 시설 하나.</summary>
+    public sealed class FacilityDef
+    {
+        /// <summary>시설 ID = 장소 ID.</summary>
+        public string Id { get; set; }
+        public string Zone { get; set; }
+        public string Kind { get; set; } = FacilityKinds.Core;
+        public string Growth { get; set; } = FacilityGrowths.Command;
+        /// <summary>부지 [x, y, 가로, 세로]. 모든 레벨이 이 안.</summary>
+        public int[] Plot { get; set; }
+        public List<FacilityLevelDef> Levels { get; set; } = new List<FacilityLevelDef>();
+
+        /// <summary>게임 시작 레벨: core = 1, optional = 0(없음).</summary>
+        public int StartLevel => Kind == FacilityKinds.Core ? 1 : 0;
+
+        /// <summary>레벨 정의 (1부터). 0이나 범위 밖이면 null.</summary>
+        public FacilityLevelDef Level(int level) => level >= 1 && level <= Levels.Count ? Levels[level - 1] : null;
+
+        public bool PlotValid => Plot != null && Plot.Length == 4 && Plot[2] > 0 && Plot[3] > 0;
+        public bool InPlot(int x, int y) => PlotValid && x >= Plot[0] && y >= Plot[1] && x < Plot[0] + Plot[2] && y < Plot[1] + Plot[3];
+    }
+}
