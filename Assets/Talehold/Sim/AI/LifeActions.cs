@@ -87,6 +87,7 @@ namespace Talehold.Sim.AI
         {
             if (world.Run.Phase != RunPhase.Life) return;
             long now = world.Clock.Tick;
+            world.Map?.Seats.Sweep(world.Characters); // 놓아야 할 자리 (15.3)
             foreach (var c in world.Characters.Present())
             {
                 var a = c.Action;
@@ -177,26 +178,48 @@ namespace Talehold.Sim.AI
             var state = new ActionState(def, world.Clock.Tick) { Target = actionTarget };
             c.Action = state;
             c.Activity = Activity.Idle;
+            world.Map?.Seats.Release(c.Id); // 새 행동은 쥔 자리를 놓고 시작한다 (15.3)
 
             var target = def.Exec.Kind == ExecKinds.Interact
                 ? (actionTarget.HasValue ? world.Characters.Get(actionTarget.Value)?.Position : null)
-                : Destination(world, c, def.Exec, data);
+                : Destination(world, c, def.Exec, data, state);
             if (target.HasValue && target.Value != c.Position && MovementSystem.StartMove(world, c, target.Value)) return state;
             c.Move.Clear(); // 지금 자리에서 수행
             return state;
         }
 
-        static Tile? Destination(World world, Character c, ExecDef exec, GameData data)
+        static Tile? Destination(World world, Character c, ExecDef exec, GameData data, ActionState state)
         {
             var map = world.Map;
             if (map == null) return null;
             if (exec.Kind == ExecKinds.Wander) return WanderTarget(world, c, exec.Radius);
 
+            string place = PlaceOf(exec, c, data);
+            if (place == null) return null;
+            // 이 장소·활동에 자리가 있으면 가장 가까운 빈 자리를 쥐고 그 칸으로 (15.3)
+            if (map.Seats.Covers(place, exec.Activity))
+                return map.Seats.Reserve(place, exec.Activity, c, state)?.Tile;
+            if (!map.Def.Workplaces.TryGetValue(place, out var points) || points.Count == 0) return null;
+            return Tile.From(points[c.Id.Value % points.Count]);
+        }
+
+        /// <summary>행동의 장소 ID: here·wander·interact면 null, workplace면 직무의 작업장.</summary>
+        public static string PlaceOf(ExecDef exec, Character c, GameData data)
+        {
+            if (exec == null || exec.Kind == ExecKinds.Wander || exec.Kind == ExecKinds.Interact) return null;
             string place = exec.Place ?? ExecPlaces.Here;
             if (place == ExecPlaces.Here) return null;
             if (place == ExecPlaces.Workplace) place = data.Job(c.JobId ?? JobKinds.None)?.Workplace;
-            if (place == null || !map.Def.Workplaces.TryGetValue(place, out var points) || points.Count == 0) return null;
-            return Tile.From(points[c.Id.Value % points.Count]);
+            return place;
+        }
+
+        /// <summary>자리가 있는 장소·활동인데 모두 남이 쥐고 있으면 후보가 아니다 (15.3).</summary>
+        public static bool SeatBlocked(World world, Character c, ActionDef def, GameData data)
+        {
+            var seats = world.Map?.Seats;
+            if (seats == null || def.Exec == null) return false;
+            string place = PlaceOf(def.Exec, c, data);
+            return place != null && seats.Covers(place, def.Exec.Activity) && !seats.AnyFree(place, def.Exec.Activity, c.Id);
         }
 
         /// <summary>반경 안에서 걸어서 닿는 칸을 AI 스트림으로 고른다. 몇 번 실패하면 제자리.</summary>

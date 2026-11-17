@@ -107,11 +107,10 @@ namespace Talehold.Tests
             RunMinutes(world, 1);
             Assert.AreEqual("L3_Eat", c.Action.Def.Id, Dump(c));
 
-            var canteen = Tile.From(world.Map.Def.Workplaces["canteen"][0]);
             float before = c.Needs[0];
             int guard = 0;
             while (c.Action.Def.Id == "L3_Eat" && !c.Action.Completed && guard++ < 300) world.Tick();
-            Assert.AreEqual(canteen, c.Position, "식당에서 먹는다");
+            Assert.IsTrue(world.Map.Seats.All.Any(s => s.Serves("canteen", "Eating") && s.Tile == c.Position), "식당 자리에서 먹는다 (15.3)");
             Assert.Greater(c.Needs[0], before + 30f, "식사 완료 +40 (그동안 조금 줄어든다)");
         }
 

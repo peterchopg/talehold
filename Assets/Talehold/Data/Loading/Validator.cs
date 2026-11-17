@@ -24,6 +24,7 @@ namespace Talehold.Data
             ValidateLines(data, errors);
             ValidateWorld3d(data, errors);
             ValidateMotions(data, errors);
+            ValidateFurniture(data, errors);
             ValidateStrings(data, errors);
         }
 
@@ -389,6 +390,61 @@ namespace Talehold.Data
                 errors.Add(new DataError(src, "world3d.overlay: headHeight·iconSize·글자 크기는 양수"));
             if (o.Pad < 0f || o.IconGap < 0f || o.Edge < 0f || o.TailWidth <= 0f || o.TailHeight <= 0f || o.StackGap < 0f || o.EdgeMargin < 0f || o.EmoteRise < 0f)
                 errors.Add(new DataError(src, "world3d.overlay: 여백은 0 이상, 꼬리는 양수"));
+        }
+
+        // ---------- 가구와 자리 (15.3) ----------
+
+        static void ValidateFurniture(GameData data, List<DataError> errors)
+        {
+            const string src = "furniture.json";
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var f in data.Furniture)
+            {
+                string at = $"가구 '{f.Id}'";
+                if (string.IsNullOrEmpty(f.Id) || !ids.Add(f.Id)) errors.Add(new DataError(src, $"{at}: id가 비었거나 중복입니다"));
+                if (f.Seats.Count == 0) errors.Add(new DataError(src, $"{at}: 자리가 없습니다"));
+                if (f.Activities.Count == 0) errors.Add(new DataError(src, $"{at}: activities가 없습니다"));
+                foreach (var act in f.Activities.Where(x => !ActivityIds.All.Contains(x)))
+                    errors.Add(new DataError(src, $"{at}: 알 수 없는 활동 '{act}'"));
+                foreach (var s in f.Seats)
+                {
+                    if (s.Offset == null || s.Offset.Length != 2) errors.Add(new DataError(src, $"{at}: 자리 offset은 [dx, dy]"));
+                    if (!Facings.All.Contains(s.Facing)) errors.Add(new DataError(src, $"{at}: facing '{s.Facing}'는 N·E·S·W 중 하나"));
+                }
+                if (f.Look?.Size == null || f.Look.Size.Length != 3 || f.Look.Size.Any(v => v <= 0f))
+                    errors.Add(new DataError(src, $"{at}: look.size는 양수 세 개"));
+            }
+
+            foreach (var map in data.Maps)
+            {
+                string msrc = $"maps/{map.Id}.json";
+                if (map.Grid == null) continue;
+                var bodies = new Dictionary<Tile, int>(); // 가구 칸 → 가구 번호 (자기 칸 위 자리는 된다: 침상)
+                for (int i = 0; i < map.Furniture.Count; i++)
+                    if (map.Furniture[i].Pos != null && map.Furniture[i].Pos.Length == 2) bodies[Tile.From(map.Furniture[i].Pos)] = i;
+                var seats = new HashSet<Tile>();
+                var gate = new HashSet<Tile>(map.GatePassage.Select(Tile.From));
+                bool[] reach = map.Spawn != null && map.Spawn.Length == 2 ? map.Grid.Reachable(Tile.From(map.Spawn), gate) : null;
+                for (int i = 0; i < map.Furniture.Count; i++)
+                {
+                    var p = map.Furniture[i];
+                    string at = $"가구 #{i} '{p.Type}'";
+                    var def = data.FurnitureType(p.Type);
+                    if (def == null) { errors.Add(new DataError(msrc, $"{at}: furniture.json에 없습니다")); continue; }
+                    if (p.Place == null || !map.Workplaces.ContainsKey(p.Place)) errors.Add(new DataError(msrc, $"{at}: 장소 '{p.Place}'가 workplaces에 없습니다"));
+                    if (p.Pos == null || p.Pos.Length != 2) { errors.Add(new DataError(msrc, $"{at}: pos는 [x, y]")); continue; }
+                    foreach (var s in def.Seats.Where(s => s.Offset != null && s.Offset.Length == 2))
+                    {
+                        var t = new Tile(p.Pos[0] + s.Offset[0], p.Pos[1] + s.Offset[1]);
+                        string st = $"{at} 자리 ({t.X},{t.Y})";
+                        if (!map.Grid.IsWalkable(t)) errors.Add(new DataError(msrc, $"{st}: 걸을 수 없는 칸입니다"));
+                        else if (reach != null && !reach[map.Grid.Index(t)]) errors.Add(new DataError(msrc, $"{st}: 시작점에서 가는 길이 없습니다"));
+                        if (gate.Contains(t)) errors.Add(new DataError(msrc, $"{st}: 성문 통로입니다"));
+                        if (bodies.TryGetValue(t, out var other) && other != i) errors.Add(new DataError(msrc, $"{st}: 다른 가구 칸과 겹칩니다"));
+                        if (!seats.Add(t)) errors.Add(new DataError(msrc, $"{st}: 다른 자리와 겹칩니다"));
+                    }
+                }
+            }
         }
 
         // ---------- 주민 동작 (09 9.18) ----------

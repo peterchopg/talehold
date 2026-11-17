@@ -77,7 +77,8 @@ namespace Talehold.Tests
             Assert.AreEqual("adjutant.guide_welcome", first[0].TextKey);
 
             RunUntil(w, 2, 10);
-            CollectionAssert.AreEqual(new[] { "guide_welcome", "guide_why", "guide_inbox" }, Guides(w).Select(e => e.SubType).ToArray());
+            // 관계 안내(guide_relation)는 첫 모욕 사실에 따라 뜨므로 시각이 정해져 있지 않다. 시간표 안내만 순서를 본다.
+            CollectionAssert.AreEqual(new[] { "guide_welcome", "guide_why", "guide_inbox" }, Guides(w).Select(e => e.SubType).Where(id => id != "guide_relation").ToArray());
         }
 
         [Test]

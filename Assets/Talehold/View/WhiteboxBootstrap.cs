@@ -122,7 +122,7 @@ namespace Talehold.View
                 _pixel.Build(w3);
                 _map3d = new GameObject("Map 3D").AddComponent<World3D.MapView3D>();
                 _map3d.transform.SetParent(transform, false);
-                _map3d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt);
+                _map3d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture);
                 var start = world.Map.Def.Spawn ?? new[] { world.Map.Grid.Width / 2, world.Map.Grid.Height / 2 };
                 _pixel.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
                 _residents3d = new GameObject("Residents 3D").AddComponent<World3D.ResidentSprites3D>();
