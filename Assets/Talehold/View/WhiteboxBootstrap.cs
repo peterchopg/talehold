@@ -43,6 +43,8 @@ namespace Talehold.View
         DeploymentPanel _deploy;
         DecisionPanel _decisions;
         Jobs.JobBoardPanel _jobs;
+        Fortress.FacilityBoardPanel _facilities;
+        bool _mapDirty;
         Ui.GameHud _hud;
         float _referenceZoom = 10f;
         Camera _camera;
@@ -184,9 +186,14 @@ namespace Talehold.View
             _jobs.transform.SetParent(transform, false);
             _jobs.Build(_runner);
 
+            _facilities = new GameObject("Facilities").AddComponent<Fortress.FacilityBoardPanel>(); // 시설 보드 (16.11 단계 9a)
+            _facilities.transform.SetParent(transform, false);
+            _facilities.Build(_runner);
+            world.Events.Subscribe(OnSimEvents); // 시설이 바뀌면 맵을 다시 그린다
+
             _hud = new GameObject("HUD").AddComponent<Ui.GameHud>(); // 게임 화면 HUD (07 7.3 W6 UI 2차)
             _hud.transform.SetParent(transform, false);
-            _hud.Build(_runner, _markers, _pixel != null ? null : _camera, _feed, _portraits, _info, _decisions, _jobs); // 3D: HUD는 화면 오버레이
+            _hud.Build(_runner, _markers, _pixel != null ? null : _camera, _feed, _portraits, _info, _decisions, _jobs, _facilities); // 3D: HUD는 화면 오버레이
             _deploy = new GameObject("Deployment").AddComponent<DeploymentPanel>(); // 배치 화면 (07 7.9 W6 배치 화면 1차)
             _deploy.transform.SetParent(transform, false);
             _deploy.Build(_runner);
@@ -207,9 +214,26 @@ namespace Talehold.View
             return true;
         }
 
+        void OnSimEvents(System.Collections.Generic.IReadOnlyList<Talehold.Sim.Core.SimEvent> batch)
+        {
+            foreach (var e in batch)
+                if (e is Talehold.Sim.Fortress.FacilitiesChanged) { _mapDirty = true; break; }
+        }
+
+        /// <summary>완공·수요 성장 뒤 도트 맵을 다시 그린다 (16.11 단계 9a). 화이트박스 2D 맵은 그대로 둔다(도트 화면에서는 숨어 있다).</summary>
+        void RebuildMap()
+        {
+            _mapDirty = false;
+            var map = _runner.World.Map.Def;
+            var w3 = _runner.Data.Balance.World3d;
+            if (_map2d != null) _map2d.Rebuild(map, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture);
+            if (_map3d != null) _map3d.Rebuild(map, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture);
+        }
+
         void Update()
         {
             if (!_built) return;
+            if (_mapDirty) RebuildMap();
             HandleInput();
             Refresh(false); // HUD는 자기 Update에서 0.2초마다 갱신한다
         }
@@ -235,6 +259,7 @@ namespace Talehold.View
         public Ui.GameHud Hud => _hud;
         public DecisionPanel Decisions => _decisions;
         public Jobs.JobBoardPanel Jobs => _jobs;
+        public Fortress.FacilityBoardPanel Facilities => _facilities;
         public DeploymentPanel Deployment => _deploy;
 
         void HandleInput()
@@ -244,7 +269,7 @@ namespace Talehold.View
 
             if (keyboard != null)
             {
-                if (!_info.Open.HasValue && !_jobs.IsOpen && !_deploy.IsOpen) // 정보창·직무 보드·배치 화면이 열려 있으면 시간을 멈춰 둔다 (07 7.8, 7.5, 7.9)
+                if (!_info.Open.HasValue && !_jobs.IsOpen && !_facilities.IsOpen && !_deploy.IsOpen) // 정보창·직무 보드·배치 화면이 열려 있으면 시간을 멈춰 둔다 (07 7.8, 7.5, 7.9)
                 {
                     if (keyboard.spaceKey.wasPressedThisFrame) _runner.Paused = !_runner.Paused;
                     if (keyboard.digit1Key.wasPressedThisFrame) _runner.SpeedIndex = 0;
