@@ -28,7 +28,7 @@ namespace Talehold.Tests
         [Test]
         public void FiveBuildingsWithDoorsAndInteriorFurniture()
         {
-            CollectionAssert.AreEquivalent(new[] { "smithy", "tavern", "canteen", "quarters", "infirmary", "storehouse" }, Map.Buildings.Select(b => b.Place));
+            CollectionAssert.AreEquivalent(new[] { "keep", "smithy", "tavern", "canteen", "quarters", "infirmary", "storehouse" }, Map.Buildings.Select(b => b.Place));
             foreach (var b in Map.Buildings)
             {
                 Assert.GreaterOrEqual(b.Doors.Count, 1, b.Place);
@@ -143,10 +143,10 @@ namespace Talehold.Tests
         {
             var layout = PlaceholderArt.Analyze(Map, _data.Balance.PlaceholderArt);
             var blocks = World3dPlan.Blocks(Map, layout, _data.Balance.World3d).Where(b => b.Building).ToList();
-            Assert.AreEqual(6, blocks.Count);
+            Assert.AreEqual(7, blocks.Count, "성 + 시설 6 (16.3)");
             Assert.IsTrue(blocks.All(b => b.Def != null), "건물 정의로 짓는다");
             var tavern = blocks.First(b => b.Place == "tavern");
-            Assert.AreEqual(new RectInt(6, 15, 12, 9), tavern.Area);
+            Assert.AreEqual(new RectInt(46, 26, 12, 9), tavern.Area);
         }
     }
 }

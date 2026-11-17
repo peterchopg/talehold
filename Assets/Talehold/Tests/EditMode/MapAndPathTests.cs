@@ -76,8 +76,8 @@ namespace Talehold.Tests
         {
             var map = _data.Map("first_winter");
             Assert.IsNotNull(map);
-            Assert.AreEqual(48, map.Grid.Width);
-            Assert.AreEqual(48, map.Grid.Height);
+            Assert.AreEqual(64, map.Grid.Width, "맵 v3 (16.3)");
+            Assert.AreEqual(64, map.Grid.Height);
             CollectionAssert.AreEquivalent(
                 new[] { "north_wall", "west_wall", "east_wall", "gate", "keep_front" },
                 map.Zones.Select(z => z.Id));
@@ -90,11 +90,11 @@ namespace Talehold.Tests
         public void Map_OutsideReachesInsideOnlyThroughGate()
         {
             var map = _data.Map("first_winter");
-            var outside = T(24, 1);
-            var inside = T(24, 18);
+            var outside = T(32, 1);
+            var inside = T(32, 18);
             var path = new Pathfinder(map.Grid).FindPath(outside, inside);
             Assert.IsNotNull(path);
-            Assert.IsTrue(path.Any(t => t.Y == 45 && t.X >= 23 && t.X <= 25), "성문 틈을 지나야 한다");
+            Assert.IsTrue(path.Any(t => t.Y == 60 && t.X >= 31 && t.X <= 33), "성문 틈을 지나야 한다 (맵 v3, 16.3)");
         }
 
         [Test]
@@ -174,11 +174,11 @@ namespace Talehold.Tests
         public void Map_InsideExcludesOutsideAndPassage()
         {
             var fortress = new Talehold.Sim.Fortress.FortressMap(_data.Map("first_winter"));
-            Assert.IsTrue(fortress.IsInside(T(24, 30)), "광장은 성 안");
-            Assert.IsTrue(fortress.IsInside(T(24, 44)), "성벽 위 통로는 성 안");
-            Assert.IsFalse(fortress.IsInside(T(24, 45)), "성문 통로");
-            Assert.IsFalse(fortress.IsInside(T(30, 46)), "성 밖");
-            Assert.IsFalse(fortress.IsInside(T(24, 1)), "북쪽 성 밖");
+            Assert.IsTrue(fortress.IsInside(T(32, 41)), "광장은 성 안");
+            Assert.IsTrue(fortress.IsInside(T(32, 59)), "성벽 위 통로는 성 안");
+            Assert.IsFalse(fortress.IsInside(T(32, 60)), "성문 통로");
+            Assert.IsFalse(fortress.IsInside(T(40, 62)), "성 밖");
+            Assert.IsFalse(fortress.IsInside(T(32, 1)), "북쪽 성 밖");
         }
 
         [Test]
