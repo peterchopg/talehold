@@ -111,7 +111,7 @@ namespace Talehold.Tests
             Assert.Greater(seen, 50);
             Assert.IsEmpty(missing, "문구가 없는 키: " + string.Join(", ", missing));
 
-            foreach (var err in new[] { "err.no_character", "err.same_job", "err.unknown_command", "err.unknown_job", "err.unreachable", "err.wrong_phase", "err.no_command_points" })
+            foreach (var err in new[] { "err.no_character", "err.same_job", "err.job_full", "err.unknown_command", "err.unknown_job", "err.unreachable", "err.wrong_phase", "err.no_command_points" })
                 Assert.IsTrue(_data.Strings.Has(err), err);
         }
     }

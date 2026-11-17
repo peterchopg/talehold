@@ -84,10 +84,10 @@ namespace Talehold.Sim.Core
             Daily.At(0, 0, "economy-close-day", w => w.Economy.CloseDay(w)); // 하루치 세수 사실 (13.11)
         }
 
-        public void AttachMap(MapDef def, IReadOnlyList<FurnitureDef> furniture = null)
+        public void AttachMap(MapDef def, IReadOnlyList<FurnitureDef> furniture = null, IReadOnlyList<FacilityDef> facilities = null)
         {
             if (Map != null) throw new InvalidOperationException("맵은 한 번만 붙인다");
-            Map = new FortressMap(def, furniture);
+            Map = new FortressMap(def, furniture, facilities);
         }
 
         /// <summary>이번 틱에서 자동 일시정지를 요청했는가 (07 7.7). 매 틱 시작 때 지워진다.</summary>
