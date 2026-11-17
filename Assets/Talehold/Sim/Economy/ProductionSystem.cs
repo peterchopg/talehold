@@ -11,7 +11,7 @@ namespace Talehold.Sim.Economy
     /// <summary>
     /// 생산 (13.5, 틱 4단계 행동 진행의 결과 처리). 생업 주민이 Working인 동안 분마다 진행도를 쌓고,
     /// Working에서 벗어나는 순간(근무 구간 끝) 정수만큼 확정해 시장에 위탁한다.
-    /// 시간당 산출 = 기본 × (기술 계수 또는 능력치 계수) × 효율 × 계절 계수.
+    /// 시간당 산출 = 기본 × (기술 계수 또는 능력치 계수) × 효율(시설 계수 포함) × 계절 계수 × 인원 계수(16.8).
     /// </summary>
     public sealed class ProductionSystem : ITickSystem
     {
@@ -29,9 +29,13 @@ namespace Talehold.Sim.Economy
             _jobs = data.Jobs.ToDictionary(j => j.Id);
         }
 
+        // 직무별 지금 일하는 사람 수 (인원 계수 n, 16.8). 틱마다 다시 센다. 찾아보기만 하고 순회하지 않는다.
+        readonly Dictionary<string, int> _crew = new Dictionary<string, int>(StringComparer.Ordinal);
+
         public void Tick(World world)
         {
             if (world.Run.Phase != RunPhase.Life || world.Economy == null) return;
+            CountCrews(world);
             foreach (var c in world.Characters.Present())
             {
                 if (c.Status != CharacterStatus.Active) continue;
@@ -44,22 +48,53 @@ namespace Talehold.Sim.Economy
             }
         }
 
-        /// <summary>13.5 시간당 산출.</summary>
+        void CountCrews(World world)
+        {
+            _crew.Clear();
+            foreach (var c in world.Characters.Present())
+            {
+                if (!Working(c)) continue;
+                string job = c.JobId ?? JobKinds.None;
+                _crew.TryGetValue(job, out int n);
+                _crew[job] = n + 1;
+            }
+        }
+
+        static bool Working(Character c) => c.Status == CharacterStatus.Active && c.Activity == Activity.Working && !c.Move.Moving;
+
+        /// <summary>인원 계수 (16.8): 1 + collab × (1 − 1/n). n = 같은 직무로 지금 일하는 사람 수(자기 포함, 최소 1).</summary>
+        public float CrewFactor(World world, Character c)
+        {
+            int n = 0;
+            if (Working(c)) _crew.TryGetValue(c.JobId ?? JobKinds.None, out n);
+            if (n < 1) n = 1;
+            return 1f + _data.Balance.Facilities.Collab * (1f - 1f / n);
+        }
+
+        /// <summary>시설 계수 (16.8): 작업장 시설의 지금 레벨 effects.facility. 시설이 아니거나 값이 없으면 1.</summary>
+        public static float FacilityFactor(World world, JobDef job)
+        {
+            var entry = world.Map?.Facilities?.Find(job.Workplace);
+            var level = entry?.Def.Level(entry.Level);
+            return level != null && level.Effects.TryGetValue(FacilityEffects.Facility, out var f) ? f : 1f;
+        }
+
+        /// <summary>13.5 시간당 산출 (16.8 인원 계수·시설 계수 포함).</summary>
         public float RatePerHour(World world, Character c, JobDef job)
         {
             var o = job.Output;
             float factor = o.StatFactor != null
                 ? o.StatFactor.Base + c.Stats[StatBlock.Parse(o.StatFactor.Stat)] * o.StatFactor.PerPoint
                 : _p.SkillFactorBase + (c.Skill(job.Skill)?.Level ?? 0) * _p.SkillFactorPerLevel;
-            // 효율 = 기분 계수 × 시설 계수(1) × 협업 계수(05 5.4), 범위 제한.
+            // 효율 = 기분 계수 × 시설 계수(16.8) × 협업 계수(05 5.4), 범위 제한.
             float collab = _collab?.CollaborationFactor(world, c) ?? 1f;
-            float efficiency = Clamp((1f + c.Mood / _p.MoodDivisor) * collab, _p.EfficiencyMin, _p.EfficiencyMax);
+            float efficiency = Clamp((1f + c.Mood / _p.MoodDivisor) * FacilityFactor(world, job) * collab, _p.EfficiencyMin, _p.EfficiencyMax);
             float season = o.Seasonal ? SeasonFactor(world.Clock.Day) : 1f;
             // 직무를 바꾼 직후 적응 (13.4).
             var jc = _data.Economy.JobChange;
             float adapt = c.JobChangedTick >= 0 && world.Clock.Tick - c.JobChangedTick < (long)jc.AdaptHours * SimClock.MinutesPerHour
                 ? jc.AdaptProductionFactor : 1f;
-            return o.PerHour * factor * efficiency * season * adapt;
+            return o.PerHour * factor * efficiency * season * adapt * CrewFactor(world, c);
         }
 
         public float SeasonFactor(int day)
