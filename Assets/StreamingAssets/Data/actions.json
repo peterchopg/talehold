@@ -99,6 +99,15 @@
     "exec": { "kind": "wander", "place": "here", "activity": "Idle", "durationMinutes": 15, "radius": 6 }
   },
   {
+    "id": "L12_Pray", "motion": "sit", "category": "life", "base": 40, "minCommitMinutes": 60, "labelKey": "action.pray",
+    "exec": { "kind": "timed", "place": "shrine", "activity": "Resting", "durationMinutes": 60, "stressRelief": 15 },
+    "gate": ["facilityOpen('shrine')", "self.stress >= 30"],
+    "considerations": [
+      { "input": "self.stress", "curve": "linear" },
+      { "input": "schedule.free", "curve": "linear" }
+    ]
+  },
+  {
     "id": "X1_Binge", "motion": "sway", "category": "breakdown", "base": 40, "minCommitMinutes": 180, "logImportance": 4, "labelKey": "action.binge",
     "exec": { "kind": "stay", "place": "tavern", "activity": "Resting" },
     "gate": ["self.stress >= 70", "facilityOpen('tavern')", "self.wallet >= price('drink')"],

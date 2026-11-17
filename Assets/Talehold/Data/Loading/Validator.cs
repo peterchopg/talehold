@@ -1188,6 +1188,8 @@ namespace Talehold.Data
                 if (pair.Value <= 0f) errors.Add(new DataError(src, $"{at}: {pair.Key} 회복량은 양수여야 합니다"));
             }
             if (e.Restore.Count > 0 && e.Kind != ExecKinds.Timed) errors.Add(new DataError(src, $"{at}: restore는 완료가 있는 timed에만 씁니다"));
+            if (e.StressRelief < 0f || (e.StressRelief > 0f && e.Kind != ExecKinds.Timed))
+                errors.Add(new DataError(src, $"{at}: stressRelief는 timed 행동의 0 이상 값입니다"));
             if (e.Consume != null && (e.Kind != ExecKinds.Timed
                 || (e.Consume != ExecConsumes.Meal && !(ItemIds.All.Contains(e.Consume) && data.Economy.Prices.ContainsKey(e.Consume)))))
                 errors.Add(new DataError(src, $"{at}: consume은 timed 행동의 'meal' 또는 가격이 있는 품목 ID여야 합니다"));

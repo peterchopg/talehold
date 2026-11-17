@@ -30,7 +30,9 @@ namespace Talehold.Sim.Fortress
                 var d = e.Def.Demand;
                 if (d == null || e.Level < 1 || !life) continue;
 
-                float metric = d.Metric == FacilityMetrics.MarketSales ? facilities.MarketSales7 : turnedAway;
+                float metric = d.Metric == FacilityMetrics.MarketSales ? facilities.MarketSales7
+                    : d.Metric == FacilityMetrics.Stressed ? Stressed(world)
+                    : turnedAway;
                 bool busy = e.Level - 1 < d.Grow.Count && metric >= d.Grow[e.Level - 1];
                 bool quiet = !busy && d.ShrinkDays > 0 && e.Level > 1
                     && (d.ShrinkRatio.HasValue ? metric < d.ShrinkRatio.Value * d.Grow[e.Level - 2] : metric <= (d.ShrinkAtMost ?? 0f));
@@ -58,6 +60,16 @@ namespace Talehold.Sim.Fortress
                     e.QuietDays = 0; e.QuietFacts.Clear();
                 }
             }
+        }
+
+        /// <summary>지금 스트레스가 기준 이상인 활동 중 주민 수.</summary>
+        int Stressed(World world)
+        {
+            int n = 0;
+            float at = _data.Balance.Facilities.StressedAt;
+            foreach (var c in world.Characters.Present())
+                if (c.Status == Characters.CharacterStatus.Active && c.Stress >= at) n++;
+            return n;
         }
 
         void Change(World world, FacilityLevels.Entry e, int step, List<EntryId> streak, string subType, string textKey, string name)

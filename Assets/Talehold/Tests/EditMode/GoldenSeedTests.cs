@@ -21,9 +21,9 @@ namespace Talehold.Tests
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
             // 수요 성장 (16.14 단계 7): 해시에 수요 상태(붐빈·한산한 날, 오늘 빠진 수, 시장 거래액)가 들어가고 시설이 쓰임에 따라 자란다
-            [1] = "a72e5b9854bb8ead",
-            [2] = "969e308a60b42f6c",
-            [3] = "16f87048458415f8",
+            [1] = "8ac95da4fa929cc9",
+            [2] = "8b2fd2ee7d162b68",
+            [3] = "a70614de742cd354",
         };
 
         static GameData _data;

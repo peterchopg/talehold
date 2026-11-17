@@ -259,7 +259,8 @@
     "repeatWindowHours": 24
   },
   "facilities": {
-    "collab": 0.3
+    "collab": 0.3,
+    "stressedAt": 60
   },
   "passive": {
     "chatChance": 0.3,

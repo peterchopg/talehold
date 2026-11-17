@@ -693,5 +693,7 @@ namespace Talehold.Data
     public sealed class FacilityBalance
     {
         public float Collab { get; set; } = 0.3f;
+        /// <summary>수요 지표 stressed가 세는 스트레스 기준 (16.7 단계 8).</summary>
+        public float StressedAt { get; set; } = 60f;
     }
 }

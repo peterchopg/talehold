@@ -4,6 +4,7 @@ using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Fortress;
+using Talehold.Sim.Log;
 using Talehold.Sim.Run;
 
 namespace Talehold.Sim.AI
@@ -74,9 +75,11 @@ namespace Talehold.Sim.AI
         readonly IReadOnlyList<MoodFactorDef> _moodFactors;
         readonly Social.InteractionSystem _interactions;
         readonly float _approach;
+        readonly GameData _data;
 
         public LifeActionSystem(GameData data, Social.InteractionSystem interactions = null)
         {
+            _data = data;
             _reevaluateMinutes = data.Balance.Ai.ReevaluateMinutes;
             _moodFactors = data.MoodFactors;
             _interactions = interactions ?? new Social.InteractionSystem(data);
@@ -168,8 +171,20 @@ namespace Talehold.Sim.AI
                 int i = IndexOfNeed(pair.Key);
                 c.Needs[i] = Math.Min(Character.NeedMax, c.Needs[i] + pair.Value);
             }
+            if (consumed && a.Def.Exec.StressRelief > 0f) Relieve(world, c, a.Def.Exec);
             c.Activity = Activity.Idle;
             a.Completed = true;
+        }
+
+        /// <summary>스트레스를 덜어 주는 행동의 완료 (16.5 단계 8): 사실을 남기고 그 사실을 원인으로 스트레스를 줄인다 (12.6).</summary>
+        void Relieve(World world, Character c, ExecDef exec)
+        {
+            long now = world.Clock.Tick;
+            string place = PlaceOf(exec, c, _data);
+            string placeName = place == null ? "" : FacilityOrders.PlaceName(_data, place);
+            var fact = world.Log.Record(now, LogType.StateChange, "StressRelieved", 1, new[] { c.Id },
+                textKey: "log.action.StressRelieved", textArgs: new[] { c.Name, placeName });
+            c.StressTrack.Change(fact.Id, -exec.StressRelief, now);
         }
 
         /// <summary>새 행동을 시작한다: 장소를 정하고 걷기 시작한다. 이동 중에는 Idle.</summary>

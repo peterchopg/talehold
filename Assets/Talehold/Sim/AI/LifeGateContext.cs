@@ -75,10 +75,10 @@ namespace Talehold.Sim.AI
             switch (name)
             {
                 case "facilityOpen":
-                    return DslValue.Of(map != null && map.Workplaces.ContainsKey(args[0].Text) && !_world.DamagedFacilities.Contains(args[0].Text));
+                    return DslValue.Of(map != null && map.Workplaces.ContainsKey(args[0].Text) && Built(args[0].Text) && !_world.DamagedFacilities.Contains(args[0].Text));
                 case "workplaceOpen":
                     var job = _data.Job(args[0].Text);
-                    return DslValue.Of(map != null && job?.Workplace != null && map.Workplaces.ContainsKey(job.Workplace)
+                    return DslValue.Of(map != null && job?.Workplace != null && map.Workplaces.ContainsKey(job.Workplace) && Built(job.Workplace)
                                        && !_world.DamagedFacilities.Contains(job.Workplace)); // 파손 (06 6.10)
                 case "canEat":
                     // 13.7 방법 1~3 중 하나라도 지금 가능 (13.12). 경제가 없는 시스템 테스트에서는 참.
@@ -94,6 +94,9 @@ namespace Talehold.Sim.AI
                     throw new NotSupportedException($"생활 gate에는 함수 '{name}'가 없습니다");
             }
         }
+
+        /// <summary>장소가 시설이면 지금 레벨이 1 이상이어야 연다 (16.5 단계 8: 아직 짓지 않은 optional 시설).</summary>
+        bool Built(string place) => (_world.Map?.Facilities?.Find(place)?.Level ?? 1) >= 1;
 
         int Count(string filter, double radius)
         {
