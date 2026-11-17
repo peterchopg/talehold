@@ -68,6 +68,8 @@ namespace Talehold.Data
     {
         /// <summary>파일 이름에서 정한다.</summary>
         [Newtonsoft.Json.JsonIgnore] public string Id { get; set; }
+        /// <summary>도구 그림 사본 접미사(작은 인물용, 예: "child" → hammer_a0_child). 없으면 기본 그림.</summary>
+        public string ToolSet { get; set; }
         public Dictionary<string, List<AnchorDef>> Sheets { get; set; } = new Dictionary<string, List<AnchorDef>>();
 
         public AnchorDef At(string sheet, int row, int col)

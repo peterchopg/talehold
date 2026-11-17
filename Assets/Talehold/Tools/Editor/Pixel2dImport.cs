@@ -5,7 +5,8 @@ namespace Talehold.Tools.Editor
 {
     /// <summary>
     /// 등각 도트 2D 비교 시험 그림(09 9.19)의 임포트 규칙: Resources/Pixel2D 아래 PNG.
-    /// 스프라이트, 1 유닛 = 32 px, 점 필터, 압축·밉맵 없음. 바닥은 가운데 기준, 벽·가구는 아래 가운데 기준.
+    /// 스프라이트, 1 유닛 = 32 px, 점 필터, 압축·밉맵 없음. 바닥은 가운데 기준, 벽·가구는 아래 가운데 기준,
+    /// 손에 얹는 도구(Tools/)는 왼쪽 위 기준(쥐는 점을 그림 왼쪽 위에서 잰다, 09 9.18.11).
     /// </summary>
     public sealed class Pixel2dImport : AssetPostprocessor
     {
@@ -26,7 +27,8 @@ namespace Talehold.Tools.Editor
             var settings = new TextureImporterSettings();
             imp.ReadTextureSettings(settings);
             bool floor = assetPath.Contains("/Floors/");
-            settings.spriteAlignment = (int)(floor ? SpriteAlignment.Center : SpriteAlignment.BottomCenter);
+            bool tool = assetPath.Contains("/Tools/");
+            settings.spriteAlignment = (int)(tool ? SpriteAlignment.TopLeft : floor ? SpriteAlignment.Center : SpriteAlignment.BottomCenter);
             settings.spriteMeshType = SpriteMeshType.FullRect;
             imp.SetTextureSettings(settings);
         }

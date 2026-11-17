@@ -28,7 +28,15 @@ namespace Talehold.View.World3D
             public ResidentMotion Atlas;
             public System.Func<string, bool> Has; // 매 프레임 메서드 그룹 대리자를 만들지 않게 한 번만
             public Mesh FlatMesh; // 2D 비교 화면: 스프라이트 셰이더는 재질 타일링을 쓰지 않아 칸을 메시 UV로 고른다
+            public SpriteRenderer Tool;   // 손에 얹는 도구·무기 (09 9.18.11)
+            public Transform Fist;        // 도구 위에 다시 그리는 주먹 조각
+            public Mesh FistMesh;
+            public string Weapon;
         }
+
+        readonly Dictionary<string, Sprite> _toolSprites = new Dictionary<string, Sprite>();
+        readonly Vector2[] _fistUv = new Vector2[4];
+        Material _toolMat;
 
         static readonly Vector2[] QuadUv = { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
         readonly Vector2[] _uv = new Vector2[4];
@@ -100,9 +108,31 @@ namespace Talehold.View.World3D
             ring.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             ring.SetActive(false);
 
+            SpriteRenderer tool = null;
+            Transform fist = null;
+            Mesh fistMesh = null;
+            if (_flat) // 도구 얹기 (09 9.18.11 단계 ②): 도트 2D 화면만
+            {
+                if (_toolMat == null) _toolMat = new Material(_lit) { name = "Resident Tool" };
+                tool = new GameObject("Tool").AddComponent<SpriteRenderer>();
+                tool.transform.SetParent(root, false);
+                tool.sharedMaterial = _toolMat;
+                tool.gameObject.SetActive(false);
+                var fq = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                fq.name = "Fist";
+                Kill(fq.GetComponent<Collider>());
+                fq.transform.SetParent(root, false);
+                fq.GetComponent<MeshRenderer>().sharedMaterial = mat;
+                fq.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                fistMesh = fq.GetComponent<MeshFilter>().mesh;
+                fist = fq.transform;
+                fq.SetActive(false);
+            }
+
             var p = Position(c);
             _figures.Add(new Figure
             {
+                Tool = tool, Fist = fist, FistMesh = fistMesh, Weapon = ToolOverlay.WeaponOf(c.ArchetypeId, _data),
                 Character = c, Root = root, Quad = quad.transform, Ring = ring.transform, Mat = mat,
                 From = p, To = p, Facing = _toCam, Phase = c.Id.Value * 0.37f,
                 Atlas = new ResidentMotion(Art.ArtRegistry.Current, c.ArchetypeId, _data.Motions, _b.Residents.Columns),
@@ -162,6 +192,7 @@ namespace Talehold.View.World3D
                 else if (walking) f.Facing = move;
                 else if (seat != null) f.Facing = World3dPlan.ToWorld(seat.Facing.X, seat.Facing.Y);
 
+                bool toolShown = false;
                 var activity = battle != null ? Activity.Battle : c.Activity;
                 int col = ResidentPose.Column(activity, walking, down, now + f.Phase, _b.Residents);
                 (f.Row, f.Flip) = ResidentPose.Facing(f.Facing, _b.Yaw, f.Row, f.Flip, _b.Residents.FacingHold);
@@ -181,6 +212,7 @@ namespace Talehold.View.World3D
                         var cell = MotionPlan.Cell(motion, _data.Motions, row == 1, frame);
                         f.Mat.SetTexture(_tex, f.Atlas.Sheet(cell.sheet));
                         (scale, offset) = ResidentPose.Uv(cell.row, cell.col, flip, _b.Residents.Columns, _data.Motions.Sheets[cell.sheet].Rows);
+                        toolShown = _flat && PlaceTool(f, motion, cell, flip, drawn, scale, offset);
                     }
                 }
                 else f.Mat.SetTexture(_tex, f.Atlas.Sheet("base"));
@@ -197,6 +229,11 @@ namespace Talehold.View.World3D
                 var tint = down ? new Color(0.55f, 0.55f, 0.55f) : Color.white;
                 f.Mat.SetColor(_flat ? "_Color" : "_BaseColor", tint);
 
+                if (!toolShown && f.Tool != null && f.Tool.gameObject.activeSelf)
+                {
+                    f.Tool.gameObject.SetActive(false);
+                    f.Fist.gameObject.SetActive(false);
+                }
                 if (_flat)
                 {
                     f.Quad.rotation = Quaternion.identity;
@@ -208,6 +245,60 @@ namespace Talehold.View.World3D
                 f.Quad.position = feet + toCam * _b.Residents.Lift + Vector3.up * (_size.y / 2f);
                 f.Ring.gameObject.SetActive(selected.HasValue && selected.Value == c.Id);
             }
+        }
+
+        /// <summary>
+        /// 손에 도구를 얹는다 (09 9.18.11 단계 ②): 동작의 tool · 그 칸의 기준점 · 각도 그림 3장이 모두 있을 때만.
+        /// 도구는 몸 앞(behind면 뒤), 주먹 조각은 도구 앞에 그린다. 그렸으면 참.
+        /// </summary>
+        bool PlaceTool(Figure f, MotionDef motion, (string sheet, int row, int col) cell, bool flip, Vector3 drawn, Vector2 scale, Vector2 offset)
+        {
+            if (f.Tool == null) return false;
+            var tool = ToolOverlay.ToolFor(motion, f.Weapon, _data);
+            if (tool == null || !_data.Anchors.TryGetValue(f.Character.ArchetypeId, out var anchors)) return false;
+            var a = anchors.At(cell.sheet, cell.row, cell.col);
+            if (a == null) return false;
+            var angle = tool.Angles[a.Angle];
+            var sprite = ToolSprite(ToolOverlay.SpriteName(angle, anchors.ToolSet, true)) ?? ToolSprite(angle.Sprite);
+            if (sprite == null) return false;
+
+            int cw = _b.Residents.CellW, ch = _b.Residents.CellH;
+            float unit = _size.x / cw;
+            float bodyZ = drawn.y * _b.Pixel2d.ZPerY - 0.001f;
+            var hand = ToolOverlay.HandWorld(new Vector2(drawn.x, drawn.y), a.Hand, flip, cw, ch, unit);
+            var pivot = ToolOverlay.ToolPivot(hand, angle.Grip, flip, unit);
+            f.Tool.sprite = sprite;
+            f.Tool.flipX = flip;
+            f.Tool.transform.localScale = Vector3.one * (unit * sprite.pixelsPerUnit); // 그림 한 픽셀 = 칸 한 픽셀
+            f.Tool.transform.position = new Vector3(pivot.x, pivot.y, bodyZ + (a.Behind ? 0.0002f : -0.0002f));
+            f.Tool.gameObject.SetActive(true);
+
+            // 주먹 조각: 몸과 같은 시트·칸의 fist 영역만 같은 자리에 (도구 위로)
+            bool fistOn = !a.Behind;
+            f.Fist.gameObject.SetActive(fistOn);
+            if (fistOn)
+            {
+                var r = ToolOverlay.FistLocal(a.Fist, flip, cw, ch);
+                _fistUv[0] = offset + Vector2.Scale(new Vector2(r.x, r.z), scale);
+                _fistUv[1] = offset + Vector2.Scale(new Vector2(r.y, r.z), scale);
+                _fistUv[2] = offset + Vector2.Scale(new Vector2(r.x, r.w), scale);
+                _fistUv[3] = offset + Vector2.Scale(new Vector2(r.y, r.w), scale);
+                f.FistMesh.uv = _fistUv;
+                float w = (r.y - r.x) * _size.x, h = (r.w - r.z) * _size.y;
+                float x0 = drawn.x - _size.x / 2f + r.x * _size.x, y0 = drawn.y + r.z * _size.y;
+                f.Fist.rotation = Quaternion.identity;
+                f.Fist.localScale = new Vector3(w, h, 1f);
+                f.Fist.position = new Vector3(x0 + w / 2f, y0 + h / 2f, bodyZ - 0.0004f);
+            }
+            return true;
+        }
+
+        Sprite ToolSprite(string name)
+        {
+            if (_toolSprites.TryGetValue(name, out var s)) return s;
+            s = Resources.Load<Sprite>("Pixel2D/Tools/" + name);
+            _toolSprites[name] = s;
+            return s;
         }
 
         /// <summary>그 주민의 지금 발 위치(월드). 없거나 안 보이면 null.</summary>
