@@ -170,7 +170,7 @@ namespace Talehold.View
 
             _enemies = new GameObject("Enemies").AddComponent<EnemyMarkers>();
             _enemies.transform.SetParent(transform, false);
-            _enemies.Build(_map.Grid, _runner.Data);
+            _enemies.Build(_map.Grid, _runner.Data, _pixel != null && _pixel.Flat);
 
             _phase = new GameObject("Phase").AddComponent<PhasePanel>();
             _phase.transform.SetParent(transform, false);
@@ -197,7 +197,10 @@ namespace Talehold.View
             if (_overlay3d != null) _overlay3d.Blockers = _hud.ScreenBlockers; // 3D: 말풍선 자리는 화면 픽셀
 
             if (_pixel != null)
-                foreach (var go in new[] { _map.gameObject, _markers.gameObject, _enemies.gameObject, _bubbles.gameObject }) go.SetActive(false);
+            {
+                foreach (var go in new[] { _map.gameObject, _markers.gameObject, _bubbles.gameObject }) go.SetActive(false);
+                if (!_pixel.Flat) _enemies.gameObject.SetActive(false);
+            }
 
             _built = true;
             Refresh();
@@ -221,7 +224,7 @@ namespace Talehold.View
             if (_pixel == null) _map.ScaleLabels(); // 3D에서는 2D 맵이 숨어 있다
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _residents3d?.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _markers.Selected);
-            if (_pixel == null) _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha); // 3D 적은 9.17 단계 4
+            if (_pixel == null || _pixel.Flat) _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             if (_overlay3d != null) _overlay3d.Refresh(_markers.Selected);
             else _bubbles.Refresh();
             if (everything) _hud?.Refresh();

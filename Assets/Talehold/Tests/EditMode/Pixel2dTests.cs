@@ -1,6 +1,10 @@
 using System.IO;
 using NUnit.Framework;
 using Talehold.Data;
+using Talehold.Sim.Combat;
+using Talehold.Sim.Core;
+using Talehold.Sim.Run;
+using Talehold.View.Battle;
 using Talehold.View.World3D;
 using UnityEngine;
 using SimTile = Talehold.Data.Tile;
@@ -17,6 +21,48 @@ namespace Talehold.Tests
             Assert.IsTrue(result.IsValid);
             Assert.IsTrue(result.Data.Balance.World3d.Enabled);
             Assert.IsTrue(result.Data.Balance.World3d.Pixel2d.Enabled);
+        }
+
+        [Test]
+        public void BattleEnemyAppearsOnPixel2dMap()
+        {
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(result.IsValid);
+            var data = result.Data;
+            var world = NewRun.Create(data, 1UL, "first_winter", RunPhase.Life);
+            var battle = new BattleSim(world.Map, data, world.Rng[RngStream.Combat]);
+            var def = data.Enemies[0];
+            var tile = Tile.From(world.Map.Def.Zones[0].Slots[0]);
+            var enemy = battle.AddEnemy(tile, CombatProfile.ForEnemy(def, data));
+            enemy.Enemy = new EnemyBrain(def);
+            world.Battle = battle;
+            world.Run.TransitionTo(world, RunPhase.WaveAlert);
+            world.Run.TransitionTo(world, RunPhase.Muster);
+            world.Run.TransitionTo(world, RunPhase.Battle);
+
+            var host = new GameObject("2D enemy test");
+            Material material = null;
+            try
+            {
+                var markers = host.AddComponent<EnemyMarkers>();
+                markers.Build(null, data, true);
+                markers.Refresh(world, 1f);
+                Assert.AreEqual(1, host.transform.childCount);
+                var root = host.transform.GetChild(0);
+                var expected = World2dPlan.ToWorld(tile.X, tile.Y);
+                Assert.AreEqual(expected.x, root.position.x, 1e-5f);
+                Assert.AreEqual(expected.y, root.position.y, 1e-5f);
+                Assert.AreEqual(expected.y * data.Balance.World3d.Pixel2d.ZPerY - 0.002f, root.position.z, 1e-5f);
+                var body = root.GetComponentInChildren<SpriteRenderer>();
+                Assert.IsNotNull(body);
+                material = body.sharedMaterial;
+                Assert.AreEqual("Universal Render Pipeline/2D/Sprite-Unlit-Default", material.shader.name);
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+                if (material != null) Object.DestroyImmediate(material);
+            }
         }
 
         [Test]
