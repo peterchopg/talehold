@@ -19,15 +19,13 @@ namespace Talehold.View.World3D
         public PlaceholderArt.Layout Layout { get; private set; }
         public int BlockCount { get; private set; }
 
-        /// <summary>바닥·벽 네 면·지붕으로 나눠 지은 건물 (지붕 걷기, 09 9.17 구현 규칙).</summary>
+        /// <summary>열린 건물 (15.2, 09 9.17 구현 규칙): 바닥 + 합친 벽 메시. 지붕 없음.</summary>
         public sealed class BuildingView
         {
             public string Place;
-            public Bounds Box;
-            public GameObject Roof;
-            /// <summary>벽 조각: 바깥 방향들(모서리 칸은 둘), 높은 벽, 낮은 벽(없으면 null).</summary>
-            public readonly List<(Vector3[] outward, GameObject full, GameObject low)> Walls = new List<(Vector3[], GameObject, GameObject)>();
-            public bool Open { get; internal set; }
+            public GameObject Walls;
+            /// <summary>낮은 앞벽 칸 수 · 높은 벽 칸 수.</summary>
+            public int LowTiles, HighTiles;
         }
 
         readonly List<BuildingView> _buildings = new List<BuildingView>();
@@ -170,150 +168,59 @@ namespace Talehold.View.World3D
 
         void BuildBlock(World3dPlan.Block block)
         {
-            if (block.Roof) { BuildBuilding(block); return; }
+            if (block.Def != null) { BuildBuilding(block); return; }
             var a = block.Area;
-            // 타일 (x0..x1−1, y0..y1−1)를 덮는 월드 상자: 가운데 = 칸 가운데들의 가운데
+            // 타일 (x0..x1−1, y0..y1−1)를 덮는 월드 상자: 가운데 = 칸 가운데들의 가운데. 옛 맵의 건물도 지붕 없는 상자
             var center = World3dPlan.ToWorld(a.x + (a.width - 1) / 2f, a.y + (a.height - 1) / 2f, block.Height / 2f);
             var size = new Vector3(a.width, block.Height, a.height);
-            _surfaces.Box(transform, block.Surface + (block.Place != null ? " " + block.Place : ""), center, size, TileOf(block.Surface), Tint(block.Surface));
+            var (_, wallHex) = World3dPlan.PlaceLook(_b, block.Place);
+            var tint = wallHex != null ? PlaceholderArt.Hex(wallHex) : Tint(block.Surface);
+            _surfaces.Box(transform, block.Surface + (block.Place != null ? " " + block.Place : ""), center, size, TileOf(block.Surface), tint);
         }
 
-        /// <summary>건물: 바닥 + 벽 네 면(높은 벽·낮은 벽 한 쌍) + 지붕. 걷기는 UpdateCutaway.</summary>
+        /// <summary>
+        /// 열린 건물: 실내 바닥 한 판 + 테두리 칸(문 제외)마다 한 칸 벽을 합친 메시 하나.
+        /// 바깥 방향이 모두 카메라 쪽인 칸은 낮은 벽(walls.low), 나머지는 buildingHeight.
+        /// </summary>
         void BuildBuilding(World3dPlan.Block block)
         {
             var a = block.Area;
-            var cut = _b.Cutaway;
-            float h = block.Height, t = cut.WallThickness, low = cut.LowWall;
+            var d = block.Def;
             var root = new GameObject("Building " + block.Place).transform;
             root.SetParent(transform, false);
-            float x0 = a.x - 0.5f, x1 = a.x + a.width - 0.5f, z0 = -(a.y + a.height - 0.5f), z1 = -(a.y - 0.5f);
-            float cx = (x0 + x1) / 2f, cz = (z0 + z1) / 2f, w = x1 - x0, d = z1 - z0;
-            var view = new BuildingView { Place = block.Place };
-            if (block.Def != null) { TileWalls(block, root, view); FinishBuilding(block, view); return; }
-            _surfaces.Box(root, "Floor", new Vector3(cx, 0.01f, cz), new Vector3(w, 0.02f, d), TileOf("buildingFloor"), Tint("buildingFloor"));
-
-            var walls = new[]
-            {
-                ("North", Vector3.forward, new Vector3(cx, 0f, z1 - t / 2f), new Vector2(w, t)),
-                ("South", Vector3.back, new Vector3(cx, 0f, z0 + t / 2f), new Vector2(w, t)),
-                ("East", Vector3.right, new Vector3(x1 - t / 2f, 0f, cz), new Vector2(t, d - 2f * t)),
-                ("West", Vector3.left, new Vector3(x0 + t / 2f, 0f, cz), new Vector2(t, d - 2f * t)),
-            };
-            foreach (var (name, outward, at, size) in walls)
-            {
-                var full = _surfaces.Box(root, "Wall " + name, at + Vector3.up * h / 2f, new Vector3(size.x, h, size.y), TileOf(block.Surface), Tint(block.Surface)).gameObject;
-                GameObject lowWall = null;
-                if (low > 0f)
-                {
-                    lowWall = _surfaces.Box(root, "Wall " + name + " Low", at + Vector3.up * low / 2f, new Vector3(size.x, low, size.y), TileOf(block.Surface), Tint(block.Surface)).gameObject;
-                    lowWall.SetActive(false);
-                }
-                view.Walls.Add((new[] { outward }, full, lowWall));
-            }
-            FinishBuilding(block, view);
-        }
-
-        void FinishBuilding(World3dPlan.Block block, BuildingView view)
-        {
-            var a = block.Area;
-            var center = World3dPlan.ToWorld(a.x + (a.width - 1) / 2f, a.y + (a.height - 1) / 2f, block.Height / 2f);
-            var (roof, rise) = Roof(block, center);
-            view.Roof = roof.gameObject;
-            view.Box = CutawayPlan.BoxOf(a, block.Height + rise);
-            _buildings.Add(view);
-        }
-
-        /// <summary>건물 정의(15.3 단계 6): 테두리 칸마다 한 칸 벽(문 칸은 비움), 실내에 바닥.</summary>
-        void TileWalls(World3dPlan.Block block, Transform root, BuildingView view)
-        {
-            var a = block.Area;
-            var d = block.Def;
-            float h = block.Height, low = _b.Cutaway.LowWall;
+            var (floorTile, wallHex) = World3dPlan.PlaceLook(_b, block.Place);
+            var wallTint = wallHex != null ? PlaceholderArt.Hex(wallHex) : Tint(block.Surface);
             var inner = new RectInt(a.x + 1, a.y + 1, a.width - 2, a.height - 2);
             var floorCenter = World3dPlan.ToWorld(inner.x + (inner.width - 1) / 2f, inner.y + (inner.height - 1) / 2f, 0.01f);
-            _surfaces.Box(root, "Floor", floorCenter, new Vector3(inner.width, 0.02f, inner.height), TileOf("buildingFloor"), Tint("buildingFloor"));
+            _surfaces.Box(root, "Floor", floorCenter, new Vector3(inner.width, 0.02f, inner.height), floorTile, Tint("buildingFloor"));
+
+            var forward = World3dPlan.CameraForward(_b);
+            var view = new BuildingView { Place = block.Place };
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            var outward = new List<Vector3>(2);
             for (int y = a.y; y < a.yMax; y++)
                 for (int x = a.x; x < a.xMax; x++)
                 {
                     var t = new SimTile(x, y);
                     if (!d.IsBorder(t) || d.IsDoor(t)) continue;
-                    var normals = new List<Vector3>();
-                    if (x == a.x) normals.Add(Vector3.left);
-                    if (x == a.xMax - 1) normals.Add(Vector3.right);
-                    if (y == a.y) normals.Add(Vector3.forward); // 북쪽(y 감소) = +Z
-                    if (y == a.yMax - 1) normals.Add(Vector3.back);
-                    var full = _surfaces.Box(root, $"Wall {x},{y}", World3dPlan.ToWorld(x, y, h / 2f), new Vector3(1f, h, 1f), TileOf(block.Surface), Tint(block.Surface)).gameObject;
-                    GameObject lowWall = null;
-                    if (low > 0f)
-                    {
-                        lowWall = _surfaces.Box(root, $"Wall {x},{y} Low", World3dPlan.ToWorld(x, y, low / 2f), new Vector3(1f, low, 1f), TileOf(block.Surface), Tint(block.Surface)).gameObject;
-                        lowWall.SetActive(false);
-                    }
-                    view.Walls.Add((normals.ToArray(), full, lowWall));
+                    outward.Clear();
+                    if (x == a.x) outward.Add(Vector3.left);
+                    if (x == a.xMax - 1) outward.Add(Vector3.right);
+                    if (y == a.y) outward.Add(Vector3.forward); // 북쪽(y 감소) = +Z
+                    if (y == a.yMax - 1) outward.Add(Vector3.back);
+                    float h = World3dPlan.WallHeight(outward, forward, block.Height, _b.Walls.Low);
+                    if (h < block.Height) view.LowTiles++; else view.HighTiles++;
+                    TileSurfaces.AppendBox(verts, norms, uvs, tris, World3dPlan.ToWorld(x, y, h / 2f), new Vector3(1f, h, 1f));
                 }
-        }
-
-        /// <summary>
-        /// 지붕 걷기 (09 9.17 구현 규칙): 마우스 광선이 닿거나, 고른 주민·그려지는 주민을 가리거나, 실내 보기면
-        /// 지붕을 숨기고 카메라를 향한 벽을 낮은 벽으로 바꾼다.
-        /// </summary>
-        public void UpdateCutaway(Vector3 cameraForward, Ray? hover, List<Vector3> feet, Vector3? selected, bool interiorView)
-        {
-            if (_b == null) return;
-            var cut = _b.Cutaway;
-            foreach (var bld in _buildings)
-            {
-                bool hovered = hover.HasValue && bld.Box.IntersectRay(hover.Value);
-                bool selectedHidden = selected.HasValue && CutawayPlan.Occludes(bld.Box, selected.Value, cut.ProbeHeights, cameraForward);
-                bool anyHidden = false;
-                if (cut.Occluders)
-                    for (int k = 0; k < feet.Count && !anyHidden; k++)
-                        anyHidden = CutawayPlan.Occludes(bld.Box, feet[k], cut.ProbeHeights, cameraForward);
-                bool open = CutawayPlan.Open(hovered, selectedHidden, anyHidden, cut.Occluders, interiorView);
-                bld.Open = open;
-                bld.Roof.SetActive(!open);
-                foreach (var (outward, full, low) in bld.Walls)
-                {
-                    bool lowered = false;
-                    if (open && low != null)
-                        for (int k = 0; k < outward.Length && !lowered; k++) lowered = CutawayPlan.FacesCamera(outward[k], cameraForward);
-                    full.SetActive(!lowered);
-                    if (low != null) low.SetActive(lowered);
-                }
-            }
-        }
-
-        /// <summary>박공지붕: 긴 변을 따라 용마루, 처마는 roofOverhang만큼 나온다.</summary>
-        (Transform root, float rise) Roof(World3dPlan.Block block, Vector3 boxCenter)
-        {
-            var root = new GameObject("Roof " + block.Place).transform;
-            root.SetParent(transform, false);
-            string tile = World3dPlan.RoofTile(_b, block.Place);
-            float pitch = _b.RoofPitch * Mathf.Deg2Rad, over = _b.RoofOverhang, h = block.Height;
-            bool alongX = block.Area.width >= block.Area.height;
-            float span = (alongX ? block.Area.height : block.Area.width) / 2f;
-            float length = (alongX ? block.Area.width : block.Area.height) + over * 2f;
-            float rise = span * Mathf.Tan(pitch);
-            float slope = (span + over) / Mathf.Cos(pitch);
-            var c = new Vector3(boxCenter.x, 0f, boxCenter.z);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var outward = alongX ? new Vector3(0, 0, side) : new Vector3(side, 0, 0);
-                float run = (span + over) / 2f;
-                var pos = c + outward * run + Vector3.up * (h + rise - run * Mathf.Tan(pitch));
-                var size = alongX ? new Vector3(length, 0.12f, slope) : new Vector3(slope, 0.12f, length);
-                var panel = _surfaces.Box(root, "Roof Panel", pos, size, tile, Color.white);
-                panel.rotation = alongX ? Quaternion.Euler(side * _b.RoofPitch, 0, 0) : Quaternion.Euler(0, 0, -side * _b.RoofPitch);
-
-                var endAxis = alongX ? Vector3.right : Vector3.forward;
-                var across = alongX ? Vector3.forward : Vector3.right;
-                var end = c + endAxis * side * (alongX ? block.Area.width : block.Area.height) / 2f;
-                var gable = new GameObject("Gable");
-                gable.transform.SetParent(root, false);
-                gable.AddComponent<MeshFilter>().sharedMesh = TileSurfaces.Triangle(end + Vector3.up * h - across * span, end + Vector3.up * h + across * span, end + Vector3.up * (h + rise));
-                gable.AddComponent<MeshRenderer>().sharedMaterial = _surfaces.Material(TileOf(block.Surface), Tint(block.Surface) * 0.92f);
-            }
-            return (root, rise);
+            var walls = new GameObject("Walls");
+            walls.transform.SetParent(root, false);
+            walls.AddComponent<MeshFilter>().sharedMesh = TileSurfaces.ToMesh("Walls " + block.Place, verts, norms, uvs, tris);
+            walls.AddComponent<MeshRenderer>().sharedMaterial = _surfaces.Material(TileOf(block.Surface), wallTint);
+            view.Walls = walls;
+            _buildings.Add(view);
         }
 
         void Tree(PlaceholderArt.Prop p)

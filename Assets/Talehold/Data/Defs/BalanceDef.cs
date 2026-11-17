@@ -379,8 +379,6 @@ namespace Talehold.Data
         public float CastleWallHeight { get; set; } = 1.4f;
         public float TowerHeight { get; set; } = 2.4f;
         public float BuildingHeight { get; set; } = 1.6f;
-        public float RoofPitch { get; set; } = 35f;
-        public float RoofOverhang { get; set; } = 0.3f;
         /// <summary>나무 소품: 줄기·잎 색, 기준 키(소품 크기 배율을 곱한다).</summary>
         public string TreeTrunk { get; set; } = "6B4A2E";
         public string TreeLeaves { get; set; } = "4E7A36";
@@ -389,17 +387,17 @@ namespace Talehold.Data
         public Dictionary<string, string> Tiles { get; set; } = new Dictionary<string, string>();
         /// <summary>면 → 곱할 색(16진). 없으면 흰색.</summary>
         public Dictionary<string, string> Tints { get; set; } = new Dictionary<string, string>();
-        /// <summary>장소 ID → 지붕 타일 ID. 없으면 Tiles["roof"].</summary>
-        public Dictionary<string, string> Roofs { get; set; } = new Dictionary<string, string>();
+        /// <summary>장소 ID → 바닥 타일·벽 색 (열린 건물, 15.2).</summary>
+        public Dictionary<string, World3dPlace> Places { get; set; } = new Dictionary<string, World3dPlace>();
         public World3dLight Light { get; set; } = new World3dLight();
         public World3dResidents Residents { get; set; } = new World3dResidents();
         public World3dOverlay Overlay { get; set; } = new World3dOverlay();
-        public World3dCutaway Cutaway { get; set; } = new World3dCutaway();
+        public World3dWalls Walls { get; set; } = new World3dWalls();
         public float Bloom { get; set; } = 0.6f;
         public float BloomThreshold { get; set; } = 0.9f;
         public float Vignette { get; set; } = 0.2f;
 
-        public static readonly string[] Surfaces = { "ground", "outside", "path", "paving", "field", "castleWall", "tower", "buildingWall", "buildingFloor", "roof" };
+        public static readonly string[] Surfaces = { "ground", "outside", "path", "paving", "field", "castleWall", "tower", "buildingWall", "buildingFloor" };
     }
 
     /// <summary>도트 3D 화면의 주민 판 (09 9.17 2단계).</summary>
@@ -418,16 +416,18 @@ namespace Talehold.Data
         public string Ring { get; set; } = "F2C94C";
     }
 
-    /// <summary>지붕 걷기 1차: 가림 걷기 (09 9.17 구현 규칙, 15.2). 길이는 유닛.</summary>
-    public sealed class World3dCutaway
+    /// <summary>열린 건물의 벽 (09 9.17 구현 규칙, 15.2). 길이는 유닛.</summary>
+    public sealed class World3dWalls
     {
-        public float WallThickness { get; set; } = 0.15f;
-        /// <summary>걷힌 건물에서 카메라 쪽 벽의 높이.</summary>
-        public float LowWall { get; set; } = 0.3f;
-        /// <summary>그려지는 주민을 가리는 건물도 걷는다.</summary>
-        public bool Occluders { get; set; } = true;
-        /// <summary>가림을 재는 주민 발 위 높이들.</summary>
-        public List<float> ProbeHeights { get; set; } = new List<float>();
+        /// <summary>카메라를 향한 앞벽의 높이.</summary>
+        public float Low { get; set; } = 0.3f;
+    }
+
+    /// <summary>장소의 바닥 타일과 벽 색.</summary>
+    public sealed class World3dPlace
+    {
+        public string Floor { get; set; }
+        public string Wall { get; set; }
     }
 
     /// <summary>도트 3D 화면의 말풍선·머리 위 아이콘·이름표 (09 9.17 3단계). 크기는 기준 해상도(1920×1080) 픽셀.</summary>

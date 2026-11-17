@@ -203,17 +203,6 @@ namespace Talehold.View.World3D
         public int Count => _figures.Count;
 
         /// <summary>그리는 주민 ID (시트가 있는 원형만).</summary>
-        /// <summary>그려지는 주민의 발 위치 (가림 걷기, 09 9.17).</summary>
-        public IEnumerable<Vector3> VisibleFeet { get { foreach (var f in _figures) if (f.Root.gameObject.activeSelf) yield return f.Root.position; } }
-
-        /// <summary>그려지는 주민의 발 위치를 buffer에 채운다(할당 없음, 가림 걷기가 매 프레임 부른다).</summary>
-        public void FillVisibleFeet(List<Vector3> buffer)
-        {
-            buffer.Clear();
-            for (int i = 0; i < _figures.Count; i++)
-                if (_figures[i].Root.gameObject.activeSelf) buffer.Add(_figures[i].Root.position);
-        }
-
         public IEnumerable<CharacterId> Ids { get { foreach (var f in _figures) yield return f.Character.Id; } }
 
         static void Kill(Object o)
