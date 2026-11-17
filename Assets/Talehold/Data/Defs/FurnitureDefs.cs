@@ -62,8 +62,34 @@ namespace Talehold.Data
         /// <summary>[x, y, 가로, 세로], 바깥 벽 포함.</summary>
         public int[] Rect { get; set; }
         public List<int[]> Doors { get; set; } = new List<int[]>();
+        /// <summary>칸막이 [x0, y0, x1, y1] (양 끝 포함, 가로 또는 세로, 15.3 단계 6 2차).</summary>
+        public List<int[]> Partitions { get; set; } = new List<int[]>();
 
         public bool Valid => Rect != null && Rect.Length == 4 && Rect[2] >= 3 && Rect[3] >= 3;
+
+        public bool IsPartition(Tile t)
+        {
+            foreach (var p in Partitions)
+            {
+                if (p == null || p.Length != 4) continue;
+                int x0 = System.Math.Min(p[0], p[2]), x1 = System.Math.Max(p[0], p[2]), y0 = System.Math.Min(p[1], p[3]), y1 = System.Math.Max(p[1], p[3]);
+                if ((x0 == x1 || y0 == y1) && t.X >= x0 && t.X <= x1 && t.Y >= y0 && t.Y <= y1) return true;
+            }
+            return false;
+        }
+
+        /// <summary>세로 칸막이 위의 칸인가.</summary>
+        public bool OnVerticalPartition(Tile t)
+        {
+            foreach (var p in Partitions)
+                if (p != null && p.Length == 4 && p[0] == p[2] && p[0] == t.X && t.Y >= System.Math.Min(p[1], p[3]) && t.Y <= System.Math.Max(p[1], p[3])) return true;
+            return false;
+        }
+
+        /// <summary>벽 칸: 테두리·칸막이 가운데 문이 아닌 칸.</summary>
+        public bool IsWall(Tile t) => (IsBorder(t) || IsInterior(t) && IsPartition(t)) && !IsDoor(t);
+        /// <summary>방 칸: 칸막이가 아닌 실내 칸(작업장·가구 자리).</summary>
+        public bool IsRoom(Tile t) => IsInterior(t) && !IsPartition(t);
         public bool Contains(Tile t) => Valid && t.X >= Rect[0] && t.Y >= Rect[1] && t.X < Rect[0] + Rect[2] && t.Y < Rect[1] + Rect[3];
         public bool IsInterior(Tile t) => Valid && t.X > Rect[0] && t.Y > Rect[1] && t.X < Rect[0] + Rect[2] - 1 && t.Y < Rect[1] + Rect[3] - 1;
         public bool IsBorder(Tile t) => Contains(t) && !IsInterior(t);

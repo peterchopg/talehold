@@ -47,14 +47,14 @@ namespace Talehold.Tests
         public void RealMapHasSeatsForLifePlaces()
         {
             var seats = new SeatMap(_data.Map("first_winter"), _data.Furniture);
-            Assert.AreEqual(46, seats.All.Count);
+            Assert.AreEqual(51, seats.All.Count);
             Assert.AreEqual(12, seats.All.Count(s => s.Serves("quarters", "Sleeping")), "침상 12개");
-            Assert.AreEqual(12, seats.All.Count(s => s.Serves("canteen", "Eating")), "식당 자리 12개");
+            Assert.AreEqual(16, seats.All.Count(s => s.Serves("canteen", "Eating")), "식당 자리 16개 (15.3 단계 6 2차)");
             Assert.AreEqual(8, seats.All.Count(s => s.Serves("tavern", "Resting")), "선술집 자리 8개");
             Assert.AreEqual(5, seats.All.Count(s => s.Serves("training_ground", "Training")), "허수아비 5개");
             Assert.IsTrue(seats.Covers("farm", "Working") && seats.Covers("smithy", "Working"));
             Assert.IsFalse(seats.Covers("keep", "Working"), "자리 없는 장소는 예전처럼 장소 좌표");
-            CollectionAssert.AreEqual(Enumerable.Range(0, 46), seats.All.Select(s => s.Index), "자리 번호는 맵 순서");
+            CollectionAssert.AreEqual(Enumerable.Range(0, 51), seats.All.Select(s => s.Index), "자리 번호는 맵 순서");
         }
 
         [Test]

@@ -49,11 +49,11 @@ namespace Talehold.Tests
                 foreach (var b in view.Buildings)
                 {
                     var def = map.Buildings.First(d => d.Place == b.Place);
-                    int border = 2 * (def.Rect[2] + def.Rect[3]) - 4 - def.Doors.Count;
+                    int border = 2 * (def.Rect[2] + def.Rect[3]) - 4 - def.Doors.Count(d => def.IsBorder(Tile.From(d)));
                     Assert.AreEqual(border, b.LowTiles + b.HighTiles, $"{b.Place}: 문을 뺀 테두리 칸마다 벽");
                     Assert.Greater(b.LowTiles, 0, $"{b.Place}: 낮은 앞벽이 있다");
                     Assert.Greater(b.HighTiles, 0, $"{b.Place}: 높은 뒤벽이 있다");
-                    Assert.AreEqual(24 * border, b.Walls.GetComponent<MeshFilter>().sharedMesh.vertexCount, "벽은 한 메시");
+                    Assert.AreEqual(24 * (border + b.InnerTiles), b.Walls.GetComponent<MeshFilter>().sharedMesh.vertexCount, "벽·칸막이는 한 메시");
                     Assert.AreEqual(2, b.Walls.transform.parent.childCount, "바닥 + 벽 메시");
                 }
             }

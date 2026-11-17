@@ -26,6 +26,8 @@ namespace Talehold.View.World3D
             public GameObject Walls;
             /// <summary>낮은 앞벽 칸 수 · 높은 벽 칸 수.</summary>
             public int LowTiles, HighTiles;
+            /// <summary>칸막이 칸 수.</summary>
+            public int InnerTiles;
         }
 
         readonly List<BuildingView> _buildings = new List<BuildingView>();
@@ -213,6 +215,15 @@ namespace Talehold.View.World3D
                     if (y == a.yMax - 1) outward.Add(Vector3.back);
                     float h = World3dPlan.WallHeight(outward, forward, block.Height, _b.Walls.Low);
                     if (h < block.Height) view.LowTiles++; else view.HighTiles++;
+                    TileSurfaces.AppendBox(verts, norms, uvs, tris, World3dPlan.ToWorld(x, y, h / 2f), new Vector3(1f, h, 1f));
+                }
+            for (int y = inner.y; y < inner.yMax; y++) // 칸막이 (15.3 단계 6 2차)
+                for (int x = inner.x; x < inner.xMax; x++)
+                {
+                    var t = new SimTile(x, y);
+                    if (!d.IsPartition(t) || d.IsDoor(t)) continue;
+                    float h = _b.Walls.Inner;
+                    view.InnerTiles++;
                     TileSurfaces.AppendBox(verts, norms, uvs, tris, World3dPlan.ToWorld(x, y, h / 2f), new Vector3(1f, h, 1f));
                 }
             var walls = new GameObject("Walls");
