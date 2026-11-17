@@ -258,6 +258,9 @@
   "lines": {
     "repeatWindowHours": 24
   },
+  "facilities": {
+    "collab": 0.3
+  },
   "passive": {
     "chatChance": 0.3,
     "teachChance": 0.1,

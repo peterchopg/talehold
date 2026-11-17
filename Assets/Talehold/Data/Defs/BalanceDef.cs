@@ -79,6 +79,9 @@ namespace Talehold.Data
         /// <summary>수동 상호작용·협업 계수 (05 5.4).</summary>
         public PassiveBalance Passive { get; set; } = new PassiveBalance();
 
+        /// <summary>시설에서 함께 일하는 효과 (16.8).</summary>
+        public FacilityBalance Facilities { get; set; } = new FacilityBalance();
+
         /// <summary>인과 기록 (12).</summary>
         public LogBalance Log { get; set; } = new LogBalance();
     }
@@ -684,5 +687,11 @@ namespace Talehold.Data
 
         /// <summary>비범 등급의 잠재 능력치 총합 하한 (영웅 역량 조건, 03 3.13).</summary>
         public int ExceptionalMinPotentialTotal { get; set; } = 72;
+    }
+
+    /// <summary>16.8 인원 계수: 1 + collab × (1 − 1/n).</summary>
+    public sealed class FacilityBalance
+    {
+        public float Collab { get; set; } = 0.3f;
     }
 }

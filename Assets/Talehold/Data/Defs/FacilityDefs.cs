@@ -21,6 +21,13 @@ namespace Talehold.Data
         public static readonly IReadOnlyList<string> All = new[] { Command, Demand, Both };
     }
 
+    /// <summary>레벨 효과 이름 (16.8).</summary>
+    public static class FacilityEffects
+    {
+        /// <summary>생업 산출의 시설 계수.</summary>
+        public const string Facility = "facility";
+    }
+
     public static class FacilityZones
     {
         public static readonly IReadOnlyList<string> All = new[] { "center", "living", "food", "craft", "social", "military" };
