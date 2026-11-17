@@ -1,6 +1,6 @@
 파일 경로,도구,생성일,프롬프트,후처리,라이선스 메모
 Assets/Art/Characters/garon/garon_raw.png,ChatGPT 이미지 (chatgpt.com),2026-11-17,docs/art/characters.md garon + 09 9.14 틀 (선술집 주인 시트를 기준으로 한 대화에서 이어 생성),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
-Assets/Art/Characters/garon/garon_sheet.png,docs/art/tools/normalize_sheet.py,2026-11-17,garon_raw.png,알파 덩어리로 칸 찾기 → 키 44px로 축소 → 32x48 칸 발 맞춤,원본과 같음
+Assets/Art/Characters/garon/garon_sheet.png,docs/art/tools/normalize_sheet.py,2026-11-18,docs/art/gen/chatgpt/garon/base_front.png + base_back.png + 기존 눕기 칸,줄별 8칸 정리·기존 눕기 칸 재사용,원본과 같음
 Assets/Art/Characters/bron/bron_raw.png,ChatGPT 이미지 (chatgpt.com),2026-11-17,docs/art/characters.md bron + 09 9.14 틀 (선술집 주인 시트를 기준으로 한 대화에서 이어 생성),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
 Assets/Art/Characters/bron/bron_sheet.png,docs/art/tools/normalize_sheet.py,2026-11-17,bron_raw.png,알파 덩어리로 칸 찾기 → 키 44px로 축소 → 32x48 칸 발 맞춤,원본과 같음
 Assets/Art/Characters/riel/riel_raw.png,ChatGPT 이미지 (chatgpt.com),2026-11-17,docs/art/characters.md riel + 09 9.14 틀 (선술집 주인 시트를 기준으로 한 대화에서 이어 생성),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
@@ -76,3 +76,16 @@ docs/art/trial-overlay/tools_raw.png,ChatGPT 이미지 (chatgpt.com),2026-11-18,
 docs/art/trial-overlay/garon_verbs2_raw.png,ChatGPT 이미지 (chatgpt.com),2026-11-18,"가론 앞뒤 동사 8칸(두 주먹 붙임), 같은 대화",normalize_sheet.py --rows 1,OpenAI 이용약관 확인 필요 (11 Q11)
 docs/art/trial-overlay/pia_verbs_raw.png,ChatGPT 이미지 (chatgpt.com),2026-11-18,"피아 앞뒤 동사 8칸, pia_raw.png 첨부, 같은 대화",normalize_sheet.py --rows 1,OpenAI 이용약관 확인 필요 (11 Q11)
 docs/art/trial-overlay/gruk_verbs_raw.png,ChatGPT 이미지 (chatgpt.com),2026-11-18,"그룩 앞뒤 동사 8칸, gruk_raw.png 첨부, 같은 대화",normalize_sheet.py --rows 1,OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/garon/base_front.png,ChatGPT 이미지 (기존 웹 대화),2026-11-18,garon_sheet.png 참조·09 9.18.11 빈손 동작 줄 생성,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/garon/base_back.png,ChatGPT 이미지 (기존 웹 대화),2026-11-18,garon_sheet.png 참조·09 9.18.11 빈손 동작 줄 생성,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/garon/work_front.png,ChatGPT 이미지 (기존 웹 대화),2026-11-18,garon_sheet.png 참조·09 9.18.11 빈손 동작 줄 생성,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/garon/work_back.png,ChatGPT 이미지 (기존 웹 대화),2026-11-18,garon_sheet.png 참조·09 9.18.11 빈손 동작 줄 생성,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/garon/work_front2.png,ChatGPT 이미지 (기존 웹 대화),2026-11-18,garon_sheet.png 참조·09 9.18.11 빈손 동작 줄 생성,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/garon/social_front.png,ChatGPT 이미지 (기존 웹 대화),2026-11-18,garon_sheet.png 참조·09 9.18.11 빈손 동작 줄 생성,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/garon/social_back.png,ChatGPT 이미지 (기존 웹 대화),2026-11-18,garon_sheet.png 참조·09 9.18.11 빈손 동작 줄 생성,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/garon/social_emotion.png,ChatGPT 이미지 (기존 웹 대화),2026-11-18,garon_sheet.png 참조·09 9.18.11 빈손 동작 줄 생성,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/garon/battle_front.png,ChatGPT 이미지 (기존 웹 대화),2026-11-18,garon_sheet.png 참조·09 9.18.11 빈손 동작 줄 생성,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/garon/battle_back.png,ChatGPT 이미지 (기존 웹 대화),2026-11-18,garon_sheet.png 참조·09 9.18.11 빈손 동작 줄 생성,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art/Characters/garon/garon_work.png,docs/art/tools/normalize_sheet.py,2026-11-18,docs/art/gen/chatgpt/garon/work_front·work_back·work_front2.png,32x48 칸 정리·발 정렬·6칸 줄 뒤 2칸 투명,원본과 같음
+Assets/Art/Characters/garon/garon_social.png,docs/art/tools/normalize_sheet.py,2026-11-18,docs/art/gen/chatgpt/garon/social_front·social_back·social_emotion.png,32x48 칸 정리·발 정렬·6칸 줄 뒤 2칸 투명,원본과 같음
+Assets/Art/Characters/garon/garon_battle.png,docs/art/tools/normalize_sheet.py,2026-11-18,docs/art/gen/chatgpt/garon/battle_front·battle_back.png,32x48 칸 정리·발 정렬·6칸 줄 뒤 2칸 투명,원본과 같음
