@@ -33,6 +33,20 @@ namespace Talehold.View.World3D
         readonly List<BuildingView> _buildings = new List<BuildingView>();
         public IReadOnlyList<BuildingView> Buildings => _buildings;
 
+        /// <summary>시설 레벨이 바뀐 뒤 그린 것을 지우고 다시 그린다 (16.11 단계 9a).</summary>
+        public void Rebuild(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture = null)
+        {
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                var child = transform.GetChild(i).gameObject;
+                if (Application.isPlaying) Destroy(child); else DestroyImmediate(child);
+            }
+            transform.DetachChildren();
+            _buildings.Clear();
+            ModelCount = 0;
+            Build(map, b, art, furniture);
+        }
+
         public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture = null)
         {
             _b = b;

@@ -79,7 +79,7 @@ namespace Talehold.Sim.Fortress
             return CommandResult.Ok();
         }
 
-        internal static string PlaceName(GameData data, string id)
+        public static string PlaceName(GameData data, string id)
         {
             string key = "place." + id;
             return data.Strings != null && data.Strings.Has(key) ? data.Strings.Get(key) : id;
@@ -128,6 +128,9 @@ namespace Talehold.Sim.Fortress
         }
     }
 
+    /// <summary>시설 레벨이 바뀌어 맵을 다시 합쳤다. View는 이것을 받고 맵을 다시 그린다 (16.11 단계 9a).</summary>
+    public sealed class FacilitiesChanged : SimEvent { }
+
     /// <summary>시설 레벨이 바뀐 뒤 맵과 주민을 맞춘다 (16.9 ②~⑤). 완공과 수요 성장이 함께 쓴다.</summary>
     public static class FacilityChange
     {
@@ -135,6 +138,7 @@ namespace Talehold.Sim.Fortress
         {
             var map = world.Map;
             var dropped = map.Recompose();
+            world.Raise(new FacilitiesChanged());
 
             // 쥔 자리가 없어졌거나, 막힌 칸에 섰거나, 경로가 막힌 칸을 지나면 행동을 끝내 다시 고르게 한다 (16.9 ⑤).
             foreach (var c in world.Characters.Present())

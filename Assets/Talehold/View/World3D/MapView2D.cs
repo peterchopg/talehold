@@ -23,6 +23,20 @@ namespace Talehold.View.World3D
         public int SpriteCount { get; private set; }
         public int MissingCount { get; private set; }
 
+        /// <summary>시설 레벨이 바뀐 뒤 그린 것을 지우고 다시 그린다 (16.11 단계 9a).</summary>
+        public void Rebuild(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture)
+        {
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                var child = transform.GetChild(i).gameObject;
+                if (Application.isPlaying) Destroy(child); else DestroyImmediate(child);
+            }
+            transform.DetachChildren();
+            SpriteCount = 0;
+            MissingCount = 0;
+            Build(map, b, art, furniture);
+        }
+
         public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture)
         {
             _b = b;
