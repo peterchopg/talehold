@@ -381,8 +381,8 @@ namespace Talehold.Data
                 errors.Add(new DataError(src, "world3d.residents: cellW·cellH는 양수, columns ≥ 8, rows ≥ 2 (09 9.14)"));
             if (r.WalkFps <= 0f || r.IdleFps <= 0f || r.PickRadius <= 0f || r.Lift < 0f)
                 errors.Add(new DataError(src, "world3d.residents: walkFps·idleFps·pickRadius는 양수, lift는 0 이상"));
-            if (w.Walls.Low <= 0f || w.Walls.Low >= w.BuildingHeight)
-                errors.Add(new DataError(src, "world3d.walls.low는 0보다 크고 buildingHeight보다 작다"));
+            if (w.Walls.Low <= 0f || w.Walls.Low >= w.BuildingHeight || w.Walls.Inner <= 0f || w.Walls.Inner > w.BuildingHeight)
+                errors.Add(new DataError(src, "world3d.walls: low는 0보다 크고 buildingHeight보다 작고, inner는 0보다 크고 buildingHeight 이하"));
             foreach (var kv in w.Places.OrderBy(k => k.Key, System.StringComparer.Ordinal))
                 if (kv.Value == null || string.IsNullOrEmpty(kv.Value.Floor))
                     errors.Add(new DataError(src, $"world3d.places.{kv.Key}: floor 타일이 없습니다"));
@@ -403,8 +403,8 @@ namespace Talehold.Data
             {
                 string at = $"가구 '{f.Id}'";
                 if (string.IsNullOrEmpty(f.Id) || !ids.Add(f.Id)) errors.Add(new DataError(src, $"{at}: id가 비었거나 중복입니다"));
-                if (f.Seats.Count == 0) errors.Add(new DataError(src, $"{at}: 자리가 없습니다"));
-                if (f.Activities.Count == 0) errors.Add(new DataError(src, $"{at}: activities가 없습니다"));
+                if ((f.Seats.Count == 0) != (f.Activities.Count == 0)) // 둘 다 없으면 장식 가구 (15.3 단계 6 2차)
+                    errors.Add(new DataError(src, $"{at}: 자리와 activities는 함께 있거나 함께 없어야 합니다(장식 가구)"));
                 foreach (var act in f.Activities.Where(x => !ActivityIds.All.Contains(x)))
                     errors.Add(new DataError(src, $"{at}: 알 수 없는 활동 '{act}'"));
                 foreach (var s in f.Seats)
@@ -469,28 +469,39 @@ namespace Talehold.Data
                         if (!grid.InBounds(t)) { errors.Add(new DataError(src, $"{at}: ({x},{y})가 맵 밖입니다")); continue; }
                         if (owner.TryGetValue(t, out var other)) errors.Add(new DataError(src, $"{at}: ({x},{y})가 건물 #{other}와 겹칩니다"));
                         else owner[t] = i;
-                        bool open = b.IsInterior(t) || b.IsDoor(t);
+                        bool open = !b.IsWall(t);
                         if (open != grid.IsWalkable(t))
                             errors.Add(new DataError(src, $"{at}: ({x},{y})는 {(open ? "걸을 수 있어야" : "막혀 있어야")} 합니다(벽·문·실내와 비트맵이 다름)"));
                         else if (open && reach != null && !reach[grid.Index(t)])
                             errors.Add(new DataError(src, $"{at}: ({x},{y})에 시작점에서 가는 길이 없습니다"));
                     }
                 if (b.Doors.Count == 0) errors.Add(new DataError(src, $"{at}: 문이 없습니다"));
+                foreach (var pt in b.Partitions)
+                    if (pt == null || pt.Length != 4 || pt[0] != pt[2] && pt[1] != pt[3]
+                        || !b.IsInterior(new Tile(pt[0], pt[1])) || !b.IsInterior(new Tile(pt[2], pt[3])))
+                        errors.Add(new DataError(src, $"{at}: 칸막이는 실내 안의 곧은 선 [x0, y0, x1, y1]이어야 합니다"));
                 foreach (var d in b.Doors)
                 {
                     if (d == null || d.Length != 2) { errors.Add(new DataError(src, $"{at}: 문은 [x, y]")); continue; }
                     var t = Tile.From(d);
+                    if (b.IsInterior(t) && b.IsPartition(t)) // 방 사이 문: 칸막이 양옆이 걸을 수 있다
+                    {
+                        int px = b.OnVerticalPartition(t) ? 1 : 0, py = 1 - px;
+                        if (!grid.IsWalkable(new Tile(t.X + px, t.Y + py)) || !grid.IsWalkable(new Tile(t.X - px, t.Y - py)))
+                            errors.Add(new DataError(src, $"{at}: 방 사이 문 ({t.X},{t.Y})의 양옆이 걸을 수 있어야 합니다"));
+                        continue;
+                    }
                     bool corner = (t.X == b.Rect[0] || t.X == b.Rect[0] + b.Rect[2] - 1) && (t.Y == b.Rect[1] || t.Y == b.Rect[1] + b.Rect[3] - 1);
-                    if (!b.IsBorder(t) || corner) { errors.Add(new DataError(src, $"{at}: 문 ({t.X},{t.Y})은 모서리가 아닌 테두리 칸이어야 합니다")); continue; }
+                    if (!b.IsBorder(t) || corner) { errors.Add(new DataError(src, $"{at}: 문 ({t.X},{t.Y})은 모서리가 아닌 테두리 칸이나 칸막이 칸이어야 합니다")); continue; }
                     int nx = t.X == b.Rect[0] ? -1 : t.X == b.Rect[0] + b.Rect[2] - 1 ? 1 : 0;
                     int ny = nx != 0 ? 0 : t.Y == b.Rect[1] ? -1 : 1;
                     if (!grid.IsWalkable(new Tile(t.X + nx, t.Y + ny)) || !grid.IsWalkable(new Tile(t.X - nx, t.Y - ny)))
                         errors.Add(new DataError(src, $"{at}: 문 ({t.X},{t.Y})의 바로 바깥·안 칸이 걸을 수 있어야 합니다"));
                 }
                 if (b.Place != null && map.Workplaces.TryGetValue(b.Place, out var points))
-                    foreach (var p in points.Where(p => p != null && p.Length == 2 && !b.IsInterior(Tile.From(p))))
+                    foreach (var p in points.Where(p => p != null && p.Length == 2 && !b.IsRoom(Tile.From(p))))
                         errors.Add(new DataError(src, $"{at}: 작업장 좌표 ({p[0]},{p[1]})가 실내가 아닙니다"));
-                foreach (var f in map.Furniture.Where(f => f.Place == b.Place && f.Pos != null && f.Pos.Length == 2 && !b.IsInterior(Tile.From(f.Pos))))
+                foreach (var f in map.Furniture.Where(f => f.Place == b.Place && f.Pos != null && f.Pos.Length == 2 && !b.IsRoom(Tile.From(f.Pos))))
                     errors.Add(new DataError(src, $"{at}: 가구 '{f.Type}' ({f.Pos[0]},{f.Pos[1]})가 실내가 아닙니다"));
             }
         }

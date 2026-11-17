@@ -28,15 +28,19 @@ namespace Talehold.Tests
         [Test]
         public void FiveBuildingsWithDoorsAndInteriorFurniture()
         {
-            CollectionAssert.AreEquivalent(new[] { "smithy", "tavern", "canteen", "quarters", "infirmary" }, Map.Buildings.Select(b => b.Place));
+            CollectionAssert.AreEquivalent(new[] { "smithy", "tavern", "canteen", "quarters", "infirmary", "storehouse" }, Map.Buildings.Select(b => b.Place));
             foreach (var b in Map.Buildings)
             {
-                Assert.AreEqual(1, b.Doors.Count, b.Place);
-                Assert.IsTrue(Map.Grid.IsWalkable(Tile.From(b.Doors[0])), $"{b.Place}: 문은 걸을 수 있다");
-                Assert.IsTrue(b.IsInterior(Tile.From(Map.Workplaces[b.Place][0])), $"{b.Place}: 작업장은 실내");
+                Assert.GreaterOrEqual(b.Doors.Count, 1, b.Place);
+                Assert.IsTrue(b.Doors.All(d => Map.Grid.IsWalkable(Tile.From(d))), $"{b.Place}: 문은 걸을 수 있다");
+                Assert.IsTrue(b.IsRoom(Tile.From(Map.Workplaces[b.Place][0])), $"{b.Place}: 작업장은 방 안");
                 foreach (var f in Map.Furniture.Where(f => f.Place == b.Place))
-                    Assert.IsTrue(b.IsInterior(Tile.From(f.Pos)), $"{b.Place}: 가구 {f.Type}는 실내");
+                    Assert.IsTrue(b.IsRoom(Tile.From(f.Pos)), $"{b.Place}: 가구 {f.Type}는 방 안");
             }
+            var tavern = Map.Buildings.First(b => b.Place == "tavern");
+            Assert.AreEqual(1, tavern.Partitions.Count, "선술집: 홀 + 저장고");
+            Assert.AreEqual(2, Map.Buildings.First(b => b.Place == "quarters").Partitions.Count, "숙소: 방 3개");
+            Assert.IsTrue(_data.Furniture.Any(f => f.Seats.Count == 0 && f.Activities.Count == 0), "장식 가구가 있다");
         }
 
         static MapDef Box(bool doorOnCorner = false)
@@ -82,6 +86,10 @@ namespace Talehold.Tests
             var outsideFurniture = Box();
             outsideFurniture.Furniture.Add(new FurniturePlacementDef { Type = "table", Pos = new[] { 7, 7 }, Place = "hut" });
             StringAssert.Contains("가구 'table' (7,7)가 실내가 아닙니다", Errors(outsideFurniture));
+
+            var badPartition = Box();
+            badPartition.Buildings[0].Partitions.Add(new[] { 3, 3, 5, 5 }); // 대각선
+            StringAssert.Contains("칸막이는 실내 안의 곧은 선", Errors(badPartition));
 
             var overlap = Box();
             overlap.Buildings.Add(new BuildingDef { Place = "hut", Rect = new[] { 6, 6, 3, 3 }, Doors = { new[] { 7, 8 } } });
@@ -135,10 +143,10 @@ namespace Talehold.Tests
         {
             var layout = PlaceholderArt.Analyze(Map, _data.Balance.PlaceholderArt);
             var blocks = World3dPlan.Blocks(Map, layout, _data.Balance.World3d).Where(b => b.Building).ToList();
-            Assert.AreEqual(5, blocks.Count);
+            Assert.AreEqual(6, blocks.Count);
             Assert.IsTrue(blocks.All(b => b.Def != null), "건물 정의로 짓는다");
             var tavern = blocks.First(b => b.Place == "tavern");
-            Assert.AreEqual(new RectInt(10, 22, 9, 7), tavern.Area);
+            Assert.AreEqual(new RectInt(6, 15, 12, 9), tavern.Area);
         }
     }
 }

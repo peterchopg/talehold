@@ -421,6 +421,8 @@ namespace Talehold.Data
     {
         /// <summary>카메라를 향한 앞벽의 높이.</summary>
         public float Low { get; set; } = 0.3f;
+        /// <summary>칸막이(방 사이 벽)의 높이.</summary>
+        public float Inner { get; set; } = 0.7f;
     }
 
     /// <summary>장소의 바닥 타일과 벽 색.</summary>

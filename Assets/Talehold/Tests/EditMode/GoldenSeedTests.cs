@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 실내 맵 1차 (15.5 단계 6): 다섯 건물에 문과 실내, 가구를 실내로
-            [1] = "15d38dcedb27490f",
-            [2] = "5354c26d6d46609d",
-            [3] = "fd211116ce5a57dd",
+            // 마을 확장 (15.5 단계 6 2차): 건물 키우기·방 나누기·창고·새 배치
+            [1] = "fe9a20a14381148f",
+            [2] = "37edcfa619a83f55",
+            [3] = "fc92fbbd70bfe53f",
         };
 
         static GameData _data;
