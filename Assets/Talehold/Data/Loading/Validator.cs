@@ -381,6 +381,9 @@ namespace Talehold.Data
                 errors.Add(new DataError(src, "world3d.residents: cellW·cellH는 양수, columns ≥ 8, rows ≥ 2 (09 9.14)"));
             if (r.WalkFps <= 0f || r.IdleFps <= 0f || r.PickRadius <= 0f || r.Lift < 0f)
                 errors.Add(new DataError(src, "world3d.residents: walkFps·idleFps·pickRadius는 양수, lift는 0 이상"));
+            var cut = w.Cutaway;
+            if (cut.WallThickness <= 0f || cut.WallThickness >= 0.5f || cut.LowWall < 0f || cut.LowWall >= w.BuildingHeight || cut.ProbeHeights.Count == 0 || cut.ProbeHeights.Any(h => h < 0f))
+                errors.Add(new DataError(src, "world3d.cutaway: wallThickness는 0~0.5, lowWall은 0 이상 buildingHeight 미만, probeHeights는 0 이상인 값 하나 이상"));
             var o = w.Overlay;
             if (o.HeadHeight <= 0f || o.IconSize <= 0f || o.FontSize <= 0 || o.TitleSize <= 0 || o.NameSize <= 0)
                 errors.Add(new DataError(src, "world3d.overlay: headHeight·iconSize·글자 크기는 양수"));
