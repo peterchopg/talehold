@@ -21,9 +21,10 @@ namespace Talehold.Tests
             var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
             Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
             _data = result.Data;
+            Assert.AreEqual(3, _data.Balance.Feed.HighlightImportance, "개인 전환점부터 화면에서 강조한다");
         }
 
-        static FeedBalance Balance(int max = 30) => new FeedBalance { MinImportance = 2, MaxItems = max, HighlightImportance = 4 };
+        static FeedBalance Balance(int max = 30) => new FeedBalance { MinImportance = 2, MaxItems = max, HighlightImportance = 3 };
 
         static FeedFact F(long id, LogType type, string sub, int importance, int actor = 1, string text = null, string kind = null) =>
             new FeedFact(id, type, sub, importance, id, new[] { new CharacterId(actor) }, text ?? "사실 " + id, kind);
@@ -64,7 +65,7 @@ namespace Talehold.Tests
         public void KeepsAtMostMaxItemsAndGroupCountsAsOne()
         {
             var feed = new NotificationFeed(Balance(max: 3));
-            for (int i = 1; i <= 5; i++) feed.Add(F(i, LogType.Threshold, "Stress70", 3));
+            for (int i = 1; i <= 5; i++) feed.Add(F(i, LogType.Interaction, "deep_talk", 2));
             Assert.AreEqual(1, feed.Items.Count);
             Assert.AreEqual(5, feed.Items[0].Count);
 
@@ -74,26 +75,32 @@ namespace Talehold.Tests
         }
 
         [Test]
-        public void GroupTakesHighestImportanceForHighlight()
+        public void PersonalTurningPointsStaySeparateAndHighlighted()
         {
             var feed = new NotificationFeed(Balance());
-            feed.Add(F(1, LogType.Decision, "X3_Outburst", 3));
-            Assert.IsFalse(feed.Items[0].Highlight);
-            feed.Add(F(2, LogType.Decision, "X3_Outburst", 4));
-            feed.Add(F(3, LogType.Decision, "X3_Outburst", 2));
-            Assert.AreEqual(4, feed.Items[0].Importance);
-            Assert.IsTrue(feed.Items[0].Highlight, "중요도 4 이상은 강조(7.7)");
+            feed.Add(F(1, LogType.Threshold, "LabelChanged", 3, actor: 1, text: "가론과 브론이 친구가 되었다."));
+            feed.Add(F(2, LogType.Threshold, "LabelChanged", 3, actor: 3, text: "리엘과 엘라가 멀어졌다."));
+            Assert.AreEqual(2, feed.Items.Count, "서로 다른 주민의 관계 변화는 합치지 않는다");
+            Assert.IsTrue(feed.Items[0].Highlight, "중요도 3의 전환점부터 강조한다");
+            Assert.AreEqual(3, feed.Items[0].Actors[0].Value);
+            Assert.AreEqual(1, feed.Items[1].Actors[0].Value);
+
+            feed.Add(F(3, LogType.Interaction, "deep_talk", 2));
+            feed.Add(F(4, LogType.Interaction, "deep_talk", 3));
+            Assert.AreEqual(4, feed.Items.Count, "가벼운 소식 뒤의 중요한 사건도 따로 남긴다");
+            Assert.IsTrue(feed.Items[0].Highlight);
+            Assert.IsFalse(feed.Items[1].Highlight);
         }
 
         [Test]
         public void LabelsSingleNamedAndUnnamedGroups()
         {
             var feed = new NotificationFeed(Balance());
-            feed.Add(F(1, LogType.Threshold, "Stress70", 3, text: "가론은 한계에 가까워지고 있다."));
-            Assert.AreEqual("가론은 한계에 가까워지고 있다.", feed.Items[0].Label(_data.Strings));
-            feed.Add(F(2, LogType.Threshold, "Stress70", 3, text: "리엘은 한계에 가까워지고 있다."));
-            feed.Add(F(3, LogType.Threshold, "Stress70", 3, text: "브루는 한계에 가까워지고 있다."));
-            Assert.AreEqual("브루는 한계에 가까워지고 있다. 외 2건", feed.Items[0].Label(_data.Strings));
+            feed.Add(F(1, LogType.Economy, "Work", 2, text: "가론이 일을 마쳤다."));
+            Assert.AreEqual("가론이 일을 마쳤다.", feed.Items[0].Label(_data.Strings));
+            feed.Add(F(2, LogType.Economy, "Work", 2, text: "리엘이 일을 마쳤다."));
+            feed.Add(F(3, LogType.Economy, "Work", 2, text: "브루가 일을 마쳤다."));
+            Assert.AreEqual("브루가 일을 마쳤다. 외 2건", feed.Items[0].Label(_data.Strings));
 
             feed.Add(F(4, LogType.Interaction, "deep_talk", 2, text: "가론과 브루가 속 깊은 이야기를 나눴다.", kind: "깊은 대화"));
             feed.Add(F(5, LogType.Interaction, "deep_talk", 2, text: "리엘과 브루가 속 깊은 이야기를 나눴다.", kind: "깊은 대화"));
@@ -127,7 +134,8 @@ namespace Talehold.Tests
                 Assert.GreaterOrEqual(item.Importance, _data.Balance.Feed.MinImportance);
                 StringAssert.DoesNotContain("‹", item.Label(_data.Strings), "문구가 없는 사실");
                 if (i > 0)
-                    Assert.IsFalse(item.Type == feed.Items[i - 1].Type && item.SubType == feed.Items[i - 1].SubType, "이웃한 칸은 종류가 다르다");
+                    Assert.IsFalse(item.Type == feed.Items[i - 1].Type && item.SubType == feed.Items[i - 1].SubType
+                        && !item.Highlight && !feed.Items[i - 1].Highlight, "가벼운 소식만 이웃하면 묶인다");
             }
         }
     }

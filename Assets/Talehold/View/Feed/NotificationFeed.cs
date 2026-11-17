@@ -42,7 +42,7 @@ namespace Talehold.View.Feed
         }
     }
 
-    /// <summary>피드 한 칸. 같은 종류가 연달아 오면 Count가 늘어난다.</summary>
+    /// <summary>피드 한 칸. 가벼운 소식이 같은 종류로 연달아 오면 Count가 늘어난다.</summary>
     public sealed class FeedItem
     {
         public LogType Type { get; internal set; }
@@ -86,7 +86,8 @@ namespace Talehold.View.Feed
         {
             if (f.Importance < _balance.MinImportance) return false;
 
-            if (_items.Count > 0 && _items[0].Type == f.Type && _items[0].SubType == f.SubType)
+            if (_items.Count > 0 && !_items[0].Highlight && f.Importance < _balance.HighlightImportance
+                && _items[0].Type == f.Type && _items[0].SubType == f.SubType)
             {
                 var top = _items[0];
                 top.Count++;

@@ -73,6 +73,21 @@ namespace Talehold.View.Info
             Draw();
         }
 
+        /// <summary>소식에서 해당 주민의 인생 기록과 그 사실의 직접 원인을 연다.</summary>
+        public bool ShowFact(CharacterId id, long factId)
+        {
+            if (_runner?.World == null || factId > int.MaxValue) return false;
+            var info = ResidentInfo.Build(_runner.World, _data, id, true);
+            if (info == null || !info.Life.Any(line => line.Entry.Value == factId)) return false;
+            _allLife = true;
+            Current = Tab.Life;
+            Show(id);
+            _expanded.Add((int)factId);
+            _builtTick = -1;
+            Draw();
+            return true;
+        }
+
         public void Close()
         {
             if (!Open.HasValue) return;

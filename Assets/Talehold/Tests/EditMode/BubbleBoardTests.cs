@@ -26,6 +26,19 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void SleepingSpeakerLosesBubbleBeforeItsTimerExpires()
+        {
+            var board = new BubbleBoard(4, 3f);
+            board.Add(B(1, 1, at: 10f));
+            board.Add(B(2, 2, at: 10f));
+
+            var active = board.Update(10.5f, Near, id => id.Value != 1);
+            Assert.AreEqual(1, active.Count);
+            Assert.AreEqual(2, active[0].FactId);
+            Assert.AreEqual(1, board.Update(10.6f, Near).Count, "잠든 화자의 이전 말풍선은 다시 나타나지 않는다");
+        }
+
+        [Test]
         public void SameSpeakerReplacesOldBubble()
         {
             var board = new BubbleBoard(4, 3f);

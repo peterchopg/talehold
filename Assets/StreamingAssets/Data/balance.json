@@ -240,7 +240,7 @@
   "feed": {
     "minImportance": 2,
     "maxItems": 30,
-    "highlightImportance": 4
+    "highlightImportance": 3
   },
   "bubbles": {
     "maxVisible": 4,

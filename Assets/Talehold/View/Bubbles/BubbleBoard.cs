@@ -49,10 +49,10 @@ namespace Talehold.View.Bubbles
             _active.Add(bubble);
         }
 
-        /// <summary>만료를 지우고 상한까지 줄인다. distanceToCamera는 화자의 카메라 중심 거리(화면에 없으면 큰 값).</summary>
-        public IReadOnlyList<Bubble> Update(float now, Func<CharacterId, float> distanceToCamera)
+        /// <summary>만료되거나 현재 말할 수 없는 화자의 말풍선을 지우고 상한까지 줄인다.</summary>
+        public IReadOnlyList<Bubble> Update(float now, Func<CharacterId, float> distanceToCamera, Func<CharacterId, bool> canShow = null)
         {
-            _active.RemoveAll(b => now - b.ShownAt >= _seconds);
+            _active.RemoveAll(b => now - b.ShownAt >= _seconds || (canShow != null && !canShow(b.Speaker)));
             if (_active.Count > _maxVisible)
             {
                 var keep = _active
