@@ -94,6 +94,10 @@ MonoBehaviour:
     Variant: sheet
     Sprite: {fileID: 21300000, guid: e78631c3dcfee1240afb732a2fc057c3, type: 3}
   - Kind: 0
+    Id: garon
+    Variant: work
+    Sprite: {fileID: 21300000, guid: 52df24c4be797ef44b323575bf2e6db1, type: 3}
+  - Kind: 0
     Id: gruk
     Variant: life
     Sprite: {fileID: 21300000, guid: aaaf4c312861b7545af220d12c8f373a, type: 3}

@@ -38,14 +38,15 @@ namespace Talehold.Tests
             registry.SetEntries(new[] { new Talehold.View.Art.ArtRegistry.Entry
                 { Kind = Talehold.View.Art.ArtKind.Character, Id = "bron", Variant = "life", Sprite = sprite } });
             var atlas = new ResidentMotion(registry, "bron", M, 8);
-            Assert.IsTrue(atlas.Has("strike"));
+            Assert.IsTrue(atlas.Has("strike_baked"), "life 시트의 망치질 (9.18.11 이행)");
+            Assert.IsFalse(atlas.Has("strike"), "work 시트가 없으면 새 망치질은 없다");
             Assert.IsFalse(atlas.Has("eat"));
             Assert.AreSame(tex, registry.CharacterSheet("bron", "life"));
             Assert.IsNull(registry.CharacterSheet("bron", "social"));
             tex.SetPixel(42, 191, Color.clear);
             tex.Apply();
             atlas = new ResidentMotion(registry, "bron", M, 8);
-            Assert.IsFalse(atlas.Has("strike"), "중간 프레임이 비면 동작 전체를 대신한다");
+            Assert.IsFalse(atlas.Has("strike_baked"), "중간 프레임이 비면 동작 전체를 대신한다");
             Assert.AreEqual("idle", MotionPlan.Resolve("strike", M, atlas.Has));
             Object.DestroyImmediate(sprite);
             Object.DestroyImmediate(tex);
@@ -86,7 +87,7 @@ namespace Talehold.Tests
                                        "talk", "shout", "punch", "reach", "cheer", "mourn", "slump", "sway", "refuse", "salute",
                                        "guard", "attack", "hurt", "fall", "tremble", "pray", "saw", "build" })
                 CollectionAssert.Contains(ids, id, "9.18.2 동작 목록 (v2)");
-            Assert.AreEqual(5, M.Sheets.Count, "base·life·social·battle·craft (9.18.4 v2)");
+            Assert.AreEqual(6, M.Sheets.Count, "base·life·social·battle·craft·work (9.18.4 v2, 9.18.11)");
             Assert.AreEqual("_sheet", M.Sheets["base"].Suffix, "기존 시트를 그대로 쓴다");
         }
 
