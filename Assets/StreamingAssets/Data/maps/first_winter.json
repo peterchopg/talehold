@@ -46,5 +46,38 @@
   "gatePassage": [[23, 45], [24, 45], [25, 45]],
   "outside": {
     "gather": [-6, 20]
-  }
+  },
+  "furniture": [
+    {"type": "bedroll", "pos": [16, 33], "place": "quarters"},
+    {"type": "bedroll", "pos": [17, 33], "place": "quarters"},
+    {"type": "bedroll", "pos": [18, 33], "place": "quarters"},
+    {"type": "bedroll", "pos": [19, 33], "place": "quarters"},
+    {"type": "bedroll", "pos": [20, 33], "place": "quarters"},
+    {"type": "bedroll", "pos": [21, 33], "place": "quarters"},
+    {"type": "bedroll", "pos": [16, 34], "place": "quarters"},
+    {"type": "bedroll", "pos": [17, 34], "place": "quarters"},
+    {"type": "bedroll", "pos": [18, 34], "place": "quarters"},
+    {"type": "bedroll", "pos": [19, 34], "place": "quarters"},
+    {"type": "bedroll", "pos": [20, 34], "place": "quarters"},
+    {"type": "bedroll", "pos": [21, 34], "place": "quarters"},
+    {"type": "bar_counter", "pos": [21, 27], "place": "tavern"},
+    {"type": "table", "pos": [15, 27], "place": "tavern"},
+    {"type": "table", "pos": [18, 27], "place": "tavern"},
+    {"type": "stove", "pos": [26, 26], "place": "canteen"},
+    {"type": "table", "pos": [29, 27], "place": "canteen"},
+    {"type": "table", "pos": [33, 27], "place": "canteen"},
+    {"type": "table", "pos": [33, 30], "place": "canteen"},
+    {"type": "cot", "pos": [26, 28], "place": "infirmary"},
+    {"type": "dummy", "pos": [21, 20], "place": "training_ground"},
+    {"type": "dummy", "pos": [23, 20], "place": "training_ground"},
+    {"type": "dummy", "pos": [25, 20], "place": "training_ground"},
+    {"type": "dummy", "pos": [27, 20], "place": "training_ground"},
+    {"type": "dummy", "pos": [29, 20], "place": "training_ground"},
+    {"type": "crop", "pos": [14, 17], "place": "farm"},
+    {"type": "crop", "pos": [16, 17], "place": "farm"},
+    {"type": "crop", "pos": [18, 17], "place": "farm"},
+    {"type": "crop", "pos": [20, 17], "place": "farm"},
+    {"type": "anvil", "pos": [31, 20], "place": "smithy"},
+    {"type": "anvil", "pos": [33, 20], "place": "smithy"}
+  ]
 }

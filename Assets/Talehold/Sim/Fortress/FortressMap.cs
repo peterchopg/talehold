@@ -9,13 +9,16 @@ namespace Talehold.Sim.Fortress
         public MapDef Def { get; }
         public WalkableGrid Grid => Def.Grid;
         public Pathfinder Pathfinder { get; }
+        /// <summary>가구의 자리와 예약 (15.3).</summary>
+        public SeatMap Seats { get; }
 
         readonly bool[] _inside;
 
-        public FortressMap(MapDef def)
+        public FortressMap(MapDef def, IReadOnlyList<FurnitureDef> furniture = null)
         {
             Def = def;
             Pathfinder = new Pathfinder(def.Grid);
+            Seats = new SeatMap(def, furniture);
             // 성 안 = 성문 통로를 막고 성채에서 걸어서 닿는 칸 (06 6.2).
             var passage = new List<Tile>();
             foreach (var p in def.GatePassage) passage.Add(Tile.From(p));

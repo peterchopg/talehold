@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 상호작용 (05 5.3): 사교 행동·상호작용 결과·사교 감소 2.5 복원
-            [1] = "0f8118232cb6c446",
-            [2] = "be5de05c02c49293",
-            [3] = "65f03f049814688e",
+            // 자리 모델 (15.3): 행동이 장소 좌표 대신 가구 자리로 가고, 자리가 차면 후보에서 빠진다
+            [1] = "c65f8f149e05b21f",
+            [2] = "e25d1a9b96ffbc6e",
+            [3] = "40065d56aaf0ccc9",
         };
 
         static GameData _data;

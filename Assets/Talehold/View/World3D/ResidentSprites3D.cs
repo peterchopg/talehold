@@ -143,8 +143,10 @@ namespace Talehold.View.World3D
                 var move = World3dPlan.ToWorld(f.To.x, f.To.y) - World3dPlan.ToWorld(f.From.x, f.From.y);
                 bool walking = move.sqrMagnitude > 1e-6f && !down;
                 var partner = c.Action != null && !c.Action.Completed && c.Action.Target.HasValue ? FigureOf(c.Action.Target.Value) : null;
+                var seat = battle == null && c.Action != null && c.Action.Performing ? world.Map?.Seats.Of(c.Id) : null; // 자리의 방향 (15.3)
                 if (partner != null && partner.Root.gameObject.activeSelf && (partner.Root.position - feet).sqrMagnitude > 1e-4f) f.Facing = partner.Root.position - feet;
                 else if (walking) f.Facing = move;
+                else if (seat != null) f.Facing = World3dPlan.ToWorld(seat.Facing.X, seat.Facing.Y);
 
                 var activity = battle != null ? Activity.Battle : c.Activity;
                 int col = ResidentPose.Column(activity, walking, down, now + f.Phase, _b.Residents);

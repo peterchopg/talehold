@@ -32,7 +32,7 @@ namespace Talehold.View.World3D
         readonly List<BuildingView> _buildings = new List<BuildingView>();
         public IReadOnlyList<BuildingView> Buildings => _buildings;
 
-        public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art)
+        public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture = null)
         {
             _b = b;
             _surfaces = new TileSurfaces();
@@ -58,6 +58,22 @@ namespace Talehold.View.World3D
             BlockCount = blocks.Count;
 
             foreach (var p in Layout.Props.Where(p => p.Kind == "tree")) Tree(p);
+            if (furniture != null) Furniture(map, furniture);
+        }
+
+        /// <summary>가구 (15.3): look 상자를 가구 칸 가운데 바닥에 세운다. 3D 모델은 실내 맵과 함께.</summary>
+        void Furniture(MapDef map, IReadOnlyList<FurnitureDef> defs)
+        {
+            var root = new GameObject("Furniture").transform;
+            root.SetParent(transform, false);
+            foreach (var p in map.Furniture)
+            {
+                var def = defs.FirstOrDefault(d => d.Id == p.Type);
+                if (def == null || p.Pos == null) continue;
+                var size = new Vector3(def.Look.Size[0], def.Look.Size[1], def.Look.Size[2]);
+                var at = World3dPlan.ToWorld(p.Pos[0], p.Pos[1], size.y / 2f);
+                _surfaces.Box(root, def.Id + " " + p.Place, at, size, null, PlaceholderArt.Hex(def.Look.Color));
+            }
         }
 
         Color Tint(string surface) => _b.Tints.TryGetValue(surface, out var hex) ? PlaceholderArt.Hex(hex) : Color.white;

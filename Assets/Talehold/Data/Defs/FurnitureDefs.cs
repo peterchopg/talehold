@@ -1,0 +1,58 @@
+using System.Collections.Generic;
+
+namespace Talehold.Data
+{
+    // 가구와 자리 (docs/spec/15-village.md 15.3 구현 규칙). 가구 ID로 분기하지 않는다(CLAUDE.md 규칙 12).
+
+    /// <summary>바라보는 방향 이름 → 칸 방향. 북쪽이 y 감소.</summary>
+    public static class Facings
+    {
+        public static readonly IReadOnlyList<string> All = new[] { "N", "E", "S", "W" };
+
+        public static Tile Step(string facing)
+        {
+            switch (facing)
+            {
+                case "N": return new Tile(0, -1);
+                case "E": return new Tile(1, 0);
+                case "W": return new Tile(-1, 0);
+                default: return new Tile(0, 1);
+            }
+        }
+    }
+
+    public sealed class SeatDef
+    {
+        /// <summary>가구 칸 기준 [dx, dy].</summary>
+        public int[] Offset { get; set; } = { 0, 0 };
+        public string Facing { get; set; } = "S";
+    }
+
+    /// <summary>View 전용: 자리 표시용 상자.</summary>
+    public sealed class FurnitureLookDef
+    {
+        /// <summary>[가로, 높이, 세로] 유닛.</summary>
+        public float[] Size { get; set; } = { 0.8f, 0.4f, 0.8f };
+        public string Color { get; set; } = "8C6B45";
+    }
+
+    /// <summary>furniture.json 항목.</summary>
+    public sealed class FurnitureDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        /// <summary>이 가구의 자리에서 할 수 있는 활동 (Activity 이름, 04 4.13 exec.activity).</summary>
+        public List<string> Activities { get; set; } = new List<string>();
+        public List<SeatDef> Seats { get; set; } = new List<SeatDef>();
+        public FurnitureLookDef Look { get; set; } = new FurnitureLookDef();
+    }
+
+    /// <summary>맵 furniture 항목: 가구 하나의 배치.</summary>
+    public sealed class FurniturePlacementDef
+    {
+        public string Type { get; set; }
+        public int[] Pos { get; set; }
+        /// <summary>장소 ID (맵 workplaces 키).</summary>
+        public string Place { get; set; }
+    }
+}

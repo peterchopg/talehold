@@ -79,7 +79,7 @@ Assets/
       archetypes.json  memories.json  moodFactors.json  titles.json  heroes.json
       actions.json  interactions.json  storylets/*.json  lines/*.json
       economy.json  jobs.json  facilities.json  policies.json
-      weapons.json  abilities.json  enemies.json  motions.json (View 전용, 09 9.18)
+      weapons.json  abilities.json  enemies.json  furniture.json (15.3)  motions.json (View 전용, 09 9.18)
       maps/first_winter.json  campaigns/first_winter.json  campaigns/demo.json
       strings/ko.json
 docs/
@@ -125,7 +125,7 @@ void Update() {
 | 1 | Command 적용 | 큐에 들어온 순서대로. 검증 실패는 거절 사유 기록 |
 | 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보 |
 | 3 | 상태 감쇠 | 욕구·피로·체력 회복·기분 요인 만료·스트레스 (03 3.9) |
-| 4 | 행동 진행 | 진행 중 행동의 남은 시간 감소, 끝난 행동의 결과 처리(생산, 상호작용 결과, 치료) |
+| 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소, 끝난 행동의 결과 처리(생산, 상호작용 결과, 치료) |
 | 5 | 의사결정 | 결정 시점이 된 캐릭터만(04 4.2), `CharacterId` 순 |
 | 6 | 이동 | 경로 진행 |
 | 7 | 정시 처리 (분 = 0일 때만) | 수동 상호작용(05 5.4), 요새 지표(05 5.6), 스토리렛 `hourly` 판정(05 5.7), 결정 기한 만료 |
