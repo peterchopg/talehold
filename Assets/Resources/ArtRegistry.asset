@@ -237,3 +237,28 @@ MonoBehaviour:
     Id: wall_stone
     Variant: 
     Sprite: {fileID: 21300000, guid: 5423dd93d17cfa14b930a0cc47201427, type: 3}
+  models:
+  - Id: bar_counter
+    Prefab: {fileID: 919132149155446097, guid: a421aed0be4f3fc4182c992b000bc8d6, type: 3}
+    Texture: {fileID: 2800000, guid: 9be344ded91f17c43a652e59b2ced2ef, type: 3}
+  - Id: barrel
+    Prefab: {fileID: 919132149155446097, guid: d020086a7c42de54ebcf0ffacfc19c4b, type: 3}
+    Texture: {fileID: 2800000, guid: 0e532cd3ff7de8546b57fe28744a947e, type: 3}
+  - Id: bench
+    Prefab: {fileID: 919132149155446097, guid: 54dbbf633d677ea459ecf697ef8d0051, type: 3}
+    Texture: {fileID: 2800000, guid: 73eb49c76a1074740a451fbaa06749c5, type: 3}
+  - Id: hearth
+    Prefab: {fileID: 919132149155446097, guid: 8e7a6ded57f5db0469573c5a6456e4ec, type: 3}
+    Texture: {fileID: 2800000, guid: 50e0661da8f347d48bc0cea3395ffb65, type: 3}
+  - Id: long_table
+    Prefab: {fileID: 919132149155446097, guid: cd1a57dbe68a35e4b92e28e98f242cb9, type: 3}
+    Texture: {fileID: 2800000, guid: 15ef42f6fcc2bf647afcbab9546e6e39, type: 3}
+  - Id: round_table
+    Prefab: {fileID: 919132149155446097, guid: cccd3075d6f0fe44ea082ac8262f9afc, type: 3}
+    Texture: {fileID: 2800000, guid: 93975d9c50a39984a966f5ee21cb0802, type: 3}
+  - Id: shelf
+    Prefab: {fileID: 919132149155446097, guid: 227f5eb70476a464f9eeffa5c3e3d138, type: 3}
+    Texture: {fileID: 2800000, guid: 995e51bc90efeeb4cb294acef9cfd17d, type: 3}
+  - Id: stool
+    Prefab: {fileID: 919132149155446097, guid: 0a4ff88a336c9614ba6bc7d1efedfa0a, type: 3}
+    Texture: {fileID: 2800000, guid: 5db8ee41beebd4149aa738755c74ab18, type: 3}

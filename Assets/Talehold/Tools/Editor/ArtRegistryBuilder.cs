@@ -96,6 +96,7 @@ namespace Talehold.Tools.Editor
                 AssetDatabase.CreateAsset(registry, RegistryPath);
             }
             registry.SetEntries(entries);
+            registry.SetModels(PropModels());
             EditorUtility.SetDirty(registry);
             AssetDatabase.SaveAssets();
             ArtRegistry.Current = registry;
@@ -104,6 +105,28 @@ namespace Talehold.Tools.Editor
             foreach (var p in unmatched) Debug.LogWarning($"[Art] 9.7 이름 규칙에 맞지 않음: {p}");
             foreach (var u in unknown) Debug.LogWarning($"[Art] 데이터에 없는 ID: {u}");
             if (report) Debug.Log($"[Art] 레지스트리 {entries.Count}개 (규칙 밖 {unmatched.Count}, 모르는 ID {unknown.Count})");
+        }
+
+        /// <summary>3D 가구 모델 (09 9.15): Props3D/{id}/{id}.fbx(축 변환을 구운 것)와 Textures/의 첫 색 텍스처.</summary>
+        static List<ArtRegistry.ModelEntry> PropModels()
+        {
+            const string dir = "Assets/Art/Props3D";
+            var list = new List<ArtRegistry.ModelEntry>();
+            if (!AssetDatabase.IsValidFolder(dir)) return list;
+            foreach (var sub in AssetDatabase.GetSubFolders(dir).OrderBy(d => d, System.StringComparer.Ordinal))
+            {
+                string id = System.IO.Path.GetFileName(sub);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(sub + "/" + id + ".fbx");
+                if (prefab == null) continue;
+                Texture2D tex = null;
+                if (AssetDatabase.IsValidFolder(sub + "/Textures"))
+                    tex = AssetDatabase.FindAssets("t:Texture2D", new[] { sub + "/Textures" })
+                        .Select(g => AssetDatabase.GUIDToAssetPath(g)).OrderBy(p => p, System.StringComparer.Ordinal)
+                        .Select(p => AssetDatabase.LoadAssetAtPath<Texture2D>(p))
+                        .FirstOrDefault(t => t != null && !t.name.Contains("normal"));
+                list.Add(new ArtRegistry.ModelEntry { Id = id, Prefab = prefab, Texture = tex });
+            }
+            return list;
         }
 
         /// <summary>캐릭터·적·초상화의 ID가 데이터(원형·적·부관)에 있는지.</summary>

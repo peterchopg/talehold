@@ -72,9 +72,67 @@ namespace Talehold.View.World3D
                 var def = defs.FirstOrDefault(d => d.Id == p.Type);
                 if (def == null || p.Pos == null) continue;
                 var size = new Vector3(def.Look.Size[0], def.Look.Size[1], def.Look.Size[2]);
-                var at = World3dPlan.ToWorld(p.Pos[0], p.Pos[1], size.y / 2f);
-                _surfaces.Box(root, def.Id + " " + p.Place, at, size, null, PlaceholderArt.Hex(def.Look.Color));
+                var floor = World3dPlan.ToWorld(p.Pos[0], p.Pos[1]);
+                if (!Model(root, def.Look.Model, floor, size, def.Look.Yaw, def.Id + " " + p.Place))
+                    _surfaces.Box(root, def.Id + " " + p.Place, floor + Vector3.up * size.y / 2f, size, null, PlaceholderArt.Hex(def.Look.Color));
+                if (def.Look.SeatModel == null || def.Look.SeatSize == null || def.Look.SeatSize.Length != 3) continue;
+                var seatSize = new Vector3(def.Look.SeatSize[0], def.Look.SeatSize[1], def.Look.SeatSize[2]);
+                foreach (var seat in def.Seats) // 의자: 자리 칸마다
+                    Model(root, def.Look.SeatModel, World3dPlan.ToWorld(p.Pos[0] + seat.Offset[0], p.Pos[1] + seat.Offset[1]), seatSize, 0f, "seat " + def.Id);
             }
+        }
+
+        readonly Dictionary<Texture, Material> _modelMats = new Dictionary<Texture, Material>();
+        public int ModelCount { get; private set; }
+
+        /// <summary>
+        /// 3D 가구 모델 (09 9.15): 모델 경계를 size에 맞춰 늘이고, 바닥 가운데를 floor에 놓는다.
+        /// 바깥 틀은 월드 축으로 늘이고 안쪽 모델만 yaw로 돌린다. 재질은 점 필터 텍스처의 Lit, 텍스처마다 하나.
+        /// </summary>
+        bool Model(Transform parent, string id, Vector3 floor, Vector3 size, float yaw, string name)
+        {
+            var entry = Art.ArtRegistry.Current?.Model(id);
+            if (entry == null) return false;
+            var frame = new GameObject("Model " + name).transform;
+            frame.SetParent(parent, false);
+            var model = Instantiate(entry.Prefab, frame);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            var rs = model.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) { Kill(frame.gameObject); return false; }
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            var local = new Vector3(b.center.x, b.min.y, b.center.z) - frame.position;
+            frame.localScale = new Vector3(size.x / Mathf.Max(0.01f, b.size.x), size.y / Mathf.Max(0.01f, b.size.y), size.z / Mathf.Max(0.01f, b.size.z));
+            frame.position = floor - Vector3.Scale(local, frame.localScale);
+            foreach (var r in rs)
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var tex = mats[i] != null && mats[i].mainTexture != null ? mats[i].mainTexture : entry.Texture;
+                    mats[i] = ModelMaterial(tex);
+                }
+                r.sharedMaterials = mats;
+            }
+            ModelCount++;
+            return true;
+        }
+
+        Material ModelMaterial(Texture tex)
+        {
+            var key = tex != null ? tex : Texture2D.whiteTexture;
+            if (_modelMats.TryGetValue(key, out var m)) return m;
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Prop " + key.name };
+            if (tex != null) m.SetTexture("_BaseMap", tex);
+            m.SetFloat("_Smoothness", 0f);
+            _modelMats[key] = m;
+            return m;
+        }
+
+        static void Kill(GameObject go)
+        {
+            if (Application.isPlaying) Destroy(go); else DestroyImmediate(go);
         }
 
         Color Tint(string surface) => _b.Tints.TryGetValue(surface, out var hex) ? PlaceholderArt.Hex(hex) : Color.white;
@@ -199,7 +257,7 @@ namespace Talehold.View.World3D
         /// 지붕 걷기 (09 9.17 구현 규칙): 마우스 광선이 닿거나, 고른 주민·그려지는 주민을 가리거나, 실내 보기면
         /// 지붕을 숨기고 카메라를 향한 벽을 낮은 벽으로 바꾼다.
         /// </summary>
-        public void UpdateCutaway(Vector3 cameraForward, Ray? hover, IReadOnlyList<Vector3> feet, Vector3? selected, bool interiorView)
+        public void UpdateCutaway(Vector3 cameraForward, Ray? hover, List<Vector3> feet, Vector3? selected, bool interiorView)
         {
             if (_b == null) return;
             var cut = _b.Cutaway;
@@ -209,14 +267,16 @@ namespace Talehold.View.World3D
                 bool selectedHidden = selected.HasValue && CutawayPlan.Occludes(bld.Box, selected.Value, cut.ProbeHeights, cameraForward);
                 bool anyHidden = false;
                 if (cut.Occluders)
-                    foreach (var f in feet)
-                        if (CutawayPlan.Occludes(bld.Box, f, cut.ProbeHeights, cameraForward)) { anyHidden = true; break; }
+                    for (int k = 0; k < feet.Count && !anyHidden; k++)
+                        anyHidden = CutawayPlan.Occludes(bld.Box, feet[k], cut.ProbeHeights, cameraForward);
                 bool open = CutawayPlan.Open(hovered, selectedHidden, anyHidden, cut.Occluders, interiorView);
                 bld.Open = open;
                 bld.Roof.SetActive(!open);
                 foreach (var (outward, full, low) in bld.Walls)
                 {
-                    bool lowered = open && low != null && outward.Any(n => CutawayPlan.FacesCamera(n, cameraForward));
+                    bool lowered = false;
+                    if (open && low != null)
+                        for (int k = 0; k < outward.Length && !lowered; k++) lowered = CutawayPlan.FacesCamera(outward[k], cameraForward);
                     full.SetActive(!lowered);
                     if (low != null) low.SetActive(lowered);
                 }

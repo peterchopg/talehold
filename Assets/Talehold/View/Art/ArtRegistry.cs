@@ -20,9 +20,30 @@ namespace Talehold.View.Art
             public Sprite Sprite;
         }
 
+        /// <summary>3D 모델 (09 9.15): Props3D/{id}/{id}.fbx와 꺼낸 텍스처.</summary>
+        [Serializable]
+        public sealed class ModelEntry
+        {
+            public string Id;
+            public GameObject Prefab;
+            public Texture2D Texture;
+        }
+
         public const string ResourceName = "ArtRegistry";
 
         [SerializeField] List<Entry> entries = new List<Entry>();
+        [SerializeField] List<ModelEntry> models = new List<ModelEntry>();
+
+        public IReadOnlyList<ModelEntry> Models => models;
+        public void SetModels(IEnumerable<ModelEntry> list) => models = new List<ModelEntry>(list);
+
+        /// <summary>3D 모델. 없으면 null(상자로 그린다).</summary>
+        public ModelEntry Model(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (var m in models) if (m.Id == id && m.Prefab != null) return m;
+            return null;
+        }
 
         Dictionary<ArtKey, Sprite> _index;
         readonly HashSet<ArtKey> _warned = new HashSet<ArtKey>();

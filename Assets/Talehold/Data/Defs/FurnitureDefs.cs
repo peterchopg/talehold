@@ -34,6 +34,13 @@ namespace Talehold.Data
         /// <summary>[가로, 높이, 세로] 유닛.</summary>
         public float[] Size { get; set; } = { 0.8f, 0.4f, 0.8f };
         public string Color { get; set; } = "8C6B45";
+        /// <summary>3D 모델 ID (09 9.15 Props3D). 없거나 모델이 없으면 상자.</summary>
+        public string Model { get; set; }
+        /// <summary>모델의 앞을 맞추는 회전(도).</summary>
+        public float Yaw { get; set; }
+        /// <summary>자리마다 세우는 모델(의자 등)과 크기 [가로, 높이, 세로].</summary>
+        public string SeatModel { get; set; }
+        public float[] SeatSize { get; set; } = { 0.45f, 0.4f, 0.45f };
     }
 
     /// <summary>furniture.json 항목.</summary>
