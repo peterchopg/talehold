@@ -132,7 +132,7 @@ namespace Talehold.View
                 {
                     _map2d = new GameObject("Map 2D Pixel").AddComponent<World3D.MapView2D>();
                     _map2d.transform.SetParent(transform, false);
-                    _map2d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture, World3D.SiteMarks.From(world, w3.Pixel2d.Construction));
+                    _map2d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture, World3D.SiteMarks.From(world, w3.Pixel2d.Construction, w3.Pixel2d.SiteFloors));
                     RememberLevels();
                     _pixel.Target = World3D.World2dPlan.ToWorld(start[0], start[1]);
                 }
@@ -235,7 +235,7 @@ namespace Talehold.View
             var world = _runner.World;
             if (_map2d != null)
             {
-                _map2d.Rebuild(map, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture, World3D.SiteMarks.From(world, w3.Pixel2d.Construction));
+                _map2d.Rebuild(map, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture, World3D.SiteMarks.From(world, w3.Pixel2d.Construction, w3.Pixel2d.SiteFloors));
                 // 레벨이 바뀐 시설에 먼지 (16.11 커지는 순간)
                 foreach (var e in world.Map.Facilities.All)
                 {

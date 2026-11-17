@@ -441,6 +441,8 @@ namespace Talehold.Data
         public World3dPixel2dBlocks Blocks { get; set; } = new World3dPixel2dBlocks();
         /// <summary>공사·빈 부지·먼지 그림 (16.11 단계 9c).</summary>
         public World3dPixel2dConstruction Construction { get; set; } = new World3dPixel2dConstruction();
+        /// <summary>건물이 없는 야외 시설의 장소 ID → 부지 바닥 그림과 테두리 여백.</summary>
+        public Dictionary<string, World3dPixel2dSiteFloor> SiteFloors { get; set; } = new Dictionary<string, World3dPixel2dSiteFloor>();
         /// <summary>가구 ID → 도트 가구 그림.</summary>
         public Dictionary<string, string> Props { get; set; } = new Dictionary<string, string>();
         /// <summary>가구 ID → 자리마다 세우는 그림(의자).</summary>
@@ -464,11 +466,21 @@ namespace Talehold.Data
         public float DustSeconds { get; set; } = 1.2f;
     }
 
+    public sealed class World3dPixel2dSiteFloor
+    {
+        public string Sprite { get; set; }
+        public int Inset { get; set; }
+    }
+
     public sealed class World3dPixel2dBlocks
     {
         public string CastleWall { get; set; }
         public string Tower { get; set; }
         public string High { get; set; }
+        /// <summary>열린 건물 뒤벽의 창 있는 높은 벽. 비어 있으면 High를 쓴다.</summary>
+        public string HighWindow { get; set; }
+        /// <summary>창 사이 벽 칸 수. 0이면 창을 놓지 않는다.</summary>
+        public int WindowEvery { get; set; }
         public string Low { get; set; }
         public string Inner { get; set; }
         /// <summary>공사 칸(비계) 블록 그림과 색 (16.11 단계 9b).</summary>

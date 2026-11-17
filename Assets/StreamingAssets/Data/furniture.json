@@ -14,5 +14,6 @@
   {"id": "altar", "name": "제단", "activities": ["Resting"], "seats": [{"offset": [1, -1], "facing": "W"}, {"offset": [1, 0], "facing": "W"}, {"offset": [1, 1], "facing": "W"}], "look": {"size": [0.9, 0.9, 0.5], "color": "C9B98F"}},
   {"id": "workbench", "name": "작업대", "activities": ["Working"], "seats": [{"offset": [1, 0], "facing": "W"}], "look": {"size": [1.0, 0.8, 0.6], "color": "9A6A3E"}},
   {"id": "weapon_rack", "name": "무기 걸이", "activities": [], "seats": [], "look": {"size": [0.9, 1.4, 0.4], "color": "7A5230"}},
-  {"id": "crate", "name": "상자", "activities": [], "seats": [], "look": {"size": [0.7, 0.6, 0.7], "color": "9C7A4E"}}
+  {"id": "crate", "name": "상자", "activities": [], "seats": [], "look": {"size": [0.7, 0.6, 0.7], "color": "9C7A4E"}},
+  {"id": "wheelbarrow", "name": "손수레", "activities": [], "seats": [], "look": {"size": [0.8, 0.5, 1.0], "color": "8C6945"}}
 ]

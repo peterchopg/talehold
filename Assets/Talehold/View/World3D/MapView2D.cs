@@ -62,6 +62,9 @@ namespace Talehold.View.World3D
                     for (int x = d.Rect[0]; x < d.Rect[0] + d.Rect[2]; x++)
                         if (d.IsRoom(new SimTile(x, y)) || d.IsDoor(new SimTile(x, y))) floorOf[new SimTile(x, y)] = floor;
             }
+            if (marks != null)
+                foreach (var (t, sprite) in marks.Floors)
+                    if (floorOf.ContainsKey(t) && !Layout.Path.Contains(t)) floorOf[t] = sprite;
             foreach (var group in floorOf.Where(kv => kv.Value != null).GroupBy(kv => kv.Value).OrderBy(g => g.Key, System.StringComparer.Ordinal))
                 FloorMesh(group.Key, group.Select(kv => kv.Key));
 
@@ -90,7 +93,14 @@ namespace Talehold.View.World3D
                         if (y == y0) outward.Add(Vector3.forward);
                         if (y == y1) outward.Add(Vector3.back);
                         bool low = World3dPlan.WallHeight(outward, forward, 1f, 0f) < 0.5f;
-                        Block(low ? _p.Blocks.Low : _p.Blocks.High, t, tint);
+                        string wall = low ? _p.Blocks.Low : _p.Blocks.High;
+                        bool corner = (x == x0 || x == x1) && (y == y0 || y == y1);
+                        int along = y == y0 || y == y1 ? x - x0 : y - y0;
+                        if (!low && !corner && _p.Blocks.WindowEvery > 0 &&
+                            !string.IsNullOrEmpty(_p.Blocks.HighWindow) &&
+                            along % _p.Blocks.WindowEvery == _p.Blocks.WindowEvery / 2)
+                            wall = _p.Blocks.HighWindow;
+                        Block(wall, t, tint);
                     }
             }
 
@@ -121,8 +131,17 @@ namespace Talehold.View.World3D
 
             // 나무: 맵 해석의 나무 자리에 차례로 고른 나무 그림
             var trees = Layout.Props.Where(p => p.Kind == "tree").ToList();
+            var usedPlots = marks != null ? new HashSet<SimTile>(marks.Floors.Select(f => f.tile)) : new HashSet<SimTile>();
             for (int i = 0; i < trees.Count && _p.Trees.Count > 0; i++)
-                Prop(_p.Trees[i % _p.Trees.Count], trees[i].X, trees[i].Y, 0f);
+            {
+                int treeX = Mathf.RoundToInt(trees[i].X), treeY = Mathf.RoundToInt(trees[i].Y);
+                bool nearSite = false;
+                for (int dx = -2; dx <= 2 && !nearSite; dx++)
+                    for (int dy = -2; dy <= 2 && !nearSite; dy++)
+                        nearSite = usedPlots.Contains(new SimTile(treeX + dx, treeY + dy));
+                if (!nearSite)
+                    Prop(_p.Trees[i % _p.Trees.Count], trees[i].X, trees[i].Y, 0f);
+            }
         }
 
         string FloorSprite(string tileId) => tileId != null && _p.Floors.TryGetValue(tileId, out var s) ? s : null;
