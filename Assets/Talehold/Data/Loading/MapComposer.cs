@@ -16,6 +16,7 @@ namespace Talehold.Data
             if (map?.Grid == null) return;
             if (map.BaseGrid == null) map.BaseGrid = map.Grid;
             if (map.OwnBuildings == null) { map.OwnBuildings = new List<BuildingDef>(map.Buildings); map.OwnFurniture = new List<FurniturePlacementDef>(map.Furniture); }
+            if (map.OwnZoneSlots == null) { map.OwnZoneSlots = new List<List<int[]>>(); foreach (var z in map.Zones) map.OwnZoneSlots.Add(new List<int[]>(z.Slots)); }
 
             var buildings = new List<BuildingDef>(map.OwnBuildings);
             var furniture = new List<FurniturePlacementDef>(map.OwnFurniture);
@@ -31,6 +32,19 @@ namespace Talehold.Data
                 }
             map.Buildings = buildings;
             map.Furniture = furniture;
+            // 구역 슬롯: 맵 파일의 슬롯 뒤에 시설 목록 순서대로 레벨의 zoneSlots를 붙인다 (16.5 단계 8c).
+            for (int i = 0; i < map.Zones.Count && i < map.OwnZoneSlots.Count; i++)
+            {
+                var zone = map.Zones[i];
+                var slots = new List<int[]>(map.OwnZoneSlots[i]);
+                if (facilities != null)
+                    foreach (var f in facilities)
+                    {
+                        var level = f.Level(levelOf(f));
+                        if (level != null && level.ZoneSlots.TryGetValue(zone.Id ?? "", out var extra)) slots.AddRange(extra);
+                    }
+                zone.Slots = slots;
+            }
             map.Grid = Stamp(map.BaseGrid, buildings);
         }
 

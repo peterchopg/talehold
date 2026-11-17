@@ -83,6 +83,8 @@ namespace Talehold.Data
         public string Consume { get; set; }
         /// <summary>완료할 때 줄이는 스트레스 (16.5 단계 8, 사당 기도). 사실을 남기고 그 사실을 원인으로 바꾼다.</summary>
         public float StressRelief { get; set; }
+        /// <summary>직무에 침상 시설(jobs.json beds)이 있고 지어져 빈 자리가 있으면 place 대신 그곳으로 간다 (16.5 단계 8c).</summary>
+        public bool JobBeds { get; set; }
     }
 
     public static class ExecConsumes

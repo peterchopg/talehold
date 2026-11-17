@@ -180,7 +180,7 @@ namespace Talehold.Sim.AI
         void Relieve(World world, Character c, ExecDef exec)
         {
             long now = world.Clock.Tick;
-            string place = PlaceOf(exec, c, _data);
+            string place = PlaceOf(world, exec, c, _data);
             string placeName = place == null ? "" : FacilityOrders.PlaceName(_data, place);
             var fact = world.Log.Record(now, LogType.StateChange, "StressRelieved", 1, new[] { c.Id },
                 textKey: "log.action.StressRelieved", textArgs: new[] { c.Name, placeName });
@@ -209,7 +209,7 @@ namespace Talehold.Sim.AI
             if (map == null) return null;
             if (exec.Kind == ExecKinds.Wander) return WanderTarget(world, c, exec.Radius);
 
-            string place = PlaceOf(exec, c, data);
+            string place = PlaceOf(world, exec, c, data);
             if (place == null) return null;
             // 이 장소·활동에 자리가 있으면 가장 가까운 빈 자리를 쥐고 그 칸으로 (15.3)
             if (map.Seats.Covers(place, exec.Activity))
@@ -219,12 +219,21 @@ namespace Talehold.Sim.AI
         }
 
         /// <summary>행동의 장소 ID: here·wander·interact면 null, workplace면 직무의 작업장.</summary>
-        public static string PlaceOf(ExecDef exec, Character c, GameData data)
+        public static string PlaceOf(World world, ExecDef exec, Character c, GameData data)
         {
             if (exec == null || exec.Kind == ExecKinds.Wander || exec.Kind == ExecKinds.Interact) return null;
             string place = exec.Place ?? ExecPlaces.Here;
             if (place == ExecPlaces.Here) return null;
-            if (place == ExecPlaces.Workplace) place = data.Job(c.JobId ?? JobKinds.None)?.Workplace;
+            if (place == ExecPlaces.Workplace) return data.Job(c.JobId ?? JobKinds.None)?.Workplace;
+            if (exec.JobBeds)
+            {
+                // 직무의 침상 시설 (16.5 단계 8c): 지어져 있고 빈 자리가 있으면 그곳, 아니면 원래 장소
+                string beds = data.Job(c.JobId ?? JobKinds.None)?.Beds;
+                var map = world?.Map;
+                if (beds != null && map != null && (map.Facilities?.Find(beds)?.Level ?? 0) >= 1
+                    && map.Seats.Covers(beds, exec.Activity) && map.Seats.AnyFree(beds, exec.Activity, c.Id))
+                    return beds;
+            }
             return place;
         }
 
@@ -233,7 +242,7 @@ namespace Talehold.Sim.AI
         {
             var seats = world.Map?.Seats;
             if (seats == null || def.Exec == null) return false;
-            string place = PlaceOf(def.Exec, c, data);
+            string place = PlaceOf(world, def.Exec, c, data);
             return place != null && seats.Covers(place, def.Exec.Activity) && !seats.AnyFree(place, def.Exec.Activity, c.Id);
         }
 

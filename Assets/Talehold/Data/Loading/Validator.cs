@@ -421,6 +421,16 @@ namespace Talehold.Data
                     if (!FacilityZones.All.Contains(f.Zone)) errors.Add(new DataError(src, $"{at}: zone '{f.Zone}'"));
                     if (f.Kind == FacilityKinds.Core && !map.Workplaces.ContainsKey(f.Id ?? "")) errors.Add(new DataError(src, $"{at}: core 시설은 맵 workplaces에 장소가 있어야 합니다"));
                     if (f.Levels.Count == 0) errors.Add(new DataError(src, $"{at}: 레벨이 없습니다"));
+                    foreach (var lv in f.Levels)
+                        foreach (var zs in lv.ZoneSlots)
+                        {
+                            if (!map.Zones.Any(z => z.Id == zs.Key)) { errors.Add(new DataError(src, $"{at}: zoneSlots 구역 '{zs.Key}'가 맵에 없습니다")); continue; }
+                            foreach (var p in zs.Value)
+                                if (p == null || p.Length != 2 || map.BaseGrid == null || !map.BaseGrid.InBounds(Tile.From(p)) || !map.BaseGrid.IsWalkable(Tile.From(p)))
+                                    errors.Add(new DataError(src, $"{at}: zoneSlots '{zs.Key}' 좌표가 맵 안의 걸을 수 있는 칸이 아닙니다"));
+                                else if (list.Any(o => o.PlotValid && o.InPlot(p[0], p[1])))
+                                    errors.Add(new DataError(src, $"{at}: zoneSlots '{zs.Key}' ({p[0]},{p[1]})가 시설 부지 안입니다"));
+                        }
                     if (f.Growth != FacilityGrowths.Command && f.Levels.Count > 1)
                     {
                         var d = f.Demand;
@@ -1068,6 +1078,8 @@ namespace Talehold.Data
                 if (j.Skill != null && !skills.Contains(j.Skill)) errors.Add(new DataError(src, $"{j.Id}: 기술 '{j.Skill}'가 없습니다"));
                 if ((j.Kind == JobKinds.None) != (j.Workplace == null))
                     errors.Add(new DataError(src, $"{j.Id}: 무직만 작업장이 없고, 나머지는 작업장이 있어야 합니다"));
+                if (j.Beds != null && !data.Facilities.Values.Any(l => l.Any(f => f.Id == j.Beds)))
+                    errors.Add(new DataError(src, $"{j.Id}: 침상 시설 '{j.Beds}'가 facilities.json에 없습니다"));
                 // 작업장 시설은 모든 맵에 지점이 있어야 한다 (13.14).
                 if (j.Workplace != null)
                     foreach (var map in data.Maps.Where(m => !m.Workplaces.ContainsKey(j.Workplace)))
@@ -1188,6 +1200,8 @@ namespace Talehold.Data
                 if (pair.Value <= 0f) errors.Add(new DataError(src, $"{at}: {pair.Key} 회복량은 양수여야 합니다"));
             }
             if (e.Restore.Count > 0 && e.Kind != ExecKinds.Timed) errors.Add(new DataError(src, $"{at}: restore는 완료가 있는 timed에만 씁니다"));
+            if (e.JobBeds && (e.Place == ExecPlaces.Here || e.Place == ExecPlaces.Workplace))
+                errors.Add(new DataError(src, $"{at}: jobBeds는 시설 장소가 있는 행동에만 씁니다"));
             if (e.StressRelief < 0f || (e.StressRelief > 0f && e.Kind != ExecKinds.Timed))
                 errors.Add(new DataError(src, $"{at}: stressRelief는 timed 행동의 0 이상 값입니다"));
             if (e.Consume != null && (e.Kind != ExecKinds.Timed
