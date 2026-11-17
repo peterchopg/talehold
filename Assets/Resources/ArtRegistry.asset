@@ -79,6 +79,10 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: 92f9a4f023508404a84467c21abe6bfd, type: 3}
   - Kind: 0
     Id: garon
+    Variant: battle
+    Sprite: {fileID: 21300000, guid: 3761829d34b3bda43af43a59ba576686, type: 3}
+  - Kind: 0
+    Id: garon
     Variant: life
     Sprite: {fileID: 21300000, guid: ac61be930d45994439a9018602e7d019, type: 3}
   - Kind: 0
@@ -93,6 +97,10 @@ MonoBehaviour:
     Id: garon
     Variant: sheet
     Sprite: {fileID: 21300000, guid: e78631c3dcfee1240afb732a2fc057c3, type: 3}
+  - Kind: 0
+    Id: garon
+    Variant: social
+    Sprite: {fileID: 21300000, guid: 813010c5ef073654696db88014a529b6, type: 3}
   - Kind: 0
     Id: garon
     Variant: work

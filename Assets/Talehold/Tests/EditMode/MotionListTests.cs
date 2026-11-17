@@ -42,8 +42,20 @@ namespace Talehold.Tests
             Assert.AreEqual("saw", _data.Job("carpenter").WorkMotion);
             foreach (var id in new[] { "pray", "saw", "build" })
                 Assert.IsNotNull(_data.Motions.Motion(id), id);
-            Assert.AreEqual("sit", _data.Motions.Motion("pray").Fallback, "그림이 없으면 앉기");
+            Assert.AreEqual("pray_baked", _data.Motions.Motion("pray").Fallback, "work 시트가 없는 인물은 옛 그림");
             Assert.AreEqual("strike", _data.Motions.Motion("build").Fallback, "그림이 없으면 망치질");
+        }
+
+        [Test]
+        public void NewWorkMotionsKeepOldSheetsAsFallback()
+        {
+            foreach (var id in new[] { "stir", "serve", "tend", "pray", "saw" })
+            {
+                var motion = _data.Motions.Motion(id);
+                Assert.AreEqual("work", motion.Sheet, id);
+                Assert.AreEqual(id + "_baked", motion.Fallback, id);
+                Assert.IsNotNull(_data.Motions.Motion(id + "_baked"), id);
+            }
         }
 
         [Test]
