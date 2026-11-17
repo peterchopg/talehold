@@ -37,7 +37,7 @@
     "infirmary": [[20, 51]],
     "storehouse": [[50, 19]],
     "keep": [[32, 30]],
-    "gather_site": [[32, 57]], "shrine": [[51, 40]]
+    "gather_site": [[32, 57]], "shrine": [[51, 40]], "workshop": [[39, 10]]
   },
   "keep": {"area": [[28, 26], [36, 34]], "hp": 300},
   "spawn": [32, 41],

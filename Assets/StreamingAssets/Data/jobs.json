@@ -14,5 +14,6 @@
   { "id": "scout", "scouting": true, "name": "정찰병", "kind": "employed", "workplace": "gather_site", "skill": "ranged", "wage": 15 },
   { "id": "healer", "workMotion": "tend", "name": "치유사", "kind": "employed", "workplace": "infirmary", "skill": "healing", "wage": 12 },
   { "id": "laborer", "workMotion": "strike", "name": "인부", "kind": "employed", "workplace": "keep", "skill": "craft", "wage": 10, "builds": true },
+  { "id": "carpenter", "workMotion": "strike", "name": "목수", "kind": "employed", "workplace": "workshop", "skill": "craft", "wage": 12, "builds": true },
   { "id": "none", "name": "무직", "kind": "none" }
 ]

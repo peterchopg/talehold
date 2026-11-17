@@ -594,7 +594,7 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 
 | 출처 | 필드 | 값 (1차) |
 |------|------|-----------|
-| 직무 `jobs.json` | `workMotion` | 농부 `dig` · 요리사 `stir` · 여관 주인 `serve` · 대장장이 `strike` · 인부 `strike` · 치유사 `tend` · 기사·병사 `attack` · 채집꾼·정찰병 없음 (성 밖 `Away`라 보이지 않는다) |
+| 직무 `jobs.json` | `workMotion` | 농부 `dig` · 요리사 `stir` · 여관 주인 `serve` · 대장장이 `strike` · 인부·목수 `strike` · 치유사 `tend` · 기사·병사 `attack` · 채집꾼·정찰병 없음 (성 밖 `Away`라 보이지 않는다) |
 | 기술 `skills.json` | `trainMotion` | 근접·사격·마법 `attack` · 지휘 `shout` · 그 밖 `attack` |
 | 생활 행동 `actions.json` | `motion`, `motionFrom`, `moveMotion` | L1 직무 → `motionFrom: job`(직무의 `workMotion`) · L2 훈련 → `motionFrom: trainSkill`(훈련 기술의 `trainMotion`) · L3 `eat` · L4 `lie` · L5 `sit` · L6 `drink` · L7 상호작용이 정함 · L8 `reach` · L9 `lie` · L10 `tend` · L11 `idle` |
 | 붕괴 행동 `actions.json` | `motion` | X1 폭음 `sway` · X2 은둔 `slump` · X3 폭발 `shout` · X4 탈영 `idle` (걷는 동안은 걸음) |

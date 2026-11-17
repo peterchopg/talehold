@@ -111,7 +111,8 @@ namespace Talehold.Sim.Fortress
             int workers = 0;
             foreach (var c in world.Characters.Present())
                 if (c.Status == CharacterStatus.Active && c.Activity == Activity.Working && c.JobId != null && _builderJobs.Contains(c.JobId)) workers++;
-            site.WorkMinutes += workers;
+            if (workers == 0) return;
+            site.WorkMinutes += workers * facilities.EffectProduct(FacilityEffects.BuildSpeed); // 목공소 (16.5 단계 8b)
             if (site.WorkMinutes < site.RequiredMinutes) return;
 
             Complete(world, site);
