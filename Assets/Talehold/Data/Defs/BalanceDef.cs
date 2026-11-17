@@ -393,6 +393,8 @@ namespace Talehold.Data
         public World3dResidents Residents { get; set; } = new World3dResidents();
         public World3dOverlay Overlay { get; set; } = new World3dOverlay();
         public World3dWalls Walls { get; set; } = new World3dWalls();
+        /// <summary>등각 도트 2D 비교 시험 (09 9.19).</summary>
+        public World3dPixel2d Pixel2d { get; set; } = new World3dPixel2d();
         public float Bloom { get; set; } = 0.6f;
         public float BloomThreshold { get; set; } = 0.9f;
         public float Vignette { get; set; } = 0.2f;
@@ -423,6 +425,34 @@ namespace Talehold.Data
         public float Low { get; set; } = 0.3f;
         /// <summary>칸막이(방 사이 벽)의 높이.</summary>
         public float Inner { get; set; } = 0.7f;
+    }
+
+    /// <summary>등각 도트 2D 비교 시험 (09 9.19): 그림 이름은 Resources/Pixel2D/{Floors,Blocks,Props}의 파일 이름.</summary>
+    public sealed class World3dPixel2d
+    {
+        public bool Enabled { get; set; }
+        /// <summary>3D 타일 ID → 도트 바닥 그림.</summary>
+        public Dictionary<string, string> Floors { get; set; } = new Dictionary<string, string>();
+        public World3dPixel2dBlocks Blocks { get; set; } = new World3dPixel2dBlocks();
+        /// <summary>가구 ID → 도트 가구 그림.</summary>
+        public Dictionary<string, string> Props { get; set; } = new Dictionary<string, string>();
+        /// <summary>가구 ID → 자리마다 세우는 그림(의자).</summary>
+        public Dictionary<string, string> SeatProps { get; set; } = new Dictionary<string, string>();
+        public List<string> Trees { get; set; } = new List<string>();
+        /// <summary>앞뒤 순서: z = 바닥 점 y × zPerY. 바닥은 floorZ(맨 뒤).</summary>
+        public float ZPerY { get; set; } = 0.01f;
+        public float FloorZ { get; set; } = 5f;
+        /// <summary>가구 기준점을 칸 가운데에서 내리는 거리(유닛).</summary>
+        public float PropDrop { get; set; } = 0.25f;
+    }
+
+    public sealed class World3dPixel2dBlocks
+    {
+        public string CastleWall { get; set; }
+        public string Tower { get; set; }
+        public string High { get; set; }
+        public string Low { get; set; }
+        public string Inner { get; set; }
     }
 
     /// <summary>장소의 바닥 타일과 벽 색.</summary>

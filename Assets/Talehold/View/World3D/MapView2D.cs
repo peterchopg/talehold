@@ -1,0 +1,183 @@
+using System.Collections.Generic;
+using System.Linq;
+using Talehold.Data;
+using Talehold.View.Map;
+using UnityEngine;
+using SimTile = Talehold.Data.Tile;
+
+namespace Talehold.View.World3D
+{
+    /// <summary>
+    /// 등각 도트 2D 비교 시험 (09 9.19): 같은 맵을 손으로 그린 도트 스프라이트로 그린다.
+    /// 그림은 Resources/Pixel2D/{Floors,Blocks,Props}. 앞뒤는 z = 바닥 점 y × zPerY(아래일수록 카메라 가까이).
+    /// </summary>
+    public sealed class MapView2D : MonoBehaviour
+    {
+        World3dBalance _b;
+        World3dPixel2d _p;
+        readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
+        readonly Dictionary<Texture, Material> _floorMats = new Dictionary<Texture, Material>();
+        Material _spriteMat;
+
+        public PlaceholderArt.Layout Layout { get; private set; }
+        public int SpriteCount { get; private set; }
+        public int MissingCount { get; private set; }
+
+        public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture)
+        {
+            _b = b;
+            _p = b.Pixel2d;
+            Layout = PlaceholderArt.Analyze(map, art);
+            var grid = map.Grid;
+            int margin = Mathf.Max(0, art.Props.Margin);
+
+            // 바닥: 칸마다 그 칸의 바닥 그림 하나, 그림마다 메시 하나로 묶는다
+            var flats = World3dPlan.Flats(Layout).ToDictionary(f => f.Tile, f => f.Surface);
+            var floorOf = new Dictionary<SimTile, string>();
+            for (int y = -margin; y < grid.Height + margin; y++)
+                for (int x = -margin; x < grid.Width + margin; x++)
+                {
+                    var t = new SimTile(x, y);
+                    string surface = flats.TryGetValue(t, out var s) ? s : Layout.Inside.Contains(t) ? "ground" : "outside";
+                    floorOf[t] = FloorSprite(b.Tiles.TryGetValue(surface, out var tile) ? tile : null);
+                }
+            foreach (var d in map.Buildings.Where(d => d.Valid))
+            {
+                string floor = FloorSprite(World3dPlan.PlaceLook(b, d.Place).floor);
+                for (int y = d.Rect[1]; y < d.Rect[1] + d.Rect[3]; y++)
+                    for (int x = d.Rect[0]; x < d.Rect[0] + d.Rect[2]; x++)
+                        if (d.IsRoom(new SimTile(x, y)) || d.IsDoor(new SimTile(x, y))) floorOf[new SimTile(x, y)] = floor;
+            }
+            foreach (var group in floorOf.Where(kv => kv.Value != null).GroupBy(kv => kv.Value).OrderBy(g => g.Key, System.StringComparer.Ordinal))
+                FloorMesh(group.Key, group.Select(kv => kv.Key));
+
+            // 성벽·탑
+            var towers = new HashSet<SimTile>(map.Towers.Select(t => SimTile.From(t.Pos)));
+            foreach (var t in Layout.Walls.Where(t => !towers.Contains(t)).OrderBy(t => t.Y).ThenBy(t => t.X)) Block(_p.Blocks.CastleWall, t, Color.white);
+            foreach (var t in towers.OrderBy(t => t.Y).ThenBy(t => t.X)) Block(_p.Blocks.Tower, t, Color.white);
+
+            // 건물: 앞벽 낮게·뒤벽 높게(열린 건물, 15.2), 칸막이 중간
+            var forward = World3dPlan.CameraForward(b);
+            var outward = new List<Vector3>(2);
+            foreach (var d in map.Buildings.Where(d => d.Valid))
+            {
+                var (_, wallHex) = World3dPlan.PlaceLook(b, d.Place);
+                var tint = wallHex != null ? PlaceholderArt.Hex(wallHex) : Color.white;
+                int x0 = d.Rect[0], y0 = d.Rect[1], x1 = x0 + d.Rect[2] - 1, y1 = y0 + d.Rect[3] - 1;
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        var t = new SimTile(x, y);
+                        if (!d.IsWall(t)) continue;
+                        if (d.IsInterior(t)) { Block(_p.Blocks.Inner, t, tint); continue; }
+                        outward.Clear();
+                        if (x == x0) outward.Add(Vector3.left);
+                        if (x == x1) outward.Add(Vector3.right);
+                        if (y == y0) outward.Add(Vector3.forward);
+                        if (y == y1) outward.Add(Vector3.back);
+                        bool low = World3dPlan.WallHeight(outward, forward, 1f, 0f) < 0.5f;
+                        Block(low ? _p.Blocks.Low : _p.Blocks.High, t, tint);
+                    }
+            }
+
+            // 가구·의자
+            if (furniture != null)
+                foreach (var f in map.Furniture)
+                {
+                    var def = furniture.FirstOrDefault(d => d.Id == f.Type);
+                    if (def == null || f.Pos == null) continue;
+                    if (_p.Props.TryGetValue(def.Id, out var sprite)) Prop(sprite, f.Pos[0], f.Pos[1], 0f);
+                    if (_p.SeatProps.TryGetValue(def.Id, out var seatSprite))
+                        foreach (var s in def.Seats) Prop(seatSprite, f.Pos[0] + s.Offset[0], f.Pos[1] + s.Offset[1], 0.05f);
+                }
+
+            // 나무: 맵 해석의 나무 자리에 차례로 고른 나무 그림
+            var trees = Layout.Props.Where(p => p.Kind == "tree").ToList();
+            for (int i = 0; i < trees.Count && _p.Trees.Count > 0; i++)
+                Prop(_p.Trees[i % _p.Trees.Count], trees[i].X, trees[i].Y, 0f);
+        }
+
+        string FloorSprite(string tileId) => tileId != null && _p.Floors.TryGetValue(tileId, out var s) ? s : null;
+
+        Sprite Load(string folder, string name)
+        {
+            string key = folder + "/" + name;
+            if (_sprites.TryGetValue(key, out var s)) return s;
+            s = Resources.Load<Sprite>("Pixel2D/" + key);
+            if (s == null) { MissingCount++; Debug.LogWarning($"[Pixel2D] 그림 없음: {key}"); }
+            _sprites[key] = s;
+            return s;
+        }
+
+        /// <summary>바닥 마름모 메시: 칸 가운데마다 2×1 유닛 사각형, 그림 한 장 전체를 UV로.</summary>
+        void FloorMesh(string name, IEnumerable<SimTile> tiles)
+        {
+            var sprite = Load("Floors", name);
+            if (sprite == null) return;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            foreach (var t in tiles)
+            {
+                var c = World2dPlan.ToWorld(t.X, t.Y);
+                c.z = _p.FloorZ;
+                int i = verts.Count;
+                verts.Add(c + new Vector3(-1f, -0.5f)); uvs.Add(new Vector2(0, 0));
+                verts.Add(c + new Vector3(-1f, 0.5f)); uvs.Add(new Vector2(0, 1));
+                verts.Add(c + new Vector3(1f, 0.5f)); uvs.Add(new Vector2(1, 1));
+                verts.Add(c + new Vector3(1f, -0.5f)); uvs.Add(new Vector2(1, 0));
+                tris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            }
+            var mesh = new Mesh { name = "Floor " + name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            var go = new GameObject("Floor " + name);
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = FloorMaterial(sprite.texture);
+        }
+
+        Material FloorMaterial(Texture tex)
+        {
+            if (_floorMats.TryGetValue(tex, out var m)) return m;
+            // 스프라이트 셰이더(빛 없음, 알파 섞기): 마름모 바깥의 투명이 이웃 칸을 덮지 않는다
+            m = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default")) { name = "Floor " + tex.name };
+            m.SetTexture("_MainTex", tex);
+            _floorMats[tex] = m;
+            return m;
+        }
+
+        /// <summary>벽 블록: 그림 기준점(아래 가운데) = 칸 마름모의 아래 꼭짓점. 앞뒤는 칸 가운데 y로.</summary>
+        void Block(string name, SimTile t, Color tint)
+        {
+            var sprite = Load("Blocks", name);
+            if (sprite == null) return;
+            var c = World2dPlan.ToWorld(t.X, t.Y);
+            Place("Block " + name, sprite, new Vector3(c.x, c.y - 0.5f, c.y * _p.ZPerY), tint);
+        }
+
+        /// <summary>가구·나무: 그림 기준점(아래 가운데) = 칸 가운데에서 바닥 마름모 아래로 조금. lift는 앞뒤 순서 보정.</summary>
+        void Prop(string name, float x, float y, float lift)
+        {
+            var sprite = Load("Props", name);
+            if (sprite == null) return;
+            var c = World2dPlan.ToWorld(x, y);
+            Place("Prop " + name, sprite, new Vector3(c.x, c.y - _p.PropDrop, (c.y + lift) * _p.ZPerY), Color.white);
+        }
+
+        void Place(string name, Sprite sprite, Vector3 at, Color tint)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.transform.position = at;
+            var sr = go.AddComponent<SpriteRenderer>();
+            if (_spriteMat == null) _spriteMat = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default")) { name = "Pixel2D Sprite" };
+            sr.sharedMaterial = _spriteMat;
+            sr.sprite = sprite;
+            sr.color = tint;
+            SpriteCount++;
+        }
+    }
+}

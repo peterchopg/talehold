@@ -60,8 +60,10 @@ namespace Talehold.Tools.Editor
             // -snapshot3d: 도트 3D 화면으로 찍는다 (09 9.17). -snapshotScale n: 배율(기본 world3d.defaultScale)
             bool view3d = Environment.GetCommandLineArgs().Contains("-snapshot3d");
             WhiteboxBootstrap.ForceWorld3d = view3d;
+            WhiteboxBootstrap.ForcePixel2d = Environment.GetCommandLineArgs().Contains("-snapshot2d"); // 등각 도트 2D (09 9.19)
             bool built = bootstrap.Build();
             WhiteboxBootstrap.ForceWorld3d = false;
+            WhiteboxBootstrap.ForcePixel2d = false;
             if (!built) throw new InvalidOperationException("런을 만들지 못했습니다(데이터 오류)");
             var runner = bootstrap.GetComponent<SimRunner>();
             for (int i = 0; i < ticks; i++)

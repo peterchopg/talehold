@@ -4,6 +4,7 @@ using Talehold.Sim.Combat;
 using Talehold.Sim.Core;
 using Talehold.Sim.Run;
 using Talehold.View.Map;
+using Talehold.View.World3D;
 using UnityEngine;
 
 namespace Talehold.View.Battle
@@ -31,13 +32,24 @@ namespace Talehold.View.Battle
         GameData _data;
         Sprite _disc;
         BattleSim _battle;
+        bool _flat;
+        Material _spriteMat;
         long _lastStep = -1;
 
-        public void Build(Grid grid, GameData data)
+        public void Build(Grid grid, GameData data, bool flat = false)
         {
             _grid = grid;
             _data = data;
+            _flat = flat;
+            if (_flat) _spriteMat = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"));
             _disc = WhiteboxSprites.Disc();
+        }
+
+        void OnDestroy()
+        {
+            if (_spriteMat == null) return;
+            if (Application.isPlaying) Destroy(_spriteMat);
+            else DestroyImmediate(_spriteMat);
         }
 
         public void Refresh(World world, float alpha)
@@ -65,9 +77,10 @@ namespace Talehold.View.Battle
                     m.To = new Vector2(u.Position.X, u.Position.Y);
                 }
                 var p = Vector2.Lerp(m.From, m.To, alpha);
-                var w = IsoMapping.ToWorld(_grid, p.x, p.y);
+                var w = _flat ? World2dPlan.ToWorld(p.x, p.y) : IsoMapping.ToWorld(_grid, p.x, p.y);
+                if (_flat) w.z = w.y * _data.Balance.World3d.Pixel2d.ZPerY - 0.002f;
                 m.Root.position = w;
-                m.Body.sortingOrder = SortingOrders.Characters - Mathf.RoundToInt(w.y * 100f);
+                m.Body.sortingOrder = _flat ? 0 : SortingOrders.Characters - Mathf.RoundToInt(w.y * 100f);
                 m.Body.color = u.Down ? Dead : Alive;
                 m.Body.transform.localRotation = Quaternion.Euler(0, 0, u.Down ? 80f : 0f);
                 m.Name.text = u.Down ? "" : $"{u.Enemy.Def.Name} {Mathf.CeilToInt(u.Hp)}";
@@ -83,6 +96,7 @@ namespace Talehold.View.Battle
             body.transform.localScale = Vector3.one * 0.85f;
             var art = Art.ArtRegistry.Current.Enemy(u.Enemy.Def.Id); // 같은 이름의 에셋이 있으면 그것 (09 9.7)
             body.sprite = art != null ? art : Map.PlaceholderArt.Body; // 같은 실루엣의 붉은 갑옷 (09 9.8 W6)
+            if (_spriteMat != null) body.sharedMaterial = _spriteMat;
             var name = WhiteboxSprites.Label(root, u.Enemy.Def.Name, new Vector3(0f, 0.42f, 0f), new Color(1f, 0.7f, 0.65f), SortingOrders.CharacterLabels, 0.08f);
             var p = new Vector2(u.Position.X, u.Position.Y);
             return new Marker { Root = root, Body = body, Name = name, From = p, To = p };
