@@ -50,6 +50,7 @@ namespace Talehold.Sim.Run
             world.Pipeline.Register(TickStage.ActionProgress, new LifeActionSystem(data, interactions));
             var passive = new Social.PassiveInteractionSystem(data, interactions);
             world.Pipeline.Register(TickStage.ActionProgress, new ProductionSystem(data, passive)); // 근무 구간 끝의 산출 확정 (13.5)
+            world.Pipeline.Register(TickStage.ActionProgress, new FacilityConstructionSystem(data)); // 행동 진행 끝: 공사·완공 (16.9)
             world.Pipeline.Register(TickStage.Decisions, new DecisionSystem(data, interactions));
             world.Pipeline.Register(TickStage.Thresholds, new Log.ThresholdSystem(data));
             var movement = new MovementSystem(data);
@@ -83,6 +84,7 @@ namespace Talehold.Sim.Run
             var payroll = new Payroll(data);
             world.Daily.At(data.Economy.PayHour, 0, "payroll", payroll.Run); // 급여 (13.8)
             JobAssignment.RegisterCommands(world, data);
+            FacilityOrders.RegisterCommands(world, data); // 시설 건설·강화 (16.6)
 
             // 관계 (05 5.1, 5.2): 첫인상 → 시작 템플릿(사연 사실) → 시작 라벨(사실 없음). 매일 00:00 감쇠·라벨.
             relations.CreateFirstImpressions(world);

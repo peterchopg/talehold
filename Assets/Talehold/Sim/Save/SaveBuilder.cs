@@ -61,6 +61,12 @@ namespace Talehold.Sim.Save
                 case AssignJobCommand a:
                     i.Args.Add(Id(a.Character)); i.Args.Add(a.Job);
                     break;
+                case Fortress.OrderBuildCommand ob:
+                    i.Args.Add(ob.Facility);
+                    break;
+                case Fortress.OrderUpgradeCommand ou:
+                    i.Args.Add(ou.Facility);
+                    break;
                 case ChooseDecisionCommand d:
                     i.Args.Add(d.Decision.ToString(Inv)); i.Args.Add(d.Choice);
                     break;
@@ -105,6 +111,8 @@ namespace Talehold.Sim.Save
                 case nameof(AcknowledgeCommand): return new AcknowledgeCommand();
                 case nameof(ConfirmDeploymentCommand): return new ConfirmDeploymentCommand();
                 case nameof(AssignJobCommand): return new AssignJobCommand(Char(a[0]), a[1]);
+                case nameof(Fortress.OrderBuildCommand): return new Fortress.OrderBuildCommand(a[0]);
+                case nameof(Fortress.OrderUpgradeCommand): return new Fortress.OrderUpgradeCommand(a[0]);
                 case nameof(ChooseDecisionCommand): return new ChooseDecisionCommand(int.Parse(a[0], Inv), a[1]);
                 case nameof(DebugMoveCommand): return new DebugMoveCommand(Char(a[0]), new Tile(int.Parse(a[1], Inv), int.Parse(a[2], Inv)));
                 case nameof(SaveDeploymentCommand):

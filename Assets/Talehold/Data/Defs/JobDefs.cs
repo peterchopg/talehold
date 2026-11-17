@@ -25,6 +25,8 @@ namespace Talehold.Data
         public string DefaultZone { get; set; }
         /// <summary>웨이브 전 정찰을 나간다 (정찰병, 06 6.4).</summary>
         public bool Scouting { get; set; }
+        /// <summary>일하는 시간이 시설 공사 작업량이 된다 (인부, 16.6 단계 5).</summary>
+        public bool Builds { get; set; }
         /// <summary>주 기술 ID. 기술이 없는 직무(채집꾼, 무직)는 null.</summary>
         public string Skill { get; set; }
         /// <summary>생업 직무의 산출 (13.5). 고용 직무·무직은 null.</summary>
