@@ -48,14 +48,21 @@ namespace Talehold.View.World3D
 
         public static Mesh BuildBox(Vector3 size)
         {
-            var h = size / 2f;
             var verts = new List<Vector3>();
             var norms = new List<Vector3>();
             var uvs = new List<Vector2>();
             var tris = new List<int>();
+            AppendBox(verts, norms, uvs, tris, Vector3.zero, size);
+            return ToMesh("Tile Box " + size, verts, norms, uvs, tris);
+        }
+
+        /// <summary>가운데 center, 크기 size인 상자를 목록에 덧붙인다. 면마다 UV = 면의 가로·세로(유닛), 0에서 시작.</summary>
+        public static void AppendBox(List<Vector3> verts, List<Vector3> norms, List<Vector2> uvs, List<int> tris, Vector3 center, Vector3 size)
+        {
+            var h = size / 2f;
             void Face(Vector3 n, Vector3 u, Vector3 v, float uLen, float vLen)
             {
-                var c = Vector3.Scale(n, h);
+                var c = center + Vector3.Scale(n, h);
                 int i = verts.Count;
                 verts.Add(c - u * uLen / 2f - v * vLen / 2f); uvs.Add(new Vector2(0, 0));
                 verts.Add(c - u * uLen / 2f + v * vLen / 2f); uvs.Add(new Vector2(0, vLen));
@@ -70,7 +77,11 @@ namespace Talehold.View.World3D
             Face(Vector3.back, Vector3.right, Vector3.up, size.x, size.y);
             Face(Vector3.right, Vector3.forward, Vector3.up, size.z, size.y);
             Face(Vector3.left, Vector3.back, Vector3.up, size.z, size.y);
-            var mesh = new Mesh { name = "Tile Box " + size };
+        }
+
+        public static Mesh ToMesh(string name, List<Vector3> verts, List<Vector3> norms, List<Vector2> uvs, List<int> tris)
+        {
+            var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(verts);
             mesh.SetNormals(norms);
             mesh.SetUVs(0, uvs);

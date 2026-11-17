@@ -23,8 +23,8 @@ namespace Talehold.View.World3D
             public string Surface;   // castleWall · tower · buildingWall
             public RectInt Area;     // 타일 좌표, 양 끝 포함 아님(xMax·yMax는 다음 칸)
             public float Height;
-            public string Place;     // 건물만: 장소 ID (지붕 타일)
-            public bool Roof;
+            public string Place;     // 건물만: 장소 ID
+            public bool Building;
             public BuildingDef Def;  // 맵 건물 정의 (15.3 단계 6). 없으면 옛 막힌 덩어리 건물
         }
 
@@ -46,13 +46,13 @@ namespace Talehold.View.World3D
             if (map.Buildings.Count > 0) // 건물 정의가 있으면 그것으로 (15.3 단계 6)
             {
                 foreach (var d in map.Buildings.Where(d => d.Valid))
-                    list.Add(new Block { Surface = "buildingWall", Area = new RectInt(d.Rect[0], d.Rect[1], d.Rect[2], d.Rect[3]), Height = b.BuildingHeight, Place = d.Place, Roof = true, Def = d });
+                    list.Add(new Block { Surface = "buildingWall", Area = new RectInt(d.Rect[0], d.Rect[1], d.Rect[2], d.Rect[3]), Height = b.BuildingHeight, Place = d.Place, Building = true, Def = d });
                 return list;
             }
             foreach (var (tiles, place) in layout.Buildings)
             {
                 int x0 = tiles.Min(t => t.X), y0 = tiles.Min(t => t.Y), x1 = tiles.Max(t => t.X), y1 = tiles.Max(t => t.Y);
-                list.Add(new Block { Surface = "buildingWall", Area = new RectInt(x0, y0, x1 - x0 + 1, y1 - y0 + 1), Height = b.BuildingHeight, Place = place, Roof = true });
+                list.Add(new Block { Surface = "buildingWall", Area = new RectInt(x0, y0, x1 - x0 + 1, y1 - y0 + 1), Height = b.BuildingHeight, Place = place, Building = true });
             }
             return list;
         }
@@ -67,9 +67,33 @@ namespace Talehold.View.World3D
             return map.OrderBy(kv => kv.Key.Y).ThenBy(kv => kv.Key.X).Select(kv => new Flat { Surface = kv.Value, Tile = kv.Key }).ToList();
         }
 
-        /// <summary>지붕 타일: 장소별 → 기본.</summary>
-        public static string RoofTile(World3dBalance b, string place) =>
-            place != null && b.Roofs.TryGetValue(place, out var id) ? id : b.Tiles.TryGetValue("roof", out var d) ? d : null;
+        /// <summary>장소의 바닥 타일과 벽 색(16진): 장소별 → 기본(buildingFloor 타일, 벽 색 없음).</summary>
+        public static (string floor, string wall) PlaceLook(World3dBalance b, string place)
+        {
+            b.Tiles.TryGetValue("buildingFloor", out var floor);
+            if (place != null && b.Places.TryGetValue(place, out var look) && look != null)
+                return (string.IsNullOrEmpty(look.Floor) ? floor : look.Floor, look.Wall);
+            return (floor, null);
+        }
+
+        /// <summary>카메라 앞 방향(월드).</summary>
+        public static Vector3 CameraForward(World3dBalance b) => Quaternion.Euler(b.Pitch, b.Yaw, 0f) * Vector3.forward;
+
+        /// <summary>벽 바깥 방향이 카메라 쪽 수평 방향과 같은 쪽이면 카메라를 향한 벽이다.</summary>
+        public static bool FacesCamera(Vector3 outward, Vector3 cameraForward)
+        {
+            var toCam = -cameraForward;
+            toCam.y = 0f;
+            return Vector3.Dot(outward, toCam) > 1e-4f;
+        }
+
+        /// <summary>테두리 칸 하나의 벽 높이: 바깥 방향이 모두 카메라 쪽이면(앞벽·앞 모서리) 낮은 벽, 아니면 높은 벽.</summary>
+        public static float WallHeight(IReadOnlyList<Vector3> outward, Vector3 cameraForward, float full, float low)
+        {
+            if (outward.Count == 0) return full;
+            for (int i = 0; i < outward.Count; i++) if (!FacesCamera(outward[i], cameraForward)) return full;
+            return low;
+        }
 
         /// <summary>렌더 텍스처 크기와 직교 크기: 화면 ÷ 배율, 한 칸 = unitsPerTexel.</summary>
         public static (int w, int h, float ortho) RenderSize(int screenW, int screenH, int scale, float unitsPerTexel)

@@ -61,16 +61,13 @@ namespace Talehold.Tests
             Assert.AreEqual(map.Towers.Count, blocks.Count(x => x.Surface == "tower"));
             var buildings = blocks.Where(x => x.Surface == "buildingWall").ToList();
             Assert.AreEqual(layout.Buildings.Count, buildings.Count);
-            for (int i = 0; i < buildings.Count; i++)
-            {
-                Assert.IsTrue(buildings[i].Roof);
-                Assert.IsTrue(layout.Buildings[i].tiles.All(t => buildings[i].Area.Contains(new Vector2Int(t.X, t.Y))), "건물 칸을 모두 감싼다");
-                Assert.AreEqual(b.BuildingHeight, buildings[i].Height);
-            }
+            foreach (var (tiles, _) in layout.Buildings)
+                Assert.IsTrue(buildings.Any(x => tiles.All(t => x.Area.Contains(new Vector2Int(t.X, t.Y)))), "건물 칸을 모두 감싸는 블록이 있다");
+            Assert.IsTrue(buildings.All(x => x.Building && x.Height == b.BuildingHeight));
             Assert.IsTrue(blocks.Where(x => x.Surface == "tower").All(x => x.Height == b.TowerHeight));
 
-            Assert.AreEqual("roof_slate", World3dPlan.RoofTile(b, "quarters"), "장소별 지붕");
-            Assert.AreEqual(b.Tiles["roof"], World3dPlan.RoofTile(b, "no_such_place"), "없으면 기본 지붕");
+            Assert.AreEqual(("ground_cobble", "A9A49C"), World3dPlan.PlaceLook(b, "smithy"), "장소별 바닥·벽 색 (15.2)");
+            Assert.AreEqual((b.Tiles["buildingFloor"], (string)null), World3dPlan.PlaceLook(b, "no_such_place"), "없으면 기본 바닥");
         }
 
         [Test]
