@@ -22,7 +22,7 @@ namespace Talehold.Sim.Economy
     /// <summary>
     /// 직무 배치 처리 (13.4, 13.14 2차): 명령 사실이 원인. 작업장으로 가는 행동 중이면 끝내 다시 고르게 한다.
     /// 바꾼 뒤 적응 시간 동안 생산이 줄고, 짧은 기간에 다시 바꾸면 기분 요인(출처 = 이번 명령 사실).
-    /// 정원(시설)은 facilities.json(단계 6)과 함께 검사한다.
+    /// 시설 정원(16.5 단계 4)을 넘으면 거절한다. 사건 효과(Change 직접 호출)는 정원을 보지 않는다.
     /// </summary>
     public static class JobAssignment
     {
@@ -35,6 +35,7 @@ namespace Talehold.Sim.Economy
                 if (c == null || (c.Status != CharacterStatus.Active && c.Status != CharacterStatus.Away)) return CommandResult.Reject("err.no_character");
                 if (data.Job(cmd.Job ?? "") == null) return CommandResult.Reject("err.unknown_job");
                 if ((c.JobId ?? JobKinds.None) == cmd.Job) return CommandResult.Reject("err.same_job");
+                if (w.Map?.Facilities != null && !w.Map.Facilities.HasRoom(w, data, cmd.Job, c.Id)) return CommandResult.Reject("err.job_full"); // 시설 정원 (16.5 단계 4)
 
                 Change(w, data, c, cmd.Job, w.CommandFact(cmd));
                 return CommandResult.Ok();

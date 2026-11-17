@@ -75,6 +75,7 @@ namespace Talehold.Sim.Run
                          .OrderBy(FarmGroup).ThenByDescending(c => c.Skill("farming")?.Level ?? 0).ThenBy(c => c.Id.Value))
             {
                 if (farmers >= need) break;
+                if (world.Map?.Facilities != null && !world.Map.Facilities.HasRoom(world, _data, Farmer)) break; // 밭 정원 (16.5 단계 4)
                 world.Enqueue(new Economy.AssignJobCommand(c.Id, Farmer));
                 assigned.Add(c.Id);
                 farmers++;

@@ -188,7 +188,8 @@ namespace Talehold.View.Jobs
             var name = UiKit.Text(t, "Name", 18, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
             Top(name.rectTransform, 12f, tall ? 4f : 0f, LeftWidth - 16f, tall ? h * 0.55f : h);
             name.text = row.Job.Name;
-            string sub = s.Get("jobs.kind." + row.Job.Kind) + " · " + s.Get("jobs.count", row.Members.Count.ToString())
+            string count = row.Capacity.HasValue ? s.Get("jobs.count_cap", row.Members.Count.ToString(), row.Capacity.Value.ToString()) : s.Get("jobs.count", row.Members.Count.ToString());
+            string sub = s.Get("jobs.kind." + row.Job.Kind) + " · " + count
                          + (row.DailyWages > 0 ? " · " + s.Get("jobs.wages", row.DailyWages.ToString()) : "");
             if (tall)
             {

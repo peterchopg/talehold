@@ -407,7 +407,7 @@ class WageArrears {
 ```
 - **식사**: 행동 `exec.consume: "meal"`(L3)이 완료될 때 위 순서로 처음 가능한 방법을 쓴다. 굶음이면 `restore`(배고픔 +40)를 적용하지 않는다. 식사 기분 요인은 출처 없는 요인이다(욕구와 같은 생리 상태). gate `canEat(self)` = 방법 1~3 중 하나가 지금 가능.
 - **급여** (매일 `payHour`): ① 금고 < (밀린 급여 합 + 오늘 급여 합)이고 아직 "부족" 상태가 아니면 `TreasuryLow` 사실(경로 D, 원인 = 금고 장부의 상위 지출 기여자 3) ② 밀린 급여를 가장 오래된 것부터(동률이면 ID 순) 갚을 수 있는 만큼 갚는다. 다 갚으면 기록을 닫고 `ArrearsPaid` 사실(계기 = `WageArrearsStarted`)과 기분 `arrears_paid` ③ 오늘 급여: 모자라면 각자 floor(급여 × 금고 / 오늘 합)을 주고 못 준 만큼을 밀린 급여로. 새로 밀리면 `WageArrearsStarted`(영구, 원인 = 그 `TreasuryLow`) ④ 열린 기록마다 밀린 일수 단계의 기분 요인(출처 = `WageArrearsStarted`)과 충성 변화(같은 사실 ID로 장부) ⑤ 오늘 낸 총액을 임시 사실 `Economy/DailyPayroll` 하나로 금고 장부에 − 로 ⑥ 금고 ≥ 내일 급여 합이면 "부족" 상태를 푼다.
-- **직무 배치** `AssignJob(주민, 직무)` (07 7.11, `Life`·`Muster`): 거절 `err.no_character` · `err.unknown_job` · `err.same_job` · `err.wrong_phase`. 정원(시설, 단계 6)은 `facilities.json`과 함께. 바꾸면 명령 사실이 원인이 되고, 직무 작업장으로 가는 행동 중이면 그 행동을 끝내 다시 고르게 한다. 바꾼 뒤 `adaptHours` 동안 생산 ×`adaptProductionFactor`. `churnDays` 안에 다시 바꾸면 기분 `job_churn`(출처 = 이번 명령 사실).
+- **직무 배치** `AssignJob(주민, 직무)` (07 7.11, `Life`·`Muster`): 거절 `err.no_character` · `err.unknown_job` · `err.same_job` · `err.wrong_phase` · `err.job_full`(시설 정원, 16.5 구현 규칙 단계 4). 바꾸면 명령 사실이 원인이 되고, 직무 작업장으로 가는 행동 중이면 그 행동을 끝내 다시 고르게 한다. 바꾼 뒤 `adaptHours` 동안 생산 ×`adaptProductionFactor`. `churnDays` 안에 다시 바꾸면 기분 `job_churn`(출처 = 이번 명령 사실).
 - 직무별 근무 시간(요리사 06–20 등)과 성 밖 근무(`Away`)는 정책·일과 작업(단계 6)에서 붙인다.
 
 ### W3 수치 조정 기록 (헤드리스 basic 봇, 20시드 × 90일)

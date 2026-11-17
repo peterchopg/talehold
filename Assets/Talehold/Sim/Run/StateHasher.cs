@@ -51,6 +51,9 @@ namespace Talehold.Sim.Run
                 if (c.Injury != InjuryLevel.None) sb.Append("injury ").Append(c.Id.Value).Append(' ').Append(c.Injury).Append(' ').Append(c.InjuryUntil).Append('\n'); // 없으면 덤프 그대로
             }
 
+            if (world.Map != null) // 시작과 다른 시설 레벨 (16.5 단계 4)
+                foreach (var f in world.Map.Facilities.All)
+                    if (f.Level != f.Def.StartLevel) sb.Append("facility ").Append(f.Def.Id).Append(' ').Append(f.Level).Append('\n');
             if (world.Map != null) // 쥔 자리 (15.3)
                 foreach (var seat in world.Map.Seats.All)
                     if (seat.Occupant.HasValue) sb.Append("seat ").Append(seat.Index).Append(' ').Append(seat.Occupant.Value.Value).Append('\n');
