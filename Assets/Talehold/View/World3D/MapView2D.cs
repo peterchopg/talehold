@@ -24,7 +24,7 @@ namespace Talehold.View.World3D
         public int MissingCount { get; private set; }
 
         /// <summary>시설 레벨이 바뀐 뒤 그린 것을 지우고 다시 그린다 (16.11 단계 9a).</summary>
-        public void Rebuild(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture, IReadOnlyList<SimTile> scaffold = null)
+        public void Rebuild(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture, SiteMarks marks = null)
         {
             for (int i = transform.childCount - 1; i >= 0; i--)
             {
@@ -34,10 +34,10 @@ namespace Talehold.View.World3D
             transform.DetachChildren();
             SpriteCount = 0;
             MissingCount = 0;
-            Build(map, b, art, furniture, scaffold);
+            Build(map, b, art, furniture, marks);
         }
 
-        public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture, IReadOnlyList<SimTile> scaffold = null)
+        public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture, SiteMarks marks = null)
         {
             _b = b;
             _p = b.Pixel2d;
@@ -94,11 +94,18 @@ namespace Talehold.View.World3D
                     }
             }
 
-            // 공사 칸: 비계 블록 (16.11 단계 9b). 비계 그림이 생기면 blocks.scaffold만 바꾼다.
-            if (scaffold != null && !string.IsNullOrEmpty(_p.Blocks.Scaffold))
+            // 공사 표시 (16.11 단계 9b·9c): 공사 칸 비계(그림이 없으면 나무색 블록), 현장 자재·손수레, 빈 부지 표지판
+            if (marks != null)
             {
-                var scaffoldTint = PlaceholderArt.Hex(_p.Blocks.ScaffoldTint);
-                foreach (var t in scaffold.OrderBy(t => t.Y).ThenBy(t => t.X)) Block(_p.Blocks.Scaffold, t, scaffoldTint);
+                var look = _p.Construction;
+                if (!string.IsNullOrEmpty(look?.Scaffold))
+                    foreach (var t in marks.Scaffold.OrderBy(t => t.Y).ThenBy(t => t.X)) Prop(look.Scaffold, t.X, t.Y, 0f);
+                else if (!string.IsNullOrEmpty(_p.Blocks.Scaffold))
+                {
+                    var scaffoldTint = PlaceholderArt.Hex(_p.Blocks.ScaffoldTint);
+                    foreach (var t in marks.Scaffold.OrderBy(t => t.Y).ThenBy(t => t.X)) Block(_p.Blocks.Scaffold, t, scaffoldTint);
+                }
+                foreach (var (t, prop) in marks.Props) Prop(prop, t.X, t.Y, 0f);
             }
 
             // 가구·의자
@@ -188,7 +195,22 @@ namespace Talehold.View.World3D
             Place("Prop " + name, sprite, new Vector3(c.x, c.y - _p.PropDrop, (c.y + lift) * _p.ZPerY), Color.white);
         }
 
-        void Place(string name, Sprite sprite, Vector3 at, Color tint)
+        /// <summary>시설이 커지거나 줄어든 순간의 먼지 (16.11). 다시 그리기 뒤에 부른다.</summary>
+        public void Dust(IEnumerable<SimTile> tiles)
+        {
+            var look = _p?.Construction;
+            if (look == null || string.IsNullOrEmpty(look.Dust)) return;
+            var sprite = Load("Props", look.Dust);
+            if (sprite == null) return;
+            foreach (var t in tiles)
+            {
+                var c = World2dPlan.ToWorld(t.X, t.Y);
+                var go = Place("Dust", sprite, new Vector3(c.x, c.y - _p.PropDrop, (c.y - 0.5f) * _p.ZPerY), Color.white);
+                go.AddComponent<DustPuff>().Seconds = look.DustSeconds;
+            }
+        }
+
+        GameObject Place(string name, Sprite sprite, Vector3 at, Color tint)
         {
             var go = new GameObject(name);
             go.transform.SetParent(transform, false);
@@ -199,6 +221,7 @@ namespace Talehold.View.World3D
             sr.sprite = sprite;
             sr.color = tint;
             SpriteCount++;
+            return go;
         }
     }
 }

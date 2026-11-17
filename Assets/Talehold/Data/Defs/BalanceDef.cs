@@ -437,6 +437,8 @@ namespace Talehold.Data
         /// <summary>3D 타일 ID → 도트 바닥 그림.</summary>
         public Dictionary<string, string> Floors { get; set; } = new Dictionary<string, string>();
         public World3dPixel2dBlocks Blocks { get; set; } = new World3dPixel2dBlocks();
+        /// <summary>공사·빈 부지·먼지 그림 (16.11 단계 9c).</summary>
+        public World3dPixel2dConstruction Construction { get; set; } = new World3dPixel2dConstruction();
         /// <summary>가구 ID → 도트 가구 그림.</summary>
         public Dictionary<string, string> Props { get; set; } = new Dictionary<string, string>();
         /// <summary>가구 ID → 자리마다 세우는 그림(의자).</summary>
@@ -447,6 +449,17 @@ namespace Talehold.Data
         public float FloorZ { get; set; } = 5f;
         /// <summary>가구 기준점을 칸 가운데에서 내리는 거리(유닛).</summary>
         public float PropDrop { get; set; } = 0.25f;
+    }
+
+    /// <summary>공사 표시 그림 이름(Resources/Pixel2D/Props). 비어 있으면 그리지 않는다 (16.11 단계 9c).</summary>
+    public sealed class World3dPixel2dConstruction
+    {
+        public string Scaffold { get; set; }
+        public string Pile { get; set; }
+        public string Barrow { get; set; }
+        public string Sign { get; set; }
+        public string Dust { get; set; }
+        public float DustSeconds { get; set; } = 1.2f;
     }
 
     public sealed class World3dPixel2dBlocks

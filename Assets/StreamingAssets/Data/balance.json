@@ -158,8 +158,9 @@
     "pixel2d": { "enabled": true, "zPerY": 0.01, "floorZ": 5, "propDrop": 0.25,
                  "floors": { "ground_grass": "grass", "ground_dirt": "dirt", "ground_cobble": "cobble", "floor_wood": "wood" },
                  "blocks": { "castleWall": "stone_tall", "tower": "stone_tower", "high": "plaster_tall", "low": "plaster_low", "inner": "plaster_inner", "scaffold": "plaster_low", "scaffoldTint": "C8A26A" },
+                 "construction": { "scaffold": "scaffold", "pile": "material_pile", "barrow": "wheelbarrow", "sign": "plot_sign", "dust": "dust_puff", "dustSeconds": 1.2 },
                  "props": { "table": "table", "bar_counter": "bar_counter", "barrel": "barrel", "shelf": "shelf", "stove": "hearth", "bedroll": "bed",
-                            "anvil": "anvil", "dummy": "dummy", "crate": "crate", "stall": "stall", "forge": "forge", "cot": "cot", "crop": "bush" },
+                            "anvil": "anvil", "dummy": "dummy", "crate": "crate", "stall": "stall", "forge": "forge", "cot": "cot", "crop": "bush", "altar": "altar", "workbench": "workbench", "weapon_rack": "weapon_rack" },
                  "seatProps": { "table": "stool" }, "trees": ["tree_oak", "tree_pine", "tree_oak", "bush"] },
     "residents": { "cellW": 32, "cellH": 48, "columns": 8, "rows": 2, "walkFps": 8, "idleFps": 1.5, "lift": 0.2, "pickRadius": 24, "ring": "F2C94C" },
     "bloom": 0.6, "bloomThreshold": 0.9, "vignette": 0.2
