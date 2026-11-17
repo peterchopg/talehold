@@ -196,7 +196,7 @@ void Update() {
 | 특성 (런 중) | `overcomer` 극복한 자 · `war_trauma` 전쟁 트라우마 · `cynic` 냉소 · `limp` 다리를 저는 · `one_eyed` 한쪽 눈을 잃은 |
 | 감정 | `calm` 평온 · `joy` 기쁨 · `anxious` 불안 · `angry` 분노 · `sad` 슬픔 · `fear` 공포 |
 | 부상 | `none` · `minor` 경상 · `serious` 중상 · `critical` 빈사 · `dead` 사망 |
-| 직무 | `farmer` 농부 · `cook` 요리사 · `innkeeper` 선술집 주인 · `gatherer` 채집꾼 · `smith` 대장장이 · `knight` 기사 · `soldier` 병사 · `scout` 정찰병 · `healer` 치유사 · `laborer` 인부 · `none` 무직 |
+| 직무 | `farmer` 농부 · `cook` 요리사 · `innkeeper` 선술집 주인 · `gatherer` 채집꾼 · `smith` 대장장이 · `knight` 기사 · `soldier` 병사 · `scout` 정찰병 · `healer` 치유사 · `laborer` 인부 · `carpenter` 목수 · `none` 무직 |
 | 시설 | `farm` 농장 · `training_ground` 훈련장 · `smithy` 대장간 · `quarters` 숙소 · `tavern` 선술집 · `canteen` 식당 · `infirmary` 의무실 · `market` 시장 · `keep` 성채 · `gather_site` 채집지(성 밖) |
 | 재화 | `silver` 은화 · `food` 식량 · `material` 자재 · `meal` 식사 · `drink` 술 · `gear` 장비 |
 | 무기 | `unarmed` 맨손 · `pitchfork` 쇠스랑 · `kitchen_knife` 부엌칼 · `axe` 도끼 · `sword` 검 · `spear` 창 · `bow` 활 · `crossbow` 석궁 · `staff` 지팡이 |

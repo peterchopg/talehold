@@ -53,6 +53,8 @@ namespace Talehold.Data
     {
         /// <summary>생업 산출의 시설 계수.</summary>
         public const string Facility = "facility";
+        /// <summary>공사 속도 배수 (16.5 단계 8b, 목공소). 지어진 시설들의 값을 곱한다.</summary>
+        public const string BuildSpeed = "buildSpeed";
     }
 
     public static class FacilityZones

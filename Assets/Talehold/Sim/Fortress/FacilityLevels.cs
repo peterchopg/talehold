@@ -39,7 +39,7 @@ namespace Talehold.Sim.Fortress
         {
             public FacilityDef Def { get; }
             public int TargetLevel { get; }
-            public int WorkMinutes { get; internal set; }
+            public float WorkMinutes { get; internal set; }
             public int RequiredMinutes { get; }
             public EntryId OrderFact { get; }
 
@@ -88,6 +88,18 @@ namespace Talehold.Sim.Fortress
         internal void SetLevel(Entry e, int level) => e.Level = level;
 
         /// <summary>그 시설의 지금 레벨. 모르는 시설이면 시작 레벨.</summary>
+        /// <summary>지어진(레벨 1 이상) 시설들의 지금 레벨 효과 값을 곱한다. 효과가 없으면 1.</summary>
+        public float EffectProduct(string effect)
+        {
+            float f = 1f;
+            foreach (var e in _entries)
+            {
+                var level = e.Level >= 1 ? e.Def.Level(e.Level) : null;
+                if (level != null && level.Effects.TryGetValue(effect, out var v)) f *= v;
+            }
+            return f;
+        }
+
         public int LevelOf(FacilityDef def) => Find(def.Id)?.Level ?? def.StartLevel;
 
         /// <summary>그 시설의 공사. 없으면 null.</summary>
