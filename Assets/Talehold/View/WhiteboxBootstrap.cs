@@ -147,7 +147,7 @@ namespace Talehold.View
                 _residents3d.transform.SetParent(transform, false);
                 _residents3d.Build(world, _pixel, w3, _runner.Data);
                 _markers.Focused = id => { var at = _residents3d.PositionOf(id); if (at.HasValue) _pixel.Target = at.Value; };
-                if (_camera != null) _camera.enabled = false;
+                if (_camera != null) _camera.cullingMask = 0; // 도트 화면 뒤의 빈 배경만 렌더해 Game View 경고를 막는다
             }
 
             _bubbles = new GameObject("Bubbles").AddComponent<SpeechBubbles>();

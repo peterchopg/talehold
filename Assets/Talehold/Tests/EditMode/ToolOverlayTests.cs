@@ -69,6 +69,8 @@ namespace Talehold.Tests
         public void TrialWiringForGaron()
         {
             Assert.IsTrue(_data.Anchors.ContainsKey("garon"), "가론 시험 기준점");
+            Assert.IsNull(_data.Anchors["garon"].At("base", 0, 0), "광장 대기·이동 중에는 쇠스랑을 들지 않는다");
+            Assert.IsNotNull(_data.Anchors["garon"].At("battle", 0, 2), "허수아비 훈련 중에는 쇠스랑을 든다");
             var a = _data.Anchors["garon"].At("work", 0, 0);
             Assert.IsNotNull(a);
             Assert.AreEqual("work", _data.Motions.Motion("strike").Sheet);
