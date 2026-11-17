@@ -176,11 +176,19 @@ namespace Talehold.Tests
             var world = NewRun.Create(_data, 6UL, "first_winter", RunPhase.Life);
             var facts = new List<LogEntry>();
             world.Events.Subscribe(batch => facts.AddRange(batch.OfType<FactRecorded>().Select(f => f.Entry)));
-            for (int i = 0; i < 3 * SimClock.MinutesPerDay; i++) world.Tick();
+            // 사교 욕구가 상호작용으로 실제로 오르는지 본다(끝 시점의 값은 맵·일과에 따라 달라진다, 15.5 단계 6)
+            int raised = 0;
+            var before = new Dictionary<CharacterId, float>();
+            for (int i = 0; i < 3 * SimClock.MinutesPerDay; i++)
+            {
+                foreach (var c in world.Characters.All) before[c.Id] = c.Need(NeedIds.Social);
+                world.Tick();
+                raised += world.Characters.All.Count(c => c.Need(NeedIds.Social) >= before[c.Id] + _data.Balance.Interactions.SocialRestore * 0.5f);
+            }
 
             var interactions = facts.Where(f => f.Type == LogType.Interaction).ToList();
             Assert.Greater(interactions.Count, 5, "사교 행동으로 상호작용이 일어난다");
-            Assert.IsTrue(world.Characters.All.Any(c => c.Need(NeedIds.Social) > 50f), "사교 욕구가 채워진다");
+            Assert.Greater(raised, 5, "상호작용이 사교 욕구를 채운다");
 
             var again = NewRun.Create(_data, 6UL, "first_winter", RunPhase.Life);
             for (int i = 0; i < 3 * SimClock.MinutesPerDay; i++) again.Tick();

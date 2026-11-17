@@ -25,7 +25,8 @@ namespace Talehold.View.World3D
             public string Place;
             public Bounds Box;
             public GameObject Roof;
-            public readonly List<(Vector3 outward, GameObject full, GameObject low)> Walls = new List<(Vector3, GameObject, GameObject)>();
+            /// <summary>벽 조각: 바깥 방향들(모서리 칸은 둘), 높은 벽, 낮은 벽(없으면 null).</summary>
+            public readonly List<(Vector3[] outward, GameObject full, GameObject low)> Walls = new List<(Vector3[], GameObject, GameObject)>();
             public bool Open { get; internal set; }
         }
 
@@ -129,9 +130,10 @@ namespace Talehold.View.World3D
             root.SetParent(transform, false);
             float x0 = a.x - 0.5f, x1 = a.x + a.width - 0.5f, z0 = -(a.y + a.height - 0.5f), z1 = -(a.y - 0.5f);
             float cx = (x0 + x1) / 2f, cz = (z0 + z1) / 2f, w = x1 - x0, d = z1 - z0;
+            var view = new BuildingView { Place = block.Place };
+            if (block.Def != null) { TileWalls(block, root, view); FinishBuilding(block, view); return; }
             _surfaces.Box(root, "Floor", new Vector3(cx, 0.01f, cz), new Vector3(w, 0.02f, d), TileOf("buildingFloor"), Tint("buildingFloor"));
 
-            var view = new BuildingView { Place = block.Place };
             var walls = new[]
             {
                 ("North", Vector3.forward, new Vector3(cx, 0f, z1 - t / 2f), new Vector2(w, t)),
@@ -148,13 +150,49 @@ namespace Talehold.View.World3D
                     lowWall = _surfaces.Box(root, "Wall " + name + " Low", at + Vector3.up * low / 2f, new Vector3(size.x, low, size.y), TileOf(block.Surface), Tint(block.Surface)).gameObject;
                     lowWall.SetActive(false);
                 }
-                view.Walls.Add((outward, full, lowWall));
+                view.Walls.Add((new[] { outward }, full, lowWall));
             }
-            var center = World3dPlan.ToWorld(a.x + (a.width - 1) / 2f, a.y + (a.height - 1) / 2f, h / 2f);
+            FinishBuilding(block, view);
+        }
+
+        void FinishBuilding(World3dPlan.Block block, BuildingView view)
+        {
+            var a = block.Area;
+            var center = World3dPlan.ToWorld(a.x + (a.width - 1) / 2f, a.y + (a.height - 1) / 2f, block.Height / 2f);
             var (roof, rise) = Roof(block, center);
             view.Roof = roof.gameObject;
-            view.Box = CutawayPlan.BoxOf(a, h + rise);
+            view.Box = CutawayPlan.BoxOf(a, block.Height + rise);
             _buildings.Add(view);
+        }
+
+        /// <summary>건물 정의(15.3 단계 6): 테두리 칸마다 한 칸 벽(문 칸은 비움), 실내에 바닥.</summary>
+        void TileWalls(World3dPlan.Block block, Transform root, BuildingView view)
+        {
+            var a = block.Area;
+            var d = block.Def;
+            float h = block.Height, low = _b.Cutaway.LowWall;
+            var inner = new RectInt(a.x + 1, a.y + 1, a.width - 2, a.height - 2);
+            var floorCenter = World3dPlan.ToWorld(inner.x + (inner.width - 1) / 2f, inner.y + (inner.height - 1) / 2f, 0.01f);
+            _surfaces.Box(root, "Floor", floorCenter, new Vector3(inner.width, 0.02f, inner.height), TileOf("buildingFloor"), Tint("buildingFloor"));
+            for (int y = a.y; y < a.yMax; y++)
+                for (int x = a.x; x < a.xMax; x++)
+                {
+                    var t = new SimTile(x, y);
+                    if (!d.IsBorder(t) || d.IsDoor(t)) continue;
+                    var normals = new List<Vector3>();
+                    if (x == a.x) normals.Add(Vector3.left);
+                    if (x == a.xMax - 1) normals.Add(Vector3.right);
+                    if (y == a.y) normals.Add(Vector3.forward); // 북쪽(y 감소) = +Z
+                    if (y == a.yMax - 1) normals.Add(Vector3.back);
+                    var full = _surfaces.Box(root, $"Wall {x},{y}", World3dPlan.ToWorld(x, y, h / 2f), new Vector3(1f, h, 1f), TileOf(block.Surface), Tint(block.Surface)).gameObject;
+                    GameObject lowWall = null;
+                    if (low > 0f)
+                    {
+                        lowWall = _surfaces.Box(root, $"Wall {x},{y} Low", World3dPlan.ToWorld(x, y, low / 2f), new Vector3(1f, low, 1f), TileOf(block.Surface), Tint(block.Surface)).gameObject;
+                        lowWall.SetActive(false);
+                    }
+                    view.Walls.Add((normals.ToArray(), full, lowWall));
+                }
         }
 
         /// <summary>
@@ -178,7 +216,7 @@ namespace Talehold.View.World3D
                 bld.Roof.SetActive(!open);
                 foreach (var (outward, full, low) in bld.Walls)
                 {
-                    bool lowered = open && low != null && CutawayPlan.FacesCamera(outward, cameraForward);
+                    bool lowered = open && low != null && outward.Any(n => CutawayPlan.FacesCamera(n, cameraForward));
                     full.SetActive(!lowered);
                     if (low != null) low.SetActive(lowered);
                 }

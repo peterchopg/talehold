@@ -82,6 +82,8 @@ namespace Talehold.Data
         public Dictionary<string, int[]> Outside { get; set; } = new Dictionary<string, int[]>();
         /// <summary>가구 배치 (15.3). 순서가 자리 번호를 정한다.</summary>
         public List<FurniturePlacementDef> Furniture { get; set; } = new List<FurniturePlacementDef>();
+        /// <summary>건물 (15.3 단계 6). 없으면 막힌 덩어리를 건물로 본다(옛 맵).</summary>
+        public List<BuildingDef> Buildings { get; set; } = new List<BuildingDef>();
 
         /// <summary>walkable을 풀어 둔 격자. 로더가 채운다.</summary>
         [JsonIgnore] public WalkableGrid Grid { get; set; }

@@ -25,6 +25,7 @@ namespace Talehold.View.World3D
             public float Height;
             public string Place;     // 건물만: 장소 ID (지붕 타일)
             public bool Roof;
+            public BuildingDef Def;  // 맵 건물 정의 (15.3 단계 6). 없으면 옛 막힌 덩어리 건물
         }
 
         /// <summary>땅 위에 까는 얇은 판: path · paving · field.</summary>
@@ -42,6 +43,12 @@ namespace Talehold.View.World3D
                 list.Add(new Block { Surface = "castleWall", Area = new RectInt(t.X, t.Y, 1, 1), Height = b.CastleWallHeight });
             foreach (var t in towers.OrderBy(t => t.Y).ThenBy(t => t.X))
                 list.Add(new Block { Surface = "tower", Area = new RectInt(t.X, t.Y, 1, 1), Height = b.TowerHeight });
+            if (map.Buildings.Count > 0) // 건물 정의가 있으면 그것으로 (15.3 단계 6)
+            {
+                foreach (var d in map.Buildings.Where(d => d.Valid))
+                    list.Add(new Block { Surface = "buildingWall", Area = new RectInt(d.Rect[0], d.Rect[1], d.Rect[2], d.Rect[3]), Height = b.BuildingHeight, Place = d.Place, Roof = true, Def = d });
+                return list;
+            }
             foreach (var (tiles, place) in layout.Buildings)
             {
                 int x0 = tiles.Min(t => t.X), y0 = tiles.Min(t => t.Y), x1 = tiles.Max(t => t.X), y1 = tiles.Max(t => t.Y);

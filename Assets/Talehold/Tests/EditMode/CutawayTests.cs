@@ -76,7 +76,7 @@ namespace Talehold.Tests
                 var view = host.AddComponent<MapView3D>();
                 view.Build(map, B, _data.Balance.PlaceholderArt);
                 Assert.AreEqual(view.Layout.Buildings.Count, view.Buildings.Count, "건물마다 하나");
-                Assert.IsTrue(view.Buildings.All(b => b.Walls.Count == 4 && b.Roof != null));
+                Assert.IsTrue(view.Buildings.All(b => b.Walls.Count > 0 && b.Roof != null));
 
                 view.UpdateCutaway(Forward, null, new List<Vector3>(), null, false);
                 Assert.IsTrue(view.Buildings.All(b => !b.Open && b.Roof.activeSelf), "아무도 가리지 않으면 덮여 있다");
@@ -87,7 +87,7 @@ namespace Talehold.Tests
                 Assert.IsFalse(quarters.Roof.activeSelf, "지붕을 숨긴다");
                 foreach (var (outward, full, low) in quarters.Walls)
                 {
-                    bool facing = CutawayPlan.FacesCamera(outward, Forward);
+                    bool facing = outward.Any(n => CutawayPlan.FacesCamera(n, Forward));
                     Assert.AreEqual(!facing, full.activeSelf, $"{outward}: 카메라 쪽 벽만 낮춘다");
                     Assert.AreEqual(facing, low.activeSelf);
                 }

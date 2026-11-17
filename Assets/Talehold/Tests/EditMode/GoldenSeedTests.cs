@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 자리 모델 (15.3): 행동이 장소 좌표 대신 가구 자리로 가고, 자리가 차면 후보에서 빠진다
-            [1] = "c65f8f149e05b21f",
-            [2] = "e25d1a9b96ffbc6e",
-            [3] = "40065d56aaf0ccc9",
+            // 실내 맵 1차 (15.5 단계 6): 다섯 건물에 문과 실내, 가구를 실내로
+            [1] = "15d38dcedb27490f",
+            [2] = "5354c26d6d46609d",
+            [3] = "fd211116ce5a57dd",
         };
 
         static GameData _data;
