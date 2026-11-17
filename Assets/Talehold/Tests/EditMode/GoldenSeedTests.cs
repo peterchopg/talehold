@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 시설 Lv1로 시작 (16.14 단계 3): facilities.json의 시작 레벨로 맵을 합친다
-            [1] = "3b8833f68a2c5cda",
-            [2] = "59d70b99b6f19597",
-            [3] = "b843079c7bb20e17",
+            // 수요 성장 (16.14 단계 7): 해시에 수요 상태(붐빈·한산한 날, 오늘 빠진 수, 시장 거래액)가 들어가고 시설이 쓰임에 따라 자란다
+            [1] = "a72e5b9854bb8ead",
+            [2] = "969e308a60b42f6c",
+            [3] = "16f87048458415f8",
         };
 
         static GameData _data;

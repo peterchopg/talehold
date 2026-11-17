@@ -16,6 +16,17 @@ namespace Talehold.Sim.Fortress
             public FacilityDef Def { get; }
             public int Level { get; internal set; }
 
+            // 수요 성장 (16.7 단계 7)
+            /// <summary>붐빈 날·한산한 날 연속 일수.</summary>
+            public int BusyDays { get; internal set; }
+            public int QuietDays { get; internal set; }
+            /// <summary>연속된 붐빈 날·한산한 날의 사실 (커지고 줄어든 원인).</summary>
+            internal List<EntryId> BusyFacts { get; } = new List<EntryId>();
+            internal List<EntryId> QuietFacts { get; } = new List<EntryId>();
+            /// <summary>오늘 자리가 없어 후보에서 빠진 주민 (같은 사람은 한 번).</summary>
+            internal HashSet<int> TurnedAwayToday { get; } = new HashSet<int>();
+            public int TurnedAwayCount => TurnedAwayToday.Count;
+
             internal Entry(FacilityDef def, int level)
             {
                 Def = def;
@@ -55,6 +66,26 @@ namespace Talehold.Sim.Fortress
             if (facilities == null) return;
             foreach (var f in facilities) { _entries.Add(new Entry(f, f.StartLevel)); _defs.Add(f); }
         }
+
+        /// <summary>최근 7일(오래된 것부터) 하루 시장 거래액 (16.7 marketSales).</summary>
+        readonly List<long> _salesDays = new List<long>();
+        public IReadOnlyList<long> SalesDays => _salesDays;
+        long _salesSeen;
+        public long MarketSales7 { get { long s = 0; foreach (var v in _salesDays) s += v; return s; } }
+
+        /// <summary>하루를 닫는다: 누적 거래액과의 차이가 그날 거래액.</summary>
+        internal void CloseSalesDay(long salesTotal)
+        {
+            _salesDays.Add(salesTotal - _salesSeen);
+            _salesSeen = salesTotal;
+            if (_salesDays.Count > 7) _salesDays.RemoveAt(0);
+        }
+
+        /// <summary>자리가 다 차서 그 장소의 행동이 후보에서 빠졌다 (15.3 → 16.7 turnedAway).</summary>
+        public void NoteTurnedAway(string place, CharacterId who) => Find(place)?.TurnedAwayToday.Add(who.Value);
+
+        /// <summary>수요 성장으로 레벨을 바꾼다 (맵 바꾸기는 FacilityChange.Apply).</summary>
+        internal void SetLevel(Entry e, int level) => e.Level = level;
 
         /// <summary>그 시설의 지금 레벨. 모르는 시설이면 시작 레벨.</summary>
         public int LevelOf(FacilityDef def) => Find(def.Id)?.Level ?? def.StartLevel;

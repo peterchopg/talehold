@@ -54,6 +54,15 @@ namespace Talehold.Sim.Run
             if (world.Map != null) // 시작과 다른 시설 레벨 (16.5 단계 4)
                 foreach (var f in world.Map.Facilities.All)
                     if (f.Level != f.Def.StartLevel) sb.Append("facility ").Append(f.Def.Id).Append(' ').Append(f.Level).Append('\n');
+            if (world.Map != null) // 수요 성장 (16.7 단계 7)
+            {
+                foreach (var f in world.Map.Facilities.All)
+                    if (f.Def.Demand != null)
+                        sb.Append("demand ").Append(f.Def.Id).Append(' ').Append(f.BusyDays).Append(' ').Append(f.QuietDays).Append(' ').Append(f.TurnedAwayCount).Append('\n');
+                sb.Append("sales");
+                foreach (var v in world.Map.Facilities.SalesDays) sb.Append(' ').Append(v);
+                sb.Append('\n');
+            }
             if (world.Map != null) // 공사 줄 (16.6 단계 5)
                 foreach (var q in world.Map.Facilities.Queue)
                     sb.Append("construction ").Append(q.Def.Id).Append(' ').Append(q.TargetLevel).Append(' ').Append(q.WorkMinutes).Append('\n');
