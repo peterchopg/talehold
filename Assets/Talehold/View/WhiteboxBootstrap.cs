@@ -125,7 +125,7 @@ namespace Talehold.View
                 _pixel.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
                 _residents3d = new GameObject("Residents 3D").AddComponent<World3D.ResidentSprites3D>();
                 _residents3d.transform.SetParent(transform, false);
-                _residents3d.Build(world, _pixel, w3);
+                _residents3d.Build(world, _pixel, w3, _runner.Data);
                 _markers.Focused = id => { var at = _residents3d.PositionOf(id); if (at.HasValue) _pixel.Target = at.Value; };
                 if (_camera != null) _camera.enabled = false;
             }

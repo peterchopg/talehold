@@ -1,0 +1,967 @@
+fileFormatVersion: 2
+guid: 25469332ef2af104685e471626cf37a0
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4560708800461760403
+    second: mira_life_raw_0
+  - first:
+      213: 549833341581826799
+    second: mira_life_raw_1
+  - first:
+      213: -4618077352046477420
+    second: mira_life_raw_2
+  - first:
+      213: -5548450869301129721
+    second: mira_life_raw_3
+  - first:
+      213: -5577872999164951915
+    second: mira_life_raw_4
+  - first:
+      213: -1765879870566276854
+    second: mira_life_raw_5
+  - first:
+      213: -1294433823324249834
+    second: mira_life_raw_6
+  - first:
+      213: -8570849998110424571
+    second: mira_life_raw_7
+  - first:
+      213: 2994468630533614239
+    second: mira_life_raw_8
+  - first:
+      213: 6746557665368447840
+    second: mira_life_raw_9
+  - first:
+      213: 6893594740891899660
+    second: mira_life_raw_10
+  - first:
+      213: 7982097161861776392
+    second: mira_life_raw_11
+  - first:
+      213: -3394735498696720153
+    second: mira_life_raw_12
+  - first:
+      213: 4106939613191664015
+    second: mira_life_raw_13
+  - first:
+      213: -2490489853800258118
+    second: mira_life_raw_14
+  - first:
+      213: -652219058595247197
+    second: mira_life_raw_15
+  - first:
+      213: -94572458461032948
+    second: mira_life_raw_16
+  - first:
+      213: -7477966132463625184
+    second: mira_life_raw_17
+  - first:
+      213: 5223671548620402008
+    second: mira_life_raw_18
+  - first:
+      213: 7996223437907787439
+    second: mira_life_raw_19
+  - first:
+      213: 4391758356753947271
+    second: mira_life_raw_20
+  - first:
+      213: -1632349987773896799
+    second: mira_life_raw_21
+  - first:
+      213: 3791025659886629328
+    second: mira_life_raw_22
+  - first:
+      213: 6124433439707966955
+    second: mira_life_raw_23
+  - first:
+      213: -5089220876572550586
+    second: mira_life_raw_24
+  - first:
+      213: -3726049679374253344
+    second: mira_life_raw_25
+  - first:
+      213: 2874704714775122324
+    second: mira_life_raw_26
+  - first:
+      213: 8955927379477533126
+    second: mira_life_raw_27
+  - first:
+      213: -5668661792311699617
+    second: mira_life_raw_28
+  - first:
+      213: -7732771811759036064
+    second: mira_life_raw_29
+  - first:
+      213: -4386567827517726725
+    second: mira_life_raw_30
+  - first:
+      213: -2656229032080776641
+    second: mira_life_raw_31
+  - first:
+      213: -7531543797083221882
+    second: mira_life_raw_32
+  - first:
+      213: -1177512174240249713
+    second: mira_life_raw_33
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: mira_life_raw_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 824
+        width: 180
+        height: 235
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39765878d74ea4f30800000000000000
+      internalID: 4560708800461760403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_1
+      rect:
+        serializedVersion: 2
+        x: 193
+        y: 824
+        width: 168
+        height: 230
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fea96a2d28661a700800000000000000
+      internalID: 549833341581826799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_2
+      rect:
+        serializedVersion: 2
+        x: 372
+        y: 824
+        width: 158
+        height: 223
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49f3efdad1b49efb0800000000000000
+      internalID: -4618077352046477420
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_3
+      rect:
+        serializedVersion: 2
+        x: 548
+        y: 824
+        width: 178
+        height: 233
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70e4991d451fff2b0800000000000000
+      internalID: -5548450869301129721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_4
+      rect:
+        serializedVersion: 2
+        x: 740
+        y: 811
+        width: 161
+        height: 225
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 592c7826f0a6792b0800000000000000
+      internalID: -5577872999164951915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_5
+      rect:
+        serializedVersion: 2
+        x: 919
+        y: 822
+        width: 162
+        height: 214
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0162ee1d955e77e0800000000000000
+      internalID: -1765879870566276854
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_6
+      rect:
+        serializedVersion: 2
+        x: 1102
+        y: 824
+        width: 162
+        height: 240
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 611e18fbb4f390ee0800000000000000
+      internalID: -1294433823324249834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_7
+      rect:
+        serializedVersion: 2
+        x: 1283
+        y: 822
+        width: 156
+        height: 218
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 502887746593e0980800000000000000
+      internalID: -8570849998110424571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_8
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 548
+        width: 159
+        height: 228
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9aa106aa5d7e8920800000000000000
+      internalID: 2994468630533614239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_9
+      rect:
+        serializedVersion: 2
+        x: 193
+        y: 548
+        width: 176
+        height: 238
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06b99fca37690ad50800000000000000
+      internalID: 6746557665368447840
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_10
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 550
+        width: 180
+        height: 214
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c07dc5c94e7faaf50800000000000000
+      internalID: 6893594740891899660
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_11
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 519
+        width: 168
+        height: 237
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 804cc67e31b16ce60800000000000000
+      internalID: 7982097161861776392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_12
+      rect:
+        serializedVersion: 2
+        x: 731
+        y: 548
+        width: 163
+        height: 201
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e006cdcc0a73e0d0800000000000000
+      internalID: -3394735498696720153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_13
+      rect:
+        serializedVersion: 2
+        x: 912
+        y: 537
+        width: 165
+        height: 241
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f81f44691d7cef830800000000000000
+      internalID: 4106939613191664015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_14
+      rect:
+        serializedVersion: 2
+        x: 1094
+        y: 546
+        width: 164
+        height: 212
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab565835ca0007dd0800000000000000
+      internalID: -2490489853800258118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_15
+      rect:
+        serializedVersion: 2
+        x: 1271
+        y: 548
+        width: 168
+        height: 206
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3abc0b8c83ad2f6f0800000000000000
+      internalID: -652219058595247197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_16
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 275
+        width: 176
+        height: 232
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0e05ef99d200bef0800000000000000
+      internalID: -94572458461032948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_17
+      rect:
+        serializedVersion: 2
+        x: 185
+        y: 246
+        width: 178
+        height: 279
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02c9a182c6de83890800000000000000
+      internalID: -7477966132463625184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_18
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 236
+        width: 174
+        height: 271
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85d65d6e8953e7840800000000000000
+      internalID: 5223671548620402008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_19
+      rect:
+        serializedVersion: 2
+        x: 537
+        y: 272
+        width: 175
+        height: 234
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fae7529d9da48fe60800000000000000
+      internalID: 7996223437907787439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_20
+      rect:
+        serializedVersion: 2
+        x: 737
+        y: 280
+        width: 157
+        height: 224
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78a1ca9f4f8a2fc30800000000000000
+      internalID: 4391758356753947271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_21
+      rect:
+        serializedVersion: 2
+        x: 909
+        y: 248
+        width: 176
+        height: 271
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a7af9da55ab859e0800000000000000
+      internalID: -1632349987773896799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_22
+      rect:
+        serializedVersion: 2
+        x: 1102
+        y: 262
+        width: 154
+        height: 237
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d1feef70cd6c9430800000000000000
+      internalID: 3791025659886629328
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_23
+      rect:
+        serializedVersion: 2
+        x: 1284
+        y: 280
+        width: 154
+        height: 223
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bed2158c3cb5ef450800000000000000
+      internalID: 6124433439707966955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_24
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 82
+        width: 7
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64a146c93947f59b0800000000000000
+      internalID: -5089220876572550586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_25
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 0
+        width: 161
+        height: 229
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e2807dde896a4cc0800000000000000
+      internalID: -3726049679374253344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_26
+      rect:
+        serializedVersion: 2
+        x: 188
+        y: 10
+        width: 160
+        height: 219
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 491df4e05b005e720800000000000000
+      internalID: 2874704714775122324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_27
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 0
+        width: 164
+        height: 227
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c114f74088d94c70800000000000000
+      internalID: 8955927379477533126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_28
+      rect:
+        serializedVersion: 2
+        x: 547
+        y: 0
+        width: 166
+        height: 229
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f579e6d322ed451b0800000000000000
+      internalID: -5668661792311699617
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_29
+      rect:
+        serializedVersion: 2
+        x: 740
+        y: 0
+        width: 162
+        height: 226
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 069e2f6d10dafa490800000000000000
+      internalID: -7732771811759036064
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_30
+      rect:
+        serializedVersion: 2
+        x: 926
+        y: 9
+        width: 153
+        height: 218
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bff16a94dc7cf13c0800000000000000
+      internalID: -4386567827517726725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_31
+      rect:
+        serializedVersion: 2
+        x: 1107
+        y: 0
+        width: 153
+        height: 222
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f32eeb4c4cd232bd0800000000000000
+      internalID: -2656229032080776641
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_32
+      rect:
+        serializedVersion: 2
+        x: 1287
+        y: 10
+        width: 161
+        height: 215
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 680de8402d49a7790800000000000000
+      internalID: -7531543797083221882
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mira_life_raw_33
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 17
+        width: 19
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8846bf8ae2a8afe0800000000000000
+      internalID: -1177512174240249713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -35,10 +35,11 @@ namespace Talehold.Tools.Editor
             importer.SetTextureSettings(settings);
             importer.textureCompression = key.Value.Kind == ArtKind.Building
                 ? TextureImporterCompression.Compressed : TextureImporterCompression.Uncompressed;
-            if (key.Value.Kind == ArtKind.Character && (key.Value.Variant == "sheet" || key.Value.Variant == "raw"))
+            if (key.Value.Kind == ArtKind.Character && (key.Value.Variant != "front" && key.Value.Variant != "back"))
             {
                 // 도트 시트 (09 9.17 2단계): 점 필터, 밉맵 없음 (칸을 UV로 고른다)
                 importer.filterMode = FilterMode.Point;
+                importer.isReadable = !key.Value.Variant.EndsWith("raw", System.StringComparison.Ordinal); // 재생 시트의 빈 칸만 읽는다
                 importer.mipmapEnabled = false;
                 importer.wrapMode = TextureWrapMode.Clamp;
             }

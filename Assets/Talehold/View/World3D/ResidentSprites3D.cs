@@ -23,67 +23,78 @@ namespace Talehold.View.World3D
             public Vector2 From, To;
             public Vector3 Facing;
             public float Phase;
+            public ResidentMotion Atlas;
         }
 
         readonly List<Figure> _figures = new List<Figure>();
         World3dBalance _b;
+        GameData _data;
         PixelCamera _cam;
         long _lastTick = long.MinValue;
         Vector2 _size;
+        Shader _lit;
+        Material _ringMat;
+        Vector3 _toCam;
+        int _seenCharacters;
 
-        public void Build(World world, PixelCamera cam, World3dBalance b)
+        public void Build(World world, PixelCamera cam, World3dBalance b, GameData data)
         {
             _b = b;
+            _data = data;
             _cam = cam;
             _size = ResidentPose.QuadSize(b);
-            var lit = Shader.Find("Universal Render Pipeline/Lit");
-            var ringMat = new Material(lit) { name = "Resident Ring" };
-            ringMat.SetColor("_BaseColor", PlaceholderArt.Hex(b.Residents.Ring));
-            ringMat.EnableKeyword("_EMISSION");
-            ringMat.SetColor("_EmissionColor", PlaceholderArt.Hex(b.Residents.Ring) * 0.6f);
-            var toCam = -(Quaternion.Euler(0f, b.Yaw, 0f) * Vector3.forward);
+            _lit = Shader.Find("Universal Render Pipeline/Lit");
+            _ringMat = new Material(_lit) { name = "Resident Ring" };
+            _ringMat.SetColor("_BaseColor", PlaceholderArt.Hex(b.Residents.Ring));
+            _ringMat.EnableKeyword("_EMISSION");
+            _ringMat.SetColor("_EmissionColor", PlaceholderArt.Hex(b.Residents.Ring) * 0.6f);
+            _toCam = -(Quaternion.Euler(0f, b.Yaw, 0f) * Vector3.forward);
 
-            foreach (var c in world.Characters.All)
+            foreach (var c in world.Characters.All) AddFigure(c);
+            _seenCharacters = world.Characters.All.Count;
+        }
+
+        void AddFigure(Character c)
+        {
+            var sheet = Art.ArtRegistry.Current?.CharacterSheet(c.ArchetypeId);
+            if (sheet == null) return; // 경고는 등록부가 한 번 남긴다
+            var root = new GameObject($"Resident {c.Id.Value} {c.Name}").transform;
+            root.SetParent(transform, false);
+
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            quad.name = "Sprite";
+            Kill(quad.GetComponent<Collider>());
+            quad.transform.SetParent(root, false);
+            quad.transform.localScale = new Vector3(_size.x, _size.y, 1f);
+            var mat = new Material(_lit) { name = "Resident " + c.ArchetypeId };
+            mat.SetTexture("_BaseMap", sheet);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Smoothness", 0f);
+            mat.SetFloat("_AlphaClip", 1f);
+            mat.SetFloat("_Cutoff", 0.5f);
+            mat.EnableKeyword("_ALPHATEST_ON");
+            mat.SetFloat("_Cull", (float)CullMode.Off);
+            var mr = quad.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.On;
+
+            var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = "Ring";
+            Kill(ring.GetComponent<Collider>());
+            ring.transform.SetParent(root, false);
+            ring.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+            ring.transform.localScale = new Vector3(0.8f, 0.01f, 0.8f);
+            ring.GetComponent<MeshRenderer>().sharedMaterial = _ringMat;
+            ring.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            ring.SetActive(false);
+
+            var p = Position(c);
+            _figures.Add(new Figure
             {
-                var sheet = Art.ArtRegistry.Current?.CharacterSheet(c.ArchetypeId);
-                if (sheet == null) continue; // 경고는 등록부가 한 번 남긴다
-                var root = new GameObject($"Resident {c.Id.Value} {c.Name}").transform;
-                root.SetParent(transform, false);
-
-                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                quad.name = "Sprite";
-                Kill(quad.GetComponent<Collider>());
-                quad.transform.SetParent(root, false);
-                quad.transform.localScale = new Vector3(_size.x, _size.y, 1f);
-                var mat = new Material(lit) { name = "Resident " + c.ArchetypeId };
-                mat.SetTexture("_BaseMap", sheet);
-                mat.SetColor("_BaseColor", Color.white);
-                mat.SetFloat("_Smoothness", 0f);
-                mat.SetFloat("_AlphaClip", 1f);
-                mat.SetFloat("_Cutoff", 0.5f);
-                mat.EnableKeyword("_ALPHATEST_ON");
-                mat.SetFloat("_Cull", (float)CullMode.Off);
-                var mr = quad.GetComponent<MeshRenderer>();
-                mr.sharedMaterial = mat;
-                mr.shadowCastingMode = ShadowCastingMode.On;
-
-                var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                ring.name = "Ring";
-                Kill(ring.GetComponent<Collider>());
-                ring.transform.SetParent(root, false);
-                ring.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-                ring.transform.localScale = new Vector3(0.8f, 0.01f, 0.8f);
-                ring.GetComponent<MeshRenderer>().sharedMaterial = ringMat;
-                ring.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-                ring.SetActive(false);
-
-                var p = Position(c);
-                _figures.Add(new Figure
-                {
-                    Character = c, Root = root, Quad = quad.transform, Ring = ring.transform, Mat = mat,
-                    From = p, To = p, Facing = toCam, Phase = c.Id.Value * 0.37f,
-                });
-            }
+                Character = c, Root = root, Quad = quad.transform, Ring = ring.transform, Mat = mat,
+                From = p, To = p, Facing = _toCam, Phase = c.Id.Value * 0.37f,
+                Atlas = new ResidentMotion(Art.ArtRegistry.Current, c.ArchetypeId, _data.Motions, _b.Residents.Columns),
+            });
         }
 
         static Vector2 Position(Character c)
@@ -101,6 +112,8 @@ namespace Talehold.View.World3D
         /// <summary>그리기만. alpha(0~1)는 틱 사이 보간.</summary>
         public void Refresh(World world, float alpha, CharacterId? selected)
         {
+            while (_seenCharacters < world.Characters.All.Count)
+                AddFigure(world.Characters.All[_seenCharacters++]);
             var battle = world.Run.Phase == Talehold.Sim.Run.RunPhase.Battle ? world.Battle : null;
             long key = battle != null ? -1 - battle.StepCount : world.Clock.Tick;
             bool newTick = key != _lastTick;
@@ -137,6 +150,21 @@ namespace Talehold.View.World3D
                 int col = ResidentPose.Column(activity, walking, down, now + f.Phase, _b.Residents);
                 var (row, flip) = ResidentPose.Facing(f.Facing, _b.Yaw);
                 var (scale, offset) = ResidentPose.Uv(row, col, flip, _b.Residents);
+                // 전투의 순간 동작은 9.17 단계 4에서 잇는다. 생활은 MotionPlan을 쓴다.
+                if (battle == null)
+                {
+                    var state = ResidentMotion.State(world, c, _data, walking);
+                    var id = MotionPlan.Choose(state, _data.Motions, f.Atlas.Has);
+                    var motion = _data.Motions.Motion(id);
+                    if (motion != null)
+                    {
+                        int frame = MotionPlan.Frame(motion, _data.Motions, now + f.Phase, now + f.Phase);
+                        var cell = MotionPlan.Cell(motion, _data.Motions, row == 1, frame);
+                        f.Mat.SetTexture("_BaseMap", f.Atlas.Sheet(cell.sheet));
+                        (scale, offset) = ResidentPose.Uv(cell.row, cell.col, flip, _b.Residents.Columns, _data.Motions.Sheets[cell.sheet].Rows);
+                    }
+                }
+                else f.Mat.SetTexture("_BaseMap", f.Atlas.Sheet("base"));
                 f.Mat.SetTextureScale("_BaseMap", scale);
                 f.Mat.SetTextureOffset("_BaseMap", offset);
                 f.Mat.SetColor("_BaseColor", down ? new Color(0.55f, 0.55f, 0.55f) : Color.white);

@@ -15,12 +15,28 @@ MonoBehaviour:
   entries:
   - Kind: 0
     Id: albert
+    Variant: life
+    Sprite: {fileID: 21300000, guid: 7c5517abe0537f546b0b66bdf445992f, type: 3}
+  - Kind: 0
+    Id: albert
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: 3a623ad1ffb562e449dc5c7905a6549a, type: 3}
+  - Kind: 0
+    Id: albert
     Variant: raw
     Sprite: {fileID: 21300000, guid: e9cb6c86da2dff44eb0af3e18e290180, type: 3}
   - Kind: 0
     Id: albert
     Variant: sheet
     Sprite: {fileID: 21300000, guid: 8b8e0a1748fdb6e4783cfe07c26542fe, type: 3}
+  - Kind: 0
+    Id: bron
+    Variant: life
+    Sprite: {fileID: 21300000, guid: cc414c466eb65834d9ccd96e7badaa3f, type: 3}
+  - Kind: 0
+    Id: bron
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: 4d2732a93509fb84cb4084f354b09deb, type: 3}
   - Kind: 0
     Id: bron
     Variant: raw
@@ -31,12 +47,28 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: 7bf556276523aa54296aea7844855c62, type: 3}
   - Kind: 0
     Id: cedric
+    Variant: life
+    Sprite: {fileID: 21300000, guid: f6d223bd13198f14182d9e27a25cdecc, type: 3}
+  - Kind: 0
+    Id: cedric
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: 747696399d822e543a6da5677f0ee9b3, type: 3}
+  - Kind: 0
+    Id: cedric
     Variant: raw
     Sprite: {fileID: 21300000, guid: f49aec8652749ed46aadd1abbbc7c70b, type: 3}
   - Kind: 0
     Id: cedric
     Variant: sheet
     Sprite: {fileID: 21300000, guid: bc3dbd014d8d859429cc31a3aa343902, type: 3}
+  - Kind: 0
+    Id: ella
+    Variant: life
+    Sprite: {fileID: 21300000, guid: 4dc1b2ff4ee36c849801c1da71068b0f, type: 3}
+  - Kind: 0
+    Id: ella
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: 39efa589dbf4a2f4e9e422a95984dda3, type: 3}
   - Kind: 0
     Id: ella
     Variant: raw
@@ -47,12 +79,28 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: 92f9a4f023508404a84467c21abe6bfd, type: 3}
   - Kind: 0
     Id: garon
+    Variant: life
+    Sprite: {fileID: 21300000, guid: ac61be930d45994439a9018602e7d019, type: 3}
+  - Kind: 0
+    Id: garon
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: 88e0ab3da91fe724dadff0cb88254c56, type: 3}
+  - Kind: 0
+    Id: garon
     Variant: raw
     Sprite: {fileID: 21300000, guid: e7ba6f05543fcf64f8de9b0597bb619d, type: 3}
   - Kind: 0
     Id: garon
     Variant: sheet
     Sprite: {fileID: 21300000, guid: e78631c3dcfee1240afb732a2fc057c3, type: 3}
+  - Kind: 0
+    Id: gruk
+    Variant: life
+    Sprite: {fileID: 21300000, guid: aaaf4c312861b7545af220d12c8f373a, type: 3}
+  - Kind: 0
+    Id: gruk
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: 1618c02b42b4d3b4785dfc1877db020e, type: 3}
   - Kind: 0
     Id: gruk
     Variant: raw
@@ -63,12 +111,28 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: 3c9d74698c6be5a47a65e9f0e324e37e, type: 3}
   - Kind: 0
     Id: hanel
+    Variant: life
+    Sprite: {fileID: 21300000, guid: 2025ec126dc331a458b0444186b1b166, type: 3}
+  - Kind: 0
+    Id: hanel
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: 954d8b5b7e818b846a53189ced98e816, type: 3}
+  - Kind: 0
+    Id: hanel
     Variant: raw
     Sprite: {fileID: 21300000, guid: ce2c60b3a0674fe47b17c0a28b1d02ca, type: 3}
   - Kind: 0
     Id: hanel
     Variant: sheet
     Sprite: {fileID: 21300000, guid: 530887cad11171f418b9ddc45da6933a, type: 3}
+  - Kind: 0
+    Id: mira
+    Variant: life
+    Sprite: {fileID: 21300000, guid: 059042401ebdad94facf0af16fa06f56, type: 3}
+  - Kind: 0
+    Id: mira
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: 25469332ef2af104685e471626cf37a0, type: 3}
   - Kind: 0
     Id: mira
     Variant: raw
@@ -79,12 +143,28 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: 1fb5857dfa5231e4ba7bc5be46c98bd0, type: 3}
   - Kind: 0
     Id: oswald
+    Variant: life
+    Sprite: {fileID: 21300000, guid: 7fdea1d96035e524c8c1a344e2eee4c9, type: 3}
+  - Kind: 0
+    Id: oswald
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: b4ce41dceea478a439a18a7e6cfab68d, type: 3}
+  - Kind: 0
+    Id: oswald
     Variant: raw
     Sprite: {fileID: 21300000, guid: 611594c905ca5334f88c36defcbcecd8, type: 3}
   - Kind: 0
     Id: oswald
     Variant: sheet
     Sprite: {fileID: 21300000, guid: 546f887ac12bc4442955e0d1b48acdc8, type: 3}
+  - Kind: 0
+    Id: pia
+    Variant: life
+    Sprite: {fileID: 21300000, guid: 94f12732ae56e444fa10036a7c05494e, type: 3}
+  - Kind: 0
+    Id: pia
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: 7c1f9876a5e91484bb9cf553f0da0d7a, type: 3}
   - Kind: 0
     Id: pia
     Variant: raw
@@ -95,12 +175,28 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: e18ec726dde68bb40b9b66fb774add7f, type: 3}
   - Kind: 0
     Id: riel
+    Variant: life
+    Sprite: {fileID: 21300000, guid: c14781387c1b7cd41959070686257f67, type: 3}
+  - Kind: 0
+    Id: riel
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: 08decca3e2c508f4281d2fcc5bad435c, type: 3}
+  - Kind: 0
+    Id: riel
     Variant: raw
     Sprite: {fileID: 21300000, guid: 55dde9a80a376cd4f97a97ef68a68d1a, type: 3}
   - Kind: 0
     Id: riel
     Variant: sheet
     Sprite: {fileID: 21300000, guid: e80db827977683142aea2492ac747132, type: 3}
+  - Kind: 0
+    Id: thor
+    Variant: life
+    Sprite: {fileID: 21300000, guid: 5926a48d2153943448d075f85a023f8c, type: 3}
+  - Kind: 0
+    Id: thor
+    Variant: life_raw
+    Sprite: {fileID: 21300000, guid: c039352da573c2b42b639bfe7cc0b5bc, type: 3}
   - Kind: 0
     Id: thor
     Variant: raw

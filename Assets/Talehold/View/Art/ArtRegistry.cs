@@ -78,7 +78,9 @@ namespace Talehold.View.Art
         public Texture2D Tile(string tileId) => string.IsNullOrEmpty(tileId) ? null : Find(new ArtKey(ArtKind.Tile, tileId))?.texture;
 
         /// <summary>원형 도트 시트 (09 9.14·9.17): Characters/{id}/{id}_sheet. 없으면 경고 한 번, null.</summary>
-        public Texture2D CharacterSheet(string archetypeId) => FindOrWarn(new ArtKey(ArtKind.Character, archetypeId, "sheet"))?.texture;
+        public Texture2D CharacterSheet(string archetypeId, string sheet = "base") =>
+            (sheet == "base" ? FindOrWarn(new ArtKey(ArtKind.Character, archetypeId, "sheet"))
+                : Find(new ArtKey(ArtKind.Character, archetypeId, sheet)))?.texture;
 
         public Sprite Enemy(string enemyId) => FindOrWarn(new ArtKey(ArtKind.Enemy, enemyId, "front"));
 
