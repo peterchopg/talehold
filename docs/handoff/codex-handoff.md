@@ -1,7 +1,7 @@
 # Talehold 작업 이어받기 (Codex·Claude 공용 프롬프트)
 
 > 아래 전체를 새 에이전트(Codex 등)의 첫 메시지로 붙여 넣는다. 다시 Claude Code로 돌아올 때도 같은 문서를 쓴다.
-> 작성 2026-11-17 (2차) · 기준: `main` c8a702a(PR #99 머지 직후) + **열린 PR #100**(`art/pixel-2d-trial`, 등각 도트 2D 비교 화면)
+> 작성 2026-11-18 (3차) · 기준: `main` e183405(PR #122 머지 직후), **열린 PR 없음**
 
 ---
 
@@ -24,76 +24,77 @@
 10. 머지는 사용자가 "머지"라고 할 때만. 겹쳐 쌓인 PR은 **다음 PR의 base를 main으로 바꾼 뒤** 앞 PR을 머지한다(앞 브랜치를 지우면 뒤 PR이 닫힌다).
 11. 골든 시드 해시(`GoldenSeedTests`)가 바뀌면 의도한 변화인지 확인하고, 표와 주석을 고치고 PR에 옛 값→새 값을 적는다(08 8.12).
 12. 매 프레임 도는 View 코드(`Refresh`, `Update`)에서는 LINQ·붙잡는 람다·`foreach`로 인터페이스 순회·`ToList`를 쓰지 않는다(GC 끊김의 원인이었다, PR #97).
+13. 큰 기능은 명세의 "구현 순서와 완료 기준" 표 단계별로 **한 단계 = 한 PR**. 사용자는 "N단계 진행" → 확인 → "머지"로 몬다. 범위가 크면 단계를 a·b·c로 쪼갠다(16장 8a~8d, 9a~9c처럼).
+14. Python 편집 스크립트는 `rep(path, old, new)`로 "정확히 한 번 나오는지" 검사한 뒤 바꾼다(중복·누락을 바로 잡는다).
 
 ## 2. 실행 방법
-- **테스트** (Unity 에디터가 열려 있으면 "another Unity instance" 오류로 실패한다 → 사용자에게 닫아 달라고 먼저 말할 것):
+- **테스트** (Unity 에디터가 열려 있으면 실패 → 사용자에게 닫아 달라고 먼저 말할 것). 10분이 넘으면 `run_in_background`로, 로그가 오래 멈추면(에셋 인덱싱) 프로세스를 끄고 다시 돌린다:
   ```bash
-  "C:/Program Files/Unity/Hub/Editor/6000.3.28f1/Editor/Unity.exe" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults TestResults.xml -logFile -
+  "C:/Program Files/Unity/Hub/Editor/6000.3.28f1/Editor/Unity.exe" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults TestResults.xml -logFile <로그>
   ```
-  결과는 `TestResults.xml`의 `test-run` 줄. **main 기준 572/576 통과(4 건너뜀), PR #100 브랜치 575/579.**
-- **스냅샷**: `-executeMethod Talehold.Tools.Editor.WhiteboxTools.Snapshot -quit -snapshotPath 경로.png -snapshotTicks N -snapshotScale 2|3|4 [-snapshotNoHud] [-snapshotSelect i] [-snapshot2d]`. 330틱 ≈ 1일 11:30, 1140틱 ≈ 2일 01:00. `-snapshot2d`는 PR #100의 등각 도트 2D 화면.
-- 3D 화면 스위치 `balance.json` `world3d.enabled`(true), 2D 비교 스위치 `world3d.pixel2d.enabled`(false, PR #100).
-- 에셋 레지스트리 다시 짓기: `-executeMethod Talehold.Tools.Editor.ArtRegistryBuilder.RebuildMenu -quit`.
-- Python 스크립트는 heredoc보다 **파일로 써서** 실행하는 편이 안전했다(따옴표·역슬래시). 내려받은 그림을 읽는 Python은 `python -I`.
+  **main 기준 631/635 통과(4 건너뜀).** 실패 목록은 `TestResults.xml`을 Python으로 읽어 `result=="Failed"`만 뽑는다.
+- **골든 시드 해시**(지금): 1=`8ac95da4fa929cc9`, 2=`76054b5dfee7cda3`, 3=`25d505573d45093f`.
+- **아트 등록부**: `Assets/Art`에 그림을 넣으면 `-executeMethod Talehold.Tools.Editor.ArtRegistryBuilder.ReimportArt -quit`(이름 규칙 `ArtNames.cs`: 시트는 `{id}_{sheet|life|social|battle|work|craft}.png`).
+- 화면: 기본은 **등각 도트 2D**(`balance.json` `world3d.pixel2d.enabled: true`, 09 9.19). 3D는 비교용.
+- `Resources/Pixel2D` 그림의 임포트 규칙은 `Tools/Editor/Pixel2dImport.cs`가 강제한다(바닥=가운데, 가구=아래 가운데, **Tools/=왼쪽 위**). `.meta`를 손으로 바꿔도 되돌려지니 규칙 쪽을 고친다.
 
-## 3. 지금까지의 흐름 (세션 요약, 시간 순)
-1. 판단(Utility AI)·관계·사건·경제·웨이브 전투·배치 화면까지 있는 상태에서 "주민이 어디서 무엇을 하는지 화면에서 안 읽힌다"는 문제로 시작.
-2. **비주얼 1차 결정**(09 9.1): 저폴리 3D 환경 + 도트 렌더 + ChatGPT 도트 캐릭터 시트(12명, 9.14). 게임 화면을 도트 3D로 옮김(9.17 1~3단계).
-3. **주민 동작**(09 9.18): 동작 29개(`motions.json`), `MotionPlan`, 12명 생활 동작 시트(`{id}_life.png`, Codex가 만듦, PR #93). 장비가 바뀌면 그림도 바꾸기로 결정(9.18.10, 아직 미구현).
-4. **공간 모델**(15장): 가구·자리 예약(PR #95) → 건물에 문·실내(#96) → **열린 건물**(지붕 없음, 앞벽 낮게·뒤벽 높게, #98) → **마을 확장**(건물 6채, 칸막이로 방 나누기, 창고·장식 가구·노점, #99). 골든 해시는 #95·#96·#99에서 의도대로 바뀜.
-5. **성능**: 카메라 끊김 → 프레임당 할당 24KB→6KB(#97), 지붕 깜박임 제거(#98). 사용자 확인 "부드럽다".
-6. **가구 3D 모델**: Props3D 8종을 `ArtRegistry` 모델로 연결(#97).
-7. **최신 (PR #100, 열림)**: 사용자 평가 "3D 에셋을 2D처럼 보이게 하니 부족하고, 벽·바닥·배경이 캐릭터와 따로 논다" → **환경까지 등각 도트로 만든 2D 비교 화면**. 사용자 선택: 시점 = 등각 2:1, 에셋 = 캐릭터와 같은 ChatGPT 대화에서 생성.
-   - 바닥 6종(ChatGPT) → `docs/art/tools/slice_iso.py --mode tile --inset 0.06`(테두리선을 빼야 이음매가 안 보임)
-   - 가구·소품 16종(ChatGPT, 두 결과 중 1번) → 크기 맞춤
-   - 벽 블록: ChatGPT 블록은 등각이 안 맞아 버림 → `docs/art/tools/iso_blocks.py`로 기존 32 px 질감을 1:1 기울여 생성
-   - 코드: `PixelCamera` 평면 모드, `MapView2D`, `World2dPlan`(칸→화면 (x+y, (x−y)/2), 3D와 같은 방위), 주민은 평면에서 스프라이트 셰이더 + 메시 UV로 칸 선택(URP Unlit 알파 잘림·Lit 발광이 이 환경에서 안 먹었음), `Resources/Pixel2D` 임포트 규칙, `-snapshot2d`
-   - 비교 기록 `docs/art/comparison.md` "등각 도트 2D vs 도트 3D", 그림 `docs/art/pixel2d/compare_{2d,3d}_{day,night}.png`
-   - **사용자 결정 대기**: 도트 2D로 갈지, 3D를 유지할지.
+## 3. 지금까지의 흐름 (2차 이후, 시간 순)
+1. **도트 2D 확정**(PR #100, 09 9.19). 이후 모든 화면 작업은 2D 기준.
+2. **16장 요새 시설과 성장** (PR #103~#116, `docs/spec/16-facilities.md` 16.14 표 1~9단계 완료):
+   - 맵 v3 64×64(성 가운데), `facilities.json`(레벨별 건물·가구·정원·효과·비용), `MapComposer`로 레벨에서 맵 합치기
+   - 정원, 성주 건설·강화 명령(`OrderBuild`/`OrderUpgrade`)·선불·공사·완공, 인원 계수·시설 계수, 수요 성장(식당·선술집·숙소·시장·사당)
+   - optional 시설 8a 사당(기도 L12, 스트레스 지표) · 8b 목공소(목수, 공사 속도) · 8c 병영(병사 침상, 예비대 슬롯) · 8d 무기고(출전 지급)
+   - View 9a 시설 보드(HUD [시설]/B, 완공 뒤 맵 다시 그리기) · 9b 공사 현장(새 벽 칸 막기, 인부가 현장으로) · 9c 공사 소품(제단·비계·자재·표지판·먼지, ChatGPT)
+   - 미룬 것(16장 각 구현 규칙에 적힘): 제작 주문·기술 경험치(품질·배움), 수요 성장 비용·승인 정책, 시장 지표의 지갑·수확량, 가공 자재
+3. **PR #102**(Codex의 생활 소식) main과 합쳐 머지.
+4. **주민 동작 정리**:
+   - 방향 판정 여유(PR #117): 맵 대각선 이동이 화면 가로·세로라 판정이 흔들리던 것 → `residents.facingHold`.
+   - 동작 목록 v2(PR #118, 09 9.18 v2): 일 자리는 카메라 쪽(남·서)을 보게(밭고랑·제단·작업대 돌림), 새 동작 `pray`·`saw`·`build`, 직무 `siteMotion`/`siteMoveMotion`.
+   - 진단: 12명 모두 **social·battle 시트가 없다** → 병사 훈련이 `strike`(망치질)로 그려졌다.
+5. **도구·무기 따로 얹기(방법 B) 확정** (PR #119, 09 9.18.11). 가론·피아·그룩으로 두 번 시험(`docs/art/tool-overlay-trial.md`):
+   - 캐릭터는 빈손(두 손 쥐는 동작은 주먹을 붙여), 도구는 각도 그림 3장(위·앞·앞 아래), 쥐는 점을 손 기준점에, 앞모습은 몸 위 + 주먹 다시 그리기, 뒷모습은 몸 뒤, 도구 길이는 키 비례(작은 인물은 `toolSet` 사본).
+   - 구현 ① 데이터(PR #120): `tools.json`, 무기 `verb`, 동작 `tool`, `anchors/{원형}.json` 형식·검증기
+   - 구현 ② 화면(PR #121): `ToolOverlay`(순수) + `ResidentSprites3D`가 도구·주먹 조각을 그림. `strike`·`dig`·`build`는 work 시트, 없으면 `*_baked`(옛 life 그림). **가론만** 시험 그림 연결(`garon_work.png`, `anchors/garon.json`, `Resources/Pixel2D/Tools/` 망치·괭이·창)
+   - 구현 ③ 손 위치 고르는 도구(PR #122): 에디터 창 `Talehold/Art/Anchor Picker`, `HandCandidates`, `AnchorsJson`
 
 ## 4. 다음 할 일 (우선순위 순)
-### 4-1. 사용자에게 먼저 물을 것
-- PR #100 비교 그림을 보여 주고 **"도트 2D로 갈지 / 3D 유지할지"** 결정을 받는다. 결정되면 09 9.1을 고친다.
+### 4-1. 9.18.11 ④ 12명 일괄 생성 (다음 차례, 한 사람 = 한 PR 권장)
+- 시트 배치는 09 9.18.11 "동사와 시트" 표: **base(빈손으로 다시)** 16 · **work** 22 · **social** 24 · **battle** 14 = 한 사람 76칸.
+- 순서: ChatGPT에 `{id}_raw.png` 첨부 → 줄마다 생성(빈손, 두 주먹 붙이기, 앞/뒤 지정) → `docs/art/tools/normalize_sheet.py --rows N --height <base 키에 맞춘 값>`(아이는 작게) → `Assets/Art/Characters/{id}/{id}_{sheet}.png` → ReimportArt → Anchor Picker로 손 기준점 → 테스트 → PR.
+- 시험에서 배운 것: 붙은 주먹·피부와 옷 색이 비슷한 인물(피아)·피부와 비슷한 띠(그룩)는 자동 후보가 섞여 사람이 고른다. 생성이 자세를 안 지키면(피아 "머리 위로") 그 칸만 다시 생성.
+- base를 빈손으로 바꾸면 대기·걷기의 무기는 얹기(`tool: weapon`)로 보인다 → base 칸에도 기준점이 필요하다.
+- work 시트가 생긴 인물부터 `stir`·`serve`·`tend`·`pray`·`saw` 칸을 work로 옮긴다(지금은 life·craft 칸).
 
-### 4-2. 도트 2D로 가기로 하면
-1. 9.1·9.17·9.19 명세 정리(2D가 기본, 3D는 비교용 또는 제거), `world3d.pixel2d.enabled` 기본 켬(또는 독립 설정으로 승격).
-2. 풀·흙길 바닥 변형 2~3장(반복 무늬 깨기, 칸 좌표로 결정론적 선택).
-3. 전투 화면(적·구역·전투 줄)을 2D로(9.17 4단계에 해당).
-4. 말풍선 머리 높이(`overlay.headHeight`)를 평면에 맞게 조정(2D에서 이름표가 조금 높다).
-5. 가구 정렬 보정(큰 가구·침대가 칸 경계에 걸칠 때 앞뒤 순서), 문 표시(문 칸에 문틀 스프라이트).
-6. 카메라 회전은 2D에서 불가 — 필요하면 4방향 그림이 따로 필요하다고 사용자에게 알린다.
+### 4-2. 9.18.11 ⑤ 도구·무기 그림
+- `tools.json`에 항목만 있고 그림이 없는 것: 톱·국자·주전자, 무기 전부(쇠스랑·부엌칼·도끼·검·활·석궁·지팡이). 같은 대화에서 "도구 단독, 각도 3(위·오른쪽·오른쪽 아래 45°)" 시트 → `docs/art/tools/slice_tools.py 원본 출력 이름:길이,...` → `Resources/Pixel2D/Tools/` + `tools.json`의 `sprite`·`grip`.
 
-### 4-3. 어느 쪽이든 남은 일
-- **훈련 중 망치질 버그**: 훈련(`trainMotion: attack`)의 그림(battle 시트)이 없어 `attack`의 `fallback`이 `strike`(망치)로 내려간다. `motions.json`에서 `attack`의 `fallback`을 `guard`/`idle` 쪽으로 바꾸거나, battle 시트를 만든다(9.18 단계 6).
-- **말풍선**: 잠든 주민 위에 대화 말풍선이 남음, 위로 쌓인 말풍선 꼬리가 아래 말풍선 글자를 가림.
-- **사교 시트**(9.18 단계 5): 12명 대화·말다툼·주먹다짐·위로.
-- **창고·시장**에 할 일(지금은 장식만). 남은 가구 3D 모델(3D 유지 시).
-- 사교 균형: 실내 맵 이후 상호작용이 조금 줄었다(같은 식탁 대화 규칙, 15.3).
+### 4-3. 그 밖에 남은 일
+- 전투 화면·3D 화면에는 아직 도구를 얹지 않는다(9.18.11 ② 규칙). 전투는 battle 시트가 생긴 뒤.
+- 동작 목록에서 비슷한 사회 동작 합치기(그림 양 줄이기, 사용자와 상의).
+- 에디터에서 아직 눈으로 확인하지 않은 것: 시설 보드, 공사 현장·비계, 가론 도구 얹기, Anchor Picker 창.
+- 16장에서 미룬 것(3-2 참고), 말풍선 정리, 창고·시장의 할 일.
 
 ## 5. 참고 위치 한눈에
 | 무엇 | 어디 |
 |------|------|
 | 작업 규칙 | `CLAUDE.md` |
-| 아트 방향·시트·3D·동작·2D 비교 | `docs/spec/09-art-audio.md` 9.1, 9.14~9.19 |
-| 마을·실내·자리·열린 건물·확장 | `docs/spec/15-village.md` 15.2, 15.3(구현 규칙 단계 1·2, 6 1차·2차), 15.5 |
-| AI 행동 표 / 상호작용 / 전투 | `docs/spec/04-ai-behavior.md`, `05-social-events.md`, `06-defense.md` |
-| 맵(건물·칸막이·문·가구 배치) | `Assets/StreamingAssets/Data/maps/first_winter.json` |
-| 가구 정의 / 동작 / 수치 | `furniture.json`, `motions.json`, `balance.json`(`world3d.places`·`walls`·`pixel2d`) |
-| 자리 예약(Sim) | `Assets/Talehold/Sim/Fortress/Seats.cs`, `Sim/AI/LifeActions.cs` |
-| 건물 정의·검증 | `Data/Defs/FurnitureDefs.cs`(`BuildingDef`), `Data/Loading/Validator.cs`(`ValidateBuildings`·`ValidateFurniture`·`ValidateMotions`) |
-| 3D 화면 | `View/World3D/` (`MapView3D`, `ResidentSprites3D`, `ResidentMotion`, `MotionPlan`, `PixelCamera`, `WorldOverlay3D`, `World3dPlan`, `TileSurfaces`) |
-| 2D 비교 화면 (PR #100) | `View/World3D/MapView2D.cs`, `World2dPlan.cs`, `Tools/Editor/Pixel2dImport.cs`, `Assets/Resources/Pixel2D/` |
-| 그림 도구 | `docs/art/tools/` (`normalize_sheet.py`, `slice_iso.py`, `iso_blocks.py`, `slice_tiles.py`) |
-| 그림 출처 | `docs/art/asset-sources.csv` |
-| 비교 기록 | `docs/art/comparison.md`, `docs/art/pixel2d/` |
-| 부트스트랩·스냅샷 | `View/WhiteboxBootstrap.cs`, `Tools/Editor/WhiteboxTools.cs` |
+| 요새 시설과 성장 | `docs/spec/16-facilities.md` (16.14 구현 순서, 단계별 구현 규칙) |
+| 주민 동작·도구 얹기 | `docs/spec/09-art-audio.md` 9.18(v2·v3 블록), 9.18.10, **9.18.11** |
+| 도트 2D 화면 | 09 9.19, `View/World3D/MapView2D.cs`, `World2dPlan.cs`, `SiteMarks.cs`, `ResidentSprites3D.cs` |
+| 시설 Sim | `Sim/Fortress/` (`FacilityLevels`, `FacilityOrders`, `FacilityDemand`, `ConstructionSite`, `FortressMap`) |
+| 시설 View | `View/Fortress/FacilityBoardPanel.cs`, `FacilityBoardModel.cs` |
+| 도구 얹기 코드 | `View/World3D/ToolOverlay.cs`, `View/Art/HandCandidates.cs`, `Data/Loading/AnchorsJson.cs`, `Data/Defs/ToolDefs.cs`, `Tools/Editor/AnchorPickerWindow.cs` |
+| 데이터 | `facilities.json`, `tools.json`, `anchors/*.json`, `motions.json`, `weapons.json`, `jobs.json`, `furniture.json`, `balance.json` |
+| 그림 도구 | `docs/art/tools/` (`normalize_sheet.py`, `slice_iso.py`, `slice_tools.py`, `find_hands.py`, `overlay_trial.py`) |
+| 시험 기록 | `docs/art/tool-overlay-trial.md`, `docs/art/trial-overlay/` |
+| 그림 출처 | `docs/art/asset-sources.csv` (새 그림마다 한 줄) |
 
 ## 6. 도구·비용 원칙 (사용자 지시)
-- Codex를 쓸 때 모델은 sol 또는 astra, **추론 수준 낮게**. Claude 하위 에이전트는 opus 중간. ChatGPT 이미지는 제한 없음.
-- 이미지 생성은 Chrome의 기존 ChatGPT 대화 "Generate Pixel Art Sprite Sheet"(캐릭터를 만든 대화)에서 이어서 한다. 같은 화풍 문구: 1 px 짙은 갈색 외곽선(검정 금지), 왼쪽 위 광원, 따뜻한 색, 투명 배경, 칸 사이 넉넉한 빈칸.
-- 내려받기: 페이지의 이미지 blob을 JS로 `<a download>` 클릭 → `~/Downloads`. Chrome이 연속 다운로드를 막으면 사용자에게 허용을 부탁한다. ChatGPT가 두 장을 주며 고르라고 하면 요청을 다 지킨 쪽을 고르고, 선택 뒤 DOM에서 고른 이미지를 정확히 찾는다(마지막 img가 아닐 수 있음).
-- 외부 사이트에서 무언가를 만들거나 내려받기 전에는 사용자에게 먼저 묻는다.
+- 이미지 생성은 Chrome의 기존 ChatGPT 대화 "Generate Pixel Art Sprite Sheet"(`https://chatgpt.com/c/6afb2f77-1e84-83ec-b8c8-236f457cc576`, 캐릭터·가구·소품을 모두 만든 대화)에서 이어서 한다. 화풍 문구: 1 px 짙은 갈색 외곽선(검정 금지), 왼쪽 위 광원, 따뜻한 색, 투명 배경, 칸 사이 넉넉한 빈칸, 글자 없음.
+- 첨부: 숨은 file input(`사진 첨부`)에 파일 업로드 도구로 넣는다(버튼을 누르지 말 것).
+- 내려받기: 새로 생긴 `생성된 이미지` img의 blob을 JS로 `<a download>` → `~/Downloads`. 이미 받은 이미지의 blob id를 기억해 두고 "새 것"만 고른다(마지막 img가 아닐 수 있음, 오래 기다리는 JS는 45초 제한에 걸리니 짧게 나눠 폴링).
+- 외부 사이트에서 무언가를 만들거나 내려받기 전에는 사용자에게 먼저 묻는다(사용자가 이미 맡긴 그림 작업은 예외).
 
 ## 7. 첫 응답에서 할 일
-1. `git status`·`git log --oneline -3`, `gh pr list`로 main이 c8a702a 이후이고 PR #100이 열려 있는지 확인.
-2. 위 3장 7번과 4-1을 한국어로 짧게 되짚고, **"도트 2D로 갈지 / 3D 유지할지"**를 사용자에게 묻는다. 답에 따라 4-2 또는 4-3으로 간다.
+1. `git status`·`git log --oneline -3`, `gh pr list`로 main이 e183405 이후이고 열린 PR이 없는지 확인.
+2. 위 3장 5번과 4-1을 한국어로 짧게 되짚고, **④ 일괄 생성을 누구부터 시작할지**(권장: 가론 — 시험 그림·기준점이 있어 비교가 쉽다) 사용자에게 묻는다.
