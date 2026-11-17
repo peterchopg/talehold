@@ -28,7 +28,9 @@ namespace Talehold.Data
         public const string TurnedAway = "turnedAway";
         /// <summary>최근 7일 시장 거래액.</summary>
         public const string MarketSales = "marketSales";
-        public static readonly IReadOnlyList<string> All = new[] { TurnedAway, MarketSales };
+        /// <summary>00:00에 스트레스가 balance facilities.stressedAt 이상인 주민 수 (단계 8, 사당).</summary>
+        public const string Stressed = "stressed";
+        public static readonly IReadOnlyList<string> All = new[] { TurnedAway, MarketSales, Stressed };
     }
 
     /// <summary>수요 성장 (16.7 구현 규칙 단계 7).</summary>

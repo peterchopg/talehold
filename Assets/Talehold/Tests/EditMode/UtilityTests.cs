@@ -222,7 +222,7 @@ namespace Talehold.Tests
                 new[]
                 {
                     "L1_Work", "L2_Train", "L3_Eat", "L4_Sleep", "L5_Rest", "L6_Drink", "L7_Socialize", "L8_Help", "L9_GetTreatment",
-                    "L10_Treat", "L11_Wander", "X1_Binge", "X2_Withdraw", "X3_Outburst", "X4_Desert", "B1_Hold", "B2_Engage",
+                    "L10_Treat", "L11_Wander", "L12_Pray", "X1_Binge", "X2_Withdraw", "X3_Outburst", "X4_Desert", "B1_Hold", "B2_Engage",
                     "B3_Ability", "B4_Rescue", "B5_TreatAlly", "B6_Retreat", "B7_Flee", "B8_Charge", "B9_Freeze", "B10_MoveZone",
                 },
                 _data.Actions.Select(a => a.Id), "08 8.6 정식 행동 ID (M1·M2 제외)");
