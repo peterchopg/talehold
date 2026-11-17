@@ -44,6 +44,7 @@ namespace Talehold.View.Bubbles
         WhiteboxMapView _map;
         Camera _camera;
         BubbleBoard _board;
+        System.Func<CharacterId, bool> _canShow;
         Color _fail;
         static Sprite _tail;
 
@@ -61,6 +62,11 @@ namespace Talehold.View.Bubbles
             _map = map;
             var b = data.Balance.Bubbles;
             _board = new BubbleBoard(b.MaxVisible, b.Seconds);
+            _canShow = id =>
+            {
+                var c = _world.Characters.Get(id);
+                return c != null && c.Activity != Talehold.Sim.Characters.Activity.Sleeping;
+            };
             _fail = UiTheme.Hex(b.FailColor);
 
             for (int i = 0; i < b.MaxVisible; i++)
@@ -163,7 +169,7 @@ namespace Talehold.View.Bubbles
             {
                 var p = _markers.PositionOf(id);
                 return p.HasValue ? Vector2.Distance(center, p.Value) : float.MaxValue;
-            });
+            }, _canShow);
 
             var order = new List<(Slot slot, Bubble bubble, Vector3 at)>();
             for (int i = 0; i < _slots.Count; i++)

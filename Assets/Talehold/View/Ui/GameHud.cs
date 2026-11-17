@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Core;
+using Talehold.Sim.Log;
 using Talehold.Sim.Run;
 using Talehold.View.Characters;
 using Talehold.View.Portraits;
@@ -46,7 +47,7 @@ namespace Talehold.View.Ui
         RectTransform _feedBody;
         bool _feedCollapsed;
         Text _feedToggle;
-        readonly List<(Button button, Image icon, Text glyph, Text text)> _feedRows = new List<(Button, Image, Text, Text)>();
+        readonly List<(Button button, Image icon, Text glyph, Text text, Button why)> _feedRows = new List<(Button, Image, Text, Text, Button)>();
         readonly List<Feed.FeedItem> _feedItems = new List<Feed.FeedItem>();
         // 주민
         readonly List<(Button button, Image back, Image dot, Text name, Text job, Text warn)> _residentRows = new List<(Button, Image, Image, Text, Text, Text)>();
@@ -320,10 +321,13 @@ namespace Talehold.View.Ui
                 b.GetComponent<Image>().color = UiTheme.Parchment;
                 text.alignment = TextAnchor.MiddleLeft;
                 text.fontStyle = FontStyle.Normal;
-                text.rectTransform.Fill(50, 2, 8, 2);
+                text.rectTransform.Fill(50, 2, 62, 2);
                 var icon = UiKit.Icon(b.transform, "", UiTheme.IconFood, 34);
                 icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(34, 34));
-                _feedRows.Add((b, icon, icon.GetComponentInChildren<Text>(), text));
+                var why = UiKit.Button(b.transform, "Why " + i, () => FeedWhyClicked(index), out var whyText, 14);
+                why.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-4, 0), new Vector2(50, 34));
+                whyText.text = s.Get("info.why");
+                _feedRows.Add((b, icon, icon.GetComponentInChildren<Text>(), text, why));
             }
         }
 
@@ -350,6 +354,7 @@ namespace Talehold.View.Ui
                 {
                     row.text.text = i == 0 ? s.Get("hud.feed.empty") : "";
                     row.icon.gameObject.SetActive(false);
+                    row.why.gameObject.SetActive(false);
                     continue;
                 }
                 var item = _feedItems[i];
@@ -360,6 +365,7 @@ namespace Talehold.View.Ui
                 row.text.text = item.Label(s);
                 row.text.color = UiTheme.Ink;
                 row.button.GetComponent<Image>().color = item.Highlight ? UiTheme.GoldLight : UiTheme.Parchment;
+                row.why.gameObject.SetActive(CanExplain(item));
             }
         }
 
@@ -379,6 +385,22 @@ namespace Talehold.View.Ui
         void FeedClicked(int index)
         {
             if (index < _feedItems.Count) _feed.Focus(_feedItems[index]);
+        }
+
+        bool CanExplain(Feed.FeedItem item)
+        {
+            if (!item.Highlight || item.Actors.Count == 0 || item.LastFactId <= 0 || item.LastFactId > int.MaxValue) return false;
+            var fact = _runner.World.Log.Get(new EntryId((int)item.LastFactId));
+            return fact != null && fact.Tier == Tier.Permanent;
+        }
+
+        void FeedWhyClicked(int index)
+        {
+            if (index >= _feedItems.Count || _info == null) return;
+            var item = _feedItems[index];
+            if (!CanExplain(item)) return;
+            _feed.Focus(item);
+            _info.ShowFact(item.Actors[0], item.LastFactId);
         }
 
         // ---------- 주민 ----------
