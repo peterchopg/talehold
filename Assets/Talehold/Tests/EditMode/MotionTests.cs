@@ -84,9 +84,9 @@ namespace Talehold.Tests
             var ids = M.Motions.Select(x => x.Id).ToList();
             foreach (var id in new[] { "idle", "walk", "run", "sit", "lie", "strike", "dig", "stir", "serve", "tend", "eat", "drink", "carry", "limp",
                                        "talk", "shout", "punch", "reach", "cheer", "mourn", "slump", "sway", "refuse", "salute",
-                                       "guard", "attack", "hurt", "fall", "tremble" })
-                CollectionAssert.Contains(ids, id, "9.18.2 동작 목록");
-            Assert.AreEqual(4, M.Sheets.Count, "base·life·social·battle (9.18.4)");
+                                       "guard", "attack", "hurt", "fall", "tremble", "pray", "saw", "build" })
+                CollectionAssert.Contains(ids, id, "9.18.2 동작 목록 (v2)");
+            Assert.AreEqual(5, M.Sheets.Count, "base·life·social·battle·craft (9.18.4 v2)");
             Assert.AreEqual("_sheet", M.Sheets["base"].Suffix, "기존 시트를 그대로 쓴다");
         }
 

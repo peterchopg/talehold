@@ -37,5 +37,8 @@ namespace Talehold.Data
         public int Wage { get; set; }
         /// <summary>일할 때 동작 (09 9.18.3). 없으면 대기.</summary>
         public string WorkMotion { get; set; }
+        /// <summary>공사 현장에서 일할 때의 동작과 현장으로 가는 길의 동작 (09 9.18.3, 16.6 단계 9b). 없으면 workMotion·걷기.</summary>
+        public string SiteMotion { get; set; }
+        public string SiteMoveMotion { get; set; }
     }
 }
