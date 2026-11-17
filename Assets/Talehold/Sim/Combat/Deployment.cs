@@ -205,6 +205,7 @@ namespace Talehold.Sim.Combat
                 var u = battle.AddResident(c);
                 battle.Assign(u.Key, e.Zone, e.Slot);
             }
+            ArmoryIssue.Apply(world, data, battle);
             foreach (var kv in plan.Engagements)
                 if (battle.Squad(kv.Key) != null) battle.Squad(kv.Key).Engagement = kv.Value;
             foreach (var kv in plan.Leaders)
