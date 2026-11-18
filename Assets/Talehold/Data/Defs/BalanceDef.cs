@@ -439,6 +439,8 @@ namespace Talehold.Data
         /// <summary>3D 타일 ID → 도트 바닥 그림.</summary>
         public Dictionary<string, string> Floors { get; set; } = new Dictionary<string, string>();
         public World3dPixel2dBlocks Blocks { get; set; } = new World3dPixel2dBlocks();
+        /// <summary>장소 ID에서 열린 건물 부품 폴더로. 건물 규격이 맞을 때만 사용한다.</summary>
+        public Dictionary<string, string> BuildingKits { get; set; } = new Dictionary<string, string>();
         /// <summary>공사·빈 부지·먼지 그림 (16.11 단계 9c).</summary>
         public World3dPixel2dConstruction Construction { get; set; } = new World3dPixel2dConstruction();
         /// <summary>건물이 없는 야외 시설의 장소 ID → 부지 바닥 그림과 테두리 여백.</summary>

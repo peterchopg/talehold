@@ -158,6 +158,7 @@
     "pixel2d": { "enabled": true, "zPerY": 0.01, "floorZ": 5, "propDrop": 0.25,
                  "floors": { "ground_grass": "grass", "ground_dirt": "dirt", "ground_cobble": "cobble", "floor_wood": "wood" },
                  "blocks": { "castleWall": "stone_tall", "tower": "stone_tower", "directionalWalls": true, "high": "timber_high", "highWindow": "timber_window", "windowEvery": 4, "low": "timber_low", "inner": "timber_inner", "scaffold": "plaster_low", "scaffoldTint": "C8A26A" },
+                 "buildingKits": { "canteen": "canteen_lv1" },
                  "construction": { "scaffold": "scaffold", "pile": "material_pile", "barrow": "wheelbarrow", "sign": "plot_sign", "dust": "dust_puff", "dustSeconds": 1.2 },
                  "siteFloors": { "farm": {"sprite": "soil", "inset": 1}, "training_ground": {"sprite": "dirt", "inset": 0}, "market": {"sprite": "cobble", "inset": 0} },
                  "props": { "table": "table", "bar_counter": "bar_counter", "barrel": "barrel", "shelf": "shelf", "stove": "hearth", "bedroll": "bed",

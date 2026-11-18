@@ -112,3 +112,14 @@ Assets/Resources/Pixel2D/Blocks/timber_window_y.png,ChatGPT 이미지 정리,202
 Assets/Resources/Pixel2D/Blocks/timber_low_y.png,ChatGPT 이미지 정리,2026-11-18,timber_directional_raw.png 아랫줄 오른쪽,32x32·알파 이진화,원본과 같음
 Assets/Resources/Pixel2D/Blocks/timber_inner_x.png,ChatGPT 이미지 정리,2026-11-18,timber_directional_raw.png 윗줄 왼쪽 축소,32x44·알파 이진화,원본과 같음
 Assets/Resources/Pixel2D/Blocks/timber_inner_y.png,ChatGPT 이미지 정리,2026-11-18,timber_directional_raw.png 아랫줄 왼쪽 축소,32x44·알파 이진화,원본과 같음
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/foundation_x.png,코드 래스터 제작 승인본,2026-11-19,기존 로컬 foundation_v1,원본 PNG 그대로 재사용,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/foundation_y.png,코드 래스터 제작 승인본,2026-11-19,기존 로컬 foundation_v1,원본 PNG 그대로 재사용,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/foundation_corner_front.png,코드 래스터 제작 승인본,2026-11-19,기존 로컬 foundation_v1,원본 PNG 그대로 재사용,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/foundation_threshold_south.png,코드 래스터 제작 승인본,2026-11-19,기존 로컬 foundation_v1,원본 PNG 그대로 재사용,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/wall_x.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 정수 앵커,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/wall_y.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 정수 앵커,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/window_x.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 정수 앵커,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/window_y.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 정수 앵커,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/post.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 정수 앵커,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/entry_post.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 정수 앵커,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/entry_sign.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 정수 앵커,Talehold 프로젝트 제작

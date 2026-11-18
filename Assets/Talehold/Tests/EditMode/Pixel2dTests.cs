@@ -115,5 +115,48 @@ namespace Talehold.Tests
                 foreach (var direction in new[] { "x", "y" })
                     Assert.IsNotNull(Resources.Load<Sprite>($"Pixel2D/Blocks/{stem}_{direction}"));
         }
+
+        [Test]
+        public void CanteenKitUsesTheRealDoorAndLeavesOtherLayoutsToTheDefaultRenderer()
+        {
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            var world = NewRun.Create(data, 1UL, "first_winter", RunPhase.Life);
+            var d = world.Map.Def.Buildings.Single(b => b.Place == "canteen");
+            var pixel = data.Balance.World3d.Pixel2d;
+            string root = $"Pixel2D/Buildings/{pixel.BuildingKits[d.Place]}/";
+            var manifest = Resources.Load<TextAsset>(root + "kit");
+            Assert.IsNotNull(manifest);
+            var kit = JsonUtility.FromJson<BuildingKit2D.Kit>(manifest.text);
+            Assert.IsTrue(BuildingKit2D.Fits(d, kit));
+            Assert.IsFalse(BuildingKit2D.Fits(new BuildingDef
+            {
+                Rect = new[] { 6, 21, 13, 9 }, Doors = new List<int[]> { new[] { 9, 29 }, new[] { 13, 26 } }
+            }, kit));
+            var pieces = BuildingKit2D.Place(d).ToList();
+            var door = SimTile.From(d.Doors.Single());
+            Assert.AreEqual(2, pieces.Count(p => p.id == "foundation_threshold_south"));
+            Assert.IsTrue(pieces.Where(p => p.at == door || p.end == door)
+                .All(p => p.id == "foundation_threshold_south"));
+            Assert.IsTrue(pieces.Any(p => p.id == "entry_sign" && p.at == new SimTile(door.X + 1, door.Y)));
+            foreach (var id in pieces.Select(p => p.id).Distinct())
+            {
+                var sprite = Resources.Load<Sprite>(root + id);
+                Assert.IsNotNull(sprite, id);
+                Assert.AreEqual(32f, sprite.pixelsPerUnit);
+                Assert.AreEqual(FilterMode.Point, sprite.texture.filterMode);
+                Assert.AreEqual(1, sprite.texture.mipmapCount);
+            }
+
+            var host = new GameObject("Canteen kit test");
+            try
+            {
+                var map = host.AddComponent<MapView2D>();
+                map.Build(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
+                Assert.IsNotNull(host.transform.Find("Clipped floor wood"));
+                Assert.AreEqual(pieces.Count, host.transform.Cast<Transform>().Count(t => t.name.StartsWith("Building kit ")));
+                Assert.AreEqual(0, map.MissingCount);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
     }
 }

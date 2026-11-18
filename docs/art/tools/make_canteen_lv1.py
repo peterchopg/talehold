@@ -1,0 +1,218 @@
+"""식당 Lv1 전용 제작 레시피. 승인된 foundation_*.png를 읽고 새 벽·기둥·간판을 만든다."""
+
+import argparse
+import json
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+
+ROOT = Path(__file__).resolve().parents[3]
+PIXEL = ROOT / "Assets/Resources/Pixel2D"
+KIT = PIXEL / "Buildings/canteen_lv1"
+
+FOUNDATION = {
+    "foundation_x": (7, 32, (32, -16)),
+    "foundation_y": (7, 16, (32, 16)),
+    "foundation_corner_front": (39, 32, (-32, -16), (32, -16)),
+    "foundation_threshold_south": (7, 29, (32, -16)),
+}
+DARK = "#493026"
+HEIGHT = 47
+DROP = 5
+
+
+def wall(direction, window):
+    slope = -1 if direction == "x" else 1
+    anchor = (0, 64 if slope < 0 else 48)
+    image = Image.new("RGBA", (32, 67))
+    draw = ImageDraw.Draw(image)
+
+    def point(x, h):
+        return x, anchor[1] + (slope * x) // 2 - h
+
+    colors = (
+        ("#cfa985", "#d8b692", "#d3ad8b", "#bd9476", "#6c5041")
+        if slope < 0
+        else ("#be9777", "#c7a382", "#c09b79", "#ad8569", "#60463a")
+    )
+    plaster, light, shade, wear, mortar = colors
+    for x in range(32):
+        for h in range(HEIGHT + 1):
+            if h in (0, 8, 14, 43):
+                color = DARK
+            elif h < 8:
+                course = (h - 1) // 4
+                brick = (x + 4 * course) % 8
+                color = mortar if not brick or h == 4 else (wear, shade, plaster)[(x // 8 + course) % 3]
+            elif h < 14 or h > 43:
+                color = ("#795137", "#a1744d", "#93613d", "#684831")[(h + x // 11) % 4]
+            elif (x * 11 + h * 13 + x * h) % 29 < 3:
+                color = shade if h % 2 else light
+            else:
+                color = plaster
+            draw.point(point(x, h), fill=color)
+
+    def polygon(points, color):
+        draw.polygon([point(x, h) for x, h in points], fill=color)
+
+    if window:
+        polygon([(9, 19), (25, 19), (25, 38), (9, 38)], DARK)
+        polygon([(10, 20), (24, 20), (24, 37), (10, 37)], "#906443")
+        polygon([(12, 23), (22, 23), (22, 35), (12, 35)], "#555147")
+        polygon([(13, 25), (21, 25), (21, 34), (13, 34)], "#88887a")
+        draw.line([point(17, 23), point(17, 35)], fill=DARK, width=1)
+        for x in range(12, 23):
+            draw.point(point(x, 29), fill=DARK)
+        for x in range(8, 27):
+            draw.point(point(x, 20), fill="#ad8155")
+    return image, anchor, ((32, slope * 16),)
+
+
+def post(height, sign=False):
+    anchor = (7, height + 8)
+    image = Image.new("RGBA", (36 if sign else 15, height + 14))
+    draw = ImageDraw.Draw(image)
+
+    def polygon(points, color, outline=None):
+        ox, oy = anchor
+        draw.polygon([(ox + x, oy + y) for x, y in points], fill=color, outline=outline)
+
+    polygon([(-5, -height), (0, 3 - height), (0, 2), (-5, -1)], "#9b6a48", DARK)
+    polygon([(0, 3 - height), (5, -height), (5, -1), (0, 2)], "#6f4c38", DARK)
+    polygon([(-5, -height), (0, -height - 3), (5, -height), (0, 3 - height)], "#bd8a5e", DARK)
+    draw.line([(anchor[0] - 3, anchor[1] - height + 4), (anchor[0] - 3, anchor[1] - 8)], fill="#b18055")
+    if sign:
+        # 문 오른쪽 바깥으로 내민 나무판과 숟가락·그릇 표시.
+        polygon([(3, -35), (23, -25), (23, -22), (3, -32)], "#79553b", DARK)
+        polygon([(10, -27), (24, -20), (24, -4), (10, -11)], "#856142", DARK)
+        polygon([(11, -24), (22, -19), (22, -7), (11, -12)], "#ad8759")
+        polygon([(12, -17), (21, -13), (20, -10), (14, -13)], "#e3cf9d", "#624734")
+        polygon([(16, -20), (20, -21), (20, -19), (17, -18)], "#e3cf9d")
+    return image, anchor, ()
+
+
+def project(x, y):
+    return int(32 * (x + y)), int(16 * (y - x))
+
+
+def paste(target, sprite, at):
+    target.alpha_composite(sprite, at)
+
+
+def preview(pieces, width, height, door, furniture, output):
+    # 원본 스프라이트와 게임의 피벗을 쓰는 정적 조립 확인용 장면.
+    image = Image.new("RGBA", (640, 352), "#78804d")
+    offset = (72, 166)
+
+    def screen(x, y):
+        px, py = project(x, y)
+        return px + offset[0], py + offset[1]
+
+    def at_tile(sprite, x, y, anchor):
+        sx, sy = screen(x, y)
+        paste(image, sprite, (sx - anchor[0], sy - anchor[1]))
+
+    ground = Image.open(PIXEL / "Floors/grass.png").convert("RGBA")
+    dirt = Image.open(PIXEL / "Floors/dirt.png").convert("RGBA")
+    wood = Image.open(PIXEL / "Floors/wood.png").convert("RGBA")
+    for y in range(-12, 20):
+        for x in range(-12, 20):
+            at_tile(dirt if y == height else ground, x, y, (32, 16))
+    floor = Image.new("RGBA", image.size)
+    for y in range(height):
+        for x in range(width):
+            sx, sy = screen(x, y)
+            paste(floor, wood, (sx - 32, sy - 16))
+    mask = Image.new("L", image.size)
+    ImageDraw.Draw(mask).polygon(
+        [screen(0, 0), screen(width - 1, 0), screen(width - 1, height - 1), screen(0, height - 1)], fill=255
+    )
+    image.paste(floor, (0, 0), mask)
+
+    east, south = width - 1, height - 1
+    items = []
+
+    def add(id_, x, y, dx=0, dy=0):
+        sprite, (ax, ay), _ = pieces[id_]
+        drop = DROP if id_.startswith("foundation_") else 0
+        bias = 8.1 if id_ == "post" else 0
+        items.append((project(x + dx / 2, y + dy / 2)[1] + bias, sprite, x, y, (ax, ay - drop)))
+
+    for x in range(east):
+        add("window_x" if x in (2, 4) else "wall_x", x, 0, dx=1)
+    for y in range(south):
+        add("window_y" if y in (2, 5) else "wall_y", east, y, dy=1)
+    for x in range(1, east):
+        add("foundation_threshold_south" if x in (door - 1, door) else "foundation_x", x, south, dx=1)
+    for y in range(south - 1):
+        add("foundation_y", 0, y, dy=1)
+    add("foundation_corner_front", 0, south)
+    for x, y in [(0, 0), (east, 0), (east, south), (2, 0), (5, 0), (east, 3), (east, 6)]:
+        add("post", x, y)
+    add("entry_post", door - 1, south)
+    add("entry_sign", door + 1, south)
+
+    def prop(name, x, y, seat=False):
+        sprite = Image.open(PIXEL / f"Props/{name}.png").convert("RGBA")
+        items.append((project(x, y)[1] - (1.6 if seat else 0), sprite, x, y, (sprite.width // 2, sprite.height - 8)))
+
+    for id_, (x, y) in furniture:
+        prop(id_, x, y)
+        if id_ == "table":
+            for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+                prop("stool", x + dx, y + dy, seat=True)
+
+    # 인물 위치는 시각 비교용 고정 견본이다.
+    characters = ROOT / "Assets/Art/Characters"
+    for id_, at in [("mira", (5, 4)), ("garon", (3, south)), ("hanel", (6, 7))]:
+        sheet = Image.open(characters / id_ / f"{id_}_sheet.png").convert("RGBA")
+        items.append((project(*at)[1], sheet.crop((0, 0, 32, 48)), *at, (16, 47)))
+
+    for _, sprite, x, y, anchor in sorted(items, key=lambda item: item[0]):
+        at_tile(sprite, x, y, anchor)
+    image.save(output)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preview", type=Path)
+    args = parser.parse_args()
+    pieces = {}
+    for id_, (x, y, *ends) in FOUNDATION.items():
+        pieces[id_] = (Image.open(KIT / f"{id_}.png").convert("RGBA"), (x, y), ends)
+    for direction in ("x", "y"):
+        pieces[f"wall_{direction}"] = wall(direction, False)
+        pieces[f"window_{direction}"] = wall(direction, True)
+    pieces["post"] = post(HEIGHT)
+    pieces["entry_post"] = post(33)
+    pieces["entry_sign"] = post(39, sign=True)
+
+    data = ROOT / "Assets/StreamingAssets/Data/facilities.json"
+    facility = next(row for row in json.loads(data.read_text(encoding="utf-8"))["first_winter"] if row["id"] == "canteen")
+    level = facility["levels"][0]
+    x0, y0, width, height = level["building"]["rect"]
+    door_x, door_y = level["building"]["doors"][0]
+    assert door_y == y0 + height - 1
+
+    manifest = []
+    for id_, (image, (x, y), ends) in pieces.items():
+        assert set(image.getchannel("A").tobytes()) == {0, 255}, id_
+        assert 0 <= x < image.width and 0 <= y < image.height, id_
+        assert all(0 <= x + dx <= image.width and 0 <= y + dy < image.height for dx, dy in ends), id_
+        if not id_.startswith("foundation_"):
+            image.save(KIT / f"{id_}.png")
+        manifest.append(dict(id=id_, anchorX=x, anchorY=y, size=list(image.size), ends=list(ends)))
+    config = dict(width=width, height=height, foundationDrop=DROP, pieces=manifest)
+    (KIT / "kit.json").write_bytes((json.dumps(config, indent=2) + "\n").encode())
+    if args.preview:
+        furniture = [
+            ("hearth" if item["type"] == "stove" else item["type"], (x - x0, y - y0))
+            for item in level["furniture"]
+            for x, y in [item["pos"]]
+        ]
+        preview(pieces, width, height, door_x - x0, furniture, args.preview)
+
+
+if __name__ == "__main__":
+    main()

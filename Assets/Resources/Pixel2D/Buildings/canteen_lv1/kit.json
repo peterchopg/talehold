@@ -1,0 +1,161 @@
+{
+  "width": 8,
+  "height": 9,
+  "foundationDrop": 5,
+  "pieces": [
+    {
+      "id": "foundation_x",
+      "anchorX": 7,
+      "anchorY": 32,
+      "size": [
+        46,
+        37
+      ],
+      "ends": [
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "foundation_y",
+      "anchorX": 7,
+      "anchorY": 16,
+      "size": [
+        46,
+        37
+      ],
+      "ends": [
+        [
+          32,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "foundation_corner_front",
+      "anchorX": 39,
+      "anchorY": 32,
+      "size": [
+        78,
+        39
+      ],
+      "ends": [
+        [
+          -32,
+          -16
+        ],
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "foundation_threshold_south",
+      "anchorX": 7,
+      "anchorY": 29,
+      "size": [
+        54,
+        38
+      ],
+      "ends": [
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "wall_x",
+      "anchorX": 0,
+      "anchorY": 64,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "window_x",
+      "anchorX": 0,
+      "anchorY": 64,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "wall_y",
+      "anchorX": 0,
+      "anchorY": 48,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "window_y",
+      "anchorX": 0,
+      "anchorY": 48,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "post",
+      "anchorX": 7,
+      "anchorY": 55,
+      "size": [
+        15,
+        61
+      ],
+      "ends": []
+    },
+    {
+      "id": "entry_post",
+      "anchorX": 7,
+      "anchorY": 41,
+      "size": [
+        15,
+        47
+      ],
+      "ends": []
+    },
+    {
+      "id": "entry_sign",
+      "anchorX": 7,
+      "anchorY": 47,
+      "size": [
+        36,
+        53
+      ],
+      "ends": []
+    }
+  ]
+}

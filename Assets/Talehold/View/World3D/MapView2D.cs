@@ -55,9 +55,17 @@ namespace Talehold.View.World3D
                     string surface = flats.TryGetValue(t, out var s) ? s : Layout.Inside.Contains(t) ? "ground" : "outside";
                     floorOf[t] = FloorSprite(b.Tiles.TryGetValue(surface, out var tile) ? tile : null);
                 }
+            var kits = new Dictionary<BuildingDef, (string folder, BuildingKit2D.Kit kit)>();
+            var clippedFloors = new List<(string sprite, int[] rect)>();
             foreach (var d in map.Buildings.Where(d => d.Valid))
             {
                 string floor = FloorSprite(World3dPlan.PlaceLook(b, d.Place).floor);
+                if (floor != null && TryBuildingKit(d, out var folder, out var kit) && Load("Floors", floor) != null)
+                {
+                    kits.Add(d, (folder, kit));
+                    clippedFloors.Add((floor, d.Rect));
+                    continue;
+                }
                 for (int y = d.Rect[1]; y < d.Rect[1] + d.Rect[3]; y++)
                     for (int x = d.Rect[0]; x < d.Rect[0] + d.Rect[2]; x++)
                         floorOf[new SimTile(x, y)] = floor;
@@ -67,6 +75,7 @@ namespace Talehold.View.World3D
                     if (floorOf.ContainsKey(t) && !Layout.Path.Contains(t)) floorOf[t] = sprite;
             foreach (var group in floorOf.Where(kv => kv.Value != null).GroupBy(kv => kv.Value).OrderBy(g => g.Key, System.StringComparer.Ordinal))
                 FloorMesh(group.Key, group.Select(kv => kv.Key));
+            foreach (var (sprite, rect) in clippedFloors) ClippedFloor(sprite, rect);
 
             // 성벽·탑
             var towers = new HashSet<SimTile>(map.Towers.Select(t => SimTile.From(t.Pos)));
@@ -78,6 +87,11 @@ namespace Talehold.View.World3D
             var outward = new List<Vector3>(2);
             foreach (var d in map.Buildings.Where(d => d.Valid))
             {
+                if (kits.TryGetValue(d, out var buildingKit))
+                {
+                    DrawBuildingKit(d, buildingKit.folder, buildingKit.kit);
+                    continue;
+                }
                 var (_, wallHex) = World3dPlan.PlaceLook(b, d.Place);
                 var tint = wallHex != null ? PlaceholderArt.Hex(wallHex) : Color.white;
                 int x0 = d.Rect[0], y0 = d.Rect[1], x1 = x0 + d.Rect[2] - 1, y1 = y0 + d.Rect[3] - 1;
@@ -201,7 +215,38 @@ namespace Talehold.View.World3D
                 verts.Add(c + new Vector3(1f, -0.5f)); uvs.Add(new Vector2(1, 0));
                 tris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
             }
-            var mesh = new Mesh { name = "Floor " + name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            AddFloorMesh("Floor " + name, sprite, verts, uvs, tris);
+        }
+
+        // 기존 바닥 타일의 UV를 유지하고, 벽 중심선 너머의 반 칸만 잘라낸다.
+        void ClippedFloor(string name, int[] rect)
+        {
+            var sprite = Load("Floors", name);
+            int x0 = rect[0], y0 = rect[1], x1 = x0 + rect[2] - 1, y1 = y0 + rect[3] - 1;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    float left = Mathf.Max(x - 0.5f, x0), right = Mathf.Min(x + 0.5f, x1);
+                    float top = Mathf.Max(y - 0.5f, y0), bottom = Mathf.Min(y + 0.5f, y1);
+                    var center = World2dPlan.ToWorld(x, y);
+                    int start = verts.Count;
+                    foreach (var p in new[] { World2dPlan.ToWorld(left, top), World2dPlan.ToWorld(right, top),
+                        World2dPlan.ToWorld(right, bottom), World2dPlan.ToWorld(left, bottom) })
+                    {
+                        verts.Add(new Vector3(p.x, p.y, _p.FloorZ - 0.001f));
+                        uvs.Add(new Vector2((p.x - center.x + 1f) * 0.5f, p.y - center.y + 0.5f));
+                    }
+                    tris.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
+                }
+            AddFloorMesh("Clipped floor " + name, sprite, verts, uvs, tris);
+        }
+
+        void AddFloorMesh(string name, Sprite sprite, List<Vector3> verts, List<Vector2> uvs, List<int> tris)
+        {
+            var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(verts);
             mesh.SetUVs(0, uvs);
             mesh.SetTriangles(tris, 0);
@@ -210,6 +255,43 @@ namespace Talehold.View.World3D
             go.transform.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = FloorMaterial(sprite.texture);
+        }
+
+        bool TryBuildingKit(BuildingDef building, out string folder, out BuildingKit2D.Kit kit)
+        {
+            folder = null;
+            kit = null;
+            if (building.Place == null || _p.BuildingKits == null ||
+                !_p.BuildingKits.TryGetValue(building.Place, out var id) || string.IsNullOrEmpty(id)) return false;
+
+            string resourceFolder = "Buildings/" + id;
+            folder = resourceFolder;
+            var manifest = Resources.Load<TextAsset>("Pixel2D/" + resourceFolder + "/kit");
+            if (manifest == null) return false;
+            kit = JsonUtility.FromJson<BuildingKit2D.Kit>(manifest.text);
+            if (!BuildingKit2D.Fits(building, kit) || kit.pieces == null) return false;
+            var pieces = kit.pieces;
+            return BuildingKit2D.Place(building).Select(placement => placement.id).Distinct().All(name =>
+                pieces.Any(piece => piece != null && piece.id == name) && Load(resourceFolder, name) != null);
+        }
+
+        void DrawBuildingKit(BuildingDef building, string folder, BuildingKit2D.Kit kit)
+        {
+            foreach (var (id, at, end) in BuildingKit2D.Place(building))
+            {
+                var piece = kit.pieces.First(p => p != null && p.id == id);
+                var sprite = Load(folder, id);
+                var start = World2dPlan.ToWorld(at.X, at.Y);
+                var finish = World2dPlan.ToWorld(end.X, end.Y);
+                var offset = BuildingKit2D.PivotOffset(sprite, piece);
+                float drop = id.StartsWith("foundation_", System.StringComparison.Ordinal)
+                    ? kit.foundationDrop / World2dPlan.PixelsPerUnit : 0f;
+                float depth = (start.y + finish.y) * 0.5f * _p.ZPerY;
+                // 기둥은 만나는 벽 구간보다 앞에 그리고 동일 위치의 심도 충돌을 피한다.
+                if (id == "post") depth -= (0.25f * _p.ZPerY + 0.0001f);
+                Place("Building kit " + id, sprite,
+                    new Vector3(start.x + offset.x, start.y + offset.y - drop, depth), Color.white);
+            }
         }
 
         Material FloorMaterial(Texture tex)
