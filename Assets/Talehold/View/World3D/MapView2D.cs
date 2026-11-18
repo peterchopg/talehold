@@ -81,6 +81,32 @@ namespace Talehold.View.World3D
                 var (_, wallHex) = World3dPlan.PlaceLook(b, d.Place);
                 var tint = wallHex != null ? PlaceholderArt.Hex(wallHex) : Color.white;
                 int x0 = d.Rect[0], y0 = d.Rect[1], x1 = x0 + d.Rect[2] - 1, y1 = y0 + d.Rect[3] - 1;
+                if (_p.Blocks.DirectionalWalls)
+                {
+                    foreach (var (a, edgeEnd) in World2dPlan.WallEdges(d))
+                    {
+                        bool alongX = a.Y == edgeEnd.Y;
+                        bool inner = alongX ? a.Y != y0 && a.Y != y1 : a.X != x0 && a.X != x1;
+                        string wall;
+                        if (inner) wall = _p.Blocks.Inner;
+                        else
+                        {
+                            outward.Clear();
+                            outward.Add(alongX ? (a.Y == y0 ? Vector3.forward : Vector3.back) :
+                                (a.X == x0 ? Vector3.left : Vector3.right));
+                            bool low = World3dPlan.WallHeight(outward, forward, 1f, 0f) < 0.5f;
+                            wall = low ? _p.Blocks.Low : _p.Blocks.High;
+                            int along = alongX ? a.X - x0 : a.Y - y0;
+                            int last = alongX ? x1 - x0 : y1 - y0;
+                            if (!low && along > 0 && along < last - 1 && _p.Blocks.WindowEvery > 0 &&
+                                !string.IsNullOrEmpty(_p.Blocks.HighWindow) &&
+                                along % _p.Blocks.WindowEvery == _p.Blocks.WindowEvery / 2)
+                                wall = _p.Blocks.HighWindow;
+                        }
+                        Wall(wall + (alongX ? "_x" : "_y"), a, edgeEnd, tint);
+                    }
+                    continue;
+                }
                 for (int y = y0; y <= y1; y++)
                     for (int x = x0; x <= x1; x++)
                     {
@@ -203,6 +229,15 @@ namespace Talehold.View.World3D
             if (sprite == null) return;
             var c = World2dPlan.ToWorld(t.X, t.Y);
             Place("Block " + name, sprite, new Vector3(c.x, c.y - 0.5f, c.y * _p.ZPerY), tint);
+        }
+
+        /// <summary>한 칸 간격의 벽 구간. 두 방향의 끝점이 같은 바닥 점에서 만나도록 놓는다.</summary>
+        void Wall(string name, SimTile a, SimTile b, Color tint)
+        {
+            var sprite = Load("Blocks", name);
+            if (sprite == null) return;
+            var c = World2dPlan.ToWorld((a.X + b.X) * 0.5f, (a.Y + b.Y) * 0.5f);
+            Place("Wall " + name, sprite, new Vector3(c.x, c.y - 0.75f, c.y * _p.ZPerY), tint);
         }
 
         /// <summary>가구·나무: 그림 기준점(아래 가운데) = 칸 가운데에서 바닥 마름모 아래로 조금. lift는 앞뒤 순서 보정.</summary>

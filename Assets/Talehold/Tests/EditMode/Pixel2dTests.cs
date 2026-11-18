@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using Talehold.Data;
 using Talehold.Sim.Combat;
@@ -88,6 +90,30 @@ namespace Talehold.Tests
         public void LowerOnScreenDrawsInFront()
         {
             Assert.Greater(World2dPlan.Order(-3f), World2dPlan.Order(2f));
+        }
+
+        [Test]
+        public void DirectionalWallEdgesMeetAtCornersAndStopAtDoors()
+        {
+            var building = new BuildingDef { Rect = new[] { 0, 0, 5, 5 }, Doors = new List<int[]> { new[] { 2, 4 } } };
+            var edges = World2dPlan.WallEdges(building).ToList();
+            Assert.AreEqual(14, edges.Count, "문 칸 양쪽에서 벽이 끊긴다");
+            Assert.IsFalse(edges.Any(e => e.a == new SimTile(2, 4) || e.b == new SimTile(2, 4)));
+            Assert.AreEqual(2, edges.Count(e => e.a == new SimTile(0, 0) || e.b == new SimTile(0, 0)), "모서리에서 두 방향이 만난다");
+            Assert.IsTrue(edges.Any(e => e.a.Y == e.b.Y));
+            Assert.IsTrue(edges.Any(e => e.a.X == e.b.X));
+        }
+
+        [Test]
+        public void DirectionalWallSpritesExist()
+        {
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(result.IsValid);
+            var blocks = result.Data.Balance.World3d.Pixel2d.Blocks;
+            Assert.IsTrue(blocks.DirectionalWalls);
+            foreach (var stem in new[] { blocks.High, blocks.HighWindow, blocks.Low, blocks.Inner })
+                foreach (var direction in new[] { "x", "y" })
+                    Assert.IsNotNull(Resources.Load<Sprite>($"Pixel2D/Blocks/{stem}_{direction}"));
         }
     }
 }
