@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Talehold.Data;
 using UnityEngine;
 using SimTile = Talehold.Data.Tile;
 
@@ -26,5 +28,27 @@ namespace Talehold.View.World3D
 
         /// <summary>3D 방향(월드 x·z)을 2D 화면 평면 방향으로: 칸 증가량 (dx, dy=−dz)을 그대로 옮긴다.</summary>
         public static Vector3 Direction3d(float dx, float dy) => new Vector3(dx, 0f, -dy);
+
+        /// <summary>인접한 벽 칸의 중심을 잇는 구간. 문 칸에서는 끊고, 모서리에서는 두 방향이 한 점에서 만난다.</summary>
+        public static IEnumerable<(SimTile a, SimTile b)> WallEdges(BuildingDef building)
+        {
+            if (building == null || !building.Valid) yield break;
+            int x0 = building.Rect[0], y0 = building.Rect[1];
+            int x1 = x0 + building.Rect[2] - 1, y1 = y0 + building.Rect[3] - 1;
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    var a = new SimTile(x, y);
+                    if (!building.IsWall(a)) continue;
+                    var right = new SimTile(x + 1, y);
+                    if (x < x1 && building.IsWall(right) &&
+                        (y == y0 || y == y1 || building.IsPartition(a) && building.IsPartition(right)))
+                        yield return (a, right);
+                    var down = new SimTile(x, y + 1);
+                    if (y < y1 && building.IsWall(down) &&
+                        (x == x0 || x == x1 || building.OnVerticalPartition(a) && building.OnVerticalPartition(down)))
+                        yield return (a, down);
+                }
+        }
     }
 }

@@ -474,6 +474,8 @@ namespace Talehold.Data
 
     public sealed class World3dPixel2dBlocks
     {
+        /// <summary>건물 벽을 칸별 블록 대신 방향별 연결 구간(_x, _y)으로 그린다.</summary>
+        public bool DirectionalWalls { get; set; }
         public string CastleWall { get; set; }
         public string Tower { get; set; }
         public string High { get; set; }
