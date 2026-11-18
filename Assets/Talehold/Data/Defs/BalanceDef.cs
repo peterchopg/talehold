@@ -441,6 +441,8 @@ namespace Talehold.Data
         public World3dPixel2dBlocks Blocks { get; set; } = new World3dPixel2dBlocks();
         /// <summary>장소 ID별 긴 벽 구간 그림. 없는 장소는 기존 방향별 한 칸 벽을 쓴다.</summary>
         public Dictionary<string, World3dPixel2dFacade> Facades { get; set; } = new Dictionary<string, World3dPixel2dFacade>();
+        /// <summary>장소별 앞쪽 기단 부품 시험. 지정한 건물 크기에서만 낮은 앞벽을 대체한다.</summary>
+        public Dictionary<string, World3dPixel2dFoundationPreview> FoundationPreviews { get; set; } = new Dictionary<string, World3dPixel2dFoundationPreview>();
         /// <summary>공사·빈 부지·먼지 그림 (16.11 단계 9c).</summary>
         public World3dPixel2dConstruction Construction { get; set; } = new World3dPixel2dConstruction();
         /// <summary>건물이 없는 야외 시설의 장소 ID → 부지 바닥 그림과 테두리 여백.</summary>
@@ -513,6 +515,28 @@ namespace Talehold.Data
         public float PorchWallHeightScale { get; set; } = 1f;
         /// <summary>같은 건물의 외관·실내 그림을 Main 화면에서 비교하는 임시 표시 시험.</summary>
         public World3dPixel2dCutaway Cutaway { get; set; }
+    }
+
+    public sealed class World3dPixel2dFoundationPreview
+    {
+        public int RectWidth { get; set; }
+        public int RectHeight { get; set; }
+        /// <summary>잘라낸 건물 바닥 바깥에 이어서 그릴 기존 지면 타일 ID.</summary>
+        public string UnderFloor { get; set; } = "ground_grass";
+        /// <summary>바닥 칸 중심에서 벽 기준점까지 내리는 월드 단위 거리.</summary>
+        public float AnchorDrop { get; set; } = 0.75f;
+        public World3dPixel2dFoundationPiece X { get; set; } = new World3dPixel2dFoundationPiece();
+        public World3dPixel2dFoundationPiece Y { get; set; } = new World3dPixel2dFoundationPiece();
+        public World3dPixel2dFoundationPiece Corner { get; set; } = new World3dPixel2dFoundationPiece();
+        public World3dPixel2dFoundationPiece Threshold { get; set; } = new World3dPixel2dFoundationPiece();
+    }
+
+    public sealed class World3dPixel2dFoundationPiece
+    {
+        public string Sprite { get; set; }
+        /// <summary>원본 PNG 좌상단 기준 바닥 접합점 픽셀.</summary>
+        public int AnchorX { get; set; }
+        public int AnchorY { get; set; }
     }
 
     public sealed class World3dPixel2dCutaway

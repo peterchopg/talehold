@@ -63,22 +63,29 @@ namespace Talehold.View.World3D
                     string surface = flats.TryGetValue(t, out var s) ? s : Layout.Inside.Contains(t) ? "ground" : "outside";
                     floorOf[t] = FloorSprite(b.Tiles.TryGetValue(surface, out var tile) ? tile : null);
                 }
+            var clippedFloors = new List<(string sprite, int[] rect)>();
             foreach (var d in map.Buildings.Where(d => d.Valid))
             {
                 string floor = FloorSprite(World3dPlan.PlaceLook(b, d.Place).floor);
+                World3dPixel2dFoundationPreview preview = null;
+                bool clipFloor = FoundationPreviewEnabled(d, out preview) &&
+                    !string.IsNullOrEmpty(floor) && !string.IsNullOrEmpty(FloorSprite(preview.UnderFloor));
+                if (clipFloor) clippedFloors.Add((floor, d.Rect));
                 World3dPixel2dFacade facade = null;
                 bool porch = d.Place != null && _p.Facades.TryGetValue(d.Place, out facade) &&
                     facade.PorchStartY > 0 && d.Rect[1] + d.Rect[3] - 1 >= facade.PorchStartY &&
                     !string.IsNullOrEmpty(facade.PorchFloor);
                 for (int y = d.Rect[1]; y < d.Rect[1] + d.Rect[3]; y++)
                     for (int x = d.Rect[0]; x < d.Rect[0] + d.Rect[2]; x++)
-                        floorOf[new SimTile(x, y)] = porch && y >= facade.PorchStartY ? facade.PorchFloor : floor;
+                        floorOf[new SimTile(x, y)] = clipFloor ? FloorSprite(preview.UnderFloor) :
+                            porch && y >= facade.PorchStartY ? facade.PorchFloor : floor;
             }
             if (marks != null)
                 foreach (var (t, sprite) in marks.Floors)
                     if (floorOf.ContainsKey(t) && !Layout.Path.Contains(t)) floorOf[t] = sprite;
             foreach (var group in floorOf.Where(kv => kv.Value != null).GroupBy(kv => kv.Value).OrderBy(g => g.Key, System.StringComparer.Ordinal))
                 FloorMesh(group.Key, group.Select(kv => kv.Key));
+            foreach (var (sprite, rect) in clippedFloors) ClippedFloorMesh(sprite, rect);
 
             // 성벽·탑
             var towers = new HashSet<SimTile>(map.Towers.Select(t => SimTile.From(t.Pos)));
@@ -99,6 +106,8 @@ namespace Talehold.View.World3D
                 var (_, wallHex) = World3dPlan.PlaceLook(b, d.Place);
                 var tint = wallHex != null ? PlaceholderArt.Hex(wallHex) : Color.white;
                 int x0 = d.Rect[0], y0 = d.Rect[1], x1 = x0 + d.Rect[2] - 1, y1 = y0 + d.Rect[3] - 1;
+                World3dPixel2dFoundationPreview foundation = null;
+                bool previewFoundation = FoundationPreviewEnabled(d, out foundation);
                 if (_p.Blocks.DirectionalWalls && _p.Facades != null &&
                     d.Place != null && _p.Facades.TryGetValue(d.Place, out var facade))
                 {
@@ -110,6 +119,7 @@ namespace Talehold.View.World3D
                     foreach (var (a, edgeEnd) in World2dPlan.WallEdges(d))
                     {
                         bool alongX = a.Y == edgeEnd.Y;
+                        if (previewFoundation && (alongX ? a.Y == y1 : a.X == x0)) continue;
                         bool inner = alongX ? a.Y != y0 && a.Y != y1 : a.X != x0 && a.X != x1;
                         string wall;
                         if (inner) wall = _p.Blocks.Inner;
@@ -129,6 +139,7 @@ namespace Talehold.View.World3D
                         }
                         Wall(wall + (alongX ? "_x" : "_y"), a, edgeEnd, tint);
                     }
+                    if (previewFoundation) PreviewFoundation(d, foundation);
                     continue;
                 }
                 for (int y = y0; y <= y1; y++)
@@ -275,6 +286,45 @@ namespace Talehold.View.World3D
             go.AddComponent<MeshRenderer>().sharedMaterial = FloorMaterial(sprite.texture);
         }
 
+        /// <summary>기단 중심선 바깥의 목재 바닥 반 칸을 잘라, 기존 지면이 그대로 보이게 한다.</summary>
+        void ClippedFloorMesh(string name, int[] rect)
+        {
+            var sprite = Load("Floors", name);
+            if (sprite == null) return;
+            int x0 = rect[0], y0 = rect[1], x1 = x0 + rect[2] - 1, y1 = y0 + rect[3] - 1;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    float minX = Mathf.Max(x - 0.5f, x0), maxX = Mathf.Min(x + 0.5f, x1);
+                    float minY = Mathf.Max(y - 0.5f, y0), maxY = Mathf.Min(y + 0.5f, y1);
+                    if (minX >= maxX || minY >= maxY) continue;
+                    var c = World2dPlan.ToWorld(x, y);
+                    int start = verts.Count;
+                    var corners = new[] {
+                        World2dPlan.ToWorld(minX, minY), World2dPlan.ToWorld(maxX, minY),
+                        World2dPlan.ToWorld(maxX, maxY), World2dPlan.ToWorld(minX, maxY)
+                    };
+                    foreach (var p in corners)
+                    {
+                        verts.Add(new Vector3(p.x, p.y, _p.FloorZ - 0.001f));
+                        uvs.Add(new Vector2((p.x - c.x + 1f) * 0.5f, p.y - c.y + 0.5f));
+                    }
+                    tris.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
+                }
+            var mesh = new Mesh { name = "Clipped floor " + name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            var go = new GameObject(mesh.name);
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = FloorMaterial(sprite.texture);
+        }
+
         Material FloorMaterial(Texture tex)
         {
             if (_floorMats.TryGetValue(tex, out var m)) return m;
@@ -301,6 +351,63 @@ namespace Talehold.View.World3D
             if (sprite == null) return;
             var c = World2dPlan.ToWorld((a.X + b.X) * 0.5f, (a.Y + b.Y) * 0.5f);
             Place("Wall " + name, sprite, new Vector3(c.x, c.y - 0.75f, c.y * _p.ZPerY), tint);
+        }
+
+        bool FoundationPreviewEnabled(BuildingDef building, out World3dPixel2dFoundationPreview preview)
+        {
+            preview = null;
+#if UNITY_EDITOR
+            if (System.Environment.GetCommandLineArgs().Contains("-snapshotNoFoundation")) return false;
+#endif
+            return _p.Blocks.DirectionalWalls && _p.FoundationPreviews != null && building.Place != null &&
+                _p.FoundationPreviews.TryGetValue(building.Place, out preview) &&
+                preview.RectWidth == building.Rect[2] && preview.RectHeight == building.Rect[3] &&
+                FoundationReady(preview);
+        }
+
+        bool FoundationReady(World3dPixel2dFoundationPreview preview) => preview != null &&
+            FoundationPieceReady(preview.X) && FoundationPieceReady(preview.Y) &&
+            FoundationPieceReady(preview.Corner) && FoundationPieceReady(preview.Threshold);
+
+        bool FoundationPieceReady(World3dPixel2dFoundationPiece piece) =>
+            piece != null && !string.IsNullOrEmpty(piece.Sprite) && Load("Blocks", piece.Sprite) != null;
+
+        /// <summary>앞쪽 두 변의 1칸 부품을 늘리지 않고 놓는다. 모서리는 두 첫 구간을 대신한다.</summary>
+        void PreviewFoundation(BuildingDef building, World3dPixel2dFoundationPreview preview)
+        {
+            int x0 = building.Rect[0], y0 = building.Rect[1];
+            int x1 = x0 + building.Rect[2] - 1, y1 = y0 + building.Rect[3] - 1;
+            FoundationPiece(preview.Corner, x0, y1, preview.AnchorDrop);
+            for (int x = x0 + 1; x < x1; x++)
+            {
+                var a = new SimTile(x, y1);
+                var b = new SimTile(x + 1, y1);
+                bool doorway = building.Doors.Any(door => door != null && door.Length == 2 &&
+                    door[1] == y1 && (door[0] == x || door[0] == x + 1));
+                if (doorway) FoundationPiece(preview.Threshold, x, y1, preview.AnchorDrop);
+                else if (building.IsWall(a) && building.IsWall(b))
+                    FoundationPiece(preview.X, x, y1, preview.AnchorDrop);
+            }
+            for (int y = y0; y < y1 - 1; y++)
+            {
+                var a = new SimTile(x0, y);
+                var b = new SimTile(x0, y + 1);
+                if (building.IsWall(a) && building.IsWall(b))
+                    FoundationPiece(preview.Y, x0, y, preview.AnchorDrop);
+            }
+        }
+
+        void FoundationPiece(World3dPixel2dFoundationPiece piece, int x, int y, float drop)
+        {
+            var sprite = Load("Blocks", piece.Sprite);
+            var c = World2dPlan.ToWorld(x, y);
+            float ppu = World2dPlan.PixelsPerUnit;
+            // PNG의 접합점은 좌상단 기준, Unity 피벗은 좌하단 기준이다.
+            // 임포트 피벗이 달라도 접합점은 같은 게임 격자점에 오게 한다.
+            float offsetX = (sprite.pivot.x - piece.AnchorX) / ppu;
+            float offsetY = (sprite.pivot.y - (sprite.rect.height - piece.AnchorY)) / ppu;
+            Place("Foundation " + piece.Sprite, sprite,
+                new Vector3(c.x + offsetX, c.y - drop + offsetY, c.y * _p.ZPerY), Color.white);
         }
 
         /// <summary>긴 방향별 벽을 한 구간으로 그린다. 칸막이와 문은 맵의 통행 구조를 그대로 따른다.</summary>
