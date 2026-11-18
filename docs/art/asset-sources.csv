@@ -135,3 +135,5 @@ Assets/Resources/Pixel2D/Blocks/tavern_post.png,docs/art/tools/slice_tavern_kit.
 Assets/Resources/Pixel2D/Blocks/tavern_door.png,docs/art/tools/slice_tavern_kit.py,2026-11-18,tavern_kit_raw.png 아랫줄 오른쪽,투명 임계값·96px 최근접 축소,원본과 같음
 Assets/Resources/Pixel2D/Buildings/canteen_lv1/roof.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 건물 모서리 앵커,Talehold 프로젝트 제작
 Assets/Resources/Pixel2D/Buildings/canteen_lv1/doorway.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 2칸 폭 출입구,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/roof_annex.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,주방 기와지붕·굴뚝 및 1x RGBA 앵커,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Buildings/canteen_lv1/partition_y.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,홀과 주방 사이 낮은 칸막이 및 1x RGBA 앵커,Talehold 프로젝트 제작

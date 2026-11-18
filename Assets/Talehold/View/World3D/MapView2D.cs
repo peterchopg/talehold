@@ -313,14 +313,21 @@ namespace Talehold.View.World3D
             kit = JsonUtility.FromJson<BuildingKit2D.Kit>(manifest.text);
             if (!BuildingKit2D.Fits(building, kit) || kit.pieces == null) return false;
             var pieces = kit.pieces;
-            return BuildingKit2D.Place(building).Select(placement => placement.id).Distinct().All(name =>
+            return BuildingKit2D.Place(building, kit).Select(placement => placement.id).Distinct().All(name =>
                 pieces.Any(piece => piece != null && piece.id == name) && Load(resourceFolder, name) != null);
         }
 
         void DrawBuildingKit(BuildingDef building, string folder, BuildingKit2D.Kit kit)
         {
-            foreach (var (id, at, end) in BuildingKit2D.Place(building))
+            foreach (var (id, at, end) in BuildingKit2D.Place(building, kit))
                 PlaceKitPiece(folder, kit, id, at, end, "Building kit " + id);
+
+            bool hasAnnex = BuildingKit2D.HasAnnex(building, kit);
+            var annex = hasAnnex
+                ? kit.pieces.FirstOrDefault(piece => piece != null && piece.id == "roof_annex")
+                : null;
+            if (hasAnnex && (annex == null || Load(folder, annex.id) == null))
+                return;
 
             var roof = kit.pieces.FirstOrDefault(piece => piece != null && piece.id == "roof");
             var doorway = kit.pieces.FirstOrDefault(piece => piece != null && piece.id == "doorway");
@@ -331,16 +338,24 @@ namespace Talehold.View.World3D
             foreach (var (id, at, end) in BuildingKit2D.Exterior(building))
                 closed.Add(PlaceKitPiece(folder, kit, id, at, end, "Building exterior " + id));
 
-            var origin = World2dPlan.ToWorld(building.Rect[0], building.Rect[1]);
-            int south = building.Rect[1] + building.Rect[3] - 1;
-            var front = World2dPlan.ToWorld(building.Rect[0], south);
-            var roofSprite = Load(folder, roof.id);
-            var roofOffset = BuildingKit2D.PivotOffset(roofSprite, roof);
-            // The roof covers the full interior, so sort it ahead of the nearest foundation tile.
-            closed.Add(Place("Building roof " + building.Place, roofSprite,
-                new Vector3(origin.x + roofOffset.x, origin.y + roofOffset.y, (front.y - 0.5f) * _p.ZPerY),
-                Color.white).GetComponent<SpriteRenderer>());
+            int west = building.Rect[0], north = building.Rect[1];
+            int south = north + building.Rect[3] - 1;
+            if (annex != null)
+                closed.Add(PlaceKitRoof(building.Place + " annex", folder, annex, west + kit.width - 1, north, south));
+            closed.Add(PlaceKitRoof(building.Place, folder, roof, west, north, south));
             _cutaways.Add((building, closed.ToArray(), null));
+        }
+
+        SpriteRenderer PlaceKitRoof(string name, string folder, BuildingKit2D.Piece roof, int x, int north, int south)
+        {
+            var origin = World2dPlan.ToWorld(x, north);
+            var front = World2dPlan.ToWorld(x, south);
+            var sprite = Load(folder, roof.id);
+            var offset = BuildingKit2D.PivotOffset(sprite, roof);
+            // Sort each roof ahead of its interior, with the nearer hall roof covering the seam.
+            return Place("Building roof " + name, sprite,
+                new Vector3(origin.x + offset.x, origin.y + offset.y, (front.y - 0.5f) * _p.ZPerY),
+                Color.white).GetComponent<SpriteRenderer>();
         }
 
         SpriteRenderer PlaceKitPiece(string folder, BuildingKit2D.Kit kit, string id, SimTile at, SimTile end, string name)

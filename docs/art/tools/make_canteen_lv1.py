@@ -22,7 +22,7 @@ HEIGHT = 47
 DROP = 5
 
 
-def wall(direction, window):
+def wall(direction, window, height=HEIGHT):
     slope = -1 if direction == "x" else 1
     anchor = (0, 64 if slope < 0 else 48)
     image = Image.new("RGBA", (32, 67))
@@ -38,14 +38,14 @@ def wall(direction, window):
     )
     plaster, light, shade, wear, mortar = colors
     for x in range(32):
-        for h in range(HEIGHT + 1):
+        for h in range(height + 1):
             if h in (0, 8, 14, 43):
                 color = DARK
             elif h < 8:
                 course = (h - 1) // 4
                 brick = (x + 4 * course) % 8
                 color = mortar if not brick or h == 4 else (wear, shade, plaster)[(x // 8 + course) % 3]
-            elif h < 14 or h > 43:
+            elif h < 14 or h > height - 4:
                 color = ("#795137", "#a1744d", "#93613d", "#684831")[(h + x // 11) % 4]
             elif (x * 11 + h * 13 + x * h) % 29 < 3:
                 color = shade if h % 2 else light
@@ -107,13 +107,13 @@ def doorway():
     return image, anchor, ((64, -32),)
 
 
-def roof(width, height):
+def roof(width, height, kitchen=False):
     # The ridge runs along map y, from the back to the entrance side.
     ridge_back, ridge_front = -0.25, height - 1 + 0.0625
     eave_west, eave_east = -0.25, width - 0.75
     middle = (width - 1) / 2
     entrance_edge = height - 1
-    ridge = HEIGHT + 86
+    ridge = HEIGHT + (53 if kitchen else 86)
 
     def projected(x, y, z):
         sx, sy = project(x, y)
@@ -176,6 +176,20 @@ def roof(width, height):
         line([(middle, ridge_front, ridge), (x, ridge_front, HEIGHT)], DARK, 3)
     line([(middle, ridge_back, ridge), (middle, ridge_front, ridge)], "#713d2c", 4)
     line([(middle, ridge_back, ridge + 1), (middle, ridge_front, ridge + 1)], "#c18055", 2)
+    if kitchen:
+        x, y = middle, 2.5
+        base = ridge
+        top_brick = base + 29
+        face([(x - .25, y, base), (x, y + .25, base), (x, y + .25, top_brick),
+              (x - .25, y, top_brick)], "#86655a", DARK)
+        face([(x, y + .25, base), (x + .25, y, base), (x + .25, y, top_brick),
+              (x, y + .25, top_brick)], "#6e5247", DARK)
+        for z in (base + 7, base + 14, base + 21):
+            line([(x - .25, y, z), (x, y + .25, z), (x + .25, y, z)], "#49382f")
+        face([(x - .31, y, top_brick), (x, y - .31, top_brick), (x + .31, y, top_brick),
+              (x, y + .31, top_brick)], "#a88975", DARK)
+        face([(x - .14, y, top_brick), (x, y - .14, top_brick), (x + .14, y, top_brick),
+              (x, y + .14, top_brick)], "#43342e")
     return image, (-left, -top), (
         project(width - 1, 0), project(width - 1, height - 1), project(0, height - 1),
     )
@@ -189,10 +203,11 @@ def paste(target, sprite, at):
     target.alpha_composite(sprite, at)
 
 
-def preview(pieces, width, height, door, furniture, output, closed=False):
+def preview(pieces, width, height, door, furniture, output, closed=False, annex=None):
     # 원본 스프라이트와 게임의 피벗을 쓰는 정적 조립 확인용 장면.
-    image = Image.new("RGBA", (640, 388 if closed else 352), "#78804d")
-    offset = (72, 202 if closed else 166)
+    annex_headroom = 88 if annex else 0
+    image = Image.new("RGBA", (800 if annex else 640, (388 if closed else 352) + annex_headroom), "#78804d")
+    offset = (72, (202 if closed else 166) + annex_headroom)
 
     def screen(x, y):
         px, py = project(x, y)
@@ -229,7 +244,7 @@ def preview(pieces, width, height, door, furniture, output, closed=False):
         items.append((project(x + dx / 2, y + dy / 2)[1] + bias, sprite, x, y, (ax, ay - drop)))
 
     for x in range(east):
-        add("window_x" if x in (2, 4) else "wall_x", x, 0, dx=1)
+        add("window_x" if x in (2, 4) or (annex and x == annex[0] + 2) else "wall_x", x, 0, dx=1)
     for y in range(south):
         add("window_y" if y in (2, 5) else "wall_y", east, y, dy=1)
     for x in range(1, east):
@@ -241,6 +256,13 @@ def preview(pieces, width, height, door, furniture, output, closed=False):
         add("post", x, y)
     add("entry_post", door - 1, south)
     add("entry_sign", door + 1, south)
+
+    if annex:
+        seam, start_y, end_y, passage_y = annex
+        add("post", seam, 0)
+        for y in range(start_y, end_y):
+            if passage_y not in (y, y + 1):
+                add("partition_y", seam, y, dy=1)
 
     def prop(name, x, y, seat=False):
         sprite = Image.open(PIXEL / f"Props/{name}.png").convert("RGBA")
@@ -254,7 +276,8 @@ def preview(pieces, width, height, door, furniture, output, closed=False):
 
     # 인물 위치는 시각 비교용 고정 견본이다.
     characters = ROOT / "Assets/Art/Characters"
-    for id_, at in [("mira", (5, 4)), ("garon", (3, south)), ("hanel", (6, 7))]:
+    residents = [("mira", (5, 4)), ("garon", (3, south)), ("hanel", (10, 3) if annex else (6, 7))]
+    for id_, at in residents:
         sheet = Image.open(characters / id_ / f"{id_}_sheet.png").convert("RGBA")
         items.append((project(*at)[1], sheet.crop((0, 0, 32, 48)), *at, (16, 47)))
 
@@ -272,6 +295,9 @@ def preview(pieces, width, height, door, furniture, output, closed=False):
     for _, sprite, x, y, anchor in sorted(items, key=lambda item: item[0]):
         at_tile(sprite, x, y, anchor)
     if closed:
+        if annex:
+            sprite, anchor, _ = pieces["roof_annex"]
+            at_tile(sprite, annex[0], 0, anchor)
         sprite, anchor, _ = pieces["roof"]
         at_tile(sprite, 0, 0, anchor)
     image.save(output)
@@ -281,6 +307,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--closed-preview", type=Path)
+    parser.add_argument("--lv2-preview", type=Path)
+    parser.add_argument("--lv2-closed-preview", type=Path)
     args = parser.parse_args()
     pieces = {}
     for id_, (x, y, *ends) in FOUNDATION.items():
@@ -300,6 +328,11 @@ def main():
     assert door_y == y0 + height - 1
     pieces["roof"] = roof(width, height)
     pieces["doorway"] = doorway()
+    expanded = facility["levels"][1]
+    expanded_width = expanded["building"]["rect"][2]
+    annex_width = expanded_width - width + 1
+    pieces["roof_annex"] = roof(annex_width, height, kitchen=True)
+    pieces["partition_y"] = wall("y", False, height=22)
 
     manifest = []
     for id_, (image, (x, y), ends) in pieces.items():
@@ -311,7 +344,7 @@ def main():
             if not path.exists() or Image.open(path).convert("RGBA").tobytes() != image.tobytes():
                 image.save(path)
         manifest.append(dict(id=id_, anchorX=x, anchorY=y, size=list(image.size), ends=list(ends)))
-    config = dict(width=width, height=height, foundationDrop=DROP, pieces=manifest)
+    config = dict(width=width, height=height, foundationDrop=DROP, annexWidth=annex_width, pieces=manifest)
     (KIT / "kit.json").write_bytes((json.dumps(config, indent=2) + "\n").encode())
     if args.preview or args.closed_preview:
         furniture = [
@@ -323,6 +356,21 @@ def main():
             preview(pieces, width, height, door_x - x0, furniture, args.preview)
         if args.closed_preview:
             preview(pieces, width, height, door_x - x0, furniture, args.closed_preview, closed=True)
+
+    if args.lv2_preview or args.lv2_closed_preview:
+        seam, part_start, _, part_end = expanded["building"]["partitions"][0]
+        passage = next(y for x, y in expanded["building"]["doors"] if x == seam and y < door_y)
+        annex = (seam - x0, part_start - y0, part_end - y0, passage - y0)
+        furniture = [
+            ("hearth" if item["type"] == "stove" else item["type"], (x - x0, y - y0))
+            for item in expanded["furniture"]
+            for x, y in [item["pos"]]
+        ]
+        if args.lv2_preview:
+            preview(pieces, expanded_width, height, door_x - x0, furniture, args.lv2_preview, annex=annex)
+        if args.lv2_closed_preview:
+            preview(pieces, expanded_width, height, door_x - x0, furniture, args.lv2_closed_preview,
+                    closed=True, annex=annex)
 
 
 if __name__ == "__main__":

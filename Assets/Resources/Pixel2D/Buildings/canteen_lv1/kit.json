@@ -2,6 +2,7 @@
   "width": 8,
   "height": 9,
   "foundationDrop": 5,
+  "annexWidth": 6,
   "pieces": [
     {
       "id": "foundation_x",
@@ -192,6 +193,44 @@
         [
           64,
           -32
+        ]
+      ]
+    },
+    {
+      "id": "roof_annex",
+      "anchorX": 18,
+      "anchorY": 147,
+      "size": [
+        446,
+        278
+      ],
+      "ends": [
+        [
+          160,
+          -80
+        ],
+        [
+          416,
+          48
+        ],
+        [
+          256,
+          128
+        ]
+      ]
+    },
+    {
+      "id": "partition_y",
+      "anchorX": 0,
+      "anchorY": 48,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          16
         ]
       ]
     }

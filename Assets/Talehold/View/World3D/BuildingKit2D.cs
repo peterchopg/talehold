@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Talehold.Data;
 using UnityEngine;
 using Tile = Talehold.Data.Tile;
@@ -23,29 +24,47 @@ namespace Talehold.View.World3D
             public int width;
             public int height;
             public int foundationDrop;
+            public int annexWidth;
             public Piece[] pieces;
         }
 
         public static bool Fits(BuildingDef building, Kit kit)
         {
-            if (kit == null || !building.Valid || kit.width != building.Rect[2] || kit.height != building.Rect[3] ||
-                kit.width < 6 || kit.height < 8 || building.Partitions?.Count != 0 ||
-                building.Doors?.Count != 1 || building.Doors[0]?.Length != 2) return false;
-            var door = Tile.From(building.Doors[0]);
-            return door.Y == building.Rect[1] + kit.height - 1 &&
-                door.X >= building.Rect[0] + 2 && door.X <= building.Rect[0] + kit.width - 3;
+            if (kit == null || !building.Valid || kit.height != building.Rect[3] ||
+                kit.width < 6 || kit.height < 8 || building.Partitions == null ||
+                building.Doors == null || building.Doors.Any(door => door == null || door.Length != 2)) return false;
+
+            int west = building.Rect[0], north = building.Rect[1], south = north + kit.height - 1;
+            var entrances = building.Doors.Where(door => door[1] == south).ToArray();
+            if (entrances.Length != 1 || entrances[0][0] < west + 2 || entrances[0][0] > west + kit.width - 3)
+                return false;
+
+            if (building.Rect[2] == kit.width)
+                return building.Partitions.Count == 0 && building.Doors.Count == 1;
+            if (!HasAnnex(building, kit) || building.Partitions.Count != 1 || building.Doors.Count != 2)
+                return false;
+
+            int seam = west + kit.width - 1;
+            var partition = building.Partitions[0];
+            return partition != null && partition.Length == 4 && partition[0] == seam && partition[2] == seam &&
+                partition[1] == north + 1 && partition[3] == south - 1 &&
+                building.Doors.Any(door => door[0] == seam && door[1] > partition[1] && door[1] < partition[3]);
         }
 
-        public static IEnumerable<(string id, Tile at, Tile end)> Place(BuildingDef building)
+        public static bool HasAnnex(BuildingDef building, Kit kit) =>
+            kit.annexWidth > 1 && building.Rect[2] == kit.width + kit.annexWidth - 1;
+
+        public static IEnumerable<(string id, Tile at, Tile end)> Place(BuildingDef building, Kit kit)
         {
             int west = building.Rect[0], north = building.Rect[1];
             int east = west + building.Rect[2] - 1, south = north + building.Rect[3] - 1;
-            int door = building.Doors[0][0];
+            int door = building.Doors.First(d => d[1] == south)[0];
 
             for (int x = west; x < east; x++)
             {
                 var at = new Tile(x, north);
-                yield return (x == west + 2 || x == west + 4 ? "window_x" : "wall_x", at, new Tile(x + 1, north));
+                bool window = x == west + 2 || x == west + 4 || x == west + kit.width + 1;
+                yield return (window ? "window_x" : "wall_x", at, new Tile(x + 1, north));
             }
             for (int y = north; y < south; y++)
             {
@@ -65,6 +84,17 @@ namespace Talehold.View.World3D
                 yield return ("foundation_y", at, new Tile(west, y + 1));
             }
 
+            if (HasAnnex(building, kit))
+            {
+                int seam = west + kit.width - 1;
+                var joint = new Tile(seam, north);
+                yield return ("post", joint, joint);
+                foreach (var (at, end) in World2dPlan.WallEdges(building))
+                    if (at.X == seam && end.X == seam &&
+                        building.OnVerticalPartition(at) && building.OnVerticalPartition(end))
+                        yield return ("partition_y", at, end);
+            }
+
             var front = new Tile(west, south);
             yield return ("foundation_corner_front", front, front);
             foreach (var at in new[] { new Tile(west, north), new Tile(east, north), new Tile(east, south),
@@ -80,7 +110,7 @@ namespace Talehold.View.World3D
         {
             int west = building.Rect[0], north = building.Rect[1];
             int east = west + building.Rect[2] - 1, south = north + building.Rect[3] - 1;
-            int door = building.Doors[0][0];
+            int door = building.Doors.First(d => d[1] == south)[0];
 
             for (int y = north; y < south; y++)
                 yield return (y == north + 3 || y == north + 5 ? "window_y" : "wall_y",

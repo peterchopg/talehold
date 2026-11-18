@@ -223,7 +223,7 @@ namespace Talehold.Tests
             {
                 Rect = new[] { 6, 21, 13, 9 }, Doors = new List<int[]> { new[] { 9, 29 }, new[] { 13, 26 } }
             }, kit));
-            var pieces = BuildingKit2D.Place(d).ToList();
+            var pieces = BuildingKit2D.Place(d, kit).ToList();
             var door = SimTile.From(d.Doors.Single());
             Assert.AreEqual(2, pieces.Count(p => p.id == "foundation_threshold_south"));
             Assert.IsTrue(pieces.Where(p => p.at == door || p.end == door)
@@ -273,6 +273,41 @@ namespace Talehold.Tests
                 Assert.IsTrue(host.transform.Cast<Transform>().Any(t => t.name.StartsWith("Foundation ")));
                 Assert.IsFalse(host.transform.Cast<Transform>().Any(t => t.name.StartsWith("Building kit ")));
                 Assert.AreEqual(0, map.MissingCount);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [Test]
+        public void CanteenLevelTwoUsesBothRoofsAndKeepsItsKitchenPassageOpen()
+        {
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            var world = NewRun.Create(data, 1UL, "first_winter", RunPhase.Life);
+            var host = new GameObject("Canteen expansion test");
+            try
+            {
+                var map = host.AddComponent<MapView2D>();
+                MapComposer.Compose(world.Map.Def, world.Map.Facilities.Defs, f => f.Id == "canteen" ? 2 : f.StartLevel);
+                var building = world.Map.Def.Buildings.Single(b => b.Place == "canteen");
+                var manifest = Resources.Load<TextAsset>("Pixel2D/Buildings/canteen_lv1/kit");
+                var kit = JsonUtility.FromJson<BuildingKit2D.Kit>(manifest.text);
+                Assert.IsTrue(BuildingKit2D.Fits(building, kit));
+                var passage = new SimTile(13, 26);
+                var partition = BuildingKit2D.Place(building, kit).Where(p => p.id == "partition_y").ToList();
+                Assert.IsNotEmpty(partition);
+                Assert.IsFalse(partition.Any(p => p.at == passage || p.end == passage));
+
+                map.Build(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
+                var hallRoof = host.transform.Find("Building roof canteen").GetComponent<SpriteRenderer>();
+                var kitchenRoof = host.transform.Find("Building roof canteen annex").GetComponent<SpriteRenderer>();
+                Assert.IsTrue(hallRoof.enabled && kitchenRoof.enabled);
+                map.SetCutawayTarget(World2dPlan.ToWorld(16, 23));
+                Assert.IsFalse(hallRoof.enabled || kitchenRoof.enabled);
+                map.SetCutawayTarget(World2dPlan.ToWorld(9, 30));
+                Assert.IsTrue(hallRoof.enabled && kitchenRoof.enabled);
+                Assert.AreEqual(0, map.MissingCount);
+
+                MapComposer.Compose(world.Map.Def, world.Map.Facilities.Defs, f => f.Id == "canteen" ? 3 : f.StartLevel);
+                Assert.IsFalse(BuildingKit2D.Fits(world.Map.Def.Buildings.Single(b => b.Place == "canteen"), kit));
             }
             finally { Object.DestroyImmediate(host); }
         }
