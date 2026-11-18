@@ -43,7 +43,7 @@ namespace Talehold.View.World3D
             if (entrances.Length != 1 || entrances[0][0] < west + 2 || entrances[0][0] > west + kit.width - 3)
                 return false;
 
-            if (building.Rect[2] == kit.width)
+            if (building.Rect[2] == kit.width || IsExtended(building, kit))
                 return building.Partitions.Count == 0 && building.Doors.Count == 1;
             if (!HasAnnex(building, kit) || building.Partitions.Count != 1 || building.Doors.Count != 2)
                 return false;
@@ -52,11 +52,10 @@ namespace Talehold.View.World3D
             var partition = building.Partitions[0];
             int last = north + kit.height - 2;
             if (partition == null || partition.Length != 4 || partition[0] != seam || partition[2] != seam ||
-                partition[1] != north + 1 || partition[3] > last) return false;
+                partition[1] != north + 1 || partition[3] != last) return false;
 
-            bool extended = IsExtended(building, kit);
             return building.Doors.Any(door => door[0] == seam && door[1] > partition[1] &&
-                (extended ? door[1] == partition[3] : door[1] < partition[3] && partition[3] == last));
+                door[1] < partition[3]);
         }
 
         public static bool HasAnnex(BuildingDef building, Kit kit) =>

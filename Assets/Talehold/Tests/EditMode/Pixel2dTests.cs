@@ -291,7 +291,7 @@ namespace Talehold.Tests
 
         [TestCase(2, 29, "roof", "roof_annex")]
         [TestCase(3, 32, "roof_extended", "roof_annex_extended")]
-        public void CanteenExpansionUsesBothRoofsAndKeepsItsKitchenPassageOpen(
+        public void CanteenExpansionUsesBothRoofsAndClearsThePartitionAtLevelThree(
             int level, int doorY, string hallSprite, string kitchenSprite)
         {
             var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
@@ -308,17 +308,20 @@ namespace Talehold.Tests
                 var passage = new SimTile(13, 26);
                 var placements = BuildingKit2D.Place(building, kit).ToList();
                 var partition = placements.Where(p => p.id == "partition_y").ToList();
-                Assert.IsNotEmpty(partition);
+                Assert.AreEqual(level == 2 ? 4 : 0, partition.Count);
                 Assert.IsFalse(partition.Any(p => p.at == passage || p.end == passage));
-                var stub = new SimTile(13, 27);
-                Assert.AreEqual(level == 2, building.IsWall(stub));
-                Assert.AreEqual(level == 3, world.Map.Def.Grid.IsWalkable(stub));
-                Assert.AreEqual(level == 2, partition.Any(p => p.at == stub));
+                for (int y = 22; y <= 28; y++)
+                {
+                    var tile = new SimTile(13, y);
+                    Assert.AreEqual(level == 3 || tile == passage, world.Map.Def.Grid.IsWalkable(tile));
+                }
                 Assert.AreEqual(new SimTile(8, doorY), BuildingKit2D.Exterior(building, kit)
                     .Single(p => p.id == "doorway").at);
                 Assert.IsTrue(placements.Where(p => p.id == "foundation_threshold_south").All(p => p.at.Y == doorY));
 
                 map.Build(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
+                Assert.AreEqual(partition.Count, host.transform.Cast<Transform>()
+                    .Count(t => t.name == "Building kit partition_y"));
                 var hallRoof = host.transform.Find("Building roof canteen").GetComponent<SpriteRenderer>();
                 var kitchenRoof = host.transform.Find("Building roof canteen annex").GetComponent<SpriteRenderer>();
                 Assert.AreEqual(hallSprite, hallRoof.sprite.name);

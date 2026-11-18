@@ -203,7 +203,8 @@ def paste(target, sprite, at):
     target.alpha_composite(sprite, at)
 
 
-def preview(pieces, width, height, door, furniture, output, closed=False, annex=None, extension_joint=None):
+def preview(pieces, width, height, door, furniture, output, closed=False, annex=None, partition=None,
+            extension_joint=None):
     # 원본 스프라이트와 게임의 피벗을 쓰는 정적 조립 확인용 장면.
     annex_headroom = 88 if annex else 0
     extension_space = 96 if extension_joint is not None else 0
@@ -247,7 +248,7 @@ def preview(pieces, width, height, door, furniture, output, closed=False, annex=
         items.append((project(x + dx / 2, y + dy / 2)[1] + bias, sprite, x, y, (ax, ay - drop)))
 
     for x in range(east):
-        add("window_x" if x in (2, 4) or (annex and x == annex[0] + 2) else "wall_x", x, 0, dx=1)
+        add("window_x" if x in (2, 4) or (annex and x == annex + 2) else "wall_x", x, 0, dx=1)
     for y in range(south):
         window = y in (2, 5) or (extension_joint is not None and y == south - 2)
         add("window_y" if window else "wall_y", east, y, dy=1)
@@ -264,11 +265,12 @@ def preview(pieces, width, height, door, furniture, output, closed=False, annex=
     add("entry_sign", door + 1, south)
 
     if annex:
-        seam, start_y, end_y, passage_y = annex
-        add("post", seam, 0)
+        add("post", annex, 0)
+    if partition:
+        start_y, end_y, passage_y = partition
         for y in range(start_y, end_y):
             if passage_y not in (y, y + 1):
-                add("partition_y", seam, y, dy=1)
+                add("partition_y", annex, y, dy=1)
 
     def prop(name, x, y, seat=False):
         sprite = Image.open(PIXEL / f"Props/{name}.png").convert("RGBA")
@@ -305,7 +307,7 @@ def preview(pieces, width, height, door, furniture, output, closed=False, annex=
         suffix = "_extended" if extension_joint is not None else ""
         if annex:
             sprite, anchor, _ = pieces["roof_annex" + suffix]
-            at_tile(sprite, annex[0], 0, anchor)
+            at_tile(sprite, annex, 0, anchor)
         sprite, anchor, _ = pieces["roof" + suffix]
         at_tile(sprite, 0, 0, anchor)
     image.save(output)
@@ -382,9 +384,13 @@ def main():
         assert building["rect"][:2] == [x0, y0]
         _, _, layout_width, layout_height = building["rect"]
         entry = next(x for x, y in building["doors"] if y == y0 + layout_height - 1)
-        seam, part_start, _, part_end = building["partitions"][0]
-        passage = next(y for x, y in building["doors"] if x == seam and part_start < y <= part_end)
-        annex = (seam - x0, part_start - y0, part_end - y0, passage - y0)
+        annex = width - 1
+        partition = None
+        if building["partitions"]:
+            seam, part_start, _, part_end = building["partitions"][0]
+            assert seam == x0 + annex
+            passage = next(y for x, y in building["doors"] if x == seam and part_start < y < part_end)
+            partition = (part_start - y0, part_end - y0, passage - y0)
         furniture = [
             ("hearth" if item["type"] == "stove" else item["type"], (x - x0, y - y0))
             for item in layout["furniture"]
@@ -392,10 +398,10 @@ def main():
         ]
         if open_path:
             preview(pieces, layout_width, layout_height, entry - x0, furniture, open_path,
-                    annex=annex, extension_joint=joint)
+                    annex=annex, partition=partition, extension_joint=joint)
         if closed_path:
             preview(pieces, layout_width, layout_height, entry - x0, furniture, closed_path,
-                    closed=True, annex=annex, extension_joint=joint)
+                    closed=True, annex=annex, partition=partition, extension_joint=joint)
 
 
 if __name__ == "__main__":
