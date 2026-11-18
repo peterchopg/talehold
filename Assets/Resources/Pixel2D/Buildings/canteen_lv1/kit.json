@@ -160,10 +160,10 @@
     {
       "id": "roof",
       "anchorX": 18,
-      "anchorY": 187,
+      "anchorY": 196,
       "size": [
-        516,
-        318
+        510,
+        327
       ],
       "ends": [
         [

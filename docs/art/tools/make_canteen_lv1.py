@@ -108,17 +108,19 @@ def doorway():
 
 
 def roof(width, height):
-    west, east = -0.25, width - 0.75
-    north, south = -0.25, height - 0.75
-    middle = (height - 1) / 2
+    # The ridge runs along map y, from the back to the entrance side.
+    ridge_back, ridge_front = -0.25, height - 1 + 0.0625
+    eave_west, eave_east = -0.25, width - 0.75
+    middle = (width - 1) / 2
+    entrance_edge = height - 1
     ridge = HEIGHT + 86
 
     def projected(x, y, z):
         sx, sy = project(x, y)
         return sx, sy - z
 
-    vertices = [projected(x, y, z) for x in (west, east)
-                for y, z in ((north, HEIGHT), (middle, ridge), (south, HEIGHT - 6))]
+    vertices = [projected(x, y, z) for y in (ridge_back, ridge_front)
+                for x, z in ((eave_west, HEIGHT - 6), (middle, ridge + 1), (eave_east, HEIGHT - 6))]
     left = min(x for x, _ in vertices) - 2
     top = min(y for _, y in vertices) - 2
     right = max(x for x, _ in vertices) + 2
@@ -136,41 +138,44 @@ def roof(width, height):
     def line(points, color, width=1):
         draw.line([point(*p) for p in points], color, width)
 
-    # The west gable and both eaves meet the existing 47 px wall tops.
-    face([(0, 0, HEIGHT - 1), (0, middle, ridge), (0, height - 1, HEIGHT - 1)], "#ae8b69", DARK)
-    line([(0, middle, HEIGHT), (0, middle, ridge)], "#75513b", 4)
-    for y in (2, 6):
-        line([(0, y, HEIGHT), (0, y, HEIGHT + 36)], "#866047", 3)
-
     def slope(eave, palette, shade, glint):
-        def at(x, row):
-            return x, eave + (middle - eave) * row / 10, round(HEIGHT + (ridge - HEIGHT) * row / 10)
+        def at(y, row):
+            return eave + (middle - eave) * row / 10, y, round(HEIGHT + (ridge - HEIGHT) * row / 10)
 
-        face([at(west, 0), at(east, 0), at(east, 10), at(west, 10)], palette[0], DARK)
+        face([at(ridge_back, 0), at(ridge_front, 0), at(ridge_front, 10), at(ridge_back, 10)],
+             palette[0], DARK)
         for row in reversed(range(10)):
-            start = west
+            start = ridge_back
             step = 0.5
-            seam = west + (0.25 if row % 2 else step)
-            while start < east:
-                end = min(seam, east)
-                index = round((start - west) * 4)
+            seam = ridge_back + (0.25 if row % 2 else step)
+            while start < ridge_front:
+                end = min(seam, ridge_front)
+                index = round((start - ridge_back) * 4)
                 face([at(start, row), at(end, row), at(end, row + 1), at(start, row + 1)],
                      palette[(index * 13 + row * 7 + index * row * 3) % len(palette)])
                 line([at(start, row), at(start, row + 1)], shade)
                 if end - start > 0.28 and (index + row) % 3 == 0:
                     line([at(start + 0.10, row + 1), at(end - 0.08, row + 1)], glint)
                 start, seam = end, seam + step
-            line([at(west, row), at(east, row)], shade)
+            line([at(ridge_back, row), at(ridge_front, row)], shade)
 
-    slope(north, ("#965039", "#a96044", "#ab6548", "#a35b40"), "#784332", "#b67251")
-    slope(south, ("#b06b48", "#aa603f", "#bc7350", "#b6704b", "#a75e42"), "#864732", "#c98157")
-    for y in (north, south):
-        face([(west, y, HEIGHT + 1), (east, y, HEIGHT + 1),
-              (east, y, HEIGHT - 5), (west, y, HEIGHT - 5)], "#784e37", DARK)
-        line([(west, y, HEIGHT), (east, y, HEIGHT)], "#a4754f")
-        line([(west, middle, ridge), (west, y, HEIGHT)], DARK, 3)
-    line([(west, middle, ridge), (east, middle, ridge)], "#713d2c", 4)
-    line([(west, middle, ridge + 1), (east, middle, ridge + 1)], "#c18055", 2)
+    slope(eave_east, ("#965039", "#a96044", "#ab6548", "#a35b40"), "#784332", "#b67251")
+    slope(eave_west, ("#b06b48", "#aa603f", "#bc7350", "#b6704b", "#a75e42"), "#864732", "#c98157")
+    for x in (eave_west, eave_east):
+        face([(x, ridge_back, HEIGHT + 1), (x, ridge_front, HEIGHT + 1),
+              (x, ridge_front, HEIGHT - 5), (x, ridge_back, HEIGHT - 5)], "#784e37", DARK)
+        line([(x, ridge_back, HEIGHT), (x, ridge_front, HEIGHT)], "#a4754f")
+
+    # Fill only the triangular roof end above the existing entrance wall.
+    face([(0, entrance_edge, HEIGHT - 1), (middle, entrance_edge, ridge),
+          (width - 1, entrance_edge, HEIGHT - 1)], "#ae8b69", DARK)
+    line([(middle, entrance_edge, HEIGHT), (middle, entrance_edge, ridge)], "#75513b", 4)
+    for x in (middle - 1.5, middle + 1.5):
+        line([(x, entrance_edge, HEIGHT), (x, entrance_edge, HEIGHT + 36)], "#866047", 3)
+    for x in (eave_west, eave_east):
+        line([(middle, ridge_front, ridge), (x, ridge_front, HEIGHT)], DARK, 3)
+    line([(middle, ridge_back, ridge), (middle, ridge_front, ridge)], "#713d2c", 4)
+    line([(middle, ridge_back, ridge + 1), (middle, ridge_front, ridge + 1)], "#c18055", 2)
     return image, (-left, -top), (
         project(width - 1, 0), project(width - 1, height - 1), project(0, height - 1),
     )
