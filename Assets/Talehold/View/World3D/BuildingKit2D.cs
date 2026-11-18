@@ -50,9 +50,13 @@ namespace Talehold.View.World3D
 
             int seam = west + kit.width - 1;
             var partition = building.Partitions[0];
-            return partition != null && partition.Length == 4 && partition[0] == seam && partition[2] == seam &&
-                partition[1] == north + 1 && partition[3] == north + kit.height - 2 &&
-                building.Doors.Any(door => door[0] == seam && door[1] > partition[1] && door[1] < partition[3]);
+            int last = north + kit.height - 2;
+            if (partition == null || partition.Length != 4 || partition[0] != seam || partition[2] != seam ||
+                partition[1] != north + 1 || partition[3] > last) return false;
+
+            bool extended = IsExtended(building, kit);
+            return building.Doors.Any(door => door[0] == seam && door[1] > partition[1] &&
+                (extended ? door[1] == partition[3] : door[1] < partition[3] && partition[3] == last));
         }
 
         public static bool HasAnnex(BuildingDef building, Kit kit) =>

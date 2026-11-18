@@ -552,8 +552,6 @@ namespace Talehold.Data
         public float OffsetY { get; set; }
         public float ClosedZ { get; set; }
         public float OpenZ { get; set; }
-        /// <summary>열린 건물 뒤로 지나가는 성벽의 화면 깊이. 0이면 기존 깊이.</summary>
-        public float BackgroundWallZ { get; set; }
     }
 
     /// <summary>장소의 바닥 타일과 벽 색.</summary>

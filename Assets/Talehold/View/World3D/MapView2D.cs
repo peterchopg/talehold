@@ -91,14 +91,9 @@ namespace Talehold.View.World3D
 
             // 성벽·탑
             var towers = new HashSet<SimTile>(map.Towers.Select(t => SimTile.From(t.Pos)));
-            float? wallDepth = _p.Facades == null ? null : map.Buildings.Where(d => d.Valid && d.Place != null && _p.Facades.ContainsKey(d.Place))
-                .Select(d => (building: d, look: _p.Facades[d.Place].Cutaway))
-                .Where(v => v.look != null && v.building.Rect[2] == v.look.RectWidth &&
-                    v.building.Rect[3] == v.look.RectHeight && v.look.BackgroundWallZ > 0f)
-                .Select(v => (float?)v.look.BackgroundWallZ).FirstOrDefault();
             foreach (var t in Layout.Walls.Where(t => !towers.Contains(t)).OrderBy(t => t.Y).ThenBy(t => t.X))
-                Block(_p.Blocks.CastleWall, t, Color.white, wallDepth);
-            foreach (var t in towers.OrderBy(t => t.Y).ThenBy(t => t.X)) Block(_p.Blocks.Tower, t, Color.white, wallDepth);
+                Block(_p.Blocks.CastleWall, t, Color.white);
+            foreach (var t in towers.OrderBy(t => t.Y).ThenBy(t => t.X)) Block(_p.Blocks.Tower, t, Color.white);
 
             // 건물: 앞벽 낮게·뒤벽 높게(열린 건물, 15.2), 칸막이 중간
             var forward = World3dPlan.CameraForward(b);
@@ -418,12 +413,12 @@ namespace Talehold.View.World3D
         }
 
         /// <summary>벽 블록: 그림 기준점(아래 가운데) = 칸 마름모의 아래 꼭짓점. 앞뒤는 칸 가운데 y로.</summary>
-        void Block(string name, SimTile t, Color tint, float? depth = null)
+        void Block(string name, SimTile t, Color tint)
         {
             var sprite = Load("Blocks", name);
             if (sprite == null) return;
             var c = World2dPlan.ToWorld(t.X, t.Y);
-            Place("Block " + name, sprite, new Vector3(c.x, c.y - 0.5f, depth ?? c.y * _p.ZPerY), tint);
+            Place("Block " + name, sprite, new Vector3(c.x, c.y - 0.5f, c.y * _p.ZPerY), tint);
         }
 
         /// <summary>한 칸 간격의 벽 구간. 두 방향의 끝점이 같은 바닥 점에서 만나도록 놓는다.</summary>

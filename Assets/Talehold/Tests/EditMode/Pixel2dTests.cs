@@ -153,6 +153,18 @@ namespace Talehold.Tests
                 view.Build(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
                 var building = world.Map.Def.Buildings.Single(b => b.Place == "tavern");
                 var sprites = host.GetComponentsInChildren<SpriteRenderer>();
+                var blocks = data.Balance.World3d.Pixel2d.Blocks;
+                foreach (var id in new[] { blocks.CastleWall, blocks.Tower })
+                {
+                    var perimeter = sprites.Where(s => s.name == "Block " + id).ToArray();
+                    Assert.Greater(perimeter.Select(s => s.transform.position.z).Distinct().Count(), 1, id);
+                    foreach (var sprite in perimeter)
+                    {
+                        var position = sprite.transform.position;
+                        Assert.AreEqual((position.y + 0.5f) * data.Balance.World3d.Pixel2d.ZPerY,
+                            position.z, 0.00001f, id);
+                    }
+                }
                 var closed = sprites.Single(s => s.name == "Building closed tavern");
                 var open = sprites.Single(s => s.name == "Building open tavern");
                 Assert.IsTrue(closed.enabled);
@@ -298,6 +310,10 @@ namespace Talehold.Tests
                 var partition = placements.Where(p => p.id == "partition_y").ToList();
                 Assert.IsNotEmpty(partition);
                 Assert.IsFalse(partition.Any(p => p.at == passage || p.end == passage));
+                var stub = new SimTile(13, 27);
+                Assert.AreEqual(level == 2, building.IsWall(stub));
+                Assert.AreEqual(level == 3, world.Map.Def.Grid.IsWalkable(stub));
+                Assert.AreEqual(level == 2, partition.Any(p => p.at == stub));
                 Assert.AreEqual(new SimTile(8, doorY), BuildingKit2D.Exterior(building, kit)
                     .Single(p => p.id == "doorway").at);
                 Assert.IsTrue(placements.Where(p => p.id == "foundation_threshold_south").All(p => p.at.Y == doorY));

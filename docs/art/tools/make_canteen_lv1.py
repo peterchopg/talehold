@@ -383,7 +383,7 @@ def main():
         _, _, layout_width, layout_height = building["rect"]
         entry = next(x for x, y in building["doors"] if y == y0 + layout_height - 1)
         seam, part_start, _, part_end = building["partitions"][0]
-        passage = next(y for x, y in building["doors"] if x == seam and part_start < y < part_end)
+        passage = next(y for x, y in building["doors"] if x == seam and part_start < y <= part_end)
         annex = (seam - x0, part_start - y0, part_end - y0, passage - y0)
         furniture = [
             ("hearth" if item["type"] == "stove" else item["type"], (x - x0, y - y0))
