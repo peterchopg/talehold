@@ -54,7 +54,22 @@ public static class TavernFacadePreview
                 var building = world.Map.Def.Buildings.First(b => b.Place == "tavern");
                 var center = World2dPlan.ToWorld(building.Rect[0] + (building.Rect[2] - 1) * 0.5f,
                     building.Rect[1] + (building.Rect[3] - 1) * 0.5f);
-                cameraObject.transform.position = new Vector3(center.x, center.y, -10f);
+                cameraObject.transform.position = new Vector3(center.x, center.y + (level == 1 ? 1f : 0f), -10f);
+                if (level == 1)
+                {
+                    view.SetCutawayTarget(World2dPlan.ToWorld(building.Rect[0] - 2, building.Rect[1] - 2));
+                    camera.Render();
+                    RenderTexture.active = target;
+                    pixels.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
+                    pixels.Apply();
+                    File.WriteAllBytes(Path.Combine(output, "tavern_cutaway_lv1_closed.png"), pixels.EncodeToPNG());
+                    view.SetCutawayTarget(center);
+                    camera.Render();
+                    pixels.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
+                    pixels.Apply();
+                    File.WriteAllBytes(Path.Combine(output, "tavern_cutaway_lv1_open.png"), pixels.EncodeToPNG());
+                    view.SetCutawayTarget(World2dPlan.ToWorld(building.Rect[0] - 2, building.Rect[1] - 2));
+                }
                 camera.Render();
                 RenderTexture.active = target;
                 pixels.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);

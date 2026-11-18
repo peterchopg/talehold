@@ -9,7 +9,7 @@ namespace Talehold.View.World3D
 {
     /// <summary>
     /// 등각 도트 2D 비교 시험 (09 9.19): 같은 맵을 손으로 그린 도트 스프라이트로 그린다.
-    /// 그림은 Resources/Pixel2D/{Floors,Blocks,Props}. 앞뒤는 z = 바닥 점 y × zPerY(아래일수록 카메라 가까이).
+    /// 그림은 Resources/Pixel2D/{Floors,Blocks,Props,Buildings}. 앞뒤는 z = 바닥 점 y × zPerY(아래일수록 카메라 가까이).
     /// </summary>
     public sealed class MapView2D : MonoBehaviour
     {
@@ -18,6 +18,10 @@ namespace Talehold.View.World3D
         readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
         readonly Dictionary<Texture, Material> _floorMats = new Dictionary<Texture, Material>();
         Material _spriteMat;
+        BuildingDef _cutawayBuilding;
+        SpriteRenderer _cutawayClosed;
+        SpriteRenderer _cutawayOpen;
+        bool _cutawayIsOpen;
 
         public PlaceholderArt.Layout Layout { get; private set; }
         public int SpriteCount { get; private set; }
@@ -39,6 +43,10 @@ namespace Talehold.View.World3D
 
         public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture, SiteMarks marks = null)
         {
+            _cutawayBuilding = null;
+            _cutawayClosed = null;
+            _cutawayOpen = null;
+            _cutawayIsOpen = false;
             _b = b;
             _p = b.Pixel2d;
             Layout = PlaceholderArt.Analyze(map, art);
@@ -74,8 +82,14 @@ namespace Talehold.View.World3D
 
             // 성벽·탑
             var towers = new HashSet<SimTile>(map.Towers.Select(t => SimTile.From(t.Pos)));
-            foreach (var t in Layout.Walls.Where(t => !towers.Contains(t)).OrderBy(t => t.Y).ThenBy(t => t.X)) Block(_p.Blocks.CastleWall, t, Color.white);
-            foreach (var t in towers.OrderBy(t => t.Y).ThenBy(t => t.X)) Block(_p.Blocks.Tower, t, Color.white);
+            float? wallDepth = _p.Facades == null ? null : map.Buildings.Where(d => d.Valid && d.Place != null && _p.Facades.ContainsKey(d.Place))
+                .Select(d => (building: d, look: _p.Facades[d.Place].Cutaway))
+                .Where(v => v.look != null && v.building.Rect[2] == v.look.RectWidth &&
+                    v.building.Rect[3] == v.look.RectHeight && v.look.BackgroundWallZ > 0f)
+                .Select(v => (float?)v.look.BackgroundWallZ).FirstOrDefault();
+            foreach (var t in Layout.Walls.Where(t => !towers.Contains(t)).OrderBy(t => t.Y).ThenBy(t => t.X))
+                Block(_p.Blocks.CastleWall, t, Color.white, wallDepth);
+            foreach (var t in towers.OrderBy(t => t.Y).ThenBy(t => t.X)) Block(_p.Blocks.Tower, t, Color.white, wallDepth);
 
             // 건물: 앞벽 낮게·뒤벽 높게(열린 건물, 15.2), 칸막이 중간
             var forward = World3dPlan.CameraForward(b);
@@ -88,7 +102,7 @@ namespace Talehold.View.World3D
                 if (_p.Blocks.DirectionalWalls && _p.Facades != null &&
                     d.Place != null && _p.Facades.TryGetValue(d.Place, out var facade))
                 {
-                    Facade(d, facade);
+                    if (!Cutaway(d, facade)) Facade(d, facade);
                     continue;
                 }
                 if (_p.Blocks.DirectionalWalls)
@@ -182,6 +196,45 @@ namespace Talehold.View.World3D
 
         string FloorSprite(string tileId) => tileId != null && _p.Floors.TryGetValue(tileId, out var s) ? s : null;
 
+        /// <summary>승인한 Lv1 외관·실내의 Main 화면 표시 시험. 다른 단계는 기존 방향별 벽을 쓴다.</summary>
+        bool Cutaway(BuildingDef building, World3dPixel2dFacade facade)
+        {
+            var look = facade.Cutaway;
+            if (look == null || building.Rect[2] != look.RectWidth || building.Rect[3] != look.RectHeight ||
+                look.Scale <= 0f || string.IsNullOrEmpty(look.Closed) || string.IsNullOrEmpty(look.Open)) return false;
+            var closed = Load("Buildings", look.Closed);
+            var open = Load("Buildings", look.Open);
+            if (closed == null || open == null) return false;
+            int x0 = building.Rect[0], y0 = building.Rect[1];
+            var center = World2dPlan.ToWorld(x0 + (building.Rect[2] - 1) * 0.5f,
+                y0 + (building.Rect[3] - 1) * 0.5f);
+            var at = center + new Vector3(look.OffsetX, look.OffsetY);
+            _cutawayClosed = Place("Building closed " + building.Place, closed,
+                new Vector3(at.x, at.y, look.ClosedZ), Color.white).GetComponent<SpriteRenderer>();
+            _cutawayOpen = Place("Building open " + building.Place, open,
+                new Vector3(at.x, at.y, look.OpenZ), Color.white).GetComponent<SpriteRenderer>();
+            _cutawayClosed.transform.localScale = Vector3.one * look.Scale;
+            _cutawayOpen.transform.localScale = Vector3.one * look.Scale;
+            _cutawayOpen.enabled = false;
+            _cutawayBuilding = building;
+            return true;
+        }
+
+        /// <summary>시점 고정 주민의 발 또는 자유 카메라 중심이 실내에 들어오면 연다.</summary>
+        public void SetCutawayTarget(Vector3 target)
+        {
+            if (_cutawayBuilding == null || _cutawayClosed == null || _cutawayOpen == null) return;
+            var tile = World2dPlan.ToTile(target);
+            var rect = _cutawayBuilding.Rect;
+            bool withinWall = tile.X >= rect[0] && tile.X < rect[0] + rect[2] &&
+                tile.Y >= rect[1] && tile.Y < rect[1] + rect[3];
+            bool showOpen = _cutawayBuilding.IsInterior(tile) || (_cutawayIsOpen && withinWall);
+            if (showOpen == _cutawayIsOpen) return;
+            _cutawayIsOpen = showOpen;
+            _cutawayClosed.enabled = !showOpen;
+            _cutawayOpen.enabled = showOpen;
+        }
+
         Sprite Load(string folder, string name)
         {
             string key = folder + "/" + name;
@@ -233,12 +286,12 @@ namespace Talehold.View.World3D
         }
 
         /// <summary>벽 블록: 그림 기준점(아래 가운데) = 칸 마름모의 아래 꼭짓점. 앞뒤는 칸 가운데 y로.</summary>
-        void Block(string name, SimTile t, Color tint)
+        void Block(string name, SimTile t, Color tint, float? depth = null)
         {
             var sprite = Load("Blocks", name);
             if (sprite == null) return;
             var c = World2dPlan.ToWorld(t.X, t.Y);
-            Place("Block " + name, sprite, new Vector3(c.x, c.y - 0.5f, c.y * _p.ZPerY), tint);
+            Place("Block " + name, sprite, new Vector3(c.x, c.y - 0.5f, depth ?? c.y * _p.ZPerY), tint);
         }
 
         /// <summary>한 칸 간격의 벽 구간. 두 방향의 끝점이 같은 바닥 점에서 만나도록 놓는다.</summary>

@@ -511,6 +511,23 @@ namespace Talehold.Data
         public string PorchFloor { get; set; }
         public string PorchPost { get; set; }
         public float PorchWallHeightScale { get; set; } = 1f;
+        /// <summary>같은 건물의 외관·실내 그림을 Main 화면에서 비교하는 임시 표시 시험.</summary>
+        public World3dPixel2dCutaway Cutaway { get; set; }
+    }
+
+    public sealed class World3dPixel2dCutaway
+    {
+        public string Closed { get; set; }
+        public string Open { get; set; }
+        public int RectWidth { get; set; }
+        public int RectHeight { get; set; }
+        public float Scale { get; set; } = 1f;
+        public float OffsetX { get; set; }
+        public float OffsetY { get; set; }
+        public float ClosedZ { get; set; }
+        public float OpenZ { get; set; }
+        /// <summary>열린 건물 뒤로 지나가는 성벽의 화면 깊이. 0이면 기존 깊이.</summary>
+        public float BackgroundWallZ { get; set; }
     }
 
     /// <summary>장소의 바닥 타일과 벽 색.</summary>

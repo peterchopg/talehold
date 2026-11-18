@@ -134,7 +134,7 @@ namespace Talehold.Tests
         }
 
         [Test]
-        public void TavernFacadeDrawsLongWallsAndEntrance()
+        public void TavernLevelOneSwitchesExteriorAndInteriorWithoutChangingBuilding()
         {
             var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
             Assert.IsTrue(result.IsValid);
@@ -142,6 +142,8 @@ namespace Talehold.Tests
             var facade = data.Balance.World3d.Pixel2d.Facades["tavern"];
             foreach (var name in new[] { facade.HighX, facade.HighY, facade.LowX, facade.LowY, facade.Door })
                 Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Blocks/" + name), name);
+            Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Buildings/" + facade.Cutaway.Closed));
+            Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Buildings/" + facade.Cutaway.Open));
 
             var world = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life);
             var host = new GameObject("Tavern facade test");
@@ -149,6 +151,22 @@ namespace Talehold.Tests
             {
                 var view = host.AddComponent<MapView2D>();
                 view.Build(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
+                var building = world.Map.Def.Buildings.Single(b => b.Place == "tavern");
+                var sprites = host.GetComponentsInChildren<SpriteRenderer>();
+                var closed = sprites.Single(s => s.name == "Building closed tavern");
+                var open = sprites.Single(s => s.name == "Building open tavern");
+                Assert.IsTrue(closed.enabled);
+                Assert.IsFalse(open.enabled);
+                view.SetCutawayTarget(World2dPlan.ToWorld(building.Rect[0] + 2, building.Rect[1] + 2));
+                Assert.IsFalse(closed.enabled);
+                Assert.IsTrue(open.enabled);
+                view.SetCutawayTarget(World2dPlan.ToWorld(building.Rect[0] - 2, building.Rect[1] - 2));
+                Assert.IsTrue(closed.enabled);
+                Assert.IsFalse(open.enabled);
+
+                MapComposer.Compose(world.Map.Def, world.Map.Facilities.Defs,
+                    f => f.Id == "tavern" ? 2 : world.Map.Facilities.Find(f.Id)?.Level ?? 0);
+                view.Rebuild(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
                 var names = host.GetComponentsInChildren<MeshFilter>().Select(m => m.name).ToList();
                 Assert.IsTrue(names.Contains("Facade " + facade.HighX));
                 Assert.IsTrue(names.Contains("Facade " + facade.LowX));
