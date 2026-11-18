@@ -11,24 +11,31 @@ namespace Talehold.Data
     public static class MapComposer
     {
         /// <summary>levelOf(시설) = 그 시설의 지금 레벨(0 = 없음).</summary>
-        public static void Compose(MapDef map, IReadOnlyList<FacilityDef> facilities, Func<FacilityDef, int> levelOf)
+        public static void Compose(MapDef map, IReadOnlyList<FacilityDef> facilities, Func<FacilityDef, int> levelOf,
+            Func<FacilityDef, Tile> offsetOf = null, Func<FacilityDef, bool> relocating = null)
         {
             if (map?.Grid == null) return;
             if (map.BaseGrid == null) map.BaseGrid = map.Grid;
             if (map.OwnBuildings == null) { map.OwnBuildings = new List<BuildingDef>(map.Buildings); map.OwnFurniture = new List<FurniturePlacementDef>(map.Furniture); }
             if (map.OwnZoneSlots == null) { map.OwnZoneSlots = new List<List<int[]>>(); foreach (var z in map.Zones) map.OwnZoneSlots.Add(new List<int[]>(z.Slots)); }
+            map.OwnWorkplaces ??= new Dictionary<string, List<int[]>>(map.Workplaces, map.Workplaces.Comparer);
+            map.Workplaces = new Dictionary<string, List<int[]>>(map.OwnWorkplaces, map.OwnWorkplaces.Comparer);
 
             var buildings = new List<BuildingDef>(map.OwnBuildings);
             var furniture = new List<FurniturePlacementDef>(map.OwnFurniture);
             if (facilities != null)
                 foreach (var f in facilities)
                 {
+                    if (relocating?.Invoke(f) == true) { map.Workplaces.Remove(f.Id); continue; }
                     var level = f.Level(levelOf(f));
                     if (level == null) continue;
+                    Tile offset = offsetOf?.Invoke(f) ?? default;
                     if (level.Building != null)
-                        buildings.Add(new BuildingDef { Place = f.Id, Rect = level.Building.Rect, Doors = level.Building.Doors, Partitions = level.Building.Partitions });
+                        buildings.Add(Translate(level.Building, f.Id, offset));
                     foreach (var p in level.Furniture)
-                        furniture.Add(new FurniturePlacementDef { Type = p.Type, Pos = p.Pos, Place = f.Id });
+                        furniture.Add(new FurniturePlacementDef { Type = p.Type, Pos = Shift(p.Pos, offset), Place = f.Id });
+                    if (offset != default && map.OwnWorkplaces.TryGetValue(f.Id, out var workplace))
+                        map.Workplaces[f.Id] = workplace.ConvertAll(pos => Shift(pos, offset));
                 }
             map.Buildings = buildings;
             map.Furniture = furniture;
@@ -40,13 +47,28 @@ namespace Talehold.Data
                 if (facilities != null)
                     foreach (var f in facilities)
                     {
-                        var level = f.Level(levelOf(f));
+                        var level = relocating?.Invoke(f) == true ? null : f.Level(levelOf(f));
                         if (level != null && level.ZoneSlots.TryGetValue(zone.Id ?? "", out var extra)) slots.AddRange(extra);
                     }
                 zone.Slots = slots;
             }
             map.Grid = Stamp(map.BaseGrid, buildings);
         }
+
+        public static int[] ShiftRect(int[] rect, Tile offset) =>
+            rect?.Length == 4 ? new[] { rect[0] + offset.X, rect[1] + offset.Y, rect[2], rect[3] } : null;
+
+        static int[] Shift(int[] point, Tile offset) => new[] { point[0] + offset.X, point[1] + offset.Y };
+
+        public static BuildingDef Translate(BuildingDef source, string place, Tile offset) => new BuildingDef
+        {
+            Place = place,
+            LayoutOffset = offset,
+            Rect = ShiftRect(source.Rect, offset),
+            Doors = source.Doors.ConvertAll(p => Shift(p, offset)),
+            Partitions = source.Partitions.ConvertAll(p => new[]
+                { p[0] + offset.X, p[1] + offset.Y, p[2] + offset.X, p[3] + offset.Y }),
+        };
 
         /// <summary>지형 격자에 건물 칸을 찍은 새 격자.</summary>
         public static WalkableGrid Stamp(WalkableGrid baseGrid, IEnumerable<BuildingDef> buildings)

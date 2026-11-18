@@ -15,6 +15,7 @@ namespace Talehold.Sim.Fortress
         {
             public FacilityDef Def { get; }
             public int Level { get; internal set; }
+            public Tile Offset { get; internal set; }
 
             // 수요 성장 (16.7 단계 7)
             /// <summary>붐빈 날·한산한 날 연속 일수.</summary>
@@ -42,13 +43,19 @@ namespace Talehold.Sim.Fortress
             public float WorkMinutes { get; internal set; }
             public int RequiredMinutes { get; }
             public EntryId OrderFact { get; }
+            public Tile? PlacementOffset { get; }
+            public int[] SourceRect { get; }
+            public bool IsMove => SourceRect != null;
 
-            internal Construction(FacilityDef def, int targetLevel, int requiredMinutes, EntryId orderFact)
+            internal Construction(FacilityDef def, int targetLevel, int requiredMinutes, EntryId orderFact,
+                Tile? placementOffset, int[] sourceRect)
             {
                 Def = def;
                 TargetLevel = targetLevel;
                 RequiredMinutes = requiredMinutes;
                 OrderFact = orderFact;
+                PlacementOffset = placementOffset;
+                SourceRect = sourceRect;
             }
         }
 
@@ -94,13 +101,14 @@ namespace Talehold.Sim.Fortress
             float f = 1f;
             foreach (var e in _entries)
             {
-                var level = e.Level >= 1 ? e.Def.Level(e.Level) : null;
+                var level = IsOperating(e.Def.Id) ? e.Def.Level(e.Level) : null;
                 if (level != null && level.Effects.TryGetValue(effect, out var v)) f *= v;
             }
             return f;
         }
 
         public int LevelOf(FacilityDef def) => Find(def.Id)?.Level ?? def.StartLevel;
+        public bool IsOperating(string id) => (Find(id)?.Level ?? 0) > 0 && Pending(id)?.IsMove != true;
 
         /// <summary>그 시설의 공사. 없으면 null.</summary>
         public Construction Pending(string id)
@@ -109,14 +117,17 @@ namespace Talehold.Sim.Fortress
             return null;
         }
 
-        internal void Enqueue(FacilityDef def, int targetLevel, int requiredMinutes, EntryId orderFact) =>
-            _queue.Add(new Construction(def, targetLevel, requiredMinutes, orderFact));
+        internal void Enqueue(FacilityDef def, int targetLevel, int requiredMinutes, EntryId orderFact,
+            Tile? placementOffset = null, int[] sourceRect = null) =>
+            _queue.Add(new Construction(def, targetLevel, requiredMinutes, orderFact, placementOffset, sourceRect));
 
         /// <summary>완공: 레벨을 올리고 공사 줄에서 뺀다.</summary>
         internal void Finish(Construction site)
         {
             _queue.Remove(site);
-            Find(site.Def.Id).Level = site.TargetLevel;
+            var entry = Find(site.Def.Id);
+            entry.Level = site.TargetLevel;
+            if (site.PlacementOffset.HasValue) entry.Offset = site.PlacementOffset.Value;
         }
 
         public Entry Find(string id)

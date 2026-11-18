@@ -125,5 +125,89 @@ namespace Talehold.Tests
             Assert.AreEqual(material, w.Economy.Stockpile.Material);
             CollectionAssert.AreEquivalent(trees, w.Map.Def.Trees.Select(p => p.Tile));
         }
+
+        [Test]
+        public void RelocationClosesBothSitesAndMovesTheBuildingAtCompletion()
+        {
+            var w = NewWorld();
+            var map = w.Map;
+            var entry = map.Facilities.Find("canteen");
+            var original = map.Def.Buildings.Single(b => b.Place == entry.Def.Id);
+            var source = new Tile(original.Rect[0], original.Rect[1]);
+            Assert.AreEqual("err.same_location", FacilityOrders.CheckMove(w, entry.Def.Id, source));
+            Assert.AreEqual("err.facility_fixed", FacilityOrders.CheckMove(w, "keep", source));
+            Assert.AreEqual(ConstructionSite.PlacementError, FacilityOrders.CheckMove(w, entry.Def.Id, new Tile(6, 8)));
+            var anchor = FindAnchor(map, t => FacilityOrders.CheckMove(w, entry.Def.Id, t) == null &&
+                !original.Contains(t) && !ConstructionSite.PlacementTiles(entry, entry.Level, t).Any(original.Contains));
+            var delta = ConstructionSite.OffsetFor(original, anchor);
+            var oldWorkplace = Tile.From(map.Def.Workplaces[entry.Def.Id][0]);
+            var oldFurniture = map.Def.Furniture.Where(f => f.Place == entry.Def.Id).Select(f => Tile.From(f.Pos)).ToArray();
+
+            Assert.IsTrue(Send(w, new OrderMoveFacilityCommand(entry.Def.Id, anchor)).Accepted);
+            var site = map.Facilities.Pending(entry.Def.Id);
+            Assert.IsTrue(site.IsMove);
+            Assert.Greater(site.RequiredMinutes, 0);
+            Assert.IsFalse(map.Grid.IsWalkable(source));
+            Assert.IsFalse(map.Grid.IsWalkable(anchor));
+            Assert.IsFalse(map.Def.Buildings.Any(b => b.Place == entry.Def.Id));
+            Assert.IsFalse(map.Def.Workplaces.ContainsKey(entry.Def.Id));
+            Assert.IsFalse(map.Facilities.IsOperating(entry.Def.Id));
+            var marks = Talehold.View.World3D.SiteMarks.From(w, _data.Balance.World3d.Pixel2d.Construction);
+            CollectionAssert.Contains(marks.Scaffold, source);
+            CollectionAssert.Contains(marks.Scaffold, anchor);
+            Assert.IsTrue(ConstructionSite.Spots(map, site).Any(t => System.Math.Abs(t.X - source.X) <= 1 &&
+                System.Math.Abs(t.Y - source.Y) <= 1));
+
+            var save = Talehold.Sim.Save.SaveBuilder.Build(w, _data, 0);
+            var restored = Talehold.Sim.Save.SaveBuilder.Load(_data, save);
+            Assert.AreEqual(site.PlacementOffset, restored.Map.Facilities.Pending(entry.Def.Id).PlacementOffset);
+            Complete(w, site);
+            var moved = map.Def.Buildings.Single(b => b.Place == entry.Def.Id);
+            Assert.AreEqual(1, entry.Level);
+            CollectionAssert.AreEqual(new[] { anchor.X, anchor.Y, original.Rect[2], original.Rect[3] }, moved.Rect);
+            Assert.AreEqual(new Tile(oldWorkplace.X + delta.X, oldWorkplace.Y + delta.Y), Tile.From(map.Def.Workplaces[entry.Def.Id][0]));
+            CollectionAssert.AreEqual(oldFurniture.Select(t => new Tile(t.X + delta.X, t.Y + delta.Y)),
+                map.Def.Furniture.Where(f => f.Place == entry.Def.Id).Select(f => Tile.From(f.Pos)));
+            Assert.IsTrue(map.Grid.IsWalkable(source));
+            Assert.IsTrue(map.Facilities.IsOperating(entry.Def.Id));
+            Assert.AreEqual(8, map.Seats.All.Count(s => s.Serves(entry.Def.Id, "Eating")));
+            CollectionAssert.AreEquivalent(ConstructionSite.PlacementTiles(entry.Def, 1, 2)
+                .Select(t => new Tile(t.X + delta.X, t.Y + delta.Y)), ConstructionSite.PlacementTiles(entry, 2));
+        }
+
+        [Test]
+        public void NewBuildingUsesTheRequestedAnchorAndReservesItAgainstOtherOrders()
+        {
+            var w = NewWorld();
+            var map = w.Map;
+            var workshop = map.Facilities.Find("workshop");
+            var original = workshop.Def.Level(1).Building.Rect;
+            var tree = map.Def.Trees.Select(t => t.Tile).First(t => t.X == 35 && t.Y == 11);
+            Assert.AreEqual(ConstructionSite.PlacementError, FacilityOrders.Check(w, workshop.Def.Id, true, tree));
+            var anchor = FindAnchor(map, t => t != new Tile(original[0], original[1]) &&
+                FacilityOrders.Check(w, workshop.Def.Id, true, t) == null &&
+                FacilityOrders.Check(w, "shrine", true, t) == null);
+            Assert.IsTrue(Send(w, new OrderBuildCommand(workshop.Def.Id, anchor)).Accepted);
+            Assert.AreEqual(ConstructionSite.PlacementError, FacilityOrders.Check(w, "shrine", true, anchor));
+            var site = map.Facilities.Pending(workshop.Def.Id);
+            Assert.IsFalse(site.IsMove);
+            Assert.IsFalse(map.Grid.IsWalkable(anchor));
+            Complete(w, site);
+            CollectionAssert.AreEqual(new[] { anchor.X, anchor.Y, original[2], original[3] },
+                map.Def.Buildings.Single(b => b.Place == workshop.Def.Id).Rect);
+        }
+
+        static Tile FindAnchor(FortressMap map, System.Func<Tile, bool> allowed) =>
+            Enumerable.Range(0, map.Grid.Width * map.Grid.Height).Select(map.Grid.At).First(allowed);
+
+        static void Complete(World w, FacilityLevels.Construction site)
+        {
+            site.WorkMinutes = site.RequiredMinutes;
+            var builder = w.Characters.Present().First();
+            builder.JobId = "laborer";
+            builder.Activity = Activity.Working;
+            builder.Position = ConstructionSite.SpotFor(w.Map, builder.Id).Value;
+            new FacilityConstructionSystem(_data).Tick(w);
+        }
     }
 }

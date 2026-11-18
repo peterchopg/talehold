@@ -40,6 +40,7 @@ namespace Talehold.Sim.Economy
             {
                 if (c.Status != CharacterStatus.Active) continue;
                 if (!_jobs.TryGetValue(c.JobId ?? JobKinds.None, out var job) || job.Output == null || job.Output.RequiresOrder) continue;
+                if (world.Map?.Facilities.Pending(job.Workplace)?.IsMove == true) continue;
 
                 if (c.Activity == Activity.Working)
                     c.ProductionProgress += RatePerHour(world, c, job) / SimClock.MinutesPerHour;

@@ -63,6 +63,14 @@ namespace Talehold.Sim.Save
                     break;
                 case Fortress.OrderBuildCommand ob:
                     i.Args.Add(ob.Facility);
+                    if (ob.Anchor is Tile buildAnchor)
+                    {
+                        i.Args.Add(buildAnchor.X.ToString(Inv)); i.Args.Add(buildAnchor.Y.ToString(Inv));
+                    }
+                    break;
+                case Fortress.OrderMoveFacilityCommand move:
+                    i.Args.Add(move.Facility);
+                    i.Args.Add(move.Anchor.X.ToString(Inv)); i.Args.Add(move.Anchor.Y.ToString(Inv));
                     break;
                 case Fortress.OrderUpgradeCommand ou:
                     i.Args.Add(ou.Facility);
@@ -111,7 +119,10 @@ namespace Talehold.Sim.Save
                 case nameof(AcknowledgeCommand): return new AcknowledgeCommand();
                 case nameof(ConfirmDeploymentCommand): return new ConfirmDeploymentCommand();
                 case nameof(AssignJobCommand): return new AssignJobCommand(Char(a[0]), a[1]);
-                case nameof(Fortress.OrderBuildCommand): return new Fortress.OrderBuildCommand(a[0]);
+                case nameof(Fortress.OrderBuildCommand): return new Fortress.OrderBuildCommand(a[0],
+                    a.Count == 1 ? (Tile?)null : new Tile(int.Parse(a[1], Inv), int.Parse(a[2], Inv)));
+                case nameof(Fortress.OrderMoveFacilityCommand): return new Fortress.OrderMoveFacilityCommand(a[0],
+                    new Tile(int.Parse(a[1], Inv), int.Parse(a[2], Inv)));
                 case nameof(Fortress.OrderUpgradeCommand): return new Fortress.OrderUpgradeCommand(a[0]);
                 case nameof(ChooseDecisionCommand): return new ChooseDecisionCommand(int.Parse(a[0], Inv), a[1]);
                 case nameof(DebugMoveCommand): return new DebugMoveCommand(Char(a[0]), new Tile(int.Parse(a[1], Inv), int.Parse(a[2], Inv)));

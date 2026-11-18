@@ -12,7 +12,15 @@ namespace Talehold.Sim.Fortress
     public sealed class OrderBuildCommand : Command
     {
         public string Facility { get; }
-        public OrderBuildCommand(string facility) => Facility = facility;
+        public Tile? Anchor { get; }
+        public OrderBuildCommand(string facility, Tile? anchor = null) { Facility = facility; Anchor = anchor; }
+    }
+
+    public sealed class OrderMoveFacilityCommand : Command
+    {
+        public string Facility { get; }
+        public Tile Anchor { get; }
+        public OrderMoveFacilityCommand(string facility, Tile anchor) { Facility = facility; Anchor = anchor; }
     }
 
     /// <summary>시설을 한 단계 강화한다 (16.6 구현 규칙 단계 5).</summary>
@@ -27,12 +35,13 @@ namespace Talehold.Sim.Fortress
     {
         public static void RegisterCommands(World world, GameData data)
         {
-            world.Commands.Register<OrderBuildCommand>((w, cmd) => Order(w, data, cmd.Facility, true, cmd));
+            world.Commands.Register<OrderBuildCommand>((w, cmd) => Order(w, data, cmd.Facility, true, cmd, cmd.Anchor));
             world.Commands.Register<OrderUpgradeCommand>((w, cmd) => Order(w, data, cmd.Facility, false, cmd));
+            world.Commands.Register<OrderMoveFacilityCommand>((w, cmd) => Move(w, data, cmd));
         }
 
         /// <summary>명령을 받을 수 있는지: 거절 키, 받을 수 있으면 null. 화면이 미리 볼 때도 쓴다.</summary>
-        public static string Check(World w, string facilityId, bool build)
+        public static string Check(World w, string facilityId, bool build, Tile? anchor = null)
         {
             if (w.Run.Phase != RunPhase.Life) return "err.wrong_phase";
             var facilities = w.Map?.Facilities;
@@ -44,6 +53,8 @@ namespace Talehold.Sim.Fortress
             if (level == null) return "err.max_level";
             if (entry.Def.Growth == FacilityGrowths.Demand) return "err.demand_only";
             if (facilities.Pending(facilityId) != null) return "err.under_construction";
+            if (anchor.HasValue && (!build || !AnchorFits(w.Map, level.Building, anchor.Value)))
+                return ConstructionSite.PlacementError;
             foreach (var r in level.Requires)
             {
                 int colon = r.IndexOf(':');
@@ -51,16 +62,58 @@ namespace Talehold.Sim.Fortress
                 int need = colon < 0 ? 1 : int.Parse(r.Substring(colon + 1), System.Globalization.CultureInfo.InvariantCulture);
                 if (other == null || other.Level < need) return "err.requires";
             }
+            if (anchor.HasValue && ConstructionSite.Obstructed(w.Map, entry, entry.Level + 1, anchor))
+                return ConstructionSite.PlacementError;
             var eco = w.Economy;
             if (level.Cost.Silver > 0 && (eco == null || eco.Treasury.Balance < level.Cost.Silver)) return "err.no_silver";
             if (level.Cost.Material > 0 && (eco == null || eco.Stockpile.Material < level.Cost.Material)) return "err.no_material";
-            if (ConstructionSite.Obstructed(w.Map, entry, entry.Level + 1)) return ConstructionSite.PlacementError;
+            if (!anchor.HasValue && ConstructionSite.Obstructed(w.Map, entry, entry.Level + 1))
+                return ConstructionSite.PlacementError;
             return null;
         }
 
-        static CommandResult Order(World w, GameData data, string facilityId, bool build, Command cmd)
+        static bool AnchorFits(FortressMap map, BuildingDef building, Tile anchor) =>
+            building?.Valid == true && map.Grid.InBounds(anchor) &&
+            anchor.X <= map.Grid.Width - building.Rect[2] && anchor.Y <= map.Grid.Height - building.Rect[3];
+
+        public static string CheckMove(World w, string facilityId, Tile anchor)
         {
-            string error = Check(w, facilityId, build);
+            if (w.Run.Phase != RunPhase.Life) return "err.wrong_phase";
+            var map = w.Map;
+            var entry = map?.Facilities.Find(facilityId);
+            if (entry == null) return "err.unknown_facility";
+            if (!ConstructionSite.CanRelocate(map, entry)) return "err.facility_fixed";
+            if (map.Facilities.Pending(facilityId) != null) return "err.under_construction";
+            var template = entry.Def.Level(entry.Level).Building;
+            if (AnchorFits(map, template, anchor) && ConstructionSite.OffsetFor(template, anchor) == entry.Offset)
+                return "err.same_location";
+            if (!AnchorFits(map, template, anchor) || ConstructionSite.Obstructed(map, entry, entry.Level, anchor))
+                return ConstructionSite.PlacementError;
+            return null;
+        }
+
+        static CommandResult Move(World world, GameData data, OrderMoveFacilityCommand cmd)
+        {
+            var error = CheckMove(world, cmd.Facility, cmd.Anchor);
+            if (error != null) return CommandResult.Reject(error);
+            var facilities = world.Map.Facilities;
+            var entry = facilities.Find(cmd.Facility);
+            var template = entry.Def.Level(entry.Level).Building;
+            var origin = MapComposer.ShiftRect(template.Rect, entry.Offset);
+            var offset = ConstructionSite.OffsetFor(template, cmd.Anchor);
+            var fact = world.Log.Record(world.Clock.Tick, LogType.Economy, "FacilityMoveOrdered", 2, null,
+                new[] { new CauseCandidate(world.CommandFact(cmd), CauseKind.Command, 1f) },
+                textKey: "log.facility.MoveOrdered", textArgs: new[] { PlaceName(data, cmd.Facility) });
+            int minutes =
+                Math.Max(1, (origin[2] * origin[3] + 3) / 4) * SimClock.MinutesPerHour;
+            facilities.Enqueue(entry.Def, entry.Level, minutes, fact.Id, offset, origin);
+            FacilityChange.Apply(world, data);
+            return CommandResult.Ok();
+        }
+
+        static CommandResult Order(World w, GameData data, string facilityId, bool build, Command cmd, Tile? anchor = null)
+        {
+            string error = Check(w, facilityId, build, anchor);
             if (error != null) return CommandResult.Reject(error);
 
             var facilities = w.Map.Facilities;
@@ -76,7 +129,9 @@ namespace Talehold.Sim.Fortress
             if (cost.Silver > 0 && eco.Burn(eco.Treasury, cost.Silver)) eco.Treasury.Ledger.Add(fact.Id, -cost.Silver, now); // 바깥(일꾼·상인)으로 나간 은화 (13.3)
             if (cost.Material > 0) eco.Stockpile.Material -= cost.Material;
 
-            facilities.Enqueue(entry.Def, target, cost.Work * SimClock.MinutesPerHour, fact.Id);
+            int minutes = cost.Work * SimClock.MinutesPerHour;
+            var offset = anchor.HasValue ? ConstructionSite.OffsetFor(entry.Def.Level(target).Building, anchor.Value) : (Tile?)null;
+            facilities.Enqueue(entry.Def, target, minutes, fact.Id, offset);
             FacilityChange.Apply(w, data); // 공사 칸을 막고 건설 직무 주민을 현장으로 (단계 9b)
             return CommandResult.Ok();
         }
@@ -113,7 +168,7 @@ namespace Talehold.Sim.Fortress
             int workers = 0;
             foreach (var c in world.Characters.Present())
                 if (c.Status == CharacterStatus.Active && c.Activity == Activity.Working && c.JobId != null && _builderJobs.Contains(c.JobId)
-                    && ConstructionSite.AtSite(site, c.Position)) workers++; // 현장에서 일하는 사람만 (단계 9b)
+                    && ConstructionSite.AtSite(site, c.Position, facilities.Find(site.Def.Id))) workers++; // 현장에서 일하는 사람만 (단계 9b)
             if (workers == 0) return;
             site.WorkMinutes += workers * facilities.EffectProduct(FacilityEffects.BuildSpeed); // 목공소 (16.5 단계 8b)
             if (site.WorkMinutes < site.RequiredMinutes) return;
@@ -125,9 +180,10 @@ namespace Talehold.Sim.Fortress
         {
             world.Map.Facilities.Finish(site);
             FacilityChange.Apply(world, _data);
-            world.Log.Record(world.Clock.Tick, LogType.Economy, "FacilityBuilt", 3, null,
+            world.Log.Record(world.Clock.Tick, LogType.Economy, site.IsMove ? "FacilityMoved" : "FacilityBuilt", 3, null,
                 new[] { new CauseCandidate(site.OrderFact, CauseKind.Trigger, 1f) },
-                textKey: "log.facility.Built", textArgs: new[] { FacilityOrders.PlaceName(_data, site.Def.Id), site.TargetLevel.ToString() });
+                textKey: site.IsMove ? "log.facility.Moved" : "log.facility.Built",
+                textArgs: new[] { FacilityOrders.PlaceName(_data, site.Def.Id), site.TargetLevel.ToString() });
         }
     }
 

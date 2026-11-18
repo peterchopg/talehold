@@ -194,15 +194,15 @@ namespace Talehold.View
             _facilities.transform.SetParent(transform, false);
             _facilities.Build(_runner);
             if (_map2d != null)
-                _facilities.PlacementPreview = (tiles, blocked) =>
+            {
+                _facilities.PlacementPreview = _map2d.ShowPlacement;
+                _facilities.PlacementCenter = () => World3D.World2dPlan.ToTile(_pixel.Target);
+                _facilities.FocusPlacement = tile =>
                 {
-                    _map2d.ShowPlacement(tiles, blocked);
-                    if (tiles == null || _pixel == null) return;
                     _following = null;
-                    var center = Vector3.zero;
-                    foreach (var tile in tiles) center += World3D.World2dPlan.ToWorld(tile.X, tile.Y);
-                    _pixel.Target = center / tiles.Count;
+                    _pixel.Target = World3D.World2dPlan.ToWorld(tile.X, tile.Y);
                 };
+            }
             world.Events.Subscribe(OnSimEvents); // 시설이 바뀌면 맵을 다시 그린다
 
             _hud = new GameObject("HUD").AddComponent<Ui.GameHud>(); // 게임 화면 HUD (07 7.3 W6 UI 2차)
@@ -250,7 +250,7 @@ namespace Talehold.View
                 foreach (var e in world.Map.Facilities.All)
                 {
                     if (_levels.TryGetValue(e.Def.Id, out int before) && before != e.Level)
-                        _map2d.Dust(World3D.SiteMarks.DustTiles(e.Def, e.Level));
+                        _map2d.Dust(World3D.SiteMarks.DustTiles(e.Def, e.Level, e.Offset));
                 }
             }
             RememberLevels();
@@ -367,8 +367,15 @@ namespace Talehold.View
                 float s3 = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(s3) > 0.01f) _pixel.StepScale(s3 > 0 ? 1 : -1);
                 if (Ui.GameHud.PointerOverUi()) return;
-                if (mouse.leftButton.wasPressedThisFrame) _markers.Selected = _residents3d.Pick(mouse.position.ReadValue());
                 var tile = _pixel.TileUnder(mouse.position.ReadValue());
+                if (_facilities.InPlacement)
+                {
+                    if (tile.HasValue)
+                        _facilities.PointPlacement(tile.Value, mouse.delta.ReadValue().sqrMagnitude > 0f,
+                            mouse.leftButton.wasPressedThisFrame);
+                    return;
+                }
+                if (mouse.leftButton.wasPressedThisFrame) _markers.Selected = _residents3d.Pick(mouse.position.ReadValue());
                 if (tile.HasValue && mouse.rightButton.wasPressedThisFrame && _markers.Selected.HasValue)
                     _runner.World.Enqueue(new DebugMoveCommand(_markers.Selected.Value, tile.Value));
                 return;

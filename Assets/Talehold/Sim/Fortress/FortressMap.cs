@@ -57,7 +57,8 @@ namespace Talehold.Sim.Fortress
                         !type.Seats.Any(s => s.Offset[0] == 0 && s.Offset[1] == 0))
                         _solidTiles.Add(Tile.From(p.Pos));
                 }
-            Grid = _solidTiles.Count == 0 ? Def.Grid : Def.Grid.WithObstacles(_solidTiles);
+            Grid = _solidTiles.Count == 0 && _construction.Count == 0 ? Def.Grid :
+                Def.Grid.WithObstacles(_solidTiles.Concat(_construction));
             Pathfinder = new Pathfinder(Grid);
         }
 
@@ -76,7 +77,8 @@ namespace Talehold.Sim.Fortress
         public List<Core.CharacterId> Recompose()
         {
             if (!_ownDef) { Def = Def.CloneForRun(); _ownDef = true; }
-            MapComposer.Compose(Def, Facilities.Defs, Facilities.LevelOf);
+            MapComposer.Compose(Def, Facilities.Defs, Facilities.LevelOf,
+                f => Facilities.Find(f.Id).Offset, f => Facilities.Pending(f.Id)?.IsMove == true);
             BlockConstruction();
             RebuildNavigation();
             _inside = Inside(Def);
@@ -88,20 +90,9 @@ namespace Talehold.Sim.Fortress
         {
             _construction.Clear();
             var grid = Def.Grid;
-            var cells = new bool[grid.Width * grid.Height];
-            bool any = false;
-            for (int y = 0; y < grid.Height; y++)
-                for (int x = 0; x < grid.Width; x++)
-                    cells[y * grid.Width + x] = grid.IsWalkable(new Tile(x, y));
             foreach (var site in Facilities.Queue)
-                foreach (var t in ConstructionSite.BlockedTiles(site, Facilities.Find(site.Def.Id)?.Level ?? 0))
-                {
-                    if (!grid.IsWalkable(t)) continue;
-                    cells[grid.Index(t)] = false;
-                    _construction.Add(t);
-                    any = true;
-                }
-            if (any) Def.Grid = new WalkableGrid(grid.Width, grid.Height, cells);
+                foreach (var t in ConstructionSite.BlockedTiles(site, Facilities.Find(site.Def.Id)))
+                    if (grid.IsWalkable(t)) _construction.Add(t);
         }
 
         /// <summary>from에서 가장 가까운 걸을 칸 (체비셰프 거리 순, 같으면 y·x 순). 없으면 null.</summary>

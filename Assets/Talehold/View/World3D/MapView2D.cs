@@ -36,6 +36,7 @@ namespace Talehold.View.World3D
                 if (Application.isPlaying) Destroy(child); else DestroyImmediate(child);
             }
             transform.DetachChildren();
+            _placementPreview = null;
             SpriteCount = 0;
             MissingCount = 0;
             Build(map, b, art, furniture, marks);
@@ -76,13 +77,15 @@ namespace Talehold.View.World3D
                     !string.IsNullOrEmpty(floor) && !string.IsNullOrEmpty(FloorSprite(preview.UnderFloor));
                 if (clipFloor) clippedFloors.Add((floor, d.Rect));
                 World3dPixel2dFacade facade = null;
-                bool porch = d.Place != null && _p.Facades.TryGetValue(d.Place, out facade) &&
-                    facade.PorchStartY > 0 && d.Rect[1] + d.Rect[3] - 1 >= facade.PorchStartY &&
+                bool hasFacade = d.Place != null && _p.Facades.TryGetValue(d.Place, out facade);
+                int porchStart = hasFacade && facade.PorchStartY > 0 ? facade.PorchStartY + d.LayoutOffset.Y : 0;
+                bool porch = hasFacade &&
+                    porchStart > 0 && d.Rect[1] + d.Rect[3] - 1 >= porchStart &&
                     !string.IsNullOrEmpty(facade.PorchFloor);
                 for (int y = d.Rect[1]; y < d.Rect[1] + d.Rect[3]; y++)
                     for (int x = d.Rect[0]; x < d.Rect[0] + d.Rect[2]; x++)
                         floorOf[new SimTile(x, y)] = clipFloor ? FloorSprite(preview.UnderFloor) :
-                            porch && y >= facade.PorchStartY ? facade.PorchFloor : floor;
+                            porch && y >= porchStart ? facade.PorchFloor : floor;
             }
             if (marks != null)
                 foreach (var (t, sprite) in marks.Floors)
@@ -202,14 +205,17 @@ namespace Talehold.View.World3D
 
         public void ShowPlacement(IReadOnlyList<SimTile> tiles, bool blocked)
         {
-            if (_placementPreview != null)
+            if (tiles == null || tiles.Count == 0)
             {
-                _placementPreview.SetActive(false);
-                if (Application.isPlaying) Destroy(_placementPreview);
-                else DestroyImmediate(_placementPreview);
+                if (_placementPreview != null)
+                {
+                    _placementPreview.SetActive(false);
+                    if (Application.isPlaying) Destroy(_placementPreview);
+                    else DestroyImmediate(_placementPreview);
+                    _placementPreview = null;
+                }
+                return;
             }
-            _placementPreview = null;
-            if (tiles == null || tiles.Count == 0) return;
 
             if (_placementSprite == null)
             {
@@ -226,17 +232,28 @@ namespace Talehold.View.World3D
                 _placementSprite = Sprite.Create(texture, new Rect(0, 0, 64, 32), new Vector2(0.5f, 0.5f), World2dPlan.PixelsPerUnit);
             }
 
-            _placementPreview = new GameObject("Facility placement");
-            _placementPreview.transform.SetParent(transform, false);
-            foreach (var tile in tiles)
+            if (_placementPreview == null)
+            {
+                _placementPreview = new GameObject("Facility placement");
+                _placementPreview.transform.SetParent(transform, false);
+            }
+            var root = _placementPreview.transform;
+            while (root.childCount < tiles.Count)
             {
                 var marker = new GameObject("Placement tile").AddComponent<SpriteRenderer>();
-                marker.transform.SetParent(_placementPreview.transform, false);
+                marker.transform.SetParent(root, false);
+                marker.sharedMaterial = _spriteMat;
+                marker.sprite = _placementSprite;
+            }
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var marker = root.GetChild(i).GetComponent<SpriteRenderer>();
+                marker.gameObject.SetActive(i < tiles.Count);
+                if (i >= tiles.Count) continue;
+                var tile = tiles[i];
                 var position = World2dPlan.ToWorld(tile.X, tile.Y);
                 position.z = _p.FloorZ - 0.02f;
                 marker.transform.position = position;
-                marker.sharedMaterial = _spriteMat;
-                marker.sprite = _placementSprite;
                 marker.color = blocked ? new Color(1f, 0.18f, 0.15f) : Color.white;
             }
         }
@@ -532,6 +549,7 @@ namespace Talehold.View.World3D
         /// <summary>긴 방향별 벽을 한 구간으로 그린다. 칸막이와 문은 맵의 통행 구조를 그대로 따른다.</summary>
         void Facade(BuildingDef building, World3dPixel2dFacade facade)
         {
+            int porchStart = facade.PorchStartY > 0 ? facade.PorchStartY + building.LayoutOffset.Y : 0;
             int x0 = building.Rect[0], y0 = building.Rect[1];
             int x1 = x0 + building.Rect[2] - 1, y1 = y0 + building.Rect[3] - 1;
             foreach (var run in World2dPlan.WallRuns(building))
@@ -552,17 +570,17 @@ namespace Talehold.View.World3D
                         if (partition != null && partition.Length == 4 && partition[0] == partition[2] &&
                             partition[0] > run.Start.X && partition[0] < run.End.X)
                             breaks.Add(partition[0]);
-                if (!run.AlongX && facade.PorchStartY > 0 && y1 >= facade.PorchStartY &&
-                    facade.PorchStartY - 1 > run.Start.Y && facade.PorchStartY - 1 < run.End.Y)
-                    breaks.Add(facade.PorchStartY - 1);
+                if (!run.AlongX && porchStart > 0 && y1 >= porchStart &&
+                    porchStart - 1 > run.Start.Y && porchStart - 1 < run.End.Y)
+                    breaks.Add(porchStart - 1);
                 breaks.Add(run.AlongX ? run.End.X : run.End.Y);
                 breaks = breaks.Distinct().OrderBy(v => v).ToList();
                 for (int i = 0; i < breaks.Count - 1; i++)
                 {
                     var a = run.AlongX ? new SimTile(breaks[i], run.Start.Y) : new SimTile(run.Start.X, breaks[i]);
                     var b = run.AlongX ? new SimTile(breaks[i + 1], run.Start.Y) : new SimTile(run.Start.X, breaks[i + 1]);
-                    bool porch = facade.PorchStartY > 0 && y1 >= facade.PorchStartY &&
-                        (run.AlongX ? run.Start.Y >= facade.PorchStartY : a.Y >= facade.PorchStartY - 1);
+                    bool porch = porchStart > 0 && y1 >= porchStart &&
+                        (run.AlongX ? run.Start.Y >= porchStart : a.Y >= porchStart - 1);
                     bool low = porch || (run.AlongX ? run.Start.Y == y1 : run.Start.X == x0);
                     string name = run.AlongX ? (low ? facade.LowX : facade.HighX) :
                         (low ? facade.LowY : facade.HighY);
@@ -572,10 +590,10 @@ namespace Talehold.View.World3D
                         porch ? facade.PorchWallHeightScale : annex ? facade.AnnexHeightScale : 1f);
                 }
             }
-            if (facade.PorchStartY > 0 && y1 >= facade.PorchStartY && !string.IsNullOrEmpty(facade.PorchPost))
+            if (porchStart > 0 && y1 >= porchStart && !string.IsNullOrEmpty(facade.PorchPost))
             {
-                Block(facade.PorchPost, new SimTile(x0, facade.PorchStartY - 1), Color.white);
-                Block(facade.PorchPost, new SimTile(x1, facade.PorchStartY - 1), Color.white);
+                Block(facade.PorchPost, new SimTile(x0, porchStart - 1), Color.white);
+                Block(facade.PorchPost, new SimTile(x1, porchStart - 1), Color.white);
             }
             if (!string.IsNullOrEmpty(facade.Door))
                 foreach (var door in building.Doors)

@@ -57,6 +57,7 @@ namespace Talehold.Data
     /// <summary>맵 buildings 항목 (15.3 단계 6 구현 규칙): 테두리 칸이 벽, 그 안이 실내.</summary>
     public sealed class BuildingDef
     {
+        public Tile LayoutOffset { get; set; }
         /// <summary>장소 ID (맵 workplaces 키).</summary>
         public string Place { get; set; }
         /// <summary>[x, y, 가로, 세로], 바깥 벽 포함.</summary>

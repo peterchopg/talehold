@@ -28,7 +28,7 @@ namespace Talehold.Sim.Fortress
                 int turnedAway = e.TurnedAwayToday.Count;
                 e.TurnedAwayToday.Clear();
                 var d = e.Def.Demand;
-                if (d == null || e.Level < 1 || !life) continue;
+                if (d == null || !facilities.IsOperating(e.Def.Id) || !life) continue;
 
                 float metric = d.Metric == FacilityMetrics.MarketSales ? facilities.MarketSales7
                     : d.Metric == FacilityMetrics.Stressed ? Stressed(world)

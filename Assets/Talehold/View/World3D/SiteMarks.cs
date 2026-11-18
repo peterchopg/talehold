@@ -46,6 +46,13 @@ namespace Talehold.View.World3D
             foreach (var site in map.Facilities.Queue)
             {
                 var spots = ConstructionSite.Spots(map, site);
+                if (site.IsMove)
+                {
+                    var target = ConstructionSite.TargetRect(site, map.Facilities.Find(site.Def.Id));
+                    AddMarker(Closest(spots, site.SourceRect), look.Pile);
+                    AddMarker(Closest(spots, target), look.Barrow);
+                    continue;
+                }
                 if (spots.Count > 0 && !string.IsNullOrEmpty(look.Pile)) marks.Props.Add((spots[spots.Count - 1], look.Pile));
                 if (spots.Count > 1 && !string.IsNullOrEmpty(look.Barrow)) marks.Props.Add((spots[spots.Count - 2], look.Barrow));
             }
@@ -55,17 +62,30 @@ namespace Talehold.View.World3D
                 {
                     var p = e.Def.Plot;
                     if (e.Level >= 1 || map.Facilities.Pending(e.Def.Id) != null || p == null || p.Length != 4) continue;
-                    marks.Props.Add((new SimTile(p[0] + p[2] / 2, p[1] + p[3] / 2), look.Sign));
+                    var center = new SimTile(p[0] + p[2] / 2, p[1] + p[3] / 2);
+                    if (map.Grid.IsWalkable(center) && !map.Def.Buildings.Any(b => b.Contains(center)))
+                        marks.Props.Add((center, look.Sign));
                 }
             return marks;
+
+            void AddMarker(SimTile? t, string sprite)
+            {
+                if (t.HasValue && !string.IsNullOrEmpty(sprite)) marks.Props.Add((t.Value, sprite));
+            }
+        }
+
+        static SimTile? Closest(List<SimTile> spots, int[] r)
+        {
+            return spots.OrderBy(t => Mathf.Abs(t.X - r[0] - r[2] / 2) + Mathf.Abs(t.Y - r[1] - r[3] / 2))
+                .Select(t => (SimTile?)t).FirstOrDefault();
         }
 
         /// <summary>레벨이 바뀐 시설의 먼지 칸: 지금 레벨 건물(없으면 부지)의 테두리 칸을 한 칸 건너 하나씩.</summary>
-        public static List<SimTile> DustTiles(FacilityDef def, int level)
+        public static List<SimTile> DustTiles(FacilityDef def, int level, SimTile offset = default)
         {
             var result = new List<SimTile>();
             var b = def.Level(level)?.Building;
-            int[] r = b != null && b.Valid ? b.Rect : def.Plot;
+            int[] r = MapComposer.ShiftRect(b != null && b.Valid ? b.Rect : def.Plot, offset);
             if (r == null || r.Length != 4) return result;
             int i = 0;
             for (int y = r[1]; y < r[1] + r[3]; y++)

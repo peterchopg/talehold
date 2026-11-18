@@ -20,7 +20,7 @@ namespace Talehold.Sim.Combat
             var armors = new List<(ArmorDef def, int left)>();
             foreach (var e in facilities.All)
             {
-                var issue = e.Level >= 1 ? e.Def.Level(e.Level)?.Issue : null;
+                var issue = facilities.IsOperating(e.Def.Id) ? e.Def.Level(e.Level)?.Issue : null;
                 if (issue == null || issue.Count <= 0) continue;
                 var w = issue.Weapon != null ? data.Weapons.Weapon(issue.Weapon) : null;
                 var a = issue.Armor != null ? data.Weapons.Armor(issue.Armor) : null;
