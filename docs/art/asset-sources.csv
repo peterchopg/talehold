@@ -123,3 +123,13 @@ Assets/Resources/Pixel2D/Buildings/canteen_lv1/window_y.png,Python Pillow,2026-1
 Assets/Resources/Pixel2D/Buildings/canteen_lv1/post.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 정수 앵커,Talehold 프로젝트 제작
 Assets/Resources/Pixel2D/Buildings/canteen_lv1/entry_post.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 정수 앵커,Talehold 프로젝트 제작
 Assets/Resources/Pixel2D/Buildings/canteen_lv1/entry_sign.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 정수 앵커,Talehold 프로젝트 제작
+docs/art/gen/chatgpt/buildings/tavern_growth_lv1.png,ChatGPT 이미지 (chatgpt.com),2026-11-18,기존 Talehold 대화에서 선술집 본채 열린 장면 생성,없음 (원본 시안),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/buildings/tavern_growth_lv2.png,ChatGPT 이미지 (chatgpt.com),2026-11-18,같은 대화에서 Lv1을 기준으로 서쪽 양조 별채 추가,없음 (원본 시안),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/buildings/tavern_growth_lv3.png,ChatGPT 이미지 (chatgpt.com),2026-11-18,같은 대화에서 Lv2를 기준으로 남쪽 식사 현관 추가,없음 (원본 시안),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/gen/chatgpt/buildings/tavern_kit_raw.png,ChatGPT 이미지 (chatgpt.com),2026-11-18,승인된 선술집 시안을 기준으로 방향별 벽과 문틀 여섯 부품 생성,배경 제거 2회 (원본 시트),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Resources/Pixel2D/Blocks/tavern_high_x.png,docs/art/tools/slice_tavern_kit.py,2026-11-18,tavern_kit_raw.png 윗줄 왼쪽,투명 임계값·128px 최근접 축소,원본과 같음
+Assets/Resources/Pixel2D/Blocks/tavern_high_y.png,docs/art/tools/slice_tavern_kit.py,2026-11-18,tavern_kit_raw.png 윗줄 가운데,투명 임계값·128px 최근접 축소,원본과 같음
+Assets/Resources/Pixel2D/Blocks/tavern_low_x.png,docs/art/tools/slice_tavern_kit.py,2026-11-18,tavern_kit_raw.png 윗줄 오른쪽,투명 임계값·128px 최근접 축소,원본과 같음
+Assets/Resources/Pixel2D/Blocks/tavern_low_y.png,docs/art/tools/slice_tavern_kit.py,2026-11-18,tavern_kit_raw.png 아랫줄 왼쪽,좌우 반전·투명 임계값·128px 최근접 축소,원본과 같음
+Assets/Resources/Pixel2D/Blocks/tavern_post.png,docs/art/tools/slice_tavern_kit.py,2026-11-18,tavern_kit_raw.png 아랫줄 가운데,투명 임계값·32px 최근접 축소,원본과 같음
+Assets/Resources/Pixel2D/Blocks/tavern_door.png,docs/art/tools/slice_tavern_kit.py,2026-11-18,tavern_kit_raw.png 아랫줄 오른쪽,투명 임계값·96px 최근접 축소,원본과 같음

@@ -441,6 +441,10 @@ namespace Talehold.Data
         public World3dPixel2dBlocks Blocks { get; set; } = new World3dPixel2dBlocks();
         /// <summary>장소 ID에서 열린 건물 부품 폴더로. 건물 규격이 맞을 때만 사용한다.</summary>
         public Dictionary<string, string> BuildingKits { get; set; } = new Dictionary<string, string>();
+        /// <summary>장소 ID별 긴 벽 구간 그림. 없는 장소는 기존 방향별 한 칸 벽을 쓴다.</summary>
+        public Dictionary<string, World3dPixel2dFacade> Facades { get; set; } = new Dictionary<string, World3dPixel2dFacade>();
+        /// <summary>장소별 앞쪽 기단 부품 시험. 지정한 건물 크기에서만 낮은 앞벽을 대체한다.</summary>
+        public Dictionary<string, World3dPixel2dFoundationPreview> FoundationPreviews { get; set; } = new Dictionary<string, World3dPixel2dFoundationPreview>();
         /// <summary>공사·빈 부지·먼지 그림 (16.11 단계 9c).</summary>
         public World3dPixel2dConstruction Construction { get; set; } = new World3dPixel2dConstruction();
         /// <summary>건물이 없는 야외 시설의 장소 ID → 부지 바닥 그림과 테두리 여백.</summary>
@@ -490,6 +494,66 @@ namespace Talehold.Data
         /// <summary>공사 칸(비계) 블록 그림과 색 (16.11 단계 9b).</summary>
         public string Scaffold { get; set; }
         public string ScaffoldTint { get; set; } = "C8A26A";
+    }
+
+    public sealed class World3dPixel2dFacade
+    {
+        public string HighX { get; set; }
+        public string HighY { get; set; }
+        public string LowX { get; set; }
+        public string LowY { get; set; }
+        public string Door { get; set; }
+        /// <summary>원본 벽 그림의 등각 길이(칸 수).</summary>
+        public float SpanTiles { get; set; } = 3.5f;
+        /// <summary>원본 그림 바닥 아래에서 중앙 기단까지의 픽셀.</summary>
+        public int BaselinePixels { get; set; } = 24;
+        public int DoorBaselinePixels { get; set; } = 5;
+        /// <summary>칸막이 서쪽 별채의 뒤벽 높이. 기단은 같은 자리에 둔다.</summary>
+        public float AnnexHeightScale { get; set; } = 1f;
+        /// <summary>남쪽 현관 증축이 시작하는 첫 행. 이 행이 건물 안에 있을 때만 적용한다.</summary>
+        public int PorchStartY { get; set; }
+        public string PorchFloor { get; set; }
+        public string PorchPost { get; set; }
+        public float PorchWallHeightScale { get; set; } = 1f;
+        /// <summary>같은 건물의 외관·실내 그림을 Main 화면에서 비교하는 임시 표시 시험.</summary>
+        public World3dPixel2dCutaway Cutaway { get; set; }
+    }
+
+    public sealed class World3dPixel2dFoundationPreview
+    {
+        public int RectWidth { get; set; }
+        public int RectHeight { get; set; }
+        /// <summary>잘라낸 건물 바닥 바깥에 이어서 그릴 기존 지면 타일 ID.</summary>
+        public string UnderFloor { get; set; } = "ground_grass";
+        /// <summary>바닥 칸 중심에서 벽 기준점까지 내리는 월드 단위 거리.</summary>
+        public float AnchorDrop { get; set; } = 0.75f;
+        public World3dPixel2dFoundationPiece X { get; set; } = new World3dPixel2dFoundationPiece();
+        public World3dPixel2dFoundationPiece Y { get; set; } = new World3dPixel2dFoundationPiece();
+        public World3dPixel2dFoundationPiece Corner { get; set; } = new World3dPixel2dFoundationPiece();
+        public World3dPixel2dFoundationPiece Threshold { get; set; } = new World3dPixel2dFoundationPiece();
+    }
+
+    public sealed class World3dPixel2dFoundationPiece
+    {
+        public string Sprite { get; set; }
+        /// <summary>원본 PNG 좌상단 기준 바닥 접합점 픽셀.</summary>
+        public int AnchorX { get; set; }
+        public int AnchorY { get; set; }
+    }
+
+    public sealed class World3dPixel2dCutaway
+    {
+        public string Closed { get; set; }
+        public string Open { get; set; }
+        public int RectWidth { get; set; }
+        public int RectHeight { get; set; }
+        public float Scale { get; set; } = 1f;
+        public float OffsetX { get; set; }
+        public float OffsetY { get; set; }
+        public float ClosedZ { get; set; }
+        public float OpenZ { get; set; }
+        /// <summary>열린 건물 뒤로 지나가는 성벽의 화면 깊이. 0이면 기존 깊이.</summary>
+        public float BackgroundWallZ { get; set; }
     }
 
     /// <summary>장소의 바닥 타일과 벽 색.</summary>

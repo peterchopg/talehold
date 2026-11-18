@@ -105,6 +105,23 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void WallRunsPreserveDoorGapsAndPartitionPassage()
+        {
+            var building = new BuildingDef
+            {
+                Rect = new[] { 46, 26, 12, 9 },
+                Doors = new List<int[]> { new[] { 54, 34 }, new[] { 50, 30 } },
+                Partitions = new List<int[]> { new[] { 50, 27, 50, 33 } }
+            };
+            var runs = World2dPlan.WallRuns(building).ToList();
+            Assert.IsTrue(runs.Any(r => r.AlongX && r.Start == new SimTile(46, 26) && r.End == new SimTile(57, 26)));
+            Assert.IsTrue(runs.Any(r => r.AlongX && r.Start == new SimTile(46, 34) && r.End == new SimTile(53, 34)));
+            Assert.IsTrue(runs.Any(r => !r.AlongX && r.Start == new SimTile(50, 27) && r.End == new SimTile(50, 29)));
+            Assert.IsFalse(runs.Any(r => r.Start == new SimTile(50, 29) && r.End == new SimTile(50, 31)));
+            Assert.AreEqual(World2dPlan.WallEdges(building).Count(), runs.Sum(r => r.Length));
+        }
+
+        [Test]
         public void DirectionalWallSpritesExist()
         {
             var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
@@ -114,6 +131,80 @@ namespace Talehold.Tests
             foreach (var stem in new[] { blocks.High, blocks.HighWindow, blocks.Low, blocks.Inner })
                 foreach (var direction in new[] { "x", "y" })
                     Assert.IsNotNull(Resources.Load<Sprite>($"Pixel2D/Blocks/{stem}_{direction}"));
+        }
+
+        [Test]
+        public void TavernLevelOneSwitchesExteriorAndInteriorWithoutChangingBuilding()
+        {
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(result.IsValid);
+            var data = result.Data;
+            var facade = data.Balance.World3d.Pixel2d.Facades["tavern"];
+            foreach (var name in new[] { facade.HighX, facade.HighY, facade.LowX, facade.LowY, facade.Door })
+                Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Blocks/" + name), name);
+            Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Buildings/" + facade.Cutaway.Closed));
+            Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Buildings/" + facade.Cutaway.Open));
+
+            var world = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life);
+            var host = new GameObject("Tavern facade test");
+            try
+            {
+                var view = host.AddComponent<MapView2D>();
+                view.Build(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
+                var building = world.Map.Def.Buildings.Single(b => b.Place == "tavern");
+                var sprites = host.GetComponentsInChildren<SpriteRenderer>();
+                var closed = sprites.Single(s => s.name == "Building closed tavern");
+                var open = sprites.Single(s => s.name == "Building open tavern");
+                Assert.IsTrue(closed.enabled);
+                Assert.IsFalse(open.enabled);
+                view.SetCutawayTarget(World2dPlan.ToWorld(building.Rect[0] + 2, building.Rect[1] + 2));
+                Assert.IsFalse(closed.enabled);
+                Assert.IsTrue(open.enabled);
+                view.SetCutawayTarget(World2dPlan.ToWorld(building.Rect[0] - 2, building.Rect[1] - 2));
+                Assert.IsTrue(closed.enabled);
+                Assert.IsFalse(open.enabled);
+
+                MapComposer.Compose(world.Map.Def, world.Map.Facilities.Defs,
+                    f => f.Id == "tavern" ? 2 : world.Map.Facilities.Find(f.Id)?.Level ?? 0);
+                view.Rebuild(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
+                var names = host.GetComponentsInChildren<MeshFilter>().Select(m => m.name).ToList();
+                Assert.IsTrue(names.Contains("Facade " + facade.HighX));
+                Assert.IsTrue(names.Contains("Facade " + facade.LowX));
+                Assert.IsTrue(names.Contains("Facade " + facade.Door));
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [Test]
+        public void TavernPorchAppearsOnlyAtThirdLevel()
+        {
+            var loaded = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(loaded.IsValid);
+            var data = loaded.Data;
+            var world = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life);
+            var facade = data.Balance.World3d.Pixel2d.Facades["tavern"];
+            var host = new GameObject("Tavern growth test");
+            try
+            {
+                var view = host.AddComponent<MapView2D>();
+                int earlierStoneVertices = -1;
+                for (int level = 2; level <= 3; level++)
+                {
+                    int shownLevel = level;
+                    MapComposer.Compose(world.Map.Def, world.Map.Facilities.Defs,
+                        f => f.Id == "tavern" ? shownLevel : world.Map.Facilities.Find(f.Id)?.Level ?? 0);
+                    view.Rebuild(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
+                    int posts = host.GetComponentsInChildren<Transform>()
+                        .Count(t => t.name == "Block " + facade.PorchPost);
+                    Assert.AreEqual(level == 3 ? 2 : 0, posts);
+                    int stoneVertices = host.GetComponentsInChildren<MeshFilter>()
+                        .FirstOrDefault(m => m.name == "Floor " + facade.PorchFloor)?.sharedMesh.vertexCount ?? 0;
+                    if (level == 2) earlierStoneVertices = stoneVertices;
+                    else Assert.AreEqual(24 * 4, stoneVertices - earlierStoneVertices,
+                        "남쪽 현관의 두 행(12×2칸)만 석재 바닥으로 추가된다");
+                }
+            }
+            finally { Object.DestroyImmediate(host); }
         }
 
         [Test]
@@ -154,6 +245,13 @@ namespace Talehold.Tests
                 map.Build(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
                 Assert.IsNotNull(host.transform.Find("Clipped floor wood"));
                 Assert.AreEqual(pieces.Count, host.transform.Cast<Transform>().Count(t => t.name.StartsWith("Building kit ")));
+                Assert.AreEqual(0, map.MissingCount);
+
+                pixel.BuildingKits.Remove(d.Place);
+                map.Rebuild(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
+                Assert.IsNotNull(host.transform.Find("Clipped floor wood"));
+                Assert.IsTrue(host.transform.Cast<Transform>().Any(t => t.name.StartsWith("Foundation ")));
+                Assert.IsFalse(host.transform.Cast<Transform>().Any(t => t.name.StartsWith("Building kit ")));
                 Assert.AreEqual(0, map.MissingCount);
             }
             finally { Object.DestroyImmediate(host); }

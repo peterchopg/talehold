@@ -1,0 +1,141 @@
+{
+  "projection": {
+    "x": [
+      32,
+      -16
+    ],
+    "y": [
+      32,
+      16
+    ]
+  },
+  "coordinates": "image top-left, integer grid reference (ground z=0)",
+  "assets": {
+    "foundation_x": {
+      "size": [
+        46,
+        37
+      ],
+      "anchor": [
+        7,
+        32
+      ],
+      "endpoints": [
+        [
+          7,
+          32
+        ],
+        [
+          39,
+          16
+        ]
+      ],
+      "relative_endpoints": [
+        [
+          0,
+          0
+        ],
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    "foundation_y": {
+      "size": [
+        46,
+        37
+      ],
+      "anchor": [
+        7,
+        16
+      ],
+      "endpoints": [
+        [
+          7,
+          16
+        ],
+        [
+          39,
+          32
+        ]
+      ],
+      "relative_endpoints": [
+        [
+          0,
+          0
+        ],
+        [
+          32,
+          16
+        ]
+      ]
+    },
+    "foundation_corner_front": {
+      "size": [
+        78,
+        39
+      ],
+      "anchor": [
+        39,
+        32
+      ],
+      "endpoints": [
+        [
+          7,
+          16
+        ],
+        [
+          71,
+          16
+        ]
+      ],
+      "relative_endpoints": [
+        [
+          -32,
+          -16
+        ],
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    "foundation_threshold_south": {
+      "size": [
+        54,
+        38
+      ],
+      "anchor": [
+        7,
+        29
+      ],
+      "endpoints": [
+        [
+          7,
+          29
+        ],
+        [
+          39,
+          13
+        ]
+      ],
+      "relative_endpoints": [
+        [
+          0,
+          0
+        ],
+        [
+          32,
+          -16
+        ]
+      ]
+    }
+  },
+  "stone_height": 8,
+  "timber_height": 4,
+  "stone_width_world": 10,
+  "timber_width_world": 8,
+  "corner_type": "front, connects -y and +x; replaces two full edges",
+  "threshold_direction": "x; exterior step toward +y"
+}

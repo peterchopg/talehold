@@ -1,0 +1,617 @@
+fileFormatVersion: 2
+guid: 9fc9dbe415223c24e831f3cb66ab4dc9
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4800235859062610615
+    second: tavern_lv1_open_bare_0
+  - first:
+      213: 1750601975210225829
+    second: tavern_lv1_open_bare_1
+  - first:
+      213: -6225471068929106268
+    second: tavern_lv1_open_bare_2
+  - first:
+      213: -193415478159616884
+    second: tavern_lv1_open_bare_3
+  - first:
+      213: -8844715035048671508
+    second: tavern_lv1_open_bare_4
+  - first:
+      213: 4680957697210492025
+    second: tavern_lv1_open_bare_5
+  - first:
+      213: -974271454330038446
+    second: tavern_lv1_open_bare_6
+  - first:
+      213: 8102035420267883678
+    second: tavern_lv1_open_bare_7
+  - first:
+      213: -6055894308322880024
+    second: tavern_lv1_open_bare_8
+  - first:
+      213: -305899979222959908
+    second: tavern_lv1_open_bare_9
+  - first:
+      213: -8560550557131830408
+    second: tavern_lv1_open_bare_10
+  - first:
+      213: -3610552067916795144
+    second: tavern_lv1_open_bare_11
+  - first:
+      213: -4384643910597343471
+    second: tavern_lv1_open_bare_12
+  - first:
+      213: -2266179786199104343
+    second: tavern_lv1_open_bare_13
+  - first:
+      213: -4501307882575674103
+    second: tavern_lv1_open_bare_14
+  - first:
+      213: -8177279224088903163
+    second: tavern_lv1_open_bare_15
+  - first:
+      213: 6420562065657337937
+    second: tavern_lv1_open_bare_16
+  - first:
+      213: 7289817386444503915
+    second: tavern_lv1_open_bare_17
+  - first:
+      213: -5304940739771966729
+    second: tavern_lv1_open_bare_18
+  - first:
+      213: -7194117786147149501
+    second: tavern_lv1_open_bare_19
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1439
+        height: 880
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7bad481c41ddd9240800000000000000
+      internalID: 4800235859062610615
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_1
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 861
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a0b08ba8336b4810800000000000000
+      internalID: 1750601975210225829
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_2
+      rect:
+        serializedVersion: 2
+        x: 490
+        y: 861
+        width: 25
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ae5209fb0faa99a0800000000000000
+      internalID: -6225471068929106268
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_3
+      rect:
+        serializedVersion: 2
+        x: 1451
+        y: 733
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c84db3ab5a9d05df0800000000000000
+      internalID: -193415478159616884
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_4
+      rect:
+        serializedVersion: 2
+        x: 1516
+        y: 553
+        width: 221
+        height: 262
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce60e547982414580800000000000000
+      internalID: -8844715035048671508
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_5
+      rect:
+        serializedVersion: 2
+        x: 1443
+        y: 709
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 974acde893a16f040800000000000000
+      internalID: 4680957697210492025
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_6
+      rect:
+        serializedVersion: 2
+        x: 1435
+        y: 676
+        width: 16
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 257dad13641ba72f0800000000000000
+      internalID: -974271454330038446
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_7
+      rect:
+        serializedVersion: 2
+        x: 1451
+        y: 684
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9c23bec946307070800000000000000
+      internalID: 8102035420267883678
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_8
+      rect:
+        serializedVersion: 2
+        x: 1453
+        y: 630
+        width: 16
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e5da1b463425fba0800000000000000
+      internalID: -6055894308322880024
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_9
+      rect:
+        serializedVersion: 2
+        x: 1732
+        y: 630
+        width: 27
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd8bd91f69931cbf0800000000000000
+      internalID: -305899979222959908
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_10
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 523
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87b8260cf90d23980800000000000000
+      internalID: -8560550557131830408
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_11
+      rect:
+        serializedVersion: 2
+        x: 119
+        y: 515
+        width: 9
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f274c4160eb4edc0800000000000000
+      internalID: -3610552067916795144
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_12
+      rect:
+        serializedVersion: 2
+        x: 1546
+        y: 392
+        width: 50
+        height: 125
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 117044a189d9623c0800000000000000
+      internalID: -4384643910597343471
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_13
+      rect:
+        serializedVersion: 2
+        x: 1645
+        y: 233
+        width: 102
+        height: 279
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a48e6ebd79ec80e0800000000000000
+      internalID: -2266179786199104343
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_14
+      rect:
+        serializedVersion: 2
+        x: 193
+        y: 98
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 905496a64542881c0800000000000000
+      internalID: -4501307882575674103
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_15
+      rect:
+        serializedVersion: 2
+        x: 1080
+        y: 23
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 502cffaeed7748e80800000000000000
+      internalID: -8177279224088903163
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_16
+      rect:
+        serializedVersion: 2
+        x: 1474
+        y: 96
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1589add5e2b6a1950800000000000000
+      internalID: 6420562065657337937
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_17
+      rect:
+        serializedVersion: 2
+        x: 1475
+        y: 17
+        width: 240
+        height: 120
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6bbd743a42aa2560800000000000000
+      internalID: 7289817386444503915
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_18
+      rect:
+        serializedVersion: 2
+        x: 1485
+        y: 96
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7fad46301801166b0800000000000000
+      internalID: -5304940739771966729
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tavern_lv1_open_bare_19
+      rect:
+        serializedVersion: 2
+        x: 1490
+        y: 96
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34921645dfb592c90800000000000000
+      internalID: -7194117786147149501
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

@@ -272,6 +272,7 @@ namespace Talehold.View
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             _residents3d?.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _markers.Selected);
             FollowCharacter();
+            if (_map2d != null && _pixel != null) _map2d.SetCutawayTarget(_pixel.Target);
             if (_pixel == null || _pixel.Flat) _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
             if (_overlay3d != null) _overlay3d.Refresh(_markers.Selected);
             else _bubbles.Refresh();
