@@ -156,5 +156,37 @@ namespace Talehold.Tests
             }
             finally { Object.DestroyImmediate(host); }
         }
+
+        [Test]
+        public void TavernPorchAppearsOnlyAtThirdLevel()
+        {
+            var loaded = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(loaded.IsValid);
+            var data = loaded.Data;
+            var world = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life);
+            var facade = data.Balance.World3d.Pixel2d.Facades["tavern"];
+            var host = new GameObject("Tavern growth test");
+            try
+            {
+                var view = host.AddComponent<MapView2D>();
+                int earlierStoneVertices = -1;
+                for (int level = 2; level <= 3; level++)
+                {
+                    int shownLevel = level;
+                    MapComposer.Compose(world.Map.Def, world.Map.Facilities.Defs,
+                        f => f.Id == "tavern" ? shownLevel : world.Map.Facilities.Find(f.Id)?.Level ?? 0);
+                    view.Rebuild(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
+                    int posts = host.GetComponentsInChildren<Transform>()
+                        .Count(t => t.name == "Block " + facade.PorchPost);
+                    Assert.AreEqual(level == 3 ? 2 : 0, posts);
+                    int stoneVertices = host.GetComponentsInChildren<MeshFilter>()
+                        .FirstOrDefault(m => m.name == "Floor " + facade.PorchFloor)?.sharedMesh.vertexCount ?? 0;
+                    if (level == 2) earlierStoneVertices = stoneVertices;
+                    else Assert.AreEqual(24 * 4, stoneVertices - earlierStoneVertices,
+                        "남쪽 현관의 두 행(12×2칸)만 석재 바닥으로 추가된다");
+                }
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
     }
 }

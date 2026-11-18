@@ -58,9 +58,13 @@ namespace Talehold.View.World3D
             foreach (var d in map.Buildings.Where(d => d.Valid))
             {
                 string floor = FloorSprite(World3dPlan.PlaceLook(b, d.Place).floor);
+                World3dPixel2dFacade facade = null;
+                bool porch = d.Place != null && _p.Facades.TryGetValue(d.Place, out facade) &&
+                    facade.PorchStartY > 0 && d.Rect[1] + d.Rect[3] - 1 >= facade.PorchStartY &&
+                    !string.IsNullOrEmpty(facade.PorchFloor);
                 for (int y = d.Rect[1]; y < d.Rect[1] + d.Rect[3]; y++)
                     for (int x = d.Rect[0]; x < d.Rect[0] + d.Rect[2]; x++)
-                        floorOf[new SimTile(x, y)] = floor;
+                        floorOf[new SimTile(x, y)] = porch && y >= facade.PorchStartY ? facade.PorchFloor : floor;
             }
             if (marks != null)
                 foreach (var (t, sprite) in marks.Floors)
@@ -262,9 +266,6 @@ namespace Talehold.View.World3D
                     continue;
                 }
 
-                bool low = run.AlongX ? run.Start.Y == y1 : run.Start.X == x0;
-                string name = run.AlongX ? (low ? facade.LowX : facade.HighX) :
-                    (low ? facade.LowY : facade.HighY);
                 // 별채의 칸막이가 뒤벽에 닿는 지점은 실제 증축 접합부다.
                 var breaks = new List<int> { run.AlongX ? run.Start.X : run.Start.Y };
                 if (run.AlongX)
@@ -272,17 +273,30 @@ namespace Talehold.View.World3D
                         if (partition != null && partition.Length == 4 && partition[0] == partition[2] &&
                             partition[0] > run.Start.X && partition[0] < run.End.X)
                             breaks.Add(partition[0]);
+                if (!run.AlongX && facade.PorchStartY > 0 && y1 >= facade.PorchStartY &&
+                    facade.PorchStartY - 1 > run.Start.Y && facade.PorchStartY - 1 < run.End.Y)
+                    breaks.Add(facade.PorchStartY - 1);
                 breaks.Add(run.AlongX ? run.End.X : run.End.Y);
                 breaks = breaks.Distinct().OrderBy(v => v).ToList();
                 for (int i = 0; i < breaks.Count - 1; i++)
                 {
                     var a = run.AlongX ? new SimTile(breaks[i], run.Start.Y) : new SimTile(run.Start.X, breaks[i]);
                     var b = run.AlongX ? new SimTile(breaks[i + 1], run.Start.Y) : new SimTile(run.Start.X, breaks[i + 1]);
+                    bool porch = facade.PorchStartY > 0 && y1 >= facade.PorchStartY &&
+                        (run.AlongX ? run.Start.Y >= facade.PorchStartY : a.Y >= facade.PorchStartY - 1);
+                    bool low = porch || (run.AlongX ? run.Start.Y == y1 : run.Start.X == x0);
+                    string name = run.AlongX ? (low ? facade.LowX : facade.HighX) :
+                        (low ? facade.LowY : facade.HighY);
                     bool annex = run.AlongX && !low && run.Start.Y == y0 &&
                         building.Partitions.Any(p => p != null && p.Length == 4 && p[0] == p[2] && b.X <= p[0]);
                     FacadeSpan(name, a, b, run.AlongX, facade.SpanTiles, facade.BaselinePixels,
-                        annex ? facade.AnnexHeightScale : 1f);
+                        porch ? facade.PorchWallHeightScale : annex ? facade.AnnexHeightScale : 1f);
                 }
+            }
+            if (facade.PorchStartY > 0 && y1 >= facade.PorchStartY && !string.IsNullOrEmpty(facade.PorchPost))
+            {
+                Block(facade.PorchPost, new SimTile(x0, facade.PorchStartY - 1), Color.white);
+                Block(facade.PorchPost, new SimTile(x1, facade.PorchStartY - 1), Color.white);
             }
             if (!string.IsNullOrEmpty(facade.Door))
                 foreach (var door in building.Doors)

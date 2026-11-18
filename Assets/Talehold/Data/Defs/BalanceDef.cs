@@ -506,6 +506,11 @@ namespace Talehold.Data
         public int DoorBaselinePixels { get; set; } = 5;
         /// <summary>칸막이 서쪽 별채의 뒤벽 높이. 기단은 같은 자리에 둔다.</summary>
         public float AnnexHeightScale { get; set; } = 1f;
+        /// <summary>남쪽 현관 증축이 시작하는 첫 행. 이 행이 건물 안에 있을 때만 적용한다.</summary>
+        public int PorchStartY { get; set; }
+        public string PorchFloor { get; set; }
+        public string PorchPost { get; set; }
+        public float PorchWallHeightScale { get; set; } = 1f;
     }
 
     /// <summary>장소의 바닥 타일과 벽 색.</summary>

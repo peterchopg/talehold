@@ -21,3 +21,5 @@
 | Lv3 | [화면](previews/tavern_facade_lv3.png) | [화면](previews/tavern_facade_lv3_default.png) |
 
 원본 부품 시트의 그림자 영역을 투명 처리하고 2D 격자 크기로 축소했다. 위 세 화면은 `MapView2D`가 실제 시설 데이터와 가구 위치를 그린 정적 캡처다. [Main 게임 화면의 Lv1 캡처](previews/tavern_main_lv1.png)에서도 같은 외벽과 입구가 HUD와 함께 표시된다. 주민 가림은 `drink` 동작의 임시 확인 장면에서 가론을 선술집 안에 두고 검사했다. 이는 실제 AI가 선술집을 찾아간 증거는 아니다.
+
+Lv3은 기존 목재 홀의 남쪽 끝에 이음 기둥을 세우고, 새 두 행의 현관에 석재 바닥과 낮은 외벽을 둔다. Lv2의 서쪽 별채와 본채 가구는 같은 자리에 남는다. [Lv3 전체 화면](previews/tavern_facade_lv3.png)과 [기본 확대율](previews/tavern_facade_lv3_default.png)에서 새 부분을 비교할 수 있다.
