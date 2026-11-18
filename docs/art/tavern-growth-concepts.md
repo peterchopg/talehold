@@ -1,6 +1,6 @@
 # 선술집 성장 장면 시안 (2026-11-18)
 
-기존 [ChatGPT 그림 대화](https://chatgpt.com/c/6afb2f77-1e84-83ec-b8c8-236f457cc576)에서 제작한 건축 방향 검토용 완성 장면이다. 게임 스프라이트는 아직 아니다. 기준 설계는 `docs/spec/09-art-audio.md`의 「선술집 외관·확장 파일럿」이다.
+기존 [ChatGPT 그림 대화](https://chatgpt.com/c/6afb2f77-1e84-83ec-b8c8-236f457cc576)에서 제작한 건축 방향 검토용 완성 장면이다. 이 장면 자체는 게임 스프라이트가 아니며, 이후 만든 방향별 벽 부품을 게임에 연결했다. 기준 설계는 `docs/spec/09-art-audio.md`의 「선술집 외관·확장 파일럿」이다.
 
 | 단계 | 그림 | 현재 판정 |
 |---|---|---|
@@ -20,4 +20,4 @@
 | Lv2 | [화면](previews/tavern_facade_lv2.png) | [화면](previews/tavern_facade_lv2_default.png) |
 | Lv3 | [화면](previews/tavern_facade_lv3.png) | [화면](previews/tavern_facade_lv3_default.png) |
 
-원본 부품 시트의 그림자 영역을 투명 처리하고 2D 격자 크기로 축소했다. 이 세 화면은 `MapView2D`가 실제 시설 데이터와 가구 위치를 그린 정적 캡처다. 움직이는 주민과 UI가 있는 `Main` 게임 화면은 이어서 확인해야 한다.
+원본 부품 시트의 그림자 영역을 투명 처리하고 2D 격자 크기로 축소했다. 위 세 화면은 `MapView2D`가 실제 시설 데이터와 가구 위치를 그린 정적 캡처다. [Main 게임 화면의 Lv1 캡처](previews/tavern_main_lv1.png)에서도 같은 외벽과 입구가 HUD와 함께 표시된다. 주민 가림은 `drink` 동작의 임시 확인 장면에서 가론을 선술집 안에 두고 검사했다. 이는 실제 AI가 선술집을 찾아간 증거는 아니다.

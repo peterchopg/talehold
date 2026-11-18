@@ -200,6 +200,13 @@ namespace Talehold.Tools.Editor
                     var at = bootstrap.Residents3D.PositionOf(bootstrap.Markers.Selected.Value);
                     if (at.HasValue) bootstrap.Pixel.Target = at.Value;
                 }
+                // -snapshotTile x,y: 주민 선택과 무관하게 실제 게임 카메라를 해당 칸에 둔다.
+                var tileArg = Arg("-snapshotTile")?.Split(',');
+                if (tileArg != null && tileArg.Length == 2 &&
+                    int.TryParse(tileArg[0], out var tileX) && int.TryParse(tileArg[1], out var tileY))
+                    bootstrap.Pixel.Target = bootstrap.Pixel.Flat
+                        ? Talehold.View.World3D.World2dPlan.ToWorld(tileX, tileY)
+                        : Talehold.View.World3D.World3dPlan.ToWorld(tileX, tileY);
                 camera.targetTexture = null;
                 bootstrap.Pixel.ScreenOverride = new Vector2Int(1920, 1080); // 머리 위 점·말풍선 자리를 캡처 크기로 계산
                 while (bootstrap.Pixel.Scale != scale && runner.Data.Balance.World3d.Scales.Contains(scale))

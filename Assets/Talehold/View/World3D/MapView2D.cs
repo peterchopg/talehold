@@ -257,12 +257,8 @@ namespace Talehold.View.World3D
                     run.Start.X != x0 && run.Start.X != x1;
                 if (inner)
                 {
-                    for (int i = 0; i < run.Length; i++)
-                    {
-                        var a = new SimTile(run.Start.X + (run.AlongX ? i : 0), run.Start.Y + (run.AlongX ? 0 : i));
-                        var b = new SimTile(a.X + (run.AlongX ? 1 : 0), a.Y + (run.AlongX ? 0 : 1));
-                        Wall(_p.Blocks.Inner + (run.AlongX ? "_x" : "_y"), a, b, Color.white);
-                    }
+                    FacadeSpan(run.AlongX ? facade.LowX : facade.LowY, run.Start, run.End,
+                        run.AlongX, facade.SpanTiles, facade.BaselinePixels, 1f);
                     continue;
                 }
 
