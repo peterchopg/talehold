@@ -52,7 +52,7 @@ namespace Talehold.Tests
         {
             var world = NewRun.Create(_data, 12345UL, "first_winter", RunPhase.Life, "first_winter");
             var map = world.Map.Def;
-            var layout = PlaceholderArt.Analyze(map, _data.Balance.PlaceholderArt);
+            var layout = MapScenery.Analyze(map, _data.Balance.PlaceholderArt);
             var b = _data.Balance.World3d;
             var blocks = World3dPlan.Blocks(map, layout, b);
             var towers = new HashSet<SimTile>(map.Towers.Select(t => SimTile.From(t.Pos)));
@@ -73,7 +73,7 @@ namespace Talehold.Tests
         [Test]
         public void FlatsPickOneSurfacePerTile()
         {
-            var layout = new PlaceholderArt.Layout();
+            var layout = new MapScenery.Layout();
             var t = new SimTile(2, 3);
             layout.Field.Add(t); layout.Path.Add(t); layout.Paving.Add(t);
             layout.Path.Add(new SimTile(5, 5));

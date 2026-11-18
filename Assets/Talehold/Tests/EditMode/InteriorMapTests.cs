@@ -141,7 +141,7 @@ namespace Talehold.Tests
         [Test]
         public void World3dBuildsBlocksFromBuildingDefs()
         {
-            var layout = PlaceholderArt.Analyze(Map, _data.Balance.PlaceholderArt);
+            var layout = MapScenery.Analyze(Map, _data.Balance.PlaceholderArt);
             var blocks = World3dPlan.Blocks(Map, layout, _data.Balance.World3d).Where(b => b.Building).ToList();
             Assert.AreEqual(7, blocks.Count, "성 + 시설 6 (16.3)");
             Assert.IsTrue(blocks.All(b => b.Def != null), "건물 정의로 짓는다");

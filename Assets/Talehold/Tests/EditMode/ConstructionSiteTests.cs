@@ -73,9 +73,9 @@ namespace Talehold.Tests
             var work = _data.Actions.Find(a => a.Id == "L1_Work");
             Assert.AreEqual("keep", LifeActionSystem.PlaceOf(w, work.Exec, c, _data), "공사가 없으면 원래 일터");
 
-            Assert.IsTrue(Send(w, new OrderBuildCommand("workshop")).Accepted);
+            Assert.IsTrue(Send(w, new OrderBuildCommand("shrine")).Accepted);
             Assert.AreEqual(ConstructionSite.Place, LifeActionSystem.PlaceOf(w, work.Exec, c, _data), "공사가 있으면 현장");
-            var site = w.Map.Facilities.Pending("workshop");
+            var site = w.Map.Facilities.Pending("shrine");
             var spot = ConstructionSite.SpotFor(w.Map, c.Id);
             Assert.IsTrue(spot.HasValue && ConstructionSite.AtSite(site, spot.Value) && w.Map.Grid.IsWalkable(spot.Value), "현장 칸은 부지 안의 걸을 칸");
 
@@ -87,8 +87,8 @@ namespace Talehold.Tests
         public void WorkAwayFromTheSiteDoesNotCount()
         {
             var w = NewWorld();
-            Assert.IsTrue(Send(w, new OrderBuildCommand("workshop")).Accepted);
-            var site = w.Map.Facilities.Pending("workshop");
+            Assert.IsTrue(Send(w, new OrderBuildCommand("shrine")).Accepted);
+            var site = w.Map.Facilities.Pending("shrine");
             foreach (var x in w.Characters.Present()) { x.Activity = Activity.Idle; x.Move.Clear(); }
             var c = w.Characters.Present().OrderBy(x => x.Id.Value).First();
             c.JobId = "laborer";
@@ -103,6 +103,27 @@ namespace Talehold.Tests
             c.Position = ConstructionSite.SpotFor(w.Map, c.Id).Value;
             construction.Tick(w);
             Assert.Greater(site.WorkMinutes, before, "현장에서 일하면 쌓인다");
+        }
+
+        [Test]
+        public void TreesInNewFootprintsRejectBuildAndExpansionBeforeCharging()
+        {
+            var w = NewWorld();
+            var trees = w.Map.Def.Trees.Select(p => p.Tile).ToHashSet();
+            int silver = w.Economy.Treasury.Balance;
+            int material = w.Economy.Stockpile.Material;
+            foreach (var id in new[] { "workshop", "tavern" })
+            {
+                var current = w.Map.Facilities.Find(id);
+                var footprint = ConstructionSite.PlacementTiles(current.Def, current.Level, current.Level + 1);
+                Assert.IsTrue(footprint.Any(trees.Contains));
+                Command order = current.Level == 0 ? (Command)new OrderBuildCommand(id) : new OrderUpgradeCommand(id);
+                Assert.AreEqual(ConstructionSite.PlacementError, Send(w, order).ErrorKey);
+                Assert.IsNull(w.Map.Facilities.Pending(id));
+            }
+            Assert.AreEqual(silver, w.Economy.Treasury.Balance);
+            Assert.AreEqual(material, w.Economy.Stockpile.Material);
+            CollectionAssert.AreEquivalent(trees, w.Map.Def.Trees.Select(p => p.Tile));
         }
     }
 }

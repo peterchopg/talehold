@@ -22,6 +22,7 @@ namespace Talehold.View.Fortress
         public FacilityCostDef NextCost { get; set; }
         /// <summary>지금 명령을 받을 수 없는 사유(문자열 키). 받을 수 있으면 null.</summary>
         public string Blocked { get; set; }
+        public bool SiteObstructed { get; set; }
     }
 
     /// <summary>
@@ -56,13 +57,15 @@ namespace Talehold.View.Fortress
                 row.Build = e.Level == 0;
                 row.NextCost = next.Cost;
                 row.Blocked = FacilityOrders.Check(world, e.Def.Id, row.Build.Value);
+                row.SiteObstructed = site == null && (row.Blocked == ConstructionSite.PlacementError ||
+                    (row.Blocked != null && ConstructionSite.Obstructed(world.Map, e, e.Level + 1)));
             }
             return row;
         }
 
         /// <summary>판을 다시 지을지 정하는 열쇠.</summary>
         public static string Signature(IReadOnlyList<FacilityRow> rows, string status) =>
-            string.Join(";", rows.Select(r => r.Def.Id + "=" + r.Level + "/" + (r.Building?.ToString() ?? "-") + "/" + r.Progress + "/" + (r.Blocked ?? "ok")))
+            string.Join(";", rows.Select(r => r.Def.Id + "=" + r.Level + "/" + (r.Building?.ToString() ?? "-") + "/" + r.Progress + "/" + (r.Blocked ?? "ok") + "/" + r.SiteObstructed))
             + "|" + status;
     }
 }

@@ -193,6 +193,16 @@ namespace Talehold.View
             _facilities = new GameObject("Facilities").AddComponent<Fortress.FacilityBoardPanel>(); // 시설 보드 (16.11 단계 9a)
             _facilities.transform.SetParent(transform, false);
             _facilities.Build(_runner);
+            if (_map2d != null)
+                _facilities.PlacementPreview = (tiles, blocked) =>
+                {
+                    _map2d.ShowPlacement(tiles, blocked);
+                    if (tiles == null || _pixel == null) return;
+                    _following = null;
+                    var center = Vector3.zero;
+                    foreach (var tile in tiles) center += World3D.World2dPlan.ToWorld(tile.X, tile.Y);
+                    _pixel.Target = center / tiles.Count;
+                };
             world.Events.Subscribe(OnSimEvents); // 시설이 바뀌면 맵을 다시 그린다
 
             _hud = new GameObject("HUD").AddComponent<Ui.GameHud>(); // 게임 화면 HUD (07 7.3 W6 UI 2차)

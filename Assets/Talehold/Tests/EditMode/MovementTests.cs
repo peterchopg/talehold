@@ -61,6 +61,44 @@ namespace Talehold.Tests
         // ---------- 이동 ----------
 
         [Test]
+        public void ResidentsDetourAroundAnOccupiedTile()
+        {
+            var (world, walker, _) = Setup(new[] { ".....", ".....", "....." });
+            walker.Position = T(0, 1);
+            var blocker = new Character(world.Ids.NextCharacter(), "blocker", "B", "human", "adult")
+            {
+                Position = T(2, 1),
+            };
+            world.Characters.Add(blocker);
+            Assert.IsTrue(MovementSystem.StartMove(world, walker, T(4, 1)));
+            for (int i = 0; i < 4; i++)
+            {
+                world.Tick();
+                Assert.AreNotEqual(blocker.Position, walker.Position);
+                Assert.AreNotEqual(blocker.Position, walker.Move.NextTile);
+            }
+            Assert.AreEqual(T(4, 1), walker.Position);
+        }
+
+        [Test]
+        public void ResidentsCannotSwapThroughEachOtherInASingleTilePassage()
+        {
+            var (world, left, _) = Setup(new[] { "...." });
+            left.Position = T(1, 0);
+            var right = new Character(world.Ids.NextCharacter(), "right", "R", "human", "adult")
+            {
+                Position = T(2, 0),
+            };
+            world.Characters.Add(right);
+            Assert.IsTrue(MovementSystem.StartMove(world, left, right.Position));
+            Assert.IsTrue(MovementSystem.StartMove(world, right, left.Position));
+            for (int i = 0; i < 16; i++) world.Tick();
+            Assert.AreEqual(T(1, 0), left.Position);
+            Assert.AreEqual(T(2, 0), right.Position);
+            Assert.IsFalse(left.Move.Moving || right.Move.Moving);
+        }
+
+        [Test]
         public void Move_RealDataSpeedMatchesSpec()
         {
             var movement = new MovementSystem(_data);

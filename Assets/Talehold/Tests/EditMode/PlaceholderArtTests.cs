@@ -25,7 +25,7 @@ namespace Talehold.Tests
         [Test]
         public void InsideWallsAndBuildingsFromMapData()
         {
-            var layout = PlaceholderArt.Analyze(Map, _data.Balance.PlaceholderArt);
+            var layout = MapScenery.Analyze(Map, _data.Balance.PlaceholderArt);
             Assert.IsTrue(layout.Inside.Contains(SimTile.From(Map.Workplaces["keep"][0])));
             Assert.IsTrue(layout.Inside.Contains(SimTile.From(Map.Spawn)), "광장은 성 안");
             foreach (var g in Map.GatePassage) Assert.IsFalse(layout.Inside.Contains(SimTile.From(g)), "성문 통로는 막고 나눈다");
@@ -48,17 +48,17 @@ namespace Talehold.Tests
         [Test]
         public void PathsConnectGatePlazaAndWorkplaces()
         {
-            var layout = PlaceholderArt.Analyze(Map, _data.Balance.PlaceholderArt);
+            var layout = MapScenery.Analyze(Map, _data.Balance.PlaceholderArt);
             Assert.IsTrue(layout.Path.Contains(SimTile.From(Map.Spawn)));
             foreach (var kv in Map.Workplaces)
                 Assert.IsTrue(layout.Path.Contains(SimTile.From(kv.Value[0])), kv.Key);
             Assert.IsTrue(Map.GatePassage.Any(g => layout.Path.Contains(SimTile.From(g))), "성문에서 시작");
 
-            var route = PlaceholderArt.Route(new SimTile(0, 0), new SimTile(3, 2), t => t.X >= 0 && t.Y >= 0 && t.X < 5 && t.Y < 5);
+            var route = MapScenery.Route(new SimTile(0, 0), new SimTile(3, 2), t => t.X >= 0 && t.Y >= 0 && t.X < 5 && t.Y < 5);
             Assert.AreEqual(6, route.Count, "4방향 최단 거리 5칸 + 시작");
             for (int i = 1; i < route.Count; i++)
                 Assert.AreEqual(1, Mathf.Abs(route[i].X - route[i - 1].X) + Mathf.Abs(route[i].Y - route[i - 1].Y));
-            Assert.IsEmpty(PlaceholderArt.Route(new SimTile(0, 0), new SimTile(9, 9), t => t.X >= 0 && t.Y >= 0 && t.X < 3 && t.Y < 10), "길이 없으면 빈 목록");
+            Assert.IsEmpty(MapScenery.Route(new SimTile(0, 0), new SimTile(9, 9), t => t.X >= 0 && t.Y >= 0 && t.X < 3 && t.Y < 10), "길이 없으면 빈 목록");
         }
 
         [Test]
@@ -67,11 +67,11 @@ namespace Talehold.Tests
             for (int y = 0; y < 20; y++)
                 for (int x = 0; x < 20; x++)
                 {
-                    float n = PlaceholderArt.Noise(x, y);
-                    Assert.AreEqual(n, PlaceholderArt.Noise(x, y));
+                    float n = MapScenery.Noise(x, y);
+                    Assert.AreEqual(n, MapScenery.Noise(x, y));
                     Assert.That(n, Is.InRange(0f, 1f));
                 }
-            Assert.AreNotEqual(PlaceholderArt.Noise(1, 2), PlaceholderArt.Noise(2, 1));
+            Assert.AreNotEqual(MapScenery.Noise(1, 2), MapScenery.Noise(2, 1));
         }
 
         [Test]
@@ -191,8 +191,8 @@ namespace Talehold.Tests
         {
             var art = _data.Balance.PlaceholderArt;
             var pb = art.Props;
-            var layout = PlaceholderArt.Analyze(Map, art);
-            var again = PlaceholderArt.Analyze(Map, art);
+            var layout = MapScenery.Analyze(Map, art);
+            var again = MapScenery.Analyze(Map, art);
             Assert.AreEqual(layout.Props.Count, again.Props.Count);
             for (int i = 0; i < layout.Props.Count; i++)
             {

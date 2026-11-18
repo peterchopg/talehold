@@ -94,6 +94,7 @@ namespace Talehold.Data
 
         /// <summary>walkable을 풀어 둔 격자. 로더가 채운다.</summary>
         [JsonIgnore] public WalkableGrid Grid { get; set; }
+        [JsonIgnore] public IReadOnlyList<MapScenery.Prop> Trees { get; set; }
 
         /// <summary>런 전용 사본 (16.6 단계 5): 건물·가구 목록은 새로 만들고, 바뀌지 않는 것(지형 격자·구역)은 나눠 쓴다.</summary>
         public MapDef CloneForRun()
@@ -173,6 +174,14 @@ namespace Talehold.Data
 
         public bool InBounds(Tile t) => t.X >= 0 && t.Y >= 0 && t.X < Width && t.Y < Height;
         public bool IsWalkable(Tile t) => InBounds(t) && _cells[Index(t)];
+
+        public WalkableGrid WithObstacles(IEnumerable<Tile> obstacles)
+        {
+            var cells = (bool[])_cells.Clone();
+            foreach (var tile in obstacles)
+                if (InBounds(tile)) cells[Index(tile)] = false;
+            return new WalkableGrid(Width, Height, cells);
+        }
 
         /// <summary>from에서 dir 방향으로 한 칸 갈 수 있는가. 대각선은 양옆 직선 칸이 둘 다 걸을 수 있어야 한다.</summary>
         public bool CanStep(Tile from, int dir)

@@ -54,6 +54,7 @@ namespace Talehold.Sim.Fortress
             var eco = w.Economy;
             if (level.Cost.Silver > 0 && (eco == null || eco.Treasury.Balance < level.Cost.Silver)) return "err.no_silver";
             if (level.Cost.Material > 0 && (eco == null || eco.Stockpile.Material < level.Cost.Material)) return "err.no_material";
+            if (ConstructionSite.Obstructed(w.Map, entry, entry.Level + 1)) return ConstructionSite.PlacementError;
             return null;
         }
 
@@ -142,6 +143,13 @@ namespace Talehold.Sim.Fortress
             var map = world.Map;
             var dropped = map.Recompose();
             world.Raise(new FacilitiesChanged());
+            var occupied = new HashSet<Tile>();
+            foreach (var resident in world.Characters.Present())
+            {
+                if (resident.Status != CharacterStatus.Active) continue;
+                occupied.Add(resident.Position);
+                if (resident.Move.Progress > 0f && resident.Move.NextTile is Tile reserved) occupied.Add(reserved);
+            }
 
             // 쥔 자리가 없어졌거나, 막힌 칸에 섰거나, 경로가 막힌 칸을 지나면 행동을 끝내 다시 고르게 한다 (16.9 ⑤).
             foreach (var c in world.Characters.Present())
@@ -151,8 +159,12 @@ namespace Talehold.Sim.Fortress
                         && c.Action != null && !c.Action.Completed && c.Action.Def.Exec?.Place == ExecPlaces.Workplace);
                 if (!map.Grid.IsWalkable(c.Position))
                 {
-                    var to = map.NearestWalkable(c.Position);
-                    if (to.HasValue) c.Position = to.Value;
+                    var to = map.NearestWalkable(c.Position, tile => !occupied.Contains(tile));
+                    if (to.HasValue)
+                    {
+                        c.Position = to.Value;
+                        occupied.Add(to.Value);
+                    }
                     interrupt = true;
                 }
                 if (!interrupt && c.Move.Moving)

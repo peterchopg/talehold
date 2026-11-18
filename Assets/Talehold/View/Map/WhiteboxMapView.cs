@@ -48,7 +48,7 @@ namespace Talehold.View.Map
         }
 
         /// <summary>맵 해석 결과 (09 9.8 W6 프로그래머 아트). 테스트·스냅샷 확인용.</summary>
-        public PlaceholderArt.Layout Layout { get; private set; }
+        public MapScenery.Layout Layout { get; private set; }
 
         public void Build(MapDef map, Talehold.Data.Text.Strings strings = null, PlaceholderArtBalance art = null)
         {
@@ -67,7 +67,7 @@ namespace Talehold.View.Map
             renderer.mode = TilemapRenderer.Mode.Individual;
 
             // 지형 (09 9.8 W6 프로그래머 아트): 경계선 없는 칸, 성 안·밖, 길, 밭, 돌바닥
-            var layout = PlaceholderArt.Analyze(map, art);
+            var layout = MapScenery.Analyze(map, art);
             Layout = layout;
             var plain = NewTile(PlaceholderArt.Ground(0));
             var field = NewTile(PlaceholderArt.Ground(1));
@@ -81,7 +81,7 @@ namespace Talehold.View.Map
                 {
                     var t = new SimTile(x, y);
                     var cell = IsoMapping.ToCell(t);
-                    float n = PlaceholderArt.Noise(x, y);
+                    float n = MapScenery.Noise(x, y);
                     UnityEngine.Tilemaps.Tile sprite = plain;
                     Color c;
                     bool inGrid = x >= 0 && y >= 0 && x < grid.Width && y < grid.Height;
@@ -152,7 +152,7 @@ namespace Talehold.View.Map
         }
 
         /// <summary>소품을 놓는다 (09 9.8 W6 소품·건물 외관). 바닥 앞쪽 점으로 정렬.</summary>
-        void Props(PlaceholderArt.Layout layout, PlaceholderArtBalance art, Color stone)
+        void Props(MapScenery.Layout layout, PlaceholderArtBalance art, Color stone)
         {
             var pb = art.Props;
             var wood = PlaceholderArt.Hex(pb.Wood);

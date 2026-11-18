@@ -16,7 +16,7 @@ namespace Talehold.View.World3D
         World3dBalance _b;
         TileSurfaces _surfaces;
 
-        public PlaceholderArt.Layout Layout { get; private set; }
+        public MapScenery.Layout Layout { get; private set; }
         public int BlockCount { get; private set; }
 
         /// <summary>열린 건물 (15.2, 09 9.17 구현 규칙): 바닥 + 합친 벽 메시. 지붕 없음.</summary>
@@ -51,7 +51,7 @@ namespace Talehold.View.World3D
         {
             _b = b;
             _surfaces = new TileSurfaces();
-            Layout = PlaceholderArt.Analyze(map, art);
+            Layout = MapScenery.Analyze(map, art);
             var grid = map.Grid;
             int margin = Mathf.Max(0, art.Props.Margin);
 
@@ -248,7 +248,7 @@ namespace Talehold.View.World3D
             _buildings.Add(view);
         }
 
-        void Tree(PlaceholderArt.Prop p)
+        void Tree(MapScenery.Prop p)
         {
             float k = p.Scale * _b.TreeHeight;
             var at = World3dPlan.ToWorld(p.X, p.Y);

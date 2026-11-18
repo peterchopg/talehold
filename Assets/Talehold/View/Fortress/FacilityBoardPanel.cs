@@ -25,6 +25,10 @@ namespace Talehold.View.Fortress
         string _sig;
         bool _open, _pausedByBoard;
         string _error;
+        string _placementId;
+        bool _placementBuild;
+        bool _placementBlocked;
+        public System.Action<IReadOnlyList<Tile>, bool> PlacementPreview { private get; set; }
         readonly List<Command> _sent = new List<Command>();
 
         public bool IsOpen => _open;
@@ -58,6 +62,7 @@ namespace Talehold.View.Fortress
 
         void Close()
         {
+            ClearPlacement();
             _open = false;
             if (_pausedByBoard) _runner.Paused = false;
             _pausedByBoard = false;
@@ -70,7 +75,11 @@ namespace Talehold.View.Fortress
             if (keyboard != null && _runner != null)
             {
                 if (keyboard.bKey.wasPressedThisFrame) Toggle();
-                if (_open && keyboard.escapeKey.wasPressedThisFrame) Close();
+                if (_open && keyboard.escapeKey.wasPressedThisFrame)
+                {
+                    if (_placementId != null) ClearPlacement();
+                    else Close();
+                }
             }
             Refresh();
         }
@@ -93,6 +102,14 @@ namespace Talehold.View.Fortress
             if (world == null || _root == null) return;
             Collect(world);
             if (!_open) { Remove(); return; }
+            if (_placementId != null)
+            {
+                if (_panel != null && _sig == "placement|" + _error) return;
+                Remove();
+                _panel = BuildPlacementPanel(world);
+                _sig = "placement|" + _error;
+                return;
+            }
 
             var rows = FacilityBoardModel.Rows(world);
             string status = _error ?? (_sent.Count > 0 ? _data.Strings.Get("facilities.sent") : _data.Strings.Get("facilities.hint"));
@@ -171,14 +188,75 @@ namespace Talehold.View.Fortress
             info.text = Info(row);
 
             if (row.Build == null || row.Building != null) return;
-            string id = row.Def.Id;
             bool build = row.Build.Value;
-            var button = UiKit.Button(t, "Order", () => Order(world, id, build), out var label, 16);
+            var button = UiKit.Button(t, "Order", () => PreviewOrder(world, row, build), out var label, 16);
             button.GetComponent<Image>().color = row.Blocked == null ? UiTheme.Gold : UiTheme.Parchment;
-            button.interactable = row.Blocked == null;
+            button.interactable = row.Blocked == null || PlacementPreview != null;
             label.text = s.Get(build ? "facilities.build" : "facilities.upgrade");
             float bh = Mathf.Min(30f, h - 6f);
             Top(button.GetComponent<RectTransform>(), w - ButtonWidth - 8f, (h - bh) / 2f, ButtonWidth, bh);
+        }
+
+        void PreviewOrder(World world, FacilityRow row, bool build)
+        {
+            var tiles = ConstructionSite.PlacementTiles(row.Def, row.Level, row.Level + 1).ToArray();
+            if (PlacementPreview == null || tiles.Length == 0)
+            {
+                if (row.Blocked == null) Order(world, row.Def.Id, build);
+                else { _error = row.Blocked; Refresh(); }
+                return;
+            }
+            _placementId = row.Def.Id;
+            _placementBuild = build;
+            _placementBlocked = row.SiteObstructed;
+            _error = _placementBlocked ? ConstructionSite.PlacementError : row.Blocked;
+            PlacementPreview(tiles, _placementBlocked);
+            Refresh();
+        }
+
+        void ClearPlacement()
+        {
+            if (_placementId == null) return;
+            _placementId = null;
+            _error = null;
+            PlacementPreview?.Invoke(null, false);
+        }
+
+        RectTransform BuildPlacementPanel(World world)
+        {
+            var panel = UiKit.Panel(_root, "Confirm placement").Place(
+                new Vector2(0.5f, 0f), new Vector2(0f, 108f), new Vector2(560f, 96f));
+            var inner = UiKit.Inner(panel);
+            var s = _data.Strings;
+            var status = UiKit.Text(inner, "Placement status", 16, _error == null ? UiTheme.Ink : UiTheme.Bad,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+            status.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, 21f), new Vector2(520f, 30f));
+            status.text = _error == null
+                ? s.Get("facilities.placement", FacilityOrders.PlaceName(_data, _placementId))
+                : s.Get(_error);
+            UiKit.Button(inner, "Confirm", () => ConfirmPlacement(world), out var confirm, 16)
+                .GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(90f, -20f), new Vector2(150f, 34f));
+            confirm.text = s.Get(_placementBuild ? "facilities.build" : "facilities.upgrade");
+            UiKit.Button(inner, "Cancel", () => { ClearPlacement(); Refresh(); }, out var cancel, 16)
+                .GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(-90f, -20f), new Vector2(150f, 34f));
+            cancel.text = s.Get("jobs.close");
+            return panel;
+        }
+
+        void ConfirmPlacement(World world)
+        {
+            string id = _placementId;
+            bool build = _placementBuild;
+            var entry = world.Map.Facilities.Find(id);
+            bool nowBlocked = ConstructionSite.Obstructed(world.Map, entry, entry.Level + 1);
+            if (nowBlocked != _placementBlocked)
+                PlacementPreview?.Invoke(ConstructionSite.PlacementTiles(entry.Def, entry.Level, entry.Level + 1).ToArray(), nowBlocked);
+            _placementBlocked = nowBlocked;
+            _error = _placementBlocked ? ConstructionSite.PlacementError : FacilityOrders.Check(world, id, build);
+            if (_error != null) { Refresh(); return; }
+            ClearPlacement();
+            Order(world, id, build);
+            Close();
         }
 
         string Info(FacilityRow row)

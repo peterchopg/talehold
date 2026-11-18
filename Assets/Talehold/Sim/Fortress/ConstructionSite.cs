@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Core;
 
@@ -11,6 +12,43 @@ namespace Talehold.Sim.Fortress
     {
         /// <summary>건설 직무의 일터가 공사 현장일 때의 장소 ID (맵 workplaces 키가 아니다).</summary>
         public const string Place = "construction_site";
+        public const string PlacementError = "err.site_obstructed";
+
+        public static IEnumerable<Tile> PlacementTiles(FacilityDef def, int currentLevel, int targetLevel)
+        {
+            var next = def.Level(targetLevel);
+            if (next == null) yield break;
+            var current = def.Level(currentLevel);
+            var target = next.Building;
+            var rect = target != null && target.Valid ? target.Rect : current == null ? def.Plot : null;
+            if (rect != null && rect.Length == 4)
+            {
+                for (int y = rect[1]; y < rect[1] + rect[3]; y++)
+                    for (int x = rect[0]; x < rect[0] + rect[2]; x++)
+                    {
+                        var tile = new Tile(x, y);
+                        if (current?.Building?.Contains(tile) != true) yield return tile;
+                    }
+            }
+            else
+            {
+                var occupied = new HashSet<Tile>(current?.Furniture.Select(f => Tile.From(f.Pos)) ?? Enumerable.Empty<Tile>());
+                foreach (var f in next.Furniture)
+                    if (!occupied.Contains(Tile.From(f.Pos))) yield return Tile.From(f.Pos);
+            }
+        }
+
+        public static bool Obstructed(FortressMap map, FacilityLevels.Entry entry, int targetLevel)
+        {
+            var tiles = PlacementTiles(entry.Def, entry.Level, targetLevel).ToArray();
+            if (tiles.Length == 0) return false;
+            var pending = new HashSet<Tile>(map.Facilities.Queue
+                .Where(site => site.Def.Id != entry.Def.Id)
+                .SelectMany(site => PlacementTiles(site.Def,
+                    map.Facilities.Find(site.Def.Id)?.Level ?? 0, site.TargetLevel)));
+            return tiles.Any(tile => map.IsSolid(tile) || !map.Def.Grid.IsWalkable(tile) || pending.Contains(tile) ||
+                map.Def.Buildings.Any(b => b.Place != entry.Def.Id && b.Contains(tile)));
+        }
 
         /// <summary>공사 칸: 목표 레벨 건물의 벽 가운데 지금 레벨 건물 밖에 있는 칸 (새로 늘어날 칸, 16.6-5).</summary>
         public static List<Tile> BlockedTiles(FacilityLevels.Construction site, int currentLevel)

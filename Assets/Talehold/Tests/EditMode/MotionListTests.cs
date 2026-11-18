@@ -65,7 +65,7 @@ namespace Talehold.Tests
             var c = w.Characters.Present().OrderBy(x => x.Id.Value).First();
             c.JobId = "laborer";
             var work = _data.Actions.Find(a => a.Id == "L1_Work");
-            w.Enqueue(new OrderBuildCommand("workshop"));
+            w.Enqueue(new OrderBuildCommand("shrine"));
             w.Tick();
             var state = LifeActionSystem.Start(w, c, work, _data);
             var walking = ResidentMotion.State(w, c, _data, true);

@@ -31,18 +31,18 @@ namespace Talehold.Tests
         {
             var w = NewWorld();
             var marks = SiteMarks.From(w, Look);
-            var workshopPlot = w.Map.Facilities.Find("workshop").Def.Plot;
-            var center = new Tile(workshopPlot[0] + workshopPlot[2] / 2, workshopPlot[1] + workshopPlot[3] / 2);
+            var plot = w.Map.Facilities.Find("shrine").Def.Plot;
+            var center = new Tile(plot[0] + plot[2] / 2, plot[1] + plot[3] / 2);
             Assert.IsTrue(marks.Props.Contains((center, Look.Sign)), "빈 부지 가운데에 표지판");
             Assert.IsEmpty(marks.Scaffold);
 
-            w.Enqueue(new OrderBuildCommand("workshop"));
+            w.Enqueue(new OrderBuildCommand("shrine"));
             w.Tick();
             marks = SiteMarks.From(w, Look);
             Assert.IsFalse(marks.Props.Contains((center, Look.Sign)), "공사가 시작되면 표지판 대신 현장");
             CollectionAssert.AreEqual(w.Map.ConstructionTiles, marks.Scaffold, "비계 = 공사 칸");
             Assert.IsTrue(marks.Props.Any(p => p.prop == Look.Pile), "현장에 자재 더미");
-            var site = w.Map.Facilities.Pending("workshop");
+            var site = w.Map.Facilities.Pending("shrine");
             Assert.IsTrue(marks.Props.Where(p => p.prop == Look.Pile || p.prop == Look.Barrow).All(p => ConstructionSite.AtSite(site, p.tile)));
         }
 

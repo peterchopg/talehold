@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Talehold.Data;
 
 namespace Talehold.Sim.Fortress
@@ -8,7 +9,7 @@ namespace Talehold.Sim.Fortress
     {
         /// <summary>맵 정의. 처음 완공 때 런 전용 사본으로 바뀐다(데이터의 맵은 바꾸지 않는다, 16.6 단계 5).</summary>
         public MapDef Def { get; private set; }
-        public WalkableGrid Grid => Def.Grid;
+        public WalkableGrid Grid { get; private set; }
         public Pathfinder Pathfinder { get; private set; }
         /// <summary>가구의 자리와 예약 (15.3).</summary>
         public SeatMap Seats { get; }
@@ -21,15 +22,43 @@ namespace Talehold.Sim.Fortress
         bool[] _inside;
         bool _ownDef;
         readonly IReadOnlyList<FurnitureDef> _furniture;
+        readonly IReadOnlyList<MapScenery.Prop> _trees;
+        readonly HashSet<Tile> _solidTiles = new HashSet<Tile>();
+        public bool IsSolid(Tile tile) => _solidTiles.Contains(tile);
 
-        public FortressMap(MapDef def, IReadOnlyList<FurnitureDef> furniture = null, IReadOnlyList<FacilityDef> facilities = null)
+        public FortressMap(MapDef def, IReadOnlyList<FurnitureDef> furniture = null,
+            IReadOnlyList<FacilityDef> facilities = null, PlaceholderArtBalance scenery = null)
         {
-            Def = def;
-            Pathfinder = new Pathfinder(def.Grid);
-            Seats = new SeatMap(def, furniture);
+            Def = scenery == null ? def : def.CloneForRun();
+            _ownDef = scenery != null;
             Facilities = new FacilityLevels(facilities);
             _furniture = furniture;
+            _trees = Def.Trees ?? (scenery == null ? null :
+                MapScenery.Analyze(def, scenery).Props.Where(p => p.Kind == "tree").ToArray());
+            RebuildNavigation();
+            Seats = new SeatMap(Def, furniture);
             _inside = Inside(def);
+        }
+
+        void RebuildNavigation()
+        {
+            _solidTiles.Clear();
+            if (_trees != null)
+            {
+                // Older saves can already own a building over one of the initial tree tiles.
+                Def.Trees = _trees.Where(p => Def.Buildings.All(b => !b.Contains(p.Tile))).ToArray();
+                foreach (var tree in Def.Trees) _solidTiles.Add(tree.Tile);
+            }
+            if (_furniture != null)
+                foreach (var p in Def.Furniture)
+                {
+                    var type = _furniture.FirstOrDefault(f => f.Id == p.Type);
+                    if (p.Pos?.Length == 2 && type != null &&
+                        !type.Seats.Any(s => s.Offset[0] == 0 && s.Offset[1] == 0))
+                        _solidTiles.Add(Tile.From(p.Pos));
+                }
+            Grid = _solidTiles.Count == 0 ? Def.Grid : Def.Grid.WithObstacles(_solidTiles);
+            Pathfinder = new Pathfinder(Grid);
         }
 
         /// <summary>성 안 = 성문 통로를 막고 성채에서 걸어서 닿는 칸 (06 6.2).</summary>
@@ -49,7 +78,7 @@ namespace Talehold.Sim.Fortress
             if (!_ownDef) { Def = Def.CloneForRun(); _ownDef = true; }
             MapComposer.Compose(Def, Facilities.Defs, Facilities.LevelOf);
             BlockConstruction();
-            Pathfinder = new Pathfinder(Def.Grid);
+            RebuildNavigation();
             _inside = Inside(Def);
             return Seats.Rebuild(Def, _furniture);
         }
@@ -76,7 +105,7 @@ namespace Talehold.Sim.Fortress
         }
 
         /// <summary>from에서 가장 가까운 걸을 칸 (체비셰프 거리 순, 같으면 y·x 순). 없으면 null.</summary>
-        public Tile? NearestWalkable(Tile from)
+        public Tile? NearestWalkable(Tile from, System.Predicate<Tile> available = null)
         {
             int max = System.Math.Max(Grid.Width, Grid.Height);
             for (int r = 0; r <= max; r++)
@@ -85,7 +114,7 @@ namespace Talehold.Sim.Fortress
                     {
                         if (System.Math.Max(System.Math.Abs(x - from.X), System.Math.Abs(y - from.Y)) != r) continue;
                         var t = new Tile(x, y);
-                        if (Grid.IsWalkable(t)) return t;
+                        if (Grid.IsWalkable(t) && (available == null || available(t))) return t;
                     }
             return null;
         }

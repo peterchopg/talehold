@@ -12,6 +12,7 @@ namespace Talehold.Sim.Fortress
         public List<Tile> Path { get; private set; }
         public int Next { get; private set; }
         public float Progress { get; private set; }
+        internal int Waiting { get; set; }
 
         public bool Moving => Path != null && Next < Path.Count;
         public Tile? NextTile => Moving ? Path[Next] : (Tile?)null;
@@ -21,6 +22,7 @@ namespace Talehold.Sim.Fortress
         {
             Path = path;
             Next = 0;
+            Waiting = 0;
         }
 
         internal void Advance(float progress) => Progress = progress;
@@ -29,6 +31,7 @@ namespace Talehold.Sim.Fortress
         {
             Next++;
             Progress = 0f;
+            Waiting = 0;
         }
 
         internal void Clear()
@@ -36,6 +39,7 @@ namespace Talehold.Sim.Fortress
             Path = null;
             Next = 0;
             Progress = 0f;
+            Waiting = 0;
         }
     }
 
@@ -127,19 +131,58 @@ namespace Talehold.Sim.Fortress
 
         public void Tick(World world)
         {
-            if (world.Run.Phase == RunPhase.Battle) return;
+            if (world.Run.Phase == RunPhase.Battle || world.Map == null) return;
+            var occupied = new Dictionary<Tile, int>();
+            void Add(Tile t) => occupied[t] = occupied.TryGetValue(t, out int count) ? count + 1 : 1;
+            void Remove(Tile t) { if (occupied[t] == 1) occupied.Remove(t); else occupied[t]--; }
+            Tile? Reserved(Character c) => c.Move.Progress > 0f ? c.Move.NextTile : null;
             foreach (var c in world.Characters.Present())
-                if (c.Status == CharacterStatus.Active && c.Move.Moving) Advance(world, c); // Away는 맵 밖
+            {
+                if (c.Status != CharacterStatus.Active) continue;
+                Add(c.Position);
+                if (Reserved(c) is Tile tile) Add(tile);
+            }
+            foreach (var c in world.Characters.Present())
+            {
+                if (c.Status != CharacterStatus.Active || !c.Move.Moving) continue;
+                Remove(c.Position);
+                if (Reserved(c) is Tile reserved) Remove(reserved);
+                Advance(world, c, occupied.ContainsKey);
+                Add(c.Position);
+                if (Reserved(c) is Tile next) Add(next);
+            }
         }
 
-        void Advance(World world, Character c)
+        void Advance(World world, Character c, System.Predicate<Tile> occupied)
         {
             var move = c.Move;
             float budget = SpeedOf(c);
             while (budget > 0f && move.Moving)
             {
                 var next = move.Path[move.Next];
-                float length = next.X != c.Position.X && next.Y != c.Position.Y ? _b.DiagonalStepLength : 1f;
+                var from = c.Position;
+                bool diagonal = next.X != from.X && next.Y != from.Y;
+                bool Free(Tile t) => world.Map.Grid.IsWalkable(t) && !occupied(t);
+                if (!Free(next) || (diagonal && (!Free(new Tile(next.X, from.Y)) || !Free(new Tile(from.X, next.Y)))))
+                {
+                    var detour = world.Map.Pathfinder.FindPath(from, move.Destination.Value, occupied);
+                    if (detour != null && detour.Count > 0)
+                    {
+                        move.Clear();
+                        move.Set(detour);
+                        continue;
+                    }
+                    if (++move.Waiting >= 15)
+                    {
+                        move.Clear();
+                        if (c.Action != null && !c.Action.Performing) c.Action.Completed = true;
+                        world.Map.Seats.Release(c.Id);
+                        c.Activity = Activity.Idle;
+                    }
+                    return;
+                }
+                move.Waiting = 0;
+                float length = diagonal ? _b.DiagonalStepLength : 1f;
                 float remaining = (1f - move.Progress) * length;
                 if (budget >= remaining)
                 {

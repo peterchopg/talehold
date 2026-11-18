@@ -18,10 +18,12 @@ namespace Talehold.View.World3D
         readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
         readonly Dictionary<Texture, Material> _floorMats = new Dictionary<Texture, Material>();
         Material _spriteMat;
+        GameObject _placementPreview;
+        Sprite _placementSprite;
         readonly List<(BuildingDef building, SpriteRenderer[] closed, SpriteRenderer open)> _cutaways =
             new List<(BuildingDef, SpriteRenderer[], SpriteRenderer)>();
 
-        public PlaceholderArt.Layout Layout { get; private set; }
+        public MapScenery.Layout Layout { get; private set; }
         public int SpriteCount { get; private set; }
         public int MissingCount { get; private set; }
 
@@ -44,7 +46,7 @@ namespace Talehold.View.World3D
             _cutaways.Clear();
             _b = b;
             _p = b.Pixel2d;
-            Layout = PlaceholderArt.Analyze(map, art);
+            Layout = MapScenery.Analyze(map, art);
             var grid = map.Grid;
             int margin = Mathf.Max(0, art.Props.Margin);
 
@@ -194,17 +196,57 @@ namespace Talehold.View.World3D
 
             // 나무: 맵 해석의 나무 자리에 차례로 고른 나무 그림
             var trees = Layout.Props.Where(p => p.Kind == "tree").ToList();
-            var usedPlots = marks != null ? new HashSet<SimTile>(marks.Floors.Select(f => f.tile)) : new HashSet<SimTile>();
             for (int i = 0; i < trees.Count && _p.Trees.Count > 0; i++)
+                Prop(_p.Trees[i % _p.Trees.Count], trees[i].X, trees[i].Y, 0f);
+        }
+
+        public void ShowPlacement(IReadOnlyList<SimTile> tiles, bool blocked)
+        {
+            if (_placementPreview != null)
             {
-                int treeX = Mathf.RoundToInt(trees[i].X), treeY = Mathf.RoundToInt(trees[i].Y);
-                bool nearSite = false;
-                for (int dx = -2; dx <= 2 && !nearSite; dx++)
-                    for (int dy = -2; dy <= 2 && !nearSite; dy++)
-                        nearSite = usedPlots.Contains(new SimTile(treeX + dx, treeY + dy));
-                if (!nearSite)
-                    Prop(_p.Trees[i % _p.Trees.Count], trees[i].X, trees[i].Y, 0f);
+                _placementPreview.SetActive(false);
+                if (Application.isPlaying) Destroy(_placementPreview);
+                else DestroyImmediate(_placementPreview);
             }
+            _placementPreview = null;
+            if (tiles == null || tiles.Count == 0) return;
+
+            if (_placementSprite == null)
+            {
+                var texture = new Texture2D(64, 32, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+                var pixels = new Color32[64 * 32];
+                for (int y = 0; y < 32; y++)
+                    for (int x = 0; x < 64; x++)
+                    {
+                        int distance = Mathf.Abs(2 * x - 63) + 2 * Mathf.Abs(2 * y - 31);
+                        if (distance < 64) pixels[y * 64 + x] = new Color32(255, 255, 255, distance > 55 ? (byte)235 : (byte)153);
+                    }
+                texture.SetPixels32(pixels);
+                texture.Apply();
+                _placementSprite = Sprite.Create(texture, new Rect(0, 0, 64, 32), new Vector2(0.5f, 0.5f), World2dPlan.PixelsPerUnit);
+            }
+
+            _placementPreview = new GameObject("Facility placement");
+            _placementPreview.transform.SetParent(transform, false);
+            foreach (var tile in tiles)
+            {
+                var marker = new GameObject("Placement tile").AddComponent<SpriteRenderer>();
+                marker.transform.SetParent(_placementPreview.transform, false);
+                var position = World2dPlan.ToWorld(tile.X, tile.Y);
+                position.z = _p.FloorZ - 0.02f;
+                marker.transform.position = position;
+                marker.sharedMaterial = _spriteMat;
+                marker.sprite = _placementSprite;
+                marker.color = blocked ? new Color(1f, 0.18f, 0.15f) : Color.white;
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (_placementSprite == null) return;
+            var texture = _placementSprite.texture;
+            if (Application.isPlaying) { Destroy(_placementSprite); Destroy(texture); }
+            else { DestroyImmediate(_placementSprite); DestroyImmediate(texture); }
         }
 
         string FloorSprite(string tileId) => tileId != null && _p.Floors.TryGetValue(tileId, out var s) ? s : null;

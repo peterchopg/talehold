@@ -81,6 +81,14 @@ namespace Talehold.Sim.Fortress
                 return; // 연속 일수는 그대로: 공사가 끝나면 다시 본다
             }
             int target = e.Level + step;
+            if (step > 0 && ConstructionSite.Obstructed(world.Map, e, target))
+            {
+                world.Log.Record(now, LogType.Economy, "FacilityGrowthBlocked", 1, null,
+                    textKey: "log.facility.SiteObstructed", textArgs: name);
+                e.BusyDays = 0;
+                e.BusyFacts.Clear();
+                return;
+            }
             bool changed = e.Def.Level(target) != null && target >= 1;
             if (changed)
             {

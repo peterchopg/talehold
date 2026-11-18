@@ -67,9 +67,9 @@ namespace Talehold.Sim.Fortress
         /// 출발 칸을 뺀, 도착 칸까지의 칸 목록. 출발 = 도착이면 빈 목록.
         /// 출발·도착이 걸을 수 없거나 닿지 않으면 null.
         /// </summary>
-        public List<Tile> FindPath(Tile start, Tile goal)
+        public List<Tile> FindPath(Tile start, Tile goal, System.Predicate<Tile> blocked = null)
         {
-            if (!_grid.IsWalkable(start) || !_grid.IsWalkable(goal)) return null;
+            if (!_grid.IsWalkable(start) || !_grid.IsWalkable(goal) || (goal != start && blocked?.Invoke(goal) == true)) return null;
             if (start == goal) return new List<Tile>();
 
             _search++;
@@ -92,7 +92,11 @@ namespace Talehold.Sim.Fortress
                 {
                     if (!_grid.CanStep(tile, dir)) continue;
                     var d = WalkableGrid.Directions[dir];
-                    int next = _grid.Index(new Tile(tile.X + d.X, tile.Y + d.Y));
+                    var neighbor = new Tile(tile.X + d.X, tile.Y + d.Y);
+                    if (blocked != null && (blocked(neighbor) ||
+                        (dir >= WalkableGrid.StraightDirections &&
+                        (blocked(new Tile(neighbor.X, tile.Y)) || blocked(new Tile(tile.X, neighbor.Y)))))) continue;
+                    int next = _grid.Index(neighbor);
                     if (_closedStamp[next] == _search) continue;
 
                     int g = node.G + (dir < WalkableGrid.StraightDirections ? StraightCost : DiagonalCost);

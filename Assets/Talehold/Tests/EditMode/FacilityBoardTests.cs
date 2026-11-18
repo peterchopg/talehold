@@ -38,10 +38,12 @@ namespace Talehold.Tests
 
             var workshop = rows.First(r => r.Def.Id == "workshop");
             Assert.AreEqual(true, workshop.Build, "빈 부지는 짓기");
-            Assert.IsNull(workshop.Blocked);
+            Assert.AreEqual(ConstructionSite.PlacementError, workshop.Blocked);
+            Assert.IsTrue(workshop.SiteObstructed);
             Assert.AreEqual("err.requires", rows.First(r => r.Def.Id == "armory").Blocked, "무기고는 대장간 Lv2가 먼저");
             Assert.IsNull(rows.First(r => r.Def.Id == "market").Build, "시장은 수요로만 자란다");
             var smithy = rows.First(r => r.Def.Id == "smithy");
+            Assert.IsFalse(smithy.SiteObstructed);
             Assert.AreEqual(false, smithy.Build, "지어진 시설은 강화");
             Assert.AreEqual(smithy.Def.Level(2).Cost.Silver, smithy.NextCost.Silver);
 
@@ -51,6 +53,30 @@ namespace Talehold.Tests
             Assert.AreEqual(2, smithy.Building, "공사 중 목표 단계");
             Assert.That(smithy.Progress, Is.InRange(0, 100));
             Assert.AreEqual("err.under_construction", smithy.Blocked);
+        }
+
+        [Test]
+        public void PlacementShowsWhiteOrRedTilesAndCanBeCleared()
+        {
+            var w = NewWorld();
+            var b = _data.Balance;
+            var host = new GameObject("Placement preview test");
+            try
+            {
+                var map = host.AddComponent<MapView2D>();
+                map.Build(w.Map.Def, b.World3d, b.PlaceholderArt, _data.Furniture);
+                foreach (var row in FacilityBoardModel.Rows(w).Where(r => r.Def.Id == "smithy" || r.Def.Id == "workshop"))
+                {
+                    var tiles = ConstructionSite.PlacementTiles(row.Def, row.Level, row.Level + 1).ToArray();
+                    map.ShowPlacement(tiles, row.SiteObstructed);
+                    var markers = host.transform.Find("Facility placement").GetComponentsInChildren<SpriteRenderer>();
+                    Assert.AreEqual(tiles.Length, markers.Length);
+                    Assert.IsTrue(markers.All(s => s.color == (row.SiteObstructed ? new Color(1f, 0.18f, 0.15f) : Color.white)));
+                }
+                map.ShowPlacement(null, false);
+                Assert.IsNull(host.transform.Find("Facility placement"));
+            }
+            finally { Object.DestroyImmediate(host); }
         }
 
         [Test]

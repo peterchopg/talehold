@@ -35,7 +35,7 @@ namespace Talehold.View.World3D
             public SimTile Tile;
         }
 
-        public static List<Block> Blocks(MapDef map, PlaceholderArt.Layout layout, World3dBalance b)
+        public static List<Block> Blocks(MapDef map, MapScenery.Layout layout, World3dBalance b)
         {
             var list = new List<Block>();
             var towers = new HashSet<SimTile>(map.Towers.Select(t => SimTile.From(t.Pos)));
@@ -58,7 +58,7 @@ namespace Talehold.View.World3D
         }
 
         /// <summary>길·돌바닥·밭 칸. 한 칸에 여럿이면 돌바닥 > 길 > 밭 순으로 하나.</summary>
-        public static List<Flat> Flats(PlaceholderArt.Layout layout)
+        public static List<Flat> Flats(MapScenery.Layout layout)
         {
             var map = new Dictionary<SimTile, string>();
             foreach (var t in layout.Field) map[t] = "field";
