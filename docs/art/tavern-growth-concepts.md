@@ -11,3 +11,13 @@
 긴 회반죽·목재 벽면과 낮은 석재 기단을 이어 한 채로 읽히게 한다. 기둥은 모서리·문·별채 접합부에 둔다. 뒷벽의 얕은 처마와 굴뚝은 실내를 덮지 않고, 낮은 앞벽 너머로 주민·바·좌석이 보인다.
 
 세 그림은 독립 생성 이미지라 벽 길이와 가구 배치가 완전히 같지 않다. 부품화 시 `facilities.json`의 기존 카운터·두 식탁 좌표를 유지한다. 픽셀 격자, 2:1 방향별 벽 두께, 투명 가장자리, 문과 칸막이 통행 폭은 게임 기본 줌에서 따로 검사한다.
+
+## Unity 적용 화면
+
+| 단계 | 건물 전체 | 기본 확대율 |
+|---|---|---|
+| Lv1 | [화면](previews/tavern_facade_lv1.png) | [화면](previews/tavern_facade_lv1_default.png) |
+| Lv2 | [화면](previews/tavern_facade_lv2.png) | [화면](previews/tavern_facade_lv2_default.png) |
+| Lv3 | [화면](previews/tavern_facade_lv3.png) | [화면](previews/tavern_facade_lv3_default.png) |
+
+원본 부품 시트의 그림자 영역을 투명 처리하고 2D 격자 크기로 축소했다. 이 세 화면은 `MapView2D`가 실제 시설 데이터와 가구 위치를 그린 정적 캡처다. 움직이는 주민과 UI가 있는 `Main` 게임 화면은 이어서 확인해야 한다.

@@ -81,6 +81,12 @@ namespace Talehold.View.World3D
                 var (_, wallHex) = World3dPlan.PlaceLook(b, d.Place);
                 var tint = wallHex != null ? PlaceholderArt.Hex(wallHex) : Color.white;
                 int x0 = d.Rect[0], y0 = d.Rect[1], x1 = x0 + d.Rect[2] - 1, y1 = y0 + d.Rect[3] - 1;
+                if (_p.Blocks.DirectionalWalls && _p.Facades != null &&
+                    d.Place != null && _p.Facades.TryGetValue(d.Place, out var facade))
+                {
+                    Facade(d, facade);
+                    continue;
+                }
                 if (_p.Blocks.DirectionalWalls)
                 {
                     foreach (var (a, edgeEnd) in World2dPlan.WallEdges(d))
@@ -238,6 +244,99 @@ namespace Talehold.View.World3D
             if (sprite == null) return;
             var c = World2dPlan.ToWorld((a.X + b.X) * 0.5f, (a.Y + b.Y) * 0.5f);
             Place("Wall " + name, sprite, new Vector3(c.x, c.y - 0.75f, c.y * _p.ZPerY), tint);
+        }
+
+        /// <summary>긴 방향별 벽을 한 구간으로 그린다. 칸막이와 문은 맵의 통행 구조를 그대로 따른다.</summary>
+        void Facade(BuildingDef building, World3dPixel2dFacade facade)
+        {
+            int x0 = building.Rect[0], y0 = building.Rect[1];
+            int x1 = x0 + building.Rect[2] - 1, y1 = y0 + building.Rect[3] - 1;
+            foreach (var run in World2dPlan.WallRuns(building))
+            {
+                bool inner = run.AlongX ? run.Start.Y != y0 && run.Start.Y != y1 :
+                    run.Start.X != x0 && run.Start.X != x1;
+                if (inner)
+                {
+                    for (int i = 0; i < run.Length; i++)
+                    {
+                        var a = new SimTile(run.Start.X + (run.AlongX ? i : 0), run.Start.Y + (run.AlongX ? 0 : i));
+                        var b = new SimTile(a.X + (run.AlongX ? 1 : 0), a.Y + (run.AlongX ? 0 : 1));
+                        Wall(_p.Blocks.Inner + (run.AlongX ? "_x" : "_y"), a, b, Color.white);
+                    }
+                    continue;
+                }
+
+                bool low = run.AlongX ? run.Start.Y == y1 : run.Start.X == x0;
+                string name = run.AlongX ? (low ? facade.LowX : facade.HighX) :
+                    (low ? facade.LowY : facade.HighY);
+                // 별채의 칸막이가 뒤벽에 닿는 지점은 실제 증축 접합부다.
+                var breaks = new List<int> { run.AlongX ? run.Start.X : run.Start.Y };
+                if (run.AlongX)
+                    foreach (var partition in building.Partitions)
+                        if (partition != null && partition.Length == 4 && partition[0] == partition[2] &&
+                            partition[0] > run.Start.X && partition[0] < run.End.X)
+                            breaks.Add(partition[0]);
+                breaks.Add(run.AlongX ? run.End.X : run.End.Y);
+                breaks = breaks.Distinct().OrderBy(v => v).ToList();
+                for (int i = 0; i < breaks.Count - 1; i++)
+                {
+                    var a = run.AlongX ? new SimTile(breaks[i], run.Start.Y) : new SimTile(run.Start.X, breaks[i]);
+                    var b = run.AlongX ? new SimTile(breaks[i + 1], run.Start.Y) : new SimTile(run.Start.X, breaks[i + 1]);
+                    bool annex = run.AlongX && !low && run.Start.Y == y0 &&
+                        building.Partitions.Any(p => p != null && p.Length == 4 && p[0] == p[2] && b.X <= p[0]);
+                    FacadeSpan(name, a, b, run.AlongX, facade.SpanTiles, facade.BaselinePixels,
+                        annex ? facade.AnnexHeightScale : 1f);
+                }
+            }
+            if (!string.IsNullOrEmpty(facade.Door))
+                foreach (var door in building.Doors)
+                    if (door != null && door.Length == 2 && door[1] == y1 && door[0] > x0 && door[0] < x1)
+                    {
+                        var c = World2dPlan.ToWorld(door[0], door[1]);
+                        FacadeSpan(facade.Door, new SimTile(door[0], door[1]),
+                            new SimTile(door[0] + 2, door[1]), true, 2, facade.DoorBaselinePixels, 1f, c);
+                    }
+        }
+
+        /// <summary>원본의 2:1 기단 기울기를 유지하며 길이만 바꾸는 사선 메시.</summary>
+        void FacadeSpan(string name, SimTile a, SimTile b, bool alongX, float sourceTiles, int baselinePixels,
+            float heightScale,
+            Vector3? anchor = null)
+        {
+            var sprite = Load("Blocks", name);
+            if (sprite == null || sourceTiles <= 0) return;
+            var c = anchor ?? World2dPlan.ToWorld((a.X + b.X) * 0.5f, (a.Y + b.Y) * 0.5f);
+            float width = sprite.rect.width / World2dPlan.PixelsPerUnit;
+            float height = sprite.rect.height / World2dPlan.PixelsPerUnit;
+            float stretch = (alongX ? b.X - a.X : b.Y - a.Y) / (float)sourceTiles;
+            float shear = (alongX ? 0.5f : -0.5f) * (stretch - 1f);
+            float left = -width * 0.5f, right = width * 0.5f;
+            float bottom = -height * 0.5f, top = height * 0.5f;
+            Vector3 Vertex(float x, float y)
+            {
+                float shifted = y + x * shear;
+                float baseY = bottom + baselinePixels / World2dPlan.PixelsPerUnit +
+                    (alongX ? 0.5f : -0.5f) * stretch * x;
+                return new Vector3(x * stretch, baseY + (shifted - baseY) * heightScale);
+            }
+            var mesh = new Mesh { name = "Facade " + name };
+            mesh.vertices = new[] {
+                Vertex(left, bottom), Vertex(left, top),
+                Vertex(right, top), Vertex(right, bottom)
+            };
+            var rect = sprite.textureRect;
+            float u0 = rect.xMin / sprite.texture.width, u1 = rect.xMax / sprite.texture.width;
+            float v0 = rect.yMin / sprite.texture.height, v1 = rect.yMax / sprite.texture.height;
+            mesh.uv = new[] { new Vector2(u0, v0), new Vector2(u0, v1), new Vector2(u1, v1), new Vector2(u1, v0) };
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            mesh.RecalculateBounds();
+            var go = new GameObject("Facade " + name);
+            go.transform.SetParent(transform, false);
+            go.transform.position = new Vector3(c.x, c.y - 0.75f + height * 0.5f - baselinePixels / World2dPlan.PixelsPerUnit,
+                c.y * _p.ZPerY);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = FloorMaterial(sprite.texture);
+            SpriteCount++;
         }
 
         /// <summary>가구·나무: 그림 기준점(아래 가운데) = 칸 가운데에서 바닥 마름모 아래로 조금. lift는 앞뒤 순서 보정.</summary>

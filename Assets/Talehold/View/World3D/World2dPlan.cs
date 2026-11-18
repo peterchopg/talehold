@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Talehold.Data;
 using UnityEngine;
 using SimTile = Talehold.Data.Tile;
@@ -12,6 +13,21 @@ namespace Talehold.View.World3D
     /// </summary>
     public static class World2dPlan
     {
+        public readonly struct WallRun
+        {
+            public readonly SimTile Start;
+            public readonly SimTile End;
+            public readonly bool AlongX;
+            public int Length => AlongX ? End.X - Start.X : End.Y - Start.Y;
+
+            public WallRun(SimTile start, SimTile end, bool alongX)
+            {
+                Start = start;
+                End = end;
+                AlongX = alongX;
+            }
+        }
+
         public const float PixelsPerUnit = 32f;
 
         /// <summary>칸 가운데의 화면 평면 좌표.</summary>
@@ -49,6 +65,30 @@ namespace Talehold.View.World3D
                         (x == x0 || x == x1 || building.OnVerticalPartition(a) && building.OnVerticalPartition(down)))
                         yield return (a, down);
                 }
+        }
+
+        /// <summary>문에서 끊긴 일직선 벽 구간. 건물 부품은 이 길이와 방향으로 배치한다.</summary>
+        public static IEnumerable<WallRun> WallRuns(BuildingDef building)
+        {
+            var edges = WallEdges(building).ToList();
+            foreach (bool alongX in new[] { true, false })
+            {
+                var groups = edges.Where(e => (e.a.Y == e.b.Y) == alongX)
+                    .GroupBy(e => alongX ? e.a.Y : e.a.X).OrderBy(g => g.Key);
+                foreach (var group in groups)
+                {
+                    var ordered = alongX ? group.OrderBy(e => e.a.X) : group.OrderBy(e => e.a.Y);
+                    bool hasRun = false;
+                    SimTile start = default, end = default;
+                    foreach (var edge in ordered)
+                    {
+                        if (!hasRun) { start = edge.a; end = edge.b; hasRun = true; }
+                        else if (edge.a == end) end = edge.b;
+                        else { yield return new WallRun(start, end, alongX); start = edge.a; end = edge.b; }
+                    }
+                    if (hasRun) yield return new WallRun(start, end, alongX);
+                }
+            }
         }
     }
 }

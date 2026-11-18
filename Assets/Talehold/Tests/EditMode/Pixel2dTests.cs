@@ -105,6 +105,23 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void WallRunsPreserveDoorGapsAndPartitionPassage()
+        {
+            var building = new BuildingDef
+            {
+                Rect = new[] { 46, 26, 12, 9 },
+                Doors = new List<int[]> { new[] { 54, 34 }, new[] { 50, 30 } },
+                Partitions = new List<int[]> { new[] { 50, 27, 50, 33 } }
+            };
+            var runs = World2dPlan.WallRuns(building).ToList();
+            Assert.IsTrue(runs.Any(r => r.AlongX && r.Start == new SimTile(46, 26) && r.End == new SimTile(57, 26)));
+            Assert.IsTrue(runs.Any(r => r.AlongX && r.Start == new SimTile(46, 34) && r.End == new SimTile(53, 34)));
+            Assert.IsTrue(runs.Any(r => !r.AlongX && r.Start == new SimTile(50, 27) && r.End == new SimTile(50, 29)));
+            Assert.IsFalse(runs.Any(r => r.Start == new SimTile(50, 29) && r.End == new SimTile(50, 31)));
+            Assert.AreEqual(World2dPlan.WallEdges(building).Count(), runs.Sum(r => r.Length));
+        }
+
+        [Test]
         public void DirectionalWallSpritesExist()
         {
             var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
@@ -114,6 +131,30 @@ namespace Talehold.Tests
             foreach (var stem in new[] { blocks.High, blocks.HighWindow, blocks.Low, blocks.Inner })
                 foreach (var direction in new[] { "x", "y" })
                     Assert.IsNotNull(Resources.Load<Sprite>($"Pixel2D/Blocks/{stem}_{direction}"));
+        }
+
+        [Test]
+        public void TavernFacadeDrawsLongWallsAndEntrance()
+        {
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(result.IsValid);
+            var data = result.Data;
+            var facade = data.Balance.World3d.Pixel2d.Facades["tavern"];
+            foreach (var name in new[] { facade.HighX, facade.HighY, facade.LowX, facade.LowY, facade.Door })
+                Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Blocks/" + name), name);
+
+            var world = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life);
+            var host = new GameObject("Tavern facade test");
+            try
+            {
+                var view = host.AddComponent<MapView2D>();
+                view.Build(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
+                var names = host.GetComponentsInChildren<MeshFilter>().Select(m => m.name).ToList();
+                Assert.IsTrue(names.Contains("Facade " + facade.HighX));
+                Assert.IsTrue(names.Contains("Facade " + facade.LowX));
+                Assert.IsTrue(names.Contains("Facade " + facade.Door));
+            }
+            finally { Object.DestroyImmediate(host); }
         }
     }
 }
