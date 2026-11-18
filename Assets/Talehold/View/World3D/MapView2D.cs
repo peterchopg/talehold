@@ -60,7 +60,7 @@ namespace Talehold.View.World3D
                 string floor = FloorSprite(World3dPlan.PlaceLook(b, d.Place).floor);
                 for (int y = d.Rect[1]; y < d.Rect[1] + d.Rect[3]; y++)
                     for (int x = d.Rect[0]; x < d.Rect[0] + d.Rect[2]; x++)
-                        if (d.IsRoom(new SimTile(x, y)) || d.IsDoor(new SimTile(x, y))) floorOf[new SimTile(x, y)] = floor;
+                        floorOf[new SimTile(x, y)] = floor;
             }
             if (marks != null)
                 foreach (var (t, sprite) in marks.Floors)
