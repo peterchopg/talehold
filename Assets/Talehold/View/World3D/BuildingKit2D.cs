@@ -76,6 +76,26 @@ namespace Talehold.View.World3D
             yield return ("entry_sign", right, right);
         }
 
+        public static IEnumerable<(string id, Tile at, Tile end)> Exterior(BuildingDef building)
+        {
+            int west = building.Rect[0], north = building.Rect[1];
+            int east = west + building.Rect[2] - 1, south = north + building.Rect[3] - 1;
+            int door = building.Doors[0][0];
+
+            for (int y = north; y < south; y++)
+                yield return (y == north + 3 || y == north + 5 ? "window_y" : "wall_y",
+                    new Tile(west, y), new Tile(west, y + 1));
+            for (int x = west; x < east; x++)
+            {
+                if (x == door) continue;
+                if (x == door - 1)
+                    yield return ("doorway", new Tile(x, south), new Tile(x + 2, south));
+                else
+                    yield return (x == west + 1 || x == east - 2 ? "window_x" : "wall_x",
+                        new Tile(x, south), new Tile(x + 1, south));
+            }
+        }
+
         public static Vector2 PivotOffset(Sprite sprite, Piece piece) => new Vector2(
             sprite.pivot.x - piece.anchorX, sprite.pivot.y - (sprite.rect.height - piece.anchorY))
             / World2dPlan.PixelsPerUnit;

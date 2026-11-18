@@ -92,6 +92,90 @@ def post(height, sign=False):
     return image, anchor, ()
 
 
+def doorway():
+    image = Image.new("RGBA", (64, 68))
+    draw = ImageDraw.Draw(image)
+    anchor = (0, 65)
+
+    def face(points, fill, outline=None):
+        draw.polygon([(x, anchor[1] - x // 2 - h) for x, h in points], fill, outline)
+
+    face([(0, 32), (64, 32), (64, HEIGHT), (0, HEIGHT)], "#b28b6d", DARK)
+    face([(0, 31), (64, 31), (64, 36), (0, 36)], "#8f6244", DARK)
+    for x in (0, 58):
+        face([(x, 0), (x + 5, 0), (x + 5, 36), (x, 36)], "#ad7951", DARK)
+    return image, anchor, ((64, -32),)
+
+
+def roof(width, height):
+    west, east = -0.25, width - 0.75
+    north, south = -0.25, height - 0.75
+    middle = (height - 1) / 2
+    ridge = HEIGHT + 86
+
+    def projected(x, y, z):
+        sx, sy = project(x, y)
+        return sx, sy - z
+
+    vertices = [projected(x, y, z) for x in (west, east)
+                for y, z in ((north, HEIGHT), (middle, ridge), (south, HEIGHT - 6))]
+    left = min(x for x, _ in vertices) - 2
+    top = min(y for _, y in vertices) - 2
+    right = max(x for x, _ in vertices) + 2
+    bottom = max((height - 1) * 16, max(y for _, y in vertices)) + 3
+    image = Image.new("RGBA", (right - left, bottom - top))
+    draw = ImageDraw.Draw(image)
+
+    def point(x, y, z):
+        sx, sy = projected(x, y, z)
+        return sx - left, sy - top
+
+    def face(points, color, outline=None):
+        draw.polygon([point(*p) for p in points], color, outline)
+
+    def line(points, color, width=1):
+        draw.line([point(*p) for p in points], color, width)
+
+    # The west gable and both eaves meet the existing 47 px wall tops.
+    face([(0, 0, HEIGHT - 1), (0, middle, ridge), (0, height - 1, HEIGHT - 1)], "#ae8b69", DARK)
+    line([(0, middle, HEIGHT), (0, middle, ridge)], "#75513b", 4)
+    for y in (2, 6):
+        line([(0, y, HEIGHT), (0, y, HEIGHT + 36)], "#866047", 3)
+
+    def slope(eave, palette, shade, glint):
+        def at(x, row):
+            return x, eave + (middle - eave) * row / 10, round(HEIGHT + (ridge - HEIGHT) * row / 10)
+
+        face([at(west, 0), at(east, 0), at(east, 10), at(west, 10)], palette[0], DARK)
+        for row in reversed(range(10)):
+            start = west
+            step = 0.5
+            seam = west + (0.25 if row % 2 else step)
+            while start < east:
+                end = min(seam, east)
+                index = round((start - west) * 4)
+                face([at(start, row), at(end, row), at(end, row + 1), at(start, row + 1)],
+                     palette[(index * 13 + row * 7 + index * row * 3) % len(palette)])
+                line([at(start, row), at(start, row + 1)], shade)
+                if end - start > 0.28 and (index + row) % 3 == 0:
+                    line([at(start + 0.10, row + 1), at(end - 0.08, row + 1)], glint)
+                start, seam = end, seam + step
+            line([at(west, row), at(east, row)], shade)
+
+    slope(north, ("#965039", "#a96044", "#ab6548", "#a35b40"), "#784332", "#b67251")
+    slope(south, ("#b06b48", "#aa603f", "#bc7350", "#b6704b", "#a75e42"), "#864732", "#c98157")
+    for y in (north, south):
+        face([(west, y, HEIGHT + 1), (east, y, HEIGHT + 1),
+              (east, y, HEIGHT - 5), (west, y, HEIGHT - 5)], "#784e37", DARK)
+        line([(west, y, HEIGHT), (east, y, HEIGHT)], "#a4754f")
+        line([(west, middle, ridge), (west, y, HEIGHT)], DARK, 3)
+    line([(west, middle, ridge), (east, middle, ridge)], "#713d2c", 4)
+    line([(west, middle, ridge + 1), (east, middle, ridge + 1)], "#c18055", 2)
+    return image, (-left, -top), (
+        project(width - 1, 0), project(width - 1, height - 1), project(0, height - 1),
+    )
+
+
 def project(x, y):
     return int(32 * (x + y)), int(16 * (y - x))
 
@@ -100,10 +184,10 @@ def paste(target, sprite, at):
     target.alpha_composite(sprite, at)
 
 
-def preview(pieces, width, height, door, furniture, output):
+def preview(pieces, width, height, door, furniture, output, closed=False):
     # 원본 스프라이트와 게임의 피벗을 쓰는 정적 조립 확인용 장면.
-    image = Image.new("RGBA", (640, 352), "#78804d")
-    offset = (72, 166)
+    image = Image.new("RGBA", (640, 388 if closed else 352), "#78804d")
+    offset = (72, 202 if closed else 166)
 
     def screen(x, y):
         px, py = project(x, y)
@@ -169,14 +253,29 @@ def preview(pieces, width, height, door, furniture, output):
         sheet = Image.open(characters / id_ / f"{id_}_sheet.png").convert("RGBA")
         items.append((project(*at)[1], sheet.crop((0, 0, 32, 48)), *at, (16, 47)))
 
+    if closed:
+        for y in range(south):
+            add("window_y" if y in (3, 5) else "wall_y", 0, y, dy=1)
+        for x in range(east):
+            if x == door:
+                continue
+            if x == door - 1:
+                add("doorway", x, south, dx=2)
+            else:
+                add("window_x" if x in (1, east - 2) else "wall_x", x, south, dx=1)
+
     for _, sprite, x, y, anchor in sorted(items, key=lambda item: item[0]):
         at_tile(sprite, x, y, anchor)
+    if closed:
+        sprite, anchor, _ = pieces["roof"]
+        at_tile(sprite, 0, 0, anchor)
     image.save(output)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", type=Path)
+    parser.add_argument("--closed-preview", type=Path)
     args = parser.parse_args()
     pieces = {}
     for id_, (x, y, *ends) in FOUNDATION.items():
@@ -194,6 +293,8 @@ def main():
     x0, y0, width, height = level["building"]["rect"]
     door_x, door_y = level["building"]["doors"][0]
     assert door_y == y0 + height - 1
+    pieces["roof"] = roof(width, height)
+    pieces["doorway"] = doorway()
 
     manifest = []
     for id_, (image, (x, y), ends) in pieces.items():
@@ -201,17 +302,22 @@ def main():
         assert 0 <= x < image.width and 0 <= y < image.height, id_
         assert all(0 <= x + dx <= image.width and 0 <= y + dy < image.height for dx, dy in ends), id_
         if not id_.startswith("foundation_"):
-            image.save(KIT / f"{id_}.png")
+            path = KIT / f"{id_}.png"
+            if not path.exists() or Image.open(path).convert("RGBA").tobytes() != image.tobytes():
+                image.save(path)
         manifest.append(dict(id=id_, anchorX=x, anchorY=y, size=list(image.size), ends=list(ends)))
     config = dict(width=width, height=height, foundationDrop=DROP, pieces=manifest)
     (KIT / "kit.json").write_bytes((json.dumps(config, indent=2) + "\n").encode())
-    if args.preview:
+    if args.preview or args.closed_preview:
         furniture = [
             ("hearth" if item["type"] == "stove" else item["type"], (x - x0, y - y0))
             for item in level["furniture"]
             for x, y in [item["pos"]]
         ]
-        preview(pieces, width, height, door_x - x0, furniture, args.preview)
+        if args.preview:
+            preview(pieces, width, height, door_x - x0, furniture, args.preview)
+        if args.closed_preview:
+            preview(pieces, width, height, door_x - x0, furniture, args.closed_preview, closed=True)
 
 
 if __name__ == "__main__":

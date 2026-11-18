@@ -229,7 +229,7 @@ namespace Talehold.Tests
             Assert.IsTrue(pieces.Where(p => p.at == door || p.end == door)
                 .All(p => p.id == "foundation_threshold_south"));
             Assert.IsTrue(pieces.Any(p => p.id == "entry_sign" && p.at == new SimTile(door.X + 1, door.Y)));
-            foreach (var id in pieces.Select(p => p.id).Distinct())
+            foreach (var id in pieces.Select(p => p.id).Concat(new[] { "roof", "doorway" }).Distinct())
             {
                 var sprite = Resources.Load<Sprite>(root + id);
                 Assert.IsNotNull(sprite, id);
@@ -247,9 +247,29 @@ namespace Talehold.Tests
                 Assert.AreEqual(pieces.Count, host.transform.Cast<Transform>().Count(t => t.name.StartsWith("Building kit ")));
                 Assert.AreEqual(0, map.MissingCount);
 
+                var roof = host.transform.Find("Building roof canteen").GetComponent<SpriteRenderer>();
+                var entry = host.transform.Find("Building exterior doorway").GetComponent<SpriteRenderer>();
+                var tavern = world.Map.Def.Buildings.Single(b => b.Place == "tavern");
+                var tavernRoof = host.transform.Find("Building closed tavern").GetComponent<SpriteRenderer>();
+                Assert.IsTrue(roof.enabled);
+                Assert.IsTrue(entry.enabled);
+
+                map.SetCutawayTarget(World2dPlan.ToWorld(door.X, door.Y - 1));
+                Assert.IsFalse(roof.enabled);
+                Assert.IsFalse(entry.enabled);
+                Assert.IsTrue(tavernRoof.enabled);
+                map.SetCutawayTarget(World2dPlan.ToWorld(door.X, door.Y));
+                Assert.IsFalse(roof.enabled);
+
+                map.SetCutawayTarget(World2dPlan.ToWorld(tavern.Rect[0] + 2, tavern.Rect[1] + 2));
+                Assert.IsTrue(roof.enabled);
+                Assert.IsTrue(entry.enabled);
+                Assert.IsFalse(tavernRoof.enabled);
+
                 pixel.BuildingKits.Remove(d.Place);
                 map.Rebuild(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
                 Assert.IsNotNull(host.transform.Find("Clipped floor wood"));
+                Assert.IsNull(host.transform.Find("Building roof canteen"));
                 Assert.IsTrue(host.transform.Cast<Transform>().Any(t => t.name.StartsWith("Foundation ")));
                 Assert.IsFalse(host.transform.Cast<Transform>().Any(t => t.name.StartsWith("Building kit ")));
                 Assert.AreEqual(0, map.MissingCount);

@@ -18,10 +18,8 @@ namespace Talehold.View.World3D
         readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
         readonly Dictionary<Texture, Material> _floorMats = new Dictionary<Texture, Material>();
         Material _spriteMat;
-        BuildingDef _cutawayBuilding;
-        SpriteRenderer _cutawayClosed;
-        SpriteRenderer _cutawayOpen;
-        bool _cutawayIsOpen;
+        readonly List<(BuildingDef building, SpriteRenderer[] closed, SpriteRenderer open)> _cutaways =
+            new List<(BuildingDef, SpriteRenderer[], SpriteRenderer)>();
 
         public PlaceholderArt.Layout Layout { get; private set; }
         public int SpriteCount { get; private set; }
@@ -43,10 +41,7 @@ namespace Talehold.View.World3D
 
         public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture, SiteMarks marks = null)
         {
-            _cutawayBuilding = null;
-            _cutawayClosed = null;
-            _cutawayOpen = null;
-            _cutawayIsOpen = false;
+            _cutaways.Clear();
             _b = b;
             _p = b.Pixel2d;
             Layout = PlaceholderArt.Analyze(map, art);
@@ -232,30 +227,31 @@ namespace Talehold.View.World3D
             var center = World2dPlan.ToWorld(x0 + (building.Rect[2] - 1) * 0.5f,
                 y0 + (building.Rect[3] - 1) * 0.5f);
             var at = center + new Vector3(look.OffsetX, look.OffsetY);
-            _cutawayClosed = Place("Building closed " + building.Place, closed,
+            var closedRenderer = Place("Building closed " + building.Place, closed,
                 new Vector3(at.x, at.y, look.ClosedZ), Color.white).GetComponent<SpriteRenderer>();
-            _cutawayOpen = Place("Building open " + building.Place, open,
+            var openRenderer = Place("Building open " + building.Place, open,
                 new Vector3(at.x, at.y, look.OpenZ), Color.white).GetComponent<SpriteRenderer>();
-            _cutawayClosed.transform.localScale = Vector3.one * look.Scale;
-            _cutawayOpen.transform.localScale = Vector3.one * look.Scale;
-            _cutawayOpen.enabled = false;
-            _cutawayBuilding = building;
+            closedRenderer.transform.localScale = Vector3.one * look.Scale;
+            openRenderer.transform.localScale = Vector3.one * look.Scale;
+            openRenderer.enabled = false;
+            _cutaways.Add((building, new[] { closedRenderer }, openRenderer));
             return true;
         }
 
-        /// <summary>시점 고정 주민의 발 또는 자유 카메라 중심이 실내에 들어오면 연다.</summary>
         public void SetCutawayTarget(Vector3 target)
         {
-            if (_cutawayBuilding == null || _cutawayClosed == null || _cutawayOpen == null) return;
             var tile = World2dPlan.ToTile(target);
-            var rect = _cutawayBuilding.Rect;
-            bool withinWall = tile.X >= rect[0] && tile.X < rect[0] + rect[2] &&
-                tile.Y >= rect[1] && tile.Y < rect[1] + rect[3];
-            bool showOpen = _cutawayBuilding.IsInterior(tile) || (_cutawayIsOpen && withinWall);
-            if (showOpen == _cutawayIsOpen) return;
-            _cutawayIsOpen = showOpen;
-            _cutawayClosed.enabled = !showOpen;
-            _cutawayOpen.enabled = showOpen;
+            foreach (var (building, closed, open) in _cutaways)
+            {
+                var rect = building.Rect;
+                bool withinWall = tile.X >= rect[0] && tile.X < rect[0] + rect[2] &&
+                    tile.Y >= rect[1] && tile.Y < rect[1] + rect[3];
+                bool isOpen = !closed[0].enabled;
+                bool showOpen = building.IsInterior(tile) || (isOpen && withinWall);
+                if (showOpen == isOpen) continue;
+                foreach (var part in closed) part.enabled = !showOpen;
+                if (open != null) open.enabled = showOpen;
+            }
         }
 
         Sprite Load(string folder, string name)
@@ -324,20 +320,42 @@ namespace Talehold.View.World3D
         void DrawBuildingKit(BuildingDef building, string folder, BuildingKit2D.Kit kit)
         {
             foreach (var (id, at, end) in BuildingKit2D.Place(building))
-            {
-                var piece = kit.pieces.First(p => p != null && p.id == id);
-                var sprite = Load(folder, id);
-                var start = World2dPlan.ToWorld(at.X, at.Y);
-                var finish = World2dPlan.ToWorld(end.X, end.Y);
-                var offset = BuildingKit2D.PivotOffset(sprite, piece);
-                float drop = id.StartsWith("foundation_", System.StringComparison.Ordinal)
-                    ? kit.foundationDrop / World2dPlan.PixelsPerUnit : 0f;
-                float depth = (start.y + finish.y) * 0.5f * _p.ZPerY;
-                // 기둥은 만나는 벽 구간보다 앞에 그리고 동일 위치의 심도 충돌을 피한다.
-                if (id == "post") depth -= (0.25f * _p.ZPerY + 0.0001f);
-                Place("Building kit " + id, sprite,
-                    new Vector3(start.x + offset.x, start.y + offset.y - drop, depth), Color.white);
-            }
+                PlaceKitPiece(folder, kit, id, at, end, "Building kit " + id);
+
+            var roof = kit.pieces.FirstOrDefault(piece => piece != null && piece.id == "roof");
+            var doorway = kit.pieces.FirstOrDefault(piece => piece != null && piece.id == "doorway");
+            if (roof == null || doorway == null || Load(folder, roof.id) == null || Load(folder, doorway.id) == null)
+                return;
+
+            var closed = new List<SpriteRenderer>();
+            foreach (var (id, at, end) in BuildingKit2D.Exterior(building))
+                closed.Add(PlaceKitPiece(folder, kit, id, at, end, "Building exterior " + id));
+
+            var origin = World2dPlan.ToWorld(building.Rect[0], building.Rect[1]);
+            int south = building.Rect[1] + building.Rect[3] - 1;
+            var front = World2dPlan.ToWorld(building.Rect[0], south);
+            var roofSprite = Load(folder, roof.id);
+            var roofOffset = BuildingKit2D.PivotOffset(roofSprite, roof);
+            // The roof covers the full interior, so sort it ahead of the nearest foundation tile.
+            closed.Add(Place("Building roof " + building.Place, roofSprite,
+                new Vector3(origin.x + roofOffset.x, origin.y + roofOffset.y, (front.y - 0.5f) * _p.ZPerY),
+                Color.white).GetComponent<SpriteRenderer>());
+            _cutaways.Add((building, closed.ToArray(), null));
+        }
+
+        SpriteRenderer PlaceKitPiece(string folder, BuildingKit2D.Kit kit, string id, SimTile at, SimTile end, string name)
+        {
+            var piece = kit.pieces.First(p => p != null && p.id == id);
+            var sprite = Load(folder, id);
+            var start = World2dPlan.ToWorld(at.X, at.Y);
+            var finish = World2dPlan.ToWorld(end.X, end.Y);
+            var offset = BuildingKit2D.PivotOffset(sprite, piece);
+            float drop = id.StartsWith("foundation_", System.StringComparison.Ordinal)
+                ? kit.foundationDrop / World2dPlan.PixelsPerUnit : 0f;
+            float depth = (start.y + finish.y) * 0.5f * _p.ZPerY;
+            if (id == "post") depth -= (0.25f * _p.ZPerY + 0.0001f);
+            return Place(name, sprite, new Vector3(start.x + offset.x, start.y + offset.y - drop, depth),
+                Color.white).GetComponent<SpriteRenderer>();
         }
 
         /// <summary>기단 중심선 바깥의 목재 바닥 반 칸을 잘라, 기존 지면이 그대로 보이게 한다.</summary>

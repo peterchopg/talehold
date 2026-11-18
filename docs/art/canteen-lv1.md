@@ -4,6 +4,10 @@
 
 ![기존 바닥·가구·주민을 사용해 조립한 정적 식당 견본](pixel2d/canteen_lv1_assembly.png)
 
+![기와 지붕과 앞벽을 얹은 닫힌 식당 견본](pixel2d/canteen_lv1_closed.png)
+
+닫힌 외관은 황토색 기와 맞배지붕과 앞벽으로 구성한다. 카메라 중심이 식당 내부 칸으로 들어가면 지붕·앞벽을 숨기고 기존 기단·가구·주민을 보여 준다. 벽이나 문턱을 지나는 동안 열린 상태를 유지하며, 건물 범위를 벗어나면 다시 닫힌다. 선술집은 별도로 판정한다.
+
 ## 다음 건물에도 적용할 작업 방식
 
 1. **게임의 장소 데이터부터 읽는다.** 식당 Lv1은 `[6,21,8,9]`, 남쪽 문 `(9,29)`, 식탁 `(8,24)·(11,24)`, 화덕 `(11,28)`이다. 문 양옆에 문턱과 기둥을 배치하고 간판은 통행의 오른쪽에 단다. 가구와 주민은 게임의 기존 위치 데이터를 쓴다.
@@ -13,12 +17,12 @@
 
 ## 출력과 적용
 
-- `Assets/Resources/Pixel2D/Buildings/canteen_lv1/`에 부품 PNG 11장과 엔진이 읽는 `kit.json`을 둔다. 기단 직선 x/y·앞 모서리·남쪽 문턱 4장을 기존 승인본에서 재사용했다. 벽/창 x/y와 구조 기둥·문기둥·간판 기둥 7장은 아래 레시피로 생성한다.
+- `Assets/Resources/Pixel2D/Buildings/canteen_lv1/`에 부품 PNG 13장과 엔진이 읽는 `kit.json`을 둔다. 기단 직선 x/y·앞 모서리·남쪽 문턱 4장을 기존 승인본에서 재사용했다. 벽/창 x/y와 구조 기둥·문기둥·간판 기둥 7장은 아래 레시피로 생성한다. 닫힌 외관용 roof.png와 2칸 폭의 doorway.png도 같은 레시피에서 생성한다.
 - `balance.json`의 `world3d.pixel2d.buildingKits.canteen`이 폴더 ID를 가리킨다. 배치 코드가 직사각형, 치수, 남쪽 문과 필수 스프라이트를 확인한다. 상위 레벨, 다른 구조, 빠진 부품은 기존 벽·바닥 경로를 사용한다.
 - 마루는 기존 나무 타일을 벽 중심선에서 자른다. 밖의 지면과 길은 기존 지면 경로에서 그린다. 시각적인 기단 내림은 5px이며 격자 접합점에는 영향을 주지 않는다. 지붕은 15.2의 열린 실내 표현을 따른다.
 
 ```powershell
-python docs/art/tools/make_canteen_lv1.py --preview docs/art/pixel2d/canteen_lv1_assembly.png
+python docs/art/tools/make_canteen_lv1.py --preview docs/art/pixel2d/canteen_lv1_assembly.png --closed-preview docs/art/pixel2d/canteen_lv1_closed.png
 ```
 
 레시피는 PNG 크기·투명도·앵커와 끝점 범위를 검사한다. 재실행 결과의 파일 해시가 일치했다. 실제 맵 데이터 검사에서 38개 배치, 문 `(9,29)`에 문턱만 놓이는 규칙, Lv2의 기존 렌더링 선택을 확인했다. 미리보기는 기존 주민 그림을 고정 위치에 둔 정적 장면이다. Unity 배치 실행은 라이선스 연결에서 막혔으며, 가림과 주민의 실제 행동은 Main에서 확인한다.
