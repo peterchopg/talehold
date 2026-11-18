@@ -323,19 +323,22 @@ namespace Talehold.View.World3D
                 PlaceKitPiece(folder, kit, id, at, end, "Building kit " + id);
 
             bool hasAnnex = BuildingKit2D.HasAnnex(building, kit);
+            bool extended = BuildingKit2D.IsExtended(building, kit);
+            string annexId = extended ? "roof_annex_extended" : "roof_annex";
+            string roofId = extended ? "roof_extended" : "roof";
             var annex = hasAnnex
-                ? kit.pieces.FirstOrDefault(piece => piece != null && piece.id == "roof_annex")
+                ? kit.pieces.FirstOrDefault(piece => piece != null && piece.id == annexId)
                 : null;
             if (hasAnnex && (annex == null || Load(folder, annex.id) == null))
                 return;
 
-            var roof = kit.pieces.FirstOrDefault(piece => piece != null && piece.id == "roof");
+            var roof = kit.pieces.FirstOrDefault(piece => piece != null && piece.id == roofId);
             var doorway = kit.pieces.FirstOrDefault(piece => piece != null && piece.id == "doorway");
             if (roof == null || doorway == null || Load(folder, roof.id) == null || Load(folder, doorway.id) == null)
                 return;
 
             var closed = new List<SpriteRenderer>();
-            foreach (var (id, at, end) in BuildingKit2D.Exterior(building))
+            foreach (var (id, at, end) in BuildingKit2D.Exterior(building, kit))
                 closed.Add(PlaceKitPiece(folder, kit, id, at, end, "Building exterior " + id));
 
             int west = building.Rect[0], north = building.Rect[1];

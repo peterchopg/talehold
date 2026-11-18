@@ -17,8 +17,8 @@
 
 ## 출력과 적용
 
-- `Assets/Resources/Pixel2D/Buildings/canteen_lv1/`에 부품 PNG 15장과 엔진이 읽는 `kit.json`을 둔다. 기단 직선 x/y·앞 모서리·남쪽 문턱 4장을 기존 승인본에서 재사용했다. 벽/창 x/y와 구조 기둥·문기둥·간판 기둥 7장은 아래 레시피로 생성한다. 닫힌 외관용 roof.png와 2칸 폭의 doorway.png도 같은 레시피에서 생성한다.
-- `balance.json`의 `world3d.pixel2d.buildingKits.canteen`이 폴더 ID를 가리킨다. 배치 코드가 직사각형, 치수, 남쪽 문과 필수 스프라이트를 확인한다. Lv1과 명세의 Lv2 구조가 대상이다. Lv3와 다른 구조는 기존 벽·바닥 경로를 사용한다.
+- `Assets/Resources/Pixel2D/Buildings/canteen_lv1/`에 부품 PNG 17장과 엔진이 읽는 `kit.json`을 둔다. 기단 직선 x/y·앞 모서리·남쪽 문턱 4장을 기존 승인본에서 재사용했다. 벽/창 x/y와 구조 기둥·문기둥·간판 기둥 7장은 아래 레시피로 생성한다. 닫힌 외관용 roof.png와 2칸 폭의 doorway.png도 같은 레시피에서 생성한다.
+- `balance.json`의 `world3d.pixel2d.buildingKits.canteen`이 폴더 ID를 가리킨다. 배치 코드가 직사각형, 치수, 남쪽 문과 필수 스프라이트를 확인해 Lv1 홀, Lv2 동쪽 주방, Lv3 남쪽 증축을 조립한다.
 - 마루는 기존 나무 타일을 벽 중심선에서 자른다. 밖의 지면과 길은 기존 지면 경로에서 그린다. 시각적인 기단 내림은 5px이며 격자 접합점에는 영향을 주지 않는다. 지붕은 15.2의 열린 실내 표현을 따른다.
 
 ```powershell
@@ -36,4 +36,15 @@ Lv1의 식사 홀 지붕과 남쪽 출입구를 재사용한다. 동쪽 증축�
 
 ```powershell
 python docs/art/tools/make_canteen_lv1.py --lv2-preview docs/art/pixel2d/canteen_lv2_open.png --lv2-closed-preview docs/art/pixel2d/canteen_lv2_closed.png
+```
+
+## Lv3 남쪽 식사 공간 증축
+
+남쪽으로 3칸을 늘려 식탁 두 개와 식사 자리 8개를 더한다. 출입구와 문턱은 (9,32)에 맞추고, 주방 통로 (13,26)와 기존 칸막이를 유지한다. 홀과 주방의 지붕을 남쪽으로 연장하고, 증축부의 창문과 기둥은 기존 벽 모듈을 사용한다.
+
+- [열린 내부 조립](pixel2d/canteen_lv3_open.png)
+- [닫힌 외관 조립](pixel2d/canteen_lv3_closed.png)
+
+```powershell
+python docs/art/tools/make_canteen_lv1.py --lv3-preview docs/art/pixel2d/canteen_lv3_open.png --lv3-closed-preview docs/art/pixel2d/canteen_lv3_closed.png
 ```

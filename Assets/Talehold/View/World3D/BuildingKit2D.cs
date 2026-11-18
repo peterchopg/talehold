@@ -25,16 +25,20 @@ namespace Talehold.View.World3D
             public int height;
             public int foundationDrop;
             public int annexWidth;
+            public int extendedHeight;
             public Piece[] pieces;
         }
 
         public static bool Fits(BuildingDef building, Kit kit)
         {
-            if (kit == null || !building.Valid || kit.height != building.Rect[3] ||
+            if (kit == null || !building.Valid ||
                 kit.width < 6 || kit.height < 8 || building.Partitions == null ||
                 building.Doors == null || building.Doors.Any(door => door == null || door.Length != 2)) return false;
 
-            int west = building.Rect[0], north = building.Rect[1], south = north + kit.height - 1;
+            if (building.Rect[3] != kit.height && !(HasAnnex(building, kit) && IsExtended(building, kit)))
+                return false;
+
+            int west = building.Rect[0], north = building.Rect[1], south = north + building.Rect[3] - 1;
             var entrances = building.Doors.Where(door => door[1] == south).ToArray();
             if (entrances.Length != 1 || entrances[0][0] < west + 2 || entrances[0][0] > west + kit.width - 3)
                 return false;
@@ -47,12 +51,15 @@ namespace Talehold.View.World3D
             int seam = west + kit.width - 1;
             var partition = building.Partitions[0];
             return partition != null && partition.Length == 4 && partition[0] == seam && partition[2] == seam &&
-                partition[1] == north + 1 && partition[3] == south - 1 &&
+                partition[1] == north + 1 && partition[3] == north + kit.height - 2 &&
                 building.Doors.Any(door => door[0] == seam && door[1] > partition[1] && door[1] < partition[3]);
         }
 
         public static bool HasAnnex(BuildingDef building, Kit kit) =>
             kit.annexWidth > 1 && building.Rect[2] == kit.width + kit.annexWidth - 1;
+
+        public static bool IsExtended(BuildingDef building, Kit kit) =>
+            kit.extendedHeight > kit.height && building.Rect[3] == kit.extendedHeight;
 
         public static IEnumerable<(string id, Tile at, Tile end)> Place(BuildingDef building, Kit kit)
         {
@@ -69,7 +76,9 @@ namespace Talehold.View.World3D
             for (int y = north; y < south; y++)
             {
                 var at = new Tile(east, y);
-                yield return (y == north + 2 || y == north + 5 ? "window_y" : "wall_y", at, new Tile(east, y + 1));
+                bool window = y == north + 2 || y == north + 5 ||
+                    (IsExtended(building, kit) && y == south - 2);
+                yield return (window ? "window_y" : "wall_y", at, new Tile(east, y + 1));
             }
 
             for (int x = west + 1; x < east; x++)
@@ -100,20 +109,26 @@ namespace Talehold.View.World3D
             foreach (var at in new[] { new Tile(west, north), new Tile(east, north), new Tile(east, south),
                 new Tile(west + 2, north), new Tile(west + 5, north), new Tile(east, north + 3), new Tile(east, north + 6) })
                 yield return ("post", at, at);
+            if (IsExtended(building, kit))
+            {
+                var extensionJoint = new Tile(east, north + kit.height - 1);
+                yield return ("post", extensionJoint, extensionJoint);
+            }
             var left = new Tile(door - 1, south);
             var right = new Tile(door + 1, south);
             yield return ("entry_post", left, left);
             yield return ("entry_sign", right, right);
         }
 
-        public static IEnumerable<(string id, Tile at, Tile end)> Exterior(BuildingDef building)
+        public static IEnumerable<(string id, Tile at, Tile end)> Exterior(BuildingDef building, Kit kit)
         {
             int west = building.Rect[0], north = building.Rect[1];
             int east = west + building.Rect[2] - 1, south = north + building.Rect[3] - 1;
             int door = building.Doors.First(d => d[1] == south)[0];
 
             for (int y = north; y < south; y++)
-                yield return (y == north + 3 || y == north + 5 ? "window_y" : "wall_y",
+                yield return (y == north + 3 || y == north + 5 ||
+                    (IsExtended(building, kit) && y == south - 2) ? "window_y" : "wall_y",
                     new Tile(west, y), new Tile(west, y + 1));
             for (int x = west; x < east; x++)
             {

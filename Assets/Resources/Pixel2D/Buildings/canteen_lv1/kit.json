@@ -3,6 +3,7 @@
   "height": 9,
   "foundationDrop": 5,
   "annexWidth": 6,
+  "extendedHeight": 12,
   "pieces": [
     {
       "id": "foundation_x",
@@ -231,6 +232,52 @@
         [
           32,
           16
+        ]
+      ]
+    },
+    {
+      "id": "roof_extended",
+      "anchorX": 18,
+      "anchorY": 196,
+      "size": [
+        606,
+        375
+      ],
+      "ends": [
+        [
+          224,
+          -112
+        ],
+        [
+          576,
+          64
+        ],
+        [
+          352,
+          176
+        ]
+      ]
+    },
+    {
+      "id": "roof_annex_extended",
+      "anchorX": 18,
+      "anchorY": 147,
+      "size": [
+        542,
+        326
+      ],
+      "ends": [
+        [
+          160,
+          -80
+        ],
+        [
+          512,
+          96
+        ],
+        [
+          352,
+          176
         ]
       ]
     }

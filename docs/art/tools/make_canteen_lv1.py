@@ -203,10 +203,12 @@ def paste(target, sprite, at):
     target.alpha_composite(sprite, at)
 
 
-def preview(pieces, width, height, door, furniture, output, closed=False, annex=None):
+def preview(pieces, width, height, door, furniture, output, closed=False, annex=None, extension_joint=None):
     # 원본 스프라이트와 게임의 피벗을 쓰는 정적 조립 확인용 장면.
     annex_headroom = 88 if annex else 0
-    image = Image.new("RGBA", (800 if annex else 640, (388 if closed else 352) + annex_headroom), "#78804d")
+    extension_space = 96 if extension_joint is not None else 0
+    image = Image.new("RGBA", ((800 if annex else 640) + extension_space,
+                               (388 if closed else 352) + annex_headroom + extension_space), "#78804d")
     offset = (72, (202 if closed else 166) + annex_headroom)
 
     def screen(x, y):
@@ -220,8 +222,9 @@ def preview(pieces, width, height, door, furniture, output, closed=False, annex=
     ground = Image.open(PIXEL / "Floors/grass.png").convert("RGBA")
     dirt = Image.open(PIXEL / "Floors/dirt.png").convert("RGBA")
     wood = Image.open(PIXEL / "Floors/wood.png").convert("RGBA")
-    for y in range(-12, 20):
-        for x in range(-12, 20):
+    ground_limit = 24 if extension_joint is not None else 20
+    for y in range(-12, ground_limit):
+        for x in range(-12, ground_limit):
             at_tile(dirt if y == height else ground, x, y, (32, 16))
     floor = Image.new("RGBA", image.size)
     for y in range(height):
@@ -246,7 +249,8 @@ def preview(pieces, width, height, door, furniture, output, closed=False, annex=
     for x in range(east):
         add("window_x" if x in (2, 4) or (annex and x == annex[0] + 2) else "wall_x", x, 0, dx=1)
     for y in range(south):
-        add("window_y" if y in (2, 5) else "wall_y", east, y, dy=1)
+        window = y in (2, 5) or (extension_joint is not None and y == south - 2)
+        add("window_y" if window else "wall_y", east, y, dy=1)
     for x in range(1, east):
         add("foundation_threshold_south" if x in (door - 1, door) else "foundation_x", x, south, dx=1)
     for y in range(south - 1):
@@ -254,6 +258,8 @@ def preview(pieces, width, height, door, furniture, output, closed=False, annex=
     add("foundation_corner_front", 0, south)
     for x, y in [(0, 0), (east, 0), (east, south), (2, 0), (5, 0), (east, 3), (east, 6)]:
         add("post", x, y)
+    if extension_joint is not None:
+        add("post", east, extension_joint)
     add("entry_post", door - 1, south)
     add("entry_sign", door + 1, south)
 
@@ -283,7 +289,8 @@ def preview(pieces, width, height, door, furniture, output, closed=False, annex=
 
     if closed:
         for y in range(south):
-            add("window_y" if y in (3, 5) else "wall_y", 0, y, dy=1)
+            window = y in (3, 5) or (extension_joint is not None and y == south - 2)
+            add("window_y" if window else "wall_y", 0, y, dy=1)
         for x in range(east):
             if x == door:
                 continue
@@ -295,10 +302,11 @@ def preview(pieces, width, height, door, furniture, output, closed=False, annex=
     for _, sprite, x, y, anchor in sorted(items, key=lambda item: item[0]):
         at_tile(sprite, x, y, anchor)
     if closed:
+        suffix = "_extended" if extension_joint is not None else ""
         if annex:
-            sprite, anchor, _ = pieces["roof_annex"]
+            sprite, anchor, _ = pieces["roof_annex" + suffix]
             at_tile(sprite, annex[0], 0, anchor)
-        sprite, anchor, _ = pieces["roof"]
+        sprite, anchor, _ = pieces["roof" + suffix]
         at_tile(sprite, 0, 0, anchor)
     image.save(output)
 
@@ -309,6 +317,8 @@ def main():
     parser.add_argument("--closed-preview", type=Path)
     parser.add_argument("--lv2-preview", type=Path)
     parser.add_argument("--lv2-closed-preview", type=Path)
+    parser.add_argument("--lv3-preview", type=Path)
+    parser.add_argument("--lv3-closed-preview", type=Path)
     args = parser.parse_args()
     pieces = {}
     for id_, (x, y, *ends) in FOUNDATION.items():
@@ -333,6 +343,10 @@ def main():
     annex_width = expanded_width - width + 1
     pieces["roof_annex"] = roof(annex_width, height, kitchen=True)
     pieces["partition_y"] = wall("y", False, height=22)
+    extended = facility["levels"][2]
+    extended_height = extended["building"]["rect"][3]
+    pieces["roof_extended"] = roof(width, extended_height)
+    pieces["roof_annex_extended"] = roof(annex_width, extended_height, kitchen=True)
 
     manifest = []
     for id_, (image, (x, y), ends) in pieces.items():
@@ -344,7 +358,8 @@ def main():
             if not path.exists() or Image.open(path).convert("RGBA").tobytes() != image.tobytes():
                 image.save(path)
         manifest.append(dict(id=id_, anchorX=x, anchorY=y, size=list(image.size), ends=list(ends)))
-    config = dict(width=width, height=height, foundationDrop=DROP, annexWidth=annex_width, pieces=manifest)
+    config = dict(width=width, height=height, foundationDrop=DROP, annexWidth=annex_width,
+                  extendedHeight=extended_height, pieces=manifest)
     (KIT / "kit.json").write_bytes((json.dumps(config, indent=2) + "\n").encode())
     if args.preview or args.closed_preview:
         furniture = [
@@ -357,20 +372,30 @@ def main():
         if args.closed_preview:
             preview(pieces, width, height, door_x - x0, furniture, args.closed_preview, closed=True)
 
-    if args.lv2_preview or args.lv2_closed_preview:
-        seam, part_start, _, part_end = expanded["building"]["partitions"][0]
-        passage = next(y for x, y in expanded["building"]["doors"] if x == seam and y < door_y)
+    for layout, open_path, closed_path, joint in (
+        (expanded, args.lv2_preview, args.lv2_closed_preview, None),
+        (extended, args.lv3_preview, args.lv3_closed_preview, height - 1),
+    ):
+        if not (open_path or closed_path):
+            continue
+        building = layout["building"]
+        assert building["rect"][:2] == [x0, y0]
+        _, _, layout_width, layout_height = building["rect"]
+        entry = next(x for x, y in building["doors"] if y == y0 + layout_height - 1)
+        seam, part_start, _, part_end = building["partitions"][0]
+        passage = next(y for x, y in building["doors"] if x == seam and part_start < y < part_end)
         annex = (seam - x0, part_start - y0, part_end - y0, passage - y0)
         furniture = [
             ("hearth" if item["type"] == "stove" else item["type"], (x - x0, y - y0))
-            for item in expanded["furniture"]
+            for item in layout["furniture"]
             for x, y in [item["pos"]]
         ]
-        if args.lv2_preview:
-            preview(pieces, expanded_width, height, door_x - x0, furniture, args.lv2_preview, annex=annex)
-        if args.lv2_closed_preview:
-            preview(pieces, expanded_width, height, door_x - x0, furniture, args.lv2_closed_preview,
-                    closed=True, annex=annex)
+        if open_path:
+            preview(pieces, layout_width, layout_height, entry - x0, furniture, open_path,
+                    annex=annex, extension_joint=joint)
+        if closed_path:
+            preview(pieces, layout_width, layout_height, entry - x0, furniture, closed_path,
+                    closed=True, annex=annex, extension_joint=joint)
 
 
 if __name__ == "__main__":
