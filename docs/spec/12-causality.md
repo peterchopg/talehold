@@ -226,7 +226,7 @@ TopContributors(ledger, n, sign):
 | 같은 작업장에서 근무 중 (수동 상호작용, 작업장 안 사교) | 두 사람 중 **더 최근**의 `AssignJob` 명령 사실 |
 | 같은 숙소 | 더 최근의 `AssignBed` 명령 사실 (07 7.11) |
 | 훈련 짝 | `SetTrainingPartner` 명령 사실 |
-| 같은 분대 (전투·여파) | 그 웨이브의 `SaveDeployment`/`ConfirmDeployment` 명령 사실 |
+| 같은 분대 (상비 분대 훈련·전투·여파) | 가장 최근의 `SaveDeployment`/`ConfirmDeployment` 명령 사실 (06 6.5) |
 | 선술집·식당 등 공용 시설 | 그 시설을 연 사실(완공·정책). 없으면 붙이지 않는다 |
 | 스토리렛 장면 | 그 사건 사실 (경로 E) |
 | 동기가 이끈 행동 (찾아가기 등, 04 4.15) | 그 동기를 만든 사실 (Motive) |

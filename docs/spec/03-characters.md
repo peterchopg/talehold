@@ -420,6 +420,7 @@ class Memory {
 | Insulted | −25 | 50 | 모욕 대상 |
 | Fought (주먹다짐) | −35 | 60 | 주먹다짐 당사자 |
 | Reconciled | +35 | 70 | 화해 성공 |
+| DrilledTogether | +10 | 30 | 상비 분대로 웨이브 사이 함께 훈련 8시간 이상 (06 6.5) |
 | Comforted | +20 | 40 | 위로 받음 |
 | GiftReceived | +15 | 30 | 선물 받음 |
 | Punished | −40 | 70 | 성주의 처벌 대상 |
