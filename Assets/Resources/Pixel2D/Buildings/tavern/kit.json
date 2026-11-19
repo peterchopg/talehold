@@ -1,0 +1,291 @@
+{
+  "width": 8,
+  "height": 9,
+  "foundationDrop": 5,
+  "annexWidth": 5,
+  "extendedHeight": 11,
+  "annexWest": true,
+  "frontRails": true,
+  "porchFloor": "flagstone",
+  "pieces": [
+    {
+      "id": "foundation_x",
+      "sprite": "Blocks/foundation_x",
+      "anchorX": 7,
+      "anchorY": 32,
+      "size": [
+        46,
+        37
+      ],
+      "ends": [
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "foundation_y",
+      "sprite": "Blocks/foundation_y",
+      "anchorX": 7,
+      "anchorY": 16,
+      "size": [
+        46,
+        37
+      ],
+      "ends": [
+        [
+          32,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "foundation_corner_front",
+      "sprite": "Blocks/foundation_corner_front",
+      "anchorX": 39,
+      "anchorY": 32,
+      "size": [
+        78,
+        39
+      ],
+      "ends": [
+        [
+          -32,
+          -16
+        ],
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "foundation_threshold_south",
+      "sprite": "Blocks/foundation_threshold_south",
+      "anchorX": 7,
+      "anchorY": 29,
+      "size": [
+        54,
+        38
+      ],
+      "ends": [
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "post",
+      "anchorX": 7,
+      "anchorY": 55,
+      "size": [
+        15,
+        61
+      ],
+      "ends": []
+    },
+    {
+      "id": "entry_post",
+      "anchorX": 7,
+      "anchorY": 44,
+      "size": [
+        36,
+        50
+      ],
+      "ends": []
+    },
+    {
+      "id": "entry_sign",
+      "anchorX": 7,
+      "anchorY": 49,
+      "size": [
+        36,
+        55
+      ],
+      "ends": []
+    },
+    {
+      "id": "doorway",
+      "anchorX": 0,
+      "anchorY": 65,
+      "size": [
+        64,
+        68
+      ],
+      "ends": [
+        [
+          64,
+          -32
+        ]
+      ]
+    },
+    {
+      "id": "partition_y",
+      "anchorX": 0,
+      "anchorY": 48,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "roof",
+      "anchorX": 18,
+      "anchorY": 196,
+      "size": [
+        510,
+        327
+      ],
+      "ends": [
+        [
+          224,
+          -112
+        ],
+        [
+          480,
+          16
+        ],
+        [
+          256,
+          128
+        ]
+      ]
+    },
+    {
+      "id": "roof_annex",
+      "anchorX": 18,
+      "anchorY": 139,
+      "size": [
+        414,
+        270
+      ],
+      "ends": [
+        [
+          128,
+          -64
+        ],
+        [
+          384,
+          64
+        ],
+        [
+          256,
+          128
+        ]
+      ]
+    },
+    {
+      "id": "porch_beam_x",
+      "anchorX": 0,
+      "anchorY": 64,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "wall_x",
+      "anchorX": 0,
+      "anchorY": 64,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "window_x",
+      "anchorX": 0,
+      "anchorY": 64,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "rail_x",
+      "anchorX": 0,
+      "anchorY": 64,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "wall_y",
+      "anchorX": 0,
+      "anchorY": 48,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "window_y",
+      "anchorX": 0,
+      "anchorY": 48,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "rail_y",
+      "anchorX": 0,
+      "anchorY": 48,
+      "size": [
+        32,
+        67
+      ],
+      "ends": [
+        [
+          32,
+          16
+        ]
+      ]
+    }
+  ]
+}

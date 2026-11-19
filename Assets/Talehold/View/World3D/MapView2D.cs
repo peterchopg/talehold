@@ -20,8 +20,8 @@ namespace Talehold.View.World3D
         Material _spriteMat;
         GameObject _placementPreview;
         Sprite _placementSprite;
-        readonly List<(BuildingDef building, SpriteRenderer[] closed, SpriteRenderer open)> _cutaways =
-            new List<(BuildingDef, SpriteRenderer[], SpriteRenderer)>();
+        readonly List<(BuildingDef building, SpriteRenderer[] closed, SpriteRenderer[] open)> _cutaways =
+            new List<(BuildingDef, SpriteRenderer[], SpriteRenderer[])>();
 
         public MapScenery.Layout Layout { get; private set; }
         public int SpriteCount { get; private set; }
@@ -69,7 +69,14 @@ namespace Talehold.View.World3D
                 if (floor != null && TryBuildingKit(d, out var folder, out var kit) && Load("Floors", floor) != null)
                 {
                     kits.Add(d, (folder, kit));
-                    clippedFloors.Add((floor, d.Rect));
+                    if (BuildingKit2D.HasPorch(d, kit))
+                    {
+                        var r = d.Rect;
+                        int front = BuildingKit2D.RoofFront(d, kit);
+                        clippedFloors.Add((floor, new[] { r[0], r[1], r[2], kit.height }));
+                        clippedFloors.Add((kit.porchFloor, new[] { r[0], front, r[2], r[3] - kit.height + 1 }));
+                    }
+                    else clippedFloors.Add((floor, d.Rect));
                     continue;
                 }
                 World3dPixel2dFoundationPreview preview = null;
@@ -288,7 +295,7 @@ namespace Talehold.View.World3D
             closedRenderer.transform.localScale = Vector3.one * look.Scale;
             openRenderer.transform.localScale = Vector3.one * look.Scale;
             openRenderer.enabled = false;
-            _cutaways.Add((building, new[] { closedRenderer }, openRenderer));
+            _cutaways.Add((building, new[] { closedRenderer }, new[] { openRenderer }));
             return true;
         }
 
@@ -304,7 +311,7 @@ namespace Talehold.View.World3D
                 bool showOpen = building.IsInterior(tile) || (isOpen && withinWall);
                 if (showOpen == isOpen) continue;
                 foreach (var part in closed) part.enabled = !showOpen;
-                if (open != null) open.enabled = showOpen;
+                foreach (var part in open) part.enabled = showOpen;
             }
         }
 
@@ -367,47 +374,54 @@ namespace Talehold.View.World3D
             kit = JsonUtility.FromJson<BuildingKit2D.Kit>(manifest.text);
             if (!BuildingKit2D.Fits(building, kit) || kit.pieces == null) return false;
             var pieces = kit.pieces;
-            return BuildingKit2D.Place(building, kit).Select(placement => placement.id).Distinct().All(name =>
-                pieces.Any(piece => piece != null && piece.id == name) && Load(resourceFolder, name) != null);
+            var placements = BuildingKit2D.Place(building, kit).Concat(BuildingKit2D.Exterior(building, kit))
+                .Concat(BuildingKit2D.Roofs(building, kit));
+            if (kit.frontRails && !BuildingKit2D.HasPorch(building, kit))
+                placements = placements.Concat(BuildingKit2D.Rails(building, kit));
+            return placements.Select(p => p.id).Distinct().All(name =>
+            {
+                var piece = pieces.FirstOrDefault(p => p != null && p.id == name);
+                return piece != null && LoadKitSprite(resourceFolder, piece) != null;
+            }) && (!BuildingKit2D.HasPorch(building, kit) || Load("Floors", kit.porchFloor) != null);
+        }
+
+        Sprite LoadKitSprite(string folder, BuildingKit2D.Piece piece)
+        {
+            if (string.IsNullOrEmpty(piece.sprite)) return Load(folder, piece.id);
+            int split = piece.sprite.LastIndexOf('/');
+            return split > 0 ? Load(piece.sprite.Substring(0, split), piece.sprite.Substring(split + 1)) : null;
         }
 
         void DrawBuildingKit(BuildingDef building, string folder, BuildingKit2D.Kit kit)
         {
             foreach (var (id, at, end) in BuildingKit2D.Place(building, kit))
-                PlaceKitPiece(folder, kit, id, at, end, "Building kit " + id);
-
-            bool hasAnnex = BuildingKit2D.HasAnnex(building, kit);
-            bool extended = BuildingKit2D.IsExtended(building, kit);
-            string annexId = extended ? "roof_annex_extended" : "roof_annex";
-            string roofId = extended ? "roof_extended" : "roof";
-            var annex = hasAnnex
-                ? kit.pieces.FirstOrDefault(piece => piece != null && piece.id == annexId)
-                : null;
-            if (hasAnnex && (annex == null || Load(folder, annex.id) == null))
-                return;
-
-            var roof = kit.pieces.FirstOrDefault(piece => piece != null && piece.id == roofId);
-            var doorway = kit.pieces.FirstOrDefault(piece => piece != null && piece.id == "doorway");
-            if (roof == null || doorway == null || Load(folder, roof.id) == null || Load(folder, doorway.id) == null)
-                return;
+                PlaceKitPiece(folder, kit, id, at, end, "Building kit " + building.Place + " " + id);
 
             var closed = new List<SpriteRenderer>();
             foreach (var (id, at, end) in BuildingKit2D.Exterior(building, kit))
-                closed.Add(PlaceKitPiece(folder, kit, id, at, end, "Building exterior " + id));
-
-            int west = building.Rect[0], north = building.Rect[1];
-            int south = north + building.Rect[3] - 1;
-            if (annex != null)
-                closed.Add(PlaceKitRoof(building.Place + " annex", folder, annex, west + kit.width - 1, north, south));
-            closed.Add(PlaceKitRoof(building.Place, folder, roof, west, north, south));
-            _cutaways.Add((building, closed.ToArray(), null));
+                closed.Add(PlaceKitPiece(folder, kit, id, at, end, "Building exterior " + building.Place + " " + id));
+            foreach (var (id, at, end) in BuildingKit2D.Roofs(building, kit))
+            {
+                var roof = kit.pieces.First(p => p != null && p.id == id);
+                string name = id.StartsWith("roof_annex") ? building.Place + " annex" : building.Place;
+                closed.Add(PlaceKitRoof(name, folder, roof, at.X, at.Y, end.Y));
+            }
+            var open = new List<SpriteRenderer>();
+            if (kit.frontRails && !BuildingKit2D.HasPorch(building, kit))
+                foreach (var (id, at, end) in BuildingKit2D.Rails(building, kit))
+                {
+                    var rail = PlaceKitPiece(folder, kit, id, at, end, "Building open " + building.Place + " " + id);
+                    rail.enabled = false;
+                    open.Add(rail);
+                }
+            _cutaways.Add((building, closed.ToArray(), open.ToArray()));
         }
 
         SpriteRenderer PlaceKitRoof(string name, string folder, BuildingKit2D.Piece roof, int x, int north, int south)
         {
             var origin = World2dPlan.ToWorld(x, north);
             var front = World2dPlan.ToWorld(x, south);
-            var sprite = Load(folder, roof.id);
+            var sprite = LoadKitSprite(folder, roof);
             var offset = BuildingKit2D.PivotOffset(sprite, roof);
             // Sort each roof ahead of its interior, with the nearer hall roof covering the seam.
             return Place("Building roof " + name, sprite,
@@ -418,7 +432,7 @@ namespace Talehold.View.World3D
         SpriteRenderer PlaceKitPiece(string folder, BuildingKit2D.Kit kit, string id, SimTile at, SimTile end, string name)
         {
             var piece = kit.pieces.First(p => p != null && p.id == id);
-            var sprite = Load(folder, id);
+            var sprite = LoadKitSprite(folder, piece);
             var start = World2dPlan.ToWorld(at.X, at.Y);
             var finish = World2dPlan.ToWorld(end.X, end.Y);
             var offset = BuildingKit2D.PivotOffset(sprite, piece);

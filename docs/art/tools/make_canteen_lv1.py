@@ -107,7 +107,7 @@ def doorway():
     return image, anchor, ((64, -32),)
 
 
-def roof(width, height, kitchen=False):
+def roof(width, height, kitchen=False, chimney=True):
     # The ridge runs along map y, from the back to the entrance side.
     ridge_back, ridge_front = -0.25, height - 1 + 0.0625
     eave_west, eave_east = -0.25, width - 0.75
@@ -176,7 +176,7 @@ def roof(width, height, kitchen=False):
         line([(middle, ridge_front, ridge), (x, ridge_front, HEIGHT)], DARK, 3)
     line([(middle, ridge_back, ridge), (middle, ridge_front, ridge)], "#713d2c", 4)
     line([(middle, ridge_back, ridge + 1), (middle, ridge_front, ridge + 1)], "#c18055", 2)
-    if kitchen:
+    if kitchen and chimney:
         x, y = middle, 2.5
         base = ridge
         top_brick = base + 29

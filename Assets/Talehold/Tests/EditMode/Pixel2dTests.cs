@@ -139,11 +139,16 @@ namespace Talehold.Tests
             var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
             Assert.IsTrue(result.IsValid);
             var data = result.Data;
-            var facade = data.Balance.World3d.Pixel2d.Facades["tavern"];
-            foreach (var name in new[] { facade.HighX, facade.HighY, facade.LowX, facade.LowY, facade.Door })
-                Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Blocks/" + name), name);
-            Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Buildings/" + facade.Cutaway.Closed));
-            Assert.IsNotNull(Resources.Load<Sprite>("Pixel2D/Buildings/" + facade.Cutaway.Open));
+            string resource = "Pixel2D/Buildings/" + data.Balance.World3d.Pixel2d.BuildingKits["tavern"] + "/";
+            var manifest = Resources.Load<TextAsset>(resource + "kit");
+            var kit = JsonUtility.FromJson<BuildingKit2D.Kit>(manifest.text);
+            foreach (var piece in kit.pieces)
+            {
+                var sprite = Resources.Load<Sprite>(string.IsNullOrEmpty(piece.sprite) ? resource + piece.id : "Pixel2D/" + piece.sprite);
+                Assert.IsNotNull(sprite, piece.id);
+                Assert.AreEqual(32f, sprite.pixelsPerUnit, piece.id);
+                Assert.AreEqual(FilterMode.Point, sprite.texture.filterMode, piece.id);
+            }
 
             var world = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life);
             var host = new GameObject("Tavern facade test");
@@ -165,24 +170,19 @@ namespace Talehold.Tests
                             position.z, 0.00001f, id);
                     }
                 }
-                var closed = sprites.Single(s => s.name == "Building closed tavern");
-                var open = sprites.Single(s => s.name == "Building open tavern");
-                Assert.IsTrue(closed.enabled);
-                Assert.IsFalse(open.enabled);
+                var closed = sprites.Single(s => s.name == "Building roof tavern");
+                var open = sprites.Where(s => s.name.StartsWith("Building open tavern rail_")).ToArray();
+                var shared = sprites.Single(s => s.name == "Building kit tavern entry_sign");
+                Assert.IsNotEmpty(open);
+                Assert.IsFalse(sprites.Any(s => s.name == "Building closed tavern" || s.name == "Building open tavern"));
+                Assert.IsTrue(closed.enabled && shared.enabled);
+                Assert.IsFalse(open.Any(s => s.enabled));
                 view.SetCutawayTarget(World2dPlan.ToWorld(building.Rect[0] + 2, building.Rect[1] + 2));
                 Assert.IsFalse(closed.enabled);
-                Assert.IsTrue(open.enabled);
+                Assert.IsTrue(shared.enabled && open.All(s => s.enabled));
                 view.SetCutawayTarget(World2dPlan.ToWorld(building.Rect[0] - 2, building.Rect[1] - 2));
                 Assert.IsTrue(closed.enabled);
-                Assert.IsFalse(open.enabled);
-
-                MapComposer.Compose(world.Map.Def, world.Map.Facilities.Defs,
-                    f => f.Id == "tavern" ? 2 : world.Map.Facilities.Find(f.Id)?.Level ?? 0);
-                view.Rebuild(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
-                var names = host.GetComponentsInChildren<MeshFilter>().Select(m => m.name).ToList();
-                Assert.IsTrue(names.Contains("Facade " + facade.HighX));
-                Assert.IsTrue(names.Contains("Facade " + facade.LowX));
-                Assert.IsTrue(names.Contains("Facade " + facade.Door));
+                Assert.IsFalse(open.Any(s => s.enabled));
             }
             finally { Object.DestroyImmediate(host); }
         }
@@ -194,26 +194,27 @@ namespace Talehold.Tests
             Assert.IsTrue(loaded.IsValid);
             var data = loaded.Data;
             var world = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life);
-            var facade = data.Balance.World3d.Pixel2d.Facades["tavern"];
             var host = new GameObject("Tavern growth test");
             try
             {
                 var view = host.AddComponent<MapView2D>();
-                int earlierStoneVertices = -1;
+                var offset = new SimTile(-3, 2);
                 for (int level = 2; level <= 3; level++)
                 {
                     int shownLevel = level;
                     MapComposer.Compose(world.Map.Def, world.Map.Facilities.Defs,
-                        f => f.Id == "tavern" ? shownLevel : world.Map.Facilities.Find(f.Id)?.Level ?? 0);
+                        f => f.Id == "tavern" ? shownLevel : world.Map.Facilities.Find(f.Id)?.Level ?? 0,
+                        f => f.Id == "tavern" ? offset : default);
+                    var building = world.Map.Def.Buildings.Single(b => b.Place == "tavern");
                     view.Rebuild(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
-                    int posts = host.GetComponentsInChildren<Transform>()
-                        .Count(t => t.name == "Block " + facade.PorchPost);
-                    Assert.AreEqual(level == 3 ? 2 : 0, posts);
-                    int stoneVertices = host.GetComponentsInChildren<MeshFilter>()
-                        .FirstOrDefault(m => m.name == "Floor " + facade.PorchFloor)?.sharedMesh.vertexCount ?? 0;
-                    if (level == 2) earlierStoneVertices = stoneVertices;
-                    else Assert.AreEqual(24 * 4, stoneVertices - earlierStoneVertices,
-                        "남쪽 현관의 두 행(12×2칸)만 석재 바닥으로 추가된다");
+                    var hall = host.transform.Find("Building roof tavern").GetComponent<SpriteRenderer>();
+                    var cellar = host.transform.Find("Building roof tavern annex").GetComponent<SpriteRenderer>();
+                    Assert.IsTrue(cellar.transform.position.x < hall.transform.position.x, "cellar is west of the hall");
+                    Assert.AreEqual(0, view.MissingCount);
+                    Assert.AreEqual(level == 3, host.transform.Find("Clipped floor flagstone") != null);
+                    Assert.AreEqual(level == 3, host.transform.Cast<Transform>().Any(t => t.name == "Building kit tavern rail_x"));
+                    view.SetCutawayTarget(World2dPlan.ToWorld(building.Rect[0] + 5, building.Rect[1] + 3));
+                    Assert.IsFalse(hall.enabled || cellar.enabled);
                 }
             }
             finally { Object.DestroyImmediate(host); }
@@ -256,13 +257,13 @@ namespace Talehold.Tests
                 var map = host.AddComponent<MapView2D>();
                 map.Build(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
                 Assert.IsNotNull(host.transform.Find("Clipped floor wood"));
-                Assert.AreEqual(pieces.Count, host.transform.Cast<Transform>().Count(t => t.name.StartsWith("Building kit ")));
+                Assert.AreEqual(pieces.Count, host.transform.Cast<Transform>().Count(t => t.name.StartsWith("Building kit canteen ")));
                 Assert.AreEqual(0, map.MissingCount);
 
                 var roof = host.transform.Find("Building roof canteen").GetComponent<SpriteRenderer>();
-                var entry = host.transform.Find("Building exterior doorway").GetComponent<SpriteRenderer>();
+                var entry = host.transform.Find("Building exterior canteen doorway").GetComponent<SpriteRenderer>();
                 var tavern = world.Map.Def.Buildings.Single(b => b.Place == "tavern");
-                var tavernRoof = host.transform.Find("Building closed tavern").GetComponent<SpriteRenderer>();
+                var tavernRoof = host.transform.Find("Building roof tavern").GetComponent<SpriteRenderer>();
                 Assert.IsTrue(roof.enabled);
                 Assert.IsTrue(entry.enabled);
 
@@ -283,7 +284,7 @@ namespace Talehold.Tests
                 Assert.IsNotNull(host.transform.Find("Clipped floor wood"));
                 Assert.IsNull(host.transform.Find("Building roof canteen"));
                 Assert.IsTrue(host.transform.Cast<Transform>().Any(t => t.name.StartsWith("Foundation ")));
-                Assert.IsFalse(host.transform.Cast<Transform>().Any(t => t.name.StartsWith("Building kit ")));
+                Assert.IsFalse(host.transform.Cast<Transform>().Any(t => t.name.StartsWith("Building kit canteen ")));
                 Assert.AreEqual(0, map.MissingCount);
             }
             finally { Object.DestroyImmediate(host); }
@@ -321,7 +322,7 @@ namespace Talehold.Tests
 
                 map.Build(world.Map.Def, data.Balance.World3d, data.Balance.PlaceholderArt, data.Furniture);
                 Assert.AreEqual(partition.Count, host.transform.Cast<Transform>()
-                    .Count(t => t.name == "Building kit partition_y"));
+                    .Count(t => t.name == "Building kit canteen partition_y"));
                 var hallRoof = host.transform.Find("Building roof canteen").GetComponent<SpriteRenderer>();
                 var kitchenRoof = host.transform.Find("Building roof canteen annex").GetComponent<SpriteRenderer>();
                 Assert.AreEqual(hallSprite, hallRoof.sprite.name);
