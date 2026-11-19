@@ -5,9 +5,10 @@
 | 항목 | 선택 | 비고 |
 |------|------|------|
 | 엔진 | Unity 6.3 LTS (6000.3.28f1) | |
-| 렌더 | URP 2D Renderer | 2D 조명은 선택(분위기용) |
-| 맵 | Tilemap, Grid 레이아웃 *Isometric Z as Y* | 정렬 축: Transparency Sort Mode = Custom Axis (0, 1, 0) |
-| 캐릭터 애니메이션 | 2D Animation + PSD Importer 패키지 | 본 리깅 페이퍼돌 (09 문서) |
+| 렌더 | **URP Universal(3D) Renderer** + 후처리 Volume(심도·비네트·SSAO·LUT) — 09 9.0, 11/22 관문 통과 시 | 관문 불합격 시 대안: 지금의 도트 2D 경로(URP 2D Renderer, 09 9.19) |
+| 맵 | Sim 격자 → 3D 모듈 배치(`View/World3D`). 클릭은 카메라 광선 → 바닥 평면 → 타일 | 2D 대안: Tilemap *Isometric Z as Y*, Custom Axis (0, 1, 0) 정렬 |
+| 캐릭터 애니메이션 | **Unity Humanoid Animator**: 바탕 몸 3종이 같은 클립 공유, 나르기·들기는 상체 층, 소품은 손 뼈 소켓 (09 9.0.4·9.0.5) | 옛 설계(2D Animation + PSD 페이퍼돌, 09 9.2)는 쓰지 않음 |
+| 3D 가져오기 | FBX(Unity 기본). VARCO가 GLB만 내보내면 glTFast(`com.unity.cloud.gltfast`) | 09 9.0.9 |
 | 데이터 | JSON (`com.unity.nuget.newtonsoft-json`) | LLM이 쓰고 사람이 diff 보기 쉬움 |
 | UI | uGUI + TextMeshPro (확정) | 월드 공간 UI 포함 전부 uGUI. 07 문서 |
 | 입력 | Input System 패키지 | |
@@ -54,8 +55,11 @@ Assets/
       Core/                 World, SimClock, Rng, CommandQueue, EventBus, Ids, TickPipeline
       Characters/           Character, Stats, Skills, Traits, Needs, Mood, Memory, Health
       AI/                   Schedule, UtilityScorer, Considerations, Actions, DecisionTrace
-      Social/               Relationship, Interactions, Prejudice, FortressMetrics
+      AI/Motives/           Motive, MotiveRules (04 4.15)
+      Social/               Relationship, Interactions, Prejudice, FortressMetrics, RelationHistory (05 5.1 관계 내력)
+      Social/Loans/         Loan (13.7)
       Events/               Storylet, RoleBinder, Dsl, Storyteller, Decisions
+      Events/Scenes/        Scene, SceneRunner (05 5.7 장면), Arc
       Combat/               BattleSim, Squads, Fear, EnemyAI, Orders, Scouting
       Fortress/             Map, Zones, Workplaces, Policies, Structures
       Economy/              Treasury, Wallet, Stockpile, Market, Production, Payroll (13 문서)
@@ -72,7 +76,9 @@ Assets/
     View/                   (Talehold.View.asmdef)
       Map/  Characters/  Bubbles/  UI/  Camera/  Audio/  SimRunner
     Tools/                  헤드리스 러너, 봇, 맵 내보내기, 디버그 패널 (Editor 전용 포함)
+    Proto/                  실험 씬 (`Talehold.Proto`). Interior3D(지난 3D 시험), Diorama3D(09 9.0.11). Main 씬과 분리
     Tests/EditMode/         테스트
+  Art3D/                    3D 에셋 (09 9.0.9): Characters/ Buildings/ Props/ Nature/ Palette/
   StreamingAssets/
     Data/
       balance.json  schedule.json  races.json  ages.json  traits.json  traitRules.json  skills.json
@@ -124,14 +130,14 @@ void Update() {
 | # | 단계 | 내용 |
 |---|------|------|
 | 1 | Command 적용 | 큐에 들어온 순서대로. 검증 실패는 거절 사유 기록 |
-| 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보. 00:00에 시설 수요 성장 판정(16.7) |
+| 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보. 00:00에 시설 수요 성장 판정(16.7), 동기 강도 감쇠(04 4.15), 빌린 돈 기한 검사(13.7). 18:00 급여 지급(장면 `payday`는 그 사실을 따라가는 연출, 13.8) |
 | 3 | 상태 감쇠 | 욕구·피로·체력 회복·기분 요인 만료·스트레스 (03 3.9) |
-| 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소, 끝난 행동의 결과 처리(생산, 상호작용 결과, 치료), 끝에 시설 완공과 맵 바꾸기(16.9) |
+| 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소, **장면 진행**(모임·차례·끝나면 효과, 05 5.7), 끝난 행동의 결과 처리(생산, 상호작용 결과 — 빌려주기·갚기 포함, 치료), 단골 자리 사용 횟수(15.3), 끝에 **사건으로 생기는 시설**(16.5 묘지)과 시설 완공과 맵 바꾸기(16.9) |
 | 5 | 의사결정 | 결정 시점이 된 캐릭터만(04 4.2), `CharacterId` 순 |
 | 6 | 이동 | 경로 진행 |
-| 7 | 정시 처리 (분 = 0일 때만) | 수동 상호작용(05 5.4), 요새 지표(05 5.6), 스토리렛 `hourly` 판정(05 5.7), 결정 기한 만료 |
+| 7 | 정시 처리 (분 = 0일 때만) | 수동 상호작용(05 5.4, 이웃 일터·상비 분대 훈련 포함), 요새 지표(05 5.6), 동기 풀림 판정(04 4.15), 스토리렛 `hourly` 판정(05 5.7), 결정 기한 만료 |
 | 8 | 임계값 검사 | 12.7 경로 D (라벨 변화, 빈털터리, 밀린 급여 등) |
-| 9 | `onFact` 처리 | 이 틱에 기록된 사실에 걸린 스토리렛. 그 안에서 생긴 사실은 같은 단계에서 이어 처리하되 **깊이 3까지** |
+| 9 | `onFact` 처리 | 이 틱에 기록된 사실에 걸린 스토리렛. 그 안에서 생긴 사실은 같은 단계에서 이어 처리하되 **깊이 3까지**. 동기 생김(`sources`)은 단계가 아니라 사실이 기록되는 그 자리에서 한다(기억과 같은 시점, 04 4.15) |
 | 10 | 상태 전환 검사 | 함락·경보·전투 시작 (02 2.3) |
 | 11 | 이벤트 발행 | 이 틱에 기록된 사실을 `EventBus`로 View에 한꺼번에 보낸다 |
 
@@ -155,11 +161,12 @@ void Update() {
 | 스트림 | 쓰는 곳 |
 |--------|---------|
 | `AI` | 근소한 차이 비례 선택(04 4.3), 노이즈 |
-| `Social` | 첫인상, 상호작용 종류·성공, 구경꾼, 대사 |
+| `Social` | 첫인상, 상호작용 종류·성공(빌려주기 포함), 구경꾼, 대사 |
 | `Events` | 스토리렛 배역·추첨, 스토리텔러, 장비 품질 |
 | `Combat` | 명중, 부상 판정, 정찰, 웨이브 구성 |
 | `Generation` | 런 생성, 합류 주민 변이, 지갑 |
 
+- 자리 고르기(15.3)·동기 가산·장면 배역은 난수를 쓰지 않는다(점수 동률은 번호 순). 장면 배역 추첨은 스토리렛 배역 묶기와 같은 `Events`.
 - **금지 목록** (Sim 안): `Dictionary`/`HashSet` 순회 결과에 의존, `DateTime.Now`, `Guid.NewGuid`, `GetHashCode()`를 정렬·저장에 사용, 스레드·`Task`, 정적 가변 상태.
 - 정렬은 항상 ID 기준. LINQ `OrderBy`는 안정 정렬이라 써도 되지만 키가 같을 때의 보조 키(ID)를 반드시 준다.
 - `float`는 써도 된다. 같은 머신·같은 빌드에서 같은 결과면 된다. 플랫폼 간 완전 일치는 목표로 하지 않는다.
@@ -261,6 +268,7 @@ void Update() {
 |----|------|------|
 | `idle` (방치) | 하한선 | 아무 Command도 보내지 않는다. 결정은 전부 기한 만료·기본 선택, 배치는 기본값(군인만) |
 | `basic` (기본) | **모든 밸런스 목표의 기준** | 아래 규칙 |
+| `planner` (설계) | "잘 설계한 요새는 버틴다"의 기준 (13.10 균형 원칙, 13.13) | `basic` 규칙 + 생업 ≥ 고용 유지, 상인 방문마다 남는 식량·자재 판매, 특산 주문 품목의 생산자를 방문 3일 전에 배치, 세율 20% |
 
 `basic` 봇 규칙 (매일 06:00과 경보 때 판단, 위에서부터):
 1. **식량**: 농부 1인 하루 산출 추정치로 필요한 농부 수 = ceil(인구 × 3 / 추정치). 시장 식량이 하루치(인구 × 3) 미만이면 한 명 더(W6: 추정치는 기술 5·결근 없음 기준이라 실제 산출이 모자라 시장이 자주 비었다). 모자라면 무직 → 채집꾼 → 생업 직무 순으로 농업이 가장 높은 주민을 농부로.
@@ -305,6 +313,13 @@ void Update() {
 | 인과 사슬 길이 분포 | 사건들이 서로 이어지는가 | 12 |
 | 전투 길이 | 3~6분 | 06 6.13 |
 | 동일 시드 재실행 결과 해시 | 결정론 확인 | 8.5 |
+| 주민당 동기 수, 풀린 비율 (2026-11-19) | 경험이 마음에 남고 풀리는가 | 04 4.16 단계 13 |
+| 끝까지 간 줄기 수, 줄기별 갈림길 분포 | 사건이 사건을 부르는가 | 05 5.11 단계 14 |
+| 사연 대사 비율 | "말하는 척"이 아닌가 (40% 이상) | 05 5.9 |
+| 첫 10분 세 조건 만족률 | 처음 몇 분에 이야기가 굴러가는가 (90% 이상) | 02 2.5 |
+| 빌려주기 건수·갚은 비율 | 돈이 관계를 만드는가 | 13.13 |
+| 식탁 이웃 다양성 (서로 다른 쌍 수) | 자리·갈래 강화가 만남을 바꾸는가 | 15.3, 16.5 |
+| 두 봇의 첫 체불일 (`basic`·`planner`) | 설계로 버틸 수 있는가 | 13.13 |
 
 - 중간발표 때 이 통계를 "창발 가설 검증" 근거로 쓸 수 있다.
 
@@ -320,6 +335,10 @@ void Update() {
 | 디버그 Command | 인자 | 가능한 상태 | 거절 키 |
 |----------------|------|-------------|---------|
 | `DebugMove` | 주민, 목적지 칸 | `Life`, `Muster` | `err.no_character` · `err.wrong_phase` · `err.unreachable` |
+| `DebugAddMotive` | 주민, 동기 종류, 강도, 대상(선택) | `Life` | `err.no_character` · `err.unknown_motive` |
+| `DebugStartStorylet` | 스토리렛 ID, 배역 지정(선택) | `Life` | `err.unknown_storylet` · `err.roles_unbound` |
+
+- **새 시스템 보기** (2026-11-19, 데모 시드 고르기용): 주민의 동기 목록과 강도, 자리 점수 표(15.3, 고른 자리와 2·3위), **줄기 진행판**(어느 쌍이 어느 줄기 몇 단계인지, 다음 단계 조건 중 무엇이 아직 거짓인지). 보기만 하는 패널은 Command가 아니다.
 
 - 디버그 Command는 명령 사실(12.7 경로 A)을 만들지 않는다. 대신 수락되면 `RunState.DebugUsed`를 켠다.
 
@@ -329,8 +348,9 @@ void Update() {
 
 | 항목 | 목표 |
 |------|------|
-| 프레임 | 1080p 60fps (중급 노트북) |
+| 프레임 | 1080p 60fps (중급 노트북). **3D는 후처리(심도·SSAO·비네트)를 켠 상태로** 잰다 |
 | 주민 수 | 최대 16 + 적 최대 40 |
+| 3D 드로우콜 (2026-11-19) | 기본 줌 300 이하(건물 모듈 정적 배칭, 캐릭터 GPU 인스턴싱 가능한 재질). 숫자는 3D 시험(09 9.0.11) 결과로 확정 |
 | 4× 속도에서 | 틱 처리 프레임당 2ms 이하 |
 | 헤드리스 90일 1회 | 5초 이내 |
 | 이벤트 로그 | 90일 영구 사실 5,000개 이하, 임시 사실은 7일 창 유지 (12) |
@@ -351,6 +371,8 @@ void Update() {
 - **브랜치**: `main`에 직접 커밋하지 않는다. `feat/`, `fix/`, `docs/`, `art/`, `data/` 접두어 + 짧은 이름.
 - **PR**: 무엇을 왜 바꿨는지, 고친 명세 절, 테스트 결과(통과 수/전체)를 적는다. 리뷰는 선택, 테스트 통과는 필수.
 - **커밋**: 새 `.cs`/`.asmdef`/에셋의 `.meta`를 함께 커밋한다. 바이너리 에셋은 LFS.
+- **역할 분담** (2026-11-19): 전투 세부(06의 능력·조작·전투 중 상호작용·전투 표시)와 캠페인 시나리오(14)는 팀원 담당이다. 생활 쪽에서 필요한 것은 11에 열린 질문(Q21 등)으로 남기고 직접 고치지 않는다. 전투에 닿는 공용 변경(맵 크기·성벽·접근로, 11 Q22)은 합의 뒤에 한다.
+- **실험**: 화면·에셋 실험은 별도 워크트리의 `Proto/` 씬에서 하고 `Main.unity`와 기존 경로를 건드리지 않는다(09 9.0.11 3D 시험 방식). 결과는 보고서와 PR로 남기고, 채택하면 명세를 먼저 고친 뒤 옮긴다.
 - **충돌 줄이기**: 씬(`Main.unity`)과 큰 프리팹은 한 번에 한 사람만 고친다. 기능은 가능하면 별도 프리팹으로 만들어 씬에는 끼우기만 한다. 데이터 JSON은 파일을 기능별로 쪼개 같은 파일을 동시에 고치지 않게 한다.
 - **CI**: 지금은 두지 않는다(로컬 테스트). 중간발표 뒤 필요하면 GameCI로 EditMode 테스트를 붙인다(11 Q18).
 
