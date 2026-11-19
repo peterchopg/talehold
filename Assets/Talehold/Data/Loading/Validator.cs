@@ -1050,6 +1050,8 @@ namespace Talehold.Data
         {
             const string src = "economy.json";
             var e = data.Economy;
+            if (e.TreeClearMaterial < 0 || e.RockClearMaterial < 0)
+                errors.Add(new DataError(src, "treeClearMaterial 및 rockClearMaterial은 0 이상이어야 합니다"));
             if (e.StartTreasury < 0) errors.Add(new DataError(src, "startTreasury는 0 이상이어야 합니다"));
             if (e.StartWallet == null || e.StartWallet.Min < 0 || e.StartWallet.Max < e.StartWallet.Min)
                 errors.Add(new DataError(src, "startWallet은 0 ≤ min ≤ max여야 합니다"));
@@ -1334,6 +1336,14 @@ namespace Talehold.Data
             }
 
             var kinds = new HashSet<string>(ZoneKinds.All);
+            var rocks = new HashSet<Tile>();
+            foreach (var p in map.RockTiles)
+                if (Point("rockTiles", p, reach: false))
+                {
+                    var t = Tile.From(p);
+                    if (!rocks.Add(t) || map.Buildings.Any(b => b.Contains(t)))
+                        errors.Add(new DataError(src, $"rockTiles {t}: 중복되거나 건물 안에 있습니다"));
+                }
             var zoneIds = new HashSet<string>();
             foreach (var z in map.Zones)
             {

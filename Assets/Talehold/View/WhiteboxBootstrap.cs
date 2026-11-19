@@ -209,6 +209,7 @@ namespace Talehold.View
             _hud.transform.SetParent(transform, false);
             _hud.Build(_runner, _markers, _pixel != null ? null : _camera, _feed, _portraits, _info, _decisions, _jobs, _facilities); // 3D: HUD는 화면 오버레이
             _hud.OnToggleFollow = ToggleFollow;
+            if (_map2d != null) _hud.OnScenerySelection = _map2d.SelectScenery;
             _hud.IsFollowing = IsFollowing;
             _deploy = new GameObject("Deployment").AddComponent<DeploymentPanel>(); // 배치 화면 (07 7.9 W6 배치 화면 1차)
             _deploy.transform.SetParent(transform, false);
@@ -233,7 +234,19 @@ namespace Talehold.View
         void OnSimEvents(System.Collections.Generic.IReadOnlyList<Talehold.Sim.Core.SimEvent> batch)
         {
             foreach (var e in batch)
-                if (e is Talehold.Sim.Fortress.FacilitiesChanged) { _mapDirty = true; break; }
+            {
+                if (e is FacilitiesChanged) _mapDirty = true;
+                if (e is SceneryCleared cleared)
+                {
+                    if (_map2d != null)
+                    {
+                        _map2d.RemoveScenery(cleared.Tile);
+                        _map2d.Dust(new[] { cleared.Tile });
+                    }
+                    else if (_map3d != null) _mapDirty = true;
+                    else _map.RemoveScenery(cleared.Tile);
+                }
+            }
         }
 
         /// <summary>완공·수요 성장 뒤 도트 맵을 다시 그린다 (16.11 단계 9a). 화이트박스 2D 맵은 그대로 둔다(도트 화면에서는 숨어 있다).</summary>
@@ -324,6 +337,7 @@ namespace Talehold.View
 
             if (keyboard != null)
             {
+                if (keyboard.escapeKey.wasPressedThisFrame) _hud.SelectScenery(null);
                 if (!_info.Open.HasValue && !_jobs.IsOpen && !_facilities.IsOpen && !_deploy.IsOpen) // 정보창·직무 보드·배치 화면이 열려 있으면 시간을 멈춰 둔다 (07 7.8, 7.5, 7.9)
                 {
                     if (keyboard.spaceKey.wasPressedThisFrame) _runner.Paused = !_runner.Paused;
@@ -375,7 +389,12 @@ namespace Talehold.View
                             mouse.leftButton.wasPressedThisFrame);
                     return;
                 }
-                if (mouse.leftButton.wasPressedThisFrame) _markers.Selected = _residents3d.Pick(mouse.position.ReadValue());
+                if (mouse.leftButton.wasPressedThisFrame)
+                {
+                    _markers.Selected = _residents3d.Pick(mouse.position.ReadValue());
+                    var scenery = _map2d != null ? _map2d.PickScenery(_pixel.FlatPointUnder(mouse.position.ReadValue())) : tile;
+                    SelectMapScenery(scenery);
+                }
                 if (tile.HasValue && mouse.rightButton.wasPressedThisFrame && _markers.Selected.HasValue)
                     _runner.World.Enqueue(new DebugMoveCommand(_markers.Selected.Value, tile.Value));
                 return;
@@ -389,10 +408,20 @@ namespace Talehold.View
             if (Ui.GameHud.PointerOverUi()) return; // HUD 위 클릭은 맵으로 보내지 않는다
             var world = _camera.ScreenToWorldPoint(mouse.position.ReadValue());
             if (mouse.leftButton.wasPressedThisFrame)
+            {
                 _markers.Selected = _markers.Pick(world);
+                SelectMapScenery(IsoMapping.WorldToTile(_map.Grid, world));
+            }
 
             if (mouse.rightButton.wasPressedThisFrame && _markers.Selected.HasValue)
                 _runner.World.Enqueue(new DebugMoveCommand(_markers.Selected.Value, IsoMapping.WorldToTile(_map.Grid, world)));
+        }
+
+        void SelectMapScenery(Talehold.Data.Tile? tile)
+        {
+            bool valid = !_markers.Selected.HasValue && tile.HasValue &&
+                _runner.World.Map.ResourceAt(tile.Value) != null;
+            _hud.SelectScenery(valid ? tile : null);
         }
 
 

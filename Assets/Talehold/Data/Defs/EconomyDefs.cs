@@ -54,6 +54,11 @@ namespace Talehold.Data
 
     public sealed class EconomyDef
     {
+        public int TreeClearMaterial { get; set; }
+        public int RockClearMaterial { get; set; }
+
+        public int ClearingMaterial(string kind) =>
+            kind == MapScenery.TreeKind ? TreeClearMaterial : kind == MapScenery.RockKind ? RockClearMaterial : 0;
         public int StartTreasury { get; set; }
         /// <summary>시작 요새 창고 재고 (02 2.5, 13 시작 재고).</summary>
         public StartStockDef StartStockpile { get; set; } = new StartStockDef();

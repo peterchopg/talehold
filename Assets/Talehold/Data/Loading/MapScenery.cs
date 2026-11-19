@@ -7,6 +7,8 @@ namespace Talehold.Data
 {
     public static class MapScenery
     {
+        public const string TreeKind = "tree";
+        public const string RockKind = "rock";
         static float Lerp(float a, float b, float t) => a + (b - a) * t;
 
         // ---------- 맵 해석 (순수, 테스트 가능) ----------
@@ -82,6 +84,8 @@ namespace Talehold.Data
                         if (In(t) && grid.IsWalkable(t) && layout.Inside.Contains(t) && !layout.Path.Contains(t)) layout.Field.Add(t);
 
             PlaceProps(map, b, layout);
+            foreach (var tile in map.Rocks ?? map.RockTiles.Select(SimTile.From))
+                layout.Props.Add(new Prop { Kind = RockKind, X = tile.X, Y = tile.Y, Scale = 1f });
             return layout;
         }
 
@@ -197,19 +201,22 @@ namespace Talehold.Data
                 return;
             }
             int m = Math.Max(0, pb.Margin);
+            var rockTiles = new HashSet<SimTile>(map.RockTiles.Select(SimTile.From));
+            int treeIndex = 0;
             for (int y = -m; y < grid.Height + m; y++)
                 for (int x = -m; x < grid.Width + m; x++)
                 {
                     var t = new SimTile(x, y);
                     if (InGrid(t) && !grid.IsWalkable(t)) continue;
-                    if (reserved.Contains(t) || occupied.Contains(t) || lanes.Contains(t)) continue;
+                    if (reserved.Contains(t) || occupied.Contains(t) || lanes.Contains(t) || rockTiles.Contains(t)) continue;
                     bool inside = layout.Inside.Contains(t);
                     if (Noise(x + 101, y + 57) >= (inside ? pb.TreeInside : pb.TreeOutside)) continue;
                     if (Square(t, pb.TreeClear).Any(structures.Contains)) continue;
                     if (inside && Square(t, 1).Any(reserved.Contains)) continue; // 성 안은 길·밭·자리에서 한 칸 띄운다
                     layout.Props.Add(new Prop
                     {
-                        Kind = "tree",
+                        Kind = TreeKind,
+                        Dir = treeIndex++,
                         X = x + (Noise(x + 13, y + 3) - 0.5f) * 0.4f,
                         Y = y + (Noise(x + 7, y + 21) - 0.5f) * 0.4f,
                         Scale = Lerp(pb.TreeScaleMin, pb.TreeScaleMax, Noise(x + 31, y + 17)),

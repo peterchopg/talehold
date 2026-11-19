@@ -127,6 +127,39 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void ClearingSceneryReopensTilesAndPaysExactlyOncePerResource()
+        {
+            var w = NewWorld();
+            var map = w.Map;
+            var rock = map.Def.Rocks.First();
+            var tree = new Tile(47, 27);
+            int material = w.Economy.Stockpile.Material;
+            Assert.AreEqual(MapScenery.TreeKind, map.ResourceAt(tree));
+            Assert.AreEqual(MapScenery.RockKind, map.ResourceAt(rock));
+            Assert.AreEqual(ConstructionSite.PlacementError, FacilityOrders.Check(w, "tavern", false));
+            foreach (var tile in new[] { tree, rock })
+            {
+                Assert.IsFalse(map.Grid.IsWalkable(tile));
+                Assert.IsTrue(map.IsSolid(tile));
+                Assert.IsTrue(Send(w, new ClearSceneryCommand(tile)).Accepted);
+                Assert.IsNull(map.ResourceAt(tile));
+                Assert.IsTrue(map.Grid.IsWalkable(tile));
+                Assert.IsFalse(map.IsSolid(tile));
+                Assert.AreEqual("err.no_scenery", Send(w, new ClearSceneryCommand(tile)).ErrorKey);
+            }
+            int expected = material + _data.Economy.TreeClearMaterial + _data.Economy.RockClearMaterial;
+            Assert.AreEqual(expected, w.Economy.Stockpile.Material);
+            Assert.IsNull(FacilityOrders.Check(w, "tavern", false));
+            var save = Talehold.Sim.Save.SaveBuilder.Build(w, _data, 0);
+            var restored = Talehold.Sim.Save.SaveBuilder.Load(_data, save);
+            Assert.AreEqual(expected, restored.Economy.Stockpile.Material);
+            Assert.IsNull(restored.Map.ResourceAt(tree));
+            Assert.IsNull(restored.Map.ResourceAt(rock));
+            FacilityChange.Apply(w, _data);
+            Assert.IsTrue(map.Grid.IsWalkable(tree) && map.Grid.IsWalkable(rock));
+        }
+
+        [Test]
         public void RelocationClosesBothSitesAndMovesTheBuildingAtCompletion()
         {
             var w = NewWorld();

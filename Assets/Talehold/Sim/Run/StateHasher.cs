@@ -78,6 +78,9 @@ namespace Talehold.Sim.Run
                     if (seat.Occupant.HasValue) sb.Append("seat ").Append(seat.Index).Append(' ').Append(seat.Occupant.Value.Value).Append('\n');
 
             var econ = world.Economy;
+            if (world.Map != null)
+                foreach (var tile in world.Map.ClearedResources.OrderBy(t => t.Y).ThenBy(t => t.X))
+                    sb.Append("scenery-cleared ").Append(tile).Append('\n');
             if (econ != null)
             {
                 sb.Append("treasury ").Append(econ.Treasury.Balance).Append(" taxToday ").Append(econ.TaxToday)

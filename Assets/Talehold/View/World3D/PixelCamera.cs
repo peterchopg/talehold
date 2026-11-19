@@ -149,11 +149,13 @@ namespace Talehold.View.World3D
         /// <summary>화면 점(픽셀) 아래의 바닥 칸. 바닥을 못 맞히면 null.</summary>
         public SimTile? TileUnder(Vector2 screen)
         {
-            if (_flat) return World2dPlan.ToTile(_cam.ScreenToWorldPoint(screen / Mathf.Max(1, Scale)));
+            if (_flat) return World2dPlan.ToTile(FlatPointUnder(screen));
             var ray = _cam.ScreenPointToRay(screen / Mathf.Max(1, Scale)); // 카메라는 낮은 해상도 텍스처에 그린다
             var ground = new Plane(Vector3.up, Vector3.zero);
             return ground.Raycast(ray, out float d) ? World3dPlan.ToTile(ray.GetPoint(d)) : (SimTile?)null;
         }
+
+        public Vector3 FlatPointUnder(Vector2 screen) => _cam.ScreenToWorldPoint(screen / Mathf.Max(1, Scale));
 
         /// <summary>월드 점의 화면 좌표(픽셀). 말풍선·아이콘이 쓴다(3단계).</summary>
         public Vector2 ToScreen(Vector3 world) => (Vector2)_cam.WorldToScreenPoint(world) * Scale;

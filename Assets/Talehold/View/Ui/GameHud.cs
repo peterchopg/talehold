@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Core;
+using Talehold.Sim.Fortress;
 using Talehold.Sim.Log;
 using Talehold.Sim.Run;
 using Talehold.View.Characters;
@@ -75,6 +76,11 @@ namespace Talehold.View.Ui
         // 알림
         Text _toast;
         float _toastUntil;
+        Tile? _sceneryTile, _sceneryPending;
+        RectTransform _sceneryPanel;
+        Text _sceneryLabel, _sceneryRemoveLabel;
+        Button _sceneryRemove;
+        public System.Action<Tile?> OnScenerySelection;
 
         public Canvas Canvas => _canvas;
 
@@ -123,6 +129,7 @@ namespace Talehold.View.Ui
             BuildResidents(root);
             BuildCommands(root);
             BuildCard(root);
+            BuildSceneryPanel(root);
             BuildTime(root);
             BuildToast(root);
             _info?.Mount(root); // 정보창도 HUD 판 (07 7.8 W6 UI 3차)
@@ -186,12 +193,60 @@ namespace Talehold.View.Ui
             RefreshResidents(world);
             RefreshCommands(world);
             RefreshCard(world, force);
+            RefreshSceneryPanel(world);
             RefreshTime(world);
             RefreshToast(world);
             _info?.Draw();
             _jobs?.Refresh();
             _facilities?.Refresh();
             _decisions?.Refresh();
+        }
+
+        public void SelectScenery(Tile? tile)
+        {
+            if (_sceneryTile == tile) return;
+            _sceneryTile = tile;
+            OnScenerySelection?.Invoke(tile);
+            RefreshSceneryPanel(_runner.World);
+        }
+
+        void BuildSceneryPanel(RectTransform root)
+        {
+            _sceneryPanel = UiKit.Panel(root, "Scenery selection").Place(
+                new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(450, 76));
+            var inner = UiKit.Inner(_sceneryPanel);
+            _sceneryLabel = UiKit.Text(inner, "Resource", 20, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _sceneryLabel.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(12, 0), new Vector2(205, 42));
+            _sceneryRemove = UiKit.Button(inner, "Remove scenery", RemoveScenery, out _sceneryRemoveLabel, 16);
+            _sceneryRemove.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-78, 0), new Vector2(136, 36));
+            _sceneryPanel.gameObject.SetActive(false);
+        }
+
+        void RefreshSceneryPanel(World world)
+        {
+            if (_sceneryPending is Tile pending &&
+                (world.Map?.ResourceAt(pending) == null || world.Run.Phase != RunPhase.Life)) _sceneryPending = null;
+            string kind = _sceneryTile is Tile tile ? world.Map?.ResourceAt(tile) : null;
+            if (kind == null || world.Run.Phase != RunPhase.Life || _markers.Selected.HasValue || _facilities?.IsOpen == true)
+            {
+                if (_sceneryTile.HasValue) SelectScenery(null);
+                _sceneryPanel.gameObject.SetActive(false);
+                return;
+            }
+            bool waiting = _sceneryPending == _sceneryTile;
+            _sceneryLabel.text = _data.Strings.Get("scenery.selection", _data.Strings.Get("scenery." + kind),
+                _data.Economy.ClearingMaterial(kind).ToString());
+            _sceneryRemoveLabel.text = _data.Strings.Get(waiting ? "scenery.queued" : "scenery.remove");
+            _sceneryRemove.interactable = !waiting;
+            _sceneryPanel.gameObject.SetActive(true);
+        }
+
+        void RemoveScenery()
+        {
+            if (!(_sceneryTile is Tile tile) || _sceneryPending == tile) return;
+            _sceneryPending = tile;
+            _runner.World.Enqueue(new ClearSceneryCommand(tile));
+            RefreshSceneryPanel(_runner.World);
         }
 
         // ---------- 상단 바 ----------

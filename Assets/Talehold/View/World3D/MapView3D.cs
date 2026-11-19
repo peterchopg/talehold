@@ -73,6 +73,9 @@ namespace Talehold.View.World3D
             BlockCount = blocks.Count;
 
             foreach (var p in Layout.Props.Where(p => p.Kind == "tree")) Tree(p);
+            foreach (var p in Layout.Props.Where(p => p.Kind == MapScenery.RockKind))
+                Prim(PrimitiveType.Sphere, "Rock", World3dPlan.ToWorld(p.X, p.Y, 0.21f),
+                    new Vector3(0.82f, 0.49f, 0.75f), "897E73");
             if (furniture != null) Furniture(map, furniture);
         }
 

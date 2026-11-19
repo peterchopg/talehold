@@ -1,4 +1,6 @@
 {
+  "treeClearMaterial": 2,
+  "rockClearMaterial": 3,
   "startTreasury": 1800,
   "startStockpile": { "food": 40, "material": 30 },
   "startMarketFood": 24,

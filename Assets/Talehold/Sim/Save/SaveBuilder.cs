@@ -81,6 +81,9 @@ namespace Talehold.Sim.Save
                 case DebugMoveCommand m:
                     i.Args.Add(Id(m.Character)); i.Args.Add(m.Destination.X.ToString(Inv)); i.Args.Add(m.Destination.Y.ToString(Inv));
                     break;
+                case ClearSceneryCommand clear:
+                    i.Args.Add(clear.Tile.X.ToString(Inv)); i.Args.Add(clear.Tile.Y.ToString(Inv));
+                    break;
                 case SaveDeploymentCommand s:
                     foreach (var e in s.Plan.Entries) i.Args.Add("e|" + Id(e.Resident) + "|" + e.Zone + "|" + e.Slot.ToString(Inv));
                     foreach (var kv in s.Plan.Leaders) i.Args.Add("l|" + kv.Key + "|" + Id(kv.Value));
@@ -126,6 +129,7 @@ namespace Talehold.Sim.Save
                 case nameof(Fortress.OrderUpgradeCommand): return new Fortress.OrderUpgradeCommand(a[0]);
                 case nameof(ChooseDecisionCommand): return new ChooseDecisionCommand(int.Parse(a[0], Inv), a[1]);
                 case nameof(DebugMoveCommand): return new DebugMoveCommand(Char(a[0]), new Tile(int.Parse(a[1], Inv), int.Parse(a[2], Inv)));
+                case nameof(ClearSceneryCommand): return new ClearSceneryCommand(new Tile(int.Parse(a[0], Inv), int.Parse(a[1], Inv)));
                 case nameof(SaveDeploymentCommand):
                     var plan = new DeploymentPlan();
                     foreach (var line in a)

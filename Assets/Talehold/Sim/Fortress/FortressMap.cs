@@ -1,9 +1,42 @@
 using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
+using Talehold.Sim.Core;
+using Talehold.Sim.Log;
+using Talehold.Sim.Run;
 
 namespace Talehold.Sim.Fortress
 {
+    public sealed class ClearSceneryCommand : Command
+    {
+        public Tile Tile { get; }
+        public ClearSceneryCommand(Tile tile) => Tile = tile;
+
+        internal static void Register(World world, EconomyDef economy)
+        {
+            world.Commands.Register<ClearSceneryCommand>((w, cmd) =>
+            {
+                if (w.Run.Phase != RunPhase.Life) return CommandResult.Reject("err.wrong_phase");
+                string kind = w.Map.ResourceAt(cmd.Tile);
+                if (kind == null) return CommandResult.Reject("err.no_scenery");
+                int amount = economy.ClearingMaterial(kind);
+                w.Map.ClearResource(cmd.Tile);
+                w.Economy.Stockpile.Material += amount;
+                w.Log.Record(w.Clock.Tick, LogType.Economy, "SceneryCleared", 2, null,
+                    new[] { new CauseCandidate(w.CommandFact(cmd), CauseKind.Command, 1f) },
+                    textKey: "log.scenery." + kind, textArgs: new[] { amount.ToString() });
+                w.Raise(new SceneryCleared(cmd.Tile));
+                return CommandResult.Ok();
+            });
+        }
+    }
+
+    public sealed class SceneryCleared : SimEvent
+    {
+        public Tile Tile { get; }
+        public SceneryCleared(Tile tile) => Tile = tile;
+    }
+
     /// <summary>런에서 쓰는 요새 맵: 정의, 격자, 길찾기 (06 6.2, 08 8.4).</summary>
     public sealed class FortressMap
     {
@@ -23,6 +56,9 @@ namespace Talehold.Sim.Fortress
         bool _ownDef;
         readonly IReadOnlyList<FurnitureDef> _furniture;
         readonly IReadOnlyList<MapScenery.Prop> _trees;
+        readonly IReadOnlyList<Tile> _rocks;
+        readonly HashSet<Tile> _cleared = new HashSet<Tile>();
+        public IEnumerable<Tile> ClearedResources => _cleared;
         readonly HashSet<Tile> _solidTiles = new HashSet<Tile>();
         public bool IsSolid(Tile tile) => _solidTiles.Contains(tile);
 
@@ -34,7 +70,8 @@ namespace Talehold.Sim.Fortress
             Facilities = new FacilityLevels(facilities);
             _furniture = furniture;
             _trees = Def.Trees ?? (scenery == null ? null :
-                MapScenery.Analyze(def, scenery).Props.Where(p => p.Kind == "tree").ToArray());
+                MapScenery.Analyze(def, scenery).Props.Where(p => p.Kind == MapScenery.TreeKind).ToArray());
+            _rocks = def.RockTiles.Select(Tile.From).ToArray();
             RebuildNavigation();
             Seats = new SeatMap(Def, furniture);
             _inside = Inside(def);
@@ -46,9 +83,11 @@ namespace Talehold.Sim.Fortress
             if (_trees != null)
             {
                 // Older saves can already own a building over one of the initial tree tiles.
-                Def.Trees = _trees.Where(p => Def.Buildings.All(b => !b.Contains(p.Tile))).ToArray();
+                Def.Trees = _trees.Where(p => ResourceAvailable(p.Tile)).ToArray();
                 foreach (var tree in Def.Trees) _solidTiles.Add(tree.Tile);
             }
+            Def.Rocks = _rocks.Where(ResourceAvailable).ToArray();
+            _solidTiles.UnionWith(Def.Rocks);
             if (_furniture != null)
                 foreach (var p in Def.Furniture)
                 {
@@ -60,6 +99,21 @@ namespace Talehold.Sim.Fortress
             Grid = _solidTiles.Count == 0 && _construction.Count == 0 ? Def.Grid :
                 Def.Grid.WithObstacles(_solidTiles.Concat(_construction));
             Pathfinder = new Pathfinder(Grid);
+        }
+
+        bool ResourceAvailable(Tile tile) => !_cleared.Contains(tile) && Def.Buildings.All(b => !b.Contains(tile));
+
+        public string ResourceAt(Tile tile)
+        {
+            if (!Grid.InBounds(tile)) return null;
+            if (Def.Rocks.Contains(tile)) return MapScenery.RockKind;
+            return Def.Trees?.Any(p => p.Tile == tile) == true ? MapScenery.TreeKind : null;
+        }
+
+        internal void ClearResource(Tile tile)
+        {
+            _cleared.Add(tile);
+            RebuildNavigation();
         }
 
         /// <summary>성 안 = 성문 통로를 막고 성채에서 걸어서 닿는 칸 (06 6.2).</summary>

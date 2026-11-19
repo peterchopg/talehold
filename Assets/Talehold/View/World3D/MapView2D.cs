@@ -17,6 +17,8 @@ namespace Talehold.View.World3D
         World3dPixel2d _p;
         readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
         readonly Dictionary<Texture, Material> _floorMats = new Dictionary<Texture, Material>();
+        readonly Dictionary<SimTile, SpriteRenderer> _scenery = new Dictionary<SimTile, SpriteRenderer>();
+        SimTile? _selectedScenery;
         Material _spriteMat;
         GameObject _placementPreview;
         Sprite _placementSprite;
@@ -45,6 +47,7 @@ namespace Talehold.View.World3D
         public void Build(MapDef map, World3dBalance b, PlaceholderArtBalance art, IReadOnlyList<FurnitureDef> furniture, SiteMarks marks = null)
         {
             _cutaways.Clear();
+            _scenery.Clear();
             _b = b;
             _p = b.Pixel2d;
             Layout = MapScenery.Analyze(map, art);
@@ -207,7 +210,57 @@ namespace Talehold.View.World3D
             // 나무: 맵 해석의 나무 자리에 차례로 고른 나무 그림
             var trees = Layout.Props.Where(p => p.Kind == "tree").ToList();
             for (int i = 0; i < trees.Count && _p.Trees.Count > 0; i++)
-                Prop(_p.Trees[i % _p.Trees.Count], trees[i].X, trees[i].Y, 0f);
+            {
+                var tree = trees[i];
+                AddScenery(tree, _p.Trees[tree.Dir % _p.Trees.Count]);
+            }
+            foreach (var rock in Layout.Props.Where(p => p.Kind == MapScenery.RockKind))
+                AddScenery(rock, RockSprite(rock.Tile));
+        }
+
+        internal static string RockSprite(SimTile tile) =>
+            MapScenery.Noise(tile.X + 27, tile.Y + 53) < 0.5f ? "rock_round" : "rock_ridge";
+
+        void AddScenery(MapScenery.Prop prop, string sprite)
+        {
+            var renderer = Prop(sprite, prop.X, prop.Y, 0f);
+            if (renderer == null) return;
+            _scenery[prop.Tile] = renderer;
+            if (_selectedScenery == prop.Tile) renderer.color = new Color(1f, 0.84f, 0.55f);
+        }
+
+        public SimTile? PickScenery(Vector3 world)
+        {
+            SimTile? picked = null;
+            float nearest = float.PositiveInfinity;
+            foreach (var pair in _scenery)
+            {
+                var r = pair.Value;
+                if (r.transform.position.z >= nearest || !r.bounds.Contains(new Vector3(world.x, world.y, r.bounds.center.z)))
+                    continue;
+                picked = pair.Key;
+                nearest = r.transform.position.z;
+            }
+            return picked;
+        }
+
+        public void SelectScenery(SimTile? tile)
+        {
+            if (_selectedScenery.HasValue && _scenery.TryGetValue(_selectedScenery.Value, out var old))
+                old.color = Color.white;
+            _selectedScenery = tile;
+            if (tile.HasValue && _scenery.TryGetValue(tile.Value, out var next))
+                next.color = new Color(1f, 0.84f, 0.55f);
+        }
+
+        public void RemoveScenery(SimTile tile)
+        {
+            if (!_scenery.Remove(tile, out var renderer)) return;
+            Layout.Props.RemoveAll(p => p.Tile == tile && (p.Kind == MapScenery.TreeKind || p.Kind == MapScenery.RockKind));
+            renderer.gameObject.SetActive(false);
+            if (Application.isPlaying) Destroy(renderer.gameObject);
+            else DestroyImmediate(renderer.gameObject);
+            SpriteCount--;
         }
 
         public void ShowPlacement(IReadOnlyList<SimTile> tiles, bool blocked)
@@ -661,12 +714,13 @@ namespace Talehold.View.World3D
         }
 
         /// <summary>가구·나무: 그림 기준점(아래 가운데) = 칸 가운데에서 바닥 마름모 아래로 조금. lift는 앞뒤 순서 보정.</summary>
-        void Prop(string name, float x, float y, float lift)
+        SpriteRenderer Prop(string name, float x, float y, float lift)
         {
             var sprite = Load("Props", name);
-            if (sprite == null) return;
+            if (sprite == null) return null;
             var c = World2dPlan.ToWorld(x, y);
-            Place("Prop " + name, sprite, new Vector3(c.x, c.y - _p.PropDrop, (c.y + lift) * _p.ZPerY), Color.white);
+            return Place("Prop " + name, sprite, new Vector3(c.x, c.y - _p.PropDrop, (c.y + lift) * _p.ZPerY), Color.white)
+                .GetComponent<SpriteRenderer>();
         }
 
         /// <summary>시설이 커지거나 줄어든 순간의 먼지 (16.11). 다시 그리기 뒤에 부른다.</summary>

@@ -80,6 +80,7 @@ namespace Talehold.Sim.Run
             // 경제 (13): 런 시작 자금과 주민 지갑. 외부에서 들어오는 돈이라 Mint. 지갑은 CharacterId 순, Generation 스트림.
             var economy = new EconomyState(data.Economy, data.Balance.Log);
             world.AttachEconomy(economy);
+            ClearSceneryCommand.Register(world, data.Economy);
             economy.Mint(economy.Treasury, data.Economy.StartTreasury);
             var payroll = new Payroll(data);
             world.Daily.At(data.Economy.PayHour, 0, "payroll", payroll.Run); // 급여 (13.8)

@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Collections.Generic;
 using Talehold.Data;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -12,6 +13,15 @@ namespace Talehold.View.Map
     /// </summary>
     public sealed class WhiteboxMapView : MonoBehaviour
     {
+        readonly Dictionary<SimTile, GameObject> _scenery = new Dictionary<SimTile, GameObject>();
+
+        public void RemoveScenery(SimTile tile)
+        {
+            if (!_scenery.Remove(tile, out var scenery)) return;
+            scenery.SetActive(false);
+            if (Application.isPlaying) Destroy(scenery);
+            else DestroyImmediate(scenery);
+        }
         public static readonly Color Ground = new Color(0.47f, 0.62f, 0.38f);
         public static readonly Color Blocked = new Color(0.33f, 0.31f, 0.30f);
         public static readonly Color Slot = new Color(0.90f, 0.55f, 0.25f);
@@ -192,10 +202,14 @@ namespace Talehold.View.Map
                     }
                     default:
                     {
-                        var sprite = PlaceholderArt.PropSprite(prop.Kind, pb, stone);
+                        var sprite = prop.Kind == MapScenery.RockKind
+                            ? Resources.Load<Sprite>("Pixel2D/Props/" + World3D.MapView2D.RockSprite(prop.Tile))
+                            : PlaceholderArt.PropSprite(prop.Kind, pb, stone);
                         if (sprite == null) break;
                         var go = new GameObject(prop.Kind);
                         go.transform.SetParent(parent, false);
+                        if (prop.Kind == MapScenery.TreeKind || prop.Kind == MapScenery.RockKind)
+                            _scenery[prop.Tile] = go;
                         go.transform.position = foot + new Vector3(0f, prop.Lift, 0f);
                         go.transform.localScale = Vector3.one * prop.Scale;
                         var sr = go.AddComponent<SpriteRenderer>();

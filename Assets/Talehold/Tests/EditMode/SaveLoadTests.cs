@@ -124,6 +124,7 @@ namespace Talehold.Tests
                 new Talehold.Sim.Fortress.OrderBuildCommand("workshop"), new Talehold.Sim.Fortress.OrderUpgradeCommand("smithy"),
                 new Talehold.Sim.Fortress.OrderBuildCommand("workshop", new Tile(20, 30)),
                 new Talehold.Sim.Fortress.OrderMoveFacilityCommand("canteen", new Tile(20, 30)),
+                new Talehold.Sim.Fortress.ClearSceneryCommand(new Tile(20, 30)),
             };
             var battle = new BattleCommand[]
             {
