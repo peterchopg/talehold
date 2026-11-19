@@ -60,6 +60,17 @@ namespace Talehold.Tools.Editor
 
             // 4) 동작 표: 같은 클립을 세 명이 함께(합격 기준 나)
             MotionSheet(d, outDir);
+            // 4b) VARCO 소품 검수(9.0.9 검수 다): 주민이 마당에 있을 때 화덕·빵 바구니·모루를 가까이서
+            if (d.BasketOnTable != null) d.BasketOnTable.gameObject.SetActive(true);
+            Shot(d, outDir, "varco_hearth_basket", new Vector3(6.4f, 0, 10.0f), 25, 0f, true);
+            Shot(d, outDir, "varco_anvil", new Vector3(15.6f, 0, 10.2f), 25, 0f, true);
+            if (d.BasketOnTable != null) d.BasketOnTable.gameObject.SetActive(false);
+            // 5) 표정: 평온·기쁨·슬픔(얼굴이 보이게 카메라를 주민 앞쪽으로 돌린다)
+            for (int e = 0; e < 3; e++)
+            {
+                foreach (var r in d.Residents) { Sample(d, r, "idle", "", 0.3f); r.SetExpression(e); }
+                Shot(d, outDir, "face_" + new[] { "calm", "happy", "sad" }[e], new Vector3(12.0f, 0, 4.9f), 25, 0f, true);
+            }
             Debug.Log("[Diorama] 스냅샷 끝: " + Path.GetFullPath(outDir));
         }
 

@@ -24,6 +24,8 @@ namespace Talehold.Tools.Editor
             imp.importCameras = false;
             imp.importLights = false;
             imp.importBlendShapes = false;
+            // VARCO 3D FBX는 Z 위 축으로 나온다: 축 변환을 구워 Y 위로 세운다
+            if (assetPath.Contains("/Props/")) imp.bakeAxisConversion = true;
             bool character = assetPath.Contains("/Characters/");
             bool anim = assetPath.Contains("/Animations/");
             if (character || anim)

@@ -16,3 +16,7 @@ $P recolor $K/Characters/barbarian_texture.png $O/bron_pal.png --override "0,0=#
 $P recolor $K/Characters/rogue_texture.png $O/mira_pal.png --override "0,1=#f3e6c8" --override "5,0=#4f6a86" --override "1,0=#9c4a32"
 # 적 더미(성능 측정용): 기사 몸을 짙은 적색·쇠색으로
 $P recolor $K/Characters/knight_texture.png $O/enemy_pal.png --override "0,1=#7a3b3b" --override "3,0=#4a525c"
+# VARCO 3D 소품(원안 → VARCO 3D, DioramaTools.ExtractVarco로 꺼낸 base_color)
+for id in anvil hearth bread_basket; do
+  $P recolor Assets/Art3D/Props/$id/Textures/base_color.png Assets/Art3D/Props/$id/Textures/${id}_pal.png --cells 1x1
+done

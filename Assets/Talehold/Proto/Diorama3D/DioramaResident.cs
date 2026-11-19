@@ -20,6 +20,8 @@ namespace Talehold.Proto.Diorama
         public Transform Carried;
         public Renderer[] FaceRenderers = new Renderer[0];
         public Texture2D[] Faces = new Texture2D[0];
+        /// <summary>표정 부품 묶음(0 평온 = 없음, 1 기쁨, 2 슬픔 …). 얼굴 텍스처를 갖추기 전의 자리 표시(9.0.4).</summary>
+        public GameObject[] ExpressionParts = new GameObject[0];
 
         public string BaseMotion { get; private set; } = "idle";
         public string ArmsMotion { get; private set; } = "";
@@ -69,6 +71,8 @@ namespace Talehold.Proto.Diorama
         public void SetExpression(int index)
         {
             Expression = index;
+            for (int i = 0; i < ExpressionParts.Length; i++)
+                if (ExpressionParts[i] != null) ExpressionParts[i].SetActive(i == index);
             if (Faces.Length == 0) return;
             _mpb ??= new MaterialPropertyBlock();
             var tex = Faces[Mathf.Clamp(index, 0, Faces.Length - 1)];

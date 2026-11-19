@@ -35,6 +35,9 @@ namespace Talehold.Proto.Diorama
             if (_running) return;
             _dir = dir;
             _quitAfter = quitAfter;
+            // 모니터 주사율에 묶이지 않은 여유를 재려고 수직 동기화를 끈다
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
             Spawn();
             _frames.Clear();
             _t = 0;
@@ -135,15 +138,25 @@ namespace Talehold.Proto.Diorama
             int p99 = Mathf.Clamp(Mathf.CeilToInt(sorted.Count * 0.99f) - 1, 0, sorted.Count - 1);
             float low1 = 1f / Mathf.Max(1e-4f, sorted[p99]);
             float min = 1f / Mathf.Max(1e-4f, sorted[sorted.Count - 1]);
+            int hitches = 0;
+            for (int i = 0; i < sorted.Count; i++) if (sorted[i] > 0.05f) hitches++;
+            float median = 1f / Mathf.Max(1e-4f, sorted[sorted.Count / 2]);
             Result = $"주민 {CountResidents()} · 적 {_walkers.Count - CountResidents()} · {Screen.width}x{Screen.height} · " +
-                     $"평균 {avg:F1} fps · 1% 저점 {low1:F1} fps · 최저 {min:F1} fps · 프레임 {sorted.Count}개 · " +
+                     $"평균 {avg:F1} fps · 중앙값 {median:F1} fps · 1% 저점 {low1:F1} fps · 최저 {min:F1} fps · 50ms 넘는 끊김 {hitches}회 · 프레임 {sorted.Count}개 · " +
                      $"{(Application.isEditor ? "에디터 플레이 모드" : "개발 빌드")} · {SystemInfo.graphicsDeviceName} · {SystemInfo.processorType} · vSync {QualitySettings.vSyncCount}";
             StatusLine = Result;
             Debug.Log("[DioramaPerf] " + Result);
             string path = Application.isEditor ? "Logs/diorama_perf.txt" : Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? ".", "diorama_perf.txt");
             File.AppendAllText(path, System.DateTime.Now.ToString("yyyy-MM-dd HH:mm") + " " + Result + "\n");
-            if (_quitAfter) Application.Quit();
+            if (_quitAfter)
+            {
+                // 실행 중 애니메이터가 실제로 도는지 눈으로 확인할 화면 한 장(개발 빌드 옆에 저장)
+                ScreenCapture.CaptureScreenshot(Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? ".", "diorama_perf.png"));
+                Invoke(nameof(Quit), 1.0f);
+            }
         }
+
+        void Quit() { Application.Quit(); }
 
         static uint Next(ref uint s)
         {

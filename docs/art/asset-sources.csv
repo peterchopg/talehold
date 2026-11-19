@@ -137,3 +137,18 @@ Assets/Resources/Pixel2D/Buildings/canteen_lv1/roof.png,Python Pillow,2026-11-19
 Assets/Resources/Pixel2D/Buildings/canteen_lv1/doorway.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 2칸 폭 출입구,Talehold 프로젝트 제작
 Assets/Resources/Pixel2D/Buildings/canteen_lv1/roof_annex.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,주방 기와지붕·굴뚝 및 1x RGBA 앵커,Talehold 프로젝트 제작
 Assets/Resources/Pixel2D/Buildings/canteen_lv1/partition_y.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,홀과 주방 사이 낮은 칸막이 및 1x RGBA 앵커,Talehold 프로젝트 제작
+Assets/Art3D/KayKit/Characters/ (Barbarian·Knight·Rogue·Ranger .fbx·텍스처),KayKit Adventurers 2.0 FREE (kaylousberg.itch.io/kaykit-adventurers),2026-11-19,내려받음 (생성 아님),Palette/Recolored/*_pal.png로 색상표 재칠(docs/art/tools/diorama_recolor.sh),CC0 1.0 (팩 License.txt·itch 페이지 확인 2026-11-19) · 표기 불필요 · 코인 0
+Assets/Art3D/KayKit/Animations/Rig_Medium_*.fbx,KayKit Character Animations 1.1 FREE (kaylousberg.itch.io/kaykit-character-animations),2026-11-19,내려받음 (생성 아님),Generic 리그로 가져오기(DioramaImport),CC0 1.0 (팩 License.txt 확인) · 코인 0
+Assets/Art3D/KayKit/Restaurant/,KayKit Restaurant Bits 1.0 FREE (kaylousberg.itch.io/restaurant-bits),2026-11-19,내려받음 (생성 아님),restaurant_pal.png 재칠,CC0 1.0 (itch 페이지 확인) · 코인 0
+Assets/Art3D/KayKit/Furniture/,KayKit Furniture Bits 1.0 FREE (kaylousberg.itch.io/furniture-bits),2026-11-19,내려받음 (생성 아님),furniture_pal.png 재칠,CC0 1.0 (itch 페이지 확인) · 코인 0
+Assets/Art3D/KayKit/Medieval/,KayKit Medieval Hexagon Pack 1.0 FREE (kaylousberg.itch.io/kaykit-medieval-hexagon),2026-11-19,내려받음 (생성 아님) · 건물·소품만 사용(9.0.9),medieval_pal.png 재칠,CC0 1.0 (itch 페이지 확인) · 코인 0
+Assets/Art3D/KayKit/Forest/,KayKit Forest Nature Pack 1.0 FREE (kaylousberg.itch.io/kaykit-forest),2026-11-19,내려받음 (생성 아님),forest_pal.png 재칠,CC0 1.0 (itch 페이지 확인) · 코인 0
+Assets/Art3D/Palette/talehold_palette.png,docs/art/tools/palette3d.py,2026-11-19,09 9.0.3 가을 색상표 32색,없음,Talehold 프로젝트 제작
+Assets/Art3D/UI/*.png,docs/art/tools/diorama_ui.py,2026-11-19,말풍선·원·동기 아이콘(배고픔·사귐),없음,Talehold 프로젝트 제작
+docs/art/concepts/anvil_concept.png,VARCO 3D 이미지 스튜디오 · 이미지 편집 (GPT Image 2.5),2026-11-19,"docs/art/style/reference_board.png 첨부 + ""Using this image only as a style reference ... a small blacksmith's anvil ... on a short round wooden tree-stump block"" (전문은 docs/art/diorama-3d-trial.md)",뷰어 화면 캡처(내려받기 아님),VARCO Creator 요금제 · 코인 50 · 상업 이용 조건 확인 필요(11 Q11)
+docs/art/concepts/bread_basket_concept.png,VARCO 3D 이미지 스튜디오 · 이미지 편집 (GPT Image 2.5),2026-11-19,"reference_board.png + ""... a small round woven wicker bread basket ... three golden-brown bread loaves""",뷰어 화면 캡처,VARCO Creator · 코인 50 · 11 Q11
+docs/art/concepts/hearth_concept.png,VARCO 3D 이미지 스튜디오 · 이미지 편집 (GPT Image 2.5),2026-11-19,"reference_board.png + ""... a small rustic medieval cooking hearth built of rounded pale grey stones ...""",뷰어 화면 캡처,VARCO Creator · 코인 50 · 11 Q11
+Assets/Art3D/Props/anvil/anvil.fbx,VARCO 3D 이미지→3D (varco-3d-2.0),2026-11-19,docs/art/concepts/anvil_concept.png,삼각형 2000·텍스처 1K·피벗 바닥 · 축 변환(DioramaImport) · anvil_pal.png 재칠,VARCO Creator · 코인 200 · 라이선스 표시 Private · 11 Q11
+Assets/Art3D/Props/bread_basket/bread_basket.fbx,VARCO 3D 이미지→3D (varco-3d-2.0),2026-11-19,docs/art/concepts/bread_basket_concept.png,삼각형 2104·텍스처 1K·피벗 바닥 · bread_basket_pal.png 재칠,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Props/hearth/hearth.fbx,VARCO 3D 이미지→3D (varco-3d-2.0),2026-11-19,docs/art/concepts/hearth_concept.png,삼각형 2036·텍스처 1K·피벗 바닥 · hearth_pal.png 재칠,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/style/reference_board.png,DioramaTools.Snapshot 캡처 합성,2026-11-19,KayKit 장면 캡처 3장(가까이·주민·대장간),없음,Talehold 프로젝트 제작

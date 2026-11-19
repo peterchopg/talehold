@@ -142,7 +142,7 @@ namespace Talehold.Proto.Diorama
             if (kb.fKey.wasPressedThisFrame) Restart();
             if (kb.tabKey.wasPressedThisFrame) _selected = (_selected + 2) % (Residents.Length + 1) - 1;
             if (kb.xKey.wasPressedThisFrame)
-                for (int i = 0; i < Residents.Length; i++) Residents[i].SetExpression((Residents[i].Expression + 1) % Mathf.Max(1, Residents[i].Faces.Length));
+                for (int i = 0; i < Residents.Length; i++) Residents[i].SetExpression((Residents[i].Expression + 1) % Mathf.Max(1, Mathf.Max(Residents[i].Faces.Length, Residents[i].ExpressionParts.Length)));
             if (kb.rKey.wasPressedThisFrame)
             {
                 _roofMode = (_roofMode + 1) % 3;

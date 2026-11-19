@@ -541,7 +541,7 @@ namespace Talehold.Tools.Editor
         static void Anvil(Transform parent, Vector3 p, float yaw)
         {
             var root = Group(parent, "Anvil");
-            if (PlaceVarco(root, "anvil", p, yaw, 0.55f) != null) return;
+            if (PlaceVarco(root, "anvil", p, yaw, 0.72f) != null) return;
             var iron = Mat("iron", "#4a525c");
             var wood = Mat("timber", "#5e4232");
             Box(root, "Stump", p + new Vector3(0, 0.18f, 0), new Vector3(0.42f, 0.36f, 0.42f), wood);
@@ -575,7 +575,7 @@ namespace Talehold.Tools.Editor
             var v = Varco("bread_basket");
             if (v != null)
             {
-                PlaceVarco(root, "bread_basket", Vector3.zero, 0, 0.26f);
+                PlaceVarco(root, "bread_basket", root.position, 0, 0.26f);
                 return root;
             }
             var wicker = Mat("wicker", "#c9963f");
@@ -679,18 +679,38 @@ namespace Talehold.Tools.Editor
                 }
                 case "scarf":
                 {
-                    BonePrim(head, PrimitiveType.Sphere, "Scarf", new Vector3(0, top * 0.71f, -0.03f), new Vector3(rad * 2.06f, top * 0.62f, rad * 2.06f), personal);
+                    BonePrim(head, PrimitiveType.Sphere, "Scarf", new Vector3(0, top * 0.74f, -0.05f), new Vector3(rad * 1.62f, top * 0.5f, rad * 1.62f), personal);
                     BonePrim(head, PrimitiveType.Sphere, "Knot", new Vector3(0, top * 0.55f, -rad * 1.0f), new Vector3(0.2f, 0.15f, 0.15f), personal);
                     break;
                 }
             }
+            // 표정(9.0.4 표정 6종 중 우선 2종): 기쁨 = 볼 홍조 + 웃는 입, 슬픔 = 눈물 + 처진 입
+            var happy = new GameObject("Expr_happy").transform;
+            happy.SetParent(head, false);
+            var sad = new GameObject("Expr_sad").transform;
+            sad.SetParent(head, false);
+            var blush = Mat("blush", "#c7766a");
+            var ink = Mat("ink", "#3b2a20");
+            var tear = Mat("tear", "#8fb3c8");
+            float fz = rad * 0.97f;
+            foreach (float sx in new[] { -1f, 1f })
+                BonePrim(head, PrimitiveType.Sphere, "Cheek", new Vector3(sx * rad * 0.55f, top * 0.3f, fz * 0.93f), new Vector3(0.16f, 0.1f, 0.05f), blush).SetParent(happy, true);
+            BonePrim(head, PrimitiveType.Cube, "Smile", new Vector3(0, top * 0.2f, fz), new Vector3(0.16f, 0.035f, 0.03f), ink).SetParent(happy, true);
+            foreach (float sx in new[] { -1f, 1f })
+                BonePrim(head, PrimitiveType.Cube, "SmileEnd", new Vector3(sx * 0.09f, top * 0.23f, fz * 0.99f), new Vector3(0.04f, 0.06f, 0.03f), ink).SetParent(happy, true);
+            BonePrim(head, PrimitiveType.Capsule, "Tear", new Vector3(rad * 0.38f, top * 0.25f, fz * 0.98f), new Vector3(0.05f, 0.07f, 0.05f), tear).SetParent(sad, true);
+            BonePrim(head, PrimitiveType.Cube, "Frown", new Vector3(0, top * 0.17f, fz), new Vector3(0.14f, 0.03f, 0.03f), ink).SetParent(sad, true);
+            happy.gameObject.SetActive(false);
+            sad.gameObject.SetActive(false);
+            r.ExpressionParts = new[] { null, happy.gameObject, sad.gameObject };
+
             var chest = Find(go.transform, "chest");
             if (def.id != "garon")
             {
-                var apron = Mat(def.id == "bron" ? "apron_leather" : "apron_white", def.id == "bron" ? "#5e4232" : "#e9ebe4");
+                var apron = Mat(def.id == "bron" ? "apron_leather" : "apron_cream", def.id == "bron" ? "#5e4232" : "#ead08a");
                 // 앞치마: 가슴 앞에서 무릎까지
                 var hips = Find(go.transform, "hips");
-                BonePrim(hips, PrimitiveType.Cube, "Apron", new Vector3(0, 0.02f, 0.3f), new Vector3(0.42f, 0.34f, 0.03f), apron);
+                BonePrim(hips, PrimitiveType.Cube, "Apron", new Vector3(0, -0.06f, 0.3f), new Vector3(0.5f, 0.46f, 0.03f), apron);
             }
             else
             {
