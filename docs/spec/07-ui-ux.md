@@ -478,7 +478,7 @@ View는 Sim 상태를 **읽기만** 하고(8.2), 바꾸는 일은 모두 아래 
 | `SetTrainingPartner` | 주민, 짝 주민 또는 없음. 짝은 서로 묶인다(한쪽을 바꾸면 이전 짝도 풀림). 둘 다 훈련 방침이 있어야 효과가 있다 (05 5.0) | `Life` |
 | `AssignBed` | 주민, 숙소 시설·침상 자리. 빈 자리가 아니면 `err.bed_taken` (05 5.0, 15.3) | `Life` |
 | `SetPolicy` | 정책 ID, 선택지 | `Life` |
-| `OrderBuild` / `OrderUpgrade` | 구조물·시설, 자리(시설은 시설 ID만: 부지는 시설마다 하나, 16.6 단계 5) | `Life` |
+| `OrderBuild` / `OrderUpgrade` | 구조물·시설, 자리(시설은 시설 ID만: 부지는 시설마다 하나, 16.6 단계 5), 갈래 ID(갈래가 있는 레벨만, 16.5 갈래 강화. 없거나 틀리면 `err.unknown_variant`) | `Life` |
 | `OrderStockpile` | 품목, 수량 | `Life` |
 | `OrderCraft` | 장비 종류, 받을 사람(선택) | `Life` |
 | `MerchantTrade` | 품목, 수량, 사기/팔기 | `Life` (상인 방문일) |
