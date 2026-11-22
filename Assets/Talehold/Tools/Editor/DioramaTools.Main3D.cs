@@ -178,7 +178,15 @@ namespace Talehold.Tools.Editor
             string tmp = T2Anim + "/VarcoTmp"; // /Animations/ 아래라 DioramaImport가 Humanoid로 가져온다
             EnsureFolder(tmp);
             int done = 0;
-            foreach (var m in cfg.motionClips.GroupBy(x => x.file).Select(g => g.First()))
+            // -motionsAll: 폴더의 FBX를 모두 후보로(Motions/Candidates/{이름}.anim) 뽑는다 — 상황별 동작 비교표용
+            bool all = Array.IndexOf(Environment.GetCommandLineArgs(), "-motionsAll") >= 0;
+            string outDir = all ? M3Motions + "/Candidates" : M3Motions;
+            EnsureFolder(outDir);
+            var list = all
+                ? Directory.GetFiles(inDir, "*.fbx").OrderBy(f => f, StringComparer.Ordinal)
+                    .Select(f => new Main3DConfig.MotionClip { file = Path.GetFileNameWithoutExtension(f), source = Path.GetFileName(f) }).ToList()
+                : cfg.motionClips.GroupBy(x => x.file).Select(g => g.First()).ToList();
+            foreach (var m in list)
             {
                 string src = Path.Combine(inDir, m.file + ".fbx");
                 if (!File.Exists(src)) { Debug.LogWarning("[Main3D] 받은 동작 없음: " + src); continue; }
@@ -200,7 +208,7 @@ namespace Talehold.Tools.Editor
                 set.keepOriginalPositionY = true;  // 누운 자세도 바닥 높이 그대로
                 set.keepOriginalPositionXZ = true;
                 AnimationUtility.SetAnimationClipSettings(copy, set);
-                string outPath = $"{M3Motions}/{m.file}.anim";
+                string outPath = $"{outDir}/{m.file}.anim";
                 AssetDatabase.DeleteAsset(outPath);
                 AssetDatabase.CreateAsset(copy, outPath);
                 Debug.Log($"[Main3D] 동작 {m.file} ← {m.source}: {clip.length:F2}s, 반복 {m.loop}, 방향 {m.yaw}");

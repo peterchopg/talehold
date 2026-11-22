@@ -149,6 +149,98 @@ namespace Talehold.Tools.Editor
             Debug.Log("[Main3D] 동작 시트 " + Path.GetFullPath(path) + " (열: " + string.Join(",", clips) + " × " + times.Length + "시점, 줄: 주민별 옆/앞)");
         }
 
+        /// <summary>
+        /// 움직이는 동작 확인(09 9.0.12): 한 주민에 동작을 입혀 3/4 앞에서 프레임을 찍는다(파이썬이 GIF로 묶는다).
+        ///   -frameId mira -frameClips idle,Candidates/m_idle_happy -frameCount 24 -protoOut 폴더
+        /// 클립 이름은 Motions/ 아래 .anim 경로(확장자 없이).
+        /// </summary>
+        [MenuItem("Talehold/Main3D/동작 프레임")]
+        public static void MotionFramesMain3D()
+        {
+            string outDir = Arg("-protoOut") ?? "Temp/motion_frames";
+            var art = AssetDatabase.LoadAssetAtPath<Main3DArt>(M3Dir + "/Main3DArt.asset");
+            string id = Arg("-frameId") ?? "mira";
+            int count = int.TryParse(Arg("-frameCount"), out var n) ? n : 72;
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(45, 150, 0);
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.6f);
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ground.transform.localScale = new Vector3(1.6f, 0.01f, 1.6f);
+            ground.transform.position = new Vector3(0, -0.01f, 0);
+            var model = art.Resident(id);
+            var body = (GameObject)Object.Instantiate(model.prefab);
+            if (model.material != null)
+                foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(_ => model.material).ToArray();
+            var anim = body.GetComponent<Animator>() ?? body.AddComponent<Animator>();
+            anim.applyRootMotion = false;
+            anim.runtimeAnimatorController = art.residentController;
+            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate; // 안 보이는 것으로 쳐서 평가를 건너뛰지 않게
+            var yawQ = Quaternion.Euler(0, Main3DConfig.Load().modelYaw, 0);
+            body.transform.SetPositionAndRotation(Vector3.zero, yawQ);
+            float h = SheetBounds(body).size.y;
+            const int size = 320;
+            var cam = new GameObject("Cam").AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.86f, 0.84f, 0.78f);
+            cam.fieldOfView = 30;
+            var data = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            if (art.rendererIndex >= 0) data.SetRenderer(art.rendererIndex);
+            var rot = Quaternion.Euler(18, 215, 0); // 앞(+Z)에서 오른쪽으로 비낀 3/4
+            cam.transform.SetPositionAndRotation(new Vector3(0, h * 0.5f, 0) - rot * Vector3.forward * (h * 2.2f), rot);
+            var rt = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            cam.targetTexture = rt;
+            var read = new Texture2D(size, size, TextureFormat.RGB24, false);
+            foreach (var name in (Arg("-frameClips") ?? "idle,walk").Split(','))
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{M3Motions}/{name}.anim");
+                if (clip == null) { Debug.LogWarning("[Main3D] 프레임: 클립 없음 " + name); continue; }
+                string dir = Path.Combine(outDir, name.Replace('/', '_'));
+                Directory.CreateDirectory(dir);
+                var set = AnimationUtility.GetAnimationClipSettings(clip);
+                // 초당 12장으로 실제 속도대로, 길면 앞 count장(기본 72 = 6초)까지. 멈춘 자세(hold)는 한 장.
+                int frames = Mathf.Clamp(Mathf.CeilToInt(clip.length * 12f), 2, count);
+                for (int f = 0; f < frames; f++)
+                {
+                    body.transform.SetPositionAndRotation(Vector3.zero, yawQ);
+                    var graph = PlayableGraph.Create("frames");
+                    var output = UnityEngine.Animations.AnimationPlayableOutput.Create(graph, "out", anim);
+                    var play = UnityEngine.Animations.AnimationClipPlayable.Create(graph, clip);
+                    output.SetSourcePlayable(play);
+                    play.SetTime(f / 12f);
+                    graph.Evaluate();
+                    graph.Destroy();
+                    body.transform.SetPositionAndRotation(Vector3.zero, yawQ);
+                    var baked = new List<GameObject>();
+                    foreach (var smr in body.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    {
+                        var mesh = new Mesh();
+                        smr.BakeMesh(mesh, true);
+                        var go = new GameObject("baked");
+                        go.transform.SetPositionAndRotation(smr.transform.position, smr.transform.rotation);
+                        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                        go.AddComponent<MeshRenderer>().sharedMaterials = smr.sharedMaterials;
+                        smr.enabled = false;
+                        baked.Add(go);
+                    }
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    read.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+                    read.Apply();
+                    RenderTexture.active = null;
+                    File.WriteAllBytes(Path.Combine(dir, $"f{f:00}.png"), read.EncodeToPNG());
+                    foreach (var go in baked) { Object.DestroyImmediate(go.GetComponent<MeshFilter>().sharedMesh); Object.DestroyImmediate(go); }
+                    foreach (var smr in body.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.enabled = true;
+                }
+                Debug.Log($"[Main3D] 프레임 {name}: {frames}장 {clip.length:F2}s");
+            }
+            cam.targetTexture = null;
+            Object.DestroyImmediate(rt);
+        }
+
         /// <summary>비교용: KayKit 캐릭터를 임시 폴더에 복사해 Humanoid로 가져온다.</summary>
         static Main3DArt.Model SheetKayKit(string name)
         {

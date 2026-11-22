@@ -69,6 +69,42 @@
       "value": "Idle"
     },
     {
+      "key": "guard",
+      "value": "Idle"
+    },
+    {
+      "key": "cheerful",
+      "value": "Happy"
+    },
+    {
+      "key": "sulk",
+      "value": "Sulk"
+    },
+    {
+      "key": "fidget",
+      "value": "Fidget"
+    },
+    {
+      "key": "mourn",
+      "value": "Sad"
+    },
+    {
+      "key": "tremble",
+      "value": "Terrified"
+    },
+    {
+      "key": "slump",
+      "value": "Tired"
+    },
+    {
+      "key": "sway",
+      "value": "Drunk"
+    },
+    {
+      "key": "hurt",
+      "value": "Injured"
+    },
+    {
       "key": "walk",
       "value": "Walk"
     },
@@ -83,6 +119,66 @@
     {
       "key": "limp",
       "value": "Limp"
+    },
+    {
+      "key": "sit",
+      "value": "Sit"
+    },
+    {
+      "key": "eat",
+      "value": "Sit"
+    },
+    {
+      "key": "drink",
+      "value": "Sit"
+    },
+    {
+      "key": "lie",
+      "value": "Sleep"
+    },
+    {
+      "key": "fall",
+      "value": "Sleep"
+    },
+    {
+      "key": "dig",
+      "value": "Dig"
+    },
+    {
+      "key": "dig_baked",
+      "value": "Dig"
+    },
+    {
+      "key": "tend",
+      "value": "Plant"
+    },
+    {
+      "key": "tend_baked",
+      "value": "Plant"
+    },
+    {
+      "key": "reach",
+      "value": "PickUp"
+    },
+    {
+      "key": "pray",
+      "value": "Pray"
+    },
+    {
+      "key": "pray_baked",
+      "value": "Pray"
+    },
+    {
+      "key": "shout",
+      "value": "Argue"
+    },
+    {
+      "key": "cheer",
+      "value": "Cheer"
+    },
+    {
+      "key": "salute",
+      "value": "Salute"
     },
     {
       "key": "strike",
@@ -117,40 +213,12 @@
       "value": "Hammer"
     },
     {
-      "key": "dig",
-      "value": "PickUp"
+      "key": "talk",
+      "value": "Talk"
     },
     {
-      "key": "dig_baked",
-      "value": "PickUp"
-    },
-    {
-      "key": "reach",
-      "value": "PickUp"
-    },
-    {
-      "key": "tend",
-      "value": "Kneel"
-    },
-    {
-      "key": "tend_baked",
-      "value": "Kneel"
-    },
-    {
-      "key": "sit",
-      "value": "Kneel"
-    },
-    {
-      "key": "mourn",
-      "value": "Kneel"
-    },
-    {
-      "key": "eat",
-      "value": "Hands"
-    },
-    {
-      "key": "drink",
-      "value": "Hands"
+      "key": "refuse",
+      "value": "Refuse"
     },
     {
       "key": "stir",
@@ -167,165 +235,160 @@
     {
       "key": "serve_baked",
       "value": "Hands"
-    },
-    {
-      "key": "pray",
-      "value": "Hands"
-    },
-    {
-      "key": "pray_baked",
-      "value": "Hands"
-    },
-    {
-      "key": "lie",
-      "value": "Lie"
-    },
-    {
-      "key": "fall",
-      "value": "Lie"
-    },
-    {
-      "key": "talk",
-      "value": "Talk"
-    },
-    {
-      "key": "shout",
-      "value": "Angry"
-    },
-    {
-      "key": "refuse",
-      "value": "Refuse"
-    },
-    {
-      "key": "cheer",
-      "value": "Cheer"
-    },
-    {
-      "key": "salute",
-      "value": "Salute"
-    },
-    {
-      "key": "slump",
-      "value": "Hurt"
-    },
-    {
-      "key": "sway",
-      "value": "Hurt"
-    },
-    {
-      "key": "hurt",
-      "value": "Hurt"
-    },
-    {
-      "key": "tremble",
-      "value": "Fear"
-    },
-    {
-      "key": "guard",
-      "value": "Idle"
     }
   ],
   "defaultClip": "Idle",
-  "motionClipsComment": "주민 동작(09 9.0.12): VARCO 애니메이션 스튜디오 동작(사람 체형)을 한 주민(피아)에 붙여 받아 Motions/{file}.anim으로 뽑는다(도구: Talehold/Main3D/VARCO 동작 가져오기). source = 스튜디오의 동작 이름. hold ≥ 0이면 그 시점에 멈춘 자세.",
+  "motionClipsComment": "주민 동작(09 9.0.12): VARCO 애니메이션 스튜디오(피아에 붙여 받음)와 Mixamo(X Bot, Without Skin) 동작을 Motions/{file}.anim으로 뽑는다(도구: Talehold/Main3D/VARCO 동작 가져오기). 고른 근거는 docs/art/main3d/motions/index.html. hold ≥ 0이면 그 시점에 멈춘 자세, yaw는 클립 방향 보정.",
   "motionClips": [
     {
       "state": "Idle",
-      "file": "idle",
-      "source": "대기 1",
+      "file": "mx_idle_breathing",
+      "source": "Mixamo Breathing Idle",
+      "loop": true
+    },
+    {
+      "state": "Happy",
+      "file": "mx_idle_happy",
+      "source": "Mixamo Happy Idle",
+      "loop": true
+    },
+    {
+      "state": "Sulk",
+      "file": "mx_idle_angry",
+      "source": "Mixamo Standing Angrily(팔짱)",
+      "loop": true
+    },
+    {
+      "state": "Fidget",
+      "file": "mx_idle_weightshift",
+      "source": "Mixamo Weight Shift Idle",
+      "loop": true
+    },
+    {
+      "state": "Sad",
+      "file": "mx_idle_sad",
+      "source": "Mixamo Sad Idle",
+      "loop": true
+    },
+    {
+      "state": "Terrified",
+      "file": "mx_terrified",
+      "source": "Mixamo Terrified",
+      "loop": true
+    },
+    {
+      "state": "Tired",
+      "file": "mx_idle_yawn",
+      "source": "Mixamo Yawn",
+      "loop": true
+    },
+    {
+      "state": "Drunk",
+      "file": "mx_idle_drunk",
+      "source": "Mixamo Drunk Idle",
+      "loop": true
+    },
+    {
+      "state": "Injured",
+      "file": "mx_idle_injured",
+      "source": "Mixamo Injured Idle",
       "loop": true
     },
     {
       "state": "Walk",
-      "file": "walk",
-      "source": "걷기(리깅과 함께 준 Take 001, 미라)",
+      "file": "mx_walk_standard",
+      "source": "Mixamo Standard Walk(제자리)",
       "loop": true
     },
     {
       "state": "Run",
-      "file": "walk",
-      "source": "걷기를 1.6배속(달리기 클립은 껑충 뛰어 쓰지 않음)",
-      "loop": true,
-      "speed": 1.6
+      "file": "mx_jog",
+      "source": "Mixamo Jogging(제자리)",
+      "loop": true
     },
     {
       "state": "Limp",
       "file": "limp",
-      "source": "부상자 걸음",
+      "source": "VARCO 부상자 걸음",
       "loop": true,
       "yaw": 180.0
     },
     {
-      "state": "Hammer",
-      "file": "hammer",
-      "source": "망치질",
+      "state": "Sit",
+      "file": "mx_sit_floor",
+      "source": "Mixamo Sitting Idle(바닥)",
+      "loop": true
+    },
+    {
+      "state": "Sleep",
+      "file": "mx_sleep",
+      "source": "Mixamo Sleeping Idle",
+      "loop": true
+    },
+    {
+      "state": "Dig",
+      "file": "mx_dig",
+      "source": "Mixamo Digging(삽질)",
+      "loop": true
+    },
+    {
+      "state": "Plant",
+      "file": "mx_plant",
+      "source": "Mixamo Plant A Plant(무릎 꿇고 심기)",
       "loop": true
     },
     {
       "state": "PickUp",
       "file": "pickup",
-      "source": "줍기",
+      "source": "VARCO 줍기",
       "loop": true
     },
     {
-      "state": "Kneel",
-      "file": "kneel",
-      "source": "무릎앉아 대기",
+      "state": "Pray",
+      "file": "mx_pray",
+      "source": "Mixamo Praying(무릎 꿇고)",
+      "loop": true
+    },
+    {
+      "state": "Argue",
+      "file": "mx_argue",
+      "source": "Mixamo Standing Arguing",
+      "loop": true
+    },
+    {
+      "state": "Cheer",
+      "file": "mx_cheer",
+      "source": "Mixamo Cheering",
+      "loop": true
+    },
+    {
+      "state": "Salute",
+      "file": "mx_salute",
+      "source": "Mixamo Salute",
+      "loop": true
+    },
+    {
+      "state": "Hammer",
+      "file": "hammer",
+      "source": "VARCO 망치질",
       "loop": true
     },
     {
       "state": "Talk",
       "file": "talk",
-      "source": "손짓 대화",
-      "loop": true
-    },
-    {
-      "state": "Hands",
-      "file": "hands",
-      "source": "손 모으기",
-      "loop": true
-    },
-    {
-      "state": "Cheer",
-      "file": "cheer",
-      "source": "환호하기",
-      "loop": true
-    },
-    {
-      "state": "Salute",
-      "file": "salute",
-      "source": "경례",
+      "source": "VARCO 손짓 대화",
       "loop": true
     },
     {
       "state": "Refuse",
       "file": "refuse",
-      "source": "손사래 치기",
+      "source": "VARCO 손사래 치기",
       "loop": true
     },
     {
-      "state": "Angry",
-      "file": "angry",
-      "source": "발 구르며 화내기",
-      "loop": true
-    },
-    {
-      "state": "Fear",
-      "file": "fear",
-      "source": "무릎 꿇고 두려움(머리 감싸고 웅크린 장면에서 멈춤)",
-      "loop": false,
-      "hold": 0.2
-    },
-    {
-      "state": "Lie",
-      "file": "getup",
-      "source": "누워있다가 일어서기",
-      "loop": false,
-      "hold": 0.0
-    },
-    {
-      "state": "Hurt",
-      "file": "hurt",
-      "source": "부상 통증 대기",
+      "state": "Hands",
+      "file": "hands",
+      "source": "VARCO 손 모으기",
       "loop": true
     }
   ],

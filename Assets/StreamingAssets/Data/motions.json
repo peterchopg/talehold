@@ -3,7 +3,7 @@
   "defaults": {"idle": "idle", "walk": "walk", "injuredWalk": "limp", "down": "fall", "lying": "lie", "hurt": "hurt"},
   "injuredWalkFrom": 1,
   "forced": {"muster": {"move": "run", "stay": "guard"}, "evacuate": {"move": "run", "stay": "slump"}},
-  "emotionIdles": {"fear": "tremble", "sorrow": "mourn"},
+  "emotionIdles": {"fear": "tremble", "sorrow": "mourn", "joy": "cheerful", "anger": "sulk", "anxiety": "fidget"},
   "motions": [
     {"id": "idle", "tool": "weapon", "sheet": "base", "front": {"row": 0, "col": 0}, "back": {"row": 1, "col": 0}, "frames": 2, "fps": 1.5, "loop": true, "holds": "weapon"},
     {"id": "walk", "tool": "weapon", "sheet": "base", "front": {"row": 0, "col": 2}, "back": {"row": 1, "col": 2}, "frames": 4, "fps": 8, "loop": true, "holds": "weapon", "fallback": "idle"},
@@ -44,6 +44,9 @@
     {"id": "practice", "tool": "weapon", "sheet": "work", "front": {"row": 0, "col": 3}, "back": {"row": 1, "col": 3}, "frames": 3, "fps": 3, "loop": true, "holds": "weapon", "fallback": "strike"},
     {"id": "hurt", "sheet": "battle", "front": {"row": 0, "col": 5}, "back": {"row": 1, "col": 5}, "frames": 1, "fps": 4, "loop": false, "holds": "weapon", "fallback": "idle"},
     {"id": "fall", "sheet": "battle", "front": {"row": 0, "col": 6}, "frames": 2, "fps": 3, "loop": false, "holds": "none", "fallback": "lie"},
-    {"id": "tremble", "like": "idle", "jitter": 1, "holds": "weapon", "fallback": "idle"}
+    {"id": "tremble", "like": "idle", "jitter": 1, "holds": "weapon", "fallback": "idle"},
+    {"id": "cheerful", "like": "idle", "holds": "weapon", "fallback": "idle"},
+    {"id": "sulk", "like": "idle", "holds": "weapon", "fallback": "idle"},
+    {"id": "fidget", "like": "idle", "holds": "weapon", "fallback": "idle"}
   ]
 }

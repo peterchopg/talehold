@@ -141,8 +141,9 @@ The Scouring과 1차 시험의 가장 큰 차이는 땅이다. Sim 격자는 그
 | 주민 | 원형 ID의 VARCO 모델. 아직 없는 원형은 같은 종족 모델(오크→가론, 드워프→브론, 사람·엘프→미라)로 대신하고 키는 원형 값 |
 
 **주민 동작**: 위치는 `MovementSystem.ContinuousPosition`을 틱 사이 보간(`TickAlpha`), 방향은 이동 방향. 동작은 `ResidentMotion.State` → `MotionPlan.Choose`가 고른 동작 ID를 `view3d.json` `clips`로 상태 이름에 잇는다(없는 ID는 `defaultClip` = Idle).
-- **동작은 VARCO 애니메이션 스튜디오의 사람 체형 동작**이다(2026-11-23). 주민 한 명(피아)에 동작을 붙여 FBX로 받고, 도구(Talehold/Main3D/VARCO 동작 가져오기)가 동작만 `Assets/Art3D/Trial2/Motions/{file}.anim`으로 뽑는다(모델 FBX는 저장소에 두지 않는다). 상태 표는 `motionClips`(state·file·source=스튜디오 동작 이름·loop·speed·hold·yaw).
-- 표: idle·guard→Idle(대기 1), walk·carry→Walk(리깅과 함께 온 걷기), run→Run(같은 걷기 1.6배), limp→Limp(부상자 걸음), strike·build·saw·practice·attack·punch→Hammer(망치질), dig·reach→PickUp(줍기), sit·tend·mourn→Kneel(무릎앉아 대기), eat·drink·stir·serve·pray→Hands(손 모으기), talk→Talk(손짓 대화), shout→Angry, refuse→Refuse, cheer→Cheer, salute→Salute, slump·sway·hurt→Hurt(부상 통증 대기), tremble→Fear(웅크린 장면에서 멈춤), lie·fall→Lie(일어서기 첫 장면 = 누운 자세에서 멈춤).
+- **동작은 VARCO 애니메이션 스튜디오와 Mixamo의 사람 체형 동작**이다(2026-11-23). VARCO는 주민 한 명(피아)에 동작을 붙여, Mixamo는 X Bot "Without Skin"으로 FBX를 받는다. 도구(Talehold/Main3D/VARCO 동작 가져오기)가 동작만 `Assets/Art3D/Trial2/Motions/{file}.anim`으로 뽑는다(모델 FBX는 저장소에 두지 않는다). 상태 표는 `motionClips`(state·file·source·loop·speed·hold·yaw).
+- 고르는 법: 한 주민(미라) 기준 상황별 동작표(`docs/art/main3d/motions/index.html`, 움직이는 GIF)를 만들어 사용자가 고른다. 새 동작을 넣을 때도 이 표에 줄을 더한다(도구: 동작 프레임).
+- 표(감정 대기는 03 3.9·이 문서 동작 표의 `emotionIdles`): idle·guard→Idle(Breathing Idle), cheerful→Happy(Happy Idle), sulk→Sulk(팔짱), fidget→Fidget(Weight Shift), mourn→Sad(Sad Idle), tremble→Terrified, slump→Tired(하품), sway→Drunk, hurt→Injured(Injured Idle), walk·carry→Walk(Standard Walk), run→Run(Jogging), limp→Limp(VARCO 부상자 걸음), sit·eat·drink→Sit(바닥에 앉기), lie·fall→Sleep(Sleeping), dig→Dig(삽질), tend→Plant(무릎 꿇고 심기), reach→PickUp(VARCO 줍기), pray→Pray(무릎 꿇고 기도), shout→Argue, cheer→Cheer, salute→Salute(이상 Mixamo), strike·build·saw·practice·attack·punch→Hammer, talk→Talk, refuse→Refuse, stir·serve→Hands(이상 VARCO).
 - **KayKit 동작을 쓰지 않는 이유**: KayKit은 머리가 큰 작은 몸 비율용이라 VARCO 몸에 입히면 팔이 벌어지고 뻣뻣하며, 의자 앉기는 의자 없이 공중에 뒤로 기대 앉는다. VARCO 모델은 A자(팔 53~67° 아래)로 리깅됐지만 Humanoid 아바타는 T자 기준으로 맞게 보정된다(근육 0 자세의 팔 각도가 KayKit T자 리그와 4° 안, 리그 점검 도구 `RigCheckMain3D`). 그러니 A자 자세는 원인이 아니다.
 - 의자·탁자를 쓰는 동작(의자 앉기·음료 마시기)은 가구에 앉히는 연출이 생길 때까지 쓰지 않는다. 스튜디오의 달리기는 껑충 뛰는 동작이라 쓰지 않는다. 원본이 옆이나 뒤를 보는 클립은 `yaw`로 돌린다(부상자 걸음 180°).
 - VARCO·KayKit Humanoid는 가져온 뒤 −Z를 보고 선다. 주민 몸을 `modelYaw`(180°)만큼 돌려 이동 방향(+Z)과 맞춘다. 이 보정이 없으면 뒤로 걷는다.
@@ -765,8 +766,11 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 | `hurt` | 맞고 움찔 | 1 | FB | 1회 | 대표 무기 | battle | idle |
 | `fall` | 쓰러지기 (끝나면 `lie`) | 2 | F | 1회 | — | battle | lie |
 | `tremble` | 떨기 (`guard`나 `idle`에 1 px 흔들림, View만) | — | — | 반복 | — | — | idle |
+| `cheerful` | 기분 좋은 대기 (가볍게 들썩임) | — | — | 반복 | — | — (`idle`과 같은 그림) | idle |
+| `sulk` | 화난 대기 (팔짱) | — | — | 반복 | — | — (`idle`과 같은 그림) | idle |
+| `fidget` | 불안한 대기 (발을 바꿔 디디며 서성임) | — | — | 반복 | — | — (`idle`과 같은 그림) | idle |
 
-- `run`·`tremble`은 새 그림 없이 재생 속도와 흔들림으로 만든다.
+- `run`·`tremble`은 새 그림 없이 재생 속도와 흔들림으로 만든다. `cheerful`·`sulk`·`fidget`(2026-11-23)은 도트 화면에선 `idle` 그림 그대로이고, Main3D(9.0.12)에선 각자의 3D 동작이 붙는다.
 - `practice`는 `work` 시트의 앞·뒤 찌르기 세 칸을 반복 재생한다. 쇠스랑을 쥔 양팔이 함께 밀고 돌아와야 한다. 두 발의 접지선과 골반 높이를 유지하고, 찌르는 순간 몸통이 손을 따라 조금 앞으로 움직인다. 엉덩이를 뒤로 크게 빼거나 뒷다리를 들어 달리기 자세처럼 만들지 않는다. 전투의 순간 `attack`은 `battle` 시트에서 1회 재생한다. 생활 화면의 허수아비 훈련과 기사·병사 근무는 `practice`를 쓴다.
 - `attack`은 가운데 칸(`hitFrame` 1, 0부터 셈)이 **맞는 순간**이다. 사실 시각에 이 칸이 오도록 앞당겨 재생하고, 재생 속도는 무기 공격 간격(06 6.6)에 맞춘다.
 - 근접 무기가 없는 인물(아이·치유사)의 `attack`은 맨손 휘두르기로 그린다.
@@ -788,7 +792,7 @@ W1~W2 비교는 건물 외관만 봤다. 건물 실내·가구·앉는 몸짓(15
 | 상호작용 `interactions.json` | `motion`, `targetMotion` | 잡담·깊은 대화·칭찬·가르침·농담 `talk`/`talk` · 위로 `reach`/`mourn` · 선물 `reach`/`cheer` · 화해 `reach`/`reach` · 언쟁 `shout`/`shout` · 모욕 `shout`/`refuse` · 주먹다짐 `punch`/`punch` · 술자리 `drink`/`drink` (상호작용이 생길 때) · 수동 상호작용(가르침·마찰)은 동작 없음(하던 동작을 그대로) |
 | 구경꾼 반응 (05 5.3.1) | `motion` | 말리기 `reach` · 편들기 `shout` · 구경 `idle` (Sim에 구경꾼 반응이 생길 때 넣는다) |
 | 적 `enemies.json` | 적 시트(9.18.4) | 사다리 오르기 `climb`, 성문 치기·약탈 `attack`·`carry` |
-| 감정 (03 3.9 감정 표시) | `motions.json`의 `emotionIdles` | 대기일 때만: 공포 `tremble` · 슬픔 `mourn` · 기쁨 `idle` · 분노 `idle` · 불안 `idle` |
+| 감정 (03 3.9 감정 표시) | `motions.json`의 `emotionIdles` | 대기일 때만: 공포 `tremble` · 슬픔 `mourn` · 기쁨 `cheerful` · 분노 `sulk` · 불안 `fidget` |
 | 특성 `traits.json` | `gait` | 영구 부상 특성("다리를 저는") `limp` |
 
 ### 9.18.4 시트 묶음
