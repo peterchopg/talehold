@@ -342,7 +342,7 @@ namespace Talehold.View.Ui
                 urgent = d <= 1;
             }
             else _wave.text = s.Get("hud.wave.none");
-            _waveBack.color = urgent ? new Color(0.95f, 0.72f, 0.66f) : UiTheme.ParchmentDark;
+            _waveBack.color = urgent ? UiTheme.Urgent : UiTheme.ParchmentDark;
         }
 
         static void SetValue(Text value, Text delta, long v, long change)

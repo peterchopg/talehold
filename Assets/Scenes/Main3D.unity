@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1141827931
+--- !u!1 &693795009
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,10 +127,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1141827935}
-  - component: {fileID: 1141827934}
-  - component: {fileID: 1141827933}
-  - component: {fileID: 1141827932}
+  - component: {fileID: 693795013}
+  - component: {fileID: 693795012}
+  - component: {fileID: 693795011}
+  - component: {fileID: 693795010}
   m_Layer: 0
   m_Name: Talehold
   m_TagString: Untagged
@@ -138,40 +138,40 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1141827932
+--- !u!114 &693795010
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1141827931}
+  m_GameObject: {fileID: 693795009}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f219525acb78443458c057bb47b72ebf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Talehold.View::Talehold.View.Main3D.Main3DAutoShot
---- !u!114 &1141827933
+--- !u!114 &693795011
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1141827931}
+  m_GameObject: {fileID: 693795009}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44986a367b761554d8d47ef56c275601, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Talehold.View::Talehold.View.Main3D.Main3DBootstrap
   Art: {fileID: 11400000, guid: 56604736441b560479f2ac69766560bc, type: 2}
-  BakedTerrain: {fileID: 1473937288}
+  BakedTerrain: {fileID: 1570688520}
   BakedMapId: first_winter
---- !u!114 &1141827934
+--- !u!114 &693795012
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1141827931}
+  m_GameObject: {fileID: 693795009}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: de3d6f5f50c3a2240a098691aecf2e8c, type: 3}
@@ -185,23 +185,23 @@ MonoBehaviour:
   maxTicksPerFrame: 240
   resume: 1
   autosave: 1
---- !u!4 &1141827935
+--- !u!4 &693795013
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1141827931}
+  m_GameObject: {fileID: 693795009}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1473937289}
+  - {fileID: 1570688521}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1473937287
+--- !u!1 &1570688519
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -209,8 +209,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1473937289}
-  - component: {fileID: 1473937288}
+  - component: {fileID: 1570688521}
+  - component: {fileID: 1570688520}
   m_Layer: 0
   m_Name: Baked Terrain
   m_TagString: Untagged
@@ -218,13 +218,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
---- !u!218 &1473937288
+--- !u!218 &1570688520
 Terrain:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1473937287}
+  m_GameObject: {fileID: 1570688519}
   m_Enabled: 1
   serializedVersion: 6
   m_TerrainData: {fileID: 15600000, guid: 57d478b13332d2d40828a7043b41ce15, type: 2}
@@ -259,23 +259,23 @@ Terrain:
   m_EnableTreesAndDetailsRayTracing: 0
   m_EnableHeightmapLODFrustumCulling: 1
   m_TreeMotionVectorModeOverride: 3
---- !u!4 &1473937289
+--- !u!4 &1570688521
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1473937287}
+  m_GameObject: {fileID: 1570688519}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -12.5, y: -0.6, z: -75.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1141827935}
+  m_Father: {fileID: 693795013}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1141827935}
+  - {fileID: 693795013}

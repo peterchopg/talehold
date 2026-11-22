@@ -50,16 +50,30 @@ namespace Talehold.View.Main3D
             cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_default");
+            // 가까이: 걷고 있는 주민을 따라가며 두 장(걷기 동작 확인). 없으면 첫 주민.
             CharacterId? someone = null;
-            foreach (var id in boot.Residents.Ids) { someone = id; break; }
+            for (float waited = 0; waited < 8f && !someone.HasValue; waited += 0.25f)
+            {
+                someone = boot.Residents.FirstMoving();
+                if (!someone.HasValue) yield return new WaitForSecondsRealtime(0.25f);
+            }
+            if (!someone.HasValue) foreach (var id in boot.Residents.Ids) { someone = id; break; }
             if (someone.HasValue)
             {
                 boot.Markers.Selected = someone;
-                var at = boot.Residents.PositionOf(someone.Value);
-                if (at.HasValue) { cam.Target = at.Value; cam.SetZoom01(0.04f); }
-                yield return new WaitForSecondsRealtime(1.5f);
-                yield return Shot("build_close");
+                runner.SpeedIndex = 0;
+                cam.SetZoom01(0.02f);
+                for (int k = 0; k < 2; k++)
+                {
+                    var at = boot.Residents.PositionOf(someone.Value);
+                    if (at.HasValue) cam.Target = at.Value;
+                    yield return new WaitForSecondsRealtime(k == 0 ? 1f : 0.35f);
+                    at = boot.Residents.PositionOf(someone.Value);
+                    if (at.HasValue) { cam.Target = at.Value; cam.Apply(); }
+                    yield return Shot(k == 0 ? "build_close" : "build_close2");
+                }
                 boot.Markers.Selected = null;
+                runner.SpeedIndex = 2;
             }
             cam.Target = new Vector3(31.5f, 0, -31.5f); cam.SetZoom01(1f);
             yield return new WaitForSecondsRealtime(1.5f);

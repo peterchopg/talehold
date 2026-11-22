@@ -140,9 +140,13 @@ The Scouring과 1차 시험의 가장 큰 차이는 땅이다. Sim 격자는 그
 | 소품 `tree`·`rock`·`crop`·`fence` | 단풍나무·소나무 / 바위 / 양배추 / 울타리 토막 |
 | 주민 | 원형 ID의 VARCO 모델. 아직 없는 원형은 같은 종족 모델(오크→가론, 드워프→브론, 사람·엘프→미라)로 대신하고 키는 원형 값 |
 
-**주민 동작**: 위치는 `MovementSystem.ContinuousPosition`을 틱 사이 보간(`TickAlpha`), 방향은 이동 방향. 동작은 `ResidentMotion.State` → `MotionPlan.Choose`가 고른 동작 ID를 Humanoid 클립 표로 바꾼다(없는 ID는 `idle`). 표: idle→Idle_A, walk→Walking_A, run→Running_A, strike·build→Hammering, dig·tend→Digging, sit·eat·drink→Sit_Chair_Idle, lie→Lie_Idle, talk·reach→Interact, cheer→Cheering, 그 밖→Idle_A.
+**주민 동작**: 위치는 `MovementSystem.ContinuousPosition`을 틱 사이 보간(`TickAlpha`), 방향은 이동 방향. 동작은 `ResidentMotion.State` → `MotionPlan.Choose`가 고른 동작 ID를 Humanoid 클립 표로 바꾼다(없는 ID는 `idle`). 표: idle→Idle_A, walk·limp·carry→Walk, run→Run, strike·build→Hammering, dig·tend→Digging, sit·eat·drink→Sit_Chair_Idle, lie→Lie_Idle, talk·reach→Interact, cheer→Cheering, 그 밖→Idle_A.
+- **걷기·뛰기는 VARCO 리깅이 준 걷기**(`walkSource` 모델의 Take 001, 제자리·반복으로 가져옴)를 모든 주민이 나눠 쓴다. 뛰기는 같은 걷기를 `runSpeed`배로. KayKit `Walking_A`는 머리가 큰 작은 몸 비율용이라 VARCO 몸에 입히면 팔이 양옆으로 벌어진다(2026-11-22 확인). 나머지 동작은 KayKit 클립.
+- VARCO·KayKit Humanoid는 가져온 뒤 −Z를 보고 선다. 주민 몸을 `modelYaw`(180°)만큼 돌려 이동 방향(+Z)과 맞춘다. 이 보정이 없으면 뒤로 걷는다.
 
 **카메라와 빛**: 9.0.2 그대로(원근 30°, 기울기 32°/40°/52°, 자유 회전, 끌기·WASD·휠). 해와 등불은 Sim 시계(`Clock.Hour`)를 따른다(18시 이후 창·등불).
+
+**HUD 팔레트(등불 유리)**: Main3D의 HUD·패널은 Main과 같은 부품을 쓰되 색만 바꾼다. 칠한 디오라마 위에서 양피지 판은 무겁고 화면을 가리므로, 어두운 반투명 판 + 크림 글자 + 금 테로 한다. 팔레트는 `view3d.json`의 `uiTheme`(UiTheme 색 이름 → 16진)이고, 장면을 나가면 양피지로 돌아간다. 배치·크기는 그대로(줄이는 일은 남은 일).
 
 **조작**: 좌클릭 주민 선택(머리 위 화면 거리), 우클릭 선택 주민 이동(`DebugMoveCommand`, 바닥 평면 광선 → 칸), F 따라가기, Space·1/2/3 시간, Q/E 회전. 시설 배치는 2단계.
 

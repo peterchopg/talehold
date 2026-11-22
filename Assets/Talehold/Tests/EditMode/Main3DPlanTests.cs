@@ -46,10 +46,11 @@ namespace Talehold.Tests.EditMode
             var cfg = Config();
             var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
             Assert.IsTrue(data.IsValid, string.Join("\n", data.Errors.Select(e => e.ToString())));
-            var known = new HashSet<string> { "Idle_A", "Walking_A", "Running_A", "Hammering", "Digging", "Sit_Chair_Idle", "Lie_Idle", "Interact", "Cheering" };
+            var known = new HashSet<string> { "Idle_A", "Walk", "Run", "Hammering", "Digging", "Sit_Chair_Idle", "Lie_Idle", "Interact", "Cheering" };
             foreach (var m in data.Data.Motions.Motions)
                 Assert.IsTrue(known.Contains(Main3DPlan.Lookup(cfg.Clips, m.Id, cfg.defaultClip)), m.Id);
-            Assert.AreEqual("Walking_A", Main3DPlan.Lookup(cfg.Clips, "walk", cfg.defaultClip));
+            Assert.AreEqual("Walk", Main3DPlan.Lookup(cfg.Clips, "walk", cfg.defaultClip));
+            Assert.AreEqual("Run", Main3DPlan.Lookup(cfg.Clips, "run", cfg.defaultClip));
             Assert.AreEqual("Idle_A", Main3DPlan.Lookup(cfg.Clips, "no_such_motion", cfg.defaultClip));
         }
 
@@ -92,6 +93,21 @@ namespace Talehold.Tests.EditMode
         {
             var c = Main3DPlan.CenterOf(new RectInt(4, 6, 3, 2));
             Assert.AreEqual(new Vector3(5f, 0f, -6.5f), c);
+        }
+
+        [Test]
+        public void UiTheme_ConfigPaletteOverridesAndResets()
+        {
+            var cfg = Config();
+            var parchmentInk = Talehold.View.Ui.UiTheme.Ink;
+            try
+            {
+                Talehold.View.Ui.UiTheme.Use(cfg.uiTheme.Select(p => (p.key, p.value)).Append(("NoSuchColor", "FF0000")));
+                Assert.AreNotEqual(parchmentInk, Talehold.View.Ui.UiTheme.Ink, "Main3D 글자색이 덮어써져야");
+                Assert.Greater(Talehold.View.Ui.UiTheme.Ink.grayscale, Talehold.View.Ui.UiTheme.Parchment.grayscale, "어두운 판 위 밝은 글자");
+            }
+            finally { Talehold.View.Ui.UiTheme.ResetPalette(); }
+            Assert.AreEqual(parchmentInk, Talehold.View.Ui.UiTheme.Ink, "다른 장면은 양피지로 돌아와야");
         }
     }
 }

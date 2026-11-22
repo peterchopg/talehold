@@ -9,20 +9,67 @@ namespace Talehold.View.Ui
     public static class UiTheme
     {
         // ---------- 색 ----------
-        public static readonly Color Parchment = Hex("F4EAD2");
-        public static readonly Color ParchmentDark = Hex("E6D7B4");
-        public static readonly Color Border = Hex("6B4F33");
-        public static readonly Color BorderLight = Hex("A88A5F");
-        public static readonly Color Gold = Hex("C99A3B");
-        public static readonly Color GoldLight = Hex("F2D48A");
-        public static readonly Color Ink = Hex("3A2B1E");
-        public static readonly Color InkMuted = Hex("7D6A55");
-        public static readonly Color Good = Hex("4E8A3E");
-        public static readonly Color Bad = Hex("B6413A");
-        public static readonly Color Alert = Hex("D9473F");
-        public static readonly Color Heart = Hex("D95C7A");
-        public static readonly Color HeaderBand = Hex("D9C597");
-        public static readonly Color Shadow = new Color(0f, 0f, 0f, 0.25f);
+        // 기본은 양피지(Main). 장면이 Use()로 다른 팔레트를 입힐 수 있다(Main3D: 09 9.0.12 등불 유리).
+        static Color _parchment, _parchmentDark, _border, _borderLight, _gold, _goldLight, _ink, _inkMuted,
+            _good, _bad, _alert, _urgent, _heart, _headerBand, _shadow;
+        static UiTheme() => ResetPalette();
+
+        public static Color Parchment => _parchment;
+        public static Color ParchmentDark => _parchmentDark;
+        public static Color Border => _border;
+        public static Color BorderLight => _borderLight;
+        public static Color Gold => _gold;
+        public static Color GoldLight => _goldLight;
+        public static Color Ink => _ink;
+        public static Color InkMuted => _inkMuted;
+        public static Color Good => _good;
+        public static Color Bad => _bad;
+        public static Color Alert => _alert;
+        /// <summary>다급한 알림 바탕(웨이브 임박 등).</summary>
+        public static Color Urgent => _urgent;
+        public static Color Heart => _heart;
+        public static Color HeaderBand => _headerBand;
+        public static Color Shadow => _shadow;
+
+        /// <summary>양피지 기본 팔레트로 되돌린다.</summary>
+        public static void ResetPalette()
+        {
+            _parchment = Hex("F4EAD2"); _parchmentDark = Hex("E6D7B4");
+            _border = Hex("6B4F33"); _borderLight = Hex("A88A5F");
+            _gold = Hex("C99A3B"); _goldLight = Hex("F2D48A");
+            _ink = Hex("3A2B1E"); _inkMuted = Hex("7D6A55");
+            _good = Hex("4E8A3E"); _bad = Hex("B6413A"); _alert = Hex("D9473F");
+            _urgent = new Color(0.95f, 0.72f, 0.66f);
+            _heart = Hex("D95C7A"); _headerBand = Hex("D9C597");
+            _shadow = new Color(0f, 0f, 0f, 0.25f);
+            ClearCaches();
+        }
+
+        /// <summary>
+        /// 팔레트를 덮어쓴다: (이름, "RRGGBB" 또는 "RRGGBBAA"). 이름은 위 색 속성 이름. 없는 이름은 무시하고, 빠진 색은 기본 그대로.
+        /// 판 스프라이트·IMGUI 스킨은 색이 구워져 있으므로 다시 만든다. HUD를 짓기 전에 부른다.
+        /// </summary>
+        public static void Use(System.Collections.Generic.IEnumerable<(string name, string hex)> colors)
+        {
+            ResetPalette();
+            var set = new System.Collections.Generic.Dictionary<string, System.Action<Color>>
+            {
+                ["Parchment"] = c => _parchment = c, ["ParchmentDark"] = c => _parchmentDark = c,
+                ["Border"] = c => _border = c, ["BorderLight"] = c => _borderLight = c,
+                ["Gold"] = c => _gold = c, ["GoldLight"] = c => _goldLight = c,
+                ["Ink"] = c => _ink = c, ["InkMuted"] = c => _inkMuted = c,
+                ["Good"] = c => _good = c, ["Bad"] = c => _bad = c, ["Alert"] = c => _alert = c, ["Urgent"] = c => _urgent = c,
+                ["Heart"] = c => _heart = c, ["HeaderBand"] = c => _headerBand = c, ["Shadow"] = c => _shadow = c,
+            };
+            foreach (var (name, hex) in colors)
+                if (name != null && set.TryGetValue(name, out var apply) && ColorUtility.TryParseHtmlString("#" + hex, out var c)) apply(c);
+            ClearCaches();
+        }
+
+        static void ClearCaches()
+        {
+            _panel = null; _skin = null;
+        }
 
         /// <summary>아이콘 원 색: 종류 → 색.</summary>
         public static readonly Color IconFood = Hex("7FA650");

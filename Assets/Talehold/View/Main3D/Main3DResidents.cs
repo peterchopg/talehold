@@ -52,6 +52,8 @@ namespace Talehold.View.Main3D
                 anim.applyRootMotion = false;
                 anim.runtimeAnimatorController = art.residentController;
                 anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                // 모델이 -Z를 보고 서므로 몸만 돌려 루트의 +Z(이동·시선 방향)와 맞춘다
+                body.transform.localRotation = Quaternion.Euler(0, cfg.modelYaw, 0);
                 // 키를 원형 값에 맞추고 발을 바닥(루트 원점)에
                 float h = cfg.HeightOf(c.ArchetypeId);
                 var b = BoundsOf(body);
@@ -118,6 +120,14 @@ namespace Talehold.View.Main3D
                 }
                 if (selected == c.Id) { _ring.gameObject.SetActive(true); _ring.position = feet + new Vector3(0, 0.02f, 0); }
             }
+        }
+
+        /// <summary>지금 걷기·뛰기 클립을 재생 중인 첫 주민(확인 캡처용).</summary>
+        public CharacterId? FirstMoving()
+        {
+            string walk = Main3DPlan.Lookup(_cfg.Clips, "walk", _cfg.defaultClip), run = Main3DPlan.Lookup(_cfg.Clips, "run", _cfg.defaultClip);
+            var f = _figures.FirstOrDefault(x => x.Root.gameObject.activeSelf && (x.Clip == walk || x.Clip == run));
+            return f?.Character.Id;
         }
 
         Figure FigureOf(CharacterId id) => _figures.FirstOrDefault(f => f.Character.Id == id);

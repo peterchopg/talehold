@@ -41,6 +41,12 @@ namespace Talehold.View.Main3D
         public string defaultFacade = "canteen";
         public Pair[] clips = new Pair[0];
         public string defaultClip = "Idle_A";
+        /// <summary>걷기·뛰기 클립을 가져올 VARCO 주민 모델 ID(그 FBX의 Take 001).</summary>
+        public string walkSource = "mira";
+        /// <summary>뛰기 = 같은 걷기를 이 배속으로.</summary>
+        public float runSpeed = 1.6f;
+        /// <summary>모델 앞 방향 보정(도). Humanoid 가져오기 뒤 -Z를 보고 서므로 180.</summary>
+        public float modelYaw = 180f;
         public Pair[] species = new Pair[0];
         public string defaultModel = "mira";
         public NumPair[] heights = new NumPair[0];
@@ -48,6 +54,8 @@ namespace Talehold.View.Main3D
         public int forestMargin = 12;
         public CameraConfig camera = new CameraConfig();
         public float pickRadius = 40f;
+        /// <summary>HUD 팔레트 덮어쓰기(UiTheme 색 이름 → 16진).</summary>
+        public Pair[] uiTheme = new Pair[0];
         public float headHeight = 2f;
 
         Dictionary<string, string> _facades, _clips, _species;

@@ -58,6 +58,8 @@ namespace Talehold.View.Main3D
 
         void Start() => Build();
 
+        void OnDestroy() => Ui.UiTheme.ResetPalette(); // 다른 장면(Main)은 양피지 그대로
+
         /// <summary>Sim이 준비된 뒤 화면을 만든다. 에디터 스냅샷 도구도 직접 부른다.</summary>
         public bool Build()
         {
@@ -67,6 +69,7 @@ namespace Talehold.View.Main3D
             var world = _runner.World;
             var data = _runner.Data;
             _cfg = Main3DConfig.Load();
+            Ui.UiTheme.Use(_cfg.uiTheme.Select(p => (p.key, p.value))); // 패널을 짓기 전에 팔레트부터
 
             // 숨긴 2D: 선택 상태(CharacterMarkers)와 격자를 쓰는 패널을 위해
             _map2d = new GameObject("Map 2D (hidden)").AddComponent<WhiteboxMapView>();

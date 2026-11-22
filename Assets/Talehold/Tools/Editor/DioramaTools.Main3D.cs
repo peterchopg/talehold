@@ -29,7 +29,7 @@ namespace Talehold.Tools.Editor
             "Props/woodpile", "Props/scarecrow", "Props/bucket", "Props/anvil",
             "Nature/pine", "Nature/oak", "Nature/maple", "Nature/maple_b", "Nature/rock", "Nature/grass_tuft",
         };
-        static readonly string[] M3Clips = { "Idle_A", "Walking_A", "Running_A", "Hammering", "Digging", "Sit_Chair_Idle", "Lie_Idle", "Interact", "Cheering" };
+        static readonly string[] M3Clips = { "Idle_A", "Hammering", "Digging", "Sit_Chair_Idle", "Lie_Idle", "Interact", "Cheering" };
 
         [MenuItem("Talehold/Main3D/장면 만들기")]
         public static void BuildMain3D()
@@ -153,8 +153,30 @@ namespace Talehold.Tools.Editor
                 st.motion = clip;
                 if (name == "Idle_A") sm.defaultState = st;
             }
+            // 걷기·뛰기: VARCO가 리깅과 함께 준 걷기(팔을 내리고 흔든다). KayKit 걷기는 작은 몸 비율용이라 팔이 벌어진다.
+            var cfg = Main3DConfig.Load();
+            var walk = VarcoWalkClip(cfg.walkSource);
+            if (walk != null)
+            {
+                sm.AddState("Walk").motion = walk;
+                var run = sm.AddState("Run");
+                run.motion = walk;
+                run.speed = cfg.runSpeed;
+            }
+            else missing.Add("Walk/Run(" + cfg.walkSource + ")");
             if (missing.Count > 0) Debug.LogWarning("[Main3D] 클립 없음(Idle_A로 대신): " + string.Join(", ", missing));
             return ctrl;
+        }
+
+        /// <summary>VARCO 주민 FBX의 걷기(Take 001). 반복·Loop Pose·뿌리 굽기는 DioramaImport가 가져올 때 켠다(옛 가져오기면 다시 가져온다).</summary>
+        static AnimationClip VarcoWalkClip(string id)
+        {
+            string path = $"{T2Art}/Characters/{id}/{id}.fbx";
+            AnimationClip Load() => AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+            var clip = Load();
+            if (clip != null && !clip.isLooping) { AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate); clip = Load(); }
+            if (clip != null && !clip.isLooping) Debug.LogWarning($"[Main3D] 걷기 클립 {id}가 반복이 아니다(DioramaImport 확인)");
+            return clip;
         }
 
         // ───────── 스냅샷(배치모드 확인용) ─────────
