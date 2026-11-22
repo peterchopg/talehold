@@ -129,7 +129,7 @@ namespace Talehold.View.Ui
             BuildFeed(root);
             if (Estate) BuildFaces(root); else BuildResidents(root); // 장원 1층: 주민 표 대신 얼굴 열(07 7.3 Main3D 1층)
             BuildCommands(root);
-            if (Estate) BuildEstateCard(root); else BuildCard(root); // 장원 2층: 오른쪽 아래 선택 카드(07 7.3 Main3D 2층)
+            if (Estate) { BuildEstateCard(root); BuildFacilityCard(root); } else BuildCard(root); // 장원 2층: 오른쪽 아래 선택 카드(07 7.3 Main3D 2층)
             BuildSceneryPanel(root);
             BuildTime(root);
             BuildToast(root);
@@ -195,7 +195,7 @@ namespace Talehold.View.Ui
             RefreshFeed();
             if (Estate) { RefreshFaces(world); RefreshAlerts(world); } else RefreshResidents(world);
             RefreshCommands(world);
-            if (Estate) RefreshEstateCard(world); else RefreshCard(world, force);
+            if (Estate) { RefreshEstateCard(world); RefreshFacilityCard(world); } else RefreshCard(world, force);
             RefreshSceneryPanel(world);
             RefreshTime(world);
             RefreshToast(world);
@@ -209,6 +209,7 @@ namespace Talehold.View.Ui
         {
             if (_sceneryTile == tile) return;
             _sceneryTile = tile;
+            if (tile.HasValue && _facility != null) { _facility = null; OnFacilitySelection?.Invoke(null); } // 자원을 고르면 시설 선택은 풀린다
             OnScenerySelection?.Invoke(tile);
             RefreshSceneryPanel(_runner.World);
         }

@@ -103,6 +103,21 @@ namespace Talehold.View.Main3D
                 canvas.SetActive(true);
                 runner.SpeedIndex = 2;
             }
+            // 시설 고르기(07 7.3 Main3D 2층): 선술집이 있으면 선술집, 없으면 첫 시설
+            {
+                var facilities = runner.World.Map.Facilities.All;
+                string pick = null;
+                foreach (var f in facilities) if (f.Level > 0 && (pick == null || f.Def.Id == "tavern")) pick = f.Def.Id;
+                if (pick != null)
+                {
+                    boot.Hud.SelectFacility(pick);
+                    var at = boot.FacilityCenter(pick);
+                    if (at.HasValue) { cam.Target = at.Value; cam.SetZoom01(0.25f); }
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    yield return Shot("build_facility");
+                    boot.Hud.SelectFacility(null);
+                }
+            }
             cam.Target = new Vector3(31.5f, 0, -31.5f); cam.SetZoom01(1f);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_far");

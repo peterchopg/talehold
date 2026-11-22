@@ -429,6 +429,7 @@
   "pickRadius": 40,
   "ringInner": 0.38,
   "ringOuter": 0.46,
+  "frameWidth": 0.18,
   "headHeight": 2.0,
   "heights": [
     {

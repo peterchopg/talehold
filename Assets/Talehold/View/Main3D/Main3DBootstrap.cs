@@ -49,6 +49,7 @@ namespace Talehold.View.Main3D
         Main3DResidents _residents;
         Main3DOverlay _overlay;
         CharacterId? _following;
+        MeshFilter _facilityFrame;
         bool _mapDirty, _built;
 
         public Main3DCamera CameraRig => _cam;
@@ -126,6 +127,14 @@ namespace Talehold.View.Main3D
             _hud = Make<Ui.GameHud>("HUD");
             _hud.Build(_runner, _markers, null, _feed, _portraits, _info, _decisions, _jobs, _facilities); // 화면 오버레이
             _hud.OnToggleFollow = ToggleFollow;
+            _hud.FacilityArea = place => _map.AreaOf(place);
+            _hud.OnFacilitySelection = ShowFacilityFrame;
+            var frameGo = new GameObject("FacilityFrame", typeof(MeshFilter), typeof(MeshRenderer));
+            frameGo.transform.SetParent(transform, false);
+            frameGo.GetComponent<MeshRenderer>().sharedMaterial = Art.selection;
+            frameGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            frameGo.SetActive(false);
+            _facilityFrame = frameGo.GetComponent<MeshFilter>();
             _hud.IsFollowing = id => _following == id;
             _deploy = Make<DeploymentPanel>("Deployment"); _deploy.Build(_runner);
             _deploy.Mount((RectTransform)_hud.Canvas.transform);
@@ -191,6 +200,24 @@ namespace Talehold.View.Main3D
             _overlay.Refresh(_cam, _markers.Selected);
         }
 
+        /// <summary>시설 건물 바닥 가운데(월드). 자동 캡처가 카메라를 옮길 때 쓴다.</summary>
+        public Vector3? FacilityCenter(string place)
+        {
+            var area = _map.AreaOf(place);
+            return area.HasValue ? Main3DPlan.CenterOf(area.Value) : (Vector3?)null;
+        }
+
+        /// <summary>고른 시설 바닥 둘레의 놋쇠 테(07 7.3 Main3D 2층 시설).</summary>
+        void ShowFacilityFrame(string place)
+        {
+            var area = place == null ? null : _map.AreaOf(place);
+            _facilityFrame.gameObject.SetActive(area.HasValue);
+            if (!area.HasValue) return;
+            if (_facilityFrame.sharedMesh != null) Destroy(_facilityFrame.sharedMesh);
+            _facilityFrame.sharedMesh = Main3DPlan.FrameMesh(area.Value, _cfg.frameWidth);
+            _facilityFrame.transform.localPosition = new Vector3(0, 0.04f, 0);
+        }
+
         void ToggleFollow(CharacterId id)
         {
             if (_following == id) _following = null;
@@ -205,7 +232,7 @@ namespace Talehold.View.Main3D
             bool overUi = Ui.GameHud.PointerOverUi();
             if (keyboard != null)
             {
-                if (keyboard.escapeKey.wasPressedThisFrame) _hud.SelectScenery(null);
+                if (keyboard.escapeKey.wasPressedThisFrame) { _hud.SelectScenery(null); _hud.SelectFacility(null); }
                 if (!_info.Open.HasValue && !_jobs.IsOpen && !_facilities.IsOpen && !_deploy.IsOpen) // 07 7.8·7.5·7.9: 창이 열리면 시간 조작 막기
                 {
                     if (keyboard.spaceKey.wasPressedThisFrame) _runner.Paused = !_runner.Paused;
@@ -227,7 +254,11 @@ namespace Talehold.View.Main3D
             if (mouse.leftButton.wasReleasedThisFrame && !_cam.WasDrag)
             {
                 _markers.Selected = _residents.Pick(screen);
-                bool scenery = !_markers.Selected.HasValue && tile.HasValue && _runner.World.Map.ResourceAt(tile.Value) != null;
+                // 주민이 아니면 건물(07 7.3 Main3D 2층 시설), 그것도 아니면 자원
+                string place = !_markers.Selected.HasValue && tile.HasValue ? _map.PlaceAt(tile.Value) : null;
+                bool facility = place != null && _runner.World.Map.Facilities.Find(place) != null;
+                _hud.SelectFacility(facility ? place : null);
+                bool scenery = !_markers.Selected.HasValue && !facility && tile.HasValue && _runner.World.Map.ResourceAt(tile.Value) != null;
                 _hud.SelectScenery(scenery ? tile : null);
             }
             if (tile.HasValue && mouse.rightButton.wasPressedThisFrame && _markers.Selected.HasValue)

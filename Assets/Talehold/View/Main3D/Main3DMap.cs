@@ -18,6 +18,21 @@ namespace Talehold.View.Main3D
         Main3DConfig _cfg;
         Main3DCamera _cam;
         Transform _static, _dynamic;
+        readonly List<(string place, RectInt area)> _places = new List<(string, RectInt)>();
+
+        /// <summary>그 칸에 놓인 건물의 장소 ID(07 7.3 Main3D 2층 시설 고르기). 없으면 null.</summary>
+        public string PlaceAt(SimTile t)
+        {
+            foreach (var (place, area) in _places)
+                if (t.X >= area.xMin && t.X < area.xMax && t.Y >= area.yMin && t.Y < area.yMax) return place;
+            return null;
+        }
+
+        public RectInt? AreaOf(string place)
+        {
+            foreach (var (p, area) in _places) if (p == place) return area;
+            return null;
+        }
         const float WallHeight = 2.4f, TowerHeight = 4.0f, BuildingHeight = 3.8f, AlphaPerTile = 4f;
 
         /// <param name="baked">에디터 도구가 장면에 구워 둔 지형(같은 맵이면 그대로 쓴다). 빌드에서는 장면에 지형이 있어야 지형 셰이더가 빠지지 않는다.</param>
@@ -37,6 +52,7 @@ namespace Talehold.View.Main3D
         {
             if (_dynamic != null) { _cam.NightSwaps.RemoveAll(s => s.r == null || s.r.transform.IsChildOf(_dynamic)); Main3DPlan.Kill(_dynamic.gameObject); }
             _dynamic = new GameObject("Facilities").transform; _dynamic.SetParent(transform, false);
+            _places.Clear();
             var layout = MapScenery.Analyze(map, art);
             foreach (var b in World3dPlan.Blocks(map, layout, w3).Where(b => b.Building))
                 PlaceBuilding(b);
@@ -183,6 +199,7 @@ namespace Talehold.View.Main3D
 
         void PlaceBuilding(World3dPlan.Block b)
         {
+            if (b.Place != null) _places.Add((b.Place, b.Area));
             string facade = Main3DPlan.Lookup(_cfg.Facades, b.Place, _cfg.defaultFacade);
             var model = _art.Find(facade);
             if (model == null) return;

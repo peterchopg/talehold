@@ -105,6 +105,34 @@ namespace Talehold.View.Main3D
             return m;
         }
 
+        /// <summary>
+        /// 고른 시설 바닥 둘레의 테(07 7.3 Main3D 2층 시설): 칸 사각형 area(xMax·yMax는 다음 칸)의 바깥 가장자리에서
+        /// 안쪽으로 width만큼. 월드 좌표(ToWorld: x, −y), 위를 본다.
+        /// </summary>
+        public static Mesh FrameMesh(RectInt area, float width)
+        {
+            float x0 = area.xMin - 0.5f, x1 = area.xMax - 0.5f;
+            float z0 = -(area.yMin - 0.5f), z1 = -(area.yMax - 0.5f); // z0 > z1
+            float w = Mathf.Min(width, Mathf.Min(x1 - x0, z0 - z1) * 0.5f);
+            // 바깥 4점, 안쪽 4점 (위에서 보아 시계 방향: 북서 → 북동 → 남동 → 남서)
+            var v = new[]
+            {
+                new Vector3(x0, 0, z0), new Vector3(x1, 0, z0), new Vector3(x1, 0, z1), new Vector3(x0, 0, z1),
+                new Vector3(x0 + w, 0, z0 - w), new Vector3(x1 - w, 0, z0 - w), new Vector3(x1 - w, 0, z1 + w), new Vector3(x0 + w, 0, z1 + w),
+            };
+            var tri = new int[24];
+            for (int i = 0; i < 4; i++)
+            {
+                int n = (i + 1) % 4, t = i * 6;
+                tri[t] = i; tri[t + 1] = n; tri[t + 2] = i + 4;
+                tri[t + 3] = i + 4; tri[t + 4] = n; tri[t + 5] = n + 4;
+            }
+            var m = new Mesh { name = "FacilityFrame", vertices = v, triangles = tri };
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
         public static void Kill(UnityEngine.Object o)
         {
             if (o == null) return;

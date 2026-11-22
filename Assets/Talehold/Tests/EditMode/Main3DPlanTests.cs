@@ -114,6 +114,17 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
+        public void FrameMesh_HugsTileRectFacingUp()
+        {
+            var m = Main3DPlan.FrameMesh(new RectInt(4, 6, 3, 2), 0.2f);
+            var b = m.bounds;
+            Assert.AreEqual(3.5f, b.min.x, 1e-4f); Assert.AreEqual(6.5f, b.max.x, 1e-4f);   // 칸 4~6의 바깥 가장자리
+            Assert.AreEqual(-7.5f, b.min.z, 1e-4f); Assert.AreEqual(-5.5f, b.max.z, 1e-4f); // 칸 6~7 → z −5.5 ~ −7.5
+            foreach (var n in m.normals) Assert.Greater(n.y, 0.99f, "위를 본다");
+            Assert.AreEqual(24, m.triangles.Length, "네 변 = 사각형 8개");
+        }
+
+        [Test]
         public void RingMesh_ThinAnnulusFacingUp()
         {
             var m = Main3DPlan.RingMesh(0.38f, 0.46f, 48);
