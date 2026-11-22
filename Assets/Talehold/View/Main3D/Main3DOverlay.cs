@@ -24,7 +24,11 @@ namespace Talehold.View.Main3D
         BubbleBoard _board;
         World _world;
         readonly List<Slot> _slots = new List<Slot>();
+        readonly List<RectTransform> _warns = new List<RectTransform>();
         Slot _name;
+
+        /// <summary>머리 위 경고를 띄울 주민(07 7.3 Main3D 1층: 초상화 목록의 경고와 같은 규칙).</summary>
+        public System.Func<IEnumerable<CharacterId>> Warned;
 
         public void Build(World world, Main3DResidents residents, BubbleBoard board)
         {
@@ -53,6 +57,22 @@ namespace Talehold.View.Main3D
             }
             root.gameObject.SetActive(false);
             return new Slot { Root = root, Title = title, Body = body };
+        }
+
+        RectTransform MakeWarn()
+        {
+            var img = UiKit.Image(transform, "Warn", UiTheme.Circle, UiTheme.Alert, false);
+            var r = img.rectTransform;
+            r.anchorMin = r.anchorMax = Vector2.zero;
+            r.pivot = new Vector2(0.5f, 0f);
+            r.sizeDelta = new Vector2(24, 24);
+            var outline = img.gameObject.AddComponent<Outline>();
+            outline.effectColor = Color.white;
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            var t = UiKit.Text(r, "!", 16, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.rectTransform.Fill();
+            t.text = "!";
+            return r;
         }
 
         bool HasBubble(CharacterId id)
@@ -94,6 +114,23 @@ namespace Talehold.View.Main3D
                 s.Root.gameObject.SetActive(true);
             }
             for (int i = used; i < _slots.Count; i++) _slots[i].Root.gameObject.SetActive(false);
+
+            // 머리 위 경고: 고른 주민·말풍선이 있는 주민은 빼고
+            int warnUsed = 0;
+            if (Warned != null)
+                foreach (var id in Warned())
+                {
+                    if (id == selected || HasBubble(id)) continue;
+                    var head = _residents.HeadOf(id);
+                    if (!head.HasValue) continue;
+                    var sp = cam.ToScreen(head.Value);
+                    if (sp.z <= 0) continue;
+                    if (warnUsed >= _warns.Count) _warns.Add(MakeWarn());
+                    var w = _warns[warnUsed++];
+                    w.anchoredPosition = new Vector2(sp.x, sp.y + 6f);
+                    w.gameObject.SetActive(true);
+                }
+            for (int i = warnUsed; i < _warns.Count; i++) _warns[i].gameObject.SetActive(false);
 
             _name.Root.gameObject.SetActive(false);
             if (selected.HasValue && !HasBubble(selected.Value))

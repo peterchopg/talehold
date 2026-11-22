@@ -18,7 +18,7 @@ namespace Talehold.View.Ui
     /// 게임 화면 HUD (07 7.3 구현 규칙 W6 UI 2차): 상단 바 · 최근 소식 · 주민 · 명령 · 선택한 주민 카드 · 시간.
     /// uGUI 캔버스(Screen Space - Camera)에 코드로 짓는다. Sim 상태는 읽기만 하고, 바꾸는 일은 기존 패널(Command)에 맡긴다.
     /// </summary>
-    public sealed class GameHud : MonoBehaviour
+    public sealed partial class GameHud : MonoBehaviour
     {
         const float RefreshSeconds = 0.2f;
         const int MaxResidentRows = 16;
@@ -127,16 +127,18 @@ namespace Talehold.View.Ui
             var root = (RectTransform)canvasGo.transform;
             BuildTopBar(root);
             BuildFeed(root);
-            BuildResidents(root);
+            if (Estate) BuildFaces(root); else BuildResidents(root); // 장원 1층: 주민 표 대신 얼굴 열(07 7.3 Main3D 1층)
             BuildCommands(root);
             BuildCard(root);
             BuildSceneryPanel(root);
             BuildTime(root);
             BuildToast(root);
+            if (Estate) { BuildAlerts(root); AttachTopBarTips(); }
             _info?.Mount(root); // 정보창도 HUD 판 (07 7.8 W6 UI 3차)
             _jobs?.Mount(root); // 직무 보드도 HUD 판 (07 7.5 W6 UI 3차)
             _facilities?.Mount(root); // 시설 보드 (16.11 단계 9a)
             _decisions?.Mount(root); // 결정 창·알림함도 HUD 판 (07 7.6 W6 UI 3차), 다른 패널 위에
+            HudTooltip.Create(root); // 툴팁은 맨 위
             Refresh(true);
         }
 
@@ -191,7 +193,7 @@ namespace Talehold.View.Ui
             var world = _runner.World;
             RefreshTopBar(world);
             RefreshFeed();
-            RefreshResidents(world);
+            if (Estate) { RefreshFaces(world); RefreshAlerts(world); } else RefreshResidents(world);
             RefreshCommands(world);
             RefreshCard(world, force);
             RefreshSceneryPanel(world);
@@ -422,7 +424,8 @@ namespace Talehold.View.Ui
         {
             var s = _data.Strings;
             int rows = _data.Balance.Hud.FeedShown;
-            var panel = UiKit.Panel(root, "Feed").Place(new Vector2(0, 1), Estate ? new Vector2(10, -TopBarHeight - 8) : new Vector2(10, -84), new Vector2(Estate ? 400 : 440, 64 + rows * FeedRow));
+            var panel = UiKit.Panel(root, "Feed").Place(new Vector2(0, 1), Estate ? new Vector2(70, -TopBarHeight - 10) : new Vector2(10, -84), new Vector2(Estate ? 420 : 440, 64 + rows * FeedRow));
+            _feedPanel = panel; // 장원 1층: 알림 열의 소식을 눌러 펼 때만 보인다
             var inner = UiKit.Inner(panel);
             var head = Header(inner, s.Get("hud.feed.title"), "!", "hud_news");
             _feedCount = UiKit.Text(head, "Count", 18, UiTheme.InkMuted);

@@ -55,6 +55,7 @@ namespace Talehold.View.Main3D
         public Main3DResidents Residents => _residents;
         public CharacterMarkers Markers => _markers;
         public SimRunner Runner => _runner;
+        public Ui.GameHud Hud => _hud;
 
         void Start() => Build();
 
@@ -113,6 +114,7 @@ namespace Talehold.View.Main3D
             _portraits = Make<PortraitPanel>("Portraits"); _portraits.Build(world, data, _markers, _cam.Camera);
             _info = Make<InfoPanel>("Info"); _info.Build(_runner);
             _portraits.OpenInfo = _info.Show;
+            _overlay.Warned = () => _portraits.Rows.Where(r => r.Warnings != Portraits.PortraitWarnings.None).Select(r => r.Id);
             _phase = Make<PhasePanel>("Phase"); _phase.Build(_runner);
             _decisions = Make<DecisionPanel>("Decisions"); _decisions.Build(_runner);
             _jobs = Make<Jobs.JobBoardPanel>("Jobs"); _jobs.Build(_runner);
@@ -175,10 +177,18 @@ namespace Talehold.View.Main3D
             }
             _cam.ApplyHour(_runner.World.Clock.MinuteOfDay / 60f);
             _cam.Apply();
-            _overlay.Refresh(_cam, _markers.Selected);
+            if (!Application.isPlaying) _overlay.Refresh(_cam, _markers.Selected); // 실행 중엔 LateUpdate에서(카메라가 다 움직인 뒤)
             if (everything) _hud?.Refresh();
             _deploy?.Refresh();
             _phase?.Refresh();
+        }
+
+        /// <summary>코루틴·입력이 카메라를 옮긴 뒤 이름표·말풍선을 투영한다(07 7.3 Main3D 1층).</summary>
+        void LateUpdate()
+        {
+            if (!_built) return;
+            _cam.Apply();
+            _overlay.Refresh(_cam, _markers.Selected);
         }
 
         void ToggleFollow(CharacterId id)

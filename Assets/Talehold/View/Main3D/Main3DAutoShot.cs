@@ -75,6 +75,34 @@ namespace Talehold.View.Main3D
                 boot.Markers.Selected = null;
                 runner.SpeedIndex = 2;
             }
+            // -main3dClean: HUD 없이 같은 장면(UI 시안의 바탕, 07 7.3 설계용)
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dClean") >= 0)
+            {
+                var canvas = boot.Hud.Canvas.gameObject;
+                canvas.SetActive(false);
+                runner.SpeedIndex = 0;
+                cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return Shot("clean_default");
+                foreach (var id in boot.Residents.Ids)
+                {
+                    boot.Markers.Selected = id;
+                    var at = boot.Residents.PositionOf(id);
+                    if (!at.HasValue) continue;
+                    cam.Target = at.Value; cam.SetZoom01(0.12f);
+                    yield return new WaitForSecondsRealtime(1f);
+                    at = boot.Residents.PositionOf(id);
+                    if (at.HasValue) { cam.Target = at.Value; cam.Apply(); }
+                    yield return Shot("clean_resident");
+                    break;
+                }
+                boot.Markers.Selected = null;
+                cam.Target = center + new Vector3(-6f, 0, 4f); cam.SetZoom01(0.25f);
+                yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("clean_mid");
+                canvas.SetActive(true);
+                runner.SpeedIndex = 2;
+            }
             cam.Target = new Vector3(31.5f, 0, -31.5f); cam.SetZoom01(1f);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_far");
