@@ -5,7 +5,7 @@
 | 항목 | 선택 | 비고 |
 |------|------|------|
 | 엔진 | Unity 6.3 LTS (6000.3.28f1) | |
-| 렌더 | **URP Universal(3D) Renderer** + 후처리 Volume(심도·비네트·SSAO·LUT) — 09 9.0, 11/22 관문 통과 시 | 관문 불합격 시 대안: 지금의 도트 2D 경로(URP 2D Renderer, 09 9.19) |
+| 렌더 | URP Universal Renderer, 실시간 3D 마을과 리깅 주민. 후처리는 SSAO·LUT 중심, 블룸·심도 흐림은 약하게(09 §9.0.3) | Sim 격자·활동을 View가 읽는다. 도트 화면은 기존 기능 비교용이다(09 §9.0). |
 | 맵 | Sim 격자 → 3D 모듈 배치(`View/World3D`). 클릭은 카메라 광선 → 바닥 평면 → 타일 | 2D 대안: Tilemap *Isometric Z as Y*, Custom Axis (0, 1, 0) 정렬 |
 | 캐릭터 애니메이션 | **Unity Humanoid Animator**: 바탕 몸 3종이 같은 클립 공유, 나르기·들기는 상체 층, 소품은 손 뼈 소켓 (09 9.0.4·9.0.5) | 옛 설계(2D Animation + PSD 페이퍼돌, 09 9.2)는 쓰지 않음 |
 | 3D 가져오기 | FBX(Unity 기본). VARCO가 GLB만 내보내면 glTFast(`com.unity.cloud.gltfast`) | 09 9.0.9 |
