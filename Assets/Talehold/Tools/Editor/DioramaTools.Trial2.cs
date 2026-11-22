@@ -23,7 +23,7 @@ namespace Talehold.Tools.Editor
         const string T2Scene = T2Dir + "/Trial2.unity";
         const string T2Gen = T2Dir + "/Generated";
         const string T2Art = "Assets/Art3D/Trial2";
-        /// <summary>2차 장면 수치(1차 diorama.json 복사본. 2b에서 카메라 기울기만 낮춤).</summary>
+        /// <summary>2차 장면 수치(1차 diorama.json 복사본. 카메라 기울기 32°/40°/52°는 09 9.0.2에 반영됨).</summary>
         const string T2Json = T2Dir + "/diorama_trial2.json";
 
         // 지형 범위: 마을 판(0..BoardW, 0..BoardH)을 가운데 두고 사방으로 숲 띠

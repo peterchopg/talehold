@@ -36,7 +36,7 @@ namespace Talehold.Proto.Diorama
 
     [Serializable] public sealed class CameraData
     {
-        public float fov = 30, pitchNear = 40, pitchDefault = 50, pitchFar = 60;
+        public float fov = 30, pitchNear = 32, pitchDefault = 40, pitchFar = 52;
         public float distNear = 9, distDefault = 22, distFar = 46;
         public float detentPull = 0.6f, zoomStep = 0.12f, zoomLerp = 10f;
         public float rotateSpeed = 90f, dragRotateSpeed = 0.25f, panSpeed = 0.9f;
