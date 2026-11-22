@@ -27,6 +27,8 @@ namespace Talehold.Tools.Editor
             "Buildings/canteen", "Buildings/smithy",
             "Props/wall", "Props/tower", "Props/fence", "Props/cabbage", "Props/cart", "Props/lantern", "Props/barrel", "Props/crate",
             "Props/woodpile", "Props/scarecrow", "Props/bucket", "Props/anvil",
+            // 가구(09 9.0.12, furniture.json 종류와 같은 이름). 없으면 빌드가 경고하고 가구는 look 상자로 남는다
+            "Props/dummy", "Props/bedroll", "Props/cot", "Props/table", "Props/bar_counter", "Props/stove", "Props/shelf", "Props/forge", "Props/stall", "Props/altar", "Props/workbench", "Props/weapon_rack",
             "Nature/pine", "Nature/oak", "Nature/maple", "Nature/maple_b", "Nature/rock", "Nature/grass_tuft",
         };
 
@@ -128,11 +130,40 @@ namespace Talehold.Tools.Editor
             if (sel == null) { sel = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(sel, selPath); }
             sel.SetColor("_BaseColor", new Color(0.95f, 0.79f, 0.3f));
             art.selection = sel;
+            string phPath = M3Dir + "/Placeholder.mat";
+            var ph = AssetDatabase.LoadAssetAtPath<Material>(phPath);
+            if (ph == null) { ph = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(ph, phPath); }
+            ph.SetFloat("_Smoothness", 0.15f);
+            art.placeholder = ph;
+            art.interiorFloor = InteriorMat("InteriorFloor", "furniture/tex_floor.png", new Color(0.55f, 0.38f, 0.24f));
+            art.interiorWall = InteriorMat("InteriorWall", "furniture/tex_wall.png", new Color(0.86f, 0.8f, 0.68f));
             art.rendererIndex = EnsureRenderer();
             EditorUtility.SetDirty(art);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Main3D] 자산: 모델 {art.models.Length}, 주민 {art.residents.Length} ({string.Join(",", art.residents.Select(r => r.id))}), 땅 층 {art.groundLayers.Count(l => l != null)}/4, 후처리 {(art.post != null)}");
             return art;
+        }
+
+        /// <summary>열린 건물 재질: 칠한 질감 텍스처(원안 폴더)가 있으면 그것, 없으면 색만(15.2 3D 보기 규칙).</summary>
+        static Material InteriorMat(string name, string concept, Color fallback)
+        {
+            string path = $"{M3Dir}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+            string texSrc = "docs/art/concepts/main3d/" + concept;
+            string texDst = $"{T2Art}/Ground/{Path.GetFileName(concept)}";
+            if (File.Exists(texSrc))
+            {
+                if (!File.Exists(texDst)) { File.Copy(texSrc, texDst); AssetDatabase.ImportAsset(texDst); }
+                var imp = (TextureImporter)AssetImporter.GetAtPath(texDst);
+                if (imp != null && imp.wrapMode != TextureWrapMode.Repeat) { imp.wrapMode = TextureWrapMode.Repeat; imp.SaveAndReimport(); }
+                m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texDst));
+                m.SetColor("_BaseColor", Color.white);
+            }
+            else m.SetColor("_BaseColor", fallback);
+            m.SetFloat("_Smoothness", 0.1f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         /// <summary>

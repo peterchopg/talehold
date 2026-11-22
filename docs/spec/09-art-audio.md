@@ -138,6 +138,7 @@ The Scouring과 1차 시험의 가장 큰 차이는 땅이다. Sim 격자는 그
 | 성벽 칸 | 곧은 줄로 묶어 성벽 토막을 늘여 잇고, `towers` 자리에 탑 |
 | 건물 덩어리(장소 ID) | 시설 → 외관 모델 표(`Main3DArt`): 식당·선술집·숙소·의무실·시장·성소는 집 외관, 대장간·작업장·병기고·창고는 작업장 외관, 성채는 탑. 덩어리의 바닥 사각형에 맞추고 정면은 남쪽(카메라)을 본다 |
 | 소품 `tree`·`rock`·`crop`·`fence` | 단풍나무·소나무 / 바위 / 양배추 / 울타리 토막 |
+| 가구 `MapDef.Furniture`(시설 단계의 가구 목록을 맵에 합친 것) | 종류 → 모델 표(`view3d.json` `furniture`). 높이는 `furniture.json` `look.size`의 높이, 방향은 첫 자리(`seats[0]`) 쪽을 정면으로(자리가 없으면 남쪽). 모델이 없는 종류는 `look`의 크기·색으로 상자를 놓는다(임시). 건물 밖 가구는 늘 보이고, 건물 안 가구는 그 건물이 열렸을 때만 보인다(15.2) |
 | 주민 | 원형 ID의 VARCO 모델. 아직 없는 원형은 같은 종족 모델(오크→가론, 드워프→브론, 사람·엘프→미라)로 대신하고 키는 원형 값 |
 
 **주민 동작**: 위치는 `MovementSystem.ContinuousPosition`을 틱 사이 보간(`TickAlpha`), 방향은 이동 방향. 동작은 `ResidentMotion.State` → `MotionPlan.Choose`가 고른 동작 ID를 `view3d.json` `clips`로 상태 이름에 잇는다(없는 ID는 `defaultClip` = Idle).

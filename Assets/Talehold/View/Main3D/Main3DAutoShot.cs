@@ -50,6 +50,20 @@ namespace Talehold.View.Main3D
             cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_default");
+            // 야외 시설(09 9.0.12 가구): 훈련소·시장·밭의 가구 가운데를 낮에 가까이(멈춘 채)
+            runner.Paused = true;
+            foreach (var place in new[] { "training_ground", "market", "farm" })
+            {
+                Vector3 sum = Vector3.zero; int n = 0;
+                foreach (var f in runner.World.Map.Def.Furniture)
+                    if (f.Place == place && f.Pos != null && f.Pos.Length >= 2) { sum += World3D.World3dPlan.ToWorld(f.Pos[0], f.Pos[1]); n++; }
+                if (n == 0) continue;
+                cam.Target = sum / n; cam.SetZoom01(0.28f);
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot("build_place_" + place);
+            }
+            runner.Paused = false;
+            cam.Target = center; cam.SetZoom01(cam.DefaultZoom01);
             // 가까이: 걷고 있는 주민을 따라가며 두 장(걷기 동작 확인). 없으면 첫 주민.
             CharacterId? someone = null;
             for (float waited = 0; waited < 8f && !someone.HasValue; waited += 0.25f)
@@ -115,6 +129,9 @@ namespace Talehold.View.Main3D
                     if (at.HasValue) { cam.Target = at.Value; cam.SetZoom01(0.25f); }
                     yield return new WaitForSecondsRealtime(1.2f);
                     yield return Shot("build_facility");
+                    cam.SetZoom01(0.12f); // 가까이: 고른 건물이 열린 모습(15.2)
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    yield return Shot("build_interior");
                     boot.Hud.SelectFacility(null);
                     // 마우스 올림 강조: 같은 건물 위에 마우스가 있는 것처럼(07 7.3)
                     if (at.HasValue)

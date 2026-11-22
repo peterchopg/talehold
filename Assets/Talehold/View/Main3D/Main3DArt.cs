@@ -30,6 +30,10 @@ namespace Talehold.View.Main3D
         public VolumeProfile post;
         /// <summary>선택 고리 재질(빌드에서 Shader.Find가 셰이더를 못 찾으므로 자산으로 넘긴다).</summary>
         public Material selection;
+        /// <summary>모델이 없는 가구 상자용 URP Lit 재질(색은 실행 중 복사본에 입힌다).</summary>
+        public Material placeholder;
+        /// <summary>열린 건물 바닥판·허리 벽 재질(15.2 3D 보기 규칙).</summary>
+        public Material interiorFloor, interiorWall;
         /// <summary>URP 자산의 3D(Universal) 렌더러 번호. 프로젝트 기본은 2D 렌더러라 지형이 그려지지 않는다.</summary>
         public int rendererIndex = -1;
 

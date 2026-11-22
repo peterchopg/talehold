@@ -69,6 +69,54 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 1fca9654476dd4f4382a80f191d0614e, type: 3}
     material: {fileID: 2100000, guid: 848da20daadf6bd4ea756e2d6a6345ee, type: 2}
     night: {fileID: 0}
+  - id: dummy
+    prefab: {fileID: 919132149155446097, guid: ddf7f9a238d60ab46b7dc7d2f6d9e97b, type: 3}
+    material: {fileID: 2100000, guid: e1e8692c170f9c8448a55e680846af19, type: 2}
+    night: {fileID: 0}
+  - id: bedroll
+    prefab: {fileID: 919132149155446097, guid: fa267bc8b79b1e9438c14e9601310322, type: 3}
+    material: {fileID: 2100000, guid: a7ce36e71c2839a4f87693679aea72f0, type: 2}
+    night: {fileID: 0}
+  - id: cot
+    prefab: {fileID: 919132149155446097, guid: 0bb2e343159185b469a95926d9acd9bb, type: 3}
+    material: {fileID: 2100000, guid: 2aad50aa7db63f047a11880d9eba1fdc, type: 2}
+    night: {fileID: 0}
+  - id: table
+    prefab: {fileID: 919132149155446097, guid: 3015203ede8aa7c4488a597b40958b0a, type: 3}
+    material: {fileID: 2100000, guid: 4376c504258d0b246aebdd0b4af90aae, type: 2}
+    night: {fileID: 0}
+  - id: bar_counter
+    prefab: {fileID: 919132149155446097, guid: fe00199f779074f4dbc69ffa1629b993, type: 3}
+    material: {fileID: 2100000, guid: df7947209e4cfba4da431e5f33bcb897, type: 2}
+    night: {fileID: 0}
+  - id: stove
+    prefab: {fileID: 919132149155446097, guid: 89d65b3a93e3020489ac64432bae0ea9, type: 3}
+    material: {fileID: 2100000, guid: 62426a6a330a1ce42acbcc78093f315d, type: 2}
+    night: {fileID: 0}
+  - id: shelf
+    prefab: {fileID: 919132149155446097, guid: 24800e34b2a129448a733471eb883be7, type: 3}
+    material: {fileID: 2100000, guid: 413ce90623cdafc4ab1d941358df21e9, type: 2}
+    night: {fileID: 0}
+  - id: forge
+    prefab: {fileID: 919132149155446097, guid: 9f46dc01dfcd88240a95bcaed5e0fa15, type: 3}
+    material: {fileID: 2100000, guid: fd8d46734f4d8ee418ff374249c89c2a, type: 2}
+    night: {fileID: 0}
+  - id: stall
+    prefab: {fileID: 919132149155446097, guid: e23004d1fec6b0f44bd6fc6ea423afcf, type: 3}
+    material: {fileID: 2100000, guid: 5a92d5a78616d4d4bbcfae468976e3f8, type: 2}
+    night: {fileID: 0}
+  - id: altar
+    prefab: {fileID: 919132149155446097, guid: ea506b2b61b027a4aa69cff48dfbca44, type: 3}
+    material: {fileID: 2100000, guid: 47bd3f587afdb19428ef166a772f2dea, type: 2}
+    night: {fileID: 0}
+  - id: workbench
+    prefab: {fileID: 919132149155446097, guid: 73de7226578b1b64f87dfa8407464553, type: 3}
+    material: {fileID: 2100000, guid: 2f4fd5c76b053c5498dc6e5d14ce0aae, type: 2}
+    night: {fileID: 0}
+  - id: weapon_rack
+    prefab: {fileID: 919132149155446097, guid: 0af50e7fb2f9635499319cc5609a17c8, type: 3}
+    material: {fileID: 2100000, guid: de9482812aa9a784eac2e1ecc9c404df, type: 2}
+    night: {fileID: 0}
   - id: pine
     prefab: {fileID: 919132149155446097, guid: 42cb8c2105bbc1d48b95ed866b0e3aa8, type: 3}
     material: {fileID: 2100000, guid: 8ece22573cd6e0a4aac032a664d9e05f, type: 2}
@@ -151,4 +199,7 @@ MonoBehaviour:
   terrainMaterial: {fileID: 2100000, guid: 7b02277cb69fe8849ac1c760c9d98c08, type: 2}
   post: {fileID: 11400000, guid: 6425e4793aba3014ebc97dc442cd07d8, type: 2}
   selection: {fileID: 2100000, guid: 19895acaed8f0e343b700afbfb38c6fc, type: 2}
+  placeholder: {fileID: 2100000, guid: 7f7db3d0319c5da4fa6a581f6f713def, type: 2}
+  interiorFloor: {fileID: 2100000, guid: 40930b63433d9e54faafe5b370a960dc, type: 2}
+  interiorWall: {fileID: 2100000, guid: ad78f1e83a6790743be81553eebdb8a4, type: 2}
   rendererIndex: 2

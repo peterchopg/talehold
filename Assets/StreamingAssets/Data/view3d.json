@@ -63,6 +63,150 @@
     }
   ],
   "defaultFacade": "canteen",
+  "furniture": [
+    {
+      "key": "anvil",
+      "value": "anvil"
+    },
+    {
+      "key": "barrel",
+      "value": "barrel"
+    },
+    {
+      "key": "crate",
+      "value": "crate"
+    },
+    {
+      "key": "crop",
+      "value": "cabbage"
+    },
+    {
+      "key": "wheelbarrow",
+      "value": "cart"
+    },
+    {
+      "key": "dummy",
+      "value": "dummy"
+    },
+    {
+      "key": "bedroll",
+      "value": "bedroll"
+    },
+    {
+      "key": "cot",
+      "value": "cot"
+    },
+    {
+      "key": "table",
+      "value": "table"
+    },
+    {
+      "key": "bar_counter",
+      "value": "bar_counter"
+    },
+    {
+      "key": "stove",
+      "value": "stove"
+    },
+    {
+      "key": "shelf",
+      "value": "shelf"
+    },
+    {
+      "key": "forge",
+      "value": "forge"
+    },
+    {
+      "key": "stall",
+      "value": "stall"
+    },
+    {
+      "key": "altar",
+      "value": "altar"
+    },
+    {
+      "key": "workbench",
+      "value": "workbench"
+    },
+    {
+      "key": "weapon_rack",
+      "value": "weapon_rack"
+    }
+  ],
+  "furnitureScale": 1.0,
+  "furnitureHeights": [
+    {
+      "key": "stall",
+      "value": 2.2
+    },
+    {
+      "key": "dummy",
+      "value": 1.6
+    },
+    {
+      "key": "weapon_rack",
+      "value": 1.6
+    },
+    {
+      "key": "shelf",
+      "value": 1.8
+    },
+    {
+      "key": "forge",
+      "value": 1.9
+    },
+    {
+      "key": "stove",
+      "value": 1.6
+    },
+    {
+      "key": "bar_counter",
+      "value": 1.05
+    },
+    {
+      "key": "table",
+      "value": 0.8
+    },
+    {
+      "key": "cot",
+      "value": 0.65
+    },
+    {
+      "key": "bedroll",
+      "value": 0.3
+    },
+    {
+      "key": "altar",
+      "value": 1.3
+    },
+    {
+      "key": "workbench",
+      "value": 1.0
+    },
+    {
+      "key": "anvil",
+      "value": 0.75
+    },
+    {
+      "key": "barrel",
+      "value": 0.9
+    },
+    {
+      "key": "crate",
+      "value": 0.6
+    },
+    {
+      "key": "wheelbarrow",
+      "value": 0.7
+    },
+    {
+      "key": "crop",
+      "value": 0.4
+    }
+  ],
+  "interiorWallHeight": 0.55,
+  "interiorWallThickness": 0.32,
+  "interiorZoom": 0.3,
   "clips": [
     {
       "key": "idle",

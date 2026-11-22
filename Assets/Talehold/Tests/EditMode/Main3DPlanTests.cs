@@ -125,6 +125,40 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
+        public void FurnitureYaw_FacesFirstSeat()
+        {
+            Assert.AreEqual(0f, Main3DPlan.FurnitureYaw(null), "자리 없으면 남쪽");
+            Assert.AreEqual(180f, Main3DPlan.FurnitureYaw(new[] { 0, -1 }), "자리가 북쪽(모루 뒤에 선다)");
+            Assert.AreEqual(270f, Main3DPlan.FurnitureYaw(new[] { 1, 0 }), "자리가 동쪽");
+            Assert.AreEqual(90f, Main3DPlan.FurnitureYaw(new[] { -1, 0 }), "자리가 서쪽");
+            Assert.AreEqual(0f, Main3DPlan.FurnitureYaw(new[] { 0, 1 }), "자리가 남쪽");
+        }
+
+        [Test]
+        public void Config_FurnitureModelsAreKnownTypes()
+        {
+            var cfg = Config();
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            foreach (var kv in cfg.FurnitureModels)
+                Assert.IsTrue(data.Furniture.Any(f => f.Id == kv.Key), "furniture.json에 없는 가구 종류: " + kv.Key);
+        }
+
+        [Test]
+        public void ShellMesh_WallsSkipDoorsAndStayLow()
+        {
+            var def = new BuildingDef { Place = "test", Rect = new[] { 0, 0, 4, 3 }, Doors = new List<int[]> { new[] { 1, 2 } } };
+            var m = Main3DPlan.ShellMesh(def, 0.5f, 0.3f);
+            Assert.Greater(m.vertexCount, 0);
+            Assert.AreEqual(0.5f, m.bounds.max.y, 1e-4f, "허리 높이");
+            Assert.AreEqual(0f, m.bounds.min.y, 1e-4f);
+            // 문 칸(1,2) 위에는 벽 꼭짓점이 없다: 문 칸 가운데 근처(x 0.85~1.15, z −2)에 점이 없어야
+            foreach (var v in m.vertices)
+                Assert.IsFalse(v.x > 0.85f && v.x < 1.15f && Mathf.Abs(v.z + 2f) < 0.1f, "문 칸은 비운다");
+            var f = Main3DPlan.FloorMesh(def, 0.03f);
+            Assert.AreEqual(-0.5f, f.bounds.min.x, 1e-4f); Assert.AreEqual(3.5f, f.bounds.max.x, 1e-4f);
+        }
+
+        [Test]
         public void RingMesh_ThinAnnulusFacingUp()
         {
             var m = Main3DPlan.RingMesh(0.38f, 0.46f, 48);

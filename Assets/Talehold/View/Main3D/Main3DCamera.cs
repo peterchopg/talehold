@@ -27,6 +27,8 @@ namespace Talehold.View.Main3D
         public readonly List<(Renderer r, Material day, Material night)> NightSwaps = new List<(Renderer, Material, Material)>();
         bool? _lampState;
 
+        /// <summary>지금 확대 정도(0 가까이 ~ 1 멀리).</summary>
+        public float Zoom01 => _zoom;
         public float DefaultZoom01 => Mathf.InverseLerp(_c.distNear, _c.distFar, _c.distDefault);
         public float Distance => Mathf.Lerp(_c.distNear, _c.distFar, _zoom);
         public float Pitch

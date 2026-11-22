@@ -133,6 +133,99 @@ namespace Talehold.View.Main3D
             return m;
         }
 
+        /// <summary>
+        /// 가구 정면 방향(도): 첫 자리 칸(가구 기준 Sim 오프셋) 쪽을 본다. 모델 정면은 yaw 0에서 남쪽(Sim +y = 월드 −Z).
+        /// 자리가 없으면 남쪽(카메라 쪽).
+        /// </summary>
+        public static float FurnitureYaw(int[] seatOffset)
+        {
+            if (seatOffset == null || seatOffset.Length < 2) return 0f;
+            int dx = seatOffset[0], dy = seatOffset[1];
+            if (Mathf.Abs(dx) > Mathf.Abs(dy)) return dx > 0 ? 270f : 90f;
+            if (dy < 0) return 180f;
+            return 0f;
+        }
+
+        /// <summary>
+        /// 열린 건물의 허리 벽(15.2 3D 보기 규칙): 벽 칸(테두리·칸막이, 문 제외)마다 높이 height의 상자를 하나의 메시로.
+        /// 월드 좌표(ToWorld: x, −y), 바닥 y = 0. 아래면은 만들지 않는다.
+        /// </summary>
+        public static Mesh ShellMesh(BuildingDef def, float height, float thickness)
+        {
+            var v = new List<Vector3>();
+            var tri = new List<int>();
+            var uv = new List<Vector2>();
+            if (def != null && def.Valid)
+            {
+                float h = thickness * 0.5f;
+                for (int y = def.Rect[1]; y < def.Rect[1] + def.Rect[3]; y++)
+                    for (int x = def.Rect[0]; x < def.Rect[0] + def.Rect[2]; x++)
+                    {
+                        var t = new Tile(x, y);
+                        if (!def.IsWall(t)) continue;
+                        // 벽 칸을 이웃 벽 칸 쪽으로만 잇는다: 가운데 기둥 + 이웃 방향 팔
+                        AddBox(v, tri, uv, new Vector3(x - h, 0, -y - h), new Vector3(x + h, height, -y + h));
+                        if (def.IsWall(new Tile(x + 1, y))) AddBox(v, tri, uv, new Vector3(x + h, 0, -y - h), new Vector3(x + 1 - h, height, -y + h));
+                        if (def.IsWall(new Tile(x, y + 1))) AddBox(v, tri, uv, new Vector3(x - h, 0, -y - 1 + h), new Vector3(x + h, height, -y - h));
+                    }
+            }
+            var m = new Mesh { name = "Shell" };
+            m.indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+            m.SetVertices(v);
+            m.SetUVs(0, uv);
+            m.SetTriangles(tri, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>열린 건물 바닥판: 건물 칸 사각형 전체(벽 칸 포함), y = lift. 위를 본다. UV는 칸 단위(1칸 = 1).</summary>
+        public static Mesh FloorMesh(BuildingDef def, float lift)
+        {
+            var m = new Mesh { name = "Floor" };
+            if (def == null || !def.Valid) return m;
+            float x0 = def.Rect[0] - 0.5f, x1 = def.Rect[0] + def.Rect[2] - 0.5f;
+            float z0 = -(def.Rect[1] - 0.5f), z1 = -(def.Rect[1] + def.Rect[3] - 0.5f);
+            m.vertices = new[] { new Vector3(x0, lift, z0), new Vector3(x1, lift, z0), new Vector3(x1, lift, z1), new Vector3(x0, lift, z1) };
+            m.uv = new[] { new Vector2(0, def.Rect[3]), new Vector2(def.Rect[2], def.Rect[3]), new Vector2(def.Rect[2], 0), new Vector2(0, 0) };
+            m.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>상자 하나(위 + 네 옆면). UV는 월드 좌표 투영(1유닛 = 텍스처 한 장): 위는 x·z, 옆은 가로·높이.</summary>
+        static void AddBox(List<Vector3> v, List<int> tri, List<Vector2> uv, Vector3 a, Vector3 b)
+        {
+            // 위 + 네 옆면 (아래 없음). 면마다 따로 꼭짓점(평평한 음영)
+            Vector3[] c =
+            {
+                new Vector3(a.x, a.y, a.z), new Vector3(b.x, a.y, a.z), new Vector3(b.x, a.y, b.z), new Vector3(a.x, a.y, b.z),
+                new Vector3(a.x, b.y, a.z), new Vector3(b.x, b.y, a.z), new Vector3(b.x, b.y, b.z), new Vector3(a.x, b.y, b.z),
+            };
+            int[][] faces =
+            {
+                new[] { 4, 7, 6, 5 }, // 위
+                new[] { 0, 4, 5, 1 }, // −z
+                new[] { 2, 6, 7, 3 }, // +z
+                new[] { 3, 7, 4, 0 }, // −x
+                new[] { 1, 5, 6, 2 }, // +x
+            };
+            foreach (var f in faces)
+            {
+                int s = v.Count;
+                var n = Vector3.Cross(c[f[1]] - c[f[0]], c[f[2]] - c[f[0]]);
+                foreach (var i in f)
+                {
+                    var p = c[i];
+                    v.Add(p);
+                    uv.Add(Mathf.Abs(n.y) > 0.5f ? new Vector2(p.x, p.z) : Mathf.Abs(n.x) > 0.5f ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y));
+                }
+                tri.Add(s); tri.Add(s + 1); tri.Add(s + 2);
+                tri.Add(s); tri.Add(s + 2); tri.Add(s + 3);
+            }
+        }
+
         public static void Kill(UnityEngine.Object o)
         {
             if (o == null) return;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Talehold.Sim.AI;
 using Talehold.Sim.Core;
@@ -52,6 +53,8 @@ namespace Talehold.View.Main3D
         MeshFilter _facilityFrame, _hoverFrame;
         Transform _hoverRing;
         RectInt? _hoverArea;
+        readonly HashSet<string> _open = new HashSet<string>();
+        readonly HashSet<string> _wantOpen = new HashSet<string>();
         /// <summary>자동 캡처용: 이 화면 점에 마우스가 있는 것처럼 강조한다(null이면 실제 마우스).</summary>
         public Vector2? HoverOverride;
         bool _mapDirty, _built;
@@ -100,6 +103,7 @@ namespace Talehold.View.Main3D
             _map.transform.SetParent(transform, false);
             var baked = BakedTerrain != null && BakedMapId == world.Map.Def.Id ? BakedTerrain : null;
             if (BakedTerrain != null && baked == null) BakedTerrain.gameObject.SetActive(false);
+            _map.FurnitureDefs = data.Furniture;
             _map.Build(world.Map.Def, data.Balance.PlaceholderArt, data.Balance.World3d, Art, _cfg, _cam, baked);
 
             _residents = new GameObject("Residents 3D").AddComponent<Main3DResidents>();
@@ -178,6 +182,7 @@ namespace Talehold.View.Main3D
             if (_mapDirty)
             {
                 _mapDirty = false;
+                _open.Clear(); // 다시 그린 맵은 모두 닫힌 채로 시작한다
                 _map.Rebuild(_runner.World.Map.Def, _runner.Data.Balance.PlaceholderArt, _runner.Data.Balance.World3d);
             }
             HandleInput();
@@ -207,8 +212,33 @@ namespace Talehold.View.Main3D
         void LateUpdate()
         {
             if (!_built) return;
+            UpdateOpenBuildings();
             _cam.Apply();
             _overlay.Refresh(_cam, _markers.Selected);
+        }
+
+        /// <summary>
+        /// 열린 건물(15.2 3D 보기 규칙): 고른 시설 · 시점 고정한 주민이 들어가 있는 건물 · 가까이(확대 interiorZoom 이하)
+        /// 화면 가운데 칸이 안에 있는 건물. 상태가 바뀐 건물만 전환한다.
+        /// </summary>
+        void UpdateOpenBuildings()
+        {
+            _wantOpen.Clear();
+            if (_hud.SelectedFacility != null) _wantOpen.Add(_hud.SelectedFacility);
+            if (_following.HasValue)
+            {
+                var c = _runner.World.Characters.Get(_following.Value);
+                if (c != null) { var p = _map.PlaceAt(c.Position); if (p != null) _wantOpen.Add(p); }
+            }
+            if (_cam.Zoom01 <= _cfg.interiorZoom)
+            {
+                var p = _map.PlaceAt(World3D.World3dPlan.ToTile(_cam.Target));
+                if (p != null) _wantOpen.Add(p);
+            }
+            foreach (var p in _open) if (!_wantOpen.Contains(p)) _map.SetOpen(p, false);
+            foreach (var p in _wantOpen) if (!_open.Contains(p)) _map.SetOpen(p, true);
+            _open.Clear();
+            _open.UnionWith(_wantOpen);
         }
 
         GameObject MakeFlat(string name, Material mat)

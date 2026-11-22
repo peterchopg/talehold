@@ -28,6 +28,22 @@ namespace Talehold.View.Main3D
             return null;
         }
 
+        /// <summary>가구 정의(furniture.json). 부트스트랩이 Build 전에 넣는다.</summary>
+        public IReadOnlyList<FurnitureDef> FurnitureDefs = new FurnitureDef[0];
+        readonly Dictionary<string, Transform> _interiors = new Dictionary<string, Transform>();
+        readonly Dictionary<string, GameObject> _facadeObjects = new Dictionary<string, GameObject>();
+
+        /// <summary>
+        /// 건물을 연다/닫는다(15.2 3D 보기 규칙): 열면 외관을 숨기고 실내(바닥·허리벽·가구)를 보인다.
+        /// 상태가 바뀔 때만 부른다.
+        /// </summary>
+        public void SetOpen(string place, bool open)
+        {
+            if (place == null) return;
+            if (_interiors.TryGetValue(place, out var inside) && inside != null) inside.gameObject.SetActive(open);
+            if (_facadeObjects.TryGetValue(place, out var facade) && facade != null) facade.SetActive(!open);
+        }
+
         public RectInt? AreaOf(string place)
         {
             foreach (var (p, area) in _places) if (p == place) return area;
@@ -53,10 +69,44 @@ namespace Talehold.View.Main3D
             if (_dynamic != null) { _cam.NightSwaps.RemoveAll(s => s.r == null || s.r.transform.IsChildOf(_dynamic)); Main3DPlan.Kill(_dynamic.gameObject); }
             _dynamic = new GameObject("Facilities").transform; _dynamic.SetParent(transform, false);
             _places.Clear();
+            _interiors.Clear();
+            _facadeObjects.Clear();
             var layout = MapScenery.Analyze(map, art);
             foreach (var b in World3dPlan.Blocks(map, layout, w3).Where(b => b.Building))
                 PlaceBuilding(b);
             PlaceProps(layout);
+            PlaceShells(map);
+            PlaceFurniture(map);
+        }
+
+        /// <summary>
+        /// 열린 건물의 단면(15.2 3D 보기 규칙): 바닥판 + 허리 벽(문 칸은 비움) · 칸막이. 실내 묶음에 넣고 닫아 둔다.
+        /// </summary>
+        void PlaceShells(MapDef map)
+        {
+            foreach (var def in map.Buildings)
+            {
+                if (!def.Valid || def.Place == null || !_facadeObjects.ContainsKey(def.Place)) continue;
+                if (!_interiors.TryGetValue(def.Place, out var parent))
+                {
+                    parent = Group(_dynamic, "Interior_" + def.Place);
+                    parent.gameObject.SetActive(false);
+                    _interiors[def.Place] = parent;
+                }
+                AddMeshObject(parent, "Floor", Main3DPlan.FloorMesh(def, 0.03f), _art.interiorFloor, false);
+                AddMeshObject(parent, "Walls", Main3DPlan.ShellMesh(def, _cfg.interiorWallHeight, _cfg.interiorWallThickness), _art.interiorWall, true);
+            }
+        }
+
+        static void AddMeshObject(Transform parent, string name, Mesh mesh, Material mat, bool shadows)
+        {
+            if (mat == null) return;
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
         }
 
         // ───────── 지형 ─────────
@@ -208,6 +258,7 @@ namespace Talehold.View.Main3D
             bool swap = Mathf.Abs(Mathf.DeltaAngle(yaw, 90f)) < 1f || Mathf.Abs(Mathf.DeltaAngle(yaw, 270f)) < 1f;
             var go = Spawn(_dynamic, model);
             go.name = "Facility_" + b.Place;
+            if (b.Place != null) _facadeObjects[b.Place] = go;
             var bb = BoundsOf(go);
             float fw = swap ? r.height : r.width, fh = swap ? r.width : r.height;
             float s = Mathf.Min(Mathf.Max(fw / Mathf.Max(0.01f, bb.size.x), fh / Mathf.Max(0.01f, bb.size.z)) * 0.98f, BuildingHeight / Mathf.Max(0.01f, bb.size.y));
@@ -244,6 +295,57 @@ namespace Talehold.View.Main3D
                 float yaw = rule.alongDir ? (p.Dir % 2 == 0 ? 0f : 90f) : Hash(p.X, p.Y, 11) * 360f;
                 Place(root, id, new Vector3(p.X, 0, -p.Y), yaw, rule.height * Mathf.Max(0.6f, p.Scale), rule.shadows);
             }
+        }
+
+        // ───────── 가구 (09 9.0.12, 15.3) ─────────
+
+        /// <summary>
+        /// 맵의 가구 배치를 종류 → 모델 표로 놓는다. 높이 = look.size[1], 정면 = 첫 자리 쪽(없으면 남).
+        /// 모델이 없으면 look 크기·색의 상자(임시). 건물 안 가구는 그 건물의 실내 묶음에 넣고 닫아 둔다.
+        /// </summary>
+        void PlaceFurniture(MapDef map)
+        {
+            var outdoor = Group(_dynamic, "Furniture");
+            foreach (var f in map.Furniture)
+            {
+                if (f.Pos == null || f.Pos.Length < 2) continue;
+                FurnitureDef def = null;
+                foreach (var d in FurnitureDefs) if (d.Id == f.Type) { def = d; break; }
+                if (def == null) continue;
+                var tile = new SimTile(f.Pos[0], f.Pos[1]);
+                string place = null;
+                foreach (var (p, area) in _places)
+                    if (tile.X >= area.xMin && tile.X < area.xMax && tile.Y >= area.yMin && tile.Y < area.yMax) { place = p; break; }
+                Transform parent = outdoor;
+                if (place != null && !_interiors.TryGetValue(place, out parent))
+                {
+                    parent = Group(_dynamic, "Interior_" + place);
+                    parent.gameObject.SetActive(false);
+                    _interiors[place] = parent;
+                }
+                var pos = new Vector3(tile.X, 0, -tile.Y);
+                float yaw = Main3DPlan.FurnitureYaw(def.Seats.Count > 0 ? def.Seats[0].Offset : null);
+                var size = def.Look?.Size ?? new[] { 0.8f, 0.4f, 0.8f };
+                string id = Main3DPlan.Lookup(_cfg.FurnitureModels, f.Type, null);
+                if (id != null && _art.Find(id) != null) Place(parent, id, pos, yaw, _cfg.FurnitureHeight(f.Type, size[1]));
+                else PlaceBox(parent, f.Type, pos, yaw, size, def.Look?.Color);
+            }
+        }
+
+        /// <summary>모델이 아직 없는 가구: look 크기·색의 상자(임시, 09 9.0.12).</summary>
+        void PlaceBox(Transform parent, string type, Vector3 pos, float yaw, float[] size, string hex)
+        {
+            if (_art.placeholder == null) return;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Main3DPlan.Kill(go.GetComponent<Collider>());
+            go.name = "Box_" + type;
+            go.transform.SetParent(parent, false);
+            go.transform.localScale = new Vector3(size[0], size[1], size[2]);
+            go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            go.transform.position = pos + new Vector3(0, size[1] * 0.5f, 0);
+            var mat = new Material(_art.placeholder);
+            if (hex != null && ColorUtility.TryParseHtmlString("#" + hex, out var c)) mat.SetColor("_BaseColor", c);
+            go.GetComponent<Renderer>().sharedMaterial = mat;
         }
 
         // ───────── 공통 ─────────

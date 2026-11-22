@@ -38,6 +38,19 @@ namespace Talehold.View.Main3D
         }
 
         public Pair[] facades = new Pair[0];
+        /// <summary>가구 종류 → 모델 ID(09 9.0.12). 없는 종류는 look 상자.</summary>
+        public Pair[] furniture = new Pair[0];
+        /// <summary>가구 높이 배율(look.size 높이 × 이 값).</summary>
+        public float furnitureScale = 1f;
+        /// <summary>가구 종류 → 3D 높이(유닛). 없으면 furniture.json look 높이 × furnitureScale(2D 시기 크기).</summary>
+        public NumPair[] furnitureHeights = new NumPair[0];
+        public float FurnitureHeight(string type, float lookHeight)
+        {
+            foreach (var h in furnitureHeights) if (h.key == type) return h.value;
+            return lookHeight * furnitureScale;
+        }
+        /// <summary>열린 건물 허리 벽 높이·두께(유닛), 실내가 열리는 확대 정도(0 가까이 ~ 1 멀리, 15.2).</summary>
+        public float interiorWallHeight = 0.55f, interiorWallThickness = 0.32f, interiorZoom = 0.3f;
         public string defaultFacade = "canteen";
         public Pair[] clips = new Pair[0];
         public string defaultClip = "Idle";
@@ -81,11 +94,12 @@ namespace Talehold.View.Main3D
         public string[] uiTitleFonts = new string[0];
         public float headHeight = 2f;
 
-        Dictionary<string, string> _facades, _clips, _species;
+        Dictionary<string, string> _facades, _clips, _species, _furniture;
         Dictionary<string, float> _heights;
 
         public IReadOnlyDictionary<string, string> Facades => _facades ??= ToMap(facades);
         public IReadOnlyDictionary<string, string> Clips => _clips ??= ToMap(clips);
+        public IReadOnlyDictionary<string, string> FurnitureModels => _furniture ??= ToMap(furniture);
         public IReadOnlyDictionary<string, string> Species => _species ??= ToMap(species);
         public float HeightOf(string archetype)
         {
