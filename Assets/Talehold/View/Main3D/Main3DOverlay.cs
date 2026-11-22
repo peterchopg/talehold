@@ -25,7 +25,10 @@ namespace Talehold.View.Main3D
         World _world;
         readonly List<Slot> _slots = new List<Slot>();
         readonly List<RectTransform> _warns = new List<RectTransform>();
-        Slot _name;
+        Slot _name, _hoverName;
+
+        /// <summary>마우스를 올린 주민(07 7.3 마우스 올림 강조): 이름표를 띄운다.</summary>
+        public CharacterId? Hovered;
 
         /// <summary>머리 위 경고를 띄울 주민(07 7.3 Main3D 1층: 초상화 목록의 경고와 같은 규칙).</summary>
         public System.Func<IEnumerable<CharacterId>> Warned;
@@ -38,6 +41,7 @@ namespace Talehold.View.Main3D
             _canvas.sortingOrder = -10; // HUD(기본 0) 아래
             gameObject.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             _name = MakeSlot("Name", 15, 0);
+            _hoverName = MakeSlot("HoverName", 14, 0);
         }
 
         Slot MakeSlot(string name, int titleSize, int bodySize)
@@ -131,6 +135,24 @@ namespace Talehold.View.Main3D
                     w.gameObject.SetActive(true);
                 }
             for (int i = warnUsed; i < _warns.Count; i++) _warns[i].gameObject.SetActive(false);
+
+            _hoverName.Root.gameObject.SetActive(false);
+            if (Hovered.HasValue && Hovered != selected && !HasBubble(Hovered.Value))
+            {
+                var head = _residents.HeadOf(Hovered.Value);
+                var c = _world.Characters.Get(Hovered.Value);
+                if (head.HasValue && c != null)
+                {
+                    var sp = cam.ToScreen(head.Value);
+                    if (sp.z > 0)
+                    {
+                        _hoverName.Title.text = c.Name;
+                        _hoverName.Root.sizeDelta = new Vector2(c.Name.Length * 14f + 24f, 26f);
+                        _hoverName.Root.anchoredPosition = new Vector2(sp.x, sp.y);
+                        _hoverName.Root.gameObject.SetActive(true);
+                    }
+                }
+            }
 
             _name.Root.gameObject.SetActive(false);
             if (selected.HasValue && !HasBubble(selected.Value))

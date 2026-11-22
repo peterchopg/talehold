@@ -49,7 +49,11 @@ namespace Talehold.View.Main3D
         Main3DResidents _residents;
         Main3DOverlay _overlay;
         CharacterId? _following;
-        MeshFilter _facilityFrame;
+        MeshFilter _facilityFrame, _hoverFrame;
+        Transform _hoverRing;
+        RectInt? _hoverArea;
+        /// <summary>자동 캡처용: 이 화면 점에 마우스가 있는 것처럼 강조한다(null이면 실제 마우스).</summary>
+        public Vector2? HoverOverride;
         bool _mapDirty, _built;
 
         public Main3DCamera CameraRig => _cam;
@@ -136,6 +140,12 @@ namespace Talehold.View.Main3D
             frameGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             frameGo.SetActive(false);
             _facilityFrame = frameGo.GetComponent<MeshFilter>();
+            // 마우스 올림 강조(07 7.3): 옅은 상아색 테·고리
+            var hoverMat = new Material(Art.selection);
+            if (ColorUtility.TryParseHtmlString("#" + _cfg.hoverColor, out var hc)) hoverMat.SetColor("_BaseColor", hc);
+            _hoverFrame = MakeFlat("HoverFrame", hoverMat).GetComponent<MeshFilter>();
+            _hoverRing = MakeFlat("HoverRing", hoverMat).transform;
+            _hoverRing.GetComponent<MeshFilter>().sharedMesh = Main3DPlan.RingMesh(_cfg.ringOuter + 0.02f, _cfg.ringOuter + 0.07f, 40);
             _hud.IsFollowing = id => _following == id;
             _deploy = Make<DeploymentPanel>("Deployment"); _deploy.Build(_runner);
             _deploy.Mount((RectTransform)_hud.Canvas.transform);
@@ -201,6 +211,58 @@ namespace Talehold.View.Main3D
             _overlay.Refresh(_cam, _markers.Selected);
         }
 
+        GameObject MakeFlat(string name, Material mat)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(transform, false);
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.SetActive(false);
+            return go;
+        }
+
+        /// <summary>
+        /// 마우스 올림 강조(07 7.3 Main3D 마우스 올림): 누르면 고를 대상(주민 → 건물 → 자원)을 옅게 보인다.
+        /// 고른 대상은 빼고, 테 메시는 대상 칸이 바뀔 때만 다시 만든다.
+        /// </summary>
+        void UpdateHover(Vector2? screen)
+        {
+            CharacterId? who = null;
+            RectInt? area = null;
+            if (screen.HasValue && !_facilities.InPlacement)
+            {
+                who = _residents.Pick(screen.Value);
+                if (who == _markers.Selected) who = null;
+                if (!who.HasValue && _residents.Pick(screen.Value) == null)
+                {
+                    var tile = _cam.TileUnder(screen.Value);
+                    if (tile.HasValue)
+                    {
+                        string place = _map.PlaceAt(tile.Value);
+                        if (place != null && _runner.World.Map.Facilities.Find(place) != null)
+                        {
+                            if (place != _hud.SelectedFacility) area = _map.AreaOf(place);
+                        }
+                        else if (_runner.World.Map.ResourceAt(tile.Value) != null)
+                            area = new RectInt(tile.Value.X, tile.Value.Y, 1, 1);
+                    }
+                }
+            }
+            _overlay.Hovered = who;
+            var feet = who.HasValue ? _residents.PositionOf(who.Value) : null;
+            _hoverRing.gameObject.SetActive(feet.HasValue);
+            if (feet.HasValue) _hoverRing.localPosition = feet.Value + new Vector3(0, 0.025f, 0);
+            if (!area.Equals(_hoverArea))
+            {
+                _hoverArea = area;
+                if (_hoverFrame.sharedMesh != null) Destroy(_hoverFrame.sharedMesh);
+                _hoverFrame.sharedMesh = area.HasValue ? Main3DPlan.FrameMesh(area.Value, area.Value.width * area.Value.height <= 1 ? _cfg.frameWidth * 0.4f : _cfg.frameWidth * 0.6f) : null;
+                _hoverFrame.transform.localPosition = new Vector3(0, 0.035f, 0);
+            }
+            _hoverFrame.gameObject.SetActive(area.HasValue);
+        }
+
         /// <summary>시설 건물 바닥 가운데(월드). 자동 캡처가 카메라를 옮길 때 쓴다.</summary>
         public Vector3? FacilityCenter(string place)
         {
@@ -243,6 +305,7 @@ namespace Talehold.View.Main3D
                 }
             }
             if (_cam.HandleInput(overUi)) _following = null;
+            UpdateHover(HoverOverride ?? (mouse == null || overUi ? (Vector2?)null : mouse.position.ReadValue()));
             if (mouse == null || overUi) return;
             var screen = mouse.position.ReadValue();
             var tile = _cam.TileUnder(screen);

@@ -116,6 +116,15 @@ namespace Talehold.View.Main3D
                     yield return new WaitForSecondsRealtime(1.2f);
                     yield return Shot("build_facility");
                     boot.Hud.SelectFacility(null);
+                    // 마우스 올림 강조: 같은 건물 위에 마우스가 있는 것처럼(07 7.3)
+                    if (at.HasValue)
+                    {
+                        var sp = cam.ToScreen(at.Value);
+                        boot.HoverOverride = new Vector2(sp.x, sp.y);
+                        yield return new WaitForSecondsRealtime(0.5f);
+                        yield return Shot("build_hover");
+                        boot.HoverOverride = null;
+                    }
                 }
             }
             // 자원 고르기(07 7.3 Main3D 2층 자원): 시작점에서 가장 가까운 나무·바위

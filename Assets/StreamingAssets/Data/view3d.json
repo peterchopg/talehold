@@ -430,6 +430,7 @@
   "ringInner": 0.38,
   "ringOuter": 0.46,
   "frameWidth": 0.18,
+  "hoverColor": "F1E6CB",
   "headHeight": 2.0,
   "heights": [
     {

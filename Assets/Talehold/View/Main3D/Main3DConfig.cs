@@ -71,6 +71,8 @@ namespace Talehold.View.Main3D
         public float ringInner = 0.38f, ringOuter = 0.46f;
         /// <summary>고른 시설 바닥 테 폭(유닛).</summary>
         public float frameWidth = 0.18f;
+        /// <summary>마우스 올림 강조 색(16진, 07 7.3 마우스 올림 강조).</summary>
+        public string hoverColor = "F1E6CB";
         /// <summary>HUD 팔레트 덮어쓰기(UiTheme 색 이름 → 16진).</summary>
         public Pair[] uiTheme = new Pair[0];
         /// <summary>HUD 양식: "estate"(장원: 상아 종이 판·놋쇠 테·남색 띠) 또는 "parchment".</summary>
