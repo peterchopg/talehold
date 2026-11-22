@@ -21,6 +21,38 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 6942e946a3f745346beca1657c8c116e, type: 3}
     material: {fileID: 2100000, guid: 55955346c7ba7e04b85324accf5d633a, type: 2}
     night: {fileID: 2100000, guid: 96506ed632f95af4fb79e07cd9744003, type: 2}
+  - id: tavern
+    prefab: {fileID: 919132149155446097, guid: 9029d843d9f48d948892fb69eed2facb, type: 3}
+    material: {fileID: 2100000, guid: 15fe84a9c5a96f543a48145d3f250727, type: 2}
+    night: {fileID: 0}
+  - id: quarters
+    prefab: {fileID: 919132149155446097, guid: 01309991fdfec144dbdcbea1ad4281bc, type: 3}
+    material: {fileID: 2100000, guid: d6422206695c2b54aab5fd1e9d4809fc, type: 2}
+    night: {fileID: 0}
+  - id: infirmary
+    prefab: {fileID: 919132149155446097, guid: c2be705025a28514ca0d831f5a2c9167, type: 3}
+    material: {fileID: 2100000, guid: 7e2b87c858b260e4f8794edd679093fb, type: 2}
+    night: {fileID: 0}
+  - id: storehouse
+    prefab: {fileID: 919132149155446097, guid: 2dcd7f9831ff51847bb5c867906d1f8c, type: 3}
+    material: {fileID: 2100000, guid: a820df33d1aacec4898040c54995948a, type: 2}
+    night: {fileID: 0}
+  - id: workshop
+    prefab: {fileID: 919132149155446097, guid: 2fdf8ab09cde43e4bb52d25f9f50e857, type: 3}
+    material: {fileID: 2100000, guid: d736506ccd2f0f147b855c6c2ec607e1, type: 2}
+    night: {fileID: 0}
+  - id: barracks
+    prefab: {fileID: 919132149155446097, guid: f39727e31800bce49ba3286404cabe96, type: 3}
+    material: {fileID: 2100000, guid: 9a92a2158c60e3c43af2a5420cf83ab4, type: 2}
+    night: {fileID: 0}
+  - id: armory
+    prefab: {fileID: 919132149155446097, guid: 7f8d46554843ab0448ce63ff8af2d1d1, type: 3}
+    material: {fileID: 2100000, guid: 5c2b2d03dcd607f489b484a99cf23bb6, type: 2}
+    night: {fileID: 0}
+  - id: shrine
+    prefab: {fileID: 919132149155446097, guid: 74e7ac766a8983343b6cb101d59f3889, type: 3}
+    material: {fileID: 2100000, guid: 18b976903dc496f45ad4c35dd3ce52d4, type: 2}
+    night: {fileID: 0}
   - id: wall
     prefab: {fileID: 919132149155446097, guid: a80c66f5e986daa48b23e700ff270c78, type: 3}
     material: {fileID: 2100000, guid: 52fbfc89d96a9994e9d3ccd102ee0cd8, type: 2}

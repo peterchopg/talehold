@@ -251,7 +251,7 @@ namespace Talehold.View.Main3D
         {
             if (b.Place != null) _places.Add((b.Place, b.Area));
             string facade = Main3DPlan.Lookup(_cfg.Facades, b.Place, _cfg.defaultFacade);
-            var model = _art.Find(facade);
+            var model = _art.Find(facade) ?? _art.Find(_cfg.defaultFacade); // 아직 모델이 없는 시설은 기본 외관
             if (model == null) return;
             var r = b.Area;
             float yaw = FacingYaw(b);
@@ -261,8 +261,13 @@ namespace Talehold.View.Main3D
             if (b.Place != null) _facadeObjects[b.Place] = go;
             var bb = BoundsOf(go);
             float fw = swap ? r.height : r.width, fh = swap ? r.width : r.height;
-            float s = Mathf.Min(Mathf.Max(fw / Mathf.Max(0.01f, bb.size.x), fh / Mathf.Max(0.01f, bb.size.z)) * 0.98f, BuildingHeight / Mathf.Max(0.01f, bb.size.y));
-            go.transform.localScale = Vector3.one * s;
+            // 칸 사각형을 채운다(15.2: 열린 단면의 벽과 같은 자리). 가로·세로를 따로 맞추되 비율 차이는 facadeMaxStretch까지,
+            // 높이는 두 축의 평균 배율(최대 facadeMaxHeight)
+            float sx = fw * _cfg.facadeFill / Mathf.Max(0.01f, bb.size.x), sz = fh * _cfg.facadeFill / Mathf.Max(0.01f, bb.size.z);
+            if (sx > sz * _cfg.facadeMaxStretch) sx = sz * _cfg.facadeMaxStretch;
+            if (sz > sx * _cfg.facadeMaxStretch) sz = sx * _cfg.facadeMaxStretch;
+            float sy = Mathf.Min((sx + sz) * 0.5f, _cfg.facadeMaxHeight / Mathf.Max(0.01f, bb.size.y));
+            go.transform.localScale = new Vector3(sx, sy, sz);
             Settle(go, Main3DPlan.CenterOf(r), yaw);
         }
 

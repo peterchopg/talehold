@@ -25,6 +25,8 @@ namespace Talehold.Tools.Editor
         static readonly string[] M3Models =
         {
             "Buildings/canteen", "Buildings/smithy",
+            // 시설별 외관(건물·장소 3단계). 없으면 경고하고 외관 표가 다른 모델로 대신한다
+            "Buildings/tavern", "Buildings/quarters", "Buildings/infirmary", "Buildings/storehouse", "Buildings/workshop", "Buildings/barracks", "Buildings/armory", "Buildings/shrine",
             "Props/wall", "Props/tower", "Props/fence", "Props/cabbage", "Props/cart", "Props/lantern", "Props/barrel", "Props/crate",
             "Props/woodpile", "Props/scarecrow", "Props/bucket", "Props/anvil",
             // 가구(09 9.0.12, furniture.json 종류와 같은 이름). 없으면 빌드가 경고하고 가구는 look 상자로 남는다

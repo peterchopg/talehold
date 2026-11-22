@@ -62,6 +62,24 @@ namespace Talehold.View.Main3D
                 yield return new WaitForSecondsRealtime(0.8f);
                 yield return Shot("build_place_" + place);
             }
+            // 마을 전경(낮): 시설 외관이 한눈에
+            foreach (var (name, yaw, zoom) in new[] { ("build_village", 25f, 0.62f), ("build_village2", 205f, 0.62f) })
+            {
+                cam.Target = new Vector3(31.5f, 0, -31.5f); cam.Yaw = yaw; cam.SetZoom01(zoom);
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot(name);
+            }
+            cam.Yaw = 25;
+            // 시설 외관 하나씩(건물·장소 3단계)
+            foreach (var f in runner.World.Map.Facilities.All)
+            {
+                if (f.Level <= 0) continue;
+                var at = boot.FacilityCenter(f.Def.Id);
+                if (!at.HasValue) continue;
+                cam.Target = at.Value; cam.SetZoom01(0.36f); // interiorZoom보다 멀리: 닫힌 외관
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Shot("fac_" + f.Def.Id);
+            }
             runner.Paused = false;
             cam.Target = center; cam.SetZoom01(cam.DefaultZoom01);
             // 가까이: 걷고 있는 주민을 따라가며 두 장(걷기 동작 확인). 없으면 첫 주민.

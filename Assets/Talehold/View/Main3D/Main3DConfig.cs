@@ -42,6 +42,8 @@ namespace Talehold.View.Main3D
         public Pair[] furniture = new Pair[0];
         /// <summary>가구 높이 배율(look.size 높이 × 이 값).</summary>
         public float furnitureScale = 1f;
+        /// <summary>외관이 건물 칸을 채우는 비율, 가로·세로 배율 차이 상한, 최대 높이(유닛).</summary>
+        public float facadeFill = 0.96f, facadeMaxStretch = 1.35f, facadeMaxHeight = 6.5f;
         /// <summary>가구 종류 → 3D 높이(유닛). 없으면 furniture.json look 높이 × furnitureScale(2D 시기 크기).</summary>
         public NumPair[] furnitureHeights = new NumPair[0];
         public float FurnitureHeight(string type, float lookHeight)
