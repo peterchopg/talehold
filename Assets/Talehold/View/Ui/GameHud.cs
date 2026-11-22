@@ -130,7 +130,7 @@ namespace Talehold.View.Ui
             if (Estate) BuildFaces(root); else BuildResidents(root); // 장원 1층: 주민 표 대신 얼굴 열(07 7.3 Main3D 1층)
             BuildCommands(root);
             if (Estate) { BuildEstateCard(root); BuildFacilityCard(root); } else BuildCard(root); // 장원 2층: 오른쪽 아래 선택 카드(07 7.3 Main3D 2층)
-            BuildSceneryPanel(root);
+            if (Estate) BuildResourceCard(root); else BuildSceneryPanel(root); // 장원 2층: 자원도 같은 틀의 카드(07 7.3)
             BuildTime(root);
             BuildToast(root);
             if (Estate) { BuildAlerts(root); AttachTopBarTips(); }
@@ -228,6 +228,7 @@ namespace Talehold.View.Ui
 
         void RefreshSceneryPanel(World world)
         {
+            if (Estate) { RefreshResourceCard(world); return; }
             if (_sceneryPending is Tile pending &&
                 (world.Map?.ResourceAt(pending) == null || world.Run.Phase != RunPhase.Life)) _sceneryPending = null;
             string kind = _sceneryTile is Tile tile ? world.Map?.ResourceAt(tile) : null;
@@ -676,7 +677,7 @@ namespace Talehold.View.Ui
 
         void Command(Transform parent, int i, string iconId, string glyph, Color color, string title, string sub, System.Action onClick, out Button button, out Text badge)
         {
-            if (Estate) { EstateCommand(parent, i, iconId, glyph, color, title, onClick, out button, out badge); return; }
+            if (Estate) { EstateCommand(parent, i, iconId, glyph, color, title, onClick, out button, out badge); HudTip.On(button.targetGraphic, () => sub); return; }
             button = UiKit.Button(parent, "Cmd " + title, onClick, out var label, 20);
             var r = button.GetComponent<RectTransform>();
             r.anchorMin = new Vector2(0, 1);
@@ -950,6 +951,8 @@ namespace Talehold.View.Ui
                 float right = 230f + (multipliers.Length - 1 - i) * (w + gap);
                 b.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-right, 2), new Vector2(w, 30));
                 label.text = index < 0 ? "Ⅱ" : s.Get("hud.speed", multipliers[index].ToString());
+                string tip = index < 0 ? s.Get("hud.speed.pause_tip") : s.Get("hud.speed.tip", multipliers[index].ToString(), (index + 1).ToString());
+                HudTip.On(b, () => tip);
                 _speedButtons.Add((b, b.GetComponent<Image>(), index));
             }
             _waveSlip = UiKit.Panel(root, "Wave Slip").Place(new Vector2(1, 1), new Vector2(-10, -TopBarHeight - 8), new Vector2(290, 84));

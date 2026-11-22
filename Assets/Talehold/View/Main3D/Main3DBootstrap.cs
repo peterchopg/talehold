@@ -128,7 +128,8 @@ namespace Talehold.View.Main3D
             _hud.Build(_runner, _markers, null, _feed, _portraits, _info, _decisions, _jobs, _facilities); // 화면 오버레이
             _hud.OnToggleFollow = ToggleFollow;
             _hud.FacilityArea = place => _map.AreaOf(place);
-            _hud.OnFacilitySelection = ShowFacilityFrame;
+            _hud.OnFacilitySelection = place => ShowFrame(place == null ? null : _map.AreaOf(place));
+            _hud.OnScenerySelection = t => ShowFrame(t.HasValue ? new RectInt(t.Value.X, t.Value.Y, 1, 1) : (RectInt?)null); // 자원 칸도 같은 테
             var frameGo = new GameObject("FacilityFrame", typeof(MeshFilter), typeof(MeshRenderer));
             frameGo.transform.SetParent(transform, false);
             frameGo.GetComponent<MeshRenderer>().sharedMaterial = Art.selection;
@@ -207,14 +208,13 @@ namespace Talehold.View.Main3D
             return area.HasValue ? Main3DPlan.CenterOf(area.Value) : (Vector3?)null;
         }
 
-        /// <summary>고른 시설 바닥 둘레의 놋쇠 테(07 7.3 Main3D 2층 시설).</summary>
-        void ShowFacilityFrame(string place)
+        /// <summary>고른 시설·자원 바닥 둘레의 놋쇠 테(07 7.3 Main3D 2층). 시설과 자원 선택은 서로 배타라 하나를 같이 쓴다.</summary>
+        void ShowFrame(RectInt? area)
         {
-            var area = place == null ? null : _map.AreaOf(place);
             _facilityFrame.gameObject.SetActive(area.HasValue);
             if (!area.HasValue) return;
             if (_facilityFrame.sharedMesh != null) Destroy(_facilityFrame.sharedMesh);
-            _facilityFrame.sharedMesh = Main3DPlan.FrameMesh(area.Value, _cfg.frameWidth);
+            _facilityFrame.sharedMesh = Main3DPlan.FrameMesh(area.Value, area.Value.width * area.Value.height <= 1 ? _cfg.frameWidth * 0.6f : _cfg.frameWidth);
             _facilityFrame.transform.localPosition = new Vector3(0, 0.04f, 0);
         }
 

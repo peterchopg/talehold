@@ -118,6 +118,28 @@ namespace Talehold.View.Main3D
                     boot.Hud.SelectFacility(null);
                 }
             }
+            // 자원 고르기(07 7.3 Main3D 2층 자원): 시작점에서 가장 가까운 나무·바위
+            {
+                var map = runner.World.Map;
+                Talehold.Data.Tile? best = null;
+                int bestD = int.MaxValue;
+                for (int y = 0; y < map.Grid.Height; y++)
+                    for (int x = 0; x < map.Grid.Width; x++)
+                    {
+                        var t = new Talehold.Data.Tile(x, y);
+                        if (map.ResourceAt(t) == null) continue;
+                        int d = Mathf.Abs(x - start[0]) + Mathf.Abs(y - start[1]);
+                        if (d < bestD) { bestD = d; best = t; }
+                    }
+                if (best.HasValue)
+                {
+                    boot.Hud.SelectScenery(best);
+                    cam.Target = World3D.World3dPlan.ToWorld(best.Value.X, best.Value.Y); cam.SetZoom01(0.2f);
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    yield return Shot("build_resource");
+                    boot.Hud.SelectScenery(null);
+                }
+            }
             cam.Target = new Vector3(31.5f, 0, -31.5f); cam.SetZoom01(1f);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_far");
