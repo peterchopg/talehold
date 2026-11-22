@@ -23,9 +23,11 @@ namespace Talehold.Tools.Editor
         const string T2Scene = T2Dir + "/Trial2.unity";
         const string T2Gen = T2Dir + "/Generated";
         const string T2Art = "Assets/Art3D/Trial2";
+        /// <summary>2차 장면 수치(1차 diorama.json 복사본. 2b에서 카메라 기울기만 낮춤).</summary>
+        const string T2Json = T2Dir + "/diorama_trial2.json";
 
         // 지형 범위: 마을 판(0..BoardW, 0..BoardH)을 가운데 두고 사방으로 숲 띠
-        const float TOx = -16f, TOz = -14f, TW = 60f, TH = 48f, TerrainBase = 0.6f, TerrainHeight = 6f;
+        const float TOx = -22f, TOz = -14f, TW = 72f, TH = 62f, TerrainBase = 0.6f, TerrainHeight = 6f;
         const int AlphaRes = 512, DetailRes = 256, HeightRes = 257;
 
         static readonly Vector2[] PathPts =
@@ -39,7 +41,7 @@ namespace Talehold.Tools.Editor
             (new Vector2(12.2f, 10.0f), new Vector2(13.4f, 10.0f), 0.7f), // 대장간 문
             (new Vector2(12.2f, 9.6f), new Vector2(18.8f, 9.9f), 0.55f),  // 밭 문으로 가는 오솔길
         };
-        static readonly Rect FieldRect = new Rect(19.0f, 7.4f, 4.2f, 5.0f);
+        static readonly Rect FieldRect = new Rect(19.0f, 5.6f, 6.4f, 7.4f); // 2b: 원안처럼 밭을 넓힌다
         static readonly Rect SmithyYard = new Rect(12.4f, 6.6f, 6.0f, 6.4f);
         static readonly Rect[] Footprints = { new Rect(3.6f, 6.6f, 7.8f, 5.8f), new Rect(12.6f, 7.6f, 5.8f, 4.8f) };
 
@@ -49,7 +51,7 @@ namespace Talehold.Tools.Editor
             AssetDatabase.Refresh();
             EnsureFolder(GenDir);
             EnsureFolder(T2Gen);
-            _data = DioramaData.Parse(File.ReadAllText(Dir + "/diorama.json"));
+            _data = DioramaData.Parse(File.ReadAllText(T2Json));
             Mats.Clear();
             ExtractVarcoTextures();
             int rendererIndex = EnsureRenderer();
@@ -68,7 +70,7 @@ namespace Talehold.Tools.Editor
             BuildVarcoLayer(world, buildings);
             var anchors = BuildAnchors(world);
             var glows = new List<Renderer>();
-            var lamps = BuildLamps(world, glows);
+            var lamps = BuildLamps(world, glows).Concat(BuildDress(world)).ToArray();
 
             var residentsRoot = new GameObject("Residents").transform;
             residentsRoot.SetParent(world, false);
@@ -78,6 +80,7 @@ namespace Talehold.Tools.Editor
             var t2 = BuildVarcoResidents(world);
             if (t2.Count > 0) foreach (var r in residents) r.gameObject.SetActive(false);
             PoseWorkScene(world, t2);
+            GiveTools(t2);
             BuildVarcoCrowd(world, t2);
 
             var sun = BuildSun();
@@ -93,10 +96,11 @@ namespace Talehold.Tools.Editor
             sky.GlowOn = Mat("glow_on", "#f3c66a", emission: 2.2f);
             sky.GlowOff = Mat("glow_off", "#4a525c");
             sky.Hour = _data.time.start;
+            sky.NightSwaps = CollectNightSwaps(world);
             cam.GetComponent<DioramaBackground>().Sky = sky;
 
             var director = new GameObject("Director").AddComponent<DioramaDirector>();
-            director.DataJson = AssetDatabase.LoadAssetAtPath<TextAsset>(Dir + "/diorama.json");
+            director.DataJson = AssetDatabase.LoadAssetAtPath<TextAsset>(T2Json);
             director.CameraRig = cam;
             director.Hud = hud;
             director.Sky = sky;
@@ -607,22 +611,22 @@ namespace Talehold.Tools.Editor
             }
             foreach (Transform c in world)
                 if (c.name == "wheelbarrow" || c.name == "crate_A_big") c.gameObject.SetActive(false);
-            ReplaceBuilding("canteen", "Buildings/canteen", new Rect(4, 7, 7, 5), 180, 4.2f);
-            ReplaceBuilding("smithy", "Buildings/smithy", new Rect(13, 8, 5, 4), 180, 3.6f);
+            ReplaceBuilding("canteen", "Buildings/canteen", new Rect(4, 7, 7, 5), 0, 4.2f); // 2b: 문·창이 남쪽(카메라·길)을 본다
+            ReplaceBuilding("smithy", "Buildings/smithy", new Rect(13, 8, 5, 4), 0, 3.6f);
             if (VarcoModel("Props/anvil") != null)
             {
                 foreach (Transform c in world.Find("YardProps") ?? world) if (c.parent != world) c.gameObject.SetActive(false);
             }
             var props = new (string rel, Vector3 p, float yaw, float h)[]
             {
-                ("Props/anvil", new Vector3(15.4f, 0, 6.9f), 200, 0.85f),
+                ("Props/anvil", new Vector3(15.4f, 0, 6.85f), 200, 0.6f),
                 ("Props/barrel", new Vector3(18.0f, 0, 7.0f), 20, 0.9f),
                 ("Props/crate", new Vector3(17.2f, 0, 6.6f), 10, 0.7f),
                 ("Props/woodpile", new Vector3(3.6f, 0, 5.9f), 90, 1.0f),
                 ("Props/barrel", new Vector3(10.9f, 0, 12.7f), 0, 0.9f),
                 ("Props/scarecrow", new Vector3(21.6f, 0, 11.4f), 200, 1.9f),
                 ("Props/bucket", new Vector3(18.6f, 0, 8.4f), 0, 0.45f),
-                ("Props/crate", new Vector3(23.8f, 0, 7.2f), 30, 0.65f),
+                ("Props/crate", new Vector3(26.3f, 0, 6.6f), 30, 0.65f),
                 ("Props/woodpile", new Vector3(11.2f, 0, 13.4f), 0, 0.9f),
             };
             foreach (var (rel, p, yaw, h) in props)
@@ -718,8 +722,8 @@ namespace Talehold.Tools.Editor
             {
                 switch (r.Id)
                 {
-                    case "garon": PoseHumanoid(r, "Digging", 0.35f, new Vector3(20.2f, 0, 9.0f), 200); break;
-                    case "bron": PoseHumanoid(r, "Hammering", 0.45f, new Vector3(15.4f, 0, 7.55f), 180); break;
+                    case "garon": PoseHumanoid(r, "Digging", 0.35f, new Vector3(20.2f, 0, 9.0f), 75); break;
+                    case "bron": PoseHumanoid(r, "Hammering", 0.15f, new Vector3(15.4f, 0, 7.55f), 20); break;
                     case "mira":
                         PoseHumanoid(r, "Walking_A", 0.3f, new Vector3(12.2f, 0, 4.6f), 190);
                         var hand = HandSocket(r, true);

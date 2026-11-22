@@ -1,0 +1,69 @@
+{
+  "comment": "3D 디오라마 시험(09 9.0.11) 수치. 카메라는 9.0.2, 화풍은 9.0.3. 동작 하나 = motions에 한 줄 + 클립 하나.",
+  "camera": {
+    "fov": 30,
+    "pitchNear": 32,
+    "pitchDefault": 40,
+    "pitchFar": 52,
+    "distNear": 9,
+    "distDefault": 23,
+    "distFar": 46,
+    "detentPull": 0.6,
+    "zoomStep": 0.12,
+    "zoomLerp": 10,
+    "rotateSpeed": 90,
+    "dragRotateSpeed": 0.25,
+    "panSpeed": 0.9,
+    "edgePan": false
+  },
+  "cutaway": {
+    "wallHeight": 1.7,
+    "waistHeight": 0.55,
+    "facingDot": 0.2,
+    "roofOpenDistance": 14,
+    "roofFadeSpeed": 4,
+    "roofLift": 0.6,
+    "wallLerp": 8
+  },
+  "scale": {
+    "character": 0.84,
+    "restaurant": 0.5,
+    "furniture": 0.5,
+    "medieval": 2.4,
+    "forest": 0.85
+  },
+  "walkSpeed": 1.25,
+  "turnSpeed": 540,
+  "crossFade": 0.2,
+  "seat": { "up": 0.0, "back": -0.18 },
+  "motions": [
+    { "id": "idle",     "layer": "base", "clip": "Idle_A",          "label": "대기" },
+    { "id": "walk",     "layer": "base", "clip": "Walking_A",       "label": "걷기" },
+    { "id": "sit",      "layer": "base", "clip": "Sit_Chair_Idle",  "label": "앉기" },
+    { "id": "hammer",   "layer": "base", "clip": "Hammering",       "label": "망치질" },
+    { "id": "dig",      "layer": "base", "clip": "Digging",         "label": "괭이질" },
+    { "id": "collapse", "layer": "base", "clip": "Death_A",         "label": "쓰러짐" },
+    { "id": "eat",      "layer": "arms", "clip": "Use_Item",        "label": "먹기(팔)" },
+    { "id": "carry",    "layer": "arms", "clip": "Holding_A",       "label": "나르기(팔)" },
+    { "id": "talk",     "layer": "arms", "clip": "Interact",        "label": "말하기(팔)" },
+    { "id": "cheer",    "layer": "base", "clip": "Cheering",        "label": "환호" },
+    { "id": "attack",   "layer": "base", "clip": "Melee_1H_Attack_Chop", "label": "적 더미 공격(성능 측정용)" }
+  ],
+  "debugKeys": [
+    { "key": "1", "base": "walk",   "arms": "" },
+    { "key": "2", "base": "sit",    "arms": "eat" },
+    { "key": "3", "base": "hammer", "arms": "" },
+    { "key": "4", "base": "walk",   "arms": "carry" },
+    { "key": "5", "base": "idle",   "arms": "talk" },
+    { "key": "6", "base": "collapse", "arms": "" },
+    { "key": "7", "base": "cheer",  "arms": "" },
+    { "key": "8", "base": "idle",   "arms": "" }
+  ],
+  "residents": [
+    { "id": "garon", "name": "가론", "body": "Barbarian", "texture": "garon_pal", "hide": ["Barbarian_BearHat"], "scale": [1.12, 1.08, 1.12], "personalColor": "#e0a838", "hat": "straw", "tool": "pitchfork" },
+    { "id": "bron",  "name": "브론", "body": "Barbarian", "texture": "bron_pal",  "hide": ["Barbarian_BearHat"], "scale": [1.08, 0.82, 1.08], "personalColor": "#9c4a32", "hat": "beard", "tool": "hammer" },
+    { "id": "mira",  "name": "미라", "body": "Rogue",     "texture": "mira_pal",  "hide": ["Rogue_Cape"],        "scale": [0.96, 0.98, 0.96], "personalColor": "#4f6a86", "hat": "scarf", "tool": "ladle" }
+  ],
+  "time": { "start": 15.5, "lampsOn": 18, "lampsOff": 6, "speed": 0 },
+  "perf": { "residents": 16, "enemies": 30, "warmup": 3, "measure": 10 }
+}
