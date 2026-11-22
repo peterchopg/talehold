@@ -29,7 +29,6 @@ namespace Talehold.Tools.Editor
             "Props/woodpile", "Props/scarecrow", "Props/bucket", "Props/anvil",
             "Nature/pine", "Nature/oak", "Nature/maple", "Nature/maple_b", "Nature/rock", "Nature/grass_tuft",
         };
-        static readonly string[] M3Clips = { "Idle_A", "Hammering", "Digging", "Sit_Chair_Idle", "Lie_Idle", "Interact", "Cheering" };
 
         [MenuItem("Talehold/Main3D/장면 만들기")]
         public static void BuildMain3D()
@@ -136,47 +135,80 @@ namespace Talehold.Tools.Editor
             return art;
         }
 
-        /// <summary>클립 이름 = 상태 이름. 모두 반복, 기본 상태 Idle_A.</summary>
+        /// <summary>
+        /// 주민 컨트롤러(09 9.0.12): view3d.json motionClips 한 줄 = 상태 하나(Motions/{file}.anim).
+        /// 동작은 VARCO 애니메이션 스튜디오의 사람 체형 동작이다(KayKit 동작은 머리 큰 꼬마 체형용이라 팔이 벌어지고 앉기가 뒤로 눕는다).
+        /// </summary>
         static RuntimeAnimatorController BuildMain3DController()
         {
-            PrepareTrial2Animations();
+            var cfg = Main3DConfig.Load();
             string path = M3Dir + "/Resident.controller";
             AssetDatabase.DeleteAsset(path);
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(path);
             var sm = ctrl.layers[0].stateMachine;
             var missing = new List<string>();
-            foreach (var name in M3Clips)
+            foreach (var m in cfg.motionClips)
             {
-                var clip = T2Clip(name);
-                if (clip == null) { missing.Add(name); continue; }
-                var st = sm.AddState(name);
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{M3Motions}/{m.file}.anim");
+                if (clip == null) { missing.Add(m.state + "(" + m.file + ")"); continue; }
+                var st = sm.AddState(m.state);
                 st.motion = clip;
-                if (name == "Idle_A") sm.defaultState = st;
+                st.speed = m.hold >= 0 ? 0f : m.speed;
+                if (m.hold >= 0) st.cycleOffset = m.hold;
+                if (m.state == cfg.defaultClip) sm.defaultState = st;
             }
-            // 걷기·뛰기: VARCO가 리깅과 함께 준 걷기(팔을 내리고 흔든다). KayKit 걷기는 작은 몸 비율용이라 팔이 벌어진다.
-            var cfg = Main3DConfig.Load();
-            var walk = VarcoWalkClip(cfg.walkSource);
-            if (walk != null)
-            {
-                sm.AddState("Walk").motion = walk;
-                var run = sm.AddState("Run");
-                run.motion = walk;
-                run.speed = cfg.runSpeed;
-            }
-            else missing.Add("Walk/Run(" + cfg.walkSource + ")");
-            if (missing.Count > 0) Debug.LogWarning("[Main3D] 클립 없음(Idle_A로 대신): " + string.Join(", ", missing));
+            if (missing.Count > 0) Debug.LogWarning("[Main3D] 동작 없음(기본 상태로 대신): " + string.Join(", ", missing));
             return ctrl;
         }
 
-        /// <summary>VARCO 주민 FBX의 걷기(Take 001). 반복·Loop Pose·뿌리 굽기는 DioramaImport가 가져올 때 켠다(옛 가져오기면 다시 가져온다).</summary>
-        static AnimationClip VarcoWalkClip(string id)
+        const string M3Motions = T2Art + "/Motions";
+
+        /// <summary>
+        /// VARCO 애니메이션 스튜디오에서 받은 FBX(동작마다 한 개, 모델 포함)에서 동작만 .anim으로 뽑는다.
+        ///   Unity.exe -batchmode -projectPath . -executeMethod Talehold.Tools.Editor.DioramaTools.ImportVarcoMotions -motionsIn &lt;폴더&gt; -quit
+        /// 폴더의 {file}.fbx를 view3d.json motionClips의 file과 맞춘다. 모델 FBX(수 MB)는 저장소에 남기지 않는다.
+        /// </summary>
+        [MenuItem("Talehold/Main3D/VARCO 동작 가져오기")]
+        public static void ImportVarcoMotions()
         {
-            string path = $"{T2Art}/Characters/{id}/{id}.fbx";
-            AnimationClip Load() => AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
-            var clip = Load();
-            if (clip != null && !clip.isLooping) { AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate); clip = Load(); }
-            if (clip != null && !clip.isLooping) Debug.LogWarning($"[Main3D] 걷기 클립 {id}가 반복이 아니다(DioramaImport 확인)");
-            return clip;
+            string inDir = Arg("-motionsIn");
+            if (string.IsNullOrEmpty(inDir) || !Directory.Exists(inDir)) { Debug.LogError("[Main3D] -motionsIn 폴더 없음: " + inDir); return; }
+            var cfg = Main3DConfig.Load();
+            EnsureFolder(M3Motions);
+            string tmp = T2Anim + "/VarcoTmp"; // /Animations/ 아래라 DioramaImport가 Humanoid로 가져온다
+            EnsureFolder(tmp);
+            int done = 0;
+            foreach (var m in cfg.motionClips.GroupBy(x => x.file).Select(g => g.First()))
+            {
+                string src = Path.Combine(inDir, m.file + ".fbx");
+                if (!File.Exists(src)) { Debug.LogWarning("[Main3D] 받은 동작 없음: " + src); continue; }
+                string dst = $"{tmp}/{m.file}.fbx";
+                File.Copy(src, dst, true);
+                AssetDatabase.ImportAsset(dst, ImportAssetOptions.ForceUpdate);
+                var clip = AssetDatabase.LoadAllAssetsAtPath(dst).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+                if (clip == null || !clip.humanMotion) { Debug.LogWarning($"[Main3D] {m.file}: 사람형 클립 없음"); continue; }
+                var copy = Object.Instantiate(clip);
+                copy.name = m.file;
+                var set = AnimationUtility.GetAnimationClipSettings(copy);
+                set.loopTime = m.loop;
+                set.loopBlend = m.loop;
+                set.loopBlendOrientation = true;   // 제자리: 뿌리 회전·높이·위치를 자세에 굽는다
+                set.loopBlendPositionY = true;
+                set.loopBlendPositionXZ = true;
+                set.keepOriginalOrientation = true;
+                set.orientationOffsetY = m.yaw;    // 옆을 보고 달리는 클립 보정
+                set.keepOriginalPositionY = true;  // 누운 자세도 바닥 높이 그대로
+                set.keepOriginalPositionXZ = true;
+                AnimationUtility.SetAnimationClipSettings(copy, set);
+                string outPath = $"{M3Motions}/{m.file}.anim";
+                AssetDatabase.DeleteAsset(outPath);
+                AssetDatabase.CreateAsset(copy, outPath);
+                Debug.Log($"[Main3D] 동작 {m.file} ← {m.source}: {clip.length:F2}s, 반복 {m.loop}, 방향 {m.yaw}");
+                done++;
+            }
+            AssetDatabase.DeleteAsset(tmp);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Main3D] VARCO 동작 {done}개 → {M3Motions}");
         }
 
         // ───────── 스냅샷(배치모드 확인용) ─────────

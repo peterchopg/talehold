@@ -46,12 +46,23 @@ namespace Talehold.Tests.EditMode
             var cfg = Config();
             var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
             Assert.IsTrue(data.IsValid, string.Join("\n", data.Errors.Select(e => e.ToString())));
-            var known = new HashSet<string> { "Idle_A", "Walk", "Run", "Hammering", "Digging", "Sit_Chair_Idle", "Lie_Idle", "Interact", "Cheering" };
+            var known = new HashSet<string>(cfg.motionClips.Select(c => c.state));
+            Assert.IsTrue(known.Contains(cfg.defaultClip), "기본 상태가 motionClips에 있어야");
             foreach (var m in data.Data.Motions.Motions)
                 Assert.IsTrue(known.Contains(Main3DPlan.Lookup(cfg.Clips, m.Id, cfg.defaultClip)), m.Id);
             Assert.AreEqual("Walk", Main3DPlan.Lookup(cfg.Clips, "walk", cfg.defaultClip));
             Assert.AreEqual("Run", Main3DPlan.Lookup(cfg.Clips, "run", cfg.defaultClip));
-            Assert.AreEqual("Idle_A", Main3DPlan.Lookup(cfg.Clips, "no_such_motion", cfg.defaultClip));
+            Assert.AreEqual(cfg.defaultClip, Main3DPlan.Lookup(cfg.Clips, "no_such_motion", cfg.defaultClip));
+            Assert.AreNotEqual("Lie", Main3DPlan.Lookup(cfg.Clips, "sit", cfg.defaultClip), "앉기는 의자 없이도 바닥에 닿는 자세");
+        }
+
+        [Test]
+        public void Config_EveryMotionClipHasAnim()
+        {
+            var cfg = Config();
+            Assert.IsNotEmpty(cfg.motionClips);
+            foreach (var m in cfg.motionClips)
+                Assert.IsTrue(File.Exists($"Assets/Art3D/Trial2/Motions/{m.file}.anim"), "동작 없음: " + m.file + " (" + m.source + ")");
         }
 
         [Test]
@@ -89,6 +100,20 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
+        public void RingMesh_ThinAnnulusFacingUp()
+        {
+            var m = Main3DPlan.RingMesh(0.38f, 0.46f, 48);
+            Assert.AreEqual(96, m.vertexCount);
+            foreach (var v in m.vertices)
+            {
+                float r = new Vector2(v.x, v.z).magnitude;
+                Assert.IsTrue(Mathf.Abs(r - 0.38f) < 1e-4f || Mathf.Abs(r - 0.46f) < 1e-4f, "안·바깥 반지름에만 점");
+                Assert.AreEqual(0f, v.y, 1e-6f);
+            }
+            foreach (var n in m.normals) Assert.Greater(n.y, 0.99f, "위를 본다");
+        }
+
+        [Test]
         public void CenterOf_TileCentersOnIntegers()
         {
             var c = Main3DPlan.CenterOf(new RectInt(4, 6, 3, 2));
@@ -99,14 +124,19 @@ namespace Talehold.Tests.EditMode
         public void UiTheme_ConfigPaletteOverridesAndResets()
         {
             var cfg = Config();
+            var parchmentNavy = Talehold.View.Ui.UiTheme.Navy;
             var parchmentInk = Talehold.View.Ui.UiTheme.Ink;
             try
             {
-                Talehold.View.Ui.UiTheme.Use(cfg.uiTheme.Select(p => (p.key, p.value)).Append(("NoSuchColor", "FF0000")));
-                Assert.AreNotEqual(parchmentInk, Talehold.View.Ui.UiTheme.Ink, "Main3D 글자색이 덮어써져야");
-                Assert.Greater(Talehold.View.Ui.UiTheme.Ink.grayscale, Talehold.View.Ui.UiTheme.Parchment.grayscale, "어두운 판 위 밝은 글자");
+                Talehold.View.Ui.UiTheme.Use(cfg.uiTheme.Select(p => (p.key, p.value)).Append(("NoSuchColor", "FF0000")),
+                    Talehold.View.Ui.UiTheme.HudStyle.Estate, cfg.uiTitleFonts);
+                Assert.IsTrue(Talehold.View.Ui.UiTheme.Estate, "Main3D는 장원 양식");
+                Assert.AreNotEqual(parchmentNavy, Talehold.View.Ui.UiTheme.Navy, "남색 띠 색이 덮어써져야");
+                Assert.Less(Talehold.View.Ui.UiTheme.Ink.grayscale, Talehold.View.Ui.UiTheme.Parchment.grayscale, "상아 판 위 짙은 글자");
+                Assert.Greater(Talehold.View.Ui.UiTheme.BarInk.grayscale, Talehold.View.Ui.UiTheme.Navy.grayscale, "남색 띠 위 밝은 글자");
             }
             finally { Talehold.View.Ui.UiTheme.ResetPalette(); }
+            Assert.IsFalse(Talehold.View.Ui.UiTheme.Estate, "다른 장면은 양피지 양식으로");
             Assert.AreEqual(parchmentInk, Talehold.View.Ui.UiTheme.Ink, "다른 장면은 양피지로 돌아와야");
         }
     }

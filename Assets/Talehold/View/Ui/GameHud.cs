@@ -44,6 +44,7 @@ namespace Talehold.View.Ui
         // 상단 바
         Text _food, _foodDelta, _material, _materialDelta, _silver, _silverDelta, _people, _mood, _date, _wave;
         Image _waveBack;
+        RectTransform _topBar, _waveSlip;
         // 최근 소식
         Text _feedCount;
         RectTransform _feedBody;
@@ -254,13 +255,16 @@ namespace Talehold.View.Ui
         void BuildTopBar(RectTransform root)
         {
             var s = _data.Strings;
-            var bar = UiKit.Image(root, "Top Bar", UiTheme.Panel, Color.white).rectTransform;
+            bool estate = UiTheme.Estate; // 장원 양식(Main3D): 화면 위 끝까지 붙은 얇은 남색 띠
+            var bar = UiKit.Image(root, "Top Bar", estate ? UiTheme.Band : UiTheme.Panel, Color.white).rectTransform;
+            _topBar = bar;
             bar.GetComponent<Image>().raycastTarget = true;
             bar.anchorMin = new Vector2(0, 1);
             bar.anchorMax = new Vector2(1, 1);
             bar.pivot = new Vector2(0.5f, 1);
-            bar.offsetMin = new Vector2(6, -74);
-            bar.offsetMax = new Vector2(-6, -6);
+            bar.offsetMin = estate ? new Vector2(0, -TopBarHeight) : new Vector2(6, -74);
+            bar.offsetMax = estate ? Vector2.zero : new Vector2(-6, -6);
+            if (estate) { BuildEstateTopBar(bar); return; }
 
             // 문장 + 요새 이름
             var crest = UiKit.Image(bar, "Crest", UiTheme.PanelPlain, UiTheme.Border).rectTransform.Place(new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(56, 56));
@@ -291,8 +295,49 @@ namespace Talehold.View.Ui
             _date.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(-276, 0), new Vector2(300, 56));
         }
 
+        /// <summary>장원 양식 상단 띠 높이(기준 해상도 픽셀). 아래 판들이 이 아래에서 시작한다.</summary>
+        const float TopBarHeight = 54f;
+
+        /// <summary>
+        /// 장원 양식 상단 띠(Anno류): 왼쪽 문장 메달 + 요새 이름(명조), 자원은 작은 메달 + 수치만(이름은 위에 작게),
+        /// 오른쪽 날짜 · 시간 조작 · 웨이브. 시간 판(오른쪽 아래)은 없애고 여기로 올린다.
+        /// </summary>
+        void BuildEstateTopBar(RectTransform bar)
+        {
+            var s = _data.Strings;
+            var crest = UiKit.Image(bar, "Crest", UiTheme.Medal, Color.white, false).rectTransform.Place(new Vector2(0, 0.5f), new Vector2(12, 2), new Vector2(42, 42));
+            var crestT = UiKit.Text(crest, "Glyph", 19, UiTheme.GoldLight, TextAnchor.MiddleCenter, FontStyle.Bold);
+            crestT.rectTransform.Fill();
+            crestT.text = s.Get("hud.fortress").Substring(0, 1);
+            var title = UiKit.Text(bar, "Fortress", 22, UiTheme.BarInk, TextAnchor.MiddleLeft, FontStyle.Bold);
+            title.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(62, 2), new Vector2(170, 40));
+            title.text = s.Get("hud.fortress");
+            float x = 226f;
+            Resource(bar, ref x, "hud_food", s.Get("hud.icon.food"), UiTheme.IconFood, s.Get("hud.res.food"), out _food, out _foodDelta);
+            Resource(bar, ref x, "hud_material", s.Get("hud.icon.material"), UiTheme.IconMaterial, s.Get("hud.res.material"), out _material, out _materialDelta);
+            Resource(bar, ref x, "hud_silver", s.Get("hud.icon.silver"), UiTheme.IconSilver, s.Get("hud.res.silver"), out _silver, out _silverDelta);
+            Resource(bar, ref x, "hud_people", s.Get("hud.icon.people"), UiTheme.IconPeople, s.Get("hud.res.people"), out _people, out _);
+            Resource(bar, ref x, "hud_mood", s.Get("hud.icon.mood"), UiTheme.IconMood, s.Get("hud.res.mood"), out _mood, out _);
+
+            _waveBack = UiKit.Image(bar, "Wave", UiTheme.Pill, UiTheme.Navy);
+            _waveBack.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(-12, 2), new Vector2(206, 36));
+            var waveIcon = UiKit.Icon(_waveBack.transform, s.Get("hud.icon.wave"), UiTheme.IconWave, 30, "hud_wave");
+            waveIcon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(3, 0), new Vector2(30, 30));
+            _wave = UiKit.Text(_waveBack.transform, "Text", 17, UiTheme.BarInk, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _wave.rectTransform.Fill(40, 0, 10, 0);
+            _wave.font = UiTheme.TitleFont;
+            _wave.resizeTextForBestFit = true; // "적 접근! 배치를 확정하세요"처럼 긴 경보도 한 줄로
+            _wave.resizeTextMinSize = 11;
+            _wave.resizeTextMaxSize = 17;
+
+            _date = UiKit.Text(bar, "Date", 18, UiTheme.BarInk, TextAnchor.MiddleRight, FontStyle.Bold);
+            _date.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(-404, 2), new Vector2(240, 40));
+            _date.font = UiTheme.TitleFont;
+        }
+
         void Resource(RectTransform bar, ref float x, string iconId, string glyph, Color color, string name, out Text value, out Text delta)
         {
+            if (UiTheme.Estate) { EstateResource(bar, ref x, iconId, glyph, color, name, out value, out delta); return; }
             var cell = UiKit.Rect("Res " + name, bar).Place(new Vector2(0, 0.5f), new Vector2(x, 0), new Vector2(178, 56));
             var icon = UiKit.Icon(cell, glyph, color, 40, iconId);
             icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(40, 40));
@@ -307,6 +352,24 @@ namespace Talehold.View.Ui
             var sep = UiKit.Image(bar, "Sep", UiTheme.Bar, UiTheme.BorderLight);
             sep.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(x + 184, 0), new Vector2(2, 40));
             x += 196f;
+        }
+
+        void EstateResource(RectTransform bar, ref float x, string iconId, string glyph, Color color, string name, out Text value, out Text delta)
+        {
+            var cell = UiKit.Rect("Res " + name, bar).Place(new Vector2(0, 0.5f), new Vector2(x, 2), new Vector2(150, 44));
+            var icon = UiKit.Icon(cell, glyph, color, 32, iconId);
+            icon.rectTransform.Place(new Vector2(0, 0.5f), Vector2.zero, new Vector2(32, 32));
+            var label = UiKit.Text(cell, "Name", 12, new Color(UiTheme.BarInk.r, UiTheme.BarInk.g, UiTheme.BarInk.b, 0.62f));
+            label.rectTransform.Place(new Vector2(0, 1), new Vector2(40, 0), new Vector2(110, 16));
+            label.text = name;
+            value = UiKit.Text(cell, "Value", 19, UiTheme.BarInk, TextAnchor.MiddleLeft, FontStyle.Bold);
+            value.rectTransform.Place(new Vector2(0, 0), new Vector2(40, 0), new Vector2(110, 28));
+            value.horizontalOverflow = HorizontalWrapMode.Overflow;
+            delta = UiKit.Text(cell, "Delta", 12, UiTheme.Good, TextAnchor.MiddleRight);
+            delta.rectTransform.Place(new Vector2(0, 1), new Vector2(46, 0), new Vector2(100, 16));
+            var sep = UiKit.Image(bar, "Sep", UiTheme.Bar, new Color(UiTheme.BorderLight.r, UiTheme.BorderLight.g, UiTheme.BorderLight.b, 0.45f));
+            sep.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(x + 152, 2), new Vector2(1, 30));
+            x += 162f;
         }
 
         void RefreshTopBar(World world)
@@ -342,7 +405,7 @@ namespace Talehold.View.Ui
                 urgent = d <= 1;
             }
             else _wave.text = s.Get("hud.wave.none");
-            _waveBack.color = urgent ? UiTheme.Urgent : UiTheme.ParchmentDark;
+            _waveBack.color = UiTheme.Estate ? (urgent ? UiTheme.Bad : UiTheme.NavyLight) : urgent ? UiTheme.Urgent : UiTheme.ParchmentDark;
         }
 
         static void SetValue(Text value, Text delta, long v, long change)
@@ -350,6 +413,7 @@ namespace Talehold.View.Ui
             value.text = v.ToString("N0");
             delta.text = change == 0 ? "" : DailyChange.Format(change);
             delta.color = change >= 0 ? UiTheme.Good : UiTheme.Bad;
+            if (UiTheme.Estate) delta.color = Color.Lerp(delta.color, Color.white, 0.45f); // 남색 띠 위라 밝게
         }
 
         // ---------- 최근 소식 ----------
@@ -358,7 +422,7 @@ namespace Talehold.View.Ui
         {
             var s = _data.Strings;
             int rows = _data.Balance.Hud.FeedShown;
-            var panel = UiKit.Panel(root, "Feed").Place(new Vector2(0, 1), new Vector2(10, -84), new Vector2(440, 64 + rows * 52));
+            var panel = UiKit.Panel(root, "Feed").Place(new Vector2(0, 1), Estate ? new Vector2(10, -TopBarHeight - 8) : new Vector2(10, -84), new Vector2(Estate ? 400 : 440, 64 + rows * FeedRow));
             var inner = UiKit.Inner(panel);
             var head = Header(inner, s.Get("hud.feed.title"), "!", "hud_news");
             _feedCount = UiKit.Text(head, "Count", 18, UiTheme.InkMuted);
@@ -379,22 +443,45 @@ namespace Talehold.View.Ui
                 r.anchorMin = new Vector2(0, 1);
                 r.anchorMax = new Vector2(1, 1);
                 r.pivot = new Vector2(0.5f, 1);
-                r.offsetMin = new Vector2(0, -(i + 1) * 52 + 4);
-                r.offsetMax = new Vector2(0, -i * 52);
+                r.offsetMin = new Vector2(0, -(i + 1) * FeedRow + 4);
+                r.offsetMax = new Vector2(0, -i * FeedRow);
                 b.GetComponent<Image>().color = UiTheme.Parchment;
+                FlatRow(b);
                 text.alignment = TextAnchor.MiddleLeft;
                 text.fontStyle = FontStyle.Normal;
                 text.rectTransform.Fill(50, 2, 62, 2);
-                var icon = UiKit.Icon(b.transform, "", UiTheme.IconFood, 34);
-                icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(34, 34));
+                float iconSize = Estate ? 28 : 34;
+                var icon = UiKit.Icon(b.transform, "", UiTheme.IconFood, iconSize);
+                icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(Estate ? 6 : 8, 0), new Vector2(iconSize, iconSize));
+                if (Estate) text.rectTransform.Fill(42, 2, 56, 2);
                 var why = UiKit.Button(b.transform, "Why " + i, () => FeedWhyClicked(index), out var whyText, 14);
-                why.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-4, 0), new Vector2(50, 34));
+                why.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-4, 0), Estate ? new Vector2(46, 28) : new Vector2(50, 34));
                 whyText.text = s.Get("info.why");
                 _feedRows.Add((b, icon, icon.GetComponentInChildren<Text>(), text, why));
             }
         }
 
         static RectTransform Header(Transform parent, string title, string glyph, string iconId = null) => UiKit.Header(parent, title, glyph, iconId);
+
+        static bool Estate => UiTheme.Estate;
+
+        /// <summary>줄 바탕: 장원 양식은 테 없이 옅게(강조만 금빛), 양피지는 그대로.</summary>
+        static Color RowColor(bool highlight)
+        {
+            if (!Estate) return highlight ? UiTheme.GoldLight : UiTheme.Parchment;
+            var c = highlight ? UiTheme.GoldLight : UiTheme.ParchmentDark;
+            c.a = highlight ? 0.8f : 0.45f;
+            return c;
+        }
+
+        /// <summary>장원 양식: 줄 버튼은 테 없는 판(놋쇠 테가 줄마다 있으면 어지럽다).</summary>
+        static void FlatRow(Button b)
+        {
+            if (Estate) b.GetComponent<Image>().sprite = UiTheme.PanelPlain;
+        }
+        /// <summary>소식 한 줄 높이. 장원 양식은 촘촘하게.</summary>
+        static float FeedRow => UiTheme.Estate ? 42f : 52f;
+        static float ResidentRow => UiTheme.Estate ? 32f : 36f;
 
         void RefreshFeed()
         {
@@ -404,7 +491,7 @@ namespace Talehold.View.Ui
             _feedToggle.text = _feedCollapsed ? "▼" : "▲";
             _feedBody.gameObject.SetActive(!_feedCollapsed);
             var panel = (RectTransform)_feedBody.parent.parent;
-            panel.sizeDelta = new Vector2(panel.sizeDelta.x, _feedCollapsed ? 58 : 64 + _feedRows.Count * 52);
+            panel.sizeDelta = new Vector2(panel.sizeDelta.x, _feedCollapsed ? 58 : 64 + _feedRows.Count * FeedRow);
 
             _feedItems.Clear();
             _feedItems.AddRange(items.Take(_feedRows.Count));
@@ -423,11 +510,11 @@ namespace Talehold.View.Ui
                 var item = _feedItems[i];
                 var cat = FeedCategories.Of(item.Type);
                 row.icon.gameObject.SetActive(true);
-                row.icon.color = CategoryColor(cat);
+                row.icon.color = UiTheme.IconTint(CategoryColor(cat));
                 UiKit.SetIcon(row.icon, UiIcons.Feed(cat), s.Get(FeedCategories.GlyphKey(cat)));
                 row.text.text = item.Label(s);
                 row.text.color = UiTheme.Ink;
-                row.button.GetComponent<Image>().color = item.Highlight ? UiTheme.GoldLight : UiTheme.Parchment;
+                row.button.GetComponent<Image>().color = RowColor(item.Highlight);
                 row.why.gameObject.SetActive(CanExplain(item));
             }
         }
@@ -470,7 +557,7 @@ namespace Talehold.View.Ui
 
         void BuildResidents(RectTransform root)
         {
-            _residentsPanel = UiKit.Panel(root, "Residents").Place(new Vector2(1, 1), new Vector2(-10, -84), new Vector2(330, 120));
+            _residentsPanel = UiKit.Panel(root, "Residents").Place(new Vector2(1, 1), Estate ? new Vector2(-10, -TopBarHeight - 8) : new Vector2(-10, -84), new Vector2(Estate ? 290 : 330, 120));
             var inner = UiKit.Inner(_residentsPanel);
             Header(inner, _data.Strings.Get("hud.residents.title"), _data.Strings.Get("hud.icon.people"), "hud_people");
             for (int i = 0; i < MaxResidentRows; i++)
@@ -481,8 +568,9 @@ namespace Talehold.View.Ui
                 r.anchorMin = new Vector2(0, 1);
                 r.anchorMax = new Vector2(1, 1);
                 r.pivot = new Vector2(0.5f, 1);
-                r.offsetMin = new Vector2(10, -52 - (i + 1) * 36 + 3);
-                r.offsetMax = new Vector2(-10, -52 - i * 36);
+                r.offsetMin = new Vector2(10, -52 - (i + 1) * ResidentRow + 3);
+                r.offsetMax = new Vector2(-10, -52 - i * ResidentRow);
+                FlatRow(b);
                 var back = b.GetComponent<Image>();
                 name.alignment = TextAnchor.MiddleLeft;
                 name.rectTransform.Fill(42, 0, 120, 0);
@@ -526,9 +614,11 @@ namespace Talehold.View.Ui
                     ?? PlaceholderPortrait.Get(_data.Balance.PlaceholderArt, c.ArchetypeId, c.RaceId, c.JobId, row.Emotion);
                 face.enabled = face.sprite != null;
                 r.warn.transform.parent.gameObject.SetActive(row.Warnings != PortraitWarnings.None);
-                r.back.color = _markers.Selected == row.Id ? UiTheme.GoldLight : UiTheme.Parchment;
+                r.back.color = Estate ? RowColor(_markers.Selected == row.Id) : _markers.Selected == row.Id ? UiTheme.GoldLight : UiTheme.Parchment;
             }
-            _residentsPanel.sizeDelta = new Vector2(_residentsPanel.sizeDelta.x, 66 + shown * 36);
+            _residentsPanel.sizeDelta = new Vector2(_residentsPanel.sizeDelta.x, 66 + shown * ResidentRow);
+            if (_waveSlip != null) // 장원 양식: 웨이브 쪽지가 보이면 주민 판을 그 아래로
+                _residentsPanel.anchoredPosition = new Vector2(-10, -TopBarHeight - 8 - (_waveSlip.gameObject.activeSelf ? _waveSlip.sizeDelta.y + 8 : 0));
         }
 
         static Color EmotionColor(string emotion)
@@ -554,9 +644,13 @@ namespace Talehold.View.Ui
         void BuildCommands(RectTransform root)
         {
             var s = _data.Strings;
-            var panel = UiKit.Panel(root, "Commands").Place(new Vector2(0, 0), new Vector2(10, 10), new Vector2(330, _facilities != null ? 434 : 360));
+            RectTransform panel;
+            if (Estate) // 장원 양식: 왼쪽 아래 메달 버튼 한 줄(Anno류 건설 막대). 설명은 버튼 아래 이름 한 줄
+                panel = UiKit.Panel(root, "Commands").Place(new Vector2(0, 0), new Vector2(10, 10), new Vector2(24 + (_facilities != null ? 5 : 4) * CmdWidth, 112));
+            else
+                panel = UiKit.Panel(root, "Commands").Place(new Vector2(0, 0), new Vector2(10, 10), new Vector2(330, _facilities != null ? 434 : 360));
             var inner = UiKit.Inner(panel);
-            Header(inner, s.Get("hud.commands.title"), "명", "hud_commands");
+            if (!Estate) Header(inner, s.Get("hud.commands.title"), "명", "hud_commands");
             Command(inner, 0, "hud_people", s.Get("hud.icon.people"), UiTheme.IconPeople, s.Get("hud.cmd.jobs"), s.Get("hud.cmd.jobs.sub"), () => _jobs.Toggle(), out _, out _);
             Command(inner, 1, "hud_inbox", "!", UiTheme.Hex("7E62A8"), s.Get("hud.cmd.inbox"), s.Get("hud.cmd.inbox.sub"), () => _decisions.ToggleInbox(), out _, out _inboxBadge);
             Command(inner, 2, "hud_info", "i", UiTheme.Hex("4F8C8C"), s.Get("hud.cmd.info"), s.Get("hud.cmd.info.sub"), () =>
@@ -578,6 +672,7 @@ namespace Talehold.View.Ui
 
         void Command(Transform parent, int i, string iconId, string glyph, Color color, string title, string sub, System.Action onClick, out Button button, out Text badge)
         {
+            if (Estate) { EstateCommand(parent, i, iconId, glyph, color, title, onClick, out button, out badge); return; }
             button = UiKit.Button(parent, "Cmd " + title, onClick, out var label, 20);
             var r = button.GetComponent<RectTransform>();
             r.anchorMin = new Vector2(0, 1);
@@ -597,6 +692,26 @@ namespace Talehold.View.Ui
             UiKit.SetBadge(badge, null);
         }
 
+        const float CmdWidth = 84f;
+
+        void EstateCommand(Transform parent, int i, string iconId, string glyph, Color color, string title, System.Action onClick, out Button button, out Text badge)
+        {
+            button = UiKit.Button(parent, "Cmd " + title, onClick, out var label, 14);
+            var r = button.GetComponent<RectTransform>().Place(new Vector2(0, 0.5f), new Vector2(12 + i * CmdWidth, 0), new Vector2(CmdWidth - 4, 96));
+            var face = button.GetComponent<Image>();
+            face.color = new Color(1, 1, 1, 0); // 바탕 없이 메달만, 누르는 영역은 그대로
+            var icon = UiKit.Icon(r, glyph, color, 56, iconId);
+            icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(56, 56));
+            button.targetGraphic = icon; // 마우스를 올리면 메달이 밝아진다
+            label.alignment = TextAnchor.LowerCenter;
+            label.rectTransform.Fill(0, 4, 0, 0);
+            label.fontStyle = FontStyle.Bold;
+            label.font = UiTheme.TitleFont;
+            label.text = title;
+            badge = UiKit.Badge(icon.transform, new Vector2(4, 4));
+            UiKit.SetBadge(badge, null);
+        }
+
         void RefreshCommands(World world)
         {
             int inbox = world.Decisions.Items.Count;
@@ -612,7 +727,7 @@ namespace Talehold.View.Ui
         void BuildCard(RectTransform root)
         {
             var s = _data.Strings;
-            _card = UiKit.Panel(root, "Resident Card").Place(new Vector2(0.5f, 0), new Vector2(-10, 10), new Vector2(1060, 236));
+            _card = UiKit.Panel(root, "Resident Card").Place(new Vector2(0.5f, 0), Estate ? new Vector2(200, 10) : new Vector2(-10, 10), new Vector2(1060, 236));
             var inner = UiKit.Inner(_card);
 
             // 초상화
@@ -783,6 +898,7 @@ namespace Talehold.View.Ui
         void BuildTime(RectTransform root)
         {
             var s = _data.Strings;
+            if (Estate) { BuildEstateTime(root); return; }
             var panel = UiKit.Panel(root, "Time").Place(new Vector2(1, 0), new Vector2(-10, 10), new Vector2(340, 236));
             var inner = UiKit.Inner(panel);
             Header(inner, s.Get("hud.time.title"), "시", "hud_time");
@@ -817,12 +933,44 @@ namespace Talehold.View.Ui
             _waveCardBody.rectTransform.Fill(58, 4, 8, 38);
         }
 
+        /// <summary>장원 양식: 일시정지·배속은 상단 띠 오른쪽 작은 버튼, 웨이브 정찰 보고는 그 아래 쪽지(내용이 있을 때만).</summary>
+        void BuildEstateTime(RectTransform root)
+        {
+            var s = _data.Strings;
+            var multipliers = _data.Balance.SpeedMultipliers;
+            const float w = 40f, gap = 4f;
+            for (int i = -1; i < multipliers.Length; i++)
+            {
+                int index = i;
+                var b = UiKit.Button(_topBar, "Speed " + i, () => SpeedClicked(index), out var label, 15);
+                float right = 230f + (multipliers.Length - 1 - i) * (w + gap);
+                b.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-right, 2), new Vector2(w, 30));
+                label.text = index < 0 ? "Ⅱ" : s.Get("hud.speed", multipliers[index].ToString());
+                _speedButtons.Add((b, b.GetComponent<Image>(), index));
+            }
+            _waveSlip = UiKit.Panel(root, "Wave Slip").Place(new Vector2(1, 1), new Vector2(-10, -TopBarHeight - 8), new Vector2(290, 84));
+            var inner = UiKit.Inner(_waveSlip);
+            _waveCardTitle = UiKit.Text(inner, "Title", 16, UiTheme.Ink, TextAnchor.UpperLeft, FontStyle.Bold);
+            _waveCardTitle.rectTransform.Fill(16, 40, 14, 12);
+            _waveCardBody = UiKit.Text(inner, "Body", 13, UiTheme.InkMuted, TextAnchor.UpperLeft);
+            _waveCardBody.rectTransform.Fill(16, 10, 14, 36);
+        }
+
+        void SpeedClicked(int index)
+        {
+            if (_info.Open.HasValue || _jobs.IsOpen || (_facilities?.IsOpen ?? false)) return;
+            if (index < 0) _runner.Paused = !_runner.Paused;
+            else { _runner.SpeedIndex = index; _runner.Paused = false; }
+            Refresh();
+        }
+
         void RefreshTime(World world)
         {
             foreach (var (button, image, index) in _speedButtons)
             {
                 bool current = index < 0 ? _runner.Paused : !_runner.Paused && _runner.SpeedIndex == index;
-                image.color = current ? UiTheme.Gold : UiTheme.ParchmentDark;
+                image.color = current ? UiTheme.Gold : Estate ? UiTheme.NavyLight : UiTheme.ParchmentDark;
+                if (Estate) button.GetComponentInChildren<Text>().color = current ? UiTheme.Ink : UiTheme.BarInk;
             }
             var s = _data.Strings;
             var phase = world.Run.Phase;
@@ -830,6 +978,7 @@ namespace Talehold.View.Ui
             var next = world.Run.NextWaveTick;
             var plan = next.HasValue ? world.Waves.FirstOrDefault(w => !w.Fought && w.Tick == next.Value) : null;
             _waveCardBody.text = plan != null ? Battle.PhasePanel.ReportText(world, _data, plan) : phase == RunPhase.Battle ? Battle.PhasePanel.BattleText(world, _data) : "";
+            if (_waveSlip != null) _waveSlip.gameObject.SetActive(!string.IsNullOrEmpty(_waveCardBody.text));
         }
 
         // ---------- 알림 (거절 사유) ----------

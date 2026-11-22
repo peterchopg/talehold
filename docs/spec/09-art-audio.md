@@ -140,13 +140,19 @@ The Scouring과 1차 시험의 가장 큰 차이는 땅이다. Sim 격자는 그
 | 소품 `tree`·`rock`·`crop`·`fence` | 단풍나무·소나무 / 바위 / 양배추 / 울타리 토막 |
 | 주민 | 원형 ID의 VARCO 모델. 아직 없는 원형은 같은 종족 모델(오크→가론, 드워프→브론, 사람·엘프→미라)로 대신하고 키는 원형 값 |
 
-**주민 동작**: 위치는 `MovementSystem.ContinuousPosition`을 틱 사이 보간(`TickAlpha`), 방향은 이동 방향. 동작은 `ResidentMotion.State` → `MotionPlan.Choose`가 고른 동작 ID를 Humanoid 클립 표로 바꾼다(없는 ID는 `idle`). 표: idle→Idle_A, walk·limp·carry→Walk, run→Run, strike·build→Hammering, dig·tend→Digging, sit·eat·drink→Sit_Chair_Idle, lie→Lie_Idle, talk·reach→Interact, cheer→Cheering, 그 밖→Idle_A.
-- **걷기·뛰기는 VARCO 리깅이 준 걷기**(`walkSource` 모델의 Take 001, 제자리·반복으로 가져옴)를 모든 주민이 나눠 쓴다. 뛰기는 같은 걷기를 `runSpeed`배로. KayKit `Walking_A`는 머리가 큰 작은 몸 비율용이라 VARCO 몸에 입히면 팔이 양옆으로 벌어진다(2026-11-22 확인). 나머지 동작은 KayKit 클립.
+**주민 동작**: 위치는 `MovementSystem.ContinuousPosition`을 틱 사이 보간(`TickAlpha`), 방향은 이동 방향. 동작은 `ResidentMotion.State` → `MotionPlan.Choose`가 고른 동작 ID를 `view3d.json` `clips`로 상태 이름에 잇는다(없는 ID는 `defaultClip` = Idle).
+- **동작은 VARCO 애니메이션 스튜디오의 사람 체형 동작**이다(2026-11-23). 주민 한 명(피아)에 동작을 붙여 FBX로 받고, 도구(Talehold/Main3D/VARCO 동작 가져오기)가 동작만 `Assets/Art3D/Trial2/Motions/{file}.anim`으로 뽑는다(모델 FBX는 저장소에 두지 않는다). 상태 표는 `motionClips`(state·file·source=스튜디오 동작 이름·loop·speed·hold·yaw).
+- 표: idle·guard→Idle(대기 1), walk·carry→Walk(리깅과 함께 온 걷기), run→Run(같은 걷기 1.6배), limp→Limp(부상자 걸음), strike·build·saw·practice·attack·punch→Hammer(망치질), dig·reach→PickUp(줍기), sit·tend·mourn→Kneel(무릎앉아 대기), eat·drink·stir·serve·pray→Hands(손 모으기), talk→Talk(손짓 대화), shout→Angry, refuse→Refuse, cheer→Cheer, salute→Salute, slump·sway·hurt→Hurt(부상 통증 대기), tremble→Fear(웅크린 장면에서 멈춤), lie·fall→Lie(일어서기 첫 장면 = 누운 자세에서 멈춤).
+- **KayKit 동작을 쓰지 않는 이유**: KayKit은 머리가 큰 작은 몸 비율용이라 VARCO 몸에 입히면 팔이 벌어지고 뻣뻣하며, 의자 앉기는 의자 없이 공중에 뒤로 기대 앉는다. VARCO 모델은 A자(팔 53~67° 아래)로 리깅됐지만 Humanoid 아바타는 T자 기준으로 맞게 보정된다(근육 0 자세의 팔 각도가 KayKit T자 리그와 4° 안, 리그 점검 도구 `RigCheckMain3D`). 그러니 A자 자세는 원인이 아니다.
+- 의자·탁자를 쓰는 동작(의자 앉기·음료 마시기)은 가구에 앉히는 연출이 생길 때까지 쓰지 않는다. 스튜디오의 달리기는 껑충 뛰는 동작이라 쓰지 않는다. 원본이 옆이나 뒤를 보는 클립은 `yaw`로 돌린다(부상자 걸음 180°).
 - VARCO·KayKit Humanoid는 가져온 뒤 −Z를 보고 선다. 주민 몸을 `modelYaw`(180°)만큼 돌려 이동 방향(+Z)과 맞춘다. 이 보정이 없으면 뒤로 걷는다.
 
 **카메라와 빛**: 9.0.2 그대로(원근 30°, 기울기 32°/40°/52°, 자유 회전, 끌기·WASD·휠). 해와 등불은 Sim 시계(`Clock.Hour`)를 따른다(18시 이후 창·등불).
 
-**HUD 팔레트(등불 유리)**: Main3D의 HUD·패널은 Main과 같은 부품을 쓰되 색만 바꾼다. 칠한 디오라마 위에서 양피지 판은 무겁고 화면을 가리므로, 어두운 반투명 판 + 크림 글자 + 금 테로 한다. 팔레트는 `view3d.json`의 `uiTheme`(UiTheme 색 이름 → 16진)이고, 장면을 나가면 양피지로 돌아간다. 배치·크기는 그대로(줄이는 일은 남은 일).
+**HUD 장원 양식(2026-11-23)**: Main3D의 HUD·패널은 Main과 같은 부품을 쓰되 양식을 바꾼다. 참고는 Anno 1800류 경영 게임의 장부 같은 화면이다. 상아색 종이 판(옅은 결) + 놋쇠 겹줄 테두리 + 귀퉁이 마름모, 남색 상단 띠, 놋쇠 고리 메달 아이콘, 제목·이름·수치는 명조(`uiTitleFonts`, OS 글꼴)다. 등불 유리(어두운 반투명) 시안은 장식 없이 밋밋해 버렸다.
+- 배치: 상단 띠는 화면 위 끝에 붙은 54px. 문장 · 자원(작은 메달 + 수치) · 날짜 · **일시정지/배속** · 웨이브. 오른쪽 아래 시간 판은 없앤다. 웨이브 정찰 보고는 오른쪽 위 쪽지(내용이 있을 때만). 명령은 왼쪽 아래 **메달 버튼 한 줄**이다(이름 한 줄, 설명은 뺌). 소식·주민 판은 줄 높이를 줄이고 줄마다의 테두리를 없앤다. 주민 카드는 가운데에서 오른쪽으로 옮긴다.
+- 선택 표시는 꽉 찬 노란 원판 대신 얇은 고리다(`ringInner`·`ringOuter`).
+- 색은 `view3d.json` `uiTheme`, 양식은 `uiStyle`이다("estate"·"parchment"). 장면을 나가면 양피지로 돌아간다. 판 장식은 코드로 굽는 임시다. 정식 UI 아트(07 7.12)가 오면 같은 자리를 스프라이트로 바꾼다.
 
 **조작**: 좌클릭 주민 선택(머리 위 화면 거리), 우클릭 선택 주민 이동(`DebugMoveCommand`, 바닥 평면 광선 → 칸), F 따라가기, Space·1/2/3 시간, Q/E 회전. 시설 배치는 2단계.
 

@@ -51,7 +51,7 @@ namespace Talehold.View.Ui
             var shadow = Image(parent, name + " Shadow", UiTheme.PanelPlain, UiTheme.Shadow);
             var panel = Image(shadow.transform, name, UiTheme.Panel, Color.white);
             panel.raycastTarget = true; // 판 위 클릭은 맵으로 가지 않는다
-            panel.rectTransform.Fill(0, 4, 4, 0);
+            if (UiTheme.Estate) panel.rectTransform.Fill(0, 3, 3, 0); else panel.rectTransform.Fill(0, 4, 4, 0);
             return shadow.rectTransform;
         }
 
@@ -61,6 +61,7 @@ namespace Talehold.View.Ui
         /// <summary>판 위쪽 머리띠: 아이콘 원 + 굵은 제목. 띠 RectTransform을 돌려준다(오른쪽에 글자·버튼을 더 붙인다).</summary>
         public static RectTransform Header(Transform parent, string title, string glyph, string iconId = null)
         {
+            if (UiTheme.Estate) return EstateHeader(parent, title, glyph, iconId);
             var band = Image(parent, "Header", UiTheme.PanelPlain, UiTheme.HeaderBand).rectTransform;
             band.anchorMin = new Vector2(0, 1);
             band.anchorMax = new Vector2(1, 1);
@@ -76,11 +77,37 @@ namespace Talehold.View.Ui
             return band;
         }
 
+        /// <summary>
+        /// 장원 양식 머리: 띠 없이 작은 메달 + 명조 제목 + 아래 놋쇠 실선(Anno류 장부 머리). 높이는 기존 띠와 같다(위 46px).
+        /// </summary>
+        static RectTransform EstateHeader(Transform parent, string title, string glyph, string iconId)
+        {
+            var band = Rect("Header", parent);
+            band.anchorMin = new Vector2(0, 1);
+            band.anchorMax = new Vector2(1, 1);
+            band.pivot = new Vector2(0.5f, 1);
+            band.offsetMin = new Vector2(14, -48);
+            band.offsetMax = new Vector2(-14, -10);
+            var icon = Icon(band, glyph, UiTheme.Navy, 28, iconId);
+            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(28, 28));
+            var t = Text(band, "Title", 20, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            t.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(38, 1), new Vector2(220, 32));
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.text = title;
+            var rule = Image(band, "Rule", UiTheme.Rule, Color.white, false).rectTransform;
+            rule.anchorMin = new Vector2(0, 0);
+            rule.anchorMax = new Vector2(1, 0);
+            rule.pivot = new Vector2(0.5f, 0.5f);
+            rule.offsetMin = new Vector2(0, -2);
+            rule.offsetMax = new Vector2(0, 2);
+            return band;
+        }
+
         public static Text Text(Transform parent, string name, int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft, FontStyle style = FontStyle.Normal)
         {
             var r = Rect(name, parent);
             var t = r.gameObject.AddComponent<Text>();
-            t.font = UiTheme.Font;
+            t.font = UiTheme.Estate && style == FontStyle.Bold && size >= 18 ? UiTheme.TitleFont : UiTheme.Font; // 장원 양식: 큰 굵은 글자는 명조
             t.fontSize = size;
             t.color = color;
             t.alignment = anchor;
@@ -97,14 +124,14 @@ namespace Talehold.View.Ui
         /// </summary>
         public static Image Icon(Transform parent, string glyph, Color color, float size, string iconId = null)
         {
-            var img = Image(parent, "Icon " + (iconId ?? glyph), UiTheme.Circle, color, false);
+            var img = Image(parent, "Icon " + (iconId ?? glyph), UiTheme.Circle, UiTheme.IconTint(color), false);
             img.rectTransform.sizeDelta = new Vector2(size, size);
-            var ring = Image(img.transform, "Ring", UiTheme.Circle, new Color(1f, 1f, 1f, 0.25f), false);
-            ring.rectTransform.Fill(2, 2, 2, 2);
-            var t = Text(img.transform, "Glyph", Mathf.RoundToInt(size * 0.52f), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            if (UiTheme.Estate) Image(img.transform, "Ring", UiTheme.Ring, Color.white, false).rectTransform.Fill(); // 놋쇠 고리
+            else Image(img.transform, "Ring", UiTheme.Circle, new Color(1f, 1f, 1f, 0.25f), false).rectTransform.Fill(2, 2, 2, 2);
+            var t = Text(img.transform, "Glyph", Mathf.RoundToInt(size * (UiTheme.Estate ? 0.42f : 0.52f)), UiTheme.Estate ? UiTheme.GoldLight : Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             t.rectTransform.Fill();
-            var pic = Image(img.transform, "Picture", null, Color.white, false);
-            float pad = size * 0.16f;
+            var pic = Image(img.transform, "Picture", null, UiTheme.Estate ? UiTheme.GoldLight : Color.white, false);
+            float pad = size * (UiTheme.Estate ? 0.24f : 0.16f);
             pic.rectTransform.Fill(pad, pad, pad, pad);
             pic.preserveAspect = true;
             SetIcon(img, iconId, glyph);
@@ -144,7 +171,7 @@ namespace Talehold.View.Ui
         /// <summary>판 모양 버튼. 글자 Text를 돌려준다.</summary>
         public static Button Button(Transform parent, string name, Action onClick, out Text label, int fontSize = 18)
         {
-            var img = Image(parent, name, UiTheme.Panel, UiTheme.ParchmentDark);
+            var img = Image(parent, name, UiTheme.ButtonFace, UiTheme.ParchmentDark);
             img.raycastTarget = true;
             var b = img.gameObject.AddComponent<Button>();
             var colors = b.colors;

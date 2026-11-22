@@ -35,6 +35,10 @@ namespace Talehold.Tools.Editor
             RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.6f);
 
             var yawQ = Quaternion.Euler(0, Main3DConfig.Load().modelYaw, 0); // 게임과 같은 앞 방향 보정
+            PrepareTrial2Animations(); // 컨트롤러에 없는 KayKit 클립도 이름으로 비교
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube); // 발이 뜨는지 보이게 바닥판
+            ground.transform.localScale = new Vector3(3f, 0.02f, 3f);
+            ground.transform.position = new Vector3(0, -0.01f, 0);
             string[] ids = (Arg("-sheetIds") ?? "garon,gruk,mira").Split(',');
             string[] clips = (Arg("-sheetClips") ?? "Idle_A,Walk").Split(',');
             float[] times = { 0f, 0.25f, 0.5f, 0.75f };
@@ -86,7 +90,7 @@ namespace Talehold.Tools.Editor
                     int hash = Animator.StringToHash(clips[c]);
                     var clip = clips[c].StartsWith("fbx:")
                         ? AssetDatabase.LoadAllAssetsAtPath(clips[c].Substring(4)).OfType<AnimationClip>().FirstOrDefault(x => !x.name.StartsWith("__preview__"))
-                        : art.residentController.animationClips.FirstOrDefault(x => x.name == clips[c]);
+                        : art.residentController.animationClips.FirstOrDefault(x => x.name == clips[c]) ?? T2Clip(clips[c]);
                     if (clip != null && i == 0) Debug.Log($"[Main3D] 시트 클립 {clips[c]} → {clip.name} {clip.length:F2}s human={clip.humanMotion}");
                     float len = clip != null ? clip.length : 1f;
                     for (int t = 0; t < times.Length; t++)

@@ -69,7 +69,8 @@ namespace Talehold.View.Main3D
             var world = _runner.World;
             var data = _runner.Data;
             _cfg = Main3DConfig.Load();
-            Ui.UiTheme.Use(_cfg.uiTheme.Select(p => (p.key, p.value))); // 패널을 짓기 전에 팔레트부터
+            Ui.UiTheme.Use(_cfg.uiTheme.Select(p => (p.key, p.value)), // 패널을 짓기 전에 팔레트·양식부터
+                _cfg.uiStyle == "estate" ? Ui.UiTheme.HudStyle.Estate : Ui.UiTheme.HudStyle.Parchment, _cfg.uiTitleFonts);
 
             // 숨긴 2D: 선택 상태(CharacterMarkers)와 격자를 쓰는 패널을 위해
             _map2d = new GameObject("Map 2D (hidden)").AddComponent<WhiteboxMapView>();

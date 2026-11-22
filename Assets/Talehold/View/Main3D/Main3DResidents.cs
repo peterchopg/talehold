@@ -62,11 +62,9 @@ namespace Talehold.View.Main3D
                 body.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
                 _figures.Add(new Figure { Character = c, Root = root, Animator = anim, Height = h });
             }
-            _ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder).transform;
-            _ring.name = "SelectionRing";
-            Main3DPlan.Kill(_ring.GetComponent<Collider>());
+            _ring = new GameObject("SelectionRing", typeof(MeshFilter), typeof(MeshRenderer)).transform; // 얇은 놋쇠 고리(꽉 찬 원판은 땅을 가린다)
+            _ring.GetComponent<MeshFilter>().sharedMesh = Main3DPlan.RingMesh(cfg.ringInner, cfg.ringOuter, 48);
             _ring.SetParent(transform, false);
-            _ring.localScale = new Vector3(0.9f, 0.01f, 0.9f);
             if (art.selection != null) _ring.GetComponent<Renderer>().sharedMaterial = art.selection;
             _ring.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _ring.gameObject.SetActive(false);

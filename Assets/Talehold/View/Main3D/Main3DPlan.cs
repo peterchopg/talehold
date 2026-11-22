@@ -83,6 +83,28 @@ namespace Talehold.View.Main3D
         }
 
         /// <summary>실행 중이면 Destroy, 에디트 모드(스냅샷 도구)면 DestroyImmediate.</summary>
+        /// <summary>바닥에 눕힌 고리(XZ 평면, 위를 본다): 선택 표시(09 9.0.12). 안·바깥 반지름, 조각 수.</summary>
+        public static Mesh RingMesh(float inner, float outer, int segments)
+        {
+            var v = new Vector3[segments * 2];
+            var tri = new int[segments * 6];
+            for (int i = 0; i < segments; i++)
+            {
+                float a = i * Mathf.PI * 2f / segments;
+                var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                v[i * 2] = d * inner;
+                v[i * 2 + 1] = d * outer;
+                int n = (i + 1) % segments;
+                int t = i * 6;
+                tri[t] = i * 2; tri[t + 1] = n * 2; tri[t + 2] = i * 2 + 1;     // 위에서 보아 시계 방향 = 위를 본다
+                tri[t + 3] = i * 2 + 1; tri[t + 4] = n * 2; tri[t + 5] = n * 2 + 1;
+            }
+            var m = new Mesh { name = "SelectionRing", vertices = v, triangles = tri };
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
         public static void Kill(UnityEngine.Object o)
         {
             if (o == null) return;

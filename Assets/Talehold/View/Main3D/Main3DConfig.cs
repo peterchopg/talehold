@@ -40,11 +40,24 @@ namespace Talehold.View.Main3D
         public Pair[] facades = new Pair[0];
         public string defaultFacade = "canteen";
         public Pair[] clips = new Pair[0];
-        public string defaultClip = "Idle_A";
-        /// <summary>걷기·뛰기 클립을 가져올 VARCO 주민 모델 ID(그 FBX의 Take 001).</summary>
-        public string walkSource = "mira";
-        /// <summary>뛰기 = 같은 걷기를 이 배속으로.</summary>
-        public float runSpeed = 1.6f;
+        public string defaultClip = "Idle";
+        /// <summary>
+        /// 주민 동작 상태(09 9.0.12). VARCO 애니메이션 스튜디오에서 받은 사람 체형 동작을 Motions/{file}.anim으로 둔다.
+        /// hold ≥ 0이면 그 정규화 시점에 멈춘 자세(예: 일어서기 첫 장면 = 누운 자세).
+        /// </summary>
+        [Serializable]
+        public sealed class MotionClip
+        {
+            public string state;
+            public string file;
+            public string source;
+            public bool loop = true;
+            public float speed = 1f;
+            public float hold = -1f;
+            /// <summary>클립 방향 보정(도). 원본이 옆을 보고 달리는 클립(달리기·부상 걸음)을 앞으로 돌린다.</summary>
+            public float yaw;
+        }
+        public MotionClip[] motionClips = new MotionClip[0];
         /// <summary>모델 앞 방향 보정(도). Humanoid 가져오기 뒤 -Z를 보고 서므로 180.</summary>
         public float modelYaw = 180f;
         public Pair[] species = new Pair[0];
@@ -54,8 +67,14 @@ namespace Talehold.View.Main3D
         public int forestMargin = 12;
         public CameraConfig camera = new CameraConfig();
         public float pickRadius = 40f;
+        /// <summary>선택 고리 안·바깥 반지름(유닛).</summary>
+        public float ringInner = 0.38f, ringOuter = 0.46f;
         /// <summary>HUD 팔레트 덮어쓰기(UiTheme 색 이름 → 16진).</summary>
         public Pair[] uiTheme = new Pair[0];
+        /// <summary>HUD 양식: "estate"(장원: 상아 종이 판·놋쇠 테·남색 띠) 또는 "parchment".</summary>
+        public string uiStyle = "estate";
+        /// <summary>제목 글꼴(OS 글꼴 이름 차례대로, 명조). 없으면 본문 글꼴.</summary>
+        public string[] uiTitleFonts = new string[0];
         public float headHeight = 2f;
 
         Dictionary<string, string> _facades, _clips, _species;

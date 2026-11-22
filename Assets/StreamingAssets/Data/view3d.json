@@ -66,14 +66,10 @@
   "clips": [
     {
       "key": "idle",
-      "value": "Idle_A"
+      "value": "Idle"
     },
     {
       "key": "walk",
-      "value": "Walk"
-    },
-    {
-      "key": "limp",
       "value": "Walk"
     },
     {
@@ -85,113 +81,254 @@
       "value": "Run"
     },
     {
+      "key": "limp",
+      "value": "Limp"
+    },
+    {
       "key": "strike",
-      "value": "Hammering"
+      "value": "Hammer"
     },
     {
       "key": "strike_baked",
-      "value": "Hammering"
+      "value": "Hammer"
     },
     {
       "key": "build",
-      "value": "Hammering"
+      "value": "Hammer"
     },
     {
       "key": "saw",
-      "value": "Hammering"
+      "value": "Hammer"
     },
     {
       "key": "saw_baked",
-      "value": "Hammering"
+      "value": "Hammer"
     },
     {
       "key": "attack",
-      "value": "Hammering"
+      "value": "Hammer"
     },
     {
       "key": "practice",
-      "value": "Hammering"
+      "value": "Hammer"
+    },
+    {
+      "key": "punch",
+      "value": "Hammer"
     },
     {
       "key": "dig",
-      "value": "Digging"
+      "value": "PickUp"
     },
     {
       "key": "dig_baked",
-      "value": "Digging"
-    },
-    {
-      "key": "tend",
-      "value": "Digging"
-    },
-    {
-      "key": "tend_baked",
-      "value": "Digging"
-    },
-    {
-      "key": "sit",
-      "value": "Sit_Chair_Idle"
-    },
-    {
-      "key": "eat",
-      "value": "Sit_Chair_Idle"
-    },
-    {
-      "key": "drink",
-      "value": "Sit_Chair_Idle"
-    },
-    {
-      "key": "stir",
-      "value": "Interact"
-    },
-    {
-      "key": "stir_baked",
-      "value": "Interact"
-    },
-    {
-      "key": "lie",
-      "value": "Lie_Idle"
-    },
-    {
-      "key": "fall",
-      "value": "Lie_Idle"
-    },
-    {
-      "key": "talk",
-      "value": "Interact"
+      "value": "PickUp"
     },
     {
       "key": "reach",
-      "value": "Interact"
+      "value": "PickUp"
+    },
+    {
+      "key": "tend",
+      "value": "Kneel"
+    },
+    {
+      "key": "tend_baked",
+      "value": "Kneel"
+    },
+    {
+      "key": "sit",
+      "value": "Kneel"
+    },
+    {
+      "key": "mourn",
+      "value": "Kneel"
+    },
+    {
+      "key": "eat",
+      "value": "Hands"
+    },
+    {
+      "key": "drink",
+      "value": "Hands"
+    },
+    {
+      "key": "stir",
+      "value": "Hands"
+    },
+    {
+      "key": "stir_baked",
+      "value": "Hands"
     },
     {
       "key": "serve",
-      "value": "Interact"
+      "value": "Hands"
     },
     {
       "key": "serve_baked",
-      "value": "Interact"
+      "value": "Hands"
+    },
+    {
+      "key": "pray",
+      "value": "Hands"
+    },
+    {
+      "key": "pray_baked",
+      "value": "Hands"
+    },
+    {
+      "key": "lie",
+      "value": "Lie"
+    },
+    {
+      "key": "fall",
+      "value": "Lie"
+    },
+    {
+      "key": "talk",
+      "value": "Talk"
     },
     {
       "key": "shout",
-      "value": "Interact"
+      "value": "Angry"
     },
     {
       "key": "refuse",
-      "value": "Interact"
+      "value": "Refuse"
     },
     {
       "key": "cheer",
-      "value": "Cheering"
+      "value": "Cheer"
     },
     {
       "key": "salute",
-      "value": "Cheering"
+      "value": "Salute"
+    },
+    {
+      "key": "slump",
+      "value": "Hurt"
+    },
+    {
+      "key": "sway",
+      "value": "Hurt"
+    },
+    {
+      "key": "hurt",
+      "value": "Hurt"
+    },
+    {
+      "key": "tremble",
+      "value": "Fear"
+    },
+    {
+      "key": "guard",
+      "value": "Idle"
     }
   ],
-  "defaultClip": "Idle_A",
-  "walkSource": "mira",
-  "runSpeed": 1.6,
+  "defaultClip": "Idle",
+  "motionClipsComment": "주민 동작(09 9.0.12): VARCO 애니메이션 스튜디오 동작(사람 체형)을 한 주민(피아)에 붙여 받아 Motions/{file}.anim으로 뽑는다(도구: Talehold/Main3D/VARCO 동작 가져오기). source = 스튜디오의 동작 이름. hold ≥ 0이면 그 시점에 멈춘 자세.",
+  "motionClips": [
+    {
+      "state": "Idle",
+      "file": "idle",
+      "source": "대기 1",
+      "loop": true
+    },
+    {
+      "state": "Walk",
+      "file": "walk",
+      "source": "걷기(리깅과 함께 준 Take 001, 미라)",
+      "loop": true
+    },
+    {
+      "state": "Run",
+      "file": "walk",
+      "source": "걷기를 1.6배속(달리기 클립은 껑충 뛰어 쓰지 않음)",
+      "loop": true,
+      "speed": 1.6
+    },
+    {
+      "state": "Limp",
+      "file": "limp",
+      "source": "부상자 걸음",
+      "loop": true,
+      "yaw": 180.0
+    },
+    {
+      "state": "Hammer",
+      "file": "hammer",
+      "source": "망치질",
+      "loop": true
+    },
+    {
+      "state": "PickUp",
+      "file": "pickup",
+      "source": "줍기",
+      "loop": true
+    },
+    {
+      "state": "Kneel",
+      "file": "kneel",
+      "source": "무릎앉아 대기",
+      "loop": true
+    },
+    {
+      "state": "Talk",
+      "file": "talk",
+      "source": "손짓 대화",
+      "loop": true
+    },
+    {
+      "state": "Hands",
+      "file": "hands",
+      "source": "손 모으기",
+      "loop": true
+    },
+    {
+      "state": "Cheer",
+      "file": "cheer",
+      "source": "환호하기",
+      "loop": true
+    },
+    {
+      "state": "Salute",
+      "file": "salute",
+      "source": "경례",
+      "loop": true
+    },
+    {
+      "state": "Refuse",
+      "file": "refuse",
+      "source": "손사래 치기",
+      "loop": true
+    },
+    {
+      "state": "Angry",
+      "file": "angry",
+      "source": "발 구르며 화내기",
+      "loop": true
+    },
+    {
+      "state": "Fear",
+      "file": "fear",
+      "source": "무릎 꿇고 두려움(머리 감싸고 웅크린 장면에서 멈춤)",
+      "loop": false,
+      "hold": 0.2
+    },
+    {
+      "state": "Lie",
+      "file": "getup",
+      "source": "누워있다가 일어서기",
+      "loop": false,
+      "hold": 0.0
+    },
+    {
+      "state": "Hurt",
+      "file": "hurt",
+      "source": "부상 통증 대기",
+      "loop": true
+    }
+  ],
   "modelYaw": 180,
   "species": [
     {
@@ -227,6 +364,8 @@
     "panSpeed": 0.9
   },
   "pickRadius": 40,
+  "ringInner": 0.38,
+  "ringOuter": 0.46,
   "headHeight": 2.0,
   "heights": [
     {
@@ -319,67 +458,86 @@
       "alongDir": true
     }
   ],
-  "uiThemeComment": "Main3D HUD 팔레트(09 9.0.12 등불 유리): 칠한 디오라마 위에서 판이 화면을 덜 가리고 글자가 또렷하게, 어두운 반투명 판 + 크림 글자 + 금 테. 이름은 UiTheme 색 이름. GoldLight는 '고른·중요' 줄 바탕.",
+  "uiThemeComment": "Main3D HUD(09 9.0.12) 장원 양식: Anno 1800류 상아색 종이 판 + 놋쇠 겹줄 테두리 + 남색 상단 띠·메달 아이콘, 제목 명조. 색 이름은 UiTheme 속성 이름. Main 장면은 양피지 그대로.",
   "uiTheme": [
     {
       "key": "Parchment",
-      "value": "221C16EE"
+      "value": "EFE7D4F7"
     },
     {
       "key": "ParchmentDark",
-      "value": "362C22F2"
+      "value": "E3D6B9"
     },
     {
       "key": "Border",
-      "value": "9C7A45"
+      "value": "3E3124"
     },
     {
       "key": "BorderLight",
-      "value": "6E5A3E"
+      "value": "B08F58"
     },
     {
       "key": "Gold",
-      "value": "DDB060"
+      "value": "B5893C"
     },
     {
       "key": "GoldLight",
-      "value": "5C4426"
+      "value": "EAD7A6"
     },
     {
       "key": "Ink",
-      "value": "F2E8D4"
+      "value": "2B2219"
     },
     {
       "key": "InkMuted",
-      "value": "B8AA90"
+      "value": "6E6251"
     },
     {
       "key": "Good",
-      "value": "86C46A"
+      "value": "4D7A38"
     },
     {
       "key": "Bad",
-      "value": "E8705F"
+      "value": "A63A2E"
     },
     {
       "key": "Alert",
-      "value": "EF5B4F"
+      "value": "C23B2C"
     },
     {
       "key": "Urgent",
-      "value": "8E2F27"
+      "value": "F1CDBD"
     },
     {
       "key": "Heart",
-      "value": "EE7A95"
+      "value": "B9506A"
     },
     {
       "key": "HeaderBand",
-      "value": "2F271F"
+      "value": "1E2C42"
     },
     {
       "key": "Shadow",
-      "value": "00000066"
+      "value": "0000004D"
+    },
+    {
+      "key": "Navy",
+      "value": "1B2940"
+    },
+    {
+      "key": "NavyLight",
+      "value": "34496A"
+    },
+    {
+      "key": "BarInk",
+      "value": "F1E6CB"
     }
+  ],
+  "uiStyle": "estate",
+  "uiTitleFonts": [
+    "Noto Serif KR",
+    "Batang",
+    "바탕",
+    "AppleMyungjo"
   ]
 }
