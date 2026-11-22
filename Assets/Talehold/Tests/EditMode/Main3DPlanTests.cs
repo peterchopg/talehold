@@ -100,6 +100,20 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
+        public void Bands_StressAndLoyaltyLabelsFollowSpecTable()
+        {
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            var hud = data.Balance.Hud;
+            string Stress(float v) => data.Strings.Get("hud.stress." + Talehold.View.Ui.Bands.Of(hud.StressBands, v));
+            string Loyalty(float v) => data.Strings.Get("hud.loyalty." + Talehold.View.Ui.Bands.Of(hud.LoyaltyBands, v));
+            // 07 7.4 표
+            Assert.AreEqual("안정", Stress(29)); Assert.AreEqual("긴장", Stress(30)); Assert.AreEqual("위태", Stress(60));
+            Assert.AreEqual("한계", Stress(70)); Assert.AreEqual("붕괴 직전", Stress(90));
+            Assert.AreEqual("반감", Loyalty(19)); Assert.AreEqual("불신", Loyalty(20)); Assert.AreEqual("보통", Loyalty(40));
+            Assert.AreEqual("신뢰", Loyalty(60)); Assert.AreEqual("충심", Loyalty(80));
+        }
+
+        [Test]
         public void RingMesh_ThinAnnulusFacingUp()
         {
             var m = Main3DPlan.RingMesh(0.38f, 0.46f, 48);

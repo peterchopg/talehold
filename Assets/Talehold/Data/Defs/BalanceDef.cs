@@ -717,6 +717,10 @@ namespace Talehold.Data
         public int FeedShown { get; set; } = 6;
         /// <summary>카드의 관계 수.</summary>
         public int CardRelations { get; set; } = 3;
+        /// <summary>스트레스 라벨 경계(오름차순, 07 7.4). 라벨 hud.stress.0 …</summary>
+        public List<float> StressBands { get; set; } = new List<float>();
+        /// <summary>충성 라벨 경계(오름차순, 07 7.4). 라벨 hud.loyalty.0 …</summary>
+        public List<float> LoyaltyBands { get; set; } = new List<float>();
         /// <summary>장원 HUD 소식 쪽지 수(07 7.3 Main3D 1층).</summary>
         public int ToastShown { get; set; } = 2;
         /// <summary>소식 쪽지가 떠 있는 초(실제 시간).</summary>
