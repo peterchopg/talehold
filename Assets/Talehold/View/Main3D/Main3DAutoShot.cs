@@ -1,0 +1,79 @@
+using System;
+using System.Collections;
+using System.IO;
+using Talehold.Sim.Core;
+using UnityEngine;
+
+namespace Talehold.View.Main3D
+{
+    /// <summary>
+    /// 빌드 확인용 자동 캡처(09 9.0.12). 실행 인수 `-main3dShot <폴더>`가 있을 때만 동작한다:
+    /// 몇 초 돌린 뒤 기본·가까이·멀리를 찍고, 시계를 저녁까지 돌려 밤을 찍고, 끝낸다. 인수가 없으면 아무것도 하지 않는다.
+    /// </summary>
+    public sealed class Main3DAutoShot : MonoBehaviour
+    {
+        string _dir;
+
+        void Awake()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-main3dShot");
+            if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
+            _dir = args[i + 1];
+            Directory.CreateDirectory(_dir);
+            StartCoroutine(Run());
+        }
+
+        IEnumerator Shot(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png"));
+            yield return null;
+            yield return null;
+        }
+
+        IEnumerator Run()
+        {
+            var boot = GetComponent<Main3DBootstrap>();
+            while (boot.CameraRig == null) yield return null;
+            var runner = boot.Runner;
+            runner.SpeedIndex = 2;
+            yield return new WaitForSecondsRealtime(6f);
+            // 낮 장면: 다음 오전 10시까지 틱을 직접 돌린다(저장을 이어 받아 밤에 시작해도 낮을 찍는다)
+            runner.Paused = true;
+            for (int k = (10 * 60 - runner.World.Clock.MinuteOfDay + 24 * 60) % (24 * 60); k > 0; k--) runner.World.Tick();
+            runner.Paused = false;
+            yield return new WaitForSecondsRealtime(4f);
+            var cam = boot.CameraRig;
+            var start = runner.World.Map.Def.Spawn ?? new[] { 32, 32 };
+            var center = World3D.World3dPlan.ToWorld(start[0], start[1]);
+            cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shot("build_default");
+            CharacterId? someone = null;
+            foreach (var id in boot.Residents.Ids) { someone = id; break; }
+            if (someone.HasValue)
+            {
+                boot.Markers.Selected = someone;
+                var at = boot.Residents.PositionOf(someone.Value);
+                if (at.HasValue) { cam.Target = at.Value; cam.SetZoom01(0.04f); }
+                yield return new WaitForSecondsRealtime(1.5f);
+                yield return Shot("build_close");
+                boot.Markers.Selected = null;
+            }
+            cam.Target = new Vector3(31.5f, 0, -31.5f); cam.SetZoom01(1f);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shot("build_far");
+            // 저녁까지 틱을 직접 돌린다(같은 Sim, 빠르게)
+            runner.Paused = true;
+            var world = runner.World;
+            int toNight = ((20 * 60) - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
+            for (int k = 0; k < toNight; k++) world.Tick();
+            cam.Target = center; cam.SetZoom01(cam.DefaultZoom01);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shot("build_night");
+            yield return new WaitForSecondsRealtime(1f);
+            Application.Quit();
+        }
+    }
+}

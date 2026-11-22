@@ -1,0 +1,295 @@
+using System.Collections.Generic;
+using System.Linq;
+using Talehold.Data;
+using Talehold.View.World3D;
+using UnityEngine;
+using UnityEngine.Rendering;
+using SimTile = Talehold.Data.Tile;
+
+namespace Talehold.View.Main3D
+{
+    /// <summary>
+    /// 맵 정의 → 칠한 디오라마(09 9.0.12 표): 섞임 지도 지형, 숲 띠, 성벽·탑, 시설 외관, 소품.
+    /// 시설이 바뀌면 Rebuild로 건물·소품만 다시 놓는다(지형은 그대로).
+    /// </summary>
+    public sealed class Main3DMap : MonoBehaviour
+    {
+        Main3DArt _art;
+        Main3DConfig _cfg;
+        Main3DCamera _cam;
+        Transform _static, _dynamic;
+        const float WallHeight = 2.4f, TowerHeight = 4.0f, BuildingHeight = 3.8f, AlphaPerTile = 4f;
+
+        /// <param name="baked">에디터 도구가 장면에 구워 둔 지형(같은 맵이면 그대로 쓴다). 빌드에서는 장면에 지형이 있어야 지형 셰이더가 빠지지 않는다.</param>
+        public void Build(MapDef map, PlaceholderArtBalance art, World3dBalance w3, Main3DArt look, Main3DConfig cfg, Main3DCamera cam, Terrain baked = null)
+        {
+            _art = look; _cfg = cfg; _cam = cam;
+            var layout = MapScenery.Analyze(map, art);
+            _static = new GameObject("Static").transform; _static.SetParent(transform, false);
+            if (baked != null) baked.gameObject.SetActive(true);
+            else CreateTerrain(map, layout, look, cfg, _static, null);
+            BuildForest(map);
+            BuildWalls(map, layout);
+            Rebuild(map, art, w3);
+        }
+
+        public void Rebuild(MapDef map, PlaceholderArtBalance art, World3dBalance w3)
+        {
+            if (_dynamic != null) { _cam.NightSwaps.RemoveAll(s => s.r == null || s.r.transform.IsChildOf(_dynamic)); Main3DPlan.Kill(_dynamic.gameObject); }
+            _dynamic = new GameObject("Facilities").transform; _dynamic.SetParent(transform, false);
+            var layout = MapScenery.Analyze(map, art);
+            foreach (var b in World3dPlan.Blocks(map, layout, w3).Where(b => b.Building))
+                PlaceBuilding(b);
+            PlaceProps(layout);
+        }
+
+        // ───────── 지형 ─────────
+
+        /// <summary>맵 → 섞임 지도 지형. 에디터 도구는 terrainAsset 저장 함수를 넘겨 자산으로 굽는다.</summary>
+        public static Terrain CreateTerrain(MapDef map, MapScenery.Layout layout, Main3DArt _art, Main3DConfig _cfg, Transform parent, System.Action<TerrainData> saveAsset)
+        {
+            int W = map.Grid.Width, H = map.Grid.Height, m = _cfg.forestMargin;
+            int tw = W + 2 * m, th = H + 2 * m;
+            int res = Mathf.NextPowerOfTwo(Mathf.CeilToInt(Mathf.Max(tw, th) * AlphaPerTile));
+            var td = new TerrainData { heightmapResolution = 129, alphamapResolution = res, baseMapResolution = 512 };
+            td.SetDetailResolution(128, 16);
+            td.size = new Vector3(Mathf.Max(tw, th), 8f, Mathf.Max(tw, th));
+            saveAsset?.Invoke(td); // 섞임 지도는 자산이 된 뒤에 넣어야 하위 자산으로 저장된다(2차 시험)
+            float size = td.size.x;
+            td.terrainLayers = _art.groundLayers;
+            // 높이: 맵 안 평평, 밖은 완만한 언덕
+            var h = new float[129, 129];
+            for (int z = 0; z < 129; z++)
+                for (int x = 0; x < 129; x++)
+                {
+                    float tx = -m - 0.5f + x / 128f * size, ty = -m - 0.5f + (1 - z / 128f) * size; // 지형 z는 북쪽(−y)으로
+                    float d = Mathf.Max(0, Mathf.Max(Mathf.Max(-tx, tx - (W - 1)), Mathf.Max(-ty, ty - (H - 1))) - 1.5f);
+                    float hill = d <= 0 ? 0 : Mathf.SmoothStep(0, 1, d / 9f) * (0.5f + 0.9f * Mathf.PerlinNoise(tx * 0.09f + 3, ty * 0.09f + 7)) * 2f;
+                    h[z, x] = (0.6f + hill) / 8f;
+                }
+            td.SetHeights(0, 0, h);
+            int L = Mathf.Max(1, _art.groundLayers.Length);
+            var built = new HashSet<SimTile>();
+            foreach (var (tiles, _) in layout.Buildings) foreach (var bt in tiles) built.Add(bt);
+            foreach (var d in map.Buildings.Where(d => d.Valid))
+                for (int by = d.Rect[1]; by < d.Rect[1] + d.Rect[3]; by++)
+                    for (int bx = d.Rect[0]; bx < d.Rect[0] + d.Rect[2]; bx++) built.Add(new SimTile(bx, by));
+            var a = new float[res, res, L];
+            for (int z = 0; z < res; z++)
+                for (int x = 0; x < res; x++)
+                {
+                    float tx = -m - 0.5f + (x + 0.5f) / res * size, ty = -m - 0.5f + (1 - (z + 0.5f) / res) * size;
+                    // 칸 경계를 흐린다: 잡음으로 흔든 점 주변 칸을 쌍선형으로 섞는다
+                    float jx = tx + (Mathf.PerlinNoise(tx * 0.7f, ty * 0.7f) - 0.5f) * 0.9f, jy = ty + (Mathf.PerlinNoise(tx * 0.7f + 31, ty * 0.7f + 17) - 0.5f) * 0.9f;
+                    int x0 = Mathf.FloorToInt(jx), y0 = Mathf.FloorToInt(jy);
+                    float fx = jx - x0, fy = jy - y0;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int dx = k & 1, dy = k >> 1;
+                        float wgt = (dx == 0 ? 1 - fx : fx) * (dy == 0 ? 1 - fy : fy);
+                        int layer = Mathf.Min(L - 1, Main3DPlan.GroundOf(new SimTile(x0 + dx, y0 + dy), layout, W, H, built));
+                        a[z, x, layer] += wgt;
+                    }
+                }
+            td.SetAlphamaps(0, 0, a);
+            td.SyncHeightmap();
+            var go = Terrain.CreateTerrainGameObject(td);
+            go.name = "Terrain";
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(-m - 0.5f, -0.6f, -(-m - 0.5f + size));
+            var t = go.GetComponent<Terrain>();
+            if (_art.terrainMaterial != null) t.materialTemplate = _art.terrainMaterial;
+            t.drawInstanced = true;
+            t.heightmapPixelError = 3f;
+            Main3DPlan.Kill(go.GetComponent<TerrainCollider>());
+            return t;
+        }
+
+        static float GroundY(float tx, float ty, int W, int H)
+        {
+            float d = Mathf.Max(0, Mathf.Max(Mathf.Max(-tx, tx - (W - 1)), Mathf.Max(-ty, ty - (H - 1))) - 1.5f);
+            return d <= 0 ? 0 : Mathf.SmoothStep(0, 1, d / 9f) * (0.5f + 0.9f * Mathf.PerlinNoise(tx * 0.09f + 3, ty * 0.09f + 7)) * 2f;
+        }
+
+        // ───────── 숲 띠 ─────────
+
+        void BuildForest(MapDef map)
+        {
+            int W = map.Grid.Width, H = map.Grid.Height, m = _cfg.forestMargin;
+            var root = Group(_static, "Forest");
+            string[] kinds = { "pine", "pine", "maple", "pine", "maple_b", "pine" };
+            for (float y = -m + 1; y < H + m - 1; y += 2.1f)
+                for (float x = -m + 1; x < W + m - 1; x += 2.1f)
+                {
+                    float px = x + (Hash(x, y, 1) - 0.5f) * 1.8f, py = y + (Hash(x, y, 2) - 0.5f) * 1.8f;
+                    float d = Mathf.Max(Mathf.Max(-px, px - (W - 1)), Mathf.Max(-py, py - (H - 1)));
+                    if (d < 0.6f) continue;
+                    if (Hash(x, y, 3) > Mathf.Lerp(0.45f, 0.97f, Mathf.Clamp01(d / 6f))) continue;
+                    string kind = kinds[(int)(Hash(x, y, 4) * kinds.Length) % kinds.Length];
+                    if (_art.Find(kind) == null) kind = "pine";
+                    float hgt = (kind == "pine" ? 4.4f : 3.8f) * (0.8f + Hash(x, y, 5) * 0.5f);
+                    Place(root, kind, new Vector3(px, GroundY(px, py, W, H) - 0.05f, -py), Hash(x, y, 6) * 360f, hgt, shadows: d < 8f);
+                }
+            for (int i = 0; i < 30; i++)
+            {
+                float px = -m + Hash(i, 91, 7) * (W + 2 * m), py = -m + Hash(i, 92, 8) * (H + 2 * m);
+                float d = Mathf.Max(Mathf.Max(-px, px - (W - 1)), Mathf.Max(-py, py - (H - 1)));
+                if (d < 2f) continue;
+                Place(root, "rock", new Vector3(px, GroundY(px, py, W, H) - 0.1f, -py), i * 47f, 0.9f + Hash(i, 93, 9) * 1.2f);
+            }
+        }
+
+        // ───────── 성벽 ─────────
+
+        void BuildWalls(MapDef map, MapScenery.Layout layout)
+        {
+            var root = Group(_static, "Walls");
+            var towers = new HashSet<SimTile>(map.Towers.Select(t => SimTile.From(t.Pos)));
+            var model = _art.Find("wall");
+            if (model != null)
+            {
+                foreach (var (start, n, horizontal) in Main3DPlan.WallRuns(layout.Walls))
+                {
+                    var center = horizontal ? new Vector3(start.X + (n - 1) * 0.5f, 0, -start.Y) : new Vector3(start.X, 0, -(start.Y + (n - 1) * 0.5f));
+                    PlaceStretched(root, model, center, horizontal, n + 0.15f, WallHeight);
+                }
+            }
+            foreach (var t in towers.OrderBy(t => t.Y).ThenBy(t => t.X))
+                Place(root, "tower", new Vector3(t.X, 0, -t.Y), 0, TowerHeight);
+        }
+
+        /// <summary>긴 줄은 모델의 제 길이 토막으로 나눠 잇는다(한 토막을 길게 늘이면 텍스처가 늘어난다). 긴 축을 감지해 줄 방향에 맞춘다(2차 시험 2b).</summary>
+        void PlaceStretched(Transform parent, Main3DArt.Model model, Vector3 center, bool alongX, float length, float height)
+        {
+            var probe = Spawn(parent, model);
+            var b0 = BoundsOf(probe);
+            Main3DPlan.Kill(probe);
+            bool longZ = b0.size.z > b0.size.x;
+            float s = height / Mathf.Max(0.001f, b0.size.y);
+            float natural = Mathf.Max(b0.size.x, b0.size.z) * s;
+            int n = Mathf.Max(1, Mathf.RoundToInt(length / Mathf.Max(0.5f, natural)));
+            float seg = length / n, k = seg / Mathf.Max(0.01f, natural) * 1.03f;
+            var dir = alongX ? Vector3.right : Vector3.forward;
+            for (int i = 0; i < n; i++)
+            {
+                var go = Spawn(parent, model);
+                go.transform.localScale = longZ ? new Vector3(s, s, s * k) : new Vector3(s * k, s, s);
+                float yaw = (alongX ? 0f : 90f) + (longZ ? 90f : 0f) + (i % 2 == 0 ? 0f : 180f);
+                Settle(go, center + dir * ((i + 0.5f) * seg - length * 0.5f), yaw);
+            }
+        }
+
+        // ───────── 시설 ─────────
+
+        void PlaceBuilding(World3dPlan.Block b)
+        {
+            string facade = Main3DPlan.Lookup(_cfg.Facades, b.Place, _cfg.defaultFacade);
+            var model = _art.Find(facade);
+            if (model == null) return;
+            var r = b.Area;
+            float yaw = FacingYaw(b);
+            bool swap = Mathf.Abs(Mathf.DeltaAngle(yaw, 90f)) < 1f || Mathf.Abs(Mathf.DeltaAngle(yaw, 270f)) < 1f;
+            var go = Spawn(_dynamic, model);
+            go.name = "Facility_" + b.Place;
+            var bb = BoundsOf(go);
+            float fw = swap ? r.height : r.width, fh = swap ? r.width : r.height;
+            float s = Mathf.Min(Mathf.Max(fw / Mathf.Max(0.01f, bb.size.x), fh / Mathf.Max(0.01f, bb.size.z)) * 0.98f, BuildingHeight / Mathf.Max(0.01f, bb.size.y));
+            go.transform.localScale = Vector3.one * s;
+            Settle(go, Main3DPlan.CenterOf(r), yaw);
+        }
+
+        /// <summary>문이 있는 변을 정면으로(모델 정면은 yaw 0에서 남쪽 = Sim +y). 문이 없으면 남쪽.</summary>
+        static float FacingYaw(World3dPlan.Block b)
+        {
+            var d = b.Def;
+            if (d == null || d.Doors == null || d.Doors.Count == 0) return 0f;
+            var r = b.Area;
+            var door = d.Doors[0];
+            int dx = door[0], dy = door[1];
+            if (dy >= r.yMax - 1) return 0f;    // 남
+            if (dy <= r.yMin) return 180f;      // 북
+            if (dx >= r.xMax - 1) return 270f;  // 동
+            if (dx <= r.xMin) return 90f;       // 서
+            return 0f;
+        }
+
+        // ───────── 소품 ─────────
+
+        void PlaceProps(MapScenery.Layout layout)
+        {
+            var root = Group(_dynamic, "Props");
+            foreach (var p in layout.Props)
+            {
+                var rule = _cfg.PropOf(p.Kind);
+                if (rule == null || rule.models.Length == 0) continue;
+                string id = rule.models[(int)(Hash(p.X, p.Y, 12) * rule.models.Length) % rule.models.Length];
+                if (_art.Find(id) == null) id = rule.models[0];
+                float yaw = rule.alongDir ? (p.Dir % 2 == 0 ? 0f : 90f) : Hash(p.X, p.Y, 11) * 360f;
+                Place(root, id, new Vector3(p.X, 0, -p.Y), yaw, rule.height * Mathf.Max(0.6f, p.Scale), rule.shadows);
+            }
+        }
+
+        // ───────── 공통 ─────────
+
+        GameObject Place(Transform parent, string id, Vector3 pos, float yaw, float height, bool shadows = true)
+        {
+            var model = _art.Find(id);
+            if (model == null) return null;
+            var go = Spawn(parent, model);
+            var b = BoundsOf(go);
+            go.transform.localScale = Vector3.one * (height / Mathf.Max(0.001f, b.size.y));
+            Settle(go, pos, yaw);
+            if (!shadows) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            return go;
+        }
+
+        GameObject Spawn(Transform parent, Main3DArt.Model model)
+        {
+            var go = Instantiate(model.prefab, parent);
+            go.name = model.id;
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                if (model.material != null) r.sharedMaterials = r.sharedMaterials.Select(_ => model.material).ToArray();
+                if (model.night != null) _cam.NightSwaps.Add((r, model.material, model.night));
+            }
+            return go;
+        }
+
+        static Bounds BoundsOf(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one);
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        /// <summary>회전을 정하고 바닥 가운데가 pos에 오게 옮긴다(피벗이 어디든).</summary>
+        static void Settle(GameObject go, Vector3 pos, float yaw)
+        {
+            var t = go.transform;
+            t.rotation = Quaternion.Euler(0, yaw, 0);
+            t.position = Vector3.zero;
+            var b = BoundsOf(go);
+            t.position = pos + new Vector3(-b.center.x, -b.min.y, -b.center.z);
+        }
+
+        static Transform Group(Transform parent, string name)
+        {
+            var g = new GameObject(name).transform;
+            g.SetParent(parent, false);
+            return g;
+        }
+
+        /// <summary>좌표 고정 해시(같은 맵이면 같은 자리). System.Random을 쓰지 않는다.</summary>
+        static float Hash(float x, float y, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)(Mathf.RoundToInt(x * 10) * 73856093) ^ (uint)(Mathf.RoundToInt(y * 10) * 19349663) ^ (uint)(seed * 83492791);
+                h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+                return (h & 0xFFFFFF) / (float)0x1000000;
+            }
+        }
+    }
+}

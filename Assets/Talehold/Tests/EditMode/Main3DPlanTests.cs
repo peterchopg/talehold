@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using Talehold.Data;
+using Talehold.View.Main3D;
+using UnityEngine;
+
+namespace Talehold.Tests.EditMode
+{
+    /// <summary>Main3D 보는 규칙(09 9.0.12).</summary>
+    public sealed class Main3DPlanTests
+    {
+        static Main3DConfig Config() => Main3DConfig.Parse(File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Data", "view3d.json")));
+
+        [Test]
+        public void GroundOf_FieldPathInsideOutside()
+        {
+            var layout = new MapScenery.Layout();
+            layout.Inside.Add(new Tile(1, 1)); layout.Inside.Add(new Tile(2, 1)); layout.Inside.Add(new Tile(3, 1));
+            layout.Path.Add(new Tile(2, 1));
+            layout.Field.Add(new Tile(3, 1));
+            Assert.AreEqual(Main3DPlan.Grass, Main3DPlan.GroundOf(new Tile(1, 1), layout, 8, 8));
+            Assert.AreEqual(Main3DPlan.Dirt, Main3DPlan.GroundOf(new Tile(2, 1), layout, 8, 8));
+            Assert.AreEqual(Main3DPlan.Soil, Main3DPlan.GroundOf(new Tile(3, 1), layout, 8, 8));
+            Assert.AreEqual(Main3DPlan.DarkGrass, Main3DPlan.GroundOf(new Tile(5, 5), layout, 8, 8), "성 밖");
+            Assert.AreEqual(Main3DPlan.DarkGrass, Main3DPlan.GroundOf(new Tile(-1, 0), layout, 8, 8), "맵 밖");
+            Assert.AreEqual(Main3DPlan.Grass, Main3DPlan.GroundOf(new Tile(5, 5), layout, 8, 8, new HashSet<Tile> { new Tile(5, 5) }), "건물 벽 칸");
+        }
+
+        [Test]
+        public void ModelOf_FallsBackToSpecies()
+        {
+            var cfg = Config();
+            bool Has(string id) => id == "garon" || id == "bron" || id == "mira";
+            Assert.AreEqual("garon", Main3DPlan.ModelOf("garon", "orc", Has, cfg.Species, cfg.defaultModel));
+            Assert.AreEqual("garon", Main3DPlan.ModelOf("gruk", "orc", Has, cfg.Species, cfg.defaultModel));
+            Assert.AreEqual("bron", Main3DPlan.ModelOf("oswald", "dwarf", Has, cfg.Species, cfg.defaultModel));
+            Assert.AreEqual("mira", Main3DPlan.ModelOf("riel", "elf", Has, cfg.Species, cfg.defaultModel));
+            Assert.AreEqual("mira", Main3DPlan.ModelOf("x", "unknown_race", Has, cfg.Species, cfg.defaultModel));
+        }
+
+        [Test]
+        public void Config_EveryMotionMapsToKnownClip()
+        {
+            var cfg = Config();
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(data.IsValid, string.Join("\n", data.Errors.Select(e => e.ToString())));
+            var known = new HashSet<string> { "Idle_A", "Walking_A", "Running_A", "Hammering", "Digging", "Sit_Chair_Idle", "Lie_Idle", "Interact", "Cheering" };
+            foreach (var m in data.Data.Motions.Motions)
+                Assert.IsTrue(known.Contains(Main3DPlan.Lookup(cfg.Clips, m.Id, cfg.defaultClip)), m.Id);
+            Assert.AreEqual("Walking_A", Main3DPlan.Lookup(cfg.Clips, "walk", cfg.defaultClip));
+            Assert.AreEqual("Idle_A", Main3DPlan.Lookup(cfg.Clips, "no_such_motion", cfg.defaultClip));
+        }
+
+        [Test]
+        public void Config_EveryFacilityHasFacadeEntry()
+        {
+            var cfg = Config();
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            foreach (var f in data.Data.Facilities.Values.SelectMany(l => l))
+                Assert.IsTrue(cfg.Facades.ContainsKey(f.Id), "view3d.json facades에 없음: " + f.Id);
+        }
+
+        [Test]
+        public void WallRuns_GroupsStraightLines()
+        {
+            var walls = new HashSet<Tile>();
+            for (int x = 0; x < 6; x++) walls.Add(new Tile(x, 0)); // 가로 6
+            for (int y = 1; y < 5; y++) walls.Add(new Tile(0, y));  // 세로 4 (모서리는 가로에 속함)
+            var runs = Main3DPlan.WallRuns(walls);
+            Assert.AreEqual(2, runs.Count);
+            Assert.IsTrue(runs.Any(r => r.horizontal && r.length == 6));
+            Assert.IsTrue(runs.Any(r => !r.horizontal && r.length == 4 && r.start.Equals(new Tile(0, 1))));
+            Assert.AreEqual(walls.Count, runs.Sum(r => r.length), "모든 성벽 칸이 한 번씩");
+        }
+
+        [Test]
+        public void Sun_LowAutumnAndLamps()
+        {
+            for (float h = 0; h < 24; h += 0.5f)
+            {
+                var (elev, _, _) = Main3DPlan.Sun(h);
+                Assert.LessOrEqual(elev, 45.01f);
+            }
+            Assert.IsTrue(Main3DPlan.LampsOn(20f));
+            Assert.IsFalse(Main3DPlan.LampsOn(12f));
+        }
+
+        [Test]
+        public void CenterOf_TileCentersOnIntegers()
+        {
+            var c = Main3DPlan.CenterOf(new RectInt(4, 6, 3, 2));
+            Assert.AreEqual(new Vector3(5f, 0f, -6.5f), c);
+        }
+    }
+}

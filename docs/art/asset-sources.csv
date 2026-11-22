@@ -215,3 +215,25 @@ Assets/Art3D/Trial2/Props/cart/cart.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/
 Assets/Art3D/Trial2/Props/hammer/hammer.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/art/concepts/trial2/prop_hammer.png,삼각형 1000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기 (2b),VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/hoe/hoe.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/art/concepts/trial2/prop_hoe.png,삼각형 1212·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기 (2b),VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/lantern/glow/emission.png,docs/art/tools/window_emission.py,2026-11-22,같은 폴더 base_color.png의 등불 유리,색 선택 · 작은 점 제거 · 흐림,원본과 같음
+docs/art/concepts/trial2/nat_maple.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·nat_pine을 붙인 새 대화 · 둥글고 빽빽한 수관 (단풍나무 교체),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/trial2/nat_maple_b.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·nat_pine을 붙인 새 대화 · 둥글고 빽빽한 수관 (단풍나무 교체),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Nature/maple/maple.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/art/concepts/trial2/nat_maple.png,삼각형 5634·텍스처 1K·피벗 바닥 · 내장 텍스처 추출,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Nature/maple_b/maple_b.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/art/concepts/trial2/nat_maple_b.png,삼각형 4782·텍스처 1K·피벗 바닥 · 내장 텍스처 추출,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/char_riel.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/riel/riel.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_riel.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_thor.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/thor/thor.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_thor.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_hanel.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/hanel/hanel.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_hanel.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_albert.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/albert/albert.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_albert.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_pia.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/pia/pia.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_pia.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_oswald.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/oswald/oswald.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_oswald.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_cedric.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/cedric/cedric.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_cedric.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_gruk.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/gruk/gruk.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_gruk.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_ella.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/ella/ella.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_ella.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11

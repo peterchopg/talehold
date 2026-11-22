@@ -1,0 +1,223 @@
+using System.Linq;
+using Talehold.Sim.AI;
+using Talehold.Sim.Core;
+using Talehold.Sim.Fortress;
+using Talehold.View.Battle;
+using Talehold.View.Bubbles;
+using Talehold.View.Characters;
+using Talehold.View.Events;
+using Talehold.View.Feed;
+using Talehold.View.Info;
+using Talehold.View.Map;
+using Talehold.View.Portraits;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Talehold.View.Main3D
+{
+    /// <summary>
+    /// Main3D 장면(09 9.0.12): 실제 Sim·HUD·패널은 Main과 같고, 세계 화면만 칠한 디오라마로 바꾼다.
+    /// 2D 화이트박스 맵·표식은 선택 상태와 패널이 쓰는 격자 때문에 만들되 숨긴다.
+    ///
+    /// 조작: 좌클릭 주민 선택 · 우클릭 선택 주민 이동 · 왼쪽 끌기/WASD 이동 · 휠 확대 · Q/E·가운데 끌기 회전
+    ///       Space 일시정지 · 1/2/3 속도 · F 따라가기
+    /// </summary>
+    [RequireComponent(typeof(SimRunner))]
+    public sealed class Main3DBootstrap : MonoBehaviour
+    {
+        public Main3DArt Art;
+        /// <summary>에디터 도구가 구운 지형(맵 ID와 함께). 다른 맵이면 실행 중에 만든다.</summary>
+        public Terrain BakedTerrain;
+        public string BakedMapId;
+
+        SimRunner _runner;
+        Main3DConfig _cfg;
+        WhiteboxMapView _map2d;
+        CharacterMarkers _markers;
+        SpeechBubbles _bubbles;
+        FeedPanel _feed;
+        PortraitPanel _portraits;
+        InfoPanel _info;
+        PhasePanel _phase;
+        DeploymentPanel _deploy;
+        DecisionPanel _decisions;
+        Jobs.JobBoardPanel _jobs;
+        Fortress.FacilityBoardPanel _facilities;
+        Ui.GameHud _hud;
+        Main3DCamera _cam;
+        Main3DMap _map;
+        Main3DResidents _residents;
+        Main3DOverlay _overlay;
+        CharacterId? _following;
+        bool _mapDirty, _built;
+
+        public Main3DCamera CameraRig => _cam;
+        public Main3DResidents Residents => _residents;
+        public CharacterMarkers Markers => _markers;
+        public SimRunner Runner => _runner;
+
+        void Start() => Build();
+
+        /// <summary>Sim이 준비된 뒤 화면을 만든다. 에디터 스냅샷 도구도 직접 부른다.</summary>
+        public bool Build()
+        {
+            if (_built) return true;
+            _runner = GetComponent<SimRunner>();
+            if (!_runner.Begin() || Art == null) return false;
+            var world = _runner.World;
+            var data = _runner.Data;
+            _cfg = Main3DConfig.Load();
+
+            // 숨긴 2D: 선택 상태(CharacterMarkers)와 격자를 쓰는 패널을 위해
+            _map2d = new GameObject("Map 2D (hidden)").AddComponent<WhiteboxMapView>();
+            _map2d.transform.SetParent(transform, false);
+            _map2d.Build(world.Map.Def, data.Strings, data.Balance.PlaceholderArt);
+            _markers = new GameObject("Characters 2D (hidden)").AddComponent<CharacterMarkers>();
+            _markers.transform.SetParent(transform, false);
+            _markers.Build(world, _map2d.Grid, data.Balance.PlaceholderArt);
+
+            var grid = world.Map.Grid;
+            _cam = new GameObject("Main3D Camera").AddComponent<Main3DCamera>();
+            _cam.transform.SetParent(transform, false);
+            _cam.tag = "MainCamera";
+            _cam.Build(_cfg.camera, new RectInt(0, 0, grid.Width, grid.Height), Art.post, Art.rendererIndex);
+            var start = world.Map.Def.Spawn ?? new[] { grid.Width / 2, grid.Height / 2 };
+            _cam.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
+            foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                if (c != _cam.Camera) c.gameObject.SetActive(false); // 장면의 기본 카메라는 끈다
+
+            _map = new GameObject("Diorama").AddComponent<Main3DMap>();
+            _map.transform.SetParent(transform, false);
+            var baked = BakedTerrain != null && BakedMapId == world.Map.Def.Id ? BakedTerrain : null;
+            if (BakedTerrain != null && baked == null) BakedTerrain.gameObject.SetActive(false);
+            _map.Build(world.Map.Def, data.Balance.PlaceholderArt, data.Balance.World3d, Art, _cfg, _cam, baked);
+
+            _residents = new GameObject("Residents 3D").AddComponent<Main3DResidents>();
+            _residents.transform.SetParent(transform, false);
+            _residents.Build(world, data, Art, _cfg, _cam);
+            _markers.Focused = id => { var at = _residents.PositionOf(id); if (at.HasValue) _cam.Target = at.Value; };
+
+            _bubbles = new GameObject("Bubbles (data)").AddComponent<SpeechBubbles>();
+            _bubbles.transform.SetParent(transform, false);
+            _bubbles.Build(world, data, _markers, _cam.Camera, _map2d);
+            _markers.HasBubble = id => _bubbles.Board.Active.Any(b => b.Speaker == id);
+            _overlay = new GameObject("Overlay 3D").AddComponent<Main3DOverlay>();
+            _overlay.transform.SetParent(transform, false);
+            _overlay.Build(world, _residents, _bubbles.Board);
+
+            _feed = Make<FeedPanel>("Feed"); _feed.Build(world, data, _markers, _cam.Camera);
+            _portraits = Make<PortraitPanel>("Portraits"); _portraits.Build(world, data, _markers, _cam.Camera);
+            _info = Make<InfoPanel>("Info"); _info.Build(_runner);
+            _portraits.OpenInfo = _info.Show;
+            _phase = Make<PhasePanel>("Phase"); _phase.Build(_runner);
+            _decisions = Make<DecisionPanel>("Decisions"); _decisions.Build(_runner);
+            _jobs = Make<Jobs.JobBoardPanel>("Jobs"); _jobs.Build(_runner);
+            _facilities = Make<Fortress.FacilityBoardPanel>("Facilities"); _facilities.Build(_runner);
+            _facilities.PlacementCenter = () => World3D.World3dPlan.ToTile(_cam.Target);
+            _facilities.FocusPlacement = tile => { _following = null; _cam.Target = World3D.World3dPlan.ToWorld(tile.X, tile.Y); };
+            world.Events.Subscribe(OnSimEvents);
+
+            _hud = Make<Ui.GameHud>("HUD");
+            _hud.Build(_runner, _markers, null, _feed, _portraits, _info, _decisions, _jobs, _facilities); // 화면 오버레이
+            _hud.OnToggleFollow = ToggleFollow;
+            _hud.IsFollowing = id => _following == id;
+            _deploy = Make<DeploymentPanel>("Deployment"); _deploy.Build(_runner);
+            _deploy.Mount((RectTransform)_hud.Canvas.transform);
+            _hud.OnWar = _deploy.Toggle;
+            _phase.Mount((RectTransform)_hud.Canvas.transform);
+            _bubbles.Blockers = _hud.Blockers;
+
+            foreach (var go in new[] { _map2d.gameObject, _markers.gameObject, _bubbles.gameObject }) go.SetActive(false);
+            _built = true;
+            Refresh(true);
+            return true;
+        }
+
+        T Make<T>(string name) where T : Component
+        {
+            var t = new GameObject(name).AddComponent<T>();
+            t.transform.SetParent(transform, false);
+            return t;
+        }
+
+        void OnSimEvents(System.Collections.Generic.IReadOnlyList<SimEvent> batch)
+        {
+            foreach (var e in batch)
+                if (e is FacilitiesChanged || e is SceneryCleared) _mapDirty = true;
+        }
+
+        void Update()
+        {
+            if (!_built) return;
+            if (_mapDirty)
+            {
+                _mapDirty = false;
+                _map.Rebuild(_runner.World.Map.Def, _runner.Data.Balance.PlaceholderArt, _runner.Data.Balance.World3d);
+            }
+            HandleInput();
+            Refresh(false);
+        }
+
+        /// <summary>그리기만. 에디터 도구가 틱을 직접 돌린 뒤 부른다.</summary>
+        public void Refresh(bool everything)
+        {
+            float alpha = _runner.Paused ? 1f : _runner.TickAlpha;
+            _markers.Refresh(_runner.World, alpha); // 숨김: 선택·이름 상태만 갱신
+            _residents.Refresh(_runner.World, alpha, _markers.Selected);
+            if (_following.HasValue)
+            {
+                var at = _markers.Selected == _following ? _residents.PositionOf(_following.Value) : null;
+                if (at.HasValue) _cam.Target = at.Value; else _following = null;
+            }
+            _cam.ApplyHour(_runner.World.Clock.MinuteOfDay / 60f);
+            _cam.Apply();
+            _overlay.Refresh(_cam, _markers.Selected);
+            if (everything) _hud?.Refresh();
+            _deploy?.Refresh();
+            _phase?.Refresh();
+        }
+
+        void ToggleFollow(CharacterId id)
+        {
+            if (_following == id) _following = null;
+            else if (_markers.Selected == id) _following = id;
+            _hud?.Refresh();
+        }
+
+        void HandleInput()
+        {
+            var keyboard = Keyboard.current;
+            var mouse = Mouse.current;
+            bool overUi = Ui.GameHud.PointerOverUi();
+            if (keyboard != null)
+            {
+                if (keyboard.escapeKey.wasPressedThisFrame) _hud.SelectScenery(null);
+                if (!_info.Open.HasValue && !_jobs.IsOpen && !_facilities.IsOpen && !_deploy.IsOpen) // 07 7.8·7.5·7.9: 창이 열리면 시간 조작 막기
+                {
+                    if (keyboard.spaceKey.wasPressedThisFrame) _runner.Paused = !_runner.Paused;
+                    if (keyboard.digit1Key.wasPressedThisFrame) _runner.SpeedIndex = 0;
+                    if (keyboard.digit2Key.wasPressedThisFrame) _runner.SpeedIndex = 1;
+                    if (keyboard.digit3Key.wasPressedThisFrame) _runner.SpeedIndex = 2;
+                    if (keyboard.fKey.wasPressedThisFrame && _markers.Selected.HasValue) ToggleFollow(_markers.Selected.Value);
+                }
+            }
+            if (_cam.HandleInput(overUi)) _following = null;
+            if (mouse == null || overUi) return;
+            var screen = mouse.position.ReadValue();
+            var tile = _cam.TileUnder(screen);
+            if (_facilities.InPlacement)
+            {
+                if (tile.HasValue) _facilities.PointPlacement(tile.Value, mouse.delta.ReadValue().sqrMagnitude > 0f, mouse.leftButton.wasReleasedThisFrame && !_cam.WasDrag);
+                return;
+            }
+            if (mouse.leftButton.wasReleasedThisFrame && !_cam.WasDrag)
+            {
+                _markers.Selected = _residents.Pick(screen);
+                bool scenery = !_markers.Selected.HasValue && tile.HasValue && _runner.World.Map.ResourceAt(tile.Value) != null;
+                _hud.SelectScenery(scenery ? tile : null);
+            }
+            if (tile.HasValue && mouse.rightButton.wasPressedThisFrame && _markers.Selected.HasValue)
+                _runner.World.Enqueue(new DebugMoveCommand(_markers.Selected.Value, tile.Value));
+        }
+    }
+}
