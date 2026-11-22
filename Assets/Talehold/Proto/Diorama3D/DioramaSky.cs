@@ -13,6 +13,15 @@ namespace Talehold.Proto.Diorama
         public Light[] Lamps = new Light[0];
         public Renderer[] LampGlows = new Renderer[0];
         public Material GlowOn, GlowOff;
+        /// <summary>낮·밤 재질을 통째로 바꾸는 렌더러(2차 시험: 텍스처에 칠해진 창이 밤에만 빛난다).</summary>
+        public NightSwap[] NightSwaps = new NightSwap[0];
+
+        [System.Serializable]
+        public struct NightSwap
+        {
+            public Renderer Renderer;
+            public Material Day, Night;
+        }
         public float Hour = 15.5f;
         public float LampsOn = 18f, LampsOff = 6f;
         /// <summary>남쪽에서 본 해의 방위(도). 오후 해가 화면 왼쪽 뒤에서 비치게 둔다.</summary>
@@ -80,6 +89,8 @@ namespace Talehold.Proto.Diorama
                 for (int k = 0; k < Lamps.Length; k++) if (Lamps[k] != null) Lamps[k].enabled = lamps;
                 for (int k = 0; k < LampGlows.Length; k++)
                     if (LampGlows[k] != null) LampGlows[k].sharedMaterial = lamps ? GlowOn : GlowOff;
+                for (int k = 0; k < NightSwaps.Length; k++)
+                    if (NightSwaps[k].Renderer != null) NightSwaps[k].Renderer.sharedMaterial = lamps ? NightSwaps[k].Night : NightSwaps[k].Day;
             }
         }
     }

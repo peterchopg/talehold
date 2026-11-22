@@ -25,10 +25,18 @@ namespace Talehold.Tools.Editor
             imp.importLights = false;
             imp.importBlendShapes = false;
             // VARCO 3D FBX는 Z 위 축으로 나온다: 축 변환을 구워 Y 위로 세운다
-            if (assetPath.Contains("/Props/")) imp.bakeAxisConversion = true;
+            if (assetPath.Contains("/Props/") || assetPath.Contains("/Trial2/")) imp.bakeAxisConversion = true;
             bool character = assetPath.Contains("/Characters/");
             bool anim = assetPath.Contains("/Animations/");
-            if (character || anim)
+            if ((character || anim) && assetPath.Contains("/Trial2/") && !assetPath.Contains("_unrigged"))
+            {
+                // VARCO AI 리깅: 사람형 뼈대(Hips·Spine·Neck·Head…) → Humanoid로 클립을 공유한다(09 9.0.5)
+                imp.animationType = ModelImporterAnimationType.Human;
+                imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                imp.importAnimation = true;
+                imp.optimizeGameObjects = false;
+            }
+            else if (character || anim)
             {
                 imp.animationType = ModelImporterAnimationType.Generic;
                 imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
@@ -44,7 +52,7 @@ namespace Talehold.Tools.Editor
 
         void OnPreprocessAnimation()
         {
-            if (!assetPath.StartsWith(Root, StringComparison.Ordinal) || !assetPath.Contains("/Animations/")) return;
+            if (!assetPath.StartsWith(Root, StringComparison.Ordinal) || !(assetPath.Contains("/Animations/") || (assetPath.Contains("/Trial2/") && assetPath.Contains("/Characters/")))) return;
             var imp = (ModelImporter)assetImporter;
             var clips = imp.defaultClipAnimations;
             if (clips == null || clips.Length == 0) return;
@@ -72,7 +80,8 @@ namespace Talehold.Tools.Editor
             imp.textureCompression = TextureImporterCompression.Uncompressed;
             imp.mipmapEnabled = !assetPath.Contains("/Palette/");
             imp.filterMode = assetPath.Contains("/Palette/") ? FilterMode.Point : FilterMode.Bilinear;
-            imp.wrapMode = TextureWrapMode.Clamp;
+            imp.wrapMode = assetPath.Contains("/Ground/") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            if (assetPath.Contains("/Ground/")) imp.textureCompression = TextureImporterCompression.CompressedHQ;
             if (assetPath.Contains("/UI/")) { imp.textureType = TextureImporterType.Sprite; imp.alphaIsTransparency = true; }
         }
     }

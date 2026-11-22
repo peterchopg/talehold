@@ -1,0 +1,1 @@
+default_zoom_yaw25 empty_ground=0.526 empty_grass=0.388

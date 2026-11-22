@@ -77,6 +77,13 @@ namespace Talehold.Proto.Diorama
             for (int i = 0; i < _marks.Count; i++)
             {
                 var m = _marks[i];
+                // 숨긴 주민(2차 시험의 KayKit 주민 등)에게는 말풍선·동기 아이콘을 띄우지 않는다
+                if (!m.who.gameObject.activeInHierarchy)
+                {
+                    m.bubble.gameObject.SetActive(false);
+                    m.icon.gameObject.SetActive(false);
+                    continue;
+                }
                 if (m.bubble.gameObject.activeSelf && Application.isPlaying && Time.time > m.until)
                     m.bubble.gameObject.SetActive(false);
                 var sp = _cam.WorldToScreenPoint(m.who.HeadTop);

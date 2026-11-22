@@ -2,9 +2,9 @@
   "comment": "3D 디오라마 시험(09 9.0.11) 수치. 카메라는 9.0.2, 화풍은 9.0.3. 동작 하나 = motions에 한 줄 + 클립 하나.",
   "camera": {
     "fov": 30,
-    "pitchNear": 40,
-    "pitchDefault": 50,
-    "pitchFar": 60,
+    "pitchNear": 32,
+    "pitchDefault": 40,
+    "pitchFar": 52,
     "distNear": 9,
     "distDefault": 23,
     "distFar": 46,

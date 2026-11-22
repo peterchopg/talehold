@@ -7,7 +7,7 @@ namespace Talehold.Proto.Diorama
 {
     /// <summary>
     /// Kingdoms and Castles식 내려다보기 카메라(09 9.0.2).
-    /// 원근 30°, 기울기는 확대와 함께 40°(가까이)~50°(기본)~60°(멀리), 방위 자유 회전, 연속 확대(세 지점에서 살짝 멈춤), 끌기·WASD 이동.
+    /// 원근 30°, 기울기는 확대와 함께 32°(가까이)~40°(기본)~52°(멀리), 방위 자유 회전, 연속 확대(세 지점에서 살짝 멈춤), 끌기·WASD 이동.
     /// </summary>
     public sealed class DioramaCamera : MonoBehaviour
     {
@@ -38,7 +38,7 @@ namespace Talehold.Proto.Diorama
 
         public float Distance => Mathf.Lerp(Config.distNear, Config.distFar, Zoom01);
 
-        /// <summary>기울기: 가까이 40° → 기본 50° → 멀리 60°, 기본 지점을 꺾는 두 구간 선형.</summary>
+        /// <summary>기울기: 가까이 32° → 기본 40° → 멀리 52°, 기본 지점을 꺾는 두 구간 선형.</summary>
         public float Pitch
         {
             get
