@@ -88,7 +88,7 @@ namespace Talehold.View.Info
             string race = data.Races.Find(r => r.Id == c.RaceId)?.Name ?? c.RaceId;
             string age = data.Ages.Find(a => a.Id == c.AgeId)?.Name ?? c.AgeId;
             string job = c.JobId == null ? s.Get("info.no_job") : data.Job(c.JobId)?.Name ?? c.JobId;
-            info.Header = s.Get("info.header", c.Name, race, age, job);
+            info.Header = s.Get("info.header", c.Name, race, age, s.Get("gender." + c.GenderId), job);
 
             BuildAction(info, c, data);
 

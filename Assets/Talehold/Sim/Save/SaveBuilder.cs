@@ -61,6 +61,9 @@ namespace Talehold.Sim.Save
                 case AssignJobCommand a:
                     i.Args.Add(Id(a.Character)); i.Args.Add(a.Job);
                     break;
+                case SetFarmPreferenceCommand farm:
+                    i.Args.Add(farm.Crop);
+                    break;
                 case Fortress.OrderBuildCommand ob:
                     i.Args.Add(ob.Facility);
                     if (ob.Anchor is Tile buildAnchor)
@@ -125,6 +128,7 @@ namespace Talehold.Sim.Save
                 case nameof(AcknowledgeCommand): return new AcknowledgeCommand();
                 case nameof(ConfirmDeploymentCommand): return new ConfirmDeploymentCommand();
                 case nameof(AssignJobCommand): return new AssignJobCommand(Char(a[0]), a[1]);
+                case nameof(SetFarmPreferenceCommand): return new SetFarmPreferenceCommand(a[0]);
                 case nameof(Fortress.OrderBuildCommand): return new Fortress.OrderBuildCommand(a[0],
                     a.Count == 1 ? (Tile?)null : new Tile(int.Parse(a[1], Inv), int.Parse(a[2], Inv)));
                 case nameof(Fortress.OrderMoveFacilityCommand): return new Fortress.OrderMoveFacilityCommand(a[0],

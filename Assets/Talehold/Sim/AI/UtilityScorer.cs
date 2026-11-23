@@ -5,6 +5,7 @@ using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Log;
+using Talehold.Sim.Economy;
 
 namespace Talehold.Sim.AI
 {
@@ -38,7 +39,7 @@ namespace Talehold.Sim.AI
         /// <param name="isCurrent">지금 하고 있는 행동이면 관성 보너스를 준다.</param>
         /// <param name="extras">관계·기억·명령 압력처럼 다른 시스템이 계산한 가산 항목.</param>
         public ActionScore Score(ActionDef action, Character c, IInputSource inputs, Pcg32 ai, bool isCurrent,
-            IReadOnlyList<ScoreFactor> extras = null, CharacterId? target = null)
+            IReadOnlyList<ScoreFactor> extras = null, CharacterId? target = null, FarmTask? farmTask = null)
         {
             // 곱셈 항목. 각 고려 요소의 "평소 수준(기준 입력)이었다면" 값도 같이 구해 둔다 (04 4.11).
             int n = action.Considerations.Count;
@@ -97,7 +98,7 @@ namespace Talehold.Sim.AI
             }
             factors.AddRange(additive);
 
-            return new ActionScore(action.Id, target, score, factors);
+            return new ActionScore(action.Id, target, score, factors, farmTask);
         }
 
         /// <summary>

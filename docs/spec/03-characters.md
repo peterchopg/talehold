@@ -6,7 +6,7 @@
 
 | 레이어 | 변하는가 | 내용 |
 |--------|----------|------|
-| 정체성 | 거의 고정 | 이름, 종족, 나이대, 외모, 배경, 핵심 특성 |
+| 정체성 | 거의 고정 | 이름, 종족, 나이대, 성별, 외모, 배경, 핵심 특성 |
 | 능력치 | 느리게 | 근력, 민첩, 지능, 의지, 매력, 손재주 |
 | 기술 | 경험으로 | 근접전, 사격, 마법, 농업, 제작, 요리, 치유, 지휘 |
 | 성향 | 사건으로 | 특성(Trait), 가치관, 관심사, 종족 태도 |
@@ -34,6 +34,7 @@ class Character {
     string ArchetypeId;
     string Name;
     RaceId Race;  AgeGroup Age;
+    string GenderId { get; }      // 원형에서 복사하는 성별 ID (3.4)
     Stats Stats;                   // 6개, 1~20
     Stats PotentialStats;          // 잠재 능력치 (3.7), 숨김
     PotentialGrade Potential;      // 보통 / 뛰어남 / 비범 (표시됨)
@@ -64,7 +65,7 @@ class Character {
 
 로그라이크의 다양성과 아트 제작 가능성을 함께 잡기 위해 **완전 절차 생성 대신 "원형(Archetype) 풀 + 런별 변이"** 방식을 쓴다.
 
-- **원형**: 직접 디자인한 캐릭터(MVP 12명, 최종 20~24명). 이름, 종족, 나이대, 외모, 배경, **핵심 특성 1개**, 기본 직무, 기본 장비를 고정한다.
+- **원형**: 직접 디자인한 캐릭터(MVP 12명, 최종 20~24명). 이름, 종족, 나이대, 성별, 외모, 배경, **핵심 특성 1개**, 기본 직무, 기본 장비를 고정한다.
 - MVP 원형 12명 중 **아이 1명, 노인 1명 이상**을 포함한다.
 
 ### 원형 데이터
@@ -74,6 +75,7 @@ class Character {
   "name": "가론",
   "race": "orc",
   "age": "adult",
+  "gender": "male",
   "coreTrait": "coward",
   "baseStats": { "str": 15, "agi": 9, "int": 7, "wil": 6, "cha": 10, "dex": 9 },
   "baseSkills": { "farming": 3, "melee": 2 },
@@ -85,6 +87,12 @@ class Character {
   "portrait": "garon", "spriteRig": "orc_m_01"
 }
 ```
+
+### 성별
+
+- 모든 `archetypes.json` 항목에 `gender`를 명시한다. 허용 ID는 `male`(남성), `female`(여성), `unspecified`(미지정)이며, 검증기는 누락이나 범위 밖 값을 데이터 오류로 처리한다.
+- 시작 주민과 런 중 합류 주민 모두 원형의 값을 `Character.GenderId`에 복사한다. 이 값은 시드와 무관하고 생성 난수를 소비하지 않으며 런 도중 고정된다.
+- 현재 규칙에서 성별은 캐릭터 정체성과 UI 표기에 사용된다. 성별에 따른 능력치·기술·직무·관계 보정이나 제한은 없다. 표시 방식은 [07 7.3·7.8](07-ui-ux.md), 저장과 복원은 [08 8.8](08-tech-architecture.md)을 따른다.
 
 ### 변이 규칙 (모두 `Generation` 스트림)
 | 항목 | 규칙 |

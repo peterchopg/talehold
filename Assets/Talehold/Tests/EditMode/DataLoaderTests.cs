@@ -109,7 +109,7 @@ namespace Talehold.Tests
             CopyRealData();
             var archetypes = File.ReadAllText(Path.Combine(_dir, "archetypes.json"))
                 .Replace("\"coreTrait\": \"coward\"", "\"coreTrait\": \"cowardly\"")
-                .Replace("\"race\": \"orc\", \"age\": \"adult\", \"coreTrait\": \"cowardly\"", "\"race\": \"goblin\", \"age\": \"adult\", \"coreTrait\": \"cowardly\"");
+                .Replace("\"race\": \"orc\", \"age\": \"adult\", \"gender\": \"male\", \"coreTrait\": \"cowardly\"", "\"race\": \"goblin\", \"age\": \"adult\", \"gender\": \"male\", \"coreTrait\": \"cowardly\"");
             Write("archetypes.json", archetypes);
             var result = DataLoader.LoadAll(_dir);
             Assert.IsTrue(result.Errors.Any(e => e.Message.Contains("cowardly")), ErrorsOf(result));

@@ -84,6 +84,7 @@ namespace Talehold.Tests
             var card = ResidentCard.Build(w, _data, c.Id);
             Assert.AreEqual(c.Name, card.Name);
             StringAssert.Contains(_data.Races.Find(r => r.Id == c.RaceId).Name, card.Subtitle);
+            StringAssert.Contains(_data.Strings.Get("gender." + c.GenderId), card.Subtitle);
             Assert.AreEqual(c.Traits.Count, card.Traits.Count);
             var earned = card.Traits.Last();
             Assert.IsTrue(earned.Earned, "런 중 생긴 특성은 금 테두리");

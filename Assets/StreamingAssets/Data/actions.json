@@ -1,5 +1,25 @@
 [
   {
+    "id": "L1_FarmTill", "motion": "dig", "category": "life", "base": 54, "labelKey": "action.farm.till",
+    "exec": { "kind": "timed", "place": "workplace", "activity": "Working", "durationMinutes": 18, "farmTask": "Till" },
+    "considerations": [{"input":"schedule.work","curve":"linear"},{"input":"self.fatigue","curve":"inverse"}]
+  },
+  {
+    "id": "L1_FarmPlant", "motion": "tend", "category": "life", "base": 58, "labelKey": "action.farm.plant",
+    "exec": { "kind": "timed", "place": "workplace", "activity": "Working", "durationMinutes": 12, "farmTask": "Plant" },
+    "considerations": [{"input":"schedule.work","curve":"linear"},{"input":"self.fatigue","curve":"inverse"}]
+  },
+  {
+    "id": "L1_FarmWater", "motion": "serve", "category": "life", "base": 67, "labelKey": "action.farm.water",
+    "exec": { "kind": "timed", "place": "workplace", "activity": "Working", "durationMinutes": 12, "farmTask": "Water" },
+    "considerations": [{"input":"schedule.work","curve":"linear"},{"input":"self.fatigue","curve":"inverse"}]
+  },
+  {
+    "id": "L1_FarmHarvest", "motion": "tend", "category": "life", "base": 69, "labelKey": "action.farm.harvest",
+    "exec": { "kind": "timed", "place": "workplace", "activity": "Working", "durationMinutes": 20, "farmTask": "Harvest" },
+    "considerations": [{"input":"schedule.work","curve":"linear"},{"input":"self.fatigue","curve":"inverse"}]
+  },
+  {
     "id": "L1_Work", "motionFrom": "job", "category": "life", "base": 55, "minCommitMinutes": 60, "labelKey": "action.work",
     "exec": { "kind": "stay", "place": "workplace", "activity": "Working" },
     "gate": ["self.job != 'none'", "workplaceOpen(self.job)"],

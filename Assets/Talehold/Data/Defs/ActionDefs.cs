@@ -72,6 +72,7 @@ namespace Talehold.Data
 
     public sealed class ExecDef
     {
+        public string FarmTask { get; set; }
         public string Kind { get; set; }
         public string Place { get; set; } = ExecPlaces.Here;
         public string Activity { get; set; } = "Idle";

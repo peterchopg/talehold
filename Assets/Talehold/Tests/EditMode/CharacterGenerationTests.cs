@@ -38,6 +38,22 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Generate_PreservesTheAuthoredGenderAcrossSeeds()
+        {
+            var gen = new CharacterGenerator(_data);
+            Assert.AreEqual(GenderIds.Male, Archetype("garon").Gender);
+            Assert.AreEqual(GenderIds.Female, Archetype("mira").Gender);
+            foreach (var archetype in _data.Archetypes)
+            {
+                Assert.IsTrue(GenderIds.IsValid(archetype.Gender), archetype.Id);
+                var first = gen.Generate(new CharacterId(1), archetype, new Pcg32(7, 5));
+                var second = gen.Generate(new CharacterId(1), archetype, new Pcg32(12, 5));
+                Assert.AreEqual(archetype.Gender, first.GenderId);
+                Assert.AreEqual(archetype.Gender, second.GenderId);
+            }
+        }
+
+        [Test]
         public void Generate_RespectsVariationRules()
         {
             var gen = new CharacterGenerator(_data);

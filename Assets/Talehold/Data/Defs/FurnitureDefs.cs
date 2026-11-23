@@ -52,6 +52,8 @@ namespace Talehold.Data
         public List<string> Activities { get; set; } = new List<string>();
         public List<SeatDef> Seats { get; set; } = new List<SeatDef>();
         public FurnitureLookDef Look { get; set; } = new FurnitureLookDef();
+        /// <summary>밭 칸 (13.5.1): 자리가 바라보는 칸이 밭이 되고 농장 시스템이 갈이·작물 상태를 붙인다.</summary>
+        public bool Plot { get; set; }
     }
 
     /// <summary>맵 buildings 항목 (15.3 단계 6 구현 규칙): 테두리 칸이 벽, 그 안이 실내.</summary>

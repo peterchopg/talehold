@@ -22,9 +22,10 @@ namespace Talehold.Sim.Run
         {
             var eco = world.Economy;
             var def = data.Economy;
-            eco.Stockpile.Food += def.StartStockpile.Food;
-            eco.Stockpile.Material += def.StartStockpile.Material;
-            int food = def.StartMarketFood;
+            bool fastTest = world.Options.TestWorkTicks > 0;
+            eco.Stockpile.Food += fastTest ? Math.Max(1000, def.StartStockpile.Food) : def.StartStockpile.Food;
+            eco.Stockpile.Material += fastTest ? Math.Max(1000, def.StartStockpile.Material) : def.StartStockpile.Material;
+            int food = fastTest ? Math.Max(1000, def.StartMarketFood) : def.StartMarketFood;
             if (food <= 0) return;
             var farmers = world.Characters.All.Where(c => c.Status == CharacterStatus.Active && data.Job(c.JobId ?? JobKinds.None)?.Output?.Item == ItemIds.Food).OrderBy(c => c.Id.Value).ToList();
             if (farmers.Count == 0) { eco.Market.Deposit(world, Market.Fortress, ItemIds.Food, food); return; } // 농부가 없으면 요새가 위탁 (13 시작 재고)
@@ -42,6 +43,12 @@ namespace Talehold.Sim.Run
             var world = new World(seed, (long)data.Balance.StartHour * SimClock.MinutesPerHour, initialPhase, data.Balance.Log);
             world.AttachMap(map, data.Furniture, data.FacilitiesOf(mapId), data.Balance.PlaceholderArt);
             world.Options = options ?? new RunOptions(); // 튜토리얼 등 (07 7.13)
+            if (data.Economy.Crops.Count > 0 && world.Map.Facilities.Find(data.Economy.Farm.Facility) != null)
+            {
+                world.Farm = new FarmSystem(data);
+                world.Farm.Register(world);
+                world.Pipeline.Register(TickStage.Decay, world.Farm);
+            }
             world.Setup = new Save.RunSetup { Seed = seed, Map = mapId, Campaign = campaignId, StartPhase = initialPhase, Tutorial = world.Options.Tutorial }; // 저장 (08 8.8)
 
             world.Pipeline.Register(TickStage.Decay, new CharacterStateSystem(data));
@@ -81,7 +88,8 @@ namespace Talehold.Sim.Run
             var economy = new EconomyState(data.Economy, data.Balance.Log, job => data.Job(job)?.Kind);
             world.AttachEconomy(economy);
             ClearSceneryCommand.Register(world, data.Economy);
-            economy.Mint(economy.Treasury, data.Economy.StartTreasury);
+            int treasury = world.Options.TestWorkTicks > 0 ? Math.Max(10000, data.Economy.StartTreasury) : data.Economy.StartTreasury;
+            economy.Mint(economy.Treasury, treasury);
             var payroll = new Payroll(data);
             world.Daily.At(data.Economy.PayHour, 0, "payroll", payroll.Run); // 급여 (13.8)
             JobAssignment.RegisterCommands(world, data);

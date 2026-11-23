@@ -1,6 +1,6 @@
 [
   {
-    "id": "garon", "name": "가론", "race": "orc", "age": "adult", "coreTrait": "coward",
+    "id": "garon", "name": "가론", "race": "orc", "age": "adult", "gender": "male", "coreTrait": "coward",
     "baseStats": { "str": 13, "agi": 9, "int": 9, "wil": 8, "cha": 10, "dex": 9 },
     "baseSkills": { "farming": 3, "melee": 2 },
     "defaultJob": "farmer", "defaultGear": { "weapon": "pitchfork" },
@@ -9,7 +9,7 @@
     "portrait": "garon", "spriteRig": "large"
   },
   {
-    "id": "bron", "name": "브론", "race": "dwarf", "age": "adult", "coreTrait": "proud",
+    "id": "bron", "name": "브론", "race": "dwarf", "age": "adult", "gender": "male", "coreTrait": "proud",
     "baseStats": { "str": 12, "agi": 9, "int": 9, "wil": 10, "cha": 8, "dex": 12 },
     "baseSkills": { "craft": 4, "melee": 2 },
     "defaultJob": "smith", "defaultGear": { "weapon": "axe" },
@@ -18,7 +18,7 @@
     "portrait": "bron", "spriteRig": "large"
   },
   {
-    "id": "riel", "name": "리엘", "race": "elf", "age": "young", "coreTrait": "bigoted",
+    "id": "riel", "name": "리엘", "race": "elf", "age": "young", "gender": "male", "coreTrait": "bigoted",
     "baseStats": { "str": 9, "agi": 10, "int": 12, "wil": 10, "cha": 10, "dex": 9 },
     "baseSkills": { "magic": 3, "healing": 1 },
     "defaultJob": "soldier", "defaultGear": { "weapon": "staff" },
@@ -27,7 +27,7 @@
     "portrait": "riel", "spriteRig": "standard"
   },
   {
-    "id": "thor", "name": "토르", "race": "human", "age": "adult", "coreTrait": "brave",
+    "id": "thor", "name": "토르", "race": "human", "age": "adult", "gender": "male", "coreTrait": "brave",
     "baseStats": { "str": 12, "agi": 10, "int": 9, "wil": 10, "cha": 9, "dex": 9 },
     "baseSkills": { "melee": 3, "ranged": 2 },
     "defaultJob": "soldier", "defaultGear": { "weapon": "spear", "armor": "leather" },
@@ -36,7 +36,7 @@
     "portrait": "thor", "spriteRig": "standard"
   },
   {
-    "id": "mira", "name": "미라", "race": "human", "age": "young", "coreTrait": "kind",
+    "id": "mira", "name": "미라", "race": "human", "age": "young", "gender": "female", "coreTrait": "kind",
     "baseStats": { "str": 8, "agi": 10, "int": 10, "wil": 9, "cha": 12, "dex": 11 },
     "baseSkills": { "cooking": 3, "healing": 1 },
     "defaultJob": "cook", "defaultGear": { "weapon": "kitchen_knife" },
@@ -45,7 +45,7 @@
     "portrait": "mira", "spriteRig": "standard"
   },
   {
-    "id": "hanel", "name": "하넬", "race": "human", "age": "adult", "coreTrait": "humble",
+    "id": "hanel", "name": "하넬", "race": "human", "age": "adult", "gender": "female", "coreTrait": "humble",
     "baseStats": { "str": 8, "agi": 9, "int": 12, "wil": 11, "cha": 10, "dex": 11 },
     "baseSkills": { "healing": 4, "cooking": 1 },
     "defaultJob": "healer", "defaultGear": { "weapon": "unarmed" },
@@ -54,7 +54,7 @@
     "portrait": "hanel", "spriteRig": "standard"
   },
   {
-    "id": "albert", "name": "알버트", "race": "human", "age": "adult", "coreTrait": "honorable",
+    "id": "albert", "name": "알버트", "race": "human", "age": "adult", "gender": "male", "coreTrait": "honorable",
     "baseStats": { "str": 10, "agi": 12, "int": 10, "wil": 11, "cha": 10, "dex": 10 },
     "baseSkills": { "ranged": 4, "command": 3 },
     "defaultJob": "scout", "defaultGear": { "weapon": "bow", "armor": "leather" },
@@ -63,7 +63,7 @@
     "portrait": "albert", "spriteRig": "standard"
   },
   {
-    "id": "pia", "name": "피아", "race": "human", "age": "child", "coreTrait": "open_minded",
+    "id": "pia", "name": "피아", "race": "human", "age": "child", "gender": "female", "coreTrait": "open_minded",
     "baseStats": { "str": 10, "agi": 11, "int": 11, "wil": 10, "cha": 11, "dex": 10 },
     "baseSkills": { "farming": 1 },
     "defaultJob": "none", "defaultGear": { "weapon": "unarmed" },
@@ -72,7 +72,7 @@
     "portrait": "pia", "spriteRig": "small"
   },
   {
-    "id": "oswald", "name": "오스왈드", "race": "dwarf", "age": "elder", "coreTrait": "sharp_tongue",
+    "id": "oswald", "name": "오스왈드", "race": "dwarf", "age": "elder", "gender": "male", "coreTrait": "sharp_tongue",
     "baseStats": { "str": 11, "agi": 9, "int": 11, "wil": 10, "cha": 9, "dex": 11 },
     "baseSkills": { "cooking": 3, "command": 2, "craft": 2 },
     "defaultJob": "innkeeper", "defaultGear": { "weapon": "unarmed" },
@@ -81,7 +81,7 @@
     "portrait": "oswald", "spriteRig": "large"
   },
   {
-    "id": "cedric", "name": "세드릭", "race": "human", "age": "adult", "coreTrait": "loyal",
+    "id": "cedric", "name": "세드릭", "race": "human", "age": "adult", "gender": "male", "coreTrait": "loyal",
     "baseStats": { "str": 12, "agi": 10, "int": 9, "wil": 11, "cha": 11, "dex": 9 },
     "baseSkills": { "melee": 4, "command": 3 },
     "defaultJob": "knight", "defaultGear": { "weapon": "sword", "armor": "chain" },
@@ -90,7 +90,7 @@
     "portrait": "cedric", "spriteRig": "standard"
   },
   {
-    "id": "gruk", "name": "그룩", "race": "orc", "age": "young", "coreTrait": "berserker",
+    "id": "gruk", "name": "그룩", "race": "orc", "age": "young", "gender": "male", "coreTrait": "berserker",
     "baseStats": { "str": 12, "agi": 10, "int": 8, "wil": 9, "cha": 9, "dex": 9 },
     "baseSkills": { "melee": 2, "craft": 1 },
     "defaultJob": "laborer", "defaultGear": { "weapon": "axe" },
@@ -99,7 +99,7 @@
     "portrait": "gruk", "spriteRig": "large"
   },
   {
-    "id": "ella", "name": "엘라", "race": "elf", "age": "adult", "coreTrait": "workaholic",
+    "id": "ella", "name": "엘라", "race": "elf", "age": "adult", "gender": "female", "coreTrait": "workaholic",
     "baseStats": { "str": 10, "agi": 10, "int": 10, "wil": 10, "cha": 9, "dex": 11 },
     "baseSkills": { "farming": 2, "ranged": 2 },
     "defaultJob": "gatherer", "defaultGear": { "weapon": "bow" },

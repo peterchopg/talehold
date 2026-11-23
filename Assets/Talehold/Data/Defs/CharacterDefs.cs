@@ -77,6 +77,7 @@ namespace Talehold.Data
         public string Name { get; set; }
         public string Race { get; set; }
         public string Age { get; set; }
+        public string Gender { get; set; }
         public string CoreTrait { get; set; }
         public Dictionary<string, int> BaseStats { get; set; } = new Dictionary<string, int>();
         public Dictionary<string, int> BaseSkills { get; set; } = new Dictionary<string, int>();
@@ -89,6 +90,15 @@ namespace Talehold.Data
         public string Potential { get; set; }
         public string Portrait { get; set; }
         public string SpriteRig { get; set; }
+    }
+
+    public static class GenderIds
+    {
+        public const string Male = "male";
+        public const string Female = "female";
+        public const string Unspecified = "unspecified";
+
+        public static bool IsValid(string id) => id == Male || id == Female || id == Unspecified;
     }
 
     /// <summary>heroes.json의 분야 항목 (03 3.13).</summary>
