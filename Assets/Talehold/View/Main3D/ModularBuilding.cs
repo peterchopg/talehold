@@ -20,7 +20,31 @@ namespace Talehold.View.Main3D
             public Transform Upper;
             /// <summary>늘 보이는 것: 기단·허리 아래 벽.</summary>
             public Transform Lower;
+            /// <summary>여닫는 문짝(09 9.0.6). 문틀·문짝이 나뉜 문만.</summary>
+            public readonly List<Door> Doors = new List<Door>();
         }
+
+        /// <summary>문짝 하나: 경첩 축(Pivot)을 돌려 연다. 열린 정도 0~1.</summary>
+        public sealed class Door
+        {
+            public Tile Tile;
+            /// <summary>문 칸 바닥 가운데(월드).</summary>
+            public Vector3 Center;
+            public Transform Pivot;
+            public Quaternion Closed;
+            public float Open;
+        }
+
+        /// <summary>문 여닫기 한 걸음: 주민이 가까이 있으면 열고(1), 없으면 닫는다(0). 돌려준 열림 정도.</summary>
+        public static float StepDoor(float open, bool someoneNear, float openAngle, float speed, float dt)
+        {
+            float target = someoneNear ? 1f : 0f;
+            float step = openAngle > 0 ? speed * dt / openAngle : 1f;
+            return Mathf.MoveTowards(open, target, step);
+        }
+
+        /// <summary>문짝 회전: 닫힌 회전에 실내 쪽으로 열림 정도 × 여는 각도.</summary>
+        public static Quaternion DoorRotation(Quaternion closed, float open, float openAngle) => closed * Quaternion.Euler(0, -openAngle * Mathf.SmoothStep(0, 1, open), 0);
 
         /// <summary>지붕 한 덩어리: 칸 범위(벽 칸 포함), 별채 여부.</summary>
         public readonly struct RoofBlock
@@ -385,10 +409,32 @@ namespace Talehold.View.Main3D
             }
 
             string door = look?.door ?? "piece_door", window = look?.window ?? "piece_window";
+            bool split = !string.IsNullOrEmpty(look?.doorFrame) && !string.IsNullOrEmpty(look?.doorLeaf);
+            var result = new Result { Root = root.gameObject, Upper = upper, Lower = lower };
             foreach (var (t, yaw) in OuterDoors(def))
             {
                 var outward = Quaternion.Euler(0, yaw, 0) * Vector3.back * (c.wallThickness * 0.5f);
-                place(upper, door, new Vector3(t.X, c.foundationHeight * 0.5f, -t.Y) + outward * 0.2f, yaw, Mathf.Min(c.doorHeight, EaveAt(blocks, t.X, t.Y, c.wallHeight, c.annexDrop) - 0.15f));
+                float doorH = Mathf.Min(c.doorHeight, EaveAt(blocks, t.X, t.Y, c.wallHeight, c.annexDrop) - 0.15f);
+                var doorPos = new Vector3(t.X, c.foundationHeight * 0.5f, -t.Y) + outward * 0.2f;
+                if (!split) place(upper, door, doorPos, yaw, doorH);
+                else
+                {
+                    place(upper, look.doorFrame, doorPos, yaw, doorH);
+                    var leaf = place(upper, look.doorLeaf, doorPos, yaw, doorH * c.doorLeafScale);
+                    if (leaf != null)
+                    {
+                        // 경첩: 문짝 왼쪽 가장자리(바깥에서 볼 때). 축을 거기 두고 문짝을 그 아래로 옮긴다
+                        var bounds = BoundsOf(leaf);
+                        var right = Quaternion.Euler(0, yaw, 0) * Vector3.right;
+                        float half = Mathf.Abs(Vector3.Dot(bounds.extents, new Vector3(Mathf.Abs(right.x), 0, Mathf.Abs(right.z))));
+                        var hinge = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z) - right * half;
+                        var pivot = new GameObject("DoorHinge").transform;
+                        pivot.SetParent(upper, true);
+                        pivot.SetPositionAndRotation(hinge, Quaternion.Euler(0, yaw, 0));
+                        leaf.transform.SetParent(pivot, true);
+                        result.Doors.Add(new Door { Tile = t, Center = upper.TransformPoint(new Vector3(t.X, 0, -t.Y)), Pivot = pivot, Closed = pivot.localRotation });
+                    }
+                }
                 var side = Quaternion.Euler(0, yaw, 0) * Vector3.right;
                 if (!string.IsNullOrEmpty(look?.sign)) place(upper, look.sign, new Vector3(t.X, c.signHeight, -t.Y) + side * 1.0f + outward * 2.2f, yaw, c.signSize);
                 if (!string.IsNullOrEmpty(look?.lantern)) place(upper, look.lantern, new Vector3(t.X, c.lanternHeight, -t.Y) - side * 0.75f + outward * 1.6f, yaw, c.lanternSize);
@@ -410,7 +456,16 @@ namespace Talehold.View.Main3D
                     break; // 굴뚝 하나
                 }
             }
-            return new Result { Root = root.gameObject, Upper = upper, Lower = lower };
+            return result;
+        }
+
+        static Bounds BoundsOf(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
         }
 
         static void Add(Transform parent, string name, Mesh mesh, Material mat, bool shadows)

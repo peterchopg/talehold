@@ -133,6 +133,19 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
+        public void Door_OpensWhenSomeoneNearAndClosesAfter()
+        {
+            float open = 0f;
+            for (int i = 0; i < 10; i++) open = ModularBuilding.StepDoor(open, true, 100f, 240f, 0.1f);
+            Assert.AreEqual(1f, open, 1e-4, "가까이 있으면 끝까지 연다");
+            open = ModularBuilding.StepDoor(open, false, 100f, 240f, 0.1f);
+            Assert.AreEqual(1f - 0.24f, open, 1e-4, "없으면 닫는 쪽으로");
+            var closed = Quaternion.Euler(0, 90, 0);
+            Assert.AreEqual(0f, Quaternion.Angle(closed, ModularBuilding.DoorRotation(closed, 0f, 100f)), 1e-3);
+            Assert.AreEqual(100f, Quaternion.Angle(closed, ModularBuilding.DoorRotation(closed, 1f, 100f)), 1e-2);
+        }
+
+        [Test]
         public void Config_CanteenIsModularWithKnownChimneyFurniture()
         {
             var cfg = Main3DConfig.Parse(File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Data", "view3d.json")));

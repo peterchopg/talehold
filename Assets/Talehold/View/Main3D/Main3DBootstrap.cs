@@ -215,6 +215,7 @@ namespace Talehold.View.Main3D
         {
             if (!_built) return;
             UpdateOpenBuildings();
+            _map.UpdateDoors(_residents.AnyNear, Time.unscaledDeltaTime * (_runner.Paused ? 0f : 1f)); // 문 여닫기 (09 9.0.6)
             _cam.Apply();
             _overlay.Refresh(_cam, _markers.Selected);
         }

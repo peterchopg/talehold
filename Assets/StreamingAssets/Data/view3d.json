@@ -86,7 +86,11 @@
     "chimneyHeight": 1.6,
     "trimSize": 0.18,
     "stepHeight": 0.18,
-    "stepDepth": 0.6
+    "stepDepth": 0.6,
+    "doorLeafScale": 0.86,
+    "doorOpenAngle": 100,
+    "doorOpenRadius": 1.6,
+    "doorSpeed": 240
   },
   "buildingLooks": [
     {
@@ -97,7 +101,9 @@
       "chimney": "piece_chimney",
       "sign": "piece_sign",
       "lantern": "piece_lantern",
-      "chimneyOver": "stove"
+      "chimneyOver": "stove",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf"
     }
   ],
   "seatModels": [
@@ -108,72 +114,29 @@
   ],
   "chairClips": [
     {
-      "key": "Sit",
+      "key": "sit",
       "value": "SitChair"
+    },
+    {
+      "key": "eat",
+      "value": "SitEat"
+    },
+    {
+      "key": "drink",
+      "value": "SitEat"
     }
   ],
   "interiorDecor": [
     {
       "place": "canteen",
       "rugUnder": "table",
-      "rugMargin": 1.3,
-      "near": [
-        {
-          "furniture": "stove",
-          "model": "cauldron"
-        },
-        {
-          "furniture": "stove",
-          "model": "woodpile"
-        }
-      ],
-      "corner": [
-        "sacks",
-        "barrel",
-        "crate"
-      ],
-      "wall": [
-        "vegcrate",
-        "bucket",
-        "sacks",
-        "crate"
-      ],
-      "wallEvery": 3,
-      "wallInset": 0.22
+      "rugMargin": 1.3
     }
   ],
   "decorHeights": [
     {
       "key": "stool",
       "value": 0.42
-    },
-    {
-      "key": "sacks",
-      "value": 0.75
-    },
-    {
-      "key": "cauldron",
-      "value": 0.75
-    },
-    {
-      "key": "vegcrate",
-      "value": 0.5
-    },
-    {
-      "key": "bucket",
-      "value": 0.45
-    },
-    {
-      "key": "crate",
-      "value": 0.6
-    },
-    {
-      "key": "barrel",
-      "value": 0.9
-    },
-    {
-      "key": "woodpile",
-      "value": 0.6
     }
   ],
   "wainscotThickness": 0.05,
@@ -246,6 +209,26 @@
     {
       "key": "weapon_rack",
       "value": "weapon_rack"
+    },
+    {
+      "key": "sacks",
+      "value": "sacks"
+    },
+    {
+      "key": "vegcrate",
+      "value": "vegcrate"
+    },
+    {
+      "key": "cauldron",
+      "value": "cauldron"
+    },
+    {
+      "key": "bucket",
+      "value": "bucket"
+    },
+    {
+      "key": "woodpile",
+      "value": "woodpile"
     }
   ],
   "furnitureScale": 1.0,
@@ -320,6 +303,26 @@
     {
       "key": "crop",
       "value": 0.4
+    },
+    {
+      "key": "sacks",
+      "value": 0.75
+    },
+    {
+      "key": "vegcrate",
+      "value": 0.5
+    },
+    {
+      "key": "cauldron",
+      "value": 0.75
+    },
+    {
+      "key": "bucket",
+      "value": 0.45
+    },
+    {
+      "key": "woodpile",
+      "value": 0.6
     }
   ],
   "interiorWallHeight": 0.55,
@@ -586,6 +589,16 @@
       "file": "mx_sit_chair",
       "source": "Mixamo Sitting Idle(의자)",
       "loop": true
+    },
+    {
+      "state": "SitEat",
+      "file": "mx_sit_eat",
+      "source": "Mixamo Sitting Drinking(마시는 구간)",
+      "loop": true,
+      "start": 10.8,
+      "end": 14.2,
+      "yaw": 180.0,
+      "pingPong": true
     },
     {
       "state": "Sleep",
@@ -872,5 +885,12 @@
     "Batang",
     "바탕",
     "AppleMyungjo"
+  ],
+  "decorInset": 0.22,
+  "modelYawFix": [
+    {
+      "key": "piece_door_frame",
+      "value": 90
+    }
   ]
 }

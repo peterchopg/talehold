@@ -37,6 +37,15 @@ namespace Talehold.Data
                     if (offset != default && map.OwnWorkplaces.TryGetValue(f.Id, out var workplace))
                         map.Workplaces[f.Id] = workplace.ConvertAll(pos => Shift(pos, offset));
                 }
+            // 자동 꾸밈 (15.3): 건물마다 그 건물 가구 뒤에 막는 꾸밈 가구를 붙인다
+            if (map.DecorRules != null && map.FurnitureTypes != null)
+                foreach (var b in buildings)
+                {
+                    DecorRuleDef rule = null;
+                    foreach (var r in map.DecorRules) if (r.Place == b.Place) { rule = r; break; }
+                    if (rule == null) continue;
+                    furniture.AddRange(DecorPlanner.Plan(b, furniture, map.FurnitureTypes, rule));
+                }
             map.Buildings = buildings;
             map.Furniture = furniture;
             // 구역 슬롯: 맵 파일의 슬롯 뒤에 시설 목록 순서대로 레벨의 zoneSlots를 붙인다 (16.5 단계 8c).

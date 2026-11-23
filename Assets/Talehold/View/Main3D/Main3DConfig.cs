@@ -70,6 +70,8 @@ namespace Talehold.View.Main3D
             public int windowEvery = 2;
             public float windowSill = 0.9f, windowHeight = 1.15f, doorHeight = 2.0f;
             public float signHeight = 1.7f, signSize = 1.3f, lanternHeight = 1.5f, lanternSize = 0.6f, chimneyHeight = 1.6f;
+            /// <summary>문 여닫기(09 9.0.6): 문짝 높이 비율(문틀 대비), 여는 각도(도, 실내 쪽), 여는 거리(칸), 속도(도/초).</summary>
+            public float doorLeafScale = 0.86f, doorOpenAngle = 100f, doorOpenRadius = 1.6f, doorSpeed = 240f;
         }
         public ModularConfig modular = new ModularConfig();
 
@@ -80,6 +82,8 @@ namespace Talehold.View.Main3D
             public string place;
             public string style = "facade";
             public string door, window, chimney, sign, lantern;
+            /// <summary>문틀·문짝(둘 다 있으면 문짝이 여닫힌다, 없으면 door 한 덩어리).</summary>
+            public string doorFrame, doorLeaf;
             /// <summary>굴뚝을 세울 가구 종류(그 가구 칸 위 지붕). 없으면 굴뚝 없음.</summary>
             public string chimneyOver;
         }
@@ -98,14 +102,16 @@ namespace Talehold.View.Main3D
             public string place;
             public string rugUnder;
             public float rugMargin = 1.3f;
-            public NearRule[] near = new NearRule[0];
-            public string[] corner = new string[0];
-            public string[] wall = new string[0];
-            public int wallEvery = 3;
-            /// <summary>모서리·벽 소품을 벽 쪽으로 붙이는 거리(유닛).</summary>
-            public float wallInset = 0.22f;
         }
-        [Serializable] public sealed class NearRule { public string furniture; public string model; }
+        /// <summary>자리 없는 가구가 벽에 붙어 있으면 벽 쪽으로 붙이는 거리(유닛, 09 9.0.6).</summary>
+        public float decorInset = 0.22f;
+        /// <summary>모델별 정면 보정(도). VARCO가 옆을 정면으로 만든 부품(문틀)을 돌린다.</summary>
+        public NumPair[] modelYawFix = new NumPair[0];
+        public float ModelYawFix(string id)
+        {
+            foreach (var p in modelYawFix) if (p.key == id) return p.value;
+            return 0f;
+        }
         public InteriorDecor[] interiorDecor = new InteriorDecor[0];
         public InteriorDecor DecorOf(string place)
         {
@@ -146,6 +152,10 @@ namespace Talehold.View.Main3D
             public float hold = -1f;
             /// <summary>클립 방향 보정(도). 원본이 옆을 보고 달리는 클립(달리기·부상 걸음)을 앞으로 돌린다.</summary>
             public float yaw;
+            /// <summary>원본 클립에서 쓸 구간(초). end ≤ 0이면 끝까지(09 9.0.12: 앉아 마시기에서 마시는 구간만).</summary>
+            public float start, end;
+            /// <summary>구간을 갔다가 되돌아오게 이어 반복한다(손을 입으로 가져갔다 내리기).</summary>
+            public bool pingPong;
         }
         public MotionClip[] motionClips = new MotionClip[0];
         /// <summary>모델 앞 방향 보정(도). Humanoid 가져오기 뒤 -Z를 보고 서므로 180.</summary>

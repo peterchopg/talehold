@@ -31,7 +31,7 @@ namespace Talehold.Tools.Editor
             "Props/woodpile", "Props/scarecrow", "Props/bucket", "Props/anvil",
             // 가구(09 9.0.12, furniture.json 종류와 같은 이름). 없으면 빌드가 경고하고 가구는 look 상자로 남는다
             // 조립 건물 부품(09 9.0.6 조립 건물 시험)
-            "Props/piece_door", "Props/piece_window", "Props/piece_chimney", "Props/piece_sign", "Props/piece_lantern",
+            "Props/piece_door", "Props/piece_door_frame", "Props/piece_door_leaf", "Props/piece_window", "Props/piece_chimney", "Props/piece_sign", "Props/piece_lantern",
             // 실내 꾸밈(09 9.0.6, View 전용)
             "Props/stool", "Props/sacks", "Props/cauldron", "Props/vegcrate",
             "Props/dummy", "Props/bedroll", "Props/cot", "Props/table", "Props/bar_counter", "Props/stove", "Props/shelf", "Props/forge", "Props/stall", "Props/altar", "Props/workbench", "Props/weapon_rack",
@@ -214,6 +214,30 @@ namespace Talehold.Tools.Editor
         ///   Unity.exe -batchmode -projectPath . -executeMethod Talehold.Tools.Editor.DioramaTools.ImportVarcoMotions -motionsIn &lt;폴더&gt; -quit
         /// 폴더의 {file}.fbx를 view3d.json motionClips의 file과 맞춘다. 모델 FBX(수 MB)는 저장소에 남기지 않는다.
         /// </summary>
+        /// <summary>클립의 [start, end] 구간만 남긴 새 클립(곡선 키를 잘라 0초로 당긴다). 사람형 근육 곡선도 같은 방법.</summary>
+        static AnimationClip TrimClip(AnimationClip clip, float start, float end, bool pingPong = false)
+        {
+            var o = new AnimationClip { frameRate = clip.frameRate };
+            foreach (var b in AnimationUtility.GetCurveBindings(clip))
+            {
+                var c = AnimationUtility.GetEditorCurve(clip, b);
+                // 뿌리 수평 위치는 구간 처음을 0으로(걸어 와서 앉는 클립의 앉은 구간만 쓸 때 제자리로)
+                float shift = b.propertyName == "RootT.x" || b.propertyName == "RootT.z" ? c.Evaluate(start) : 0f;
+                var keys = new List<Keyframe>();
+                keys.Add(new Keyframe(0f, c.Evaluate(start) - shift));
+                foreach (var k in c.keys) if (k.time > start && k.time < end) keys.Add(new Keyframe(k.time - start, k.value - shift, k.inTangent, k.outTangent));
+                keys.Add(new Keyframe(end - start, c.Evaluate(end) - shift));
+                if (pingPong) // 갔다가 되돌아오기: 끝에서 처음으로 거꾸로 이어 반복이 끊기지 않게
+                {
+                    float len = end - start;
+                    for (int i = keys.Count - 2; i >= 0; i--)
+                        keys.Add(new Keyframe(2 * len - keys[i].time, keys[i].value, -keys[i].outTangent, -keys[i].inTangent));
+                }
+                AnimationUtility.SetEditorCurve(o, b, new AnimationCurve(keys.ToArray()));
+            }
+            return o;
+        }
+
         [MenuItem("Talehold/Main3D/VARCO 동작 가져오기")]
         public static void ImportVarcoMotions()
         {
@@ -241,7 +265,7 @@ namespace Talehold.Tools.Editor
                 AssetDatabase.ImportAsset(dst, ImportAssetOptions.ForceUpdate);
                 var clip = AssetDatabase.LoadAllAssetsAtPath(dst).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
                 if (clip == null || !clip.humanMotion) { Debug.LogWarning($"[Main3D] {m.file}: 사람형 클립 없음"); continue; }
-                var copy = Object.Instantiate(clip);
+                var copy = m.end > m.start && m.end > 0 ? TrimClip(clip, m.start, m.end, m.pingPong) : Object.Instantiate(clip);
                 copy.name = m.file;
                 var set = AnimationUtility.GetAnimationClipSettings(copy);
                 set.loopTime = m.loop;
@@ -310,12 +334,21 @@ namespace Talehold.Tools.Editor
                 var eat = gd.Actions.Find(a => a.Id == "L3_Eat");
                 var cc = boot.FacilityCenter("canteen") ?? Vector3.zero;
                 foreach (var x in world.Characters.Present().OrderBy(x => (View.World3D.World3dPlan.ToWorld(x.Position.X, x.Position.Y) - cc).sqrMagnitude).ThenBy(x => x.Id.Value).Take(6)) Talehold.Sim.AI.LifeActionSystem.Start(world, x, eat, gd);
-                for (int i = 0; i < 600 && world.Characters.All.Count(x => x.Activity == Talehold.Sim.Characters.Activity.Eating) < 3; i++) world.Tick();
+                for (int i = 0; i < 600 && world.Characters.All.Count(x => x.Activity == Talehold.Sim.Characters.Activity.Eating) < 2; i++) world.Tick();
             }
             Settle(); world.Tick(); Settle(); // 보간 앞뒤를 지금 칸으로(틱을 많이 건너뛰었다)
             var canteen = boot.FacilityCenter("canteen");
             if (canteen.HasValue)
             {
+                // 문 여닫기 (09 9.0.6): 닫힌 식당 문을 강제로 열어 한 장, 닫아 한 장
+                var door = boot.MapView.Doors.FirstOrDefault();
+                if (door != null)
+                {
+                    boot.MapView.UpdateDoors((p, r) => true, 10f);
+                    M3Shot(boot, outDir, "main3d_door_open", door.Center, 20, 0.06f, hud: false);
+                    boot.MapView.UpdateDoors((p, r) => false, 10f);
+                    M3Shot(boot, outDir, "main3d_door_closed", door.Center, 20, 0.06f, hud: false);
+                }
                 boot.MapView.SetOpen("canteen", true);
                 Settle();
                 M3Shot(boot, outDir, "main3d_canteen_meal", canteen.Value, 25, 0.1f, hud: false);

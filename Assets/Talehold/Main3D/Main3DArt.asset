@@ -105,6 +105,14 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: da9771c5dbf2c2641953d85fe32e7005, type: 3}
     material: {fileID: 2100000, guid: 73d44a22c0c956944a30e0900d813991, type: 2}
     night: {fileID: 0}
+  - id: piece_door_frame
+    prefab: {fileID: 919132149155446097, guid: f081fd4e0020f3047aa5f81576353e95, type: 3}
+    material: {fileID: 2100000, guid: b17321df36fe6a3449ebca0821d312cd, type: 2}
+    night: {fileID: 0}
+  - id: piece_door_leaf
+    prefab: {fileID: 919132149155446097, guid: 8dcc5be3382c0c744b12978c557c85a4, type: 3}
+    material: {fileID: 2100000, guid: 90f1e09686c8bfe4d94a2a42f1349342, type: 2}
+    night: {fileID: 0}
   - id: piece_window
     prefab: {fileID: 919132149155446097, guid: d4f7c83088486784ab8cf19022394cac, type: 3}
     material: {fileID: 2100000, guid: 30588527a916fc84190ea08215818df9, type: 2}

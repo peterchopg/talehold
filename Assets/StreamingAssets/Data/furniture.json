@@ -1,19 +1,461 @@
 [
-  {"id": "bedroll", "name": "침상", "activities": ["Sleeping", "Idle"], "seats": [{"offset": [0, 0], "facing": "S"}], "look": {"size": [0.8, 0.12, 0.9], "color": "7A8FB0"}},
-  {"id": "table", "name": "식탁", "activities": ["Eating", "Resting"], "seats": [{"offset": [-1, 0], "facing": "E"}, {"offset": [1, 0], "facing": "W"}, {"offset": [0, -1], "facing": "S"}, {"offset": [0, 1], "facing": "N"}], "look": {"size": [0.9, 0.62, 0.9], "color": "9A6A3E", "model": "round_table", "seatModel": "stool", "seatSize": [0.4, 0.36, 0.4]}},
-  {"id": "bar_counter", "name": "카운터", "activities": ["Working"], "seats": [{"offset": [0, -1], "facing": "S"}], "look": {"size": [1.0, 0.85, 0.6], "color": "7B4F2C", "model": "bar_counter"}},
-  {"id": "stove", "name": "화덕", "activities": ["Working"], "seats": [{"offset": [1, 0], "facing": "W"}], "look": {"size": [1.0, 1.6, 0.8], "color": "6E6A66", "model": "hearth"}},
-  {"id": "cot", "name": "치료대", "activities": ["Working"], "seats": [{"offset": [1, 0], "facing": "W"}], "look": {"size": [0.7, 0.35, 0.95], "color": "E3E0D6"}},
-  {"id": "dummy", "name": "허수아비", "activities": ["Training", "Working"], "seats": [{"offset": [0, -1], "facing": "S"}], "look": {"size": [0.35, 1.2, 0.35], "color": "B08A55"}},
-  {"id": "crop", "name": "밭고랑", "activities": ["Working"], "seats": [{"offset": [0, -1], "facing": "S"}], "look": {"size": [0.9, 0.25, 0.9], "color": "6F8F3A"}},
-  {"id": "anvil", "name": "모루", "activities": ["Working"], "seats": [{"offset": [0, -1], "facing": "S"}], "look": {"size": [0.6, 0.55, 0.45], "color": "4A4A50"}},
-  {"id": "barrel", "name": "술통", "activities": [], "seats": [], "look": {"size": [0.7, 0.8, 0.7], "color": "7A5230", "model": "barrel"}},
-  {"id": "shelf", "name": "선반", "activities": [], "seats": [], "look": {"size": [0.9, 1.5, 0.45], "color": "6E4B2E", "model": "shelf"}},
-  {"id": "forge", "name": "화로", "activities": [], "seats": [], "look": {"size": [1.0, 1.4, 0.8], "color": "8A8A8A", "model": "hearth"}},
-  {"id": "stall", "name": "노점", "activities": [], "seats": [], "look": {"size": [1.0, 0.85, 0.6], "color": "B08A55", "model": "bar_counter"}},
-  {"id": "altar", "name": "제단", "activities": ["Resting"], "seats": [{"offset": [1, -1], "facing": "W"}, {"offset": [1, 0], "facing": "W"}, {"offset": [1, 1], "facing": "W"}], "look": {"size": [0.9, 0.9, 0.5], "color": "C9B98F"}},
-  {"id": "workbench", "name": "작업대", "activities": ["Working"], "seats": [{"offset": [1, 0], "facing": "W"}], "look": {"size": [1.0, 0.8, 0.6], "color": "9A6A3E"}},
-  {"id": "weapon_rack", "name": "무기 걸이", "activities": [], "seats": [], "look": {"size": [0.9, 1.4, 0.4], "color": "7A5230"}},
-  {"id": "crate", "name": "상자", "activities": [], "seats": [], "look": {"size": [0.7, 0.6, 0.7], "color": "9C7A4E"}},
-  {"id": "wheelbarrow", "name": "손수레", "activities": [], "seats": [], "look": {"size": [0.8, 0.5, 1.0], "color": "8C6945"}}
+  {
+    "id": "bedroll",
+    "name": "침상",
+    "activities": [
+      "Sleeping",
+      "Idle"
+    ],
+    "seats": [
+      {
+        "offset": [
+          0,
+          0
+        ],
+        "facing": "S"
+      }
+    ],
+    "look": {
+      "size": [
+        0.8,
+        0.12,
+        0.9
+      ],
+      "color": "7A8FB0"
+    }
+  },
+  {
+    "id": "table",
+    "name": "식탁",
+    "activities": [
+      "Eating",
+      "Resting"
+    ],
+    "seats": [
+      {
+        "offset": [
+          -1,
+          0
+        ],
+        "facing": "E"
+      },
+      {
+        "offset": [
+          1,
+          0
+        ],
+        "facing": "W"
+      },
+      {
+        "offset": [
+          0,
+          -1
+        ],
+        "facing": "S"
+      },
+      {
+        "offset": [
+          0,
+          1
+        ],
+        "facing": "N"
+      }
+    ],
+    "look": {
+      "size": [
+        0.9,
+        0.62,
+        0.9
+      ],
+      "color": "9A6A3E",
+      "model": "round_table",
+      "seatModel": "stool",
+      "seatSize": [
+        0.4,
+        0.36,
+        0.4
+      ]
+    }
+  },
+  {
+    "id": "bar_counter",
+    "name": "카운터",
+    "activities": [
+      "Working"
+    ],
+    "seats": [
+      {
+        "offset": [
+          0,
+          -1
+        ],
+        "facing": "S"
+      }
+    ],
+    "look": {
+      "size": [
+        1.0,
+        0.85,
+        0.6
+      ],
+      "color": "7B4F2C",
+      "model": "bar_counter"
+    }
+  },
+  {
+    "id": "stove",
+    "name": "화덕",
+    "activities": [
+      "Working"
+    ],
+    "seats": [
+      {
+        "offset": [
+          1,
+          0
+        ],
+        "facing": "W"
+      }
+    ],
+    "look": {
+      "size": [
+        1.0,
+        1.6,
+        0.8
+      ],
+      "color": "6E6A66",
+      "model": "hearth"
+    }
+  },
+  {
+    "id": "cot",
+    "name": "치료대",
+    "activities": [
+      "Working"
+    ],
+    "seats": [
+      {
+        "offset": [
+          1,
+          0
+        ],
+        "facing": "W"
+      }
+    ],
+    "look": {
+      "size": [
+        0.7,
+        0.35,
+        0.95
+      ],
+      "color": "E3E0D6"
+    }
+  },
+  {
+    "id": "dummy",
+    "name": "허수아비",
+    "activities": [
+      "Training",
+      "Working"
+    ],
+    "seats": [
+      {
+        "offset": [
+          0,
+          -1
+        ],
+        "facing": "S"
+      }
+    ],
+    "look": {
+      "size": [
+        0.35,
+        1.2,
+        0.35
+      ],
+      "color": "B08A55"
+    }
+  },
+  {
+    "id": "crop",
+    "name": "밭고랑",
+    "activities": [
+      "Working"
+    ],
+    "seats": [
+      {
+        "offset": [
+          0,
+          -1
+        ],
+        "facing": "S"
+      }
+    ],
+    "look": {
+      "size": [
+        0.9,
+        0.25,
+        0.9
+      ],
+      "color": "6F8F3A"
+    }
+  },
+  {
+    "id": "anvil",
+    "name": "모루",
+    "activities": [
+      "Working"
+    ],
+    "seats": [
+      {
+        "offset": [
+          0,
+          -1
+        ],
+        "facing": "S"
+      }
+    ],
+    "look": {
+      "size": [
+        0.6,
+        0.55,
+        0.45
+      ],
+      "color": "4A4A50"
+    }
+  },
+  {
+    "id": "barrel",
+    "name": "술통",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        0.7,
+        0.8,
+        0.7
+      ],
+      "color": "7A5230",
+      "model": "barrel"
+    }
+  },
+  {
+    "id": "shelf",
+    "name": "선반",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        0.9,
+        1.5,
+        0.45
+      ],
+      "color": "6E4B2E",
+      "model": "shelf"
+    }
+  },
+  {
+    "id": "forge",
+    "name": "화로",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        1.0,
+        1.4,
+        0.8
+      ],
+      "color": "8A8A8A",
+      "model": "hearth"
+    }
+  },
+  {
+    "id": "stall",
+    "name": "노점",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        1.0,
+        0.85,
+        0.6
+      ],
+      "color": "B08A55",
+      "model": "bar_counter"
+    }
+  },
+  {
+    "id": "altar",
+    "name": "제단",
+    "activities": [
+      "Resting"
+    ],
+    "seats": [
+      {
+        "offset": [
+          1,
+          -1
+        ],
+        "facing": "W"
+      },
+      {
+        "offset": [
+          1,
+          0
+        ],
+        "facing": "W"
+      },
+      {
+        "offset": [
+          1,
+          1
+        ],
+        "facing": "W"
+      }
+    ],
+    "look": {
+      "size": [
+        0.9,
+        0.9,
+        0.5
+      ],
+      "color": "C9B98F"
+    }
+  },
+  {
+    "id": "workbench",
+    "name": "작업대",
+    "activities": [
+      "Working"
+    ],
+    "seats": [
+      {
+        "offset": [
+          1,
+          0
+        ],
+        "facing": "W"
+      }
+    ],
+    "look": {
+      "size": [
+        1.0,
+        0.8,
+        0.6
+      ],
+      "color": "9A6A3E"
+    }
+  },
+  {
+    "id": "weapon_rack",
+    "name": "무기 걸이",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        0.9,
+        1.4,
+        0.4
+      ],
+      "color": "7A5230"
+    }
+  },
+  {
+    "id": "crate",
+    "name": "상자",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        0.7,
+        0.6,
+        0.7
+      ],
+      "color": "9C7A4E"
+    }
+  },
+  {
+    "id": "wheelbarrow",
+    "name": "손수레",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        0.8,
+        0.5,
+        1.0
+      ],
+      "color": "8C6945"
+    }
+  },
+  {
+    "id": "sacks",
+    "name": "곡식 자루",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        0.8,
+        0.75,
+        0.8
+      ],
+      "color": "B08A5A"
+    }
+  },
+  {
+    "id": "vegcrate",
+    "name": "채소 상자",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        0.8,
+        0.5,
+        0.7
+      ],
+      "color": "7A9A4A"
+    }
+  },
+  {
+    "id": "cauldron",
+    "name": "스튜 솥",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        0.8,
+        0.75,
+        0.8
+      ],
+      "color": "3A3A40"
+    }
+  },
+  {
+    "id": "bucket",
+    "name": "물통",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        0.5,
+        0.45,
+        0.5
+      ],
+      "color": "8A6A44"
+    }
+  },
+  {
+    "id": "woodpile",
+    "name": "장작더미",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        0.8,
+        0.6,
+        0.7
+      ],
+      "color": "7A5230"
+    }
+  }
 ]

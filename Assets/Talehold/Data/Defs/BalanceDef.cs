@@ -709,6 +709,8 @@ namespace Talehold.Data
         public int NearRadius { get; set; } = 2;
         /// <summary>장소 ID → 소품 종류 목록(barrel, crate, table, anvil, dummy, sack).</summary>
         public Dictionary<string, List<string>> Near { get; set; } = new Dictionary<string, List<string>>();
+        /// <summary>Sim이 막는 마당 소품 종류 (15.3 걸을 수 있는 곳과 막힌 곳). 막기 검사를 통과한 칸만.</summary>
+        public List<string> SolidKinds { get; set; } = new List<string>();
         /// <summary>지붕에 굴뚝이 있는 장소 ID.</summary>
         public List<string> Chimneys { get; set; } = new List<string>();
         public string Leaf { get; set; } = "5E8C3E";

@@ -1,0 +1,27 @@
+[
+  {
+    "place": "canteen",
+    "near": [
+      {
+        "furniture": "stove",
+        "type": "cauldron"
+      },
+      {
+        "furniture": "stove",
+        "type": "woodpile"
+      }
+    ],
+    "corner": [
+      "sacks",
+      "barrel",
+      "crate"
+    ],
+    "wall": [
+      "vegcrate",
+      "bucket",
+      "sacks",
+      "crate"
+    ],
+    "wallEvery": 3
+  }
+]

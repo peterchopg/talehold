@@ -101,7 +101,10 @@ namespace Talehold.Tools.Editor
                         built.Upper.gameObject.SetActive(false);
                         AddMesh(lot, "Floor", Main3DPlan.FloorMesh(def, 0.03f), art.interiorFloor);
                         PlaceLevelFurniture(lot, lv, data, art, cfg);
-                        var inside = lv.Furniture.Where(f => f.Pos != null && f.Pos.Length >= 2).Select(f => (f.Type, new Tile(f.Pos[0], f.Pos[1]))).ToList();
+                        var lvPlaced = lv.Furniture.Where(f => f.Pos != null && f.Pos.Length >= 2).Select(f => new FurniturePlacementDef { Type = f.Type, Pos = f.Pos, Place = placeId }).ToList();
+                        var lvRule = data.Decor.FirstOrDefault(r => r.Place == placeId);
+                        if (lvRule != null) lvPlaced.AddRange(DecorPlanner.Plan(def, lvPlaced, data.Furniture, lvRule));
+                        var inside = lvPlaced.Select(f => (f.Type, new Tile(f.Pos[0], f.Pos[1]))).ToList();
                         var dress = InteriorDressing.Build(def, inside, data.Furniture, cfg);
                         foreach (var it in dress.Items) PlacePiece(lot, art, it.Model, it.Pos, it.Yaw, it.Height);
                         if (dress.Rug.HasValue) AddMesh(lot, "Rug", InteriorDressing.RugMesh(dress.Rug.Value, cfg.rugLift), art.interiorRug);
@@ -160,13 +163,17 @@ namespace Talehold.Tools.Editor
             go.transform.rotation = Quaternion.identity;
             var b = Main3DMap.BoundsOf(go);
             go.transform.localScale = Vector3.one * (height / Mathf.Max(0.001f, b.size.y));
-            Main3DMap.Settle(go, parent.TransformPoint(pos), yaw + parent.eulerAngles.y);
+            Main3DMap.Settle(go, parent.TransformPoint(pos), yaw + parent.eulerAngles.y + Main3DConfig.Load().ModelYawFix(id));
             return go;
         }
 
         static void PlaceLevelFurniture(Transform lot, FacilityLevelDef lv, GameData data, Main3DArt art, Main3DConfig cfg)
         {
-            foreach (var f in lv.Furniture)
+            var b = lv.Building;
+            var placed = lv.Furniture.Where(f => f.Pos != null && f.Pos.Length >= 2).Select(f => new FurniturePlacementDef { Type = f.Type, Pos = f.Pos, Place = b?.Place }).ToList();
+            var rule = data.Decor.FirstOrDefault(r => r.Place == b?.Place);
+            if (b != null && rule != null) placed.AddRange(DecorPlanner.Plan(b, placed, data.Furniture, rule)); // 막는 꾸밈 (15.3)
+            foreach (var f in placed)
             {
                 if (f.Pos == null || f.Pos.Length < 2) continue;
                 var def = data.Furniture.FirstOrDefault(d => d.Id == f.Type);
@@ -175,7 +182,9 @@ namespace Talehold.Tools.Editor
                 if (id == null) continue;
                 var size = def.Look?.Size ?? new[] { 0.8f, 0.4f, 0.8f };
                 float yaw = Main3DPlan.FurnitureYaw(def.Seats.Count > 0 ? def.Seats[0].Offset : null);
-                PlacePiece(lot, art, id, new Vector3(f.Pos[0], 0, -f.Pos[1]), yaw, cfg.FurnitureHeight(f.Type, size[1]));
+                var pos = new Vector3(f.Pos[0], 0, -f.Pos[1]);
+                if (def.Seats.Count == 0 && Main3DPlan.DecorLean(b, new Tile(f.Pos[0], f.Pos[1]), cfg.decorInset) is var lean && lean.HasValue) { yaw = lean.Value.yaw; pos += lean.Value.offset; }
+                PlacePiece(lot, art, id, pos, yaw, cfg.FurnitureHeight(f.Type, size[1]));
             }
         }
 

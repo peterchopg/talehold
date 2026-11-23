@@ -138,12 +138,28 @@ namespace Talehold.View.Main3D
         /// 자리가 없으면 남쪽(카메라 쪽).
         /// </summary>
         /// <summary>
-        /// 자리의 가구에 의자 모델이 놓이면(seatModels) 그 자리에서 재생할 동작을 의자용으로 바꾼다(chairClips). 아니면 그대로.
+        /// 자리의 가구에 의자 모델이 놓이면(seatModels) 그 자리에서 재생할 동작을 의자용으로 바꾼다(chairClips: 동작 → 클립). 아니면 그대로.
         /// </summary>
-        public static string ChairClip(string clip, string seatFurniture, IReadOnlyDictionary<string, string> seatModels, IReadOnlyDictionary<string, string> chairClips)
+        public static string ChairClip(string motion, string clip, string seatFurniture, IReadOnlyDictionary<string, string> seatModels, IReadOnlyDictionary<string, string> chairClips)
         {
-            if (clip == null || seatFurniture == null || !seatModels.ContainsKey(seatFurniture)) return clip;
-            return chairClips.TryGetValue(clip, out var c) ? c : clip;
+            if (motion == null || seatFurniture == null || !seatModels.ContainsKey(seatFurniture)) return clip;
+            return chairClips.TryGetValue(motion, out var c) ? c : clip;
+        }
+
+        /// <summary>
+        /// 자리 없는 가구가 벽에 붙어 있으면(09 9.0.6): 벽을 등진 방향과 벽 쪽으로 붙인 위치 보정. 벽이 없으면 null.
+        /// 벽 = 4방향 이웃의 벽 칸(테두리·칸막이), 둘 이상이면 그 합의 방향.
+        /// </summary>
+        public static (float yaw, Vector3 offset)? DecorLean(BuildingDef def, Talehold.Data.Tile t, float inset)
+        {
+            if (def == null || !def.Valid) return null;
+            int sx = 0, sy = 0;
+            if (def.IsWall(new Talehold.Data.Tile(t.X + 1, t.Y))) sx++;
+            if (def.IsWall(new Talehold.Data.Tile(t.X - 1, t.Y))) sx--;
+            if (def.IsWall(new Talehold.Data.Tile(t.X, t.Y + 1))) sy++;
+            if (def.IsWall(new Talehold.Data.Tile(t.X, t.Y - 1))) sy--;
+            if (sx == 0 && sy == 0) return null;
+            return (FurnitureYaw(new[] { -sx, -sy }), new Vector3(Mathf.Sign(sx) * (sx != 0 ? inset : 0), 0, -Mathf.Sign(sy) * (sy != 0 ? inset : 0)));
         }
 
         public static float FurnitureYaw(int[] seatOffset)

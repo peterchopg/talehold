@@ -98,6 +98,9 @@ namespace Talehold.Data
         [JsonIgnore] public IReadOnlyList<MapScenery.Prop> Trees { get; set; }
         [JsonIgnore] public IReadOnlyList<Tile> Rocks { get; set; }
         [JsonIgnore] public Dictionary<string, List<int[]>> OwnWorkplaces { get; set; }
+        /// <summary>자동 꾸밈 규칙과 가구 종류 (15.3). 로더가 넣고, 맵을 합칠 때 쓴다.</summary>
+        [JsonIgnore] public IReadOnlyList<DecorRuleDef> DecorRules { get; set; }
+        [JsonIgnore] public IReadOnlyList<FurnitureDef> FurnitureTypes { get; set; }
 
         /// <summary>런 전용 사본 (16.6 단계 5): 건물·가구 목록은 새로 만들고, 바뀌지 않는 것(지형 격자·구역)은 나눠 쓴다.</summary>
         public MapDef CloneForRun()

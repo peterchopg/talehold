@@ -39,7 +39,9 @@ namespace Talehold.Tests
                 if (f.Kind == FacilityKinds.Core)
                 {
                     if (lv1.Building != null) CollectionAssert.AreEqual(lv1.Building.Rect, built.Rect, $"{f.Id}: Lv1 건물로 시작");
-                    Assert.AreEqual(lv1.Furniture.Count, map.Furniture.Count(p => p.Place == f.Id), $"{f.Id}: Lv1 가구");
+                    var rule = _data.Decor.FirstOrDefault(r => r.Place == f.Id); // 자동 꾸밈(15.3)은 레벨 가구 뒤에 붙는다
+                    int decor = rule == null || lv1.Building == null ? 0 : DecorPlanner.Plan(built, map.Furniture.Where(p => p.Place == f.Id).Take(lv1.Furniture.Count).ToList(), _data.Furniture, rule).Count;
+                    Assert.AreEqual(lv1.Furniture.Count + decor, map.Furniture.Count(p => p.Place == f.Id), $"{f.Id}: Lv1 가구 + 꾸밈");
                 }
                 else Assert.IsNull(built, $"{f.Id}: 선택 시설은 시작에 없다(빈 부지)");
             }

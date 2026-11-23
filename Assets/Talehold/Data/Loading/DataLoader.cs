@@ -86,6 +86,8 @@ namespace Talehold.Data
         public ToolsDef Tools { get; set; } = new ToolsDef();
         /// <summary>원형 ID → 손 기준점 (09 9.18.11).</summary>
         public Dictionary<string, CharacterAnchorsDef> Anchors { get; set; } = new Dictionary<string, CharacterAnchorsDef>();
+        /// <summary>자동 꾸밈 규칙 (15.3).</summary>
+        public List<DecorRuleDef> Decor { get; set; } = new List<DecorRuleDef>();
         /// <summary>정책 (13.9).</summary>
         public List<PolicyDef> Policies { get; set; } = new List<PolicyDef>();
         /// <summary>가구 (15.3).</summary>
@@ -135,7 +137,7 @@ namespace Talehold.Data
             "balance.json", "schedule.json", "races.json", "ages.json", "skills.json", "traits.json",
             "moodFactors.json", "memories.json", "weapons.json", "tools.json", "abilities.json", "jobs.json",
             "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json",
-            "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json", "motions.json", "furniture.json",
+            "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json", "motions.json", "furniture.json", "decor.json",
             "maps", "campaigns", "storylets", "lines", "strings", "anchors",
         };
 
@@ -175,6 +177,7 @@ namespace Talehold.Data
             ["motions.json"] = new Loader(true, (path, data) => data.Motions = JsonData.LoadFile<MotionsDef>(path)),
             ["enemies.json"] = new Loader(true, (path, data) => data.Enemies = JsonData.LoadFile<List<EnemyDef>>(path)),
             ["jobs.json"] = new Loader(true, (path, data) => data.Jobs = JsonData.LoadFile<List<JobDef>>(path)),
+            ["decor.json"] = new Loader(false, (path, data) => data.Decor = JsonData.LoadFile<List<DecorRuleDef>>(path)),
             ["policies.json"] = new Loader(false, (path, data) => data.Policies = JsonData.LoadFile<List<PolicyDef>>(path)),
             ["economy.json"] = new Loader(true, (path, data) => data.Economy = JsonData.LoadFile<EconomyDef>(path)),
             ["interactions.json"] = new Loader(true, (path, data) => data.Interactions = JsonData.LoadFile<List<InteractionDef>>(path)),
@@ -254,7 +257,12 @@ namespace Talehold.Data
             }
 
             // 시설 시작 레벨로 맵을 합친다 (16.4 구현 규칙). 검증은 합친 맵으로 한다.
-            foreach (var map in data.Maps) MapComposer.Compose(map, data.FacilitiesOf(map.Id), f => f.StartLevel);
+            foreach (var map in data.Maps)
+            {
+                map.DecorRules = data.Decor;
+                map.FurnitureTypes = data.Furniture;
+                MapComposer.Compose(map, data.FacilitiesOf(map.Id), f => f.StartLevel);
+            }
 
             Validator.Validate(data, errors);
             return new DataLoadResult(data, errors);

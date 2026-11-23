@@ -109,7 +109,7 @@ namespace Talehold.View.Main3D
 
                 string motion = battle == null ? MotionPlan.Choose(ResidentMotion.State(world, c, _data, walking), _data.Motions, _ => true) : (walking ? "walk" : "idle");
                 string clip = Main3DPlan.Lookup(_cfg.Clips, motion, _cfg.defaultClip);
-                if (seat != null && !walking) clip = Main3DPlan.ChairClip(clip, seat.Furniture, _cfg.SeatModels, _cfg.ChairClips); // 걸상에 앉기
+                if (seat != null && !walking) clip = Main3DPlan.ChairClip(motion, clip, seat.Furniture, _cfg.SeatModels, _cfg.ChairClips); // 걸상에 앉기
                 if (clip != f.Clip && f.Animator.runtimeAnimatorController != null)
                 {
                     int hash = Animator.StringToHash(clip);
@@ -127,6 +127,20 @@ namespace Talehold.View.Main3D
             string walk = Main3DPlan.Lookup(_cfg.Clips, "walk", _cfg.defaultClip), run = Main3DPlan.Lookup(_cfg.Clips, "run", _cfg.defaultClip);
             var f = _figures.FirstOrDefault(x => x.Root.gameObject.activeSelf && (x.Clip == walk || x.Clip == run));
             return f?.Character.Id;
+        }
+
+        /// <summary>보이는 주민의 발이 p에서 수평 거리 r 안에 있는가(문 여닫기, 09 9.0.6).</summary>
+        public bool AnyNear(Vector3 p, float r)
+        {
+            float r2 = r * r;
+            foreach (var f in _figures)
+            {
+                if (!f.Root.gameObject.activeSelf) continue;
+                var d = f.Root.position - p;
+                d.y = 0;
+                if (d.sqrMagnitude <= r2) return true;
+            }
+            return false;
         }
 
         /// <summary>그 주민이 지금 재생 중인 클립 상태 이름(확인 캡처용).</summary>

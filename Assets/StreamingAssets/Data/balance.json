@@ -194,6 +194,7 @@
     "interactionEmotes": { "chat": "♪|5B7DB1|talk_dots", "deep_talk": "…|7E62A8|talk_pair", "compliment": "★|D9A03C|feed_hero", "comfort": "♥|D95C7A|feed_relation", "reconcile": "♥|D95C7A|feed_relation", "passive_teach": "!|4F8C8C|talk_book", "argue": "!|D08A3C|talk_bolt", "insult": "!|C8463D|talk_anger", "brawl": "!|B6413A|talk_burst", "friction": "…|8C7A62|talk_bolt" },
     "emoteSeconds": 2.5,
     "props": {
+      "solidKinds": ["barrel", "crate", "sack", "table", "anvil", "fountain"],
       "margin": 6, "treeOutside": 0.3, "treeInside": 0.06, "treeClear": 2, "treeScaleMin": 0.85, "treeScaleMax": 1.2,
       "cropsPerTile": 2, "nearRadius": 2,
       "near": {

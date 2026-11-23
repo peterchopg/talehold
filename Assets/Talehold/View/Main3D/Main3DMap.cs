@@ -34,6 +34,8 @@ namespace Talehold.View.Main3D
         readonly Dictionary<string, GameObject> _facadeObjects = new Dictionary<string, GameObject>();
         /// <summary>조립 건물 장소(09 9.0.6): 열린 단면 벽 대신 조립 건물의 허리 아래 벽이 늘 보인다.</summary>
         readonly HashSet<string> _modular = new HashSet<string>();
+        /// <summary>여닫는 문짝들(09 9.0.6). 다시 지을 때 새로 모은다.</summary>
+        public readonly List<ModularBuilding.Door> Doors = new List<ModularBuilding.Door>();
         MapDef _mapDef;
 
         /// <summary>
@@ -75,6 +77,7 @@ namespace Talehold.View.Main3D
             _interiors.Clear();
             _facadeObjects.Clear();
             _modular.Clear();
+            Doors.Clear();
             _mapDef = map;
             var layout = MapScenery.Analyze(map, art);
             foreach (var b in World3dPlan.Blocks(map, layout, w3).Where(b => b.Building))
@@ -280,6 +283,7 @@ namespace Talehold.View.Main3D
                 var built = ModularBuilding.Build(_dynamic, b.Def, _cfg.modular, look, _art, ChimneyTiles(look, b.Area),
                     (parent, id, pos, yaw, height) => Place(parent, id, pos, yaw, height), _cfg.wainscotThickness);
                 built.Root.name = "Facility_" + b.Place;
+                Doors.AddRange(built.Doors);
                 _facadeObjects[b.Place] = built.Upper.gameObject;
                 _modular.Add(b.Place);
                 return;
@@ -306,6 +310,20 @@ namespace Talehold.View.Main3D
                 if (f.Type == look.chimneyOver && f.Pos != null && f.Pos.Length >= 2 && area.Contains(new Vector2Int(f.Pos[0], f.Pos[1])))
                     list.Add(new SimTile(f.Pos[0], f.Pos[1]));
             return list;
+        }
+
+        /// <summary>문 여닫기(09 9.0.6): near(문 칸 바닥 가운데, 반지름) = 그 근처에 주민 발이 있는가.</summary>
+        public void UpdateDoors(System.Func<Vector3, float, bool> near, float dt)
+        {
+            var c = _cfg.modular;
+            foreach (var d in Doors)
+            {
+                if (d.Pivot == null) continue;
+                float open = ModularBuilding.StepDoor(d.Open, near(d.Center, c.doorOpenRadius), c.doorOpenAngle, c.doorSpeed, dt);
+                if (open == d.Open) continue;
+                d.Open = open;
+                d.Pivot.localRotation = ModularBuilding.DoorRotation(d.Closed, open, c.doorOpenAngle);
+            }
         }
 
         /// <summary>통짜 외관을 건물 칸 사각형에 맞춘다(비교 도구도 쓴다).</summary>
@@ -383,6 +401,12 @@ namespace Talehold.View.Main3D
                 }
                 var pos = new Vector3(tile.X, 0, -tile.Y);
                 float yaw = Main3DPlan.FurnitureYaw(def.Seats.Count > 0 ? def.Seats[0].Offset : null);
+                if (def.Seats.Count == 0 && place != null) // 꾸밈 가구: 벽에 붙이고 벽을 등진다 (09 9.0.6)
+                {
+                    BuildingDef b = null;
+                    foreach (var bd in map.Buildings) if (bd.Place == place) { b = bd; break; }
+                    if (Main3DPlan.DecorLean(b, tile, _cfg.decorInset) is var lean && lean.HasValue) { yaw = lean.Value.yaw; pos += lean.Value.offset; }
+                }
                 var size = def.Look?.Size ?? new[] { 0.8f, 0.4f, 0.8f };
                 string id = Main3DPlan.Lookup(_cfg.FurnitureModels, f.Type, null);
                 if (id != null && _art.Find(id) != null) Place(parent, id, pos, yaw, _cfg.FurnitureHeight(f.Type, size[1]));
@@ -415,7 +439,7 @@ namespace Talehold.View.Main3D
             var go = Spawn(parent, model);
             var b = BoundsOf(go);
             go.transform.localScale = Vector3.one * (height / Mathf.Max(0.001f, b.size.y));
-            Settle(go, pos, yaw);
+            Settle(go, pos, yaw + _cfg.ModelYawFix(id));
             if (!shadows) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
             return go;
         }

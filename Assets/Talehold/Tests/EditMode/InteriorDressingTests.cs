@@ -48,30 +48,7 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
-        public void Decor_KeepsDoorsSeatsAndFurnitureClear()
-        {
-            var data = Data();
-            var cfg = Config();
-            foreach (int level in new[] { 1, 2, 3 })
-            {
-                var (def, furn) = CanteenLevel(data, level);
-                var plan = InteriorDressing.Build(def, furn, data.Furniture, cfg);
-                var blocked = new HashSet<Tile>(furn.Select(f => f.Item2));
-                foreach (var d in def.Doors) { blocked.Add(new Tile(d[0], d[1] - 1)); blocked.Add(new Tile(d[0], d[1] + 1)); blocked.Add(new Tile(d[0] - 1, d[1])); blocked.Add(new Tile(d[0] + 1, d[1])); }
-                foreach (var f in furn)
-                    foreach (var s in data.Furniture.First(x => x.Id == f.Item1).Seats) blocked.Add(new Tile(f.Item2.X + s.Offset[0], f.Item2.Y + s.Offset[1]));
-                foreach (var it in plan.Items.Where(i => i.Kind != "seat"))
-                {
-                    var t = TileOf(it);
-                    Assert.IsTrue(InteriorDressing.IsFloor(def, t), $"L{level} {it.Model} 방 칸 위");
-                    Assert.IsFalse(blocked.Contains(t), $"L{level} {it.Model} {t.X},{t.Y}: 문·자리·가구 칸은 비운다");
-                }
-                Assert.AreEqual(plan.Items.Count, plan.Items.Select(TileOf).Distinct().Count(), $"L{level}: 한 칸에 하나");
-            }
-        }
-
-        [Test]
-        public void Decor_SameInputSameResult()
+        public void Seats_SameInputSameResult()
         {
             var data = Data();
             var (def, furn) = CanteenLevel(data, 3);
@@ -80,6 +57,7 @@ namespace Talehold.Tests.EditMode
             var b = InteriorDressing.Build(def, furn, data.Furniture, Config());
             Assert.AreEqual(a.Items.Select(i => i.Model + i.Pos).ToArray(), b.Items.Select(i => i.Model + i.Pos).ToArray(), "가구 순서와 무관");
             Assert.AreEqual(a.Rug, b.Rug);
+            Assert.IsTrue(a.Items.All(i => i.Kind == "seat"), "View는 의자만(막는 꾸밈은 Data DecorPlanner)");
         }
 
         [Test]
@@ -97,18 +75,6 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
-        public void Near_CauldronBesideStove()
-        {
-            var data = Data();
-            var (def, furn) = CanteenLevel(data, 2);
-            var plan = InteriorDressing.Build(def, furn, data.Furniture, Config());
-            var stove = furn.First(f => f.Item1 == "stove").Item2;
-            var pot = plan.Items.First(i => i.Model == "cauldron");
-            var t = TileOf(pot);
-            Assert.LessOrEqual(Mathf.Max(Mathf.Abs(t.X - stove.X), Mathf.Abs(t.Y - stove.Y)), 1, "화덕 곁 칸");
-        }
-
-        [Test]
         public void Lining_OnRoomSideOfWallsOnly()
         {
             var def = new BuildingDef { Place = "t", Rect = new[] { 0, 0, 5, 4 }, Doors = new List<int[]> { new[] { 2, 3 } } };
@@ -120,28 +86,39 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
-        public void ChairClip_OnlyWhereSeatFurnitureHasChairModel()
+        public void DecorLean_FacesAwayFromWallAndLeansIn()
         {
-            var cfg = Config();
-            Assert.AreEqual("SitChair", Main3DPlan.ChairClip("Sit", "table", cfg.SeatModels, cfg.ChairClips), "탁자 자리 = 걸상");
-            Assert.AreEqual("Sit", Main3DPlan.ChairClip("Sit", "bedroll", cfg.SeatModels, cfg.ChairClips), "깔개는 바닥 앉기");
-            Assert.AreEqual("Hammer", Main3DPlan.ChairClip("Hammer", "table", cfg.SeatModels, cfg.ChairClips), "다른 동작은 그대로");
-            Assert.IsTrue(cfg.motionClips.Any(m => m.state == "SitChair"), "의자 앉기 동작이 표에 있다");
+            var def = new BuildingDef { Place = "t", Rect = new[] { 0, 0, 6, 5 }, Doors = new List<int[]> { new[] { 2, 4 } } };
+            var west = Main3DPlan.DecorLean(def, new Tile(1, 2), 0.2f).Value;
+            Assert.AreEqual(270f, west.yaw, "서쪽 벽을 등지면 동쪽을 본다");
+            Assert.AreEqual(-0.2f, west.offset.x, 1e-4);
+            Assert.IsNull(Main3DPlan.DecorLean(def, new Tile(3, 2), 0.2f), "벽에서 떨어진 칸");
         }
 
         [Test]
-        public void Config_DecorModelsHaveHeightsAndSeatFurnitureExists()
+        public void ChairClip_ByMotionOnlyWhereSeatFurnitureHasChairModel()
+        {
+            var cfg = Config();
+            Assert.AreEqual("SitChair", Main3DPlan.ChairClip("sit", "Sit", "table", cfg.SeatModels, cfg.ChairClips), "탁자 자리 = 걸상");
+            Assert.AreEqual("SitEat", Main3DPlan.ChairClip("eat", "Sit", "table", cfg.SeatModels, cfg.ChairClips), "걸상에서 먹기");
+            Assert.AreEqual("Sit", Main3DPlan.ChairClip("eat", "Sit", "bedroll", cfg.SeatModels, cfg.ChairClips), "깔개는 바닥 앉기");
+            Assert.AreEqual("Hammer", Main3DPlan.ChairClip("strike", "Hammer", "table", cfg.SeatModels, cfg.ChairClips), "다른 동작은 그대로");
+            foreach (var c in cfg.ChairClips.Values) Assert.IsTrue(cfg.motionClips.Any(m => m.state == c), "동작 표에 있다: " + c);
+        }
+
+        [Test]
+        public void Config_SeatModelsHaveHeightsAndFurniture()
         {
             var cfg = Config();
             var data = Data();
-            foreach (var kv in cfg.SeatModels) Assert.IsTrue(data.Furniture.Any(f => f.Id == kv.Key), "의자 표의 가구 종류: " + kv.Key);
-            var models = cfg.SeatModels.Values.ToList();
-            foreach (var d in cfg.interiorDecor)
+            foreach (var kv in cfg.SeatModels)
             {
-                models.AddRange(d.corner); models.AddRange(d.wall); models.AddRange(d.near.Select(n => n.model));
-                foreach (var n in d.near) Assert.IsTrue(data.Furniture.Any(f => f.Id == n.furniture), "곁 소품 가구 종류: " + n.furniture);
+                Assert.IsTrue(data.Furniture.Any(f => f.Id == kv.Key), "의자 표의 가구 종류: " + kv.Key);
+                Assert.IsTrue(cfg.decorHeights.Any(h => h.key == kv.Value), "의자 높이 없음: " + kv.Value);
             }
-            foreach (var m in models.Distinct()) Assert.IsTrue(cfg.decorHeights.Any(h => h.key == m), "꾸밈 높이 없음: " + m);
+            foreach (var r in data.Decor)
+                foreach (var t in r.Corner.Concat(r.Wall).Concat(r.Near.Select(n => n.Type)))
+                    Assert.IsTrue(cfg.FurnitureModels.ContainsKey(t), "꾸밈 가구 모델 없음: " + t);
         }
     }
 }

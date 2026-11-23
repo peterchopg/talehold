@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 배급 정책·요새 위탁 (13.9·13 시작 재고, 2026-11-23): 농부 없는 런도 시작 식량을 사 먹고, 해시에 정책·요새 판매액이 들어간다
-            [1] = "49b34b2acb730baa",
-            [2] = "96508931f54464ce",
-            [3] = "c31b230798765b06",
+            // 막는 꾸밈·마당 소품 (15.3 걸을 수 있는 곳과 막힌 곳, 2026-11-23): 꾸밈 가구가 맵에 붙고 소품 칸이 막혀 길이 바뀐다
+            [1] = "e4fab6cb303e7f33",
+            [2] = "ed467423743dc7dd",
+            [3] = "84f502b5c1ffd2c1",
         };
 
         static GameData _data;

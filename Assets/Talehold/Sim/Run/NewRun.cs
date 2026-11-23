@@ -70,7 +70,7 @@ namespace Talehold.Sim.Run
             var rng = world.Rng[RngStream.Generation];
             var roster = StartingRoster.Draw(data, rng);
             var characters = roster.CreateCharacters(new CharacterGenerator(data), world.Ids, rng);
-            var spots = world.Map.NearbyWalkable(world.Map.Spawn, characters.Count);
+            var spots = world.Map.NearbyWalkable(world.Map.NearestWalkable(world.Map.Spawn) ?? world.Map.Spawn, characters.Count); // 시작 칸에 분수가 있으면 막혀 있다 (15.3)
             for (int i = 0; i < characters.Count; i++)
             {
                 characters[i].Position = spots[i % spots.Count];

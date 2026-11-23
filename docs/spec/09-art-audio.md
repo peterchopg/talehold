@@ -75,13 +75,12 @@ The Scouring과 1차 시험의 가장 큰 차이는 땅이다. Sim 격자는 그
   - 지붕: 칸막이가 건물 안을 끝에서 끝까지 가르면 그 선으로 덩어리를 나누고, 덩어리마다 긴 축을 따라 박공지붕(경사 `roofPitch`, 처마 `roofOverhang`, 기와 질감). 큰 덩어리가 본채, 나머지는 별채로 처마 높이를 `annexDrop`만큼 낮춘다(별채 벽·기둥도 그 처마까지). 지붕 장식(나무, 굵기 `trimSize`): 용마루 덮개, 박공 끝 판(경사 두 변), 처마 끝 판.
   - 특징 부품(VARCO): 문짝·창·굴뚝(`chimneyOver` 가구 종류가 있으면 그 칸 위 지붕, 식당은 화덕)·간판(문 옆)·등불(문 옆).
   - 열린 실내(15.2): 지붕·위 벽 토막·지붕 위 부품을 숨기고 허리 벽·바닥·가구를 보인다. 통짜 외관을 바꾸는 방식보다 15.2의 원래 의도(같은 건물에서 지붕·앞벽만 숨김)에 가깝다.
-  - 실내 꾸밈(2026-11-23, View 전용): 열린 실내에 Sim 가구 말고도 보기용 소품을 놓는다. Sim의 가구·자리·통행·저장은 바뀌지 않고, 같은 규칙으로 매번 같은 자리에 놓는다(칸 좌표 해시, 무작위 없음).
+  - 실내 꾸밈(2026-11-23): 걸상·깔개·징두리 판은 View 전용, 자루·통·상자·솥 같은 꾸밈은 Sim이 막는 꾸밈 가구다(15.3 걸을 수 있는 곳과 막힌 곳, `decor.json`). View는 자리 없는 가구가 벽에 붙어 있으면 벽 쪽으로 `decorInset`만큼 붙이고 벽을 등지게 그린다.
     - 벽 안면: 실내 칸에 맞닿은 벽(테두리·칸막이)의 안쪽 면에 허리 높이까지 나무 징두리 판(`wainscotThickness`). 바깥 면은 돌 띠 그대로.
     - 의자: 가구 종류 → 의자 모델 표(`seatModels`). 그 가구의 자리 칸이 비어 있는 실내 칸이면 의자를 놓고 가구 쪽을 보게 한다(식당 탁자 → 걸상).
     - 바닥 깔개: `interiorDecor.rugUnder` 종류 가구들을 감싸는 사각형 + `rugMargin`(실내 안으로 자름)에 깔개 질감 판 하나.
-    - 곁 소품: `near` = 가구 종류마다 곁의 빈 칸(정해진 차례의 여덟 이웃 중 첫 칸)에 모델 하나(식당 화덕 → 솥).
-    - 모서리·벽 소품: 두 벽이 만나는 빈 실내 칸에 `corner` 중 하나, 벽에 붙은 빈 실내 칸을 (y, x) 차례로 세어 `wallEvery`번째마다 `wall` 중 하나. 벽 쪽으로 붙이고 벽을 등지게 둔다.
-    - 비우는 칸: 가구 칸, 모든 가구의 자리 칸, 문(바깥·칸막이) 앞뒤 칸. 벽에 거는 물건은 두지 않는다(열면 위 벽이 사라져 떠 보인다).
+    - 곁·모서리·벽 꾸밈은 Data `DecorPlanner`로 옮겼다(15.3). 벽에 거는 물건은 두지 않는다(열면 위 벽이 사라져 떠 보인다).
+  - **문 여닫기**(2026-11-23, View): 문 부품을 문틀(고정)과 문짝(경첩 축으로 돈다) 둘로 나눈다(VARCO `piece_door_frame`·`piece_door_leaf`). 주민 발이 문 칸 중심에서 `doorOpenRadius` 안에 있으면 문짝을 실내 쪽으로 `doorOpenAngle`까지 열고, 없으면 닫는다(`doorSpeed` 도/초). 문은 지붕·위 벽과 함께 위 묶음이라 실내를 열면 숨는다. 그래서 바깥 문에만 단다(칸막이 문은 열린 실내에서만 보이는데 그때는 위 묶음이 숨는다). Sim에서 문 칸은 늘 걸을 수 있고, 여닫기는 보기만 한다.
   - 시험 판정: 식당 1~3단계를 조립으로 짓고 지금 통짜 외관과 나란히 캡처해 사용자가 고른다(도구: Talehold/Main3D/조립 건물 시험).
 
 ### 9.0.7 맵 배치 (생활 밀도와 관계 기회)
@@ -159,7 +158,7 @@ The Scouring과 1차 시험의 가장 큰 차이는 땅이다. Sim 격자는 그
 **주민 동작**: 위치는 `MovementSystem.ContinuousPosition`을 틱 사이 보간(`TickAlpha`), 방향은 이동 방향. 동작은 `ResidentMotion.State` → `MotionPlan.Choose`가 고른 동작 ID를 `view3d.json` `clips`로 상태 이름에 잇는다(없는 ID는 `defaultClip` = Idle).
 - **동작은 VARCO 애니메이션 스튜디오와 Mixamo의 사람 체형 동작**이다(2026-11-23). VARCO는 주민 한 명(피아)에 동작을 붙여, Mixamo는 X Bot "Without Skin"으로 FBX를 받는다. 도구(Talehold/Main3D/VARCO 동작 가져오기)가 동작만 `Assets/Art3D/Trial2/Motions/{file}.anim`으로 뽑는다(모델 FBX는 저장소에 두지 않는다). 상태 표는 `motionClips`(state·file·source·loop·speed·hold·yaw).
 - 고르는 법: 한 주민(미라) 기준 상황별 동작표(`docs/art/main3d/motions/index.html`, 움직이는 GIF)를 만들어 사용자가 고른다. 새 동작을 넣을 때도 이 표에 줄을 더한다(도구: 동작 프레임).
-- 표(감정 대기는 03 3.9·이 문서 동작 표의 `emotionIdles`): idle·guard→Idle(Breathing Idle), cheerful→Happy(Happy Idle), sulk→Sulk(팔짱), fidget→Fidget(Weight Shift), mourn→Sad(Sad Idle), tremble→Terrified, slump→Tired(하품), sway→Drunk, hurt→Injured(Injured Idle), walk·carry→Walk(Standard Walk), run→Run(Jogging), limp→Limp(VARCO 부상자 걸음), sit·eat·drink→Sit(바닥에 앉기, 의자 모델이 놓인 가구의 자리에서는 `chairClips`로 SitChair = Mixamo Sitting Idle 의자 앉기), lie·fall→Sleep(Sleeping), dig→Dig(삽질), tend→Plant(무릎 꿇고 심기), reach→PickUp(VARCO 줍기), pray→Pray(무릎 꿇고 기도), shout→Argue, cheer→Cheer, salute→Salute(이상 Mixamo), strike·build·saw·practice·attack·punch→Hammer, talk→Talk, refuse→Refuse, stir·serve→Hands(이상 VARCO).
+- 표(감정 대기는 03 3.9·이 문서 동작 표의 `emotionIdles`): idle·guard→Idle(Breathing Idle), cheerful→Happy(Happy Idle), sulk→Sulk(팔짱), fidget→Fidget(Weight Shift), mourn→Sad(Sad Idle), tremble→Terrified, slump→Tired(하품), sway→Drunk, hurt→Injured(Injured Idle), walk·carry→Walk(Standard Walk), run→Run(Jogging), limp→Limp(VARCO 부상자 걸음), sit·eat·drink→Sit(바닥에 앉기). 의자 모델이 놓인 가구의 자리에서는 동작별 `chairClips`: sit→SitChair(Mixamo Sitting Idle 의자 앉기), eat·drink→SitEat(Mixamo Sitting Drinking에서 손을 입으로 가져가는 구간만 잘라 반복, 식사·음주 겸용), lie·fall→Sleep(Sleeping), dig→Dig(삽질), tend→Plant(무릎 꿇고 심기), reach→PickUp(VARCO 줍기), pray→Pray(무릎 꿇고 기도), shout→Argue, cheer→Cheer, salute→Salute(이상 Mixamo), strike·build·saw·practice·attack·punch→Hammer, talk→Talk, refuse→Refuse, stir·serve→Hands(이상 VARCO).
 - **KayKit 동작을 쓰지 않는 이유**: KayKit은 머리가 큰 작은 몸 비율용이라 VARCO 몸에 입히면 팔이 벌어지고 뻣뻣하며, 의자 앉기는 의자 없이 공중에 뒤로 기대 앉는다. VARCO 모델은 A자(팔 53~67° 아래)로 리깅됐지만 Humanoid 아바타는 T자 기준으로 맞게 보정된다(근육 0 자세의 팔 각도가 KayKit T자 리그와 4° 안, 리그 점검 도구 `RigCheckMain3D`). 그러니 A자 자세는 원인이 아니다.
 - 의자 앉기는 실내 꾸밈(9.0.6)이 탁자 자리 칸에 걸상을 놓으면서 쓴다(2026-11-23): 자리의 가구 종류가 `seatModels`에 있으면 그 자리에서 `chairClips`(Sit → SitChair)로 바꾼다. 자리 칸·방향이 걸상 칸·방향과 같아 따로 맞추지 않는다. 음료 마시기는 아직 쓰지 않는다. 스튜디오의 달리기는 껑충 뛰는 동작이라 쓰지 않는다. 원본이 옆이나 뒤를 보는 클립은 `yaw`로 돌린다(부상자 걸음 180°).
 - VARCO·KayKit Humanoid는 가져온 뒤 −Z를 보고 선다. 주민 몸을 `modelYaw`(180°)만큼 돌려 이동 방향(+Z)과 맞춘다. 이 보정이 없으면 뒤로 걷는다.
