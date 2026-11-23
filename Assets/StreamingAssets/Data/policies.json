@@ -1,0 +1,3 @@
+[
+  { "id": "ration", "labelKey": "policy.ration", "options": ["none", "employed", "all"], "default": "none" }
+]

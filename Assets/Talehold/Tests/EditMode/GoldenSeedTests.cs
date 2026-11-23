@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 사교적 자리 고르기·단골 자리 (15.3, 2026-11-23): 자리를 걷는 거리·호감·단골로 고르고, 해시에 단골 기록이 들어간다. 데모 시드 28
-            [1] = "712d69708db9d622",
-            [2] = "30f56a9634158537",
-            [3] = "2815ae49349ceb91",
+            // 배급 정책·요새 위탁 (13.9·13 시작 재고, 2026-11-23): 농부 없는 런도 시작 식량을 사 먹고, 해시에 정책·요새 판매액이 들어간다
+            [1] = "49b34b2acb730baa",
+            [2] = "96508931f54464ce",
+            [3] = "c31b230798765b06",
         };
 
         static GameData _data;

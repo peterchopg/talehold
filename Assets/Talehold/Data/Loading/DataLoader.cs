@@ -86,6 +86,8 @@ namespace Talehold.Data
         public ToolsDef Tools { get; set; } = new ToolsDef();
         /// <summary>원형 ID → 손 기준점 (09 9.18.11).</summary>
         public Dictionary<string, CharacterAnchorsDef> Anchors { get; set; } = new Dictionary<string, CharacterAnchorsDef>();
+        /// <summary>정책 (13.9).</summary>
+        public List<PolicyDef> Policies { get; set; } = new List<PolicyDef>();
         /// <summary>가구 (15.3).</summary>
         public List<FurnitureDef> Furniture { get; set; } = new List<FurnitureDef>();
         public FurnitureDef FurnitureType(string id) => ById(Furniture, id, x => x.Id);
@@ -173,6 +175,7 @@ namespace Talehold.Data
             ["motions.json"] = new Loader(true, (path, data) => data.Motions = JsonData.LoadFile<MotionsDef>(path)),
             ["enemies.json"] = new Loader(true, (path, data) => data.Enemies = JsonData.LoadFile<List<EnemyDef>>(path)),
             ["jobs.json"] = new Loader(true, (path, data) => data.Jobs = JsonData.LoadFile<List<JobDef>>(path)),
+            ["policies.json"] = new Loader(false, (path, data) => data.Policies = JsonData.LoadFile<List<PolicyDef>>(path)),
             ["economy.json"] = new Loader(true, (path, data) => data.Economy = JsonData.LoadFile<EconomyDef>(path)),
             ["interactions.json"] = new Loader(true, (path, data) => data.Interactions = JsonData.LoadFile<List<InteractionDef>>(path)),
             ["strings"] = new Loader(false, (path, data) => data.Languages[Path.GetFileNameWithoutExtension(path)] =

@@ -27,7 +27,7 @@ namespace Talehold.Sim.Run
             int food = def.StartMarketFood;
             if (food <= 0) return;
             var farmers = world.Characters.All.Where(c => c.Status == CharacterStatus.Active && data.Job(c.JobId ?? JobKinds.None)?.Output?.Item == ItemIds.Food).OrderBy(c => c.Id.Value).ToList();
-            if (farmers.Count == 0) { eco.Stockpile.Food += food; return; }
+            if (farmers.Count == 0) { eco.Market.Deposit(world, Market.Fortress, ItemIds.Food, food); return; } // 농부가 없으면 요새가 위탁 (13 시작 재고)
             for (int i = 0; i < farmers.Count; i++)
             {
                 int share = food / farmers.Count + (i < food % farmers.Count ? 1 : 0);
@@ -78,13 +78,14 @@ namespace Talehold.Sim.Run
             }
 
             // 경제 (13): 런 시작 자금과 주민 지갑. 외부에서 들어오는 돈이라 Mint. 지갑은 CharacterId 순, Generation 스트림.
-            var economy = new EconomyState(data.Economy, data.Balance.Log);
+            var economy = new EconomyState(data.Economy, data.Balance.Log, job => data.Job(job)?.Kind);
             world.AttachEconomy(economy);
             ClearSceneryCommand.Register(world, data.Economy);
             economy.Mint(economy.Treasury, data.Economy.StartTreasury);
             var payroll = new Payroll(data);
             world.Daily.At(data.Economy.PayHour, 0, "payroll", payroll.Run); // 급여 (13.8)
             JobAssignment.RegisterCommands(world, data);
+            Policies.RegisterCommands(world, data); // 정책 (13.9): 기본값, SetPolicy
             FacilityOrders.RegisterCommands(world, data); // 시설 건설·강화 (16.6)
 
             // 관계 (05 5.1, 5.2): 첫인상 → 시작 템플릿(사연 사실) → 시작 라벨(사실 없음). 매일 00:00 감쇠·라벨.

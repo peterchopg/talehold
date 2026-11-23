@@ -291,6 +291,9 @@ namespace Talehold.Tools.Editor
             var center = View.World3D.World3dPlan.ToWorld(start[0], start[1]);
             M3Shot(boot, outDir, "main3d_default", center, 25, cam.DefaultZoom01, hud: true);
             M3Shot(boot, outDir, "main3d_default_nohud", center, 25, cam.DefaultZoom01, hud: false);
+            boot.Hud.ShowFoodPanel(true); // 식량 판(07 7.3 Main3D, 13.9 배급)
+            M3Shot(boot, outDir, "main3d_food_panel", center, 25, cam.DefaultZoom01, hud: true);
+            boot.Hud.ShowFoodPanel(false);
             M3Shot(boot, outDir, "main3d_far", new Vector3(31.5f, 0, -31.5f), 25, 1f, hud: false);
             // 주민 가까이: 첫 활동 주민
             var someone = world.Characters.All.OrderBy(c => c.Id.Value).FirstOrDefault(c => boot.Residents.PositionOf(c.Id).HasValue);

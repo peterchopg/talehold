@@ -133,7 +133,7 @@ namespace Talehold.View.Ui
             if (Estate) BuildResourceCard(root); else BuildSceneryPanel(root); // 장원 2층: 자원도 같은 틀의 카드(07 7.3)
             BuildTime(root);
             BuildToast(root);
-            if (Estate) { BuildAlerts(root); AttachTopBarTips(); }
+            if (Estate) { BuildAlerts(root); AttachTopBarTips(); BuildFoodPanel(root); } // 식량 판(07 7.3 Main3D, 3층)
             _info?.Mount(root); // 정보창도 HUD 판 (07 7.8 W6 UI 3차)
             _jobs?.Mount(root); // 직무 보드도 HUD 판 (07 7.5 W6 UI 3차)
             _facilities?.Mount(root); // 시설 보드 (16.11 단계 9a)
@@ -192,6 +192,7 @@ namespace Talehold.View.Ui
             _nextRefresh = Time.unscaledTime + RefreshSeconds;
             var world = _runner.World;
             RefreshTopBar(world);
+            RefreshFoodPanel(world);
             RefreshFeed();
             if (Estate) { RefreshFaces(world); RefreshAlerts(world); } else RefreshResidents(world);
             RefreshCommands(world);

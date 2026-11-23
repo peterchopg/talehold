@@ -49,6 +49,9 @@ namespace Talehold.Sim.Core
         /// <summary>쌍별 상호작용 이력 (05 5.3 쿨다운·하루 상한).</summary>
         public Social.InteractionHistory Interactions { get; } = new Social.InteractionHistory();
 
+        /// <summary>지금 정책 (13.9). NewRun이 정의의 기본값으로 채운다.</summary>
+        public Economy.PolicyState Policies { get; } = new Economy.PolicyState();
+
         /// <summary>요새 경제 (13). 경제를 쓰지 않는 시스템 테스트에서는 null이다.</summary>
         public Economy.EconomyState Economy { get; private set; }
 
