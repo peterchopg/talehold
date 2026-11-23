@@ -63,6 +63,8 @@ namespace Talehold.View.Main3D
         public Main3DResidents Residents => _residents;
         public CharacterMarkers Markers => _markers;
         public SimRunner Runner => _runner;
+        /// <summary>맵 보기(건물 열기 등 확인 캡처용).</summary>
+        public Main3DMap MapView => _map;
         public Ui.GameHud Hud => _hud;
 
         void Start() => Build();

@@ -116,6 +116,10 @@ namespace Talehold.View.Main3D
         public Pair[] seatModels = new Pair[0];
         Dictionary<string, string> _seatModels;
         public IReadOnlyDictionary<string, string> SeatModels => _seatModels ??= ToMap(seatModels);
+        /// <summary>의자가 놓인 가구의 자리에서 바꿔 쓰는 동작(바닥 앉기 → 의자 앉기, 15.3·09 9.0.6).</summary>
+        public Pair[] chairClips = new Pair[0];
+        Dictionary<string, string> _chairClips;
+        public IReadOnlyDictionary<string, string> ChairClips => _chairClips ??= ToMap(chairClips);
         /// <summary>꾸밈 모델 높이(유닛). 없으면 0.7.</summary>
         public NumPair[] decorHeights = new NumPair[0];
         public float DecorHeight(string model)

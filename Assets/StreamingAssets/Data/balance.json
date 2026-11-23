@@ -102,6 +102,7 @@
     "interestInputs": [0, 0.5, 1],
     "factorReferenceInput": 0.5
   },
+  "seats": { "distanceWeight": 0.5, "relationWeight": 6, "motiveWeight": 4, "habitBonus": 3, "habitUses": 5, "frictionAffinity": -0.5, "friendLabels": ["friend", "best_friend"], "mournDays": 7, "mournPenalty": 3, "mournPenaltyFriend": 10, "socialActivities": ["Eating", "Resting", "Sleeping"] },
   "relations": {
     "decayStartDays": 3,
     "decayPerDay": 0.2,

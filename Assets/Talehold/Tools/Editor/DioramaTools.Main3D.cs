@@ -301,6 +301,33 @@ namespace Talehold.Tools.Editor
                 M3Shot(boot, outDir, "main3d_close", boot.Residents.PositionOf(someone.Id).Value, 25, 0.04f, hud: true);
                 boot.Markers.Selected = null;
             }
+            // 식당 안(15.3 자리 고르기·걸상): 확인 캡처용으로 주민 여섯에게 식사를 시작시킨다(끼니 재고와 무관하게 자리 고르기·앉기만 본다)
+            {
+                var gd = Talehold.Data.DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+                var eat = gd.Actions.Find(a => a.Id == "L3_Eat");
+                var cc = boot.FacilityCenter("canteen") ?? Vector3.zero;
+                foreach (var x in world.Characters.Present().OrderBy(x => (View.World3D.World3dPlan.ToWorld(x.Position.X, x.Position.Y) - cc).sqrMagnitude).ThenBy(x => x.Id.Value).Take(6)) Talehold.Sim.AI.LifeActionSystem.Start(world, x, eat, gd);
+                for (int i = 0; i < 600 && world.Characters.All.Count(x => x.Activity == Talehold.Sim.Characters.Activity.Eating) < 3; i++) world.Tick();
+            }
+            Settle(); world.Tick(); Settle(); // 보간 앞뒤를 지금 칸으로(틱을 많이 건너뛰었다)
+            var canteen = boot.FacilityCenter("canteen");
+            if (canteen.HasValue)
+            {
+                boot.MapView.SetOpen("canteen", true);
+                Settle();
+                M3Shot(boot, outDir, "main3d_canteen_meal", canteen.Value, 25, 0.1f, hud: false);
+                var sitter = world.Characters.All.FirstOrDefault(x => x.Activity == Talehold.Sim.Characters.Activity.Eating);
+                if (sitter != null && boot.Residents.PositionOf(sitter.Id) is Vector3 sp)
+                    M3Shot(boot, outDir, "main3d_canteen_meal_close", sp, 0, 0.02f, hud: false);
+                boot.MapView.SetOpen("canteen", false);
+                var eaters = world.Characters.All.Where(x => world.Map.Seats.Of(x.Id)?.Place == "canteen").Select(x => $"{x.Name}@{world.Map.Seats.Of(x.Id).Tile} {x.Activity} 동작 {boot.Residents.ClipOf(x.Id)}");
+                Debug.Log($"[Main3D] 식당 (Day {world.Clock.Day} {world.Clock.Hour}:{world.Clock.Minute:00}): " + string.Join(", ", eaters));
+                foreach (var x in world.Characters.All.Where(x => world.Map.Seats.Of(x.Id)?.Place == "canteen"))
+                {
+                    var seatTrace = x.Action?.Seat;
+                    if (seatTrace != null) Debug.Log($"[Main3D]   {x.Name} 자리 {seatTrace.Seat.Tile}: " + string.Join(" ", seatTrace.Factors.Select(f => f.LabelKey + " " + f.Delta.ToString("+0.0;-0.0"))));
+                }
+            }
             // 밤: 시계를 저녁까지 돌린다
             int toNight = ((20 * 60) - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
             for (int i = 0; i < toNight; i++) world.Tick();

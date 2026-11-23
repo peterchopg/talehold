@@ -81,6 +81,8 @@ namespace Talehold.Sim.AI
         public ActionScore RunnerUp { get; }
         public ActionScore BestCompliant { get; set; }
         public DecisionFlags Flags { get; set; }
+        /// <summary>이 결정으로 쥔 자리와 그 이유 (15.3). 자리가 없으면 null.</summary>
+        public Fortress.SeatChoice Seat { get; internal set; }
 
         public DecisionTrace(long tick, CharacterId character, ActionScore chosen, ActionScore runnerUp)
         {

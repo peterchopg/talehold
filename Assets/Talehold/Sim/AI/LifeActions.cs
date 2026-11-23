@@ -23,6 +23,9 @@ namespace Talehold.Sim.AI
         /// <summary>이 행동을 고른 결정 사실 (의미 있는 결정일 때만). 결과 사실의 계기가 된다 (12.7 경로 C).</summary>
         public EntryId DecisionFact { get; internal set; }
 
+        /// <summary>고른 자리와 그 이유 (15.3 사교적 자리 고르기). 자리가 없는 행동이면 null.</summary>
+        public Fortress.SeatChoice Seat { get; internal set; }
+
         /// <summary>대상 행동의 대상 (04 4.8).</summary>
         public CharacterId? Target { get; internal set; }
 
@@ -90,7 +93,7 @@ namespace Talehold.Sim.AI
         {
             if (world.Run.Phase != RunPhase.Life) return;
             long now = world.Clock.Tick;
-            world.Map?.Seats.Sweep(world.Characters); // 놓아야 할 자리 (15.3)
+            world.Map?.Seats.Sweep(world.Characters, world.Clock.Tick); // 놓아야 할 자리, 떠난 단골 주인 (15.3)
             foreach (var c in world.Characters.Present())
             {
                 var a = c.Action;
@@ -214,7 +217,11 @@ namespace Talehold.Sim.AI
             if (place == ConstructionSite.Place) return ConstructionSite.SpotFor(map, c.Id);
             // 이 장소·활동에 자리가 있으면 가장 가까운 빈 자리를 쥐고 그 칸으로 (15.3)
             if (map.Seats.Covers(place, exec.Activity))
-                return map.Seats.Reserve(place, exec.Activity, c, state)?.Tile;
+            {
+                var choice = map.Seats.Reserve(world, place, exec.Activity, c, state, data.Balance.Seats);
+                if (state != null) state.Seat = choice;
+                return choice?.Seat.Tile;
+            }
             if (!map.Def.Workplaces.TryGetValue(place, out var points) || points.Count == 0) return null;
             return Tile.From(points[c.Id.Value % points.Count]);
         }

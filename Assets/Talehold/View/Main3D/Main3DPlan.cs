@@ -137,6 +137,15 @@ namespace Talehold.View.Main3D
         /// 가구 정면 방향(도): 첫 자리 칸(가구 기준 Sim 오프셋) 쪽을 본다. 모델 정면은 yaw 0에서 남쪽(Sim +y = 월드 −Z).
         /// 자리가 없으면 남쪽(카메라 쪽).
         /// </summary>
+        /// <summary>
+        /// 자리의 가구에 의자 모델이 놓이면(seatModels) 그 자리에서 재생할 동작을 의자용으로 바꾼다(chairClips). 아니면 그대로.
+        /// </summary>
+        public static string ChairClip(string clip, string seatFurniture, IReadOnlyDictionary<string, string> seatModels, IReadOnlyDictionary<string, string> chairClips)
+        {
+            if (clip == null || seatFurniture == null || !seatModels.ContainsKey(seatFurniture)) return clip;
+            return chairClips.TryGetValue(clip, out var c) ? c : clip;
+        }
+
         public static float FurnitureYaw(int[] seatOffset)
         {
             if (seatOffset == null || seatOffset.Length < 2) return 0f;

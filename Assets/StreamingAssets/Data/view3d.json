@@ -106,6 +106,12 @@
       "value": "stool"
     }
   ],
+  "chairClips": [
+    {
+      "key": "Sit",
+      "value": "SitChair"
+    }
+  ],
   "interiorDecor": [
     {
       "place": "canteen",
@@ -573,6 +579,12 @@
       "state": "Sit",
       "file": "mx_sit_floor",
       "source": "Mixamo Sitting Idle(바닥)",
+      "loop": true
+    },
+    {
+      "state": "SitChair",
+      "file": "mx_sit_chair",
+      "source": "Mixamo Sitting Idle(의자)",
       "loop": true
     },
     {

@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 수요 성장 (16.14 단계 7): 해시에 수요 상태(붐빈·한산한 날, 오늘 빠진 수, 시장 거래액)가 들어가고 시설이 쓰임에 따라 자란다
-            [1] = "8ac95da4fa929cc9",
-            [2] = "76054b5dfee7cda3",
-            [3] = "25d505573d45093f",
+            // 사교적 자리 고르기·단골 자리 (15.3, 2026-11-23): 자리를 걷는 거리·호감·단골로 고르고, 해시에 단골 기록이 들어간다. 데모 시드 28
+            [1] = "712d69708db9d622",
+            [2] = "30f56a9634158537",
+            [3] = "2815ae49349ceb91",
         };
 
         static GameData _data;

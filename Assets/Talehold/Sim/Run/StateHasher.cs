@@ -76,6 +76,10 @@ namespace Talehold.Sim.Run
             if (world.Map != null) // 쥔 자리 (15.3)
                 foreach (var seat in world.Map.Seats.All)
                     if (seat.Occupant.HasValue) sb.Append("seat ").Append(seat.Index).Append(' ').Append(seat.Occupant.Value.Value).Append('\n');
+            if (world.Map != null) // 단골 기록 (15.3)
+                foreach (var h in world.Map.Seats.Habits)
+                    sb.Append("habit ").Append(h.Who.Value).Append(' ').Append(h.Activity).Append(' ').Append(h.Place).Append(' ').Append(h.Tile)
+                      .Append(' ').Append(h.Furniture).Append(' ').Append(h.Uses).Append(' ').Append(h.LeftTick).Append('\n');
 
             var econ = world.Economy;
             if (world.Map != null)

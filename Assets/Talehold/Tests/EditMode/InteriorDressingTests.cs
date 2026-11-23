@@ -120,6 +120,16 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
+        public void ChairClip_OnlyWhereSeatFurnitureHasChairModel()
+        {
+            var cfg = Config();
+            Assert.AreEqual("SitChair", Main3DPlan.ChairClip("Sit", "table", cfg.SeatModels, cfg.ChairClips), "탁자 자리 = 걸상");
+            Assert.AreEqual("Sit", Main3DPlan.ChairClip("Sit", "bedroll", cfg.SeatModels, cfg.ChairClips), "깔개는 바닥 앉기");
+            Assert.AreEqual("Hammer", Main3DPlan.ChairClip("Hammer", "table", cfg.SeatModels, cfg.ChairClips), "다른 동작은 그대로");
+            Assert.IsTrue(cfg.motionClips.Any(m => m.state == "SitChair"), "의자 앉기 동작이 표에 있다");
+        }
+
+        [Test]
         public void Config_DecorModelsHaveHeightsAndSeatFurnitureExists()
         {
             var cfg = Config();

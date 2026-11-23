@@ -109,6 +109,7 @@ namespace Talehold.View.Main3D
 
                 string motion = battle == null ? MotionPlan.Choose(ResidentMotion.State(world, c, _data, walking), _data.Motions, _ => true) : (walking ? "walk" : "idle");
                 string clip = Main3DPlan.Lookup(_cfg.Clips, motion, _cfg.defaultClip);
+                if (seat != null && !walking) clip = Main3DPlan.ChairClip(clip, seat.Furniture, _cfg.SeatModels, _cfg.ChairClips); // 걸상에 앉기
                 if (clip != f.Clip && f.Animator.runtimeAnimatorController != null)
                 {
                     int hash = Animator.StringToHash(clip);
@@ -127,6 +128,9 @@ namespace Talehold.View.Main3D
             var f = _figures.FirstOrDefault(x => x.Root.gameObject.activeSelf && (x.Clip == walk || x.Clip == run));
             return f?.Character.Id;
         }
+
+        /// <summary>그 주민이 지금 재생 중인 클립 상태 이름(확인 캡처용).</summary>
+        public string ClipOf(CharacterId id) => FigureOf(id)?.Clip;
 
         Figure FigureOf(CharacterId id) => _figures.FirstOrDefault(f => f.Character.Id == id);
 
