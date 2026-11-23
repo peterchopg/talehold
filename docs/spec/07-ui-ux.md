@@ -587,6 +587,7 @@ View는 Sim 상태를 **읽기만** 하고(8.2), 바꾸는 일은 모두 아래 
 - 모든 문자열은 `StreamingAssets/Data/strings/ko.json`의 키로 관리한다. 코드에 한국어 문자열을 쓰지 않는다.
 - 자리표시자: `{learner}`, `{count}`. 한국어 조사는 **조사 자리표시자**로 처리한다: `{learner:이/가}`, `{target:을/를}`, `{name:은/는}`, `{name:와/과}`, `{name:으로/로}`. 받침 판정 함수는 Sim 바깥(Data 또는 View)의 텍스트 유틸에 둔다.
 - 대사(05 5.9)와 사건 문구도 같은 규칙을 따른다.
+- **글꼴** (2026-11-24): 게임에 글꼴을 싣는다(OS 글꼴에 기대면 한글 글꼴이 없는 PC에서 글자가 깨진다). 본문은 나눔고딕, 장원 양식(Main3D)의 제목·이름·수치는 나눔명조(`view3d.json` `uiTitleFonts`의 첫 이름). 파일은 `Assets/Resources/Fonts/{이름}.ttf`, SIL OFL 1.1(라이선스 전문을 같은 폴더에 둔다, `asset-sources.csv`). 번들 글꼴이 없으면 같은 이름 목록을 OS 글꼴로 찾는다.
 
 ### 구현 규칙 (W4)
 - `strings/` 폴더의 `언어.json`(평평한 `{ "키": "문장" }`)을 언어별로 읽는다. 지금은 `ko`만 쓴다. 텍스트 유틸은 `Talehold.Data.Text`(`Strings`, `Josa`)다.

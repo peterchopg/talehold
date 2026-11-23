@@ -162,8 +162,8 @@ namespace Talehold.View.Ui
 
         static string[] _titleFonts;
         static Font _titleFont;
-        /// <summary>제목·이름·수치 글꼴. 장원 양식은 명조(OS 글꼴 목록, view3d.json uiTitleFonts), 아니면 본문과 같다.</summary>
-        public static Font TitleFont => _titleFonts == null ? Font : _titleFont != null ? _titleFont : _titleFont = Font.CreateDynamicFontFromOSFont(_titleFonts, 32);
+        /// <summary>제목·이름·수치 글꼴. 장원 양식은 명조(view3d.json uiTitleFonts: 번들 글꼴 이름 먼저, 그다음 OS 글꼴), 아니면 본문과 같다.</summary>
+        public static Font TitleFont => _titleFonts == null ? Font : _titleFont != null ? _titleFont : _titleFont = WhiteboxSprites.LoadFont(_titleFonts);
 
         // ---------- 장원 양식 스프라이트 (코드로 굽는다) ----------
 

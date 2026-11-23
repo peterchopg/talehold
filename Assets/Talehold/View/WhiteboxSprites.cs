@@ -58,9 +58,22 @@ namespace Talehold.View
 
         static Font _font;
 
-        /// <summary>한글이 나오는 OS 글꼴. 정식 UI 글꼴(07 7.12)이 정해지면 바꾼다.</summary>
-        public static Font Font =>
-            _font != null ? _font : _font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 32);
+        /// <summary>본문 글꼴 (07 7.12): 번들 글꼴(Resources/Fonts)을 먼저 쓰고, 없으면 한글이 나오는 OS 글꼴.</summary>
+        public static Font Font => _font != null ? _font : _font = LoadFont(new[] { BodyFont, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" });
+
+        /// <summary>번들 본문 글꼴 이름 (Resources/Fonts/{이름}.ttf, SIL OFL 1.1).</summary>
+        public const string BodyFont = "NanumGothic-Regular";
+
+        /// <summary>이름 목록에서 Resources/Fonts에 있는 첫 글꼴, 없으면 같은 목록을 OS 글꼴로 찾는다.</summary>
+        public static Font LoadFont(string[] names)
+        {
+            foreach (var name in names)
+            {
+                var bundled = Resources.Load<Font>("Fonts/" + name);
+                if (bundled != null) return bundled;
+            }
+            return Font.CreateDynamicFontFromOSFont(names, 32);
+        }
 
         public static TextMesh Label(Transform parent, string text, Vector3 localPos, Color color, int sortingOrder, float size = 0.05f)
         {
