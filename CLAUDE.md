@@ -31,7 +31,8 @@
 
 ## 프로젝트
 
-- Unity 6.3 LTS 6000.3.28f1, URP 2D. 시작 씬 `Assets/Scenes/Main.unity`.
+- Unity 6.3 LTS 6000.3.28f1, URP(3D 디오라마 + 옛 2D 비교 경로). 시작 씬 `Assets/Scenes/Main3D.unity`(빌드 0번), 옛 등각 도트 화면은 `Assets/Scenes/Main.unity`(빌드 1번).
+- `ProjectSettings/`는 커밋하지 않는다. 예외: `EditorBuildSettings.asset`(빌드 장면 목록)은 장면 목록을 바꿀 때만 커밋한다(2026-11-24 사용자 결정).
 - 어셈블리: `Talehold.Sim`(순수 C#)이 `Talehold.Data`(정의·JSON·저장 DTO, Newtonsoft)를 참조하고, `Talehold.View`(MonoBehaviour)가 둘 다 참조한다. Sim은 Newtonsoft를 모른다. 테스트는 `Talehold.Tests.EditMode`.
 - 게임 데이터: `Assets/StreamingAssets/Data/*.json`
 - 목표 폴더 구조: `docs/spec/08-tech-architecture.md` 8.3
