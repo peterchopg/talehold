@@ -25,6 +25,29 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void SettlementCatalogImportsAllResidentRigsAndClips()
+        {
+            var art = Resources.Load<SettlementArt>("SettlementArt");
+            Assert.IsNotNull(art);
+            Assert.IsNotNull(art.roof);
+            Assert.IsNotNull(art.tree);
+            foreach (var body in art.residents.Append(art.enemy))
+            {
+                Assert.IsNotNull(body.model, body.id);
+                Assert.IsNotNull(body.material, body.id);
+                Assert.IsNotNull(body.controller, body.id);
+                Assert.IsTrue(body.height > 0f);
+                Assert.IsTrue(body.controller.animationClips.Length >= 6, body.id);
+                if (body.model.name == "Craftsman")
+                {
+                    var rig = body.model.GetComponentInChildren<Animator>();
+                    Assert.IsTrue(rig != null && rig.avatar != null && rig.avatar.isValid && rig.avatar.isHuman, body.id);
+                    Assert.IsTrue(body.controller.animationClips.All(c => c.humanMotion), body.id);
+                }
+            }
+        }
+
+        [Test]
         public void TileAndWorldRoundTrip()
         {
             var w = World3dPlan.ToWorld(12, 7, 1.5f);

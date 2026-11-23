@@ -31,7 +31,7 @@
 
 ## 프로젝트
 
-- Unity 6.3 LTS 6000.3.28f1, URP 2D. 시작 씬 `Assets/Scenes/Main.unity`.
+- Unity 6.3 LTS 6000.3.28f1, URP 3D(기존 2D 비교 경로 포함). 시작 씬 `Assets/Scenes/Main.unity`.
 - 어셈블리: `Talehold.Sim`(순수 C#)이 `Talehold.Data`(정의·JSON·저장 DTO, Newtonsoft)를 참조하고, `Talehold.View`(MonoBehaviour)가 둘 다 참조한다. Sim은 Newtonsoft를 모른다. 테스트는 `Talehold.Tests.EditMode`.
 - 게임 데이터: `Assets/StreamingAssets/Data/*.json`
 - 목표 폴더 구조: `docs/spec/08-tech-architecture.md` 8.3

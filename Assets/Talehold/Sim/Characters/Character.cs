@@ -101,6 +101,7 @@ namespace Talehold.Sim.Characters
         public string Name { get; }
         public string RaceId { get; }
         public string AgeId { get; }
+        public string GenderId { get; }
 
         public StatBlock Stats { get; } = new StatBlock();
         /// <summary>잠재 능력치. 숨김 값 (03 3.7).</summary>
@@ -207,13 +208,15 @@ namespace Talehold.Sim.Characters
         }
 
         /// <param name="log">장부 크기·규칙. 없으면 명세 기본값(LogBalance 기본).</param>
-        public Character(CharacterId id, string archetypeId, string name, string raceId, string ageId, LogBalance log = null)
+        public Character(CharacterId id, string archetypeId, string name, string raceId, string ageId,
+            LogBalance log = null, string genderId = GenderIds.Unspecified)
         {
             Id = id;
             ArchetypeId = archetypeId;
             Name = name;
             RaceId = raceId;
             AgeId = ageId;
+            GenderId = genderId ?? GenderIds.Unspecified;
             log = log ?? new LogBalance();
             LoyaltyTrack = new Log.TrackedValue(0f, 100f, log.LedgerSizes["loyalty"], log);
             StressTrack = new Log.TrackedValue(0f, 100f, log.LedgerSizes["stress"], log);

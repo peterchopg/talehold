@@ -29,6 +29,9 @@ namespace Talehold.View
         [Tooltip("자동 저장 (02 2.9: 매일 06:00 · 경보 · 전투 보고서 확인 뒤 · 종료 시).")]
         [SerializeField] bool autosave = true;
 
+        [Tooltip("Test run with ample supplies and one-second production and construction at 1x.")]
+        [SerializeField] bool fastTest;
+
         double _accumulator;
         double _playSeconds;
         RunPhase _lastPhase;
@@ -75,12 +78,17 @@ namespace Talehold.View
             }
 
             Data = result.Data;
-            if (resume && Save.SaveService.Exists) TryResume();
+            if (!fastTest && resume && Save.SaveService.Exists) TryResume();
             if (World != null) { _lastPhase = World.Run.Phase; _lastSaveClock = World.Clock.Tick; return true; }
 
             var campaign = string.IsNullOrEmpty(campaignId) ? null : Data.Campaign(campaignId);
             ulong runSeed = campaign?.Seed ?? (ulong)seed; // 데모는 캠페인의 고정 시드 (02 2.11)
-            World = NewRun.Create(Data, runSeed, campaign?.Map ?? mapId, startPhase, campaign?.Id, new RunOptions { Tutorial = tutorial });
+            var options = new RunOptions
+            {
+                Tutorial = tutorial,
+                TestWorkTicks = fastTest ? Mathf.CeilToInt(SimClock.MinutesPerDay / Data.Balance.SecondsPerGameDay) : 0
+            };
+            World = NewRun.Create(Data, runSeed, campaign?.Map ?? mapId, startPhase, campaign?.Id, options);
             _lastPhase = World.Run.Phase;
             return true;
         }
@@ -113,7 +121,7 @@ namespace Talehold.View
         /// <summary>지금 상태를 저장한다. 저장할 수 없으면 경고만.</summary>
         public void SaveNow()
         {
-            if (World == null || World.Setup == null) return;
+            if (fastTest || World == null || World.Setup == null) return;
             try
             {
                 Save.SaveService.Write(Talehold.Sim.Save.SaveBuilder.Build(World, Data, _playSeconds));
@@ -128,6 +136,7 @@ namespace Talehold.View
         /// <summary>자동 저장 시점 (02 2.9)과 런 종료 시 저장 삭제. 틱마다.</summary>
         void AfterTick()
         {
+            if (fastTest) return;
             var phase = World.Run.Phase;
             if (autosave && phase == RunPhase.Over && _lastPhase != RunPhase.Over) Save.SaveService.Delete(); // 연대기 확인 → 저장 삭제
             else if (autosave)

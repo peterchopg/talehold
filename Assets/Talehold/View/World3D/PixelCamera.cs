@@ -23,6 +23,10 @@ namespace Talehold.View.World3D
         bool _flat;
 
         /// <summary>등각 도트 2D 비교 시험(09 9.19): 기울이지 않고 XY 평면을 정면으로 본다.</summary>
+        public bool Native { get; private set; }
+        float _yaw;
+        public void Orbit(float direction) => _yaw += direction * 75f * Time.unscaledDeltaTime;
+
         public bool Flat => _flat;
 
         public Camera Camera => _cam;
@@ -34,16 +38,20 @@ namespace Talehold.View.World3D
         /// <summary>카메라가 바라보는 바닥 점 (월드).</summary>
         public Vector3 Target { get => _target; set => _target = _flat ? new Vector3(value.x, value.y, 0f) : new Vector3(value.x, 0f, value.z); }
 
-        public void Build(World3dBalance b, bool flat = false)
+        public void Build(World3dBalance b, bool flat = false, bool native = false)
         {
             _b = b;
             _flat = flat;
+            Native = native;
+            _yaw = b.Yaw;
             Scale = b.DefaultScale;
 
             var camGo = new GameObject("Pixel Camera");
             camGo.transform.SetParent(transform, false);
             _cam = camGo.AddComponent<Camera>();
-            _cam.orthographic = true;
+            _cam.orthographic = !native;
+            _cam.fieldOfView = 30f;
+            if (native) _cam.depth = 1;
             _cam.nearClipPlane = 0.1f;
             _cam.farClipPlane = 400f;
             _cam.clearFlags = CameraClearFlags.SolidColor;
@@ -76,6 +84,8 @@ namespace Talehold.View.World3D
             RenderSettings.ambientEquatorColor = PlaceholderArt.Hex(b.Light.Equator);
             RenderSettings.ambientGroundColor = PlaceholderArt.Hex(b.Light.Ground);
 
+            if (native) { Apply(); return; }
+
             // 화면 맨 뒤 캔버스: HUD(오버레이)보다 아래
             var canvas = new GameObject("Pixel Screen").AddComponent<Canvas>();
             canvas.transform.SetParent(transform, false);
@@ -103,7 +113,7 @@ namespace Talehold.View.World3D
         /// <summary>바닥 평면에서 카메라 기준 오른쪽·위쪽으로 움직인다(키보드 이동).</summary>
         public void Pan(Vector2 dir, float dt)
         {
-            var rot = Quaternion.Euler(0f, _b.Yaw, 0f);
+            var rot = Quaternion.Euler(0f, _yaw, 0f);
             var right = _flat ? Vector3.right : rot * Vector3.right;
             var up = _flat ? Vector3.up : rot * Vector3.forward;
             float speed = _b.PanSpeed * (_b.Scales.Count > 0 ? (float)_b.DefaultScale / Scale : 1f);
@@ -117,6 +127,7 @@ namespace Talehold.View.World3D
         {
             if (_cam == null) return;
             var (w, h, ortho) = World3dPlan.RenderSize(ScreenWidth, ScreenHeight, Scale, _b.UnitsPerTexel);
+            if (Native) { Place(ortho); return; }
             if (_rt == null || _rt.width != w || _rt.height != h)
             {
                 if (_rt != null) { _cam.targetTexture = null; _rt.Release(); }
@@ -131,9 +142,14 @@ namespace Talehold.View.World3D
         void Place(float ortho)
         {
             _cam.orthographicSize = ortho;
-            var rot = _flat ? Quaternion.identity : Quaternion.Euler(_b.Pitch, _b.Yaw, 0f);
+            var rot = _flat ? Quaternion.identity : Quaternion.Euler(Native ? 50f : _b.Pitch, _yaw, 0f);
             var tr = _cam.transform;
             tr.rotation = rot;
+            if (Native)
+            {
+                tr.position = _target - tr.forward * (ortho / Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
+                return;
+            }
             tr.position = _target - rot * Vector3.forward * 150f;
             // 렌더 칸 단위로 맞춘다
             float t = _b.UnitsPerTexel;
@@ -144,13 +160,13 @@ namespace Talehold.View.World3D
         }
 
         /// <summary>카메라 앞 방향(월드).</summary>
-        public Vector3 Forward => Quaternion.Euler(_b.Pitch, _b.Yaw, 0f) * Vector3.forward;
+        public Vector3 Forward => Quaternion.Euler(Native ? 50f : _b.Pitch, _yaw, 0f) * Vector3.forward;
 
         /// <summary>화면 점(픽셀) 아래의 바닥 칸. 바닥을 못 맞히면 null.</summary>
         public SimTile? TileUnder(Vector2 screen)
         {
             if (_flat) return World2dPlan.ToTile(FlatPointUnder(screen));
-            var ray = _cam.ScreenPointToRay(screen / Mathf.Max(1, Scale)); // 카메라는 낮은 해상도 텍스처에 그린다
+            var ray = _cam.ScreenPointToRay(Native ? screen : screen / Mathf.Max(1, Scale)); // 카메라는 낮은 해상도 텍스처에 그린다
             var ground = new Plane(Vector3.up, Vector3.zero);
             return ground.Raycast(ray, out float d) ? World3dPlan.ToTile(ray.GetPoint(d)) : (SimTile?)null;
         }
@@ -158,7 +174,7 @@ namespace Talehold.View.World3D
         public Vector3 FlatPointUnder(Vector2 screen) => _cam.ScreenToWorldPoint(screen / Mathf.Max(1, Scale));
 
         /// <summary>월드 점의 화면 좌표(픽셀). 말풍선·아이콘이 쓴다(3단계).</summary>
-        public Vector2 ToScreen(Vector3 world) => (Vector2)_cam.WorldToScreenPoint(world) * Scale;
+        public Vector2 ToScreen(Vector3 world) => (Vector2)_cam.WorldToScreenPoint(world) * (Native ? 1 : Scale);
 
         /// <summary>스냅샷: outW×outH 화면을 scale배로 그린 그림(정수배 최근접 확대).</summary>
         public Texture2D Capture(int outW, int outH, int scale)

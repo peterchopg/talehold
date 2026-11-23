@@ -52,8 +52,22 @@ namespace Talehold.Data
         public int Material { get; set; }
     }
 
+    public sealed class CropDef
+    {
+        public string Id { get; set; }
+        public int PlantFromDay { get; set; }
+        public int PlantThroughDay { get; set; }
+        public int LastGrowingDay { get; set; }
+        public int GrowthMinutes { get; set; }
+        public int MoistMinutes { get; set; }
+        public int Yield { get; set; }
+        public int StartSeeds { get; set; }
+        public int ReturnSeeds { get; set; }
+    }
+
     public sealed class EconomyDef
     {
+        public List<CropDef> Crops { get; set; } = new List<CropDef>();
         public int TreeClearMaterial { get; set; }
         public int RockClearMaterial { get; set; }
 

@@ -6,6 +6,10 @@
   "startMarketFood": 24,
   "startWallet": { "min": 20, "max": 60 },
   "mealsPerDay": 3,
+  "crops": [
+    { "id": "turnip", "plantFromDay": 1, "plantThroughDay": 90, "lastGrowingDay": 91, "growthMinutes": 360, "moistMinutes": 200, "yield": 12, "startSeeds": 8, "returnSeeds": 2 },
+    { "id": "barley", "plantFromDay": 1, "plantThroughDay": 74, "lastGrowingDay": 78, "growthMinutes": 840, "moistMinutes": 360, "yield": 26, "startSeeds": 6, "returnSeeds": 2 }
+  ],
   "prices": { "food": 2, "material": 3, "meal": 4, "drink": 4, "gift": 6, "gearDelivery": 12 },
   "foodShortageMarkupMax": 1.0,
   "targetFoodStockDays": 2,

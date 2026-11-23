@@ -1,5 +1,9 @@
 # 프로토타입 에셋 제작 계획과 현황
 
+> Main.unity의 WhiteboxBootstrap → Settlement Art에 모델·재질·컨트롤러·월드 키를 원형 ID별로 등록한다. 현재 Craftsman과 KayKit은 시험 배역이며, 최종 가론·브론 FBX 수령 뒤 같은 항목에서 교체한다. Q/E 회전, WASD 이동, 휠 줌, 클릭 선택으로 동작과 작업 대상을 확인한다.
+
+> 현행 작업 순서는 09 §9.0.9~11이다. 첫 납품은 주민 2명, 생활 도구, 밭과 식당의 3D 장면이다. 아래 도트 물량표는 기존 제작 기록이다.
+
 2026-11-19 · 검토 기준 [main `28ce5c9`](https://github.com/peterchopg/talehold/commit/28ce5c95c441b5e3442113009b545024d093d24e). [9.18–9.20 아트 명세](../spec/09-art-audio.md), [15.2 열린 건물](../spec/15-village.md), [16장 시설·성장](../spec/16-facilities.md), [10.5 데모](../spec/10-roadmap.md)를 적용한다.
 
 ## 현재 판정

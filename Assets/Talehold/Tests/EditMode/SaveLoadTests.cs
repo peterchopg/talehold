@@ -120,6 +120,7 @@ namespace Talehold.Tests
             var commands = new Command[]
             {
                 new AcknowledgeCommand(), new ConfirmDeploymentCommand(), new AssignJobCommand(new CharacterId(2), "farmer"),
+                new SetFarmPreferenceCommand("barley"), new SetFarmPreferenceCommand(""),
                 new ChooseDecisionCommand(7, "grant"), new DebugMoveCommand(new CharacterId(1), new Tile(5, 9)), new SaveDeploymentCommand(plan),
                 new Talehold.Sim.Fortress.OrderBuildCommand("workshop"), new Talehold.Sim.Fortress.OrderUpgradeCommand("smithy"),
                 new Talehold.Sim.Fortress.OrderBuildCommand("workshop", new Tile(20, 30)),

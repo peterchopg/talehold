@@ -14,7 +14,7 @@
 | 항목 | 버전 |
 |------|------|
 | 엔진 | Unity 6.3 LTS **6000.3.28f1** (`ProjectSettings/ProjectVersion.txt`) |
-| 렌더 | URP 2D |
+| 렌더 | URP 3D · 기존 도트 비교 화면 |
 | 언어 | C# |
 | 버전 관리 | Git + Git LFS |
 
@@ -25,7 +25,7 @@ git lfs install
 git clone https://github.com/peterchopg/talehold.git
 ```
 
-Unity Hub에서 **Add → 이 저장소 폴더**를 열면 된다. 시작 씬은 `Assets/Scenes/Main.unity`.
+Unity Hub에서 **Add → 이 저장소 폴더**를 열면 된다. 시작 씬은 `Assets/Scenes/Main.unity`다. Play에서 WASD로 이동하고 Q/E로 회전하며 휠로 줌을 바꾼다. 주민을 클릭하면 실제 시뮬레이션의 정보를 볼 수 있다. `SettlementArt`가 주민 원형과 모델·재질·모션을 연결한다.
 
 > Unity Hub는 unity.com의 일반 설치판을 권장한다. Microsoft Store/winget(MSIX) 버전은 라이선스 정보를 앱 전용 공간에 저장해서 명령줄(배치모드) 테스트가 라이선스를 찾지 못한다.
 

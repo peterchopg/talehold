@@ -126,7 +126,7 @@ namespace Talehold.View.Ui
                 Id = id,
                 Name = c.Name,
                 ArchetypeId = c.ArchetypeId,
-                Subtitle = (data.Races.Find(r => r.Id == c.RaceId)?.Name ?? c.RaceId) + " · " + (data.Ages.Find(a => a.Id == c.AgeId)?.Name ?? c.AgeId),
+                Subtitle = (data.Races.Find(r => r.Id == c.RaceId)?.Name ?? c.RaceId) + " · " + (data.Ages.Find(a => a.Id == c.AgeId)?.Name ?? c.AgeId) + " · " + s.Get("gender." + c.GenderId),
                 Job = c.JobId == null ? s.Get("info.no_job") : data.Job(c.JobId)?.Name ?? c.JobId,
                 Hero = c.IsHero,
                 Mood = c.Mood,

@@ -17,6 +17,8 @@ namespace Talehold.View.Battle
     {
         sealed class Marker
         {
+            public Animator Rig;
+            public string Stance;
             public Transform Root;
             public SpriteRenderer Body;
             public TextMesh Name;
@@ -32,14 +34,16 @@ namespace Talehold.View.Battle
         GameData _data;
         Sprite _disc;
         BattleSim _battle;
+        SettlementArt _art;
         bool _flat;
         Material _spriteMat;
         long _lastStep = -1;
 
-        public void Build(Grid grid, GameData data, bool flat = false)
+        public void Build(Grid grid, GameData data, bool flat = false, SettlementArt art = null)
         {
             _grid = grid;
             _data = data;
+            _art = art;
             _flat = flat;
             if (_flat) _spriteMat = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"));
             _disc = WhiteboxSprites.Disc();
@@ -52,7 +56,7 @@ namespace Talehold.View.Battle
             else DestroyImmediate(_spriteMat);
         }
 
-        public void Refresh(World world, float alpha)
+        public void Refresh(World world, float alpha, float animationSpeed = 1f)
         {
             var battle = world.Run.Phase == RunPhase.Battle ? world.Battle : null;
             if (battle != _battle) Clear();
@@ -77,6 +81,18 @@ namespace Talehold.View.Battle
                     m.To = new Vector2(u.Position.X, u.Position.Y);
                 }
                 var p = Vector2.Lerp(m.From, m.To, alpha);
+                if (m.Rig != null)
+                {
+                    m.Root.position = World3dPlan.ToWorld(p.x, p.y);
+                    var direction = World3dPlan.ToWorld(m.To.x - m.From.x, m.To.y - m.From.y);
+                    bool moving = direction.sqrMagnitude > 0.0001f;
+                    if (moving) m.Root.rotation = Quaternion.LookRotation(direction);
+                    string stance = u.Down ? "collapse" : moving ? "walk" : "idle";
+                    if (stance != m.Stance) m.Rig.CrossFadeInFixedTime(stance, 0.12f, 0);
+                    m.Rig.speed = animationSpeed;
+                    m.Stance = stance;
+                    continue;
+                }
                 var w = _flat ? World2dPlan.ToWorld(p.x, p.y) : IsoMapping.ToWorld(_grid, p.x, p.y);
                 if (_flat) w.z = w.y * _data.Balance.World3d.Pixel2d.ZPerY - 0.002f;
                 m.Root.position = w;
@@ -91,6 +107,11 @@ namespace Talehold.View.Battle
         {
             var root = new GameObject($"Enemy {u.Key.Id} {u.Enemy.Def.Id}").transform;
             root.SetParent(transform, false);
+            if (_art != null)
+            {
+                var start = new Vector2(u.Position.X, u.Position.Y);
+                return new Marker { Root = root, Rig = SettlementArt.Spawn(_art.enemy, root), From = start, To = start };
+            }
             var body = new GameObject("Body").AddComponent<SpriteRenderer>();
             body.transform.SetParent(root, false);
             body.transform.localScale = Vector3.one * 0.85f;

@@ -17,10 +17,14 @@ namespace Talehold.View.World3D
     {
         sealed class Figure
         {
+            public Animator Rig;
+            public Transform Hoe, Hammer, Bucket;
+            public SettlementArt.Pose CurrentPose;
             public Character Character;
             public Transform Root, Quad, Ring;
             public Material Mat;
             public Vector2 From, To;
+            public Tile LastFootTile;
             public Vector3 Facing;
             public int Row;
             public bool Flip;
@@ -35,6 +39,11 @@ namespace Talehold.View.World3D
         }
 
         readonly Dictionary<string, Sprite> _toolSprites = new Dictionary<string, Sprite>();
+        static readonly int FarmPlantProgress = Animator.StringToHash("farmPlantProgress");
+        static readonly int FarmPlantState = Animator.StringToHash("Base Layer.farm_plant");
+        static readonly int[] FarmCanGrip = { 5, 4 };
+        // Baked serving frames share a standard 32x48 cup position.
+        static readonly int[][] BakedFarmHands = { new[] { 23, 29 }, new[] { 24, 28 } };
         readonly Vector2[] _fistUv = new Vector2[4];
         Material _toolMat;
 
@@ -52,13 +61,17 @@ namespace Talehold.View.World3D
         Vector3 _toCam;
         int _seenCharacters;
 
+        SettlementArt _art;
+        readonly Dictionary<string, SettlementArt.Pose> _poses = new Dictionary<string, SettlementArt.Pose>();
         bool _flat;
         string _tex = "_BaseMap";
 
-        public void Build(World world, PixelCamera cam, World3dBalance b, GameData data)
+        public void Build(World world, PixelCamera cam, World3dBalance b, GameData data, SettlementArt art = null)
         {
             _b = b;
             _data = data;
+            _art = art;
+            if (art != null) foreach (var pose in art.poses) _poses.Add(pose.motion, pose);
             _cam = cam;
             _flat = cam != null && cam.Flat; // 등각 도트 2D 비교 시험 (09 9.19): 세우지 않고 화면 평면에 그린다
             _size = _flat ? new Vector2(b.Residents.CellW, b.Residents.CellH) * b.UnitsPerTexel : ResidentPose.QuadSize(b);
@@ -77,10 +90,44 @@ namespace Talehold.View.World3D
         void AddFigure(Character c)
         {
             var sheet = Art.ArtRegistry.Current?.CharacterSheet(c.ArchetypeId);
-            if (sheet == null) return; // 경고는 등록부가 한 번 남긴다
+            if (_art == null && sheet == null) return; // 경고는 등록부가 한 번 남긴다
             var root = new GameObject($"Resident {c.Id.Value} {c.Name}").transform;
             root.SetParent(transform, false);
 
+            if (_art != null)
+            {
+                var rig = SettlementArt.Spawn(_art.Resident(c.ArchetypeId), root);
+                Transform hand = rig.isHuman ? rig.GetBoneTransform(HumanBodyBones.RightHand) :
+                    System.Array.Find(rig.GetComponentsInChildren<Transform>(), t => t.name == "handslot.r");
+                var hoe = WorkTool(hand, false);
+                var hammer = WorkTool(hand, true);
+                Transform bucket = null;
+                if (hand != null)
+                {
+                    var prop = Instantiate(_art.bucket);
+                    var parts = prop.GetComponentsInChildren<Renderer>();
+                    if (parts.Length > 0)
+                    {
+                        var bounds = parts[0].bounds;
+                        foreach (var part in parts) { bounds.Encapsulate(part.bounds); part.sharedMaterial = _art.bucketMaterial; }
+                        prop.transform.localScale *= 0.38f / Mathf.Max(bounds.size.y, 0.01f);
+                    }
+                    bucket = prop.transform;
+                    bucket.position = hand.position - Vector3.up * 0.32f;
+                    bucket.SetParent(hand, true);
+                    prop.SetActive(false);
+                }
+                var selection = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Kill(selection.GetComponent<Collider>());
+                selection.transform.SetParent(root, false);
+                selection.transform.localPosition = Vector3.up * 0.035f;
+                selection.transform.localScale = new Vector3(0.75f, 0.012f, 0.75f);
+                selection.GetComponent<Renderer>().sharedMaterial = _ringMat;
+                var at = Position(c);
+                _figures.Add(new Figure { Rig = rig, Ring = selection.transform, Hoe = hoe, Hammer = hammer, Bucket = bucket, Character = c, Root = root, From = at, To = at,
+                    Facing = _toCam, LastFootTile = c.Position, Has = _poses.ContainsKey });
+                return;
+            }
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = "Sprite";
             Kill(quad.GetComponent<Collider>());
@@ -134,10 +181,35 @@ namespace Talehold.View.World3D
             {
                 Tool = tool, Fist = fist, FistMesh = fistMesh, Weapon = ToolOverlay.WeaponOf(c.ArchetypeId, _data),
                 Character = c, Root = root, Quad = quad.transform, Ring = ring.transform, Mat = mat,
-                From = p, To = p, Facing = _toCam, Phase = c.Id.Value * 0.37f,
+                From = p, To = p, LastFootTile = c.Position, Facing = _toCam, Phase = c.Id.Value * 0.37f,
                 Atlas = new ResidentMotion(Art.ArtRegistry.Current, c.ArchetypeId, _data.Motions, _b.Residents.Columns),
                 FlatMesh = _flat ? quad.GetComponent<MeshFilter>().mesh : null,
             });
+        }
+
+        Transform WorkTool(Transform hand, bool hammer)
+        {
+            if (hand == null) return null;
+            var root = new GameObject(hammer ? "Hammer" : "Hoe").transform;
+            root.position = hand.position;
+            root.rotation = hand.rotation;
+            root.SetParent(hand, true);
+            void Part(string name, Vector3 at, Vector3 size, Material material)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = name;
+                Kill(go.GetComponent<Collider>());
+                go.transform.SetParent(root, false);
+                go.transform.localPosition = at;
+                go.transform.localScale = size;
+                go.GetComponent<Renderer>().sharedMaterial = material;
+            }
+            float length = hammer ? 0.48f : 0.94f;
+            Part("Haft", Vector3.up * length * 0.2f, new Vector3(0.04f, length, 0.04f), _art.timber);
+            Part("Head", new Vector3(hammer ? 0f : 0.075f, length * 0.67f, 0f),
+                hammer ? new Vector3(0.23f, 0.11f, 0.12f) : new Vector3(0.18f, 0.055f, 0.14f), _art.stone);
+            root.gameObject.SetActive(false);
+            return root;
         }
 
         static Vector2 Position(Character c)
@@ -153,7 +225,7 @@ namespace Talehold.View.World3D
         }
 
         /// <summary>그리기만. alpha(0~1)는 틱 사이 보간.</summary>
-        public void Refresh(World world, float alpha, CharacterId? selected)
+        public void Refresh(World world, float alpha, CharacterId? selected, MapView2D map = null, bool paused = false, float speed = 1f)
         {
             while (_seenCharacters < world.Characters.All.Count)
                 AddFigure(world.Characters.All[_seenCharacters++]);
@@ -186,12 +258,64 @@ namespace Talehold.View.World3D
                 // 보는 방향: 상호작용 상대 → 움직이는 쪽 → 마지막 방향
                 var move = World3dPlan.ToWorld(f.To.x, f.To.y) - World3dPlan.ToWorld(f.From.x, f.From.y);
                 bool walking = move.sqrMagnitude > 1e-6f && !down;
+                if (newTick && c.Position != f.LastFootTile)
+                {
+                    if (!paused && walking && battle == null) map?.BrushFarmCrop(c.Position, move.x - move.z);
+                    f.LastFootTile = c.Position;
+                }
+                var farm = walking || battle != null ? null : map?.PoseForFarmer(c);
                 var partner = c.Action != null && !c.Action.Completed && c.Action.Target.HasValue ? FigureOf(c.Action.Target.Value) : null;
                 var seat = battle == null && c.Action != null && c.Action.Performing ? world.Map?.Seats.Of(c.Id) : null; // 자리의 방향 (15.3)
                 if (partner != null && partner.Root.gameObject.activeSelf && (partner.Root.position - feet).sqrMagnitude > 1e-4f) f.Facing = partner.Root.position - feet;
                 else if (walking) f.Facing = move;
                 else if (seat != null) f.Facing = World3dPlan.ToWorld(seat.Facing.X, seat.Facing.Y);
+                else if (farm.HasValue) f.Facing = farm.Value.Facing;
 
+                if (f.Rig != null)
+                {
+                    var state = ResidentMotion.State(world, c, _data, walking);
+                    state.Down |= down;
+                    var task = c.Action?.FarmTask;
+                    bool watering = !walking && battle == null && c.Action?.Performing == true &&
+                        !c.Action.Completed && task?.Work == Talehold.Sim.Economy.FarmWork.Water;
+                    if (watering) state.Action = "serve";
+                    if (f.Bucket != null) f.Bucket.gameObject.SetActive(watering);
+                    string motion = MotionPlan.Choose(state, _data.Motions, f.Has);
+                    if (motion == "tend" && !walking && battle == null &&
+                        c.Action?.Performing == true && !c.Action.Completed &&
+                        task?.Work == Talehold.Sim.Economy.FarmWork.Plant &&
+                        _poses.ContainsKey("farm_plant") && f.Rig.HasState(0, FarmPlantState))
+                    {
+                        motion = "farm_plant";
+                        var plot = task.Value.Plot;
+                        var stand = task.Value.Stand;
+                        f.Facing = World3dPlan.ToWorld(plot.X - stand.X, plot.Y - stand.Y);
+                        int duration = world.Farm.WorkMinutes(world, c, c.Action.Def.Exec.DurationMinutes);
+                        float elapsed = world.Clock.Tick - c.Action.PerformStartTick + alpha;
+                        f.Rig.SetFloat(FarmPlantProgress, Mathf.Clamp01(elapsed / duration));
+                    }
+                    if (!_poses.TryGetValue(motion ?? "idle", out var pose))
+                    {
+                        var definition = _data.Motions.Motion(motion);
+                        string shared = definition == null ? "idle" : MotionPlan.Drawn(definition, _data.Motions).Id;
+                        if (!_poses.TryGetValue(shared, out pose)) pose = _poses["idle"];
+                    }
+                    if (pose != f.CurrentPose)
+                    {
+                        f.Rig.CrossFadeInFixedTime(pose.stance, 0.12f, 0);
+                        bool arms = !string.IsNullOrEmpty(pose.arms);
+                        f.Rig.SetLayerWeight(1, arms ? 1f : 0f);
+                        if (arms) f.Rig.CrossFadeInFixedTime(pose.arms, 0.12f, 1);
+                        if (f.Hoe != null) f.Hoe.gameObject.SetActive(pose.stance == "dig");
+                        if (f.Hammer != null) f.Hammer.gameObject.SetActive(pose.stance == "hammer");
+                        f.CurrentPose = pose;
+                    }
+                    f.Ring.gameObject.SetActive(selected == c.Id);
+                    f.Rig.speed = paused ? 0f : speed;
+                    var facing = Vector3.ProjectOnPlane(f.Facing, Vector3.up);
+                    if (facing.sqrMagnitude > 0.0001f) f.Root.rotation = Quaternion.LookRotation(facing);
+                    continue;
+                }
                 bool toolShown = false;
                 var activity = battle != null ? Activity.Battle : c.Activity;
                 int col = ResidentPose.Column(activity, walking, down, now + f.Phase, _b.Residents);
@@ -203,16 +327,21 @@ namespace Talehold.View.World3D
                 if (battle == null)
                 {
                     var state = ResidentMotion.State(world, c, _data, walking);
+                    if (farm.HasValue) state.Action = farm.Value.Motion;
                     if (f.Has == null) f.Has = f.Atlas.Has;
                     var id = MotionPlan.Choose(state, _data.Motions, f.Has);
                     var motion = _data.Motions.Motion(id);
                     if (motion != null)
                     {
-                        int frame = MotionPlan.Frame(motion, _data.Motions, now + f.Phase, now + f.Phase);
+                        var cells = MotionPlan.Drawn(motion, _data.Motions);
+                        int frame = farm.HasValue && farm.Value.Progress >= 0f
+                            ? Mathf.Min(cells.Frames - 1, Mathf.FloorToInt(farm.Value.Progress * cells.Frames))
+                            : MotionPlan.Frame(motion, _data.Motions, now + f.Phase, now + f.Phase);
                         var cell = MotionPlan.Cell(motion, _data.Motions, row == 1, frame);
                         f.Mat.SetTexture(_tex, f.Atlas.Sheet(cell.sheet));
                         (scale, offset) = ResidentPose.Uv(cell.row, cell.col, flip, _b.Residents.Columns, _data.Motions.Sheets[cell.sheet].Rows);
-                        toolShown = _flat && PlaceTool(f, motion, cell, flip, drawn, scale, offset);
+                        toolShown = _flat && PlaceTool(f, motion, cell, flip, drawn, scale, offset,
+                            farm?.Motion == "serve", frame == cells.Frames - 1);
                     }
                 }
                 else f.Mat.SetTexture(_tex, f.Atlas.Sheet("base"));
@@ -251,30 +380,45 @@ namespace Talehold.View.World3D
         /// 손에 도구를 얹는다 (09 9.18.11 단계 ②): 동작의 tool · 그 칸의 기준점 · 각도 그림 3장이 모두 있을 때만.
         /// 도구는 몸 앞(behind면 뒤), 주먹 조각은 도구 앞에 그린다. 그렸으면 참.
         /// </summary>
-        bool PlaceTool(Figure f, MotionDef motion, (string sheet, int row, int col) cell, bool flip, Vector3 drawn, Vector2 scale, Vector2 offset)
+        bool PlaceTool(Figure f, MotionDef motion, (string sheet, int row, int col) cell,
+            bool flip, Vector3 drawn, Vector2 scale, Vector2 offset, bool watering, bool contactFrame)
         {
             if (f.Tool == null) return false;
-            var tool = ToolOverlay.ToolFor(motion, f.Weapon, _data);
-            if (tool == null || !_data.Anchors.TryGetValue(f.Character.ArchetypeId, out var anchors)) return false;
-            var a = anchors.At(cell.sheet, cell.row, cell.col);
-            if (a == null) return false;
-            var angle = tool.Angles[a.Angle];
-            var sprite = ToolSprite(ToolOverlay.SpriteName(angle, anchors.ToolSet, true)) ?? ToolSprite(angle.Sprite);
+            _data.Anchors.TryGetValue(f.Character.ArchetypeId, out var anchors);
+            var a = anchors?.At(cell.sheet, cell.row, cell.col);
+            bool bakedWatering = watering && cell.sheet == "life" && cell.row == 1 && cell.col < BakedFarmHands.Length;
+            if (a == null && !bakedWatering) return false;
+            Sprite sprite;
+            int[] grip;
+            if (watering)
+            {
+                sprite = ToolSprite(contactFrame ? "farm_can_tipped" : "farm_can_upright");
+                grip = FarmCanGrip;
+            }
+            else
+            {
+                var tool = ToolOverlay.ToolFor(motion, f.Weapon, _data);
+                if (tool == null) return false;
+                var angle = tool.Angles[a.Angle];
+                sprite = ToolSprite(ToolOverlay.SpriteName(angle, anchors.ToolSet, true)) ?? ToolSprite(angle.Sprite);
+                grip = angle.Grip;
+            }
             if (sprite == null) return false;
 
             int cw = _b.Residents.CellW, ch = _b.Residents.CellH;
             float unit = _size.x / cw;
             float bodyZ = drawn.y * _b.Pixel2d.ZPerY - 0.001f;
-            var hand = ToolOverlay.HandWorld(new Vector2(drawn.x, drawn.y), a.Hand, flip, cw, ch, unit);
-            var pivot = ToolOverlay.ToolPivot(hand, angle.Grip, flip, unit);
+            var handPixels = a?.Hand ?? BakedFarmHands[cell.col];
+            var hand = ToolOverlay.HandWorld(new Vector2(drawn.x, drawn.y), handPixels, flip, cw, ch, unit);
+            var pivot = ToolOverlay.ToolPivot(hand, grip, flip, unit);
             f.Tool.sprite = sprite;
             f.Tool.flipX = flip;
             f.Tool.transform.localScale = Vector3.one * (unit * sprite.pixelsPerUnit); // 그림 한 픽셀 = 칸 한 픽셀
-            f.Tool.transform.position = new Vector3(pivot.x, pivot.y, bodyZ + (a.Behind ? 0.0002f : -0.0002f));
+            f.Tool.transform.position = new Vector3(pivot.x, pivot.y, bodyZ + (a?.Behind == true ? 0.0002f : -0.0002f));
             f.Tool.gameObject.SetActive(true);
 
             // 주먹 조각: 몸과 같은 시트·칸의 fist 영역만 같은 자리에 (도구 위로)
-            bool fistOn = !a.Behind;
+            bool fistOn = a != null && !a.Behind;
             f.Fist.gameObject.SetActive(fistOn);
             if (fistOn)
             {
@@ -316,7 +460,7 @@ namespace Talehold.View.World3D
             foreach (var f in _figures)
             {
                 if (!f.Root.gameObject.activeSelf) continue;
-                float d = Vector2.Distance(screen, _cam.ToScreen(f.Quad.position));
+                float d = Vector2.Distance(screen, _cam.ToScreen(f.Rig != null ? f.Root.position + Vector3.up * 0.85f : f.Quad.position));
                 if (d < bestDist) { bestDist = d; best = f.Character.Id; }
             }
             return best;

@@ -73,6 +73,23 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void FarmFloorFollowsThePlacedPlot()
+        {
+            var world = NewWorld();
+            var siteFloors = _data.Balance.World3d.Pixel2d.SiteFloors;
+            var farm = world.Map.Facilities.Find("farm");
+            farm.Offset = new Tile(0, 3);
+            world.Map.Recompose();
+            var placed = MapComposer.ShiftRect(farm.Def.Plot, farm.Offset);
+            var soil = SiteMarks.From(world, Look, siteFloors).Floors
+                .Where(mark => mark.sprite == siteFloors["farm"].Sprite).Select(mark => mark.tile).ToArray();
+
+            Assert.IsNotEmpty(soil);
+            Assert.IsTrue(soil.All(tile => tile.Y > placed[1] && tile.Y < placed[1] + placed[3] - 1));
+            Assert.IsTrue(soil.Any(tile => tile.Y == placed[1] + placed[3] - 2));
+        }
+
+        [Test]
         public void NewPropSpritesExist()
         {
             var p = _data.Balance.World3d.Pixel2d;

@@ -104,7 +104,7 @@ namespace Talehold.Sim.Fortress
             var fact = world.Log.Record(world.Clock.Tick, LogType.Economy, "FacilityMoveOrdered", 2, null,
                 new[] { new CauseCandidate(world.CommandFact(cmd), CauseKind.Command, 1f) },
                 textKey: "log.facility.MoveOrdered", textArgs: new[] { PlaceName(data, cmd.Facility) });
-            int minutes =
+            int minutes = world.Options.TestWorkTicks > 0 ? world.Options.TestWorkTicks :
                 Math.Max(1, (origin[2] * origin[3] + 3) / 4) * SimClock.MinutesPerHour;
             facilities.Enqueue(entry.Def, entry.Level, minutes, fact.Id, offset, origin);
             FacilityChange.Apply(world, data);
@@ -129,7 +129,7 @@ namespace Talehold.Sim.Fortress
             if (cost.Silver > 0 && eco.Burn(eco.Treasury, cost.Silver)) eco.Treasury.Ledger.Add(fact.Id, -cost.Silver, now); // 바깥(일꾼·상인)으로 나간 은화 (13.3)
             if (cost.Material > 0) eco.Stockpile.Material -= cost.Material;
 
-            int minutes = cost.Work * SimClock.MinutesPerHour;
+            int minutes = w.Options.TestWorkTicks > 0 ? w.Options.TestWorkTicks : cost.Work * SimClock.MinutesPerHour;
             var offset = anchor.HasValue ? ConstructionSite.OffsetFor(entry.Def.Level(target).Building, anchor.Value) : (Tile?)null;
             facilities.Enqueue(entry.Def, target, minutes, fact.Id, offset);
             FacilityChange.Apply(w, data); // 공사 칸을 막고 건설 직무 주민을 현장으로 (단계 9b)
@@ -165,6 +165,13 @@ namespace Talehold.Sim.Fortress
             if (facilities.Queue.Count == 0) return;
 
             var site = facilities.Queue[0];
+            if (world.Options.TestWorkTicks > 0)
+            {
+                site.WorkMinutes++;
+                if (site.WorkMinutes >= site.RequiredMinutes) Complete(world, site);
+                return;
+            }
+
             int workers = 0;
             foreach (var c in world.Characters.Present())
                 if (c.Status == CharacterStatus.Active && c.Activity == Activity.Working && c.JobId != null && _builderJobs.Contains(c.JobId)

@@ -1,0 +1,13 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Garon
+  m_Controller: {fileID: 9100000, guid: 9da188f147064fc2a02ac657b7c15c85, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7060811993321468294, guid: 333d9bdc004649539c6e4541471df569, type: 3}
+    m_OverrideClip: {fileID: 1827226128182048838, guid: 6870e9d32ebf46b69c75168696a4fef6, type: 3}

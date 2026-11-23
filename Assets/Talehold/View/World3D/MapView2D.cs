@@ -11,7 +11,7 @@ namespace Talehold.View.World3D
     /// 등각 도트 2D 비교 시험 (09 9.19): 같은 맵을 손으로 그린 도트 스프라이트로 그린다.
     /// 그림은 Resources/Pixel2D/{Floors,Blocks,Props,Buildings}. 앞뒤는 z = 바닥 점 y × zPerY(아래일수록 카메라 가까이).
     /// </summary>
-    public sealed class MapView2D : MonoBehaviour
+    public sealed partial class MapView2D : MonoBehaviour
     {
         World3dBalance _b;
         World3dPixel2d _p;
@@ -103,6 +103,7 @@ namespace Talehold.View.World3D
             foreach (var group in floorOf.Where(kv => kv.Value != null).GroupBy(kv => kv.Value).OrderBy(g => g.Key, System.StringComparer.Ordinal))
                 FloorMesh(group.Key, group.Select(kv => kv.Key));
             foreach (var (sprite, rect) in clippedFloors) ClippedFloorMesh(sprite, rect);
+            BuildFarm(map, furniture);
 
             // 성벽·탑
             var towers = new HashSet<SimTile>(map.Towers.Select(t => SimTile.From(t.Pos)));
@@ -202,6 +203,7 @@ namespace Talehold.View.World3D
                 {
                     var def = furniture.FirstOrDefault(d => d.Id == f.Type);
                     if (def == null || f.Pos == null) continue;
+                    if (def.Id == "crop" && _farmPlants.ContainsKey(SimTile.From(f.Pos))) continue;
                     if (_p.Props.TryGetValue(def.Id, out var sprite)) Prop(sprite, f.Pos[0], f.Pos[1], 0f);
                     if (_p.SeatProps.TryGetValue(def.Id, out var seatSprite))
                         foreach (var s in def.Seats) Prop(seatSprite, f.Pos[0] + s.Offset[0], f.Pos[1] + s.Offset[1], 0.05f);

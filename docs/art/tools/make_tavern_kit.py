@@ -4,10 +4,10 @@ import json
 
 from PIL import Image, ImageColor, ImageDraw
 
-from make_canteen_lv1 import DROP, FOUNDATION, HEIGHT, PIXEL, ROOT, doorway, post, project, roof, wall
+from make_canteen_lv1 import DROP, HEIGHT, ROOT, doorway, foundation_pieces, post, project, roof, wall
 
 
-KIT = PIXEL / "Buildings/tavern"
+OUT = ROOT / "Temp/ArtFactory/manual"
 INK = "#3a2524"
 WOOD = "#543830"
 LIGHT_WOOD = "#966544"
@@ -115,7 +115,7 @@ def porch_beam():
     return image, (0, 64), ((32, -16),)
 
 
-def main():
+def generate(kit_dir, blocks_dir):
     facilities = ROOT / "Assets/StreamingAssets/Data/facilities.json"
     tavern = next(f for f in json.loads(facilities.read_text(encoding="utf-8"))["first_winter"] if f["id"] == "tavern")
     hall, cellar, porch = [level["building"]["rect"] for level in tavern["levels"]]
@@ -133,21 +133,22 @@ def main():
         pieces[f"window_{direction}"] = timber_panel(direction, opening=True)
         pieces[f"rail_{direction}"] = timber_panel(direction, height=19)
 
-    KIT.mkdir(parents=True, exist_ok=True)
+    kit_dir.mkdir(parents=True, exist_ok=True)
+    blocks_dir.mkdir(parents=True, exist_ok=True)
     manifest = []
-    for name, (x, y, *ends) in FOUNDATION.items():
-        with Image.open(PIXEL / "Blocks" / f"{name}.png") as image:
-            manifest.append(dict(id=name, sprite=f"Blocks/{name}", anchorX=x, anchorY=y, size=image.size, ends=ends))
+    for name, (image, (x, y), ends) in foundation_pieces():
+        image.save(blocks_dir / f"{name}.png")
+        manifest.append(dict(id=name, sprite=f"Blocks/{name}", anchorX=x, anchorY=y, size=image.size, ends=ends))
     for name, (image, (x, y), ends) in pieces.items():
         assert set(image.getchannel("A").tobytes()) == {0, 255}, name
         assert 0 <= x < image.width and 0 <= y < image.height, name
         assert all(0 <= x + dx <= image.width and 0 <= y + dy < image.height for dx, dy in ends), name
-        image.save(KIT / f"{name}.png")
+        image.save(kit_dir / f"{name}.png")
         manifest.append(dict(id=name, anchorX=x, anchorY=y, size=image.size, ends=ends))
     kit = dict(width=width, height=height, foundationDrop=DROP, annexWidth=annex_width,
                extendedHeight=porch[3], annexWest=True, frontRails=True, porchFloor="flagstone", pieces=manifest)
-    (KIT / "kit.json").write_bytes((json.dumps(kit, indent=2) + "\n").encode())
+    (kit_dir / "kit.json").write_bytes((json.dumps(kit, indent=2) + "\n").encode())
 
 
 if __name__ == "__main__":
-    main()
+    generate(OUT / "tavern", OUT / "Blocks")

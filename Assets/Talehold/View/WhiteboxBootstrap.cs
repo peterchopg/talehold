@@ -1,6 +1,7 @@
 using System.Linq;
 using Talehold.Sim.AI;
 using Talehold.Sim.Core;
+using Talehold.Sim.Economy;
 using Talehold.Sim.Fortress;
 using Talehold.View.Battle;
 using Talehold.View.Bubbles;
@@ -26,6 +27,7 @@ namespace Talehold.View
     [RequireComponent(typeof(SimRunner))]
     public sealed class WhiteboxBootstrap : MonoBehaviour
     {
+        [SerializeField] World3D.SettlementArt settlementArt;
         [SerializeField] float panSpeed = 12f;
         [SerializeField] float minZoom = 3f;
         [SerializeField] float maxZoom = 16f;
@@ -121,12 +123,13 @@ namespace Talehold.View
 
             // 도트 화면: 기본은 등각 2D(9.19), 비교용 3D는 강제 선택으로 연다(9.17).
             var w3 = _runner.Data.Balance.World3d;
-            bool pixel2d = ForcePixel2d || (w3.Pixel2d.Enabled && !ForceWorld3d);
+            var art3d = ForcePixel2d || ForceWorld3d ? null : settlementArt;
+            bool pixel2d = ForcePixel2d || (art3d == null && w3.Pixel2d.Enabled && !ForceWorld3d);
             if (w3.Enabled || ForceWorld3d || pixel2d)
             {
                 _pixel = new GameObject("Pixel Camera").AddComponent<World3D.PixelCamera>();
                 _pixel.transform.SetParent(transform, false);
-                _pixel.Build(w3, pixel2d);
+                _pixel.Build(w3, pixel2d, art3d != null);
                 var start = world.Map.Def.Spawn ?? new[] { world.Map.Grid.Width / 2, world.Map.Grid.Height / 2 };
                 if (pixel2d) // 등각 도트 2D 비교 시험 (09 9.19)
                 {
@@ -140,12 +143,13 @@ namespace Talehold.View
                 {
                     _map3d = new GameObject("Map 3D").AddComponent<World3D.MapView3D>();
                     _map3d.transform.SetParent(transform, false);
+                    _map3d.Art = art3d;
                     _map3d.Build(world.Map.Def, w3, _runner.Data.Balance.PlaceholderArt, _runner.Data.Furniture);
                     _pixel.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
                 }
                 _residents3d = new GameObject("Residents 3D").AddComponent<World3D.ResidentSprites3D>();
                 _residents3d.transform.SetParent(transform, false);
-                _residents3d.Build(world, _pixel, w3, _runner.Data);
+                _residents3d.Build(world, _pixel, w3, _runner.Data, art3d);
                 _markers.Focused = id => { var at = _residents3d.PositionOf(id); if (at.HasValue) _pixel.Target = at.Value; };
                 if (_camera != null) _camera.cullingMask = 0; // 도트 화면 뒤의 빈 배경만 렌더해 Game View 경고를 막는다
             }
@@ -176,7 +180,7 @@ namespace Talehold.View
 
             _enemies = new GameObject("Enemies").AddComponent<EnemyMarkers>();
             _enemies.transform.SetParent(transform, false);
-            _enemies.Build(_map.Grid, _runner.Data, _pixel != null && _pixel.Flat);
+            _enemies.Build(_map.Grid, _runner.Data, _pixel != null && _pixel.Flat, art3d);
 
             _phase = new GameObject("Phase").AddComponent<PhasePanel>();
             _phase.transform.SetParent(transform, false);
@@ -203,6 +207,12 @@ namespace Talehold.View
                     _pixel.Target = World3D.World2dPlan.ToWorld(tile.X, tile.Y);
                 };
             }
+            if (_map3d != null && art3d != null)
+            {
+                _facilities.PlacementPreview = _map3d.ShowPlacement;
+                _facilities.PlacementCenter = () => World3D.World3dPlan.ToTile(_pixel.Target);
+                _facilities.FocusPlacement = tile => { _following = null; _pixel.Target = World3D.World3dPlan.ToWorld(tile.X, tile.Y); };
+            }
             world.Events.Subscribe(OnSimEvents); // 시설이 바뀌면 맵을 다시 그린다
 
             _hud = new GameObject("HUD").AddComponent<Ui.GameHud>(); // 게임 화면 HUD (07 7.3 W6 UI 2차)
@@ -223,7 +233,7 @@ namespace Talehold.View
             if (_pixel != null)
             {
                 foreach (var go in new[] { _map.gameObject, _markers.gameObject, _bubbles.gameObject }) go.SetActive(false);
-                if (!_pixel.Flat) _enemies.gameObject.SetActive(false);
+                if (!_pixel.Flat && art3d == null) _enemies.gameObject.SetActive(false);
             }
 
             _built = true;
@@ -236,6 +246,7 @@ namespace Talehold.View
             foreach (var e in batch)
             {
                 if (e is FacilitiesChanged) _mapDirty = true;
+                if (e is FarmWorked farmWork) _map2d?.FarmWorkEffect(farmWork);
                 if (e is SceneryCleared cleared)
                 {
                     if (_map2d != null)
@@ -293,10 +304,12 @@ namespace Talehold.View
             if (_camera != null) LabelScale.Set(_camera.orthographicSize, _referenceZoom); // 맵 위 글자 배율 (09 9.8 W6)
             if (_pixel == null) _map.ScaleLabels(); // 3D에서는 2D 맵이 숨어 있다
             _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
-            _residents3d?.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _markers.Selected);
+            _map2d?.RefreshFarm(_runner.World, _runner.Paused ? 0f : Time.unscaledDeltaTime);
+            _residents3d?.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _markers.Selected, _map2d, _runner.Paused, _runner.SpeedMultiplier);
             FollowCharacter();
+            if (_map3d != null && _pixel.Native) _map3d.RefreshSettlement(_pixel.Target, _pixel.Forward, _runner.World);
             if (_map2d != null && _pixel != null) _map2d.SetCutawayTarget(_pixel.Target);
-            if (_pixel == null || _pixel.Flat) _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
+            if (_pixel == null || _pixel.Flat || _pixel.Native) _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _runner.Paused ? 0f : _runner.SpeedMultiplier);
             if (_overlay3d != null) _overlay3d.Refresh(_markers.Selected);
             else _bubbles.Refresh();
             if (everything) _hud?.Refresh();
@@ -349,6 +362,7 @@ namespace Talehold.View
 
                 if (_pixel != null)
                 {
+                    if (_pixel.Native) _pixel.Orbit((keyboard.eKey.isPressed ? 1 : 0) - (keyboard.qKey.isPressed ? 1 : 0));
                     var move3 = Vector2.zero;
                     if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) move3.y += 1;
                     if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) move3.y -= 1;

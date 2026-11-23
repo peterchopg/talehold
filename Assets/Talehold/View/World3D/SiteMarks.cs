@@ -30,8 +30,9 @@ namespace Talehold.View.World3D
                 foreach (var e in map.Facilities.All)
                 {
                     if (e.Level < 1 || e.Def.Level(e.Level)?.Building != null ||
+                        map.Facilities.Pending(e.Def.Id)?.IsMove == true ||
                         !siteFloors.TryGetValue(e.Def.Id, out var floor) || string.IsNullOrEmpty(floor?.Sprite)) continue;
-                    var p = e.Def.Plot;
+                    var p = MapComposer.ShiftRect(e.Def.Plot, e.Offset);
                     if (p == null || p.Length != 4) continue;
                     int inset = Mathf.Max(0, floor.Inset);
                     for (int y = p[1] + inset; y < p[1] + p[3] - inset; y++)

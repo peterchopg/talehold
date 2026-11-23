@@ -137,6 +137,19 @@ Assets/Resources/Pixel2D/Buildings/canteen_lv1/roof.png,Python Pillow,2026-11-19
 Assets/Resources/Pixel2D/Buildings/canteen_lv1/doorway.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,1x RGBA 및 2칸 폭 출입구,Talehold 프로젝트 제작
 Assets/Resources/Pixel2D/Buildings/canteen_lv1/roof_annex.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,주방 기와지붕·굴뚝 및 1x RGBA 앵커,Talehold 프로젝트 제작
 Assets/Resources/Pixel2D/Buildings/canteen_lv1/partition_y.png,Python Pillow,2026-11-19,docs/art/tools/make_canteen_lv1.py,홀과 주방 사이 낮은 칸막이 및 1x RGBA 앵커,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Floors/soil.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 Art Factory 검증,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Props/farm_fallow.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 Art Factory 검증,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Props/farm_tilled.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 Art Factory 검증,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Props/farm_wet.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 Art Factory 검증,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Props/farm_sprout.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 Art Factory 검증,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Props/farm_leaf.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 Art Factory 검증,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Props/farm_ripe.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 Art Factory 검증,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Props/farm_stubble.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 Art Factory 검증,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Props/farm_dirt.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 Art Factory 검증,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Props/farm_water.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 Art Factory 검증,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Props/farm_grain.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 Art Factory 검증,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Tools/farm_can_upright.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 손잡이 앵커,Talehold 프로젝트 제작
+Assets/Resources/Pixel2D/Tools/farm_can_tipped.png,Python Pillow,2026-11-19,docs/art/tools/make_farm_props.py,1x RGBA 및 손잡이 앵커,Talehold 프로젝트 제작
 Assets/Art3D/KayKit/Characters/ (Barbarian·Knight·Rogue·Ranger .fbx·텍스처),KayKit Adventurers 2.0 FREE (kaylousberg.itch.io/kaykit-adventurers),2026-11-19,내려받음 (생성 아님),Palette/Recolored/*_pal.png로 색상표 재칠(docs/art/tools/diorama_recolor.sh),CC0 1.0 (팩 License.txt·itch 페이지 확인 2026-11-19) · 표기 불필요 · 코인 0
 Assets/Art3D/KayKit/Animations/Rig_Medium_*.fbx,KayKit Character Animations 1.1 FREE (kaylousberg.itch.io/kaykit-character-animations),2026-11-19,내려받음 (생성 아님),Generic 리그로 가져오기(DioramaImport),CC0 1.0 (팩 License.txt 확인) · 코인 0
 Assets/Art3D/KayKit/Restaurant/,KayKit Restaurant Bits 1.0 FREE (kaylousberg.itch.io/restaurant-bits),2026-11-19,내려받음 (생성 아님),restaurant_pal.png 재칠,CC0 1.0 (itch 페이지 확인) · 코인 0
@@ -215,3 +228,7 @@ Assets/Art3D/Trial2/Props/cart/cart.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/
 Assets/Art3D/Trial2/Props/hammer/hammer.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/art/concepts/trial2/prop_hammer.png,삼각형 1000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기 (2b),VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/hoe/hoe.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/art/concepts/trial2/prop_hoe.png,삼각형 1212·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기 (2b),VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/lantern/glow/emission.png,docs/art/tools/window_emission.py,2026-11-22,같은 폴더 base_color.png의 등불 유리,색 선택 · 작은 점 제거 · 흐림,원본과 같음
+Assets/Art3D/Settlers/Craftsman.fbx,로컬 보유 FBX,생성일 미확인,Low Poly Male Craftsman,원본 리그 및 내장 색상 텍스처 사용,제출 전 출처와 사용 조건 확인
+Assets/Art3D/Settlers/Rig_Medium_*.fbx,KayKit 애니메이션 팩,2026-11-21,프로젝트 기존 General·MovementBasic·Tools·Simulation·CombatMelee,원본을 유지하고 별도 Humanoid 매핑으로 가져오기,기존 KayKit 팩 출처 기록 참조
+Assets/Art3D/Settlers/Garon.fbx,VARCO 3D 이미지→3D 및 AI 휴머노이드 리깅,2026-11-21,가론 정면 원화 libfile_e0c1606eaea48191b721073ec4a072d9,삼각형 10000·색상 1K·제자리 걷기 포함·색상 텍스처 추출,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Settlers/Mixamo/FarmPlant.fbx,Adobe Mixamo Farming Pack,2026-11-21,dig and plant seeds,FBX for Unity · No Character · Humanoid 리타게팅,게임에서 사용 가능 · https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html

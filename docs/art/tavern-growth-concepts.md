@@ -19,7 +19,7 @@
 `Assets/Resources/Pixel2D/Buildings/tavern/kit.json`이 방향별 목골조 벽, 따뜻한 창문, 앞난간, 맥주잔 간판과 지붕을 조립한다. 석재 기단은 기존 공용 부품을 사용한다. Lv2에는 본채 서쪽에 낮은 술 저장고가 붙고, Lv3에는 남쪽에 돌바닥 테라스가 추가된다. 카메라가 안으로 들어가면 지붕과 앞벽이 숨고 카운터와 좌석이 드러난다. 건물을 옮겨도 현재 시설 좌표에서 조립한다.
 
 ```powershell
-python docs/art/tools/make_tavern_kit.py
+python docs/art/tools/art_factory.py register tavern
 ```
 
 ## 이전 Unity 적용 화면

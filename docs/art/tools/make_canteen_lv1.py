@@ -9,14 +9,9 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[3]
 PIXEL = ROOT / "Assets/Resources/Pixel2D"
-KIT = PIXEL / "Buildings/canteen_lv1"
+KIT = ROOT / "Temp/ArtFactory/manual/canteen_lv1"
 
-FOUNDATION = {
-    "foundation_x": (7, 32, (32, -16)),
-    "foundation_y": (7, 16, (32, 16)),
-    "foundation_corner_front": (39, 32, (-32, -16), (32, -16)),
-    "foundation_threshold_south": (7, 29, (32, -16)),
-}
+FOUNDATION_SOURCE = ROOT / "docs/art/candidates/foundation_v1"
 DARK = "#493026"
 HEIGHT = 47
 DROP = 5
@@ -313,7 +308,22 @@ def preview(pieces, width, height, door, furniture, output, closed=False, annex=
     image.save(output)
 
 
-def main():
+def foundation_pieces():
+    data = json.loads((FOUNDATION_SOURCE / "anchors.json").read_text(encoding="utf-8"))
+    if data["projection"] != {"x": list(project(1, 0)), "y": list(project(0, 1))}:
+        raise ValueError("Foundation projection differs from the building grid")
+    for name, piece in data["assets"].items():
+        x, y = piece["anchor"]
+        ends = [[dx, dy] for dx, dy in piece["relative_endpoints"] if [dx, dy] != [0, 0]]
+        if piece["endpoints"] != [[x + dx, y + dy] for dx, dy in piece["relative_endpoints"]]:
+            raise ValueError(f"{name}: inconsistent foundation anchors")
+        with Image.open(FOUNDATION_SOURCE / f"{name}.png") as source:
+            if source.mode != "RGBA" or list(source.size) != piece["size"]:
+                raise ValueError(f"{name}: invalid foundation PNG")
+            yield name, (source.copy(), (x, y), ends)
+
+
+def generate(kit_dir, preview_args=()):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--closed-preview", type=Path)
@@ -321,10 +331,8 @@ def main():
     parser.add_argument("--lv2-closed-preview", type=Path)
     parser.add_argument("--lv3-preview", type=Path)
     parser.add_argument("--lv3-closed-preview", type=Path)
-    args = parser.parse_args()
-    pieces = {}
-    for id_, (x, y, *ends) in FOUNDATION.items():
-        pieces[id_] = (Image.open(KIT / f"{id_}.png").convert("RGBA"), (x, y), ends)
+    args = parser.parse_args(preview_args)
+    pieces = dict(foundation_pieces())
     for direction in ("x", "y"):
         pieces[f"wall_{direction}"] = wall(direction, False)
         pieces[f"window_{direction}"] = wall(direction, True)
@@ -350,19 +358,17 @@ def main():
     pieces["roof_extended"] = roof(width, extended_height)
     pieces["roof_annex_extended"] = roof(annex_width, extended_height, kitchen=True)
 
+    kit_dir.mkdir(parents=True, exist_ok=True)
     manifest = []
     for id_, (image, (x, y), ends) in pieces.items():
         assert set(image.getchannel("A").tobytes()) == {0, 255}, id_
         assert 0 <= x < image.width and 0 <= y < image.height, id_
         assert all(0 <= x + dx <= image.width and 0 <= y + dy < image.height for dx, dy in ends), id_
-        if not id_.startswith("foundation_"):
-            path = KIT / f"{id_}.png"
-            if not path.exists() or Image.open(path).convert("RGBA").tobytes() != image.tobytes():
-                image.save(path)
+        image.save(kit_dir / f"{id_}.png")
         manifest.append(dict(id=id_, anchorX=x, anchorY=y, size=list(image.size), ends=list(ends)))
     config = dict(width=width, height=height, foundationDrop=DROP, annexWidth=annex_width,
                   extendedHeight=extended_height, pieces=manifest)
-    (KIT / "kit.json").write_bytes((json.dumps(config, indent=2) + "\n").encode())
+    (kit_dir / "kit.json").write_bytes((json.dumps(config, indent=2) + "\n").encode())
     if args.preview or args.closed_preview:
         furniture = [
             ("hearth" if item["type"] == "stove" else item["type"], (x - x0, y - y0))
@@ -405,4 +411,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    generate(KIT, sys.argv[1:])

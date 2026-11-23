@@ -8,6 +8,8 @@ using Talehold.Sim.Core;
 using Talehold.Sim.Economy;
 using Talehold.Sim.Log;
 using Talehold.Sim.Run;
+using Talehold.Sim.AI;
+using Talehold.Sim.Save;
 using UnityEngine;
 using LogType = Talehold.Sim.Log.LogType;
 
@@ -160,17 +162,119 @@ namespace Talehold.Tests
             c.Skills.Add(new SkillState("farming", 5));
             var prod = Production();
             world.Pipeline.Register(TickStage.ActionProgress, prod);
+            var deposits = new List<ProductionDeposited>();
+            world.Events.Subscribe(batch => deposits.AddRange(batch.OfType<ProductionDeposited>()));
 
             c.Activity = Activity.Working;
             // 3.25시간치: 정수 경계에서 떨어지게 해 분 단위 누적의 부동소수점 오차에 걸리지 않게 한다.
             float expected = 3.25f * prod.RatePerHour(world, c, _data.Job("farmer"));
             for (int i = 0; i < 195; i++) world.Tick();
+            Assert.IsEmpty(deposits, "The farm does not show a harvest before delivery.");
             Assert.AreEqual(0, world.Economy.Market.Stock(ItemIds.Food), "근무 중에는 확정하지 않는다");
             c.Activity = Activity.Idle;
             world.Tick();
             Assert.AreEqual((int)System.Math.Floor(expected), world.Economy.Market.Stock(ItemIds.Food), "정수만 확정해 시장에 위탁");
             Assert.AreEqual(expected - (float)System.Math.Floor(expected), c.ProductionProgress, 1e-3, "남은 진행도는 넘긴다");
             Assert.AreEqual(c.Id, world.Economy.Market.Lots.Single().Owner);
+            var harvest = deposits.Single();
+            Assert.AreEqual(c.Id, harvest.Worker);
+            Assert.AreEqual(ItemIds.Food, harvest.Item);
+            Assert.AreEqual("farm", harvest.Workplace);
+            Assert.AreEqual(c.Position, harvest.At);
+        }
+
+        [Test]
+        public void Production_FarmHarvestMatchesTheCropWorkTile()
+        {
+            var world = NewRun.Create(_data, 1, "first_winter", RunPhase.Life, "first_winter");
+            var workers = world.Characters.All.OrderByDescending(c => c.Skill("farming")?.Level ?? 0).Take(2);
+            foreach (var c in workers) world.Enqueue(new AssignJobCommand(c.Id, "farmer"));
+            var cropWorkTiles = world.Map.Seats.All.Where(s => s.Furniture == "crop" && s.Serves("farm", "Working"))
+                .Select(s => s.Tile).ToHashSet();
+            var harvests = new List<ProductionDeposited>();
+            world.Events.Subscribe(batch => harvests.AddRange(batch.OfType<ProductionDeposited>().Where(d => d.Workplace == "farm")));
+
+            for (int i = 0; i < SimClock.MinutesPerDay * 3 && harvests.Count == 0; i++) world.Tick();
+
+            Assert.IsNotEmpty(harvests);
+            Assert.IsTrue(harvests.All(harvest => harvest.Item == ItemIds.Food && cropWorkTiles.Contains(harvest.At)));
+        }
+
+        [Test]
+        public void Farm_PlantingChoiceRespondsToFoodAndSeason()
+        {
+            var world = NewRun.Create(_data, 1, "first_winter", RunPhase.Life);
+            var farmer = world.Characters.All[0];
+            farmer.JobId = "farmer";
+            world.Farm.Tick(world);
+            foreach (var plot in world.Farm.Plots.Values) plot.Soil = FarmSoil.Tilled;
+            world.Economy.Stockpile.Food = 100;
+            Assert.AreEqual("barley", world.Farm.Plan(world, farmer, FarmWork.Plant).task.Value.Crop);
+            world.Economy.Stockpile.Food = 0;
+            Assert.AreEqual("turnip", world.Farm.Plan(world, farmer, FarmWork.Plant).task.Value.Crop);
+            world.Economy.Stockpile.Food = 100;
+            while (world.Clock.Day < 76) world.Clock.Advance();
+            Assert.AreEqual("turnip", world.Farm.Plan(world, farmer, FarmWork.Plant).task.Value.Crop);
+        }
+
+        [Test]
+        public void Farm_WorkersShareABedAndWaterGovernsGrowth()
+        {
+            var world = NewRun.Create(_data, 1, "first_winter", RunPhase.Life);
+            var first = world.Characters.All[0];
+            var second = world.Characters.All[1];
+            first.JobId = second.JobId = "farmer";
+            world.Farm.Tick(world);
+            var till = world.Farm.Plan(world, first, FarmWork.Till).task.Value;
+            Complete(first, till, "L1_FarmTill");
+            var plant = world.Farm.Plan(world, second, FarmWork.Plant).task.Value;
+            Assert.AreEqual(till.Plot, plant.Plot);
+            int seeds = world.Farm.Seeds[plant.Crop];
+            Complete(second, plant, "L1_FarmPlant");
+            Assert.AreEqual(seeds - 1, world.Farm.Seeds[plant.Crop]);
+            var plot = world.Farm.Plots[plant.Plot];
+            int food = world.Economy.Market.Stock(ItemIds.Food);
+            world.Clock.Advance();
+            world.Farm.Tick(world);
+            Assert.AreEqual(0, plot.Growth);
+            Assert.IsFalse(world.Farm.Plan(world, second, FarmWork.Harvest).task.HasValue);
+
+            var water = world.Farm.Plan(world, second, FarmWork.Water).task.Value;
+            Complete(second, water, "L1_FarmWater");
+            while (plot.Moisture > 0)
+            {
+                world.Clock.Advance();
+                world.Farm.Tick(world);
+            }
+            int growth = plot.Growth;
+            Assert.Greater(growth, 0);
+            world.Clock.Advance();
+            world.Farm.Tick(world);
+            Assert.AreEqual(growth, plot.Growth);
+            Assert.AreEqual(food, world.Economy.Market.Stock(ItemIds.Food));
+
+            void Complete(Character worker, FarmTask task, string actionId)
+            {
+                worker.Position = task.Stand;
+                LifeActionSystem.Start(world, worker, _data.Actions.First(a => a.Id == actionId), _data, farmTask: task);
+                world.Farm.Complete(world, worker, task);
+                world.Map.Seats.Release(worker.Id);
+            }
+        }
+
+        [Test]
+        public void Farm_ReplayRestoresPlantedBedsSeedsAndPolicy()
+        {
+            var world = NewRun.Create(_data, 1, "first_winter", RunPhase.Life);
+            var farmer = world.Characters.All.OrderByDescending(c => c.Skill("farming")?.Level ?? 0).First();
+            world.Enqueue(new AssignJobCommand(farmer.Id, "farmer"));
+            world.Enqueue(new SetFarmPreferenceCommand("turnip"));
+            for (int i = 0; i < SimClock.MinutesPerDay * 3 && !world.Farm.Plots.Values.Any(p => p.Growth > 0); i++)
+                world.Tick();
+            Assert.IsTrue(world.Farm.Plots.Values.Any(p => p.Growth > 0));
+            var restored = SaveBuilder.Load(_data, SaveBuilder.Build(world, _data));
+            Assert.AreEqual("turnip", restored.Farm.PreferredCrop);
+            Assert.AreEqual(StateHasher.HashText(world), StateHasher.HashText(restored));
         }
 
         [Test]

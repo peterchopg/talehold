@@ -1,0 +1,157 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c38870e545024673830533e9aab96915, type: 3}
+  m_Name: SettlementArt
+  m_EditorClassIdentifier: Talehold.View::Talehold.View.World3D.SettlementArt
+  residents:
+  - id: garon
+    model: {fileID: 919132149155446097, guid: 6870e9d32ebf46b69c75168696a4fef6, type: 3}
+    material: {fileID: 2100000, guid: ac96826cf93d46009c34bd2bf4e23e72, type: 2}
+    controller: {fileID: 22100000, guid: 38781e061972eb644ac04792a273de89, type: 2}
+    height: 1.82
+    hiddenMesh: 
+  - id: bron
+    model: {fileID: 919132149155446097, guid: a655984675b04a9885ceab57af6a591e, type: 3}
+    material: {fileID: 2100000, guid: ea608d2f999a45729a02fd1d6cf84bcf, type: 2}
+    controller: {fileID: 9100000, guid: 9da188f147064fc2a02ac657b7c15c85, type: 2}
+    height: 1.38
+    hiddenMesh: 
+  - id: riel
+    model: {fileID: 919132149155446097, guid: ed92cff44a4ca624e9956ca0e3e73fc3, type: 3}
+    material: {fileID: 2100000, guid: 6b4ad18af0a9e04428e70edf99860be6, type: 2}
+    controller: {fileID: 9100000, guid: 3ba209911f22f284386200d0982826a8, type: 2}
+    height: 1.65
+    hiddenMesh: Rogue_Cape
+  - id: thor
+    model: {fileID: 919132149155446097, guid: f9ffc0440a88a3547b11628830a83dbf, type: 3}
+    material: {fileID: 2100000, guid: dec0d6e84a0bda1408cde28deb137c91, type: 2}
+    controller: {fileID: 9100000, guid: 3ba209911f22f284386200d0982826a8, type: 2}
+    height: 1.68
+    hiddenMesh: 
+  - id: mira
+    model: {fileID: 919132149155446097, guid: ed92cff44a4ca624e9956ca0e3e73fc3, type: 3}
+    material: {fileID: 2100000, guid: 6b4ad18af0a9e04428e70edf99860be6, type: 2}
+    controller: {fileID: 9100000, guid: 3ba209911f22f284386200d0982826a8, type: 2}
+    height: 1.68
+    hiddenMesh: Rogue_Cape
+  - id: hanel
+    model: {fileID: 919132149155446097, guid: ed92cff44a4ca624e9956ca0e3e73fc3, type: 3}
+    material: {fileID: 2100000, guid: 6b4ad18af0a9e04428e70edf99860be6, type: 2}
+    controller: {fileID: 9100000, guid: 3ba209911f22f284386200d0982826a8, type: 2}
+    height: 1.68
+    hiddenMesh: Rogue_Cape
+  - id: albert
+    model: {fileID: 919132149155446097, guid: a655984675b04a9885ceab57af6a591e, type: 3}
+    material: {fileID: 2100000, guid: ea608d2f999a45729a02fd1d6cf84bcf, type: 2}
+    controller: {fileID: 9100000, guid: 9da188f147064fc2a02ac657b7c15c85, type: 2}
+    height: 1.68
+    hiddenMesh: 
+  - id: pia
+    model: {fileID: 919132149155446097, guid: ed92cff44a4ca624e9956ca0e3e73fc3, type: 3}
+    material: {fileID: 2100000, guid: 6b4ad18af0a9e04428e70edf99860be6, type: 2}
+    controller: {fileID: 9100000, guid: 3ba209911f22f284386200d0982826a8, type: 2}
+    height: 1.12
+    hiddenMesh: Rogue_Cape
+  - id: oswald
+    model: {fileID: 919132149155446097, guid: a655984675b04a9885ceab57af6a591e, type: 3}
+    material: {fileID: 2100000, guid: ea608d2f999a45729a02fd1d6cf84bcf, type: 2}
+    controller: {fileID: 9100000, guid: 9da188f147064fc2a02ac657b7c15c85, type: 2}
+    height: 1.38
+    hiddenMesh: 
+  - id: cedric
+    model: {fileID: 919132149155446097, guid: a655984675b04a9885ceab57af6a591e, type: 3}
+    material: {fileID: 2100000, guid: ea608d2f999a45729a02fd1d6cf84bcf, type: 2}
+    controller: {fileID: 9100000, guid: 9da188f147064fc2a02ac657b7c15c85, type: 2}
+    height: 1.68
+    hiddenMesh: 
+  - id: gruk
+    model: {fileID: 919132149155446097, guid: a2d9cdc79b7599c40aa713a4117f99d3, type: 3}
+    material: {fileID: 2100000, guid: 79e35cf022e8a3a4dbb2056edd0b1cac, type: 2}
+    controller: {fileID: 9100000, guid: 3ba209911f22f284386200d0982826a8, type: 2}
+    height: 1.82
+    hiddenMesh: Barbarian_BearHat
+  - id: ella
+    model: {fileID: 919132149155446097, guid: ed92cff44a4ca624e9956ca0e3e73fc3, type: 3}
+    material: {fileID: 2100000, guid: 6b4ad18af0a9e04428e70edf99860be6, type: 2}
+    controller: {fileID: 9100000, guid: 3ba209911f22f284386200d0982826a8, type: 2}
+    height: 1.65
+    hiddenMesh: Rogue_Cape
+  enemy:
+    id: enemy
+    model: {fileID: 919132149155446097, guid: f9ffc0440a88a3547b11628830a83dbf, type: 3}
+    material: {fileID: 2100000, guid: dec0d6e84a0bda1408cde28deb137c91, type: 2}
+    controller: {fileID: 9100000, guid: 3ba209911f22f284386200d0982826a8, type: 2}
+    height: 1.65
+    hiddenMesh: 
+  poses:
+  - motion: idle
+    stance: idle
+    arms: 
+  - motion: walk
+    stance: walk
+    arms: 
+  - motion: sit
+    stance: sit
+    arms: 
+  - motion: lie
+    stance: collapse
+    arms: 
+  - motion: strike
+    stance: hammer
+    arms: 
+  - motion: build
+    stance: hammer
+    arms: 
+  - motion: dig
+    stance: dig
+    arms: 
+  - motion: eat
+    stance: sit
+    arms: eat
+  - motion: drink
+    stance: sit
+    arms: eat
+  - motion: carry
+    stance: walk
+    arms: carry
+  - motion: talk
+    stance: idle
+    arms: talk
+  - motion: serve
+    stance: idle
+    arms: carry
+  - motion: tend
+    stance: idle
+    arms: talk
+  - motion: cheer
+    stance: cheer
+    arms: 
+  - motion: attack
+    stance: attack
+    arms: 
+  - motion: fall
+    stance: collapse
+    arms: 
+  - motion: farm_plant
+    stance: farm_plant
+    arms: 
+  roof: {fileID: 4300000, guid: 1dc5166a939c4b1449f30a13f68703d0, type: 2}
+  shingles: {fileID: 2100000, guid: 75f915dd9469742419c27a22d541fd90, type: 2}
+  grass: {fileID: 2100000, guid: 9ea678aa717332b429085e61c540565a, type: 2}
+  path: {fileID: 2100000, guid: 56b53b50ca782a24d81f3054951593b2, type: 2}
+  timber: {fileID: 2100000, guid: 2fa3e5d862c2cfd4abc583099a3ac773, type: 2}
+  stone: {fileID: 2100000, guid: 27115d515a2dfd34d82729c60ac0eb6b, type: 2}
+  field: {fileID: 2100000, guid: 362c31e3504c44d4292735ee5b9dd14d, type: 2}
+  tree: {fileID: 919132149155446097, guid: c817b1fe4896f1e48b90b35864ef360e, type: 3}
+  bucket: {fileID: 919132149155446097, guid: c6dbe1b9d4730844290405283e08d5cc, type: 3}
+  bucketMaterial: {fileID: 2100000, guid: 7b7582de89520f14195ea2ce22cceca0, type: 2}
+  leaves: {fileID: 2100000, guid: e67b1380212cea141a85fd22bf36e375, type: 2}

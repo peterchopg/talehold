@@ -17,6 +17,8 @@
 
 ## 출력과 적용
 
+게임용 리소스를 갱신할 때는 `python docs/art/tools/art_factory.py register canteen`을 실행한다. 아래 레시피 명령은 정적 장면 미리보기를 만드는 데 사용한다.
+
 - `Assets/Resources/Pixel2D/Buildings/canteen_lv1/`에 부품 PNG 17장과 엔진이 읽는 `kit.json`을 둔다. 기단 직선 x/y·앞 모서리·남쪽 문턱 4장을 기존 승인본에서 재사용했다. 벽/창 x/y와 구조 기둥·문기둥·간판 기둥 7장은 아래 레시피로 생성한다. 닫힌 외관용 roof.png와 2칸 폭의 doorway.png도 같은 레시피에서 생성한다.
 - `balance.json`의 `world3d.pixel2d.buildingKits.canteen`이 폴더 ID를 가리킨다. 배치 코드가 직사각형, 치수, 남쪽 문과 필수 스프라이트를 확인해 Lv1 홀, Lv2 동쪽 주방, Lv3 남쪽 증축을 조립한다.
 - 마루는 기존 나무 타일을 벽 중심선에서 자른다. 밖의 지면과 길은 기존 지면 경로에서 그린다. 시각적인 기단 내림은 5px이며 격자 접합점에는 영향을 주지 않는다. 지붕은 15.2의 열린 실내 표현을 따른다.

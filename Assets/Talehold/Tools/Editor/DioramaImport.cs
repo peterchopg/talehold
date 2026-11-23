@@ -12,6 +12,8 @@ namespace Talehold.Tools.Editor
     public sealed class DioramaImport : AssetPostprocessor
     {
         public const string Root = "Assets/Art3D/";
+        const string GaronModel = Root + "Settlers/Garon.fbx";
+        const string FarmPlantClip = Root + "Settlers/Mixamo/FarmPlant.fbx";
 
         // 반복하는 동작 클립(이름에 들어 있으면 loop). 그 밖은 한 번 재생.
         static readonly string[] LoopWords = { "Idle", "Walk", "Run", "Sit_Chair_Idle", "Sit_Floor_Idle", "Hammer", "Chop", "Dig", "Saw", "Hold", "Carry", "Cheer", "Wave", "Talk", "Eat", "Lie_Idle", "Push", "Pull", "Fishing", "Working", "Interact", "Use_Item", "Seat" };
@@ -26,6 +28,14 @@ namespace Talehold.Tools.Editor
             imp.importBlendShapes = false;
             // VARCO 3D FBX는 Z 위 축으로 나온다: 축 변환을 구워 Y 위로 세운다
             if (assetPath.Contains("/Props/") || assetPath.Contains("/Trial2/")) imp.bakeAxisConversion = true;
+            if (IsSettlementHumanoid(assetPath))
+            {
+                imp.animationType = ModelImporterAnimationType.Human;
+                imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                imp.importAnimation = true;
+                imp.optimizeGameObjects = false;
+                return;
+            }
             bool character = assetPath.Contains("/Characters/");
             bool anim = assetPath.Contains("/Animations/");
             if ((character || anim) && assetPath.Contains("/Trial2/") && !assetPath.Contains("_unrigged"))
@@ -50,8 +60,35 @@ namespace Talehold.Tools.Editor
             }
         }
 
+        static bool IsSettlementHumanoid(string path) =>
+            path == GaronModel || path == FarmPlantClip ||
+            (path.StartsWith(Root + "Settlers/Rig_Medium_", StringComparison.Ordinal) &&
+             path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase));
+
         void OnPreprocessAnimation()
         {
+            if (assetPath == FarmPlantClip)
+            {
+                var importer = (ModelImporter)assetImporter;
+                var takes = importer.defaultClipAnimations;
+                foreach (var take in takes)
+                {
+                    take.loopTime = false;
+                    take.lockRootPositionXZ = true;
+                    take.lockRootRotation = true;
+                }
+                if (takes.Length > 0) importer.clipAnimations = takes;
+                return;
+            }
+            if (assetPath == GaronModel)
+            {
+                var importer = (ModelImporter)assetImporter;
+                var takes = importer.defaultClipAnimations;
+                foreach (var take in takes)
+                    if (take.name == "Take 001") take.loopTime = true;
+                if (takes.Length > 0) importer.clipAnimations = takes;
+                return;
+            }
             if (!assetPath.StartsWith(Root, StringComparison.Ordinal) || !(assetPath.Contains("/Animations/") || (assetPath.Contains("/Trial2/") && assetPath.Contains("/Characters/")))) return;
             var imp = (ModelImporter)assetImporter;
             var clips = imp.defaultClipAnimations;

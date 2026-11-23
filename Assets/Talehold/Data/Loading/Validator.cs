@@ -1050,6 +1050,13 @@ namespace Talehold.Data
         {
             const string src = "economy.json";
             var e = data.Economy;
+            var cropIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var crop in e.Crops ?? new List<CropDef>())
+                if (crop == null || string.IsNullOrWhiteSpace(crop.Id) || !cropIds.Add(crop.Id) ||
+                    crop.PlantFromDay < 1 || crop.PlantThroughDay < crop.PlantFromDay ||
+                    crop.LastGrowingDay < crop.PlantThroughDay || crop.GrowthMinutes < 1 || crop.MoistMinutes < 1 ||
+                    crop.Yield < 1 || crop.StartSeeds < 0 || crop.ReturnSeeds < 1)
+                    errors.Add(new DataError(src, "crops: expected unique crop IDs, valid season windows, growth, moisture, yield and seed stock"));
             if (e.TreeClearMaterial < 0 || e.RockClearMaterial < 0)
                 errors.Add(new DataError(src, "treeClearMaterial 및 rockClearMaterial은 0 이상이어야 합니다"));
             if (e.StartTreasury < 0) errors.Add(new DataError(src, "startTreasury는 0 이상이어야 합니다"));
@@ -1678,6 +1685,8 @@ namespace Talehold.Data
             foreach (var a in data.Archetypes)
             {
                 const string src = "archetypes.json";
+                if (!GenderIds.IsValid(a.Gender))
+                    errors.Add(new DataError(src, $"{a.Id}: 성별에는 male, female, unspecified 중 하나가 필요합니다"));
                 if (!raceIds.Contains(a.Race)) errors.Add(new DataError(src, $"{a.Id}: 종족 '{a.Race}'가 없습니다"));
                 if (!ageIds.Contains(a.Age)) errors.Add(new DataError(src, $"{a.Id}: 나이대 '{a.Age}'가 없습니다"));
 

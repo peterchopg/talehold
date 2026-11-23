@@ -8,6 +8,23 @@ using Talehold.Sim.Run;
 
 namespace Talehold.Sim.Economy
 {
+    /// <summary>A completed workshop or farm output placed on the market.</summary>
+    public sealed class ProductionDeposited : SimEvent
+    {
+        public CharacterId Worker { get; }
+        public string Workplace { get; }
+        public string Item { get; }
+        public Tile At { get; }
+
+        public ProductionDeposited(CharacterId worker, string workplace, string item, Tile at)
+        {
+            Worker = worker;
+            Workplace = workplace;
+            Item = item;
+            At = at;
+        }
+    }
+
     /// <summary>
     /// 생산 (13.5, 틱 4단계 행동 진행의 결과 처리). 생업 주민이 Working인 동안 분마다 진행도를 쌓고,
     /// Working에서 벗어나는 순간(근무 구간 끝) 정수만큼 확정해 시장에 위탁한다.
@@ -40,12 +57,25 @@ namespace Talehold.Sim.Economy
             {
                 if (c.Status != CharacterStatus.Active) continue;
                 if (!_jobs.TryGetValue(c.JobId ?? JobKinds.None, out var job) || job.Output == null || job.Output.RequiresOrder) continue;
+                if (world.Farm != null && job.Workplace == FarmSystem.Place) continue;
                 if (world.Map?.Facilities.Pending(job.Workplace)?.IsMove == true) continue;
 
-                if (c.Activity == Activity.Working)
+                int testTicks = world.Options.TestWorkTicks;
+                if (testTicks > 0 && c.Activity == Activity.Working && !c.Move.Moving)
+                {
+                    c.ProductionProgress = Math.Min(1f, c.ProductionProgress + 1f / testTicks);
+                    if (c.ProductionProgress >= 1f - 0.000001f)
+                    {
+                        c.ProductionProgress = 1f;
+                        Deliver(world, c, job);
+                    }
+                    continue;
+                }
+
+                if (testTicks == 0 && c.Activity == Activity.Working)
                     c.ProductionProgress += RatePerHour(world, c, job) / SimClock.MinutesPerHour;
                 else if (c.ProductionProgress >= 1f)
-                    Deliver(world, c, job.Output);
+                    Deliver(world, c, job);
             }
         }
 
@@ -106,8 +136,9 @@ namespace Talehold.Sim.Economy
         }
 
         /// <summary>정수만큼 확정해 위탁한다. 가공품은 재고 상한·재료·지갑이 허락하는 만큼만, 남는 진행도는 넘긴다.</summary>
-        void Deliver(World world, Character c, JobOutputDef o)
+        void Deliver(World world, Character c, JobDef job)
         {
+            var o = job.Output;
             var econ = world.Economy;
             int units = (int)Math.Floor(c.ProductionProgress);
 
@@ -129,6 +160,7 @@ namespace Talehold.Sim.Economy
             if (units <= 0) return; // 진행도는 남겨 두고 다음 구간에 다시 시도
             c.ProductionProgress -= units;
             econ.Market.Deposit(world, c.Id, o.Item, units);
+            world.Raise(new ProductionDeposited(c.Id, job.Workplace, o.Item, c.Position));
         }
 
         static float Clamp(float v, float min, float max) => v < min ? min : v > max ? max : v;

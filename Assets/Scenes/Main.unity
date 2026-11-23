@@ -151,6 +151,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Talehold.View::Talehold.View.WhiteboxBootstrap
   autoWander: 1
   wanderDwellMinutes: 45
+  settlementArt: {fileID: 11400000, guid: e25a465409a546b184f47695b80bcf98, type: 2}
   panSpeed: 12
   minZoom: 3
   maxZoom: 16

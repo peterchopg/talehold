@@ -171,7 +171,7 @@ void Update() {
 - 정렬은 항상 ID 기준. LINQ `OrderBy`는 안정 정렬이라 써도 되지만 키가 같을 때의 보조 키(ID)를 반드시 준다.
 - `float`는 써도 된다. 같은 머신·같은 빌드에서 같은 결과면 된다. 플랫폼 간 완전 일치는 목표로 하지 않는다.
 - **상태 해시**: `StateHasher`가 저장 DTO를 정규화한 JSON의 FNV-1a 64비트 해시를 낸다. 결정론 테스트와 디버그 패널이 쓴다.
-  - 저장(8.8)은 입력 기록 방식이라 상태 DTO가 없다. 그래서 Sim이 자기 상태를 **정해진 순서의 텍스트**(정규 덤프)로 쓰고 그 UTF-8 바이트를 해시한다(`Sim/Run/StateHasher`). 실수는 비트 그대로(16진) 써서 반올림 차이를 숨기지 않는다. 담는 것: 시계·단계·디버그 표시, `Rng` 스트림 상태, ID 발급기, 캐릭터 전체(상태·위치·이동·행동·기분 요인·추적 값과 장부), 로그의 모든 사실(원인 포함). 저장의 상태 해시도 이 값이다.
+  - 저장(8.8)은 입력 기록 방식이라 상태 DTO가 없다. 그래서 Sim이 자기 상태를 **정해진 순서의 텍스트**(정규 덤프)로 쓰고 그 UTF-8 바이트를 해시한다(`Sim/Run/StateHasher`). 실수는 비트 그대로(16진) 써서 반올림 차이를 숨기지 않는다. 담는 것: 시계·단계·디버그 표시, `Rng` 스트림 상태, ID 발급기, 캐릭터 전체(`GenderId`·상태·위치·이동·행동·기분 요인·추적 값과 장부), 로그의 모든 사실(원인 포함). 저장의 상태 해시도 이 값이다.
 - 같은 시드 + 같은 Command 기록 → 같은 상태 해시. 이를 테스트로 보장한다(8.12).
 
 ## 8.6 데이터 정의
@@ -198,6 +198,7 @@ void Update() {
 | 기술 | `melee` 근접전 · `ranged` 사격 · `magic` 마법 · `farming` 농업 · `craft` 제작 · `cooking` 요리 · `healing` 치유 · `command` 지휘 |
 | 종족 | `human` 인간 · `elf` 엘프 · `orc` 오크 · `dwarf` 드워프 |
 | 나이대 | `child` 아이 · `young` 청년 · `adult` 장년 · `elder` 노인 |
+| 성별 | `male` 남성 · `female` 여성 · `unspecified` 미지정 |
 | 잠재력 | `normal` 보통 · `gifted` 뛰어남 · `exceptional` 비범 |
 | 가치관 | `honor` 명예 · `survival` 생존 · `bond` 유대 · `order` 질서 · `freedom` 자유 |
 | 특성 (생성) | `coward` 겁쟁이 · `brave` 용맹 · `kind` 다정함 · `cold` 냉담 · `proud` 자존심 · `humble` 겸손 · `lazy` 게으름 · `workaholic` 일 중독 · `drunkard` 술꾼 · `teetotaler` 금주가 · `honorable` 명예 중시 · `rebel` 반골 · `loyal` 충직 · `sharp_tongue` 독설가 · `open_minded` 개방적 · `bigoted` 편협 · `glutton` 대식가 · `berserker` 광전사 · `night_owl` 올빼미 |
@@ -249,6 +250,7 @@ void Update() {
 - **입력 기록**(`World.Inputs`): `World.Enqueue`와 `BattleSim.Enqueue`로 들어온 입력을 그때의 `World.Ticks`와 함께 저장 DTO 한 줄(`SaveInput { at, kind, args }`)로 바로 옮겨 둔다(넣은 뒤 원본 객체가 바뀌어도 기록은 그대로). Sim 안의 시스템은 Command를 넣지 않는다(봇·View만 넣는다). 종류는 Command 타입 이름, 전투 Command는 `battle.` 접두. 정의는 문자열 ID로 쓴다(8.6).
 - **저장 DTO**(`Data/Save/SaveData`): `version`, `dataHash`, 런 설정, `ticks`, `stateHash`, `day`, `playSeconds`, `inputs`. 직렬화는 `SaveSerializer`(Newtonsoft). Sim 쪽 변환은 `Sim/Save/SaveBuilder`(DTO ↔ Command, 저장 만들기, 불러오기).
 - **데이터 해시**: `DataLoader`가 읽은 모든 파일(경로 + 바이트, 읽는 순서)의 FNV-1a 64비트.
+- **캐릭터 성별**은 입력 재생 중 캐릭터가 생성될 때 원형 데이터에서 복원한다(03 3.4). 저장 DTO에는 별도 성별 필드가 없고, `archetypes.json`의 성별이 바뀌면 데이터 해시 검사에 따라 변경 전 저장을 불러올 수 없다.
 - **불러오기**: 버전·데이터 해시 확인 → `NewRun.Create`(같은 설정) → `World.Ticks`가 저장의 `ticks`가 될 때까지, 각 틱 전에 `at`이 그 틱인 입력을 기록 순서대로 넣고 `Tick()` → 상태 해시 비교. 실패하면 `err.save_*` 문구로 알리고 새 런을 시작한다.
 - **View**(`SaveService`): `persistentDataPath/Saves/run.json`, 임시 파일에 쓴 뒤 이름 바꾸기. `SimRunner`가 자동 저장 시점(02 2.9)과 종료 시 저장을 한다. 메인 메뉴 전까지는 `SimRunner.resume`(기본 켬)이 켜져 있고 저장이 있으면 시작할 때 이어한다. `Chronicle` 확인(→ `Over`) 때 저장을 지운다.
 - 상태 해시(8.5)는 지금처럼 정규 덤프를 쓴다(저장이 상태 DTO가 아니므로).
