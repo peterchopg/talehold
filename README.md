@@ -25,7 +25,7 @@ git lfs install
 git clone https://github.com/peterchopg/talehold.git
 ```
 
-Unity Hub에서 **Add → 이 저장소 폴더**를 열면 된다. 시작 씬은 `Assets/Scenes/Main.unity`.
+Unity Hub에서 **Add → 이 저장소 폴더**를 열면 된다. 시작 씬은 `Assets/Scenes/Main3D.unity`(칠한 3D 디오라마)다. 옛 등각 도트 화면은 `Assets/Scenes/Main.unity`.
 
 > Unity Hub는 unity.com의 일반 설치판을 권장한다. Microsoft Store/winget(MSIX) 버전은 라이선스 정보를 앱 전용 공간에 저장해서 명령줄(배치모드) 테스트가 라이선스를 찾지 못한다.
 
