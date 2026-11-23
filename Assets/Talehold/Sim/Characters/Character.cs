@@ -188,6 +188,12 @@ namespace Talehold.Sim.Characters
 
         /// <summary>마지막으로 직무가 바뀐 틱 (13.4 적응·잦은 변경). 런 시작 직무는 −1.</summary>
         public long JobChangedTick { get; internal set; } = -1;
+        /// <summary>직전 직무와 그 직무를 한 날수, 직무를 바꾼 사실 (04 4.9 직무 불만 "떼임"·출처).</summary>
+        public string PreviousJobId { get; internal set; }
+        public int PreviousJobDays { get; internal set; }
+        public Core.EntryId JobChangeFact { get; internal set; }
+        /// <summary>마지막으로 태업 사실을 남긴 날 (하루 한 번, 04 4.9). 없으면 −1.</summary>
+        public int LastShirkDay { get; internal set; } = -1;
 
         // ---- 행동 (04) ----
 

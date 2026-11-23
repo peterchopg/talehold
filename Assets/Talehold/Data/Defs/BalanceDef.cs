@@ -86,6 +86,33 @@ namespace Talehold.Data
         public LogBalance Log { get; set; } = new LogBalance();
         /// <summary>사교적 자리 고르기·단골 자리 (15.3).</summary>
         public SeatsBalance Seats { get; set; } = new SeatsBalance();
+        /// <summary>직무 불만과 생활 태업 (04 4.9 생활 명령, 단계 14a).</summary>
+        public GrievanceBalance Grievance { get; set; } = new GrievanceBalance();
+    }
+
+    /// <summary>balance.json의 grievance 블록 (04 4.9 생활 명령과 태업). 기본값은 명세 값.</summary>
+    public sealed class GrievanceBalance
+    {
+        public int MisfitGap { get; set; } = 3;
+        public float MisfitPerLevel { get; set; } = 4f;
+        public float MisfitMax { get; set; } = 12f;
+        public float NoInterest { get; set; } = 3f;
+        public int UprootDays { get; set; } = 3;
+        public int UprootSkill { get; set; } = 4;
+        public float UprootBase { get; set; } = 8f;
+        public float OverworkFrom { get; set; } = 70f;
+        public float OverworkMax { get; set; } = 10f;
+        public float AdaptDays { get; set; } = 4f;
+        public float ResistMin { get; set; } = 0.6f;
+        public float ResistMax { get; set; } = 2f;
+        public float LifeOrderStrength { get; set; } = 15f;
+        public float PenaltyWeight { get; set; } = 1f;
+        public float ShirkLoyalty { get; set; } = 2f;
+        public float DislikedFrom { get; set; } = 8f;
+        public string DislikedMoodFactor { get; set; } = "disliked_work";
+        public int ShirkImportance { get; set; } = 3;
+        /// <summary>근무 시간에 골라도 태업이 아닌 활동 (생리적 필요, 04 4.9 면제 행동).</summary>
+        public List<string> ExemptActivities { get; set; } = new List<string>();
     }
 
     /// <summary>balance.json의 seats 블록 (15.3 사교적 자리 고르기·단골 자리). 기본값은 명세 값.</summary>

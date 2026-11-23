@@ -84,6 +84,18 @@ namespace Talehold.Sim.AI
             var current = c.Action != null && !c.Action.Completed ? c.Action.Def : null;
 
             var scores = new List<ActionScore>();
+            // 생활 명령 (04 4.9): 근무 시간대의 직무 점수에 명령 압력과 직무 불만을 붙인다. 직무가 후보였는지 기억해 태업을 가린다.
+            bool workSlot = Schedule.SlotAt(c, world.Clock.MinuteOfDay) == SlotIds.Work;
+            List<GrievanceItem> grievances = null;
+            List<ScoreFactor> workFactors = null;
+            bool workCandidate = false;
+            List<ScoreFactor> WorkFactors()
+            {
+                if (workFactors != null) return workFactors;
+                grievances = Grievance.Items(world, c, _data);
+                workFactors = OrderFactors(c, grievances);
+                return workFactors;
+            }
             foreach (var def in _candidates)
             {
                 if (!DslEvaluator.AllTrue(def.ParsedGate, gates)) continue;
@@ -93,7 +105,12 @@ namespace Talehold.Sim.AI
                     if (Schedule.SlotAt(c, world.Clock.MinuteOfDay) != SlotIds.Work) continue;
                     var (task, factors) = world.Farm.Plan(world, c, work);
                     if (task.HasValue)
-                        scores.Add(_scorer.Score(def, c, inputs, ai, def == current, factors, farmTask: task));
+                    {
+                        var farmFactors = new List<ScoreFactor>(factors);
+                        farmFactors.AddRange(WorkFactors()); // 밭 작업도 직무다 (04 4.9)
+                        scores.Add(_scorer.Score(def, c, inputs, ai, def == current, farmFactors, farmTask: task));
+                        workCandidate = true;
+                    }
                     continue;
                 }
                 if (world.Farm?.IsFarmer(c) == true && def.Exec.Place == ExecPlaces.Workplace && def.Exec.Activity == nameof(Activity.Working))
@@ -105,7 +122,9 @@ namespace Talehold.Sim.AI
                 }
                 if (def.TargetSelector == null)
                 {
-                    scores.Add(_scorer.Score(def, c, inputs, ai, def == current));
+                    bool work = workSlot && IsWork(def);
+                    scores.Add(_scorer.Score(def, c, inputs, ai, def == current, work ? WorkFactors() : null));
+                    workCandidate |= work;
                     continue;
                 }
                 // 대상 행동: 선택기로 대상을 고르고, 대상 입력을 끼우고, 관계 가산을 더한다 (04 4.8, 4.6 단계 9a).
@@ -123,6 +142,8 @@ namespace Talehold.Sim.AI
             c.Traces.Add(trace);
 
             var def0 = _candidates.First(d => d.Id == chosen.ActionId);
+            if (workSlot && workCandidate && !IsWork(def0) && !_data.Balance.Grievance.ExemptActivities.Contains(def0.Exec.Activity))
+                Shirk(world, c, trace, def0, grievances ?? Grievance.Items(world, c, _data));
             if (def0 == current && Nullable.Equals(chosen.FarmTask, c.Action.FarmTask))
             {
                 c.Action.NextReevalTick = now + _b.ReevaluateMinutes;
@@ -146,6 +167,55 @@ namespace Talehold.Sim.AI
                 state.DecisionFact = fact.Id;
             }
             return trace;
+        }
+
+        /// <summary>직무 행동: 실행 장소가 직무의 작업장 (L1, 농부의 밭 작업).</summary>
+        static bool IsWork(ActionDef def) => def.Exec?.Place == ExecPlaces.Workplace;
+
+        /// <summary>명령 압력(+ 세기 × 복종도)과 직무 불만(− 항목 × 반발 계수) 가산 (04 4.9 생활 명령).</summary>
+        List<ScoreFactor> OrderFactors(Character c, List<GrievanceItem> items)
+        {
+            var g = _data.Balance.Grievance;
+            var list = new List<ScoreFactor>(items.Count + 1);
+            var order = c.JobChangeFact.Value != 0 ? new Log.SourceRef(Log.SourceType.Command, c.Id.Value, c.JobChangeFact.Value) : default;
+            list.Add(new ScoreFactor(FactorKind.Order, "ai.order", g.LifeOrderStrength * Grievance.Obedience(c, _data), c.JobId, order));
+            float resist = Grievance.Resist(c, _data);
+            foreach (var i in items)
+            {
+                var src = i.Source.Value != 0 ? new Log.SourceRef(Log.SourceType.Command, c.Id.Value, i.Source.Value) : default;
+                list.Add(new ScoreFactor(FactorKind.Order, i.Label, -i.Value * resist * g.PenaltyWeight, c.JobId, src));
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// 태업 (04 4.9): 근무 시간에 직무 대신 면제가 아닌 행동을 골랐다. 하루 처음이면 사실(원인 = 불만 출처),
+        /// 충성 −shirkLoyalty × R, 불만이 크면 "하기 싫은 일" 기분 요인. 결정 기록에는 늘 거부 표시.
+        /// </summary>
+        void Shirk(World world, Character c, DecisionTrace trace, ActionDef chosen, List<GrievanceItem> items)
+        {
+            trace.Flags |= DecisionFlags.Refusal;
+            int day = world.Clock.Day;
+            if (c.LastShirkDay == day) return;
+            c.LastShirkDay = day;
+            var g = _data.Balance.Grievance;
+            long now = world.Clock.Tick;
+            var causes = new List<Log.CauseCandidate>();
+            var reasons = new List<string>();
+            foreach (var i in items)
+            {
+                reasons.Add(_data.Strings.Get(i.Label));
+                if (i.Source.Value != 0 && !causes.Exists(x => x.Entry == i.Source))
+                    causes.Add(new Log.CauseCandidate(i.Source, Log.CauseKind.Condition, i.Value, i.Label));
+            }
+            var fact = world.Log.Record(now, Log.LogType.Decision, "Shirked", g.ShirkImportance, new[] { c.Id }, causes,
+                textKey: "log.grievance.Shirked", textArgs: new[] { c.Name, reasons.Count > 0 ? string.Join(", ", reasons) : _data.Strings.Get("grievance.none") });
+            c.LoyaltyTrack.Change(fact.Id, -g.ShirkLoyalty * Grievance.Resist(c, _data), now);
+            if (Grievance.Total(items) >= g.DislikedFrom)
+            {
+                var mood = _data.MoodFactors.FirstOrDefault(m => m.Id == g.DislikedMoodFactor);
+                if (mood != null) c.MoodFactors.Add(mood, now, 1f, 0, fact.Id);
+            }
         }
 
         /// <summary>대상 선택기(targetSelector)로 대상과 대상 입력을 정한다. 종류는 실행 종류처럼 코드의 규칙, 수치는 balance.ai.targets.</summary>

@@ -103,6 +103,15 @@
     "interestInputs": [0, 0.5, 1],
     "factorReferenceInput": 0.5
   },
+  "grievance": {
+    "misfitGap": 3, "misfitPerLevel": 4, "misfitMax": 12, "noInterest": 3,
+    "uprootDays": 3, "uprootSkill": 4, "uprootBase": 8,
+    "overworkFrom": 70, "overworkMax": 10,
+    "adaptDays": 4, "resistMin": 0.6, "resistMax": 2.0,
+    "lifeOrderStrength": 15, "penaltyWeight": 1,
+    "shirkLoyalty": 2, "dislikedFrom": 8, "dislikedMoodFactor": "disliked_work", "shirkImportance": 3,
+    "exemptActivities": ["Eating", "Sleeping"]
+  },
   "seats": { "distanceWeight": 0.5, "relationWeight": 6, "motiveWeight": 4, "habitBonus": 3, "habitUses": 5, "frictionAffinity": -0.5, "friendLabels": ["friend", "best_friend"], "mournDays": 7, "mournPenalty": 3, "mournPenaltyFriend": 10, "socialActivities": ["Eating", "Resting", "Sleeping"] },
   "relations": {
     "decayStartDays": 3,

@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 돕기·폭발 실행과 주먹다짐 경상 (04 4.6 단계 9a, 2026-11-24): 대상 행동이 후보가 되고 부상이 생긴다
-            [1] = "b2a30498dfb9adf5",
-            [2] = "e993960975da500e",
-            [3] = "d451c6fa6f66fbb1",
+            // 직무 불만과 생활 태업 (04 4.9 생활 명령, 단계 14a, 2026-11-24): 직무 점수에 명령 압력·불만이 붙고 직전 직무가 해시에 들어간다
+            [1] = "2706cc37d3e0d0b9",
+            [2] = "34eecaa6edfbd6ed",
+            [3] = "0ce6b3188bbcc244",
         };
 
         static GameData _data;

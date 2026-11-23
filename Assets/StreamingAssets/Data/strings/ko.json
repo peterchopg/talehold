@@ -485,6 +485,11 @@
   "ai.momentum": "하던 일",
   "ai.noise": "변덕",
   "ai.order": "성주의 명령",
+  "grievance.misfit": "내 일이 아님",
+  "grievance.uprooted": "잘하던 일에서 떼임",
+  "grievance.overwork": "녹초가 됨",
+  "grievance.none": "그냥 하기 싫음",
+  "log.grievance.Shirked": "{0:이/가} 맡은 일을 내팽개쳤다 ({1}).",
   "ai.engagement": "교전 방침",
 
   "cause.Trigger": "계기",
