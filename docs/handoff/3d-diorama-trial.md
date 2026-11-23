@@ -1,5 +1,7 @@
 # 3D 디오라마 시험장 — 작업 이어받기 프롬프트
 
+> **지난 문서(2026-11-19).** 이 시험은 Main3D(PR #142)로 이어져 main에 들어갔다. 지금 이어받을 때는 `docs/handoff/codex-handoff.md`(4차)와 `docs/art/main3d.md`를 쓴다. 아래는 기록으로 남긴다.
+
 > 이 문서 전체를 새 세션의 첫 메시지로 쓴다. 작성 2026-11-19. 기준 브랜치 `docs/vision-core-loop`(PR peterchopg/talehold#138, 아직 머지 전).
 
 ---
