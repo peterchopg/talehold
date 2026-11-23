@@ -54,6 +54,39 @@ namespace Talehold.View.Main3D
         /// <summary>열린 건물 허리 벽 높이·두께(유닛), 실내가 열리는 확대 정도(0 가까이 ~ 1 멀리, 15.2).</summary>
         public float interiorWallHeight = 0.55f, interiorWallThickness = 0.32f, interiorZoom = 0.3f;
         public string defaultFacade = "canteen";
+
+        /// <summary>조립 건물 치수(09 9.0.6 조립 건물 시험, 유닛). 허리 높이는 열린 단면 벽과 같다.</summary>
+        [Serializable]
+        public sealed class ModularConfig
+        {
+            public float wallHeight = 2.6f, waistHeight = 0.55f, wallThickness = 0.32f;
+            public float foundationHeight = 0.25f, foundationExtra = 0.12f;
+            /// <summary>기둥·들보 굵기: 벽 두께보다 굵어야 벽 밖으로 드러난다.</summary>
+            public float postSize = 0.42f; public int postEvery = 2;
+            public float roofPitch = 0.75f, roofOverhang = 0.45f, annexDrop = 0.6f, roofUvScale = 0.28f;
+            public int windowEvery = 3;
+            public float windowSill = 0.9f, windowHeight = 1.15f, doorHeight = 2.0f;
+            public float signHeight = 1.7f, signSize = 1.3f, lanternHeight = 1.5f, lanternSize = 0.6f, chimneyHeight = 1.6f;
+        }
+        public ModularConfig modular = new ModularConfig();
+
+        /// <summary>시설별 겉모습: style "modular"(조립) 또는 "facade"(통짜 외관), 조립일 때 끼울 부품 모델 ID.</summary>
+        [Serializable]
+        public sealed class BuildingLook
+        {
+            public string place;
+            public string style = "facade";
+            public string door, window, chimney, sign, lantern;
+            /// <summary>굴뚝을 세울 가구 종류(그 가구 칸 위 지붕). 없으면 굴뚝 없음.</summary>
+            public string chimneyOver;
+        }
+        public BuildingLook[] buildingLooks = new BuildingLook[0];
+        public BuildingLook LookOf(string place)
+        {
+            foreach (var l in buildingLooks) if (l.place == place) return l;
+            return null;
+        }
+        public bool IsModular(string place) => LookOf(place)?.style == "modular";
         public Pair[] clips = new Pair[0];
         public string defaultClip = "Idle";
         /// <summary>

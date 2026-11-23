@@ -101,6 +101,26 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 1fca9654476dd4f4382a80f191d0614e, type: 3}
     material: {fileID: 2100000, guid: 848da20daadf6bd4ea756e2d6a6345ee, type: 2}
     night: {fileID: 0}
+  - id: piece_door
+    prefab: {fileID: 919132149155446097, guid: da9771c5dbf2c2641953d85fe32e7005, type: 3}
+    material: {fileID: 2100000, guid: 73d44a22c0c956944a30e0900d813991, type: 2}
+    night: {fileID: 0}
+  - id: piece_window
+    prefab: {fileID: 919132149155446097, guid: d4f7c83088486784ab8cf19022394cac, type: 3}
+    material: {fileID: 2100000, guid: 30588527a916fc84190ea08215818df9, type: 2}
+    night: {fileID: 0}
+  - id: piece_chimney
+    prefab: {fileID: 919132149155446097, guid: fcf825a34bdbc4840b0b6b8984ee7435, type: 3}
+    material: {fileID: 2100000, guid: 207fff5945d337243a6fb0d9f7d10b00, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign
+    prefab: {fileID: 919132149155446097, guid: 3c5e1dab239488140adb3cd9cb01a033, type: 3}
+    material: {fileID: 2100000, guid: c04c798c5f4659b44b15f10542625d66, type: 2}
+    night: {fileID: 0}
+  - id: piece_lantern
+    prefab: {fileID: 919132149155446097, guid: a10afa7e34302e642930d6bff5702c5e, type: 3}
+    material: {fileID: 2100000, guid: 5cac080d82e2346498f74d2e56f6c9c8, type: 2}
+    night: {fileID: 0}
   - id: dummy
     prefab: {fileID: 919132149155446097, guid: ddf7f9a238d60ab46b7dc7d2f6d9e97b, type: 3}
     material: {fileID: 2100000, guid: e1e8692c170f9c8448a55e680846af19, type: 2}
@@ -234,4 +254,7 @@ MonoBehaviour:
   placeholder: {fileID: 2100000, guid: 7f7db3d0319c5da4fa6a581f6f713def, type: 2}
   interiorFloor: {fileID: 2100000, guid: 40930b63433d9e54faafe5b370a960dc, type: 2}
   interiorWall: {fileID: 2100000, guid: ad78f1e83a6790743be81553eebdb8a4, type: 2}
+  modularStone: {fileID: 2100000, guid: 3e76b64d465bd0d4e869a65a6a9c4b23, type: 2}
+  modularWood: {fileID: 2100000, guid: f09bdebd930f13d429050cbbc1bbde96, type: 2}
+  modularRoof: {fileID: 2100000, guid: c4511d21c5dc8ab43a2eb1fd76afbca0, type: 2}
   rendererIndex: 2

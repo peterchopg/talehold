@@ -32,6 +32,9 @@ namespace Talehold.View.Main3D
         public IReadOnlyList<FurnitureDef> FurnitureDefs = new FurnitureDef[0];
         readonly Dictionary<string, Transform> _interiors = new Dictionary<string, Transform>();
         readonly Dictionary<string, GameObject> _facadeObjects = new Dictionary<string, GameObject>();
+        /// <summary>조립 건물 장소(09 9.0.6): 열린 단면 벽 대신 조립 건물의 허리 아래 벽이 늘 보인다.</summary>
+        readonly HashSet<string> _modular = new HashSet<string>();
+        MapDef _mapDef;
 
         /// <summary>
         /// 건물을 연다/닫는다(15.2 3D 보기 규칙): 열면 외관을 숨기고 실내(바닥·허리벽·가구)를 보인다.
@@ -71,6 +74,8 @@ namespace Talehold.View.Main3D
             _places.Clear();
             _interiors.Clear();
             _facadeObjects.Clear();
+            _modular.Clear();
+            _mapDef = map;
             var layout = MapScenery.Analyze(map, art);
             foreach (var b in World3dPlan.Blocks(map, layout, w3).Where(b => b.Building))
                 PlaceBuilding(b);
@@ -94,7 +99,8 @@ namespace Talehold.View.Main3D
                     _interiors[def.Place] = parent;
                 }
                 AddMeshObject(parent, "Floor", Main3DPlan.FloorMesh(def, 0.03f), _art.interiorFloor, false);
-                AddMeshObject(parent, "Walls", Main3DPlan.ShellMesh(def, _cfg.interiorWallHeight, _cfg.interiorWallThickness), _art.interiorWall, true);
+                if (!_modular.Contains(def.Place))
+                    AddMeshObject(parent, "Walls", Main3DPlan.ShellMesh(def, _cfg.interiorWallHeight, _cfg.interiorWallThickness), _art.interiorWall, true);
             }
         }
 
@@ -250,15 +256,47 @@ namespace Talehold.View.Main3D
         void PlaceBuilding(World3dPlan.Block b)
         {
             if (b.Place != null) _places.Add((b.Place, b.Area));
+            if (b.Place != null && b.Def != null && b.Def.Valid && _cfg.IsModular(b.Place))
+            {
+                // 조립 건물(09 9.0.6): 열면 Upper(지붕·위 벽·부품)만 숨긴다
+                var look = _cfg.LookOf(b.Place);
+                var built = ModularBuilding.Build(_dynamic, b.Def, _cfg.modular, look, _art, ChimneyTiles(look, b.Area),
+                    (parent, id, pos, yaw, height) => Place(parent, id, pos, yaw, height));
+                built.Root.name = "Facility_" + b.Place;
+                _facadeObjects[b.Place] = built.Upper.gameObject;
+                _modular.Add(b.Place);
+                return;
+            }
             string facade = Main3DPlan.Lookup(_cfg.Facades, b.Place, _cfg.defaultFacade);
             var model = _art.Find(facade) ?? _art.Find(_cfg.defaultFacade); // 아직 모델이 없는 시설은 기본 외관
             if (model == null) return;
             var r = b.Area;
-            float yaw = FacingYaw(b);
-            bool swap = Mathf.Abs(Mathf.DeltaAngle(yaw, 90f)) < 1f || Mathf.Abs(Mathf.DeltaAngle(yaw, 270f)) < 1f;
+            float yaw = FacingYaw(b.Def, r);
             var go = Spawn(_dynamic, model);
             go.name = "Facility_" + b.Place;
             if (b.Place != null) _facadeObjects[b.Place] = go;
+            FitFacade(go, r, yaw, _cfg);
+        }
+
+        /// <summary>
+        /// 굴뚝 자리(09 9.0.6): look.chimneyOver 종류 가구가 놓인 칸(건물 범위 안). 종류는 데이터(view3d.json)가 정한다.
+        /// </summary>
+        List<SimTile> ChimneyTiles(Main3DConfig.BuildingLook look, RectInt area)
+        {
+            var list = new List<SimTile>();
+            if (look == null || string.IsNullOrEmpty(look.chimneyOver) || _mapDef == null) return list;
+            foreach (var f in _mapDef.Furniture)
+                if (f.Type == look.chimneyOver && f.Pos != null && f.Pos.Length >= 2 && area.Contains(new Vector2Int(f.Pos[0], f.Pos[1])))
+                    list.Add(new SimTile(f.Pos[0], f.Pos[1]));
+            return list;
+        }
+
+        /// <summary>통짜 외관을 건물 칸 사각형에 맞춘다(비교 도구도 쓴다).</summary>
+        public static void FitFacade(GameObject go, RectInt r, float yaw, Main3DConfig _cfg)
+        {
+            bool swap = Mathf.Abs(Mathf.DeltaAngle(yaw, 90f)) < 1f || Mathf.Abs(Mathf.DeltaAngle(yaw, 270f)) < 1f;
+            go.transform.localScale = Vector3.one;
+            go.transform.rotation = Quaternion.identity;
             var bb = BoundsOf(go);
             float fw = swap ? r.height : r.width, fh = swap ? r.width : r.height;
             // 칸 사각형을 채운다(15.2: 열린 단면의 벽과 같은 자리). 가로·세로를 따로 맞추되 비율 차이는 facadeMaxStretch까지,
@@ -272,11 +310,9 @@ namespace Talehold.View.Main3D
         }
 
         /// <summary>문이 있는 변을 정면으로(모델 정면은 yaw 0에서 남쪽 = Sim +y). 문이 없으면 남쪽.</summary>
-        static float FacingYaw(World3dPlan.Block b)
+        public static float FacingYaw(BuildingDef d, RectInt r)
         {
-            var d = b.Def;
             if (d == null || d.Doors == null || d.Doors.Count == 0) return 0f;
-            var r = b.Area;
             var door = d.Doors[0];
             int dx = door[0], dy = door[1];
             if (dy >= r.yMax - 1) return 0f;    // 남
@@ -379,7 +415,7 @@ namespace Talehold.View.Main3D
             return go;
         }
 
-        static Bounds BoundsOf(GameObject go)
+        public static Bounds BoundsOf(GameObject go)
         {
             var rs = go.GetComponentsInChildren<Renderer>();
             if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one);
@@ -389,7 +425,7 @@ namespace Talehold.View.Main3D
         }
 
         /// <summary>회전을 정하고 바닥 가운데가 pos에 오게 옮긴다(피벗이 어디든).</summary>
-        static void Settle(GameObject go, Vector3 pos, float yaw)
+        public static void Settle(GameObject go, Vector3 pos, float yaw)
         {
             var t = go.transform;
             t.rotation = Quaternion.Euler(0, yaw, 0);

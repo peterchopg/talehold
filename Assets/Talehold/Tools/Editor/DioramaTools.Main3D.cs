@@ -30,6 +30,8 @@ namespace Talehold.Tools.Editor
             "Props/wall", "Props/tower", "Props/fence", "Props/cabbage", "Props/cart", "Props/lantern", "Props/barrel", "Props/crate",
             "Props/woodpile", "Props/scarecrow", "Props/bucket", "Props/anvil",
             // 가구(09 9.0.12, furniture.json 종류와 같은 이름). 없으면 빌드가 경고하고 가구는 look 상자로 남는다
+            // 조립 건물 부품(09 9.0.6 조립 건물 시험)
+            "Props/piece_door", "Props/piece_window", "Props/piece_chimney", "Props/piece_sign", "Props/piece_lantern",
             "Props/dummy", "Props/bedroll", "Props/cot", "Props/table", "Props/bar_counter", "Props/stove", "Props/shelf", "Props/forge", "Props/stall", "Props/altar", "Props/workbench", "Props/weapon_rack",
             "Nature/pine", "Nature/oak", "Nature/maple", "Nature/maple_b", "Nature/rock", "Nature/grass_tuft",
         };
@@ -139,6 +141,9 @@ namespace Talehold.Tools.Editor
             art.placeholder = ph;
             art.interiorFloor = InteriorMat("InteriorFloor", "furniture/tex_floor.png", new Color(0.55f, 0.38f, 0.24f));
             art.interiorWall = InteriorMat("InteriorWall", "furniture/tex_wall.png", new Color(0.86f, 0.8f, 0.68f));
+            art.modularStone = InteriorMat("ModularStone", "modular/mod_tex_stone.png", new Color(0.55f, 0.53f, 0.5f));
+            art.modularWood = InteriorMat("ModularWood", "modular/mod_tex_wood.png", new Color(0.36f, 0.24f, 0.15f));
+            art.modularRoof = InteriorMat("ModularRoof", "modular/mod_tex_roof.png", new Color(0.45f, 0.3f, 0.22f));
             art.rendererIndex = EnsureRenderer();
             EditorUtility.SetDirty(art);
             AssetDatabase.SaveAssets();

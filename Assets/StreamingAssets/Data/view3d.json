@@ -63,6 +63,40 @@
     }
   ],
   "defaultFacade": "canteen",
+  "modular": {
+    "wallHeight": 2.6,
+    "waistHeight": 0.55,
+    "wallThickness": 0.32,
+    "foundationHeight": 0.25,
+    "foundationExtra": 0.12,
+    "postSize": 0.42,
+    "postEvery": 2,
+    "roofPitch": 0.75,
+    "roofOverhang": 0.45,
+    "annexDrop": 0.6,
+    "roofUvScale": 0.28,
+    "windowEvery": 3,
+    "windowSill": 0.9,
+    "windowHeight": 1.15,
+    "doorHeight": 2.0,
+    "signHeight": 1.7,
+    "signSize": 1.3,
+    "lanternHeight": 1.5,
+    "lanternSize": 0.6,
+    "chimneyHeight": 1.6
+  },
+  "buildingLooks": [
+    {
+      "place": "canteen",
+      "style": "modular",
+      "door": "piece_door",
+      "window": "piece_window",
+      "chimney": "piece_chimney",
+      "sign": "piece_sign",
+      "lantern": "piece_lantern",
+      "chimneyOver": "stove"
+    }
+  ],
   "furniture": [
     {
       "key": "anvil",
