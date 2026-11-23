@@ -36,6 +36,8 @@ namespace Talehold.View.Main3D
         public Material interiorFloor, interiorWall;
         /// <summary>조립 건물 재질(09 9.0.6): 기단 돌, 목골조 나무, 지붕 널.</summary>
         public Material modularStone, modularWood, modularRoof;
+        /// <summary>실내 깔개(09 9.0.6 실내 꾸밈).</summary>
+        public Material interiorRug;
         /// <summary>URP 자산의 3D(Universal) 렌더러 번호. 프로젝트 기본은 2D 렌더러라 지형이 그려지지 않는다.</summary>
         public int rendererIndex = -1;
 

@@ -100,6 +100,78 @@
       "chimneyOver": "stove"
     }
   ],
+  "seatModels": [
+    {
+      "key": "table",
+      "value": "stool"
+    }
+  ],
+  "interiorDecor": [
+    {
+      "place": "canteen",
+      "rugUnder": "table",
+      "rugMargin": 1.3,
+      "near": [
+        {
+          "furniture": "stove",
+          "model": "cauldron"
+        },
+        {
+          "furniture": "stove",
+          "model": "woodpile"
+        }
+      ],
+      "corner": [
+        "sacks",
+        "barrel",
+        "crate"
+      ],
+      "wall": [
+        "vegcrate",
+        "bucket",
+        "sacks",
+        "crate"
+      ],
+      "wallEvery": 3,
+      "wallInset": 0.22
+    }
+  ],
+  "decorHeights": [
+    {
+      "key": "stool",
+      "value": 0.42
+    },
+    {
+      "key": "sacks",
+      "value": 0.75
+    },
+    {
+      "key": "cauldron",
+      "value": 0.75
+    },
+    {
+      "key": "vegcrate",
+      "value": 0.5
+    },
+    {
+      "key": "bucket",
+      "value": 0.45
+    },
+    {
+      "key": "crate",
+      "value": 0.6
+    },
+    {
+      "key": "barrel",
+      "value": 0.9
+    },
+    {
+      "key": "woodpile",
+      "value": 0.6
+    }
+  ],
+  "wainscotThickness": 0.05,
+  "rugLift": 0.045,
   "furniture": [
     {
       "key": "anvil",

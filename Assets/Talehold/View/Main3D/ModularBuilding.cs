@@ -254,6 +254,29 @@ namespace Talehold.View.Main3D
             return b.Mesh("RoofTrim");
         }
 
+        /// <summary>
+        /// 벽 안면 징두리 판(09 9.0.6 실내 꾸밈): 방 칸에 맞닿은 벽 칸의 그 방 쪽 면에 두께 thickness, 높이 0~height.
+        /// 벽 중심선에서 wallThickness/2 떨어진 면에 붙인다.
+        /// </summary>
+        public static Mesh LiningMesh(BuildingDef def, float wallThickness, float thickness, float height)
+        {
+            var b = new MeshBuilder();
+            if (def == null || !def.Valid) return b.Mesh("Lining");
+            float f = wallThickness * 0.5f;
+            for (int y = def.Rect[1]; y < def.Rect[1] + def.Rect[3]; y++)
+                for (int x = def.Rect[0]; x < def.Rect[0] + def.Rect[2]; x++)
+                {
+                    var t = new Tile(x, y);
+                    if (!InteriorDressing.IsFloor(def, t)) continue;
+                    // 이웃 벽 칸 쪽 면: 벽 중심(이웃 칸)에서 방 쪽으로 f
+                    if (def.IsWall(new Tile(x + 1, y))) b.Box(new Vector3(x + 1 - f - thickness, 0, -y - 0.5f), new Vector3(x + 1 - f, height, -y + 0.5f));
+                    if (def.IsWall(new Tile(x - 1, y))) b.Box(new Vector3(x - 1 + f, 0, -y - 0.5f), new Vector3(x - 1 + f + thickness, height, -y + 0.5f));
+                    if (def.IsWall(new Tile(x, y + 1))) b.Box(new Vector3(x - 0.5f, 0, -y - 1 + f), new Vector3(x + 0.5f, height, -y - 1 + f + thickness));
+                    if (def.IsWall(new Tile(x, y - 1))) b.Box(new Vector3(x - 0.5f, 0, -y + 1 - f - thickness), new Vector3(x + 0.5f, height, -y + 1 - f));
+                }
+            return b.Mesh("Lining");
+        }
+
         /// <summary>바깥 문 앞 돌 계단 한 단: 벽 바깥면에서 depth만큼, 문 칸 폭 width, 높이 height.</summary>
         public static Mesh StepMesh(BuildingDef def, float wallThickness, float height, float depth, float width)
         {
@@ -337,7 +360,7 @@ namespace Talehold.View.Main3D
         /// stoves = 화덕 가구 칸(굴뚝 자리).
         /// </summary>
         public static Result Build(Transform parent, BuildingDef def, Main3DConfig.ModularConfig c, Main3DConfig.BuildingLook look, Main3DArt art,
-            IReadOnlyList<Tile> chimneys, Func<Transform, string, Vector3, float, float, GameObject> place)
+            IReadOnlyList<Tile> chimneys, Func<Transform, string, Vector3, float, float, GameObject> place, float wainscot = 0.05f)
         {
             var root = new GameObject("Modular_" + def.Place).transform;
             root.SetParent(parent, false);
@@ -345,6 +368,7 @@ namespace Talehold.View.Main3D
             var lower = new GameObject("Lower").transform; lower.SetParent(root, false);
 
             Add(lower, "Foundation", FoundationMesh(def, c.foundationHeight, c.wallThickness + c.foundationExtra), art.modularStone, true);
+            Add(lower, "Lining", LiningMesh(def, c.wallThickness, wainscot, c.waistHeight + 0.02f), art.modularWood, false);
             Add(lower, "Steps", StepMesh(def, c.wallThickness + c.foundationExtra, c.stepHeight, c.stepDepth, 1.1f), art.modularStone, true);
             Add(lower, "WallsLow", WallMesh(def, c.foundationHeight * 0.5f, c.waistHeight, c.wallThickness), art.modularStone, true);
             var blocks = RoofBlocks(def);

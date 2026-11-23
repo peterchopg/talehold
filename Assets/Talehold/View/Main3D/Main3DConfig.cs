@@ -90,6 +90,41 @@ namespace Talehold.View.Main3D
             return null;
         }
         public bool IsModular(string place) => LookOf(place)?.style == "modular";
+
+        /// <summary>실내 꾸밈(09 9.0.6, View 전용): 장소별 깔개·곁 소품·모서리·벽 소품.</summary>
+        [Serializable]
+        public sealed class InteriorDecor
+        {
+            public string place;
+            public string rugUnder;
+            public float rugMargin = 1.3f;
+            public NearRule[] near = new NearRule[0];
+            public string[] corner = new string[0];
+            public string[] wall = new string[0];
+            public int wallEvery = 3;
+            /// <summary>모서리·벽 소품을 벽 쪽으로 붙이는 거리(유닛).</summary>
+            public float wallInset = 0.22f;
+        }
+        [Serializable] public sealed class NearRule { public string furniture; public string model; }
+        public InteriorDecor[] interiorDecor = new InteriorDecor[0];
+        public InteriorDecor DecorOf(string place)
+        {
+            foreach (var d in interiorDecor) if (d.place == place) return d;
+            return null;
+        }
+        /// <summary>가구 종류 → 자리 칸에 놓을 의자 모델.</summary>
+        public Pair[] seatModels = new Pair[0];
+        Dictionary<string, string> _seatModels;
+        public IReadOnlyDictionary<string, string> SeatModels => _seatModels ??= ToMap(seatModels);
+        /// <summary>꾸밈 모델 높이(유닛). 없으면 0.7.</summary>
+        public NumPair[] decorHeights = new NumPair[0];
+        public float DecorHeight(string model)
+        {
+            foreach (var h in decorHeights) if (h.key == model) return h.value;
+            return 0.7f;
+        }
+        /// <summary>벽 안면 나무 판 두께, 깔개 높이(유닛).</summary>
+        public float wainscotThickness = 0.05f, rugLift = 0.045f;
         public Pair[] clips = new Pair[0];
         public string defaultClip = "Idle";
         /// <summary>

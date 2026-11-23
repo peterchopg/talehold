@@ -82,6 +82,23 @@ namespace Talehold.View.Main3D
             PlaceProps(layout);
             PlaceShells(map);
             PlaceFurniture(map);
+            PlaceDressing(map);
+        }
+
+        /// <summary>실내 꾸밈(09 9.0.6, View 전용): 건물마다 의자·깔개·소품을 실내 묶음에 넣는다(열릴 때만 보인다).</summary>
+        void PlaceDressing(MapDef map)
+        {
+            foreach (var def in map.Buildings)
+            {
+                if (!def.Valid || def.Place == null || !_interiors.TryGetValue(def.Place, out var parent)) continue;
+                var inside = new List<(string, SimTile)>();
+                foreach (var f in map.Furniture)
+                    if (f.Pos != null && f.Pos.Length >= 2 && def.Contains(new SimTile(f.Pos[0], f.Pos[1]))) inside.Add((f.Type, new SimTile(f.Pos[0], f.Pos[1])));
+                var plan = InteriorDressing.Build(def, inside, FurnitureDefs, _cfg);
+                foreach (var it in plan.Items)
+                    if (_art.Find(it.Model) != null) Place(parent, it.Model, it.Pos, it.Yaw, it.Height);
+                if (plan.Rug.HasValue) AddMeshObject(parent, "Rug", InteriorDressing.RugMesh(plan.Rug.Value, _cfg.rugLift), _art.interiorRug, false);
+            }
         }
 
         /// <summary>
@@ -261,7 +278,7 @@ namespace Talehold.View.Main3D
                 // 조립 건물(09 9.0.6): 열면 Upper(지붕·위 벽·부품)만 숨긴다
                 var look = _cfg.LookOf(b.Place);
                 var built = ModularBuilding.Build(_dynamic, b.Def, _cfg.modular, look, _art, ChimneyTiles(look, b.Area),
-                    (parent, id, pos, yaw, height) => Place(parent, id, pos, yaw, height));
+                    (parent, id, pos, yaw, height) => Place(parent, id, pos, yaw, height), _cfg.wainscotThickness);
                 built.Root.name = "Facility_" + b.Place;
                 _facadeObjects[b.Place] = built.Upper.gameObject;
                 _modular.Add(b.Place);

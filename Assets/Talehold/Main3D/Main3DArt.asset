@@ -121,6 +121,22 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: a10afa7e34302e642930d6bff5702c5e, type: 3}
     material: {fileID: 2100000, guid: 5cac080d82e2346498f74d2e56f6c9c8, type: 2}
     night: {fileID: 0}
+  - id: stool
+    prefab: {fileID: 919132149155446097, guid: fa0104c30a97f08458b5d4fe26ef82d3, type: 3}
+    material: {fileID: 2100000, guid: 774b47d5a44047741ba4425215dba0a0, type: 2}
+    night: {fileID: 0}
+  - id: sacks
+    prefab: {fileID: 919132149155446097, guid: cc3cf87c610821c42934e840b25743f0, type: 3}
+    material: {fileID: 2100000, guid: 1cafb01f785d10a4eb90a4b2a440a360, type: 2}
+    night: {fileID: 0}
+  - id: cauldron
+    prefab: {fileID: 919132149155446097, guid: bbd9cf32bf8b04b43a6731902b914d62, type: 3}
+    material: {fileID: 2100000, guid: 3aa8311550129f6409bb161358b7b6cc, type: 2}
+    night: {fileID: 0}
+  - id: vegcrate
+    prefab: {fileID: 919132149155446097, guid: 375cae87530886f47aacf4acfe8b0f93, type: 3}
+    material: {fileID: 2100000, guid: 6c4b79110dbfa7b43861f52da93fb878, type: 2}
+    night: {fileID: 0}
   - id: dummy
     prefab: {fileID: 919132149155446097, guid: ddf7f9a238d60ab46b7dc7d2f6d9e97b, type: 3}
     material: {fileID: 2100000, guid: e1e8692c170f9c8448a55e680846af19, type: 2}
@@ -257,4 +273,5 @@ MonoBehaviour:
   modularStone: {fileID: 2100000, guid: 3e76b64d465bd0d4e869a65a6a9c4b23, type: 2}
   modularWood: {fileID: 2100000, guid: f09bdebd930f13d429050cbbc1bbde96, type: 2}
   modularRoof: {fileID: 2100000, guid: c4511d21c5dc8ab43a2eb1fd76afbca0, type: 2}
+  interiorRug: {fileID: 2100000, guid: ec76e029a2a64fb4a86c5f8e9157dd52, type: 2}
   rendererIndex: 2

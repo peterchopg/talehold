@@ -32,6 +32,8 @@ namespace Talehold.Tools.Editor
             // 가구(09 9.0.12, furniture.json 종류와 같은 이름). 없으면 빌드가 경고하고 가구는 look 상자로 남는다
             // 조립 건물 부품(09 9.0.6 조립 건물 시험)
             "Props/piece_door", "Props/piece_window", "Props/piece_chimney", "Props/piece_sign", "Props/piece_lantern",
+            // 실내 꾸밈(09 9.0.6, View 전용)
+            "Props/stool", "Props/sacks", "Props/cauldron", "Props/vegcrate",
             "Props/dummy", "Props/bedroll", "Props/cot", "Props/table", "Props/bar_counter", "Props/stove", "Props/shelf", "Props/forge", "Props/stall", "Props/altar", "Props/workbench", "Props/weapon_rack",
             "Nature/pine", "Nature/oak", "Nature/maple", "Nature/maple_b", "Nature/rock", "Nature/grass_tuft",
         };
@@ -144,6 +146,12 @@ namespace Talehold.Tools.Editor
             art.modularStone = InteriorMat("ModularStone", "modular/mod_tex_stone.png", new Color(0.55f, 0.53f, 0.5f));
             art.modularWood = InteriorMat("ModularWood", "modular/mod_tex_wood.png", new Color(0.36f, 0.24f, 0.15f));
             art.modularRoof = InteriorMat("ModularRoof", "modular/mod_tex_roof.png", new Color(0.45f, 0.3f, 0.22f));
+            art.interiorRug = InteriorMat("InteriorRug", "modular/int_rug.png", new Color(0.6f, 0.25f, 0.18f));
+            if (art.interiorRug.GetTexture("_BaseMap") is Texture2D rugTex)
+            {
+                var imp = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(rugTex));
+                if (imp != null && imp.wrapMode != TextureWrapMode.Clamp) { imp.wrapMode = TextureWrapMode.Clamp; imp.SaveAndReimport(); } // 깔개는 한 장(반복 없음)
+            }
             art.rendererIndex = EnsureRenderer();
             EditorUtility.SetDirty(art);
             AssetDatabase.SaveAssets();

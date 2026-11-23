@@ -95,12 +95,17 @@ namespace Talehold.Tools.Editor
                         continue;
                     }
                     var chimneys = lv.Furniture.Where(f => f.Type == look.chimneyOver && f.Pos != null && f.Pos.Length >= 2).Select(f => new Tile(f.Pos[0], f.Pos[1])).ToList();
-                    var built = ModularBuilding.Build(lot, def, cfg.modular, look, art, chimneys, (parent, id, pos, yaw, h) => PlacePiece(parent, art, id, pos, yaw, h));
+                    var built = ModularBuilding.Build(lot, def, cfg.modular, look, art, chimneys, (parent, id, pos, yaw, h) => PlacePiece(parent, art, id, pos, yaw, h), cfg.wainscotThickness);
                     if (open)
                     {
                         built.Upper.gameObject.SetActive(false);
                         AddMesh(lot, "Floor", Main3DPlan.FloorMesh(def, 0.03f), art.interiorFloor);
                         PlaceLevelFurniture(lot, lv, data, art, cfg);
+                        var inside = lv.Furniture.Where(f => f.Pos != null && f.Pos.Length >= 2).Select(f => (f.Type, new Tile(f.Pos[0], f.Pos[1]))).ToList();
+                        var dress = InteriorDressing.Build(def, inside, data.Furniture, cfg);
+                        foreach (var it in dress.Items) PlacePiece(lot, art, it.Model, it.Pos, it.Yaw, it.Height);
+                        if (dress.Rug.HasValue) AddMesh(lot, "Rug", InteriorDressing.RugMesh(dress.Rug.Value, cfg.rugLift), art.interiorRug);
+                        Debug.Log($"[Main3D] 조립 시험 실내 L{i + 1}: 꾸밈 {dress.Items.Count}개 ({string.Join(",", dress.Items.Select(x => x.Kind + ":" + x.Model))}), 깔개 {dress.Rug.HasValue}");
                     }
                 }
             }
@@ -127,6 +132,11 @@ namespace Talehold.Tools.Editor
                 string tag = i == levels ? "facade" : "L" + (i + 1);
                 ShootAt(cam, outDir, $"modular_{tag}_closed", new Vector3(i * colStep + 6.5f, 1.2f, -5f), 25, cfg.camera.pitchDefault, cfg.camera.distDefault * 1.15f, 1600, 1000);
                 ShootAt(cam, outDir, $"modular_{tag}_open", new Vector3(i * colStep + 6.5f, 0.3f, -rowStep - 5f), 25, 52, cfg.camera.distDefault * 1.15f, 1600, 1000);
+                if (i < levels) // 실내 가까이: 게임에서 실내가 열리는 확대(interiorZoom)쯤
+                {
+                    var r = fac.Levels[i].Building.Rect; // 칸 원점 기준 그 레벨 건물 가운데
+                    ShootAt(cam, outDir, $"modular_{tag}_interior", new Vector3(i * colStep + (r[2] - 1) * 0.5f, 0.3f, -rowStep - (r[3] - 1) * 0.5f), 25, 50, cfg.camera.distDefault * 0.6f, 1600, 1000);
+                }
             }
             Debug.Log($"[Main3D] 조립 건물 시험 끝: {Path.GetFullPath(outDir)}");
         }
