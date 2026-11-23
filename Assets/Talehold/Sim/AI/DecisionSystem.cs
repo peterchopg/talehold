@@ -108,12 +108,12 @@ namespace Talehold.Sim.AI
                     scores.Add(_scorer.Score(def, c, inputs, ai, def == current));
                     continue;
                 }
-                // 대상 행동: 선택기로 대상을 고르고, 대상 점수를 입력으로, 관계 가산을 더한다 (04 4.8).
-                var (target, targetScore) = _interactions.SelectSocialTarget(world, c);
+                // 대상 행동: 선택기로 대상을 고르고, 대상 입력을 끼우고, 관계 가산을 더한다 (04 4.8, 4.6 단계 9a).
+                var (target, targetInputs) = SelectTarget(world, c, def, inputs);
                 if (target == null) continue;
                 var extras = RelationBonus(world, def, c, target);
                 extras.AddRange(MemoryBonus(_data, def, c, target));
-                scores.Add(_scorer.Score(def, c, new TargetInputs(inputs, targetScore), ai, def == current, extras, target.Id));
+                scores.Add(_scorer.Score(def, c, targetInputs, ai, def == current, extras, target.Id));
             }
             if (scores.Count == 0) return null;
 
@@ -146,6 +146,31 @@ namespace Talehold.Sim.AI
                 state.DecisionFact = fact.Id;
             }
             return trace;
+        }
+
+        /// <summary>대상 선택기(targetSelector)로 대상과 대상 입력을 정한다. 종류는 실행 종류처럼 코드의 규칙, 수치는 balance.ai.targets.</summary>
+        (Character target, IInputSource inputs) SelectTarget(World world, Character c, ActionDef def, IInputSource inputs)
+        {
+            var kind = def.Exec.Interaction != null ? _data.Interaction(def.Exec.Interaction) : null;
+            switch (def.TargetSelector)
+            {
+                case TargetSelectors.Help:
+                {
+                    var (t, need, distance) = TargetSelection.Help(world, c, _b.Targets, kind);
+                    return (t, t == null ? null : new TargetInputs(inputs).With("target.need", need).With("distance", distance));
+                }
+                case TargetSelectors.Outburst:
+                {
+                    var (t, affinity) = TargetSelection.Outburst(world, c, _b.Targets, kind);
+                    return (t, t == null ? null : new TargetInputs(inputs).With("target.affinity", affinity,
+                        new Log.SourceRef(Log.SourceType.Ledger, c.Id.Value, Social.RelationLedgerKey.Of(t.Id.Value, 0))));
+                }
+                default:
+                {
+                    var (t, score) = _interactions.SelectSocialTarget(world, c);
+                    return (t, t == null ? null : new TargetInputs(inputs).With("target.score", score));
+                }
+            }
         }
 
         /// <summary>관계 가산 (04 4.8): 축/100 × 가중치. 출처 = 관찰자의 관계 장부.</summary>
@@ -183,20 +208,31 @@ namespace Talehold.Sim.AI
             return list.OrderByDescending(f => Math.Abs(f.Delta)).ThenBy(f => f.Ref.Key).Take(data.Balance.Memory.MaxBonuses).ToList();
         }
 
-        /// <summary>대상 점수(target.score)만 바꿔 끼우는 입력원.</summary>
+        /// <summary>대상 입력(target.score·target.need·target.affinity·distance)을 끼워 넣는 입력원. 나머지는 자기 입력.</summary>
         internal sealed class TargetInputs : IInputSource
         {
             readonly IInputSource _inner;
-            readonly float _score;
+            readonly List<(string input, float value, Log.SourceRef source)> _values = new List<(string, float, Log.SourceRef)>(2);
 
-            public TargetInputs(IInputSource inner, float score)
+            public TargetInputs(IInputSource inner) => _inner = inner;
+
+            public TargetInputs With(string input, float value, Log.SourceRef source = default)
             {
-                _inner = inner;
-                _score = score;
+                _values.Add((input, value, source));
+                return this;
             }
 
-            public float Get(ConsiderationDef c) => c.Input == "target.score" ? _score : _inner.Get(c);
-            public Log.SourceRef SourceOf(ConsiderationDef c) => c.Input == "target.score" ? Log.SourceRef.None : _inner.SourceOf(c);
+            public float Get(ConsiderationDef c)
+            {
+                foreach (var v in _values) if (v.input == c.Input) return v.value;
+                return _inner.Get(c);
+            }
+
+            public Log.SourceRef SourceOf(ConsiderationDef c)
+            {
+                foreach (var v in _values) if (v.input == c.Input) return v.source;
+                return _inner.SourceOf(c);
+            }
         }
 
         bool NewlyCritical(Character c)

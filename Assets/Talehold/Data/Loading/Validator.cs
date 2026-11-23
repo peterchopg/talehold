@@ -1001,8 +1001,10 @@ namespace Talehold.Data
                         var f = list[i];
                         string where = $"{at} {name}[{i}]";
                         if (!EffectWho.All.Contains(f.Who ?? "")) errors.Add(new DataError(src, $"{where}: who '{f.Who}'가 없습니다"));
-                        int kinds = (f.Axis != null ? 1 : 0) + (f.MoodFactor != null ? 1 : 0) + (f.Stress.HasValue ? 1 : 0) + (f.Need != null ? 1 : 0) + (f.Memory != null ? 1 : 0);
-                        if (kinds != 1) errors.Add(new DataError(src, $"{where}: axis·moodFactor·stress·need·memory 중 정확히 하나여야 합니다"));
+                        int kinds = (f.Axis != null ? 1 : 0) + (f.MoodFactor != null ? 1 : 0) + (f.Stress.HasValue ? 1 : 0) + (f.Need != null ? 1 : 0) + (f.Memory != null ? 1 : 0) + (f.Injury != null ? 1 : 0);
+                        if (kinds != 1) errors.Add(new DataError(src, $"{where}: axis·moodFactor·stress·need·memory·injury 중 정확히 하나여야 합니다"));
+                        if (f.Injury != null && !InjuryIds.All.Contains(f.Injury)) errors.Add(new DataError(src, $"{where}: 부상 단계 '{f.Injury}'가 없습니다"));
+                        if (f.Chance.HasValue && (f.Chance < 0f || f.Chance > 1f)) errors.Add(new DataError(src, $"{where}: chance는 0~1"));
                         if (f.Axis != null && !RelationAxes.All.Contains(f.Axis)) errors.Add(new DataError(src, $"{where}: 축 '{f.Axis}'가 없습니다"));
                         if (f.MoodFactor != null && !moods.Contains(f.MoodFactor)) errors.Add(new DataError(src, $"{where}: 기분 요인 '{f.MoodFactor}'가 없습니다"));
                         if (f.Need != null && !NeedIds.All.Contains(f.Need)) errors.Add(new DataError(src, $"{where}: 욕구 '{f.Need}'가 없습니다"));
@@ -1295,6 +1297,8 @@ namespace Talehold.Data
             if (a.Target != null && a.TargetSelector == null) errors.Add(new DataError(src, $"{at}: 대상이 있는 행동의 실행은 targetSelector가 있어야 합니다 (04 4.8)"));
             if (e.Kind == ExecKinds.Interact && (a.Target == null || a.TargetSelector == null))
                 errors.Add(new DataError(src, $"{at}: interact는 대상과 targetSelector가 필요합니다"));
+            if (e.Interaction != null && (e.Kind != ExecKinds.Interact || data.Interaction(e.Interaction) == null))
+                errors.Add(new DataError(src, $"{at}: interaction '{e.Interaction}'은 interact 실행이어야 하고 interactions.json에 있어야 합니다"));
 
             string place = e.Place ?? ExecPlaces.Here;
             if (place != ExecPlaces.Here && place != ExecPlaces.Workplace)

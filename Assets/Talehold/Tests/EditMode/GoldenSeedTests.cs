@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 밭과 농부의 결정 (13.5.1, 2026-11-24): 농부가 밭 작업 행동을 하고 밭·씨앗·파종 방침·성별이 해시에 들어간다
-            [1] = "e52cee4f37055a0b",
-            [2] = "8038045dccaea192",
-            [3] = "63296e4d32424350",
+            // 돕기·폭발 실행과 주먹다짐 경상 (04 4.6 단계 9a, 2026-11-24): 대상 행동이 후보가 되고 부상이 생긴다
+            [1] = "b2a30498dfb9adf5",
+            [2] = "e993960975da500e",
+            [3] = "d451c6fa6f66fbb1",
         };
 
         static GameData _data;

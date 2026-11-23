@@ -90,6 +90,8 @@
   },
   {
     "id": "L8_Help", "motion": "reach", "category": "life", "target": "resident", "base": 40, "minCommitMinutes": 30, "labelKey": "action.help",
+    "targetSelector": "help",
+    "exec": { "kind": "interact", "activity": "Socializing", "interaction": "help" },
     "gate": ["count('needsHelp') >= 1"],
     "considerations": [
       { "input": "target.need", "curve": "linear" },
@@ -145,6 +147,8 @@
   },
   {
     "id": "X3_Outburst", "motion": "shout", "category": "breakdown", "target": "resident", "base": 40, "minCommitMinutes": 30, "logImportance": 4, "labelKey": "action.outburst",
+    "targetSelector": "outburst",
+    "exec": { "kind": "interact", "activity": "Socializing", "interaction": "outburst" },
     "gate": ["self.stress >= 70", "count('residentsNear', 4) >= 1"],
     "considerations": [
       { "input": "self.stress", "curve": "logistic", "mid": 0.85, "steepness": 12 },

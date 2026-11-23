@@ -49,7 +49,16 @@
   },
   {
     "id": "brawl", "motion": "punch", "targetMotion": "punch", "name": "주먹다짐", "importance": 3, "emotion": "anger", "durationMinutes": 10, "cooldownHours": 6, "selectable": false,
-    "success": [ { "who": "both", "axis": "affinity", "delta": -12 }, { "who": "both", "memory": "Fought" } ]
+    "success": [ { "who": "both", "axis": "affinity", "delta": -12 }, { "who": "both", "memory": "Fought" }, { "who": "both", "injury": "Light", "chance": 0.4 } ]
+  },
+  {
+    "id": "help", "motion": "reach", "targetMotion": "mourn", "name": "돕기", "importance": 2, "durationMinutes": 30, "cooldownHours": 12, "selectable": false,
+    "success": [ { "who": "target", "stress": -8 }, { "who": "targetToSelf", "axis": "trust", "delta": 6 }, { "who": "targetToSelf", "axis": "affinity", "delta": 4 }, { "who": "target", "memory": "Comforted" } ]
+  },
+  {
+    "id": "outburst", "motion": "shout", "targetMotion": "refuse", "name": "폭발", "importance": 3, "emotion": "anger", "durationMinutes": 10, "cooldownHours": 2, "selectable": false,
+    "success": [ { "who": "self", "stress": -15 }, { "who": "targetToSelf", "axis": "affinity", "delta": -10 }, { "who": "target", "stress": 4 }, { "who": "target", "memory": "Insulted" } ],
+    "escalate": { "to": "brawl", "chance": 0.15, "onSuccess": true, "traitMultipliers": { "berserker": 2 } }
   },
   {
     "id": "passive_teach", "name": "가르침", "importance": 2, "durationMinutes": 1, "cooldownHours": 0, "selectable": false,

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -81,8 +81,8 @@ namespace Talehold.Tests
         {
             var ids = new DecisionSystem(_data).Candidates.Select(a => a.Id).ToList();
             CollectionAssert.AreEquivalent(
-                new[] { "L1_Work", "L1_FarmTill", "L1_FarmPlant", "L1_FarmWater", "L1_FarmHarvest", "L2_Train", "L3_Eat", "L4_Sleep", "L5_Rest", "L6_Drink", "L7_Socialize", "L11_Wander", "L12_Pray", "X1_Binge", "X2_Withdraw" }, ids,
-                "사교는 대상 선택기가 있어 후보. 선택기가 없는 대상 행동(돕기·치료·폭발)과 실행이 없는 행동(치료받기·탈영)은 아직 빠진다");
+                new[] { "L1_Work", "L1_FarmTill", "L1_FarmPlant", "L1_FarmWater", "L1_FarmHarvest", "L2_Train", "L3_Eat", "L4_Sleep", "L5_Rest", "L6_Drink", "L7_Socialize", "L8_Help", "L11_Wander", "L12_Pray", "X1_Binge", "X2_Withdraw", "X3_Outburst" }, ids,
+                "사교·돕기·폭발은 대상 선택기가 있어 후보(04 4.6 단계 9a). 실행이 없는 행동(치료받기·치료하기·탈영)은 아직 빠진다");
         }
 
         // ---------- 결정과 실행 ----------

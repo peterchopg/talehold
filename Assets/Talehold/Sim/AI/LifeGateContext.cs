@@ -105,7 +105,8 @@ namespace Talehold.Sim.AI
                 var interactions = _interactions ?? new Social.InteractionSystem(_data);
                 return _world.Characters.Present().Count(o => o.Id != _c.Id && interactions.IsTalkable(_world, o));
             }
-            if (filter != DslVocabularyFilters.ResidentsNear) return 0; // 도움·환자(W4·W5), 적(전투)
+            if (filter == DslVocabularyFilters.NeedsHelp) return TargetSelection.HelpCount(_world, _c, _data.Balance.Ai.Targets); // 04 4.6 단계 9a
+            if (filter != DslVocabularyFilters.ResidentsNear) return 0; // 환자(9b), 적(전투)
             int n = 0;
             foreach (var other in _world.Characters.Present())
             {
@@ -121,5 +122,6 @@ namespace Talehold.Sim.AI
     static class DslVocabularyFilters
     {
         public const string ResidentsNear = "residentsNear";
+        public const string NeedsHelp = "needsHelp";
     }
 }
