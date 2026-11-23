@@ -6,6 +6,7 @@ using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Events.Dsl;
 using Talehold.Sim.Run;
+using Talehold.Sim.Economy;
 
 namespace Talehold.Sim.AI
 {
@@ -86,6 +87,17 @@ namespace Talehold.Sim.AI
             foreach (var def in _candidates)
             {
                 if (!DslEvaluator.AllTrue(def.ParsedGate, gates)) continue;
+                if (def.Exec.FarmTask != null)
+                {
+                    if (world.Farm == null || !Enum.TryParse(def.Exec.FarmTask, out FarmWork work)) continue;
+                    if (Schedule.SlotAt(c, world.Clock.MinuteOfDay) != SlotIds.Work) continue;
+                    var (task, factors) = world.Farm.Plan(world, c, work);
+                    if (task.HasValue)
+                        scores.Add(_scorer.Score(def, c, inputs, ai, def == current, factors, farmTask: task));
+                    continue;
+                }
+                if (world.Farm?.IsFarmer(c) == true && def.Exec.Place == ExecPlaces.Workplace && def.Exec.Activity == nameof(Activity.Working))
+                    continue;
                 if (LifeActionSystem.SeatBlocked(world, c, def, _data))
                 {
                     world.Map.Facilities.NoteTurnedAway(LifeActionSystem.PlaceOf(world, def.Exec, c, _data), c.Id); // 수요 지표 (16.7)
@@ -111,14 +123,14 @@ namespace Talehold.Sim.AI
             c.Traces.Add(trace);
 
             var def0 = _candidates.First(d => d.Id == chosen.ActionId);
-            if (def0 == current)
+            if (def0 == current && Nullable.Equals(chosen.FarmTask, c.Action.FarmTask))
             {
                 c.Action.NextReevalTick = now + _b.ReevaluateMinutes;
                 return trace;
             }
 
             string previous = c.Action?.Def.Id;
-            var state = LifeActionSystem.Start(world, c, def0, _data, chosen.Target);
+            var state = LifeActionSystem.Start(world, c, def0, _data, chosen.Target, chosen.FarmTask);
             trace.Seat = state?.Seat;
             world.Raise(new ActionStarted(c.Id, def0.Id, previous, reason));
 

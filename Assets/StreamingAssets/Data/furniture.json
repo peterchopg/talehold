@@ -179,6 +179,7 @@
   {
     "id": "crop",
     "name": "밭고랑",
+    "plot": true,
     "activities": [
       "Working"
     ],

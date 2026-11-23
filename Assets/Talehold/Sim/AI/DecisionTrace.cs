@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Talehold.Sim.Core;
+using Talehold.Sim.Economy;
 
 namespace Talehold.Sim.AI
 {
@@ -60,13 +61,15 @@ namespace Talehold.Sim.AI
         public CharacterId? Target { get; }
         public float Score { get; }
         public IReadOnlyList<ScoreFactor> Factors { get; }
+        public FarmTask? FarmTask { get; }
 
-        public ActionScore(string actionId, CharacterId? target, float score, IReadOnlyList<ScoreFactor> factors)
+        public ActionScore(string actionId, CharacterId? target, float score, IReadOnlyList<ScoreFactor> factors, FarmTask? farmTask = null)
         {
             ActionId = actionId;
             Target = target;
             Score = score;
             Factors = factors;
+            FarmTask = farmTask;
         }
 
         public override string ToString() => $"{ActionId} {Score:0.0}";

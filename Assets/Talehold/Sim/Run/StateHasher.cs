@@ -33,6 +33,19 @@ namespace Talehold.Sim.Run
             sb.Append("ids ").Append(ids.Characters.Last).Append(' ').Append(ids.Entries.Last).Append(' ')
               .Append(ids.Memories.Last).Append(' ').Append(ids.Enemies.Last).Append(' ').Append(ids.Lots.Last).Append('\n');
 
+            if (world.Farm != null)
+            {
+                sb.Append("farm preference ").Append(world.Farm.PreferredCrop).Append(' ').Append(world.Farm.PreferenceFact.Value).Append('\n');
+                foreach (var seed in world.Farm.Seeds)
+                    sb.Append("farm seed ").Append(seed.Key).Append(' ').Append(seed.Value).Append('\n');
+                foreach (var kv in world.Farm.Plots.OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X))
+                {
+                    var plot = kv.Value;
+                    sb.Append("farm plot ").Append(kv.Key.X).Append(',').Append(kv.Key.Y).Append(' ')
+                      .Append(plot.Soil).Append(' ').Append(plot.Crop).Append(' ').Append(plot.Growth).Append(' ')
+                      .Append(plot.Moisture).Append(' ').Append(plot.LastFact.Value).Append('\n');
+                }
+            }
             foreach (var c in world.Characters.All)
             {
                 Character(sb, c);
@@ -137,6 +150,7 @@ namespace Talehold.Sim.Run
         static void Character(StringBuilder sb, Character c)
         {
             sb.Append("char ").Append(c.Id.Value).Append(' ').Append(c.ArchetypeId).Append(' ').Append(c.Status)
+              .Append(" gender ").Append(c.GenderId)
               .Append(" job ").Append(c.JobId).Append(" train ").Append(c.TrainingSkill)
               .Append(" pos ").Append(c.Position.X).Append(',').Append(c.Position.Y)
               .Append(" act ").Append(c.Activity).Append(" mood ").Append(c.Mood)
@@ -155,6 +169,9 @@ namespace Talehold.Sim.Run
             if (a != null)
                 sb.Append(" action ").Append(a.Def.Id).Append(' ').Append(a.StartTick).Append(' ').Append(a.PerformStartTick)
                   .Append(' ').Append(a.NextReevalTick).Append(' ').Append(a.Completed).Append(' ').Append(a.DecisionFact.Value).Append('\n');
+            if (a?.FarmTask is Economy.FarmTask task)
+                sb.Append(" farm action ").Append(task.Work).Append(' ').Append(task.Plot.X).Append(',').Append(task.Plot.Y)
+                  .Append(' ').Append(task.Stand.X).Append(',').Append(task.Stand.Y).Append(' ').Append(task.Crop).Append('\n');
 
             foreach (var f in c.MoodFactors.Items)
                 sb.Append(" factor ").Append(f.DefId).Append(' ').Append(f.Value).Append(' ').Append(f.ExpiresAt?.ToString() ?? "-")

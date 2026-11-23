@@ -33,7 +33,8 @@ namespace Talehold.Sim.Characters
         {
             var race = _races[archetype.Race];
             var age = _ages[archetype.Age];
-            var c = new Character(id, archetype.Id, archetype.Name, race.Id, age.Id, _log) { JobId = archetype.DefaultJob };
+            var c = new Character(id, archetype.Id, archetype.Name, race.Id, age.Id, _log, archetype.Gender)
+                { JobId = archetype.DefaultJob };
 
             RollStats(c, archetype, race, age, rng);
             RollSkills(c, archetype, rng);

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Core;
+using Talehold.Sim.Economy;
 using Talehold.Sim.Fortress;
 using Talehold.View.Ui;
 using UnityEngine;
@@ -119,6 +120,7 @@ namespace Talehold.View.Fortress
             var rows = FacilityBoardModel.Rows(world);
             string status = _error ?? (_sent.Count > 0 ? _data.Strings.Get("facilities.sent") : _data.Strings.Get("facilities.hint"));
             string sig = FacilityBoardModel.Signature(rows, status) + "|" + Mathf.RoundToInt(_root.rect.height);
+            if (world.Farm != null) sig += "|" + ShownFarmPreference(world) + "|" + FarmInfo(world);
             if (sig == _sig && _panel != null) return;
             Remove();
             _panel = BuildPanel(world, rows, status, _error != null);
@@ -191,6 +193,19 @@ namespace Talehold.View.Fortress
             var info = UiKit.Text(t, "Info", 14, UiTheme.InkMuted, TextAnchor.MiddleLeft);
             Top(info.rectTransform, 350f, 0f, w - 350f - 2f * ButtonWidth - 28f, h);
             info.text = Info(row);
+            if (world.Farm != null && row.Def.Id == world.Farm.Place)
+            {
+                var farm = world.Farm;
+                string preferred = ShownFarmPreference(world);
+                string[] choices = new[] { "" }.Concat(farm.Seeds.Keys).ToArray();
+                int next = (System.Array.IndexOf(choices, preferred) + 1) % choices.Length;
+                level.rectTransform.sizeDelta = new Vector2(61f, h);
+                var policy = UiKit.Button(t, "CropPreference",
+                    () => Order(world, new SetFarmPreferenceCommand(choices[next])), out var policyLabel, 14);
+                policyLabel.text = s.Get(preferred == "" ? "farm.policy.auto" : "farm.crop." + preferred);
+                Top(policy.GetComponent<RectTransform>(), 262f, (h - 26f) / 2f, 79f, 26f);
+                info.text = FarmInfo(world);
+            }
 
             if (row.Building != null) return;
             var entry = world.Map.Facilities.Find(row.Def.Id);
@@ -211,6 +226,18 @@ namespace Talehold.View.Fortress
                 ? "facilities.place" : build ? "facilities.build" : "facilities.upgrade");
             Top(button.GetComponent<RectTransform>(), w - ButtonWidth - 8f, (h - bh) / 2f, ButtonWidth, bh);
         }
+
+        string FarmInfo(World world)
+        {
+            var farm = world.Farm;
+            var seedStock = string.Join(" / ", farm.Seeds.Select(pair =>
+                _data.Strings.Get("farm.crop." + pair.Key) + " " + pair.Value));
+            int ripe = farm.Plots.Values.Count(p => p.Soil == FarmSoil.Planted && farm.GrowthFraction(world, p) >= 1f);
+            return _data.Strings.Get("farm.ui.status", seedStock, ripe.ToString());
+        }
+
+        string ShownFarmPreference(World world) =>
+            _sent.OfType<SetFarmPreferenceCommand>().LastOrDefault()?.Crop ?? world.Farm.PreferredCrop;
 
         void PreviewOrder(World world, FacilityRow row, bool build)
         {

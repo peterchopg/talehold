@@ -52,8 +52,48 @@ namespace Talehold.Data
         public int Material { get; set; }
     }
 
+    /// <summary>밭과 농부의 결정 수치 (13.5.1, economy.json farm).</summary>
+    public sealed class FarmBalance
+    {
+        /// <summary>농장 시설 ID (facilities.json). 이 시설을 작업장으로 갖는 직무가 농부다.</summary>
+        public string Facility { get; set; } = "farm";
+        public float MinEfficiency { get; set; }
+        public int ProximityCapTiles { get; set; }
+        public float ProximityWeight { get; set; }
+        public float PlantQuickBase { get; set; }
+        public float PlantQuickGrowthMinutesPerPoint { get; set; } = 1f;
+        public float PlantYieldWeight { get; set; }
+        public float WaterDry { get; set; }
+        public float WaterLow { get; set; }
+        public float WaterBelowFraction { get; set; }
+        public float HarvestNeedFood { get; set; }
+        public float HarvestReady { get; set; }
+        public float HarvestLastDayBonus { get; set; }
+        public float PreferenceBonus { get; set; }
+        public int TestClockDivisor { get; set; } = 1;
+        public int WorkImportance { get; set; }
+        public int HarvestImportance { get; set; }
+        public float PreviousCauseWeight { get; set; }
+        public float PreferenceCauseWeight { get; set; }
+    }
+
+    public sealed class CropDef
+    {
+        public string Id { get; set; }
+        public int PlantFromDay { get; set; }
+        public int PlantThroughDay { get; set; }
+        public int LastGrowingDay { get; set; }
+        public int GrowthMinutes { get; set; }
+        public int MoistMinutes { get; set; }
+        public int Yield { get; set; }
+        public int StartSeeds { get; set; }
+        public int ReturnSeeds { get; set; }
+    }
+
     public sealed class EconomyDef
     {
+        public FarmBalance Farm { get; set; } = new FarmBalance();
+        public List<CropDef> Crops { get; set; } = new List<CropDef>();
         public int TreeClearMaterial { get; set; }
         public int RockClearMaterial { get; set; }
 

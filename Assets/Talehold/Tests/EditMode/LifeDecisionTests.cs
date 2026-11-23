@@ -26,13 +26,16 @@ namespace Talehold.Tests
             _data = result.Data;
         }
 
-        /// <summary>새 런(맵·상태·이동·결정)에서 주민 1명만 남긴 세계. 평범한 농부: 능력치 10, 특성 없음.</summary>
+        /// <summary>
+        /// 새 런(맵·상태·이동·결정)에서 주민 1명만 남긴 세계. 평범한 일꾼(성채): 능력치 10, 특성 없음.
+        /// 농부는 밭 작업 행동(L1_Farm*, 13.5.1)을 하므로 직무 리듬 시험은 일꾼으로 본다.
+        /// </summary>
         static (World world, Character c, List<ActionStarted> started) OneFarmer(int startHour = 6, ulong seed = 11)
         {
             var world = NewRun.Create(_data, seed, "first_winter", RunPhase.Life);
             var c = world.Characters.All[0];
             foreach (var other in world.Characters.All.Skip(1)) other.Status = CharacterStatus.Away; // 맵 밖으로 치운다
-            c.JobId = "farmer";
+            c.JobId = "laborer";
             c.Traits.Clear();
             c.TrainingSkill = null;
             for (int i = 0; i < StatBlock.Count; i++) c.Stats[(StatId)i] = 10;
@@ -78,7 +81,7 @@ namespace Talehold.Tests
         {
             var ids = new DecisionSystem(_data).Candidates.Select(a => a.Id).ToList();
             CollectionAssert.AreEquivalent(
-                new[] { "L1_Work", "L2_Train", "L3_Eat", "L4_Sleep", "L5_Rest", "L6_Drink", "L7_Socialize", "L11_Wander", "L12_Pray", "X1_Binge", "X2_Withdraw" }, ids,
+                new[] { "L1_Work", "L1_FarmTill", "L1_FarmPlant", "L1_FarmWater", "L1_FarmHarvest", "L2_Train", "L3_Eat", "L4_Sleep", "L5_Rest", "L6_Drink", "L7_Socialize", "L11_Wander", "L12_Pray", "X1_Binge", "X2_Withdraw" }, ids,
                 "사교는 대상 선택기가 있어 후보. 선택기가 없는 대상 행동(돕기·치료·폭발)과 실행이 없는 행동(치료받기·탈영)은 아직 빠진다");
         }
 

@@ -262,6 +262,18 @@ namespace Talehold.Sim.Fortress
             return Math.Max(Math.Abs(a.Tile.X - b.Tile.X), Math.Abs(a.Tile.Y - b.Tile.Y)) <= 1;
         }
 
+        internal bool ReserveAt(string place, string activity, Tile tile, Character c, ActionState holder)
+        {
+            foreach (var seat in _seats)
+            {
+                if (seat.Tile != tile || !seat.Serves(place, activity) || seat.Occupant.HasValue) continue;
+                seat.Occupant = c.Id;
+                seat.Holder = holder;
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>빈 자리 가운데 from에서 맨해튼 거리가 가장 가까운 것(같으면 번호 순)을 쥔다. 없으면 null.</summary>
         public Seat Reserve(string place, string activity, Character c, ActionState holder)
         {

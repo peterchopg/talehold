@@ -6,6 +6,7 @@ using Talehold.Sim.Core;
 using Talehold.Sim.Fortress;
 using Talehold.Sim.Log;
 using Talehold.Sim.Run;
+using Talehold.Sim.Economy;
 
 namespace Talehold.Sim.AI
 {
@@ -28,6 +29,7 @@ namespace Talehold.Sim.AI
 
         /// <summary>대상 행동의 대상 (04 4.8).</summary>
         public CharacterId? Target { get; internal set; }
+        public FarmTask? FarmTask { get; internal set; }
 
         /// <summary>상호작용이 끝나는 틱 (interact). 시작 전에는 −1.</summary>
         public long InteractUntil { get; internal set; } = -1;
@@ -100,6 +102,15 @@ namespace Talehold.Sim.AI
                 if (c.Status != CharacterStatus.Active || a == null || a.Completed) continue;
                 var exec = a.Def.Exec;
 
+                if (a.FarmTask.HasValue && (!world.Farm.CanContinue(world, c, a.FarmTask.Value) ||
+                    (!c.Move.Moving && c.Position != a.FarmTask.Value.Stand)))
+                {
+                    c.Move.Clear();
+                    world.Map.Seats.Release(c.Id);
+                    Finish(c, a);
+                    continue;
+                }
+
                 if (exec.Kind == ExecKinds.Interact)
                 {
                     StepInteract(world, c, a, now);
@@ -120,11 +131,19 @@ namespace Talehold.Sim.AI
                 bool done;
                 switch (exec.Kind)
                 {
-                    case ExecKinds.Timed: done = now - a.PerformStartTick >= exec.DurationMinutes; break;
+                    case ExecKinds.Timed:
+                        int duration = a.FarmTask.HasValue ? world.Farm.WorkMinutes(world, c, exec.DurationMinutes) : exec.DurationMinutes;
+                        done = now - a.PerformStartTick >= duration;
+                        break;
                     case ExecKinds.Wander: done = now - a.StartTick >= exec.DurationMinutes; break;
                     default: done = false; break; // stay: 재평가에서 다른 행동이 이길 때까지
                 }
-                if (done) Complete(world, c, a);
+                if (done)
+                {
+                    if (a.FarmTask.HasValue) world.Farm.Complete(world, c, a.FarmTask.Value);
+                    Complete(world, c, a);
+                    if (a.FarmTask.HasValue) world.Map.Seats.Release(c.Id);
+                }
             }
         }
 
@@ -191,12 +210,23 @@ namespace Talehold.Sim.AI
         }
 
         /// <summary>새 행동을 시작한다: 장소를 정하고 걷기 시작한다. 이동 중에는 Idle.</summary>
-        public static ActionState Start(World world, Character c, ActionDef def, GameData data, CharacterId? actionTarget = null)
+        public static ActionState Start(World world, Character c, ActionDef def, GameData data, CharacterId? actionTarget = null, FarmTask? farmTask = null)
         {
-            var state = new ActionState(def, world.Clock.Tick) { Target = actionTarget };
+            var state = new ActionState(def, world.Clock.Tick) { Target = actionTarget, FarmTask = farmTask };
             c.Action = state;
             c.Activity = Activity.Idle;
             world.Map?.Seats.Release(c.Id); // 새 행동은 쥔 자리를 놓고 시작한다 (15.3)
+
+            if (farmTask.HasValue)
+            {
+                var task = farmTask.Value;
+                if (world.Map.Seats.ReserveAt(world.Farm.Place, nameof(Activity.Working), task.Stand, c, state) &&
+                    MovementSystem.StartMove(world, c, task.Stand)) return state;
+                c.Move.Clear();
+                world.Map.Seats.Release(c.Id);
+                Finish(c, state);
+                return state;
+            }
 
             var target = def.Exec.Kind == ExecKinds.Interact
                 ? (actionTarget.HasValue ? world.Characters.Get(actionTarget.Value)?.Position : null)

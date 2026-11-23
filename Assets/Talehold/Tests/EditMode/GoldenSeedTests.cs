@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 막는 꾸밈·마당 소품 (15.3 걸을 수 있는 곳과 막힌 곳, 2026-11-23): 꾸밈 가구가 맵에 붙고 소품 칸이 막혀 길이 바뀐다
-            [1] = "e4fab6cb303e7f33",
-            [2] = "ed467423743dc7dd",
-            [3] = "84f502b5c1ffd2c1",
+            // 밭과 농부의 결정 (13.5.1, 2026-11-24): 농부가 밭 작업 행동을 하고 밭·씨앗·파종 방침·성별이 해시에 들어간다
+            [1] = "e52cee4f37055a0b",
+            [2] = "8038045dccaea192",
+            [3] = "63296e4d32424350",
         };
 
         static GameData _data;
