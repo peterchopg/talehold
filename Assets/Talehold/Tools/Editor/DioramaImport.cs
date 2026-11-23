@@ -56,12 +56,15 @@ namespace Talehold.Tools.Editor
             var imp = (ModelImporter)assetImporter;
             var clips = imp.defaultClipAnimations;
             if (clips == null || clips.Length == 0) return;
+            // VARCO AI 리깅이 주민 FBX에 넣어 주는 동작은 걷기 한 바퀴다(09 9.0.12: 모든 주민의 걷기·뛰기) → 반복
+            bool varcoWalk = assetPath.Contains("/Trial2/") && assetPath.Contains("/Characters/");
             for (int i = 0; i < clips.Length; i++)
             {
-                bool loop = false;
+                bool loop = varcoWalk;
                 foreach (var w in LoopWords)
                     if (clips[i].name.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0) { loop = true; break; }
                 clips[i].loopTime = loop;
+                if (varcoWalk) clips[i].loopPose = true;
                 clips[i].lockRootRotation = true;
                 clips[i].lockRootHeightY = true;
                 clips[i].lockRootPositionXZ = true;

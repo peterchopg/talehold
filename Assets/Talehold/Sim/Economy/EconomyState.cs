@@ -43,9 +43,13 @@ namespace Talehold.Sim.Economy
 
         public EconomyDef Def => _def;
 
-        public EconomyState(EconomyDef def, LogBalance log)
+        /// <summary>직무 ID → 직무 종류(고용·생업·없음). 배급 대상(13.9)을 가른다. 없으면 배급 employed 대상이 없다.</summary>
+        readonly Func<string, string> _jobKind;
+
+        public EconomyState(EconomyDef def, LogBalance log, Func<string, string> jobKind = null)
         {
             _def = def;
+            _jobKind = jobKind;
             Treasury = new Treasury(0, log);
             TaxRate = def.DefaultTaxRate;
         }
@@ -70,15 +74,27 @@ namespace Talehold.Sim.Economy
         /// <summary>시장에서 산다. 세금은 오늘 세수에 더한다.</summary>
         public Purchase Buy(World world, Account buyer, string item, int quantity)
         {
-            var p = Market.Buy(buyer, item, quantity, Price(world, item), TaxRate, Treasury, id => world.Characters.Get(id)?.Wallet);
+            var p = Market.Buy(buyer, item, quantity, Price(world, item), TaxRate, Treasury,
+                id => id == Market.Fortress ? Treasury : world.Characters.Get(id)?.Wallet);
             TaxToday += p.Tax;
+            StockSalesToday += p.ToTreasury;
             SalesTotal += p.Paid;
             return p;
         }
 
         /// <summary>하루 마감 (00:00): 오늘 세수를 임시 사실 하나로 묶어 금고 장부에 적는다 (13.11).</summary>
+        /// <summary>오늘 요새 위탁 몫을 판 값(13 시작 재고). 00:00에 하루치 사실로 묶는다.</summary>
+        public int StockSalesToday { get; private set; }
+
         public void CloseDay(World world)
         {
+            if (StockSalesToday > 0)
+            {
+                var sales = world.Log.Record(world.Clock.Tick, LogType.Economy, "DailyStockSales", 1, null,
+                    textKey: "log.economy.DailyStockSales", textArgs: StockSalesToday.ToString());
+                Treasury.Ledger.Add(sales.Id, StockSalesToday, world.Clock.Tick);
+                StockSalesToday = 0;
+            }
             if (TaxToday <= 0) return;
             var fact = world.Log.Record(world.Clock.Tick, LogType.Economy, "DailyTax", 1, null,
                 textKey: "log.economy.DailyTax", textArgs: TaxToday.ToString());
@@ -105,9 +121,20 @@ namespace Talehold.Sim.Economy
                     return Market.Stock(m.Item) > 0 && c.Wallet.Balance >= Price(world, m.Item);
                 case MealMethods.Starve:
                     return true;
+                case MealMethods.Ration:
+                    return Stockpile.Food > 0 && RationTarget(world, c);
                 default:
                     return false; // ration: 배급 정책 대상이 생기면
             }
+        }
+
+        /// <summary>배급 대상인가 (13.9 배급 구현 규칙): employed = 고용 직무, all = 모두.</summary>
+        public bool RationTarget(World world, Character c)
+        {
+            string option = world.Policies.Get(PolicyIds.Ration, RationOptions.None);
+            if (option == RationOptions.All) return true;
+            if (option == RationOptions.Employed) return _jobKind?.Invoke(c.JobId ?? JobKinds.None) == JobKinds.Employed;
+            return false;
         }
 
         /// <summary>gate canEat: 굶음이 아닌 방법 중 하나가 지금 가능하다 (13.12).</summary>
@@ -127,7 +154,10 @@ namespace Talehold.Sim.Economy
             foreach (var m in _def.MealMethods)
             {
                 if (!Possible(world, c, m)) continue;
-                bool ate = m.Method == MealMethods.Starve || Buy(world, c.Wallet, m.Item, 1).Quantity == 1;
+                bool ate;
+                if (m.Method == MealMethods.Starve) ate = true;
+                else if (m.Method == MealMethods.Ration) { Stockpile.Food -= 1; ate = true; } // 창고 식량 1, 무료 (13.7 순서 2)
+                else ate = Buy(world, c.Wallet, m.Item, 1).Quantity == 1;
                 if (!ate) continue;
                 if (m.Method == MealMethods.Starve)
                 {

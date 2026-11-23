@@ -52,6 +52,31 @@ namespace Talehold.Sim.AI
             return result;
         }
 
+        /// <summary>
+        /// 자리 요인의 원인 (15.3): 양(+)의 관계 요인(seat.near)은 나→이웃 호감 장부의 상위 기여자를 원인 후보로.
+        /// share는 자리 요인끼리 나눈 몫의 절반(행동 점수 요인보다 약하게).
+        /// </summary>
+        public static List<CauseCandidate> Seat(World world, Character c, Fortress.SeatChoice choice)
+        {
+            var result = new List<CauseCandidate>();
+            if (choice == null) return result;
+            float positive = 0f;
+            foreach (var f in choice.Factors) if (f.Delta > 0f && f.Kind == FactorKind.Relation) positive += f.Delta;
+            if (positive <= 0f) return result;
+            long now = world.Clock.Tick;
+            foreach (var f in choice.Factors)
+            {
+                if (f.Delta <= 0f || f.Kind != FactorKind.Relation || f.Ref.Type != SourceType.Ledger || !Social.RelationLedgerKey.Is(f.Ref.Key)) continue;
+                var (to, axis) = Social.RelationLedgerKey.Decode(f.Ref.Key);
+                var tracked = world.Relations.Get(c.Id, new CharacterId(to))?.Axis(axis);
+                if (tracked == null) continue;
+                float share = 0.5f * f.Delta / positive;
+                foreach (var (entry, s) in tracked.Ledger.TopContributors(2, 1, now))
+                    result.Add(new CauseCandidate(entry, CauseKind.Motive, share * s, f.LabelKey));
+            }
+            return result;
+        }
+
         /// <summary>04 4.11: 곡선이 inverse면 값을 깎은 기여자(−), 그 밖에는 올린 기여자(+).</summary>
         static int DirectionOf(ActionDef def, ScoreFactor f)
         {

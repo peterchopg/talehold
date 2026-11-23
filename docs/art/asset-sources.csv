@@ -215,3 +215,95 @@ Assets/Art3D/Trial2/Props/cart/cart.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/
 Assets/Art3D/Trial2/Props/hammer/hammer.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/art/concepts/trial2/prop_hammer.png,삼각형 1000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기 (2b),VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/hoe/hoe.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/art/concepts/trial2/prop_hoe.png,삼각형 1212·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기 (2b),VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/lantern/glow/emission.png,docs/art/tools/window_emission.py,2026-11-22,같은 폴더 base_color.png의 등불 유리,색 선택 · 작은 점 제거 · 흐림,원본과 같음
+docs/art/concepts/trial2/nat_maple.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·nat_pine을 붙인 새 대화 · 둥글고 빽빽한 수관 (단풍나무 교체),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/trial2/nat_maple_b.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·nat_pine을 붙인 새 대화 · 둥글고 빽빽한 수관 (단풍나무 교체),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Nature/maple/maple.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/art/concepts/trial2/nat_maple.png,삼각형 5634·텍스처 1K·피벗 바닥 · 내장 텍스처 추출,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Nature/maple_b/maple_b.fbx,VARCO 3D 이미지→3D,2026-11-22,docs/art/concepts/trial2/nat_maple_b.png,삼각형 4782·텍스처 1K·피벗 바닥 · 내장 텍스처 추출,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/char_riel.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/riel/riel.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_riel.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_thor.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/thor/thor.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_thor.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_hanel.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/hanel/hanel.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_hanel.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_albert.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/albert/albert.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_albert.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_pia.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/pia/pia.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_pia.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_oswald.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/oswald/oswald.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_oswald.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_cedric.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/cedric/cedric.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_cedric.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_gruk.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/gruk/gruk.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_gruk.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/char_ella.png,ChatGPT 이미지 (chatgpt.com),2026-11-22,key_a·char_garon을 붙인 같은 대화 · A 포즈 · 프롬프트 docs/art/concepts/main3d/prompts.md,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Characters/ella/ella.fbx,VARCO 3D 이미지→3D + AI 리깅(사람형),2026-11-22,docs/art/concepts/main3d/char_ella.png,삼각형 약 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · Humanoid,VARCO Creator · 코인 200(리깅 무료) · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_dummy.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/dummy/dummy.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_dummy.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_bedroll.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/bedroll/bedroll.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_bedroll.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_cot.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/cot/cot.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_cot.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_table.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/table/table.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_table.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_bar_counter.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/bar_counter/bar_counter.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_bar_counter.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_stove.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/stove/stove.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_stove.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_shelf.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/shelf/shelf.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_shelf.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_forge.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/forge/forge.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_forge.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_stall.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/stall/stall.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_stall.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_altar.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/altar/altar.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_altar.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_workbench.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/workbench/workbench.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_workbench.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/furn_weapon_rack.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·prop_anvil을 붙인 같은 대화 · 가구 원안 (09 9.0.12),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/weapon_rack/weapon_rack.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/furniture/furn_weapon_rack.png,폴리곤 2000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/furniture/tex_floor.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,같은 대화 · 실내 바닥 나무 판자 질감(타일),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/furniture/tex_wall.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,같은 대화 · 실내 허리 벽 회반죽 질감(타일),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/buildings/bld_tavern.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·bld_canteen을 붙인 같은 대화 · 시설 외관 원안 (건물·장소 3단계),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Buildings/tavern/tavern.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/buildings/bld_tavern.png,폴리곤 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/buildings/bld_quarters.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·bld_canteen을 붙인 같은 대화 · 시설 외관 원안 (건물·장소 3단계),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Buildings/quarters/quarters.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/buildings/bld_quarters.png,폴리곤 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/buildings/bld_infirmary.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·bld_canteen을 붙인 같은 대화 · 시설 외관 원안 (건물·장소 3단계),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Buildings/infirmary/infirmary.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/buildings/bld_infirmary.png,폴리곤 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/buildings/bld_storehouse.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·bld_canteen을 붙인 같은 대화 · 시설 외관 원안 (건물·장소 3단계),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Buildings/storehouse/storehouse.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/buildings/bld_storehouse.png,폴리곤 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/buildings/bld_workshop.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·bld_canteen을 붙인 같은 대화 · 시설 외관 원안 (건물·장소 3단계),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Buildings/workshop/workshop.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/buildings/bld_workshop.png,폴리곤 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/buildings/bld_barracks.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·bld_canteen을 붙인 같은 대화 · 시설 외관 원안 (건물·장소 3단계),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Buildings/barracks/barracks.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/buildings/bld_barracks.png,폴리곤 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/buildings/bld_armory.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·bld_canteen을 붙인 같은 대화 · 시설 외관 원안 (건물·장소 3단계),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Buildings/armory/armory.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/buildings/bld_armory.png,폴리곤 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/buildings/bld_shrine.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·bld_canteen을 붙인 같은 대화 · 시설 외관 원안 (건물·장소 3단계),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Buildings/shrine/shrine.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/buildings/bld_shrine.png,폴리곤 8000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/mod_tex_roof.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·bld_canteen·tex_floor를 붙인 같은 대화 · 지붕 널 이음 질감 (조립 건물 시험),없음 (원본) · 빌드가 Trial2/Ground로 복사(반복 감기),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_tex_stone.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·bld_canteen·tex_floor를 붙인 같은 대화 · 기단 돌 이음 질감 (조립 건물 시험),없음 (원본) · 빌드가 Trial2/Ground로 복사(반복 감기),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_tex_wood.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,key_a·bld_canteen·tex_floor를 붙인 같은 대화 · 목골조 나무 이음 질감 (조립 건물 시험),없음 (원본) · 빌드가 Trial2/Ground로 복사(반복 감기),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_piece_door.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,같은 대화 · 아치 나무 문 부품(뒤가 평평한 단독 부품),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/piece_door/piece_door.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/modular/mod_piece_door.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/mod_piece_window.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,같은 대화 · 꽃 상자 창 부품(뒤가 평평한 단독 부품),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/piece_window/piece_window.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/modular/mod_piece_window.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/mod_piece_chimney.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,같은 대화 · 돌 굴뚝 부품(뒤가 평평한 단독 부품),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/piece_chimney/piece_chimney.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/modular/mod_piece_chimney.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/mod_piece_sign.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,같은 대화 · 걸이 간판 부품(뒤가 평평한 단독 부품),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/piece_sign/piece_sign.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/modular/mod_piece_sign.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/mod_piece_lantern.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,같은 대화 · 벽 등불 부품(뒤가 평평한 단독 부품),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/piece_lantern/piece_lantern.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/modular/mod_piece_lantern.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/int_stool.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,조립 건물 대화(key_a·bld_canteen·tex_floor) · 실내 꾸밈 소품 식당 걸상,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/stool/stool.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/modular/int_stool.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/int_sacks.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,조립 건물 대화(key_a·bld_canteen·tex_floor) · 실내 꾸밈 소품 곡식 자루 더미,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/sacks/sacks.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/modular/int_sacks.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/int_cauldron.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,조립 건물 대화(key_a·bld_canteen·tex_floor) · 실내 꾸밈 소품 스튜 솥,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/cauldron/cauldron.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/modular/int_cauldron.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/int_vegcrate.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,조립 건물 대화(key_a·bld_canteen·tex_floor) · 실내 꾸밈 소품 채소 상자,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/vegcrate/vegcrate.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/modular/int_vegcrate.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/int_rug.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,같은 대화 · 위에서 본 식당 깔개 질감 (실내 꾸밈),없음 (원본) · 빌드가 Trial2/Ground로 복사(늘이지 않고 한 장),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Motions/mx_sit_chair.anim,Mixamo (mixamo.com),2026-11-23,Sitting Idle (의자 앉기) · Without Skin · 30fps,ImportVarcoMotions로 Humanoid 클립만 추출(제자리 굽기),Adobe Mixamo 이용약관 (11 Q11)
+docs/art/concepts/main3d/modular/mod_piece_door_frame.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,조립 건물 대화 · 여닫는 문 부품 문틀만(빈 문 구멍),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/piece_door_frame/piece_door_frame.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/modular/mod_piece_door_frame.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기 · 정면 90° 보정(modelYawFix),VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/mod_piece_door_leaf.png,ChatGPT 이미지 (chatgpt.com),2026-11-23,조립 건물 대화 · 여닫는 문 부품 문짝만(틀 없음),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/piece_door_leaf/piece_door_leaf.fbx,VARCO 3D 이미지→3D,2026-11-23,docs/art/concepts/main3d/modular/mod_piece_door_leaf.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Motions/mx_sit_eat.anim,Mixamo (mixamo.com),2026-11-23,Sitting Drinking · Without Skin · 30fps,10.8~14.2초 구간만 잘라 갔다가 되돌아오기로 반복(TrimClip) · 뿌리 수평 위치 0으로 · 180° 보정,Adobe Mixamo 이용약관 (11 Q11)

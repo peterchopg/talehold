@@ -119,6 +119,7 @@ namespace Talehold.Sim.AI
 
             string previous = c.Action?.Def.Id;
             var state = LifeActionSystem.Start(world, c, def0, _data, chosen.Target);
+            trace.Seat = state?.Seat;
             world.Raise(new ActionStarted(c.Id, def0.Id, previous, reason));
 
             // 의미 있는 결정은 사실로 남긴다 (04 4.10, 12.7 경로 B). 새 행동을 시작할 때만.
@@ -126,8 +127,10 @@ namespace Talehold.Sim.AI
             {
                 var flags = DecisionCauses.IsCounterTrait(c, def0, _traits) ? Log.LogFlags.CounterTrait : Log.LogFlags.None;
                 if (flags != Log.LogFlags.None) trace.Flags |= DecisionFlags.CounterTrait;
+                var causes = DecisionCauses.Build(world, c, chosen, def0);
+                causes.AddRange(DecisionCauses.Seat(world, c, state?.Seat));
                 var fact = world.Log.Record(now, Log.LogType.Decision, def0.Id, def0.LogImportance, new[] { c.Id },
-                    DecisionCauses.Build(world, c, chosen, def0), flags, "log.decision." + def0.Id, c.Name);
+                    causes, flags, "log.decision." + def0.Id, c.Name);
                 state.DecisionFact = fact.Id;
             }
             return trace;

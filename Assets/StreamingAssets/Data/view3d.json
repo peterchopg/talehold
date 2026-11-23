@@ -1,0 +1,896 @@
+{
+  "comment": "Main3D 보는 규칙 표 (09 9.0.12). 시설→외관 모델, 동작 ID→Humanoid 클립, 종족→대표 모델. 빈 문자열 외관은 건물 없음(마당). 걷기·뛰기는 VARCO 리깅이 준 걷기(walkSource 모델의 Take 001, 뛰기는 runSpeed배)를 쓴다: KayKit 걷기는 작은 몸 비율용이라 팔이 벌어진다. modelYaw는 VARCO·KayKit Humanoid가 -Z를 보고 서는 것을 돌리는 각.",
+  "facades": [
+    {
+      "key": "canteen",
+      "value": "canteen"
+    },
+    {
+      "key": "tavern",
+      "value": "tavern"
+    },
+    {
+      "key": "quarters",
+      "value": "quarters"
+    },
+    {
+      "key": "infirmary",
+      "value": "infirmary"
+    },
+    {
+      "key": "market",
+      "value": "canteen"
+    },
+    {
+      "key": "shrine",
+      "value": "shrine"
+    },
+    {
+      "key": "smithy",
+      "value": "smithy"
+    },
+    {
+      "key": "workshop",
+      "value": "workshop"
+    },
+    {
+      "key": "armory",
+      "value": "armory"
+    },
+    {
+      "key": "storehouse",
+      "value": "storehouse"
+    },
+    {
+      "key": "barracks",
+      "value": "barracks"
+    },
+    {
+      "key": "keep",
+      "value": "tower"
+    },
+    {
+      "key": "farm",
+      "value": ""
+    },
+    {
+      "key": "training_ground",
+      "value": ""
+    },
+    {
+      "key": "gather_site",
+      "value": ""
+    }
+  ],
+  "defaultFacade": "canteen",
+  "modular": {
+    "wallHeight": 2.9,
+    "waistHeight": 0.55,
+    "wallThickness": 0.32,
+    "foundationHeight": 0.25,
+    "foundationExtra": 0.12,
+    "postSize": 0.42,
+    "postEvery": 2,
+    "roofPitch": 0.85,
+    "roofOverhang": 0.45,
+    "annexDrop": 0.6,
+    "roofUvScale": 0.28,
+    "windowEvery": 2,
+    "windowSill": 1.0,
+    "windowHeight": 1.15,
+    "doorHeight": 2.0,
+    "signHeight": 1.7,
+    "signSize": 1.3,
+    "lanternHeight": 1.5,
+    "lanternSize": 0.6,
+    "chimneyHeight": 1.6,
+    "trimSize": 0.18,
+    "stepHeight": 0.18,
+    "stepDepth": 0.6,
+    "doorLeafScale": 0.86,
+    "doorOpenAngle": 100,
+    "doorOpenRadius": 1.6,
+    "doorSpeed": 240
+  },
+  "buildingLooks": [
+    {
+      "place": "canteen",
+      "style": "modular",
+      "door": "piece_door",
+      "window": "piece_window",
+      "chimney": "piece_chimney",
+      "sign": "piece_sign",
+      "lantern": "piece_lantern",
+      "chimneyOver": "stove",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf"
+    }
+  ],
+  "seatModels": [
+    {
+      "key": "table",
+      "value": "stool"
+    }
+  ],
+  "chairClips": [
+    {
+      "key": "sit",
+      "value": "SitChair"
+    },
+    {
+      "key": "eat",
+      "value": "SitEat"
+    },
+    {
+      "key": "drink",
+      "value": "SitEat"
+    }
+  ],
+  "interiorDecor": [
+    {
+      "place": "canteen",
+      "rugUnder": "table",
+      "rugMargin": 1.3
+    }
+  ],
+  "decorHeights": [
+    {
+      "key": "stool",
+      "value": 0.42
+    }
+  ],
+  "wainscotThickness": 0.05,
+  "rugLift": 0.045,
+  "furniture": [
+    {
+      "key": "anvil",
+      "value": "anvil"
+    },
+    {
+      "key": "barrel",
+      "value": "barrel"
+    },
+    {
+      "key": "crate",
+      "value": "crate"
+    },
+    {
+      "key": "crop",
+      "value": "cabbage"
+    },
+    {
+      "key": "wheelbarrow",
+      "value": "cart"
+    },
+    {
+      "key": "dummy",
+      "value": "dummy"
+    },
+    {
+      "key": "bedroll",
+      "value": "bedroll"
+    },
+    {
+      "key": "cot",
+      "value": "cot"
+    },
+    {
+      "key": "table",
+      "value": "table"
+    },
+    {
+      "key": "bar_counter",
+      "value": "bar_counter"
+    },
+    {
+      "key": "stove",
+      "value": "stove"
+    },
+    {
+      "key": "shelf",
+      "value": "shelf"
+    },
+    {
+      "key": "forge",
+      "value": "forge"
+    },
+    {
+      "key": "stall",
+      "value": "stall"
+    },
+    {
+      "key": "altar",
+      "value": "altar"
+    },
+    {
+      "key": "workbench",
+      "value": "workbench"
+    },
+    {
+      "key": "weapon_rack",
+      "value": "weapon_rack"
+    },
+    {
+      "key": "sacks",
+      "value": "sacks"
+    },
+    {
+      "key": "vegcrate",
+      "value": "vegcrate"
+    },
+    {
+      "key": "cauldron",
+      "value": "cauldron"
+    },
+    {
+      "key": "bucket",
+      "value": "bucket"
+    },
+    {
+      "key": "woodpile",
+      "value": "woodpile"
+    }
+  ],
+  "furnitureScale": 1.0,
+  "facadeFill": 0.96,
+  "facadeMaxStretch": 1.35,
+  "facadeMaxHeight": 6.5,
+  "furnitureHeights": [
+    {
+      "key": "stall",
+      "value": 2.2
+    },
+    {
+      "key": "dummy",
+      "value": 1.6
+    },
+    {
+      "key": "weapon_rack",
+      "value": 1.6
+    },
+    {
+      "key": "shelf",
+      "value": 1.8
+    },
+    {
+      "key": "forge",
+      "value": 1.9
+    },
+    {
+      "key": "stove",
+      "value": 1.6
+    },
+    {
+      "key": "bar_counter",
+      "value": 1.05
+    },
+    {
+      "key": "table",
+      "value": 0.8
+    },
+    {
+      "key": "cot",
+      "value": 0.65
+    },
+    {
+      "key": "bedroll",
+      "value": 0.3
+    },
+    {
+      "key": "altar",
+      "value": 1.3
+    },
+    {
+      "key": "workbench",
+      "value": 1.0
+    },
+    {
+      "key": "anvil",
+      "value": 0.75
+    },
+    {
+      "key": "barrel",
+      "value": 0.9
+    },
+    {
+      "key": "crate",
+      "value": 0.6
+    },
+    {
+      "key": "wheelbarrow",
+      "value": 0.7
+    },
+    {
+      "key": "crop",
+      "value": 0.4
+    },
+    {
+      "key": "sacks",
+      "value": 0.75
+    },
+    {
+      "key": "vegcrate",
+      "value": 0.5
+    },
+    {
+      "key": "cauldron",
+      "value": 0.75
+    },
+    {
+      "key": "bucket",
+      "value": 0.45
+    },
+    {
+      "key": "woodpile",
+      "value": 0.6
+    }
+  ],
+  "interiorWallHeight": 0.55,
+  "interiorWallThickness": 0.32,
+  "interiorZoom": 0.3,
+  "clips": [
+    {
+      "key": "idle",
+      "value": "Idle"
+    },
+    {
+      "key": "guard",
+      "value": "Idle"
+    },
+    {
+      "key": "cheerful",
+      "value": "Happy"
+    },
+    {
+      "key": "sulk",
+      "value": "Sulk"
+    },
+    {
+      "key": "fidget",
+      "value": "Fidget"
+    },
+    {
+      "key": "mourn",
+      "value": "Sad"
+    },
+    {
+      "key": "tremble",
+      "value": "Terrified"
+    },
+    {
+      "key": "slump",
+      "value": "Tired"
+    },
+    {
+      "key": "sway",
+      "value": "Drunk"
+    },
+    {
+      "key": "hurt",
+      "value": "Injured"
+    },
+    {
+      "key": "walk",
+      "value": "Walk"
+    },
+    {
+      "key": "carry",
+      "value": "Walk"
+    },
+    {
+      "key": "run",
+      "value": "Run"
+    },
+    {
+      "key": "limp",
+      "value": "Limp"
+    },
+    {
+      "key": "sit",
+      "value": "Sit"
+    },
+    {
+      "key": "eat",
+      "value": "Sit"
+    },
+    {
+      "key": "drink",
+      "value": "Sit"
+    },
+    {
+      "key": "lie",
+      "value": "Sleep"
+    },
+    {
+      "key": "fall",
+      "value": "Sleep"
+    },
+    {
+      "key": "dig",
+      "value": "Dig"
+    },
+    {
+      "key": "dig_baked",
+      "value": "Dig"
+    },
+    {
+      "key": "tend",
+      "value": "Plant"
+    },
+    {
+      "key": "tend_baked",
+      "value": "Plant"
+    },
+    {
+      "key": "reach",
+      "value": "PickUp"
+    },
+    {
+      "key": "pray",
+      "value": "Pray"
+    },
+    {
+      "key": "pray_baked",
+      "value": "Pray"
+    },
+    {
+      "key": "shout",
+      "value": "Argue"
+    },
+    {
+      "key": "cheer",
+      "value": "Cheer"
+    },
+    {
+      "key": "salute",
+      "value": "Salute"
+    },
+    {
+      "key": "strike",
+      "value": "Hammer"
+    },
+    {
+      "key": "strike_baked",
+      "value": "Hammer"
+    },
+    {
+      "key": "build",
+      "value": "Hammer"
+    },
+    {
+      "key": "saw",
+      "value": "Hammer"
+    },
+    {
+      "key": "saw_baked",
+      "value": "Hammer"
+    },
+    {
+      "key": "attack",
+      "value": "Hammer"
+    },
+    {
+      "key": "practice",
+      "value": "Hammer"
+    },
+    {
+      "key": "punch",
+      "value": "Hammer"
+    },
+    {
+      "key": "talk",
+      "value": "Talk"
+    },
+    {
+      "key": "refuse",
+      "value": "Refuse"
+    },
+    {
+      "key": "stir",
+      "value": "Hands"
+    },
+    {
+      "key": "stir_baked",
+      "value": "Hands"
+    },
+    {
+      "key": "serve",
+      "value": "Hands"
+    },
+    {
+      "key": "serve_baked",
+      "value": "Hands"
+    }
+  ],
+  "defaultClip": "Idle",
+  "motionClipsComment": "주민 동작(09 9.0.12): VARCO 애니메이션 스튜디오(피아에 붙여 받음)와 Mixamo(X Bot, Without Skin) 동작을 Motions/{file}.anim으로 뽑는다(도구: Talehold/Main3D/VARCO 동작 가져오기). 고른 근거는 docs/art/main3d/motions/index.html. hold ≥ 0이면 그 시점에 멈춘 자세, yaw는 클립 방향 보정.",
+  "motionClips": [
+    {
+      "state": "Idle",
+      "file": "mx_idle_breathing",
+      "source": "Mixamo Breathing Idle",
+      "loop": true
+    },
+    {
+      "state": "Happy",
+      "file": "mx_idle_happy",
+      "source": "Mixamo Happy Idle",
+      "loop": true
+    },
+    {
+      "state": "Sulk",
+      "file": "mx_idle_angry",
+      "source": "Mixamo Standing Angrily(팔짱)",
+      "loop": true
+    },
+    {
+      "state": "Fidget",
+      "file": "mx_idle_weightshift",
+      "source": "Mixamo Weight Shift Idle",
+      "loop": true
+    },
+    {
+      "state": "Sad",
+      "file": "mx_idle_sad",
+      "source": "Mixamo Sad Idle",
+      "loop": true
+    },
+    {
+      "state": "Terrified",
+      "file": "mx_terrified",
+      "source": "Mixamo Terrified",
+      "loop": true
+    },
+    {
+      "state": "Tired",
+      "file": "mx_idle_yawn",
+      "source": "Mixamo Yawn",
+      "loop": true
+    },
+    {
+      "state": "Drunk",
+      "file": "mx_idle_drunk",
+      "source": "Mixamo Drunk Idle",
+      "loop": true
+    },
+    {
+      "state": "Injured",
+      "file": "mx_idle_injured",
+      "source": "Mixamo Injured Idle",
+      "loop": true
+    },
+    {
+      "state": "Walk",
+      "file": "mx_walk_standard",
+      "source": "Mixamo Standard Walk(제자리)",
+      "loop": true
+    },
+    {
+      "state": "Run",
+      "file": "mx_jog",
+      "source": "Mixamo Jogging(제자리)",
+      "loop": true
+    },
+    {
+      "state": "Limp",
+      "file": "limp",
+      "source": "VARCO 부상자 걸음",
+      "loop": true,
+      "yaw": 180.0
+    },
+    {
+      "state": "Sit",
+      "file": "mx_sit_floor",
+      "source": "Mixamo Sitting Idle(바닥)",
+      "loop": true
+    },
+    {
+      "state": "SitChair",
+      "file": "mx_sit_chair",
+      "source": "Mixamo Sitting Idle(의자)",
+      "loop": true
+    },
+    {
+      "state": "SitEat",
+      "file": "mx_sit_eat",
+      "source": "Mixamo Sitting Drinking(마시는 구간)",
+      "loop": true,
+      "start": 10.8,
+      "end": 14.2,
+      "yaw": 180.0,
+      "pingPong": true
+    },
+    {
+      "state": "Sleep",
+      "file": "mx_sleep",
+      "source": "Mixamo Sleeping Idle",
+      "loop": true
+    },
+    {
+      "state": "Dig",
+      "file": "mx_dig",
+      "source": "Mixamo Digging(삽질)",
+      "loop": true
+    },
+    {
+      "state": "Plant",
+      "file": "mx_plant",
+      "source": "Mixamo Plant A Plant(무릎 꿇고 심기)",
+      "loop": true
+    },
+    {
+      "state": "PickUp",
+      "file": "pickup",
+      "source": "VARCO 줍기",
+      "loop": true
+    },
+    {
+      "state": "Pray",
+      "file": "mx_pray",
+      "source": "Mixamo Praying(무릎 꿇고)",
+      "loop": true
+    },
+    {
+      "state": "Argue",
+      "file": "mx_argue",
+      "source": "Mixamo Standing Arguing",
+      "loop": true
+    },
+    {
+      "state": "Cheer",
+      "file": "mx_cheer",
+      "source": "Mixamo Cheering",
+      "loop": true
+    },
+    {
+      "state": "Salute",
+      "file": "mx_salute",
+      "source": "Mixamo Salute",
+      "loop": true
+    },
+    {
+      "state": "Hammer",
+      "file": "hammer",
+      "source": "VARCO 망치질",
+      "loop": true
+    },
+    {
+      "state": "Talk",
+      "file": "talk",
+      "source": "VARCO 손짓 대화",
+      "loop": true
+    },
+    {
+      "state": "Refuse",
+      "file": "refuse",
+      "source": "VARCO 손사래 치기",
+      "loop": true
+    },
+    {
+      "state": "Hands",
+      "file": "hands",
+      "source": "VARCO 손 모으기",
+      "loop": true
+    }
+  ],
+  "modelYaw": 180,
+  "species": [
+    {
+      "key": "orc",
+      "value": "garon"
+    },
+    {
+      "key": "dwarf",
+      "value": "bron"
+    },
+    {
+      "key": "human",
+      "value": "mira"
+    },
+    {
+      "key": "elf",
+      "value": "mira"
+    }
+  ],
+  "defaultModel": "mira",
+  "forestMargin": 12,
+  "camera": {
+    "fov": 30,
+    "pitchNear": 32,
+    "pitchDefault": 40,
+    "pitchFar": 52,
+    "distNear": 9,
+    "distDefault": 24,
+    "distFar": 60,
+    "zoomStep": 0.12,
+    "zoomLerp": 10,
+    "rotateSpeed": 90,
+    "panSpeed": 0.9
+  },
+  "pickRadius": 40,
+  "ringInner": 0.38,
+  "ringOuter": 0.46,
+  "frameWidth": 0.18,
+  "hoverColor": "F1E6CB",
+  "headHeight": 2.0,
+  "heights": [
+    {
+      "key": "garon",
+      "value": 1.85
+    },
+    {
+      "key": "gruk",
+      "value": 1.95
+    },
+    {
+      "key": "bron",
+      "value": 1.35
+    },
+    {
+      "key": "oswald",
+      "value": 1.3
+    },
+    {
+      "key": "riel",
+      "value": 1.78
+    },
+    {
+      "key": "ella",
+      "value": 1.72
+    },
+    {
+      "key": "thor",
+      "value": 1.8
+    },
+    {
+      "key": "mira",
+      "value": 1.62
+    },
+    {
+      "key": "hanel",
+      "value": 1.66
+    },
+    {
+      "key": "albert",
+      "value": 1.7
+    },
+    {
+      "key": "pia",
+      "value": 1.55
+    },
+    {
+      "key": "cedric",
+      "value": 1.74
+    }
+  ],
+  "defaultHeight": 1.7,
+  "props": [
+    {
+      "kind": "tree",
+      "models": [
+        "maple",
+        "pine",
+        "maple_b"
+      ],
+      "height": 3.8,
+      "shadows": true,
+      "alongDir": false
+    },
+    {
+      "kind": "rock",
+      "models": [
+        "rock"
+      ],
+      "height": 0.7,
+      "shadows": true,
+      "alongDir": false
+    },
+    {
+      "kind": "crop",
+      "models": [
+        "cabbage"
+      ],
+      "height": 0.36,
+      "shadows": false,
+      "alongDir": false
+    },
+    {
+      "kind": "fence",
+      "models": [
+        "fence"
+      ],
+      "height": 0.7,
+      "shadows": true,
+      "alongDir": true
+    }
+  ],
+  "uiThemeComment": "Main3D HUD(09 9.0.12) 장원 양식: Anno 1800류 상아색 종이 판 + 놋쇠 겹줄 테두리 + 남색 상단 띠·메달 아이콘, 제목 명조. 색 이름은 UiTheme 속성 이름. Main 장면은 양피지 그대로.",
+  "uiTheme": [
+    {
+      "key": "Parchment",
+      "value": "EFE7D4F7"
+    },
+    {
+      "key": "ParchmentDark",
+      "value": "E3D6B9"
+    },
+    {
+      "key": "Border",
+      "value": "3E3124"
+    },
+    {
+      "key": "BorderLight",
+      "value": "B08F58"
+    },
+    {
+      "key": "Gold",
+      "value": "B5893C"
+    },
+    {
+      "key": "GoldLight",
+      "value": "EAD7A6"
+    },
+    {
+      "key": "Ink",
+      "value": "2B2219"
+    },
+    {
+      "key": "InkMuted",
+      "value": "6E6251"
+    },
+    {
+      "key": "Good",
+      "value": "4D7A38"
+    },
+    {
+      "key": "Bad",
+      "value": "A63A2E"
+    },
+    {
+      "key": "Alert",
+      "value": "C23B2C"
+    },
+    {
+      "key": "Urgent",
+      "value": "F1CDBD"
+    },
+    {
+      "key": "Heart",
+      "value": "B9506A"
+    },
+    {
+      "key": "HeaderBand",
+      "value": "1E2C42"
+    },
+    {
+      "key": "Shadow",
+      "value": "0000004D"
+    },
+    {
+      "key": "Navy",
+      "value": "1B2940"
+    },
+    {
+      "key": "NavyLight",
+      "value": "34496A"
+    },
+    {
+      "key": "BarInk",
+      "value": "F1E6CB"
+    }
+  ],
+  "uiStyle": "estate",
+  "uiTitleFonts": [
+    "Noto Serif KR",
+    "Batang",
+    "바탕",
+    "AppleMyungjo"
+  ],
+  "decorInset": 0.22,
+  "modelYawFix": [
+    {
+      "key": "piece_door_frame",
+      "value": 90
+    }
+  ]
+}

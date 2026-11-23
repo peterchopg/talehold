@@ -1,0 +1,364 @@
+using System.Collections.Generic;
+using System.Linq;
+using Talehold.Sim.AI;
+using Talehold.Sim.Core;
+using Talehold.Sim.Fortress;
+using Talehold.View.Battle;
+using Talehold.View.Bubbles;
+using Talehold.View.Characters;
+using Talehold.View.Events;
+using Talehold.View.Feed;
+using Talehold.View.Info;
+using Talehold.View.Map;
+using Talehold.View.Portraits;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Talehold.View.Main3D
+{
+    /// <summary>
+    /// Main3D 장면(09 9.0.12): 실제 Sim·HUD·패널은 Main과 같고, 세계 화면만 칠한 디오라마로 바꾼다.
+    /// 2D 화이트박스 맵·표식은 선택 상태와 패널이 쓰는 격자 때문에 만들되 숨긴다.
+    ///
+    /// 조작: 좌클릭 주민 선택 · 우클릭 선택 주민 이동 · 왼쪽 끌기/WASD 이동 · 휠 확대 · Q/E·가운데 끌기 회전
+    ///       Space 일시정지 · 1/2/3 속도 · F 따라가기
+    /// </summary>
+    [RequireComponent(typeof(SimRunner))]
+    public sealed class Main3DBootstrap : MonoBehaviour
+    {
+        public Main3DArt Art;
+        /// <summary>에디터 도구가 구운 지형(맵 ID와 함께). 다른 맵이면 실행 중에 만든다.</summary>
+        public Terrain BakedTerrain;
+        public string BakedMapId;
+
+        SimRunner _runner;
+        Main3DConfig _cfg;
+        WhiteboxMapView _map2d;
+        CharacterMarkers _markers;
+        SpeechBubbles _bubbles;
+        FeedPanel _feed;
+        PortraitPanel _portraits;
+        InfoPanel _info;
+        PhasePanel _phase;
+        DeploymentPanel _deploy;
+        DecisionPanel _decisions;
+        Jobs.JobBoardPanel _jobs;
+        Fortress.FacilityBoardPanel _facilities;
+        Ui.GameHud _hud;
+        Main3DCamera _cam;
+        Main3DMap _map;
+        Main3DResidents _residents;
+        Main3DOverlay _overlay;
+        CharacterId? _following;
+        MeshFilter _facilityFrame, _hoverFrame;
+        Transform _hoverRing;
+        RectInt? _hoverArea;
+        readonly HashSet<string> _open = new HashSet<string>();
+        readonly HashSet<string> _wantOpen = new HashSet<string>();
+        /// <summary>자동 캡처용: 이 화면 점에 마우스가 있는 것처럼 강조한다(null이면 실제 마우스).</summary>
+        public Vector2? HoverOverride;
+        bool _mapDirty, _built;
+
+        public Main3DCamera CameraRig => _cam;
+        public Main3DResidents Residents => _residents;
+        public CharacterMarkers Markers => _markers;
+        public SimRunner Runner => _runner;
+        /// <summary>맵 보기(건물 열기 등 확인 캡처용).</summary>
+        public Main3DMap MapView => _map;
+        public Ui.GameHud Hud => _hud;
+
+        void Start() => Build();
+
+        void OnDestroy() => Ui.UiTheme.ResetPalette(); // 다른 장면(Main)은 양피지 그대로
+
+        /// <summary>Sim이 준비된 뒤 화면을 만든다. 에디터 스냅샷 도구도 직접 부른다.</summary>
+        public bool Build()
+        {
+            if (_built) return true;
+            _runner = GetComponent<SimRunner>();
+            if (!_runner.Begin() || Art == null) return false;
+            var world = _runner.World;
+            var data = _runner.Data;
+            _cfg = Main3DConfig.Load();
+            Ui.UiTheme.Use(_cfg.uiTheme.Select(p => (p.key, p.value)), // 패널을 짓기 전에 팔레트·양식부터
+                _cfg.uiStyle == "estate" ? Ui.UiTheme.HudStyle.Estate : Ui.UiTheme.HudStyle.Parchment, _cfg.uiTitleFonts);
+
+            // 숨긴 2D: 선택 상태(CharacterMarkers)와 격자를 쓰는 패널을 위해
+            _map2d = new GameObject("Map 2D (hidden)").AddComponent<WhiteboxMapView>();
+            _map2d.transform.SetParent(transform, false);
+            _map2d.Build(world.Map.Def, data.Strings, data.Balance.PlaceholderArt);
+            _markers = new GameObject("Characters 2D (hidden)").AddComponent<CharacterMarkers>();
+            _markers.transform.SetParent(transform, false);
+            _markers.Build(world, _map2d.Grid, data.Balance.PlaceholderArt);
+
+            var grid = world.Map.Grid;
+            _cam = new GameObject("Main3D Camera").AddComponent<Main3DCamera>();
+            _cam.transform.SetParent(transform, false);
+            _cam.tag = "MainCamera";
+            _cam.Build(_cfg.camera, new RectInt(0, 0, grid.Width, grid.Height), Art.post, Art.rendererIndex);
+            var start = world.Map.Def.Spawn ?? new[] { grid.Width / 2, grid.Height / 2 };
+            _cam.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
+            foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                if (c != _cam.Camera) c.gameObject.SetActive(false); // 장면의 기본 카메라는 끈다
+
+            _map = new GameObject("Diorama").AddComponent<Main3DMap>();
+            _map.transform.SetParent(transform, false);
+            var baked = BakedTerrain != null && BakedMapId == world.Map.Def.Id ? BakedTerrain : null;
+            if (BakedTerrain != null && baked == null) BakedTerrain.gameObject.SetActive(false);
+            _map.FurnitureDefs = data.Furniture;
+            _map.Build(world.Map.Def, data.Balance.PlaceholderArt, data.Balance.World3d, Art, _cfg, _cam, baked);
+
+            _residents = new GameObject("Residents 3D").AddComponent<Main3DResidents>();
+            _residents.transform.SetParent(transform, false);
+            _residents.Build(world, data, Art, _cfg, _cam);
+            _markers.Focused = id => { var at = _residents.PositionOf(id); if (at.HasValue) _cam.Target = at.Value; };
+
+            _bubbles = new GameObject("Bubbles (data)").AddComponent<SpeechBubbles>();
+            _bubbles.transform.SetParent(transform, false);
+            _bubbles.Build(world, data, _markers, _cam.Camera, _map2d);
+            _markers.HasBubble = id => _bubbles.Board.Active.Any(b => b.Speaker == id);
+            _overlay = new GameObject("Overlay 3D").AddComponent<Main3DOverlay>();
+            _overlay.transform.SetParent(transform, false);
+            _overlay.Build(world, _residents, _bubbles.Board);
+
+            _feed = Make<FeedPanel>("Feed"); _feed.Build(world, data, _markers, _cam.Camera);
+            _portraits = Make<PortraitPanel>("Portraits"); _portraits.Build(world, data, _markers, _cam.Camera);
+            _info = Make<InfoPanel>("Info"); _info.Build(_runner);
+            _portraits.OpenInfo = _info.Show;
+            _overlay.Warned = () => _portraits.Rows.Where(r => r.Warnings != Portraits.PortraitWarnings.None).Select(r => r.Id);
+            _phase = Make<PhasePanel>("Phase"); _phase.Build(_runner);
+            _decisions = Make<DecisionPanel>("Decisions"); _decisions.Build(_runner);
+            _jobs = Make<Jobs.JobBoardPanel>("Jobs"); _jobs.Build(_runner);
+            _facilities = Make<Fortress.FacilityBoardPanel>("Facilities"); _facilities.Build(_runner);
+            _facilities.PlacementCenter = () => World3D.World3dPlan.ToTile(_cam.Target);
+            _facilities.FocusPlacement = tile => { _following = null; _cam.Target = World3D.World3dPlan.ToWorld(tile.X, tile.Y); };
+            world.Events.Subscribe(OnSimEvents);
+
+            _hud = Make<Ui.GameHud>("HUD");
+            _hud.Build(_runner, _markers, null, _feed, _portraits, _info, _decisions, _jobs, _facilities); // 화면 오버레이
+            _hud.OnToggleFollow = ToggleFollow;
+            _hud.FacilityArea = place => _map.AreaOf(place);
+            _hud.OnFacilitySelection = place => ShowFrame(place == null ? null : _map.AreaOf(place));
+            _hud.OnScenerySelection = t => ShowFrame(t.HasValue ? new RectInt(t.Value.X, t.Value.Y, 1, 1) : (RectInt?)null); // 자원 칸도 같은 테
+            var frameGo = new GameObject("FacilityFrame", typeof(MeshFilter), typeof(MeshRenderer));
+            frameGo.transform.SetParent(transform, false);
+            frameGo.GetComponent<MeshRenderer>().sharedMaterial = Art.selection;
+            frameGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            frameGo.SetActive(false);
+            _facilityFrame = frameGo.GetComponent<MeshFilter>();
+            // 마우스 올림 강조(07 7.3): 옅은 상아색 테·고리
+            var hoverMat = new Material(Art.selection);
+            if (ColorUtility.TryParseHtmlString("#" + _cfg.hoverColor, out var hc)) hoverMat.SetColor("_BaseColor", hc);
+            _hoverFrame = MakeFlat("HoverFrame", hoverMat).GetComponent<MeshFilter>();
+            _hoverRing = MakeFlat("HoverRing", hoverMat).transform;
+            _hoverRing.GetComponent<MeshFilter>().sharedMesh = Main3DPlan.RingMesh(_cfg.ringOuter + 0.02f, _cfg.ringOuter + 0.07f, 40);
+            _hud.IsFollowing = id => _following == id;
+            _deploy = Make<DeploymentPanel>("Deployment"); _deploy.Build(_runner);
+            _deploy.Mount((RectTransform)_hud.Canvas.transform);
+            _hud.OnWar = _deploy.Toggle;
+            _phase.Mount((RectTransform)_hud.Canvas.transform);
+            _bubbles.Blockers = _hud.Blockers;
+
+            foreach (var go in new[] { _map2d.gameObject, _markers.gameObject, _bubbles.gameObject }) go.SetActive(false);
+            _built = true;
+            Refresh(true);
+            return true;
+        }
+
+        T Make<T>(string name) where T : Component
+        {
+            var t = new GameObject(name).AddComponent<T>();
+            t.transform.SetParent(transform, false);
+            return t;
+        }
+
+        void OnSimEvents(System.Collections.Generic.IReadOnlyList<SimEvent> batch)
+        {
+            foreach (var e in batch)
+                if (e is FacilitiesChanged || e is SceneryCleared) _mapDirty = true;
+        }
+
+        void Update()
+        {
+            if (!_built) return;
+            if (_mapDirty)
+            {
+                _mapDirty = false;
+                _open.Clear(); // 다시 그린 맵은 모두 닫힌 채로 시작한다
+                _map.Rebuild(_runner.World.Map.Def, _runner.Data.Balance.PlaceholderArt, _runner.Data.Balance.World3d);
+            }
+            HandleInput();
+            Refresh(false);
+        }
+
+        /// <summary>그리기만. 에디터 도구가 틱을 직접 돌린 뒤 부른다.</summary>
+        public void Refresh(bool everything)
+        {
+            float alpha = _runner.Paused ? 1f : _runner.TickAlpha;
+            _markers.Refresh(_runner.World, alpha); // 숨김: 선택·이름 상태만 갱신
+            _residents.Refresh(_runner.World, alpha, _markers.Selected);
+            if (_following.HasValue)
+            {
+                var at = _markers.Selected == _following ? _residents.PositionOf(_following.Value) : null;
+                if (at.HasValue) _cam.Target = at.Value; else _following = null;
+            }
+            _cam.ApplyHour(_runner.World.Clock.MinuteOfDay / 60f);
+            _cam.Apply();
+            if (!Application.isPlaying) _overlay.Refresh(_cam, _markers.Selected); // 실행 중엔 LateUpdate에서(카메라가 다 움직인 뒤)
+            if (everything) _hud?.Refresh();
+            _deploy?.Refresh();
+            _phase?.Refresh();
+        }
+
+        /// <summary>코루틴·입력이 카메라를 옮긴 뒤 이름표·말풍선을 투영한다(07 7.3 Main3D 1층).</summary>
+        void LateUpdate()
+        {
+            if (!_built) return;
+            UpdateOpenBuildings();
+            _map.UpdateDoors(_residents.AnyNear, Time.unscaledDeltaTime * (_runner.Paused ? 0f : 1f)); // 문 여닫기 (09 9.0.6)
+            _cam.Apply();
+            _overlay.Refresh(_cam, _markers.Selected);
+        }
+
+        /// <summary>
+        /// 열린 건물(15.2 3D 보기 규칙): 고른 시설 · 시점 고정한 주민이 들어가 있는 건물 · 가까이(확대 interiorZoom 이하)
+        /// 화면 가운데 칸이 안에 있는 건물. 상태가 바뀐 건물만 전환한다.
+        /// </summary>
+        void UpdateOpenBuildings()
+        {
+            _wantOpen.Clear();
+            if (_hud.SelectedFacility != null) _wantOpen.Add(_hud.SelectedFacility);
+            if (_following.HasValue)
+            {
+                var c = _runner.World.Characters.Get(_following.Value);
+                if (c != null) { var p = _map.PlaceAt(c.Position); if (p != null) _wantOpen.Add(p); }
+            }
+            if (_cam.Zoom01 <= _cfg.interiorZoom)
+            {
+                var p = _map.PlaceAt(World3D.World3dPlan.ToTile(_cam.Target));
+                if (p != null) _wantOpen.Add(p);
+            }
+            foreach (var p in _open) if (!_wantOpen.Contains(p)) _map.SetOpen(p, false);
+            foreach (var p in _wantOpen) if (!_open.Contains(p)) _map.SetOpen(p, true);
+            _open.Clear();
+            _open.UnionWith(_wantOpen);
+        }
+
+        GameObject MakeFlat(string name, Material mat)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(transform, false);
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.SetActive(false);
+            return go;
+        }
+
+        /// <summary>
+        /// 마우스 올림 강조(07 7.3 Main3D 마우스 올림): 누르면 고를 대상(주민 → 건물 → 자원)을 옅게 보인다.
+        /// 고른 대상은 빼고, 테 메시는 대상 칸이 바뀔 때만 다시 만든다.
+        /// </summary>
+        void UpdateHover(Vector2? screen)
+        {
+            CharacterId? who = null;
+            RectInt? area = null;
+            if (screen.HasValue && !_facilities.InPlacement)
+            {
+                who = _residents.Pick(screen.Value);
+                if (who == _markers.Selected) who = null;
+                if (!who.HasValue && _residents.Pick(screen.Value) == null)
+                {
+                    var tile = _cam.TileUnder(screen.Value);
+                    if (tile.HasValue)
+                    {
+                        string place = _map.PlaceAt(tile.Value);
+                        if (place != null && _runner.World.Map.Facilities.Find(place) != null)
+                        {
+                            if (place != _hud.SelectedFacility) area = _map.AreaOf(place);
+                        }
+                        else if (_runner.World.Map.ResourceAt(tile.Value) != null)
+                            area = new RectInt(tile.Value.X, tile.Value.Y, 1, 1);
+                    }
+                }
+            }
+            _overlay.Hovered = who;
+            var feet = who.HasValue ? _residents.PositionOf(who.Value) : null;
+            _hoverRing.gameObject.SetActive(feet.HasValue);
+            if (feet.HasValue) _hoverRing.localPosition = feet.Value + new Vector3(0, 0.025f, 0);
+            if (!area.Equals(_hoverArea))
+            {
+                _hoverArea = area;
+                if (_hoverFrame.sharedMesh != null) Destroy(_hoverFrame.sharedMesh);
+                _hoverFrame.sharedMesh = area.HasValue ? Main3DPlan.FrameMesh(area.Value, area.Value.width * area.Value.height <= 1 ? _cfg.frameWidth * 0.4f : _cfg.frameWidth * 0.6f) : null;
+                _hoverFrame.transform.localPosition = new Vector3(0, 0.035f, 0);
+            }
+            _hoverFrame.gameObject.SetActive(area.HasValue);
+        }
+
+        /// <summary>시설 건물 바닥 가운데(월드). 자동 캡처가 카메라를 옮길 때 쓴다.</summary>
+        public Vector3? FacilityCenter(string place)
+        {
+            var area = _map.AreaOf(place);
+            return area.HasValue ? Main3DPlan.CenterOf(area.Value) : (Vector3?)null;
+        }
+
+        /// <summary>고른 시설·자원 바닥 둘레의 놋쇠 테(07 7.3 Main3D 2층). 시설과 자원 선택은 서로 배타라 하나를 같이 쓴다.</summary>
+        void ShowFrame(RectInt? area)
+        {
+            _facilityFrame.gameObject.SetActive(area.HasValue);
+            if (!area.HasValue) return;
+            if (_facilityFrame.sharedMesh != null) Destroy(_facilityFrame.sharedMesh);
+            _facilityFrame.sharedMesh = Main3DPlan.FrameMesh(area.Value, area.Value.width * area.Value.height <= 1 ? _cfg.frameWidth * 0.6f : _cfg.frameWidth);
+            _facilityFrame.transform.localPosition = new Vector3(0, 0.04f, 0);
+        }
+
+        void ToggleFollow(CharacterId id)
+        {
+            if (_following == id) _following = null;
+            else if (_markers.Selected == id) _following = id;
+            _hud?.Refresh();
+        }
+
+        void HandleInput()
+        {
+            var keyboard = Keyboard.current;
+            var mouse = Mouse.current;
+            bool overUi = Ui.GameHud.PointerOverUi();
+            if (keyboard != null)
+            {
+                if (keyboard.escapeKey.wasPressedThisFrame) { _hud.SelectScenery(null); _hud.SelectFacility(null); }
+                if (!_info.Open.HasValue && !_jobs.IsOpen && !_facilities.IsOpen && !_deploy.IsOpen) // 07 7.8·7.5·7.9: 창이 열리면 시간 조작 막기
+                {
+                    if (keyboard.spaceKey.wasPressedThisFrame) _runner.Paused = !_runner.Paused;
+                    if (keyboard.digit1Key.wasPressedThisFrame) _runner.SpeedIndex = 0;
+                    if (keyboard.digit2Key.wasPressedThisFrame) _runner.SpeedIndex = 1;
+                    if (keyboard.digit3Key.wasPressedThisFrame) _runner.SpeedIndex = 2;
+                    if (keyboard.fKey.wasPressedThisFrame && _markers.Selected.HasValue) ToggleFollow(_markers.Selected.Value);
+                }
+            }
+            if (_cam.HandleInput(overUi)) _following = null;
+            UpdateHover(HoverOverride ?? (mouse == null || overUi ? (Vector2?)null : mouse.position.ReadValue()));
+            if (mouse == null || overUi) return;
+            var screen = mouse.position.ReadValue();
+            var tile = _cam.TileUnder(screen);
+            if (_facilities.InPlacement)
+            {
+                if (tile.HasValue) _facilities.PointPlacement(tile.Value, mouse.delta.ReadValue().sqrMagnitude > 0f, mouse.leftButton.wasReleasedThisFrame && !_cam.WasDrag);
+                return;
+            }
+            if (mouse.leftButton.wasReleasedThisFrame && !_cam.WasDrag)
+            {
+                _markers.Selected = _residents.Pick(screen);
+                // 주민이 아니면 건물(07 7.3 Main3D 2층 시설), 그것도 아니면 자원
+                string place = !_markers.Selected.HasValue && tile.HasValue ? _map.PlaceAt(tile.Value) : null;
+                bool facility = place != null && _runner.World.Map.Facilities.Find(place) != null;
+                _hud.SelectFacility(facility ? place : null);
+                bool scenery = !_markers.Selected.HasValue && !facility && tile.HasValue && _runner.World.Map.ResourceAt(tile.Value) != null;
+                _hud.SelectScenery(scenery ? tile : null);
+            }
+            if (tile.HasValue && mouse.rightButton.wasPressedThisFrame && _markers.Selected.HasValue)
+                _runner.World.Enqueue(new DebugMoveCommand(_markers.Selected.Value, tile.Value));
+        }
+    }
+}

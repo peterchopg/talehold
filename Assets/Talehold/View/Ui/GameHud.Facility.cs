@@ -1,0 +1,240 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Talehold.Data;
+using Talehold.Sim.Core;
+using Talehold.Sim.Fortress;
+using Talehold.View.Fortress;
+using Talehold.View.Portraits;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Talehold.View.Ui
+{
+    /// <summary>
+    /// 장원 HUD 2층 시설 카드(07 7.3 Main3D 2층 시설): 주민 카드와 같은 자리·같은 틀.
+    /// 이름·단계 · 하는 일 · 생산 사슬(또는 효과) · 일꾼 얼굴 · 경고 한 줄 · [강화] [일꾼 배치] [자세히] · 효과 요약.
+    /// </summary>
+    public sealed partial class GameHud
+    {
+        const int MaxFacilityFaces = 4;
+
+        string _facility;
+        RectTransform _fCard, _fWarn, _fFaceRow;
+        Text _fGlyph, _fName, _fSub, _fDesc, _fChain, _fWorkers, _fWarnText, _fFoot, _fOrderLabel;
+        Button _fOrder;
+        readonly List<(RectTransform root, Image face)> _fFaces = new List<(RectTransform, Image)>();
+        readonly List<CharacterId> _fFaceIds = new List<CharacterId>();
+
+        /// <summary>고른 시설 ID가 바뀌면 부른다(3D 바닥 테).</summary>
+        public System.Action<string> OnFacilitySelection;
+        public string SelectedFacility => _facility;
+
+        /// <summary>시설을 고른다(null이면 푼다). 주민·자원 선택은 풀린다.</summary>
+        public void SelectFacility(string id)
+        {
+            if (id != null && _runner.World.Map?.Facilities.Find(id) == null) id = null;
+            if (id != null) { _markers.Selected = null; SelectScenery(null); }
+            if (_facility == id) return;
+            _facility = id;
+            OnFacilitySelection?.Invoke(id);
+            Refresh(true);
+        }
+
+        void BuildFacilityCard(RectTransform root)
+        {
+            var s = _data.Strings;
+            _fCard = UiKit.Panel(root, "Facility Card").Place(new Vector2(1, 0), new Vector2(-12, 12), new Vector2(CardW, CardH));
+            var inner = UiKit.Inner(_fCard);
+
+            var frame = UiKit.Image(inner, "Emblem", UiTheme.Circle, UiTheme.Navy, false).rectTransform;
+            frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 1);
+            frame.pivot = new Vector2(0.5f, 0.5f);
+            frame.anchoredPosition = new Vector2(0, 6);
+            frame.sizeDelta = new Vector2(116, 116);
+            _fGlyph = UiKit.Text(frame, "Glyph", 46, UiTheme.GoldLight, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _fGlyph.rectTransform.Fill();
+            UiKit.Image(frame, "Ring", UiTheme.Ring, Color.white, false).rectTransform.Fill(-4, -4, -4, -4);
+
+            UiKit.Button(inner, "Close", () => SelectFacility(null), out var x, 16)
+                .GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(-12, -12), new Vector2(28, 28));
+            x.text = "✕";
+
+            _fName = UiKit.Text(inner, "Name", 26, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _fName.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop), new Vector2(CardW - 40, 34));
+            _fSub = UiKit.Text(inner, "Sub", 14, UiTheme.InkMuted, TextAnchor.MiddleCenter);
+            _fSub.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 34), new Vector2(CardW - 40, 22));
+
+            var desc = UiKit.Image(inner, "Desc", UiTheme.PanelPlain, UiTheme.ParchmentDark).rectTransform;
+            desc.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 62), new Vector2(CardW - 36, 48));
+            _fDesc = UiKit.Text(desc, "Text", 14, UiTheme.Ink);
+            _fDesc.rectTransform.Fill(12, 2, 12, 2);
+
+            _fChain = UiKit.Text(inner, "Chain", 17, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _fChain.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 118), new Vector2(CardW - 40, 30));
+            _fChain.font = UiTheme.TitleFont;
+            UiKit.Image(inner, "Rule", UiTheme.Rule, Color.white, false).rectTransform
+                .Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 152), new Vector2(CardW - 60, 4));
+
+            _fWorkers = UiKit.Text(inner, "Workers", 14, UiTheme.Ink);
+            _fWorkers.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 160), new Vector2(CardW - 40, 22));
+            _fFaceRow = UiKit.Rect("Faces", inner).Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 186), new Vector2(CardW - 40, 36));
+            for (int i = 0; i < MaxFacilityFaces; i++)
+            {
+                int index = i;
+                var ring = UiKit.Image(_fFaceRow, "Face " + i, UiTheme.Circle, UiTheme.BorderLight, false);
+                ring.raycastTarget = true;
+                var r = ring.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(i * 44, 0), new Vector2(36, 36));
+                var b = ring.gameObject.AddComponent<Button>();
+                b.targetGraphic = ring;
+                b.onClick.AddListener(() => { if (index < _fFaceIds.Count) _portraits.Click(_fFaceIds[index]); });
+                var back = UiKit.Image(r, "Back", UiTheme.Circle, UiTheme.ParchmentDark, false);
+                back.rectTransform.Fill(3, 3, 3, 3);
+                var face = UiKit.Image(back.transform, "Face", null, Color.white, false);
+                face.rectTransform.Fill(1, 1, 1, 1);
+                face.preserveAspect = true;
+                HudTip.On(ring, () => index < _fFaceIds.Count ? _runner.World.Characters.Get(_fFaceIds[index])?.Name : null);
+                _fFaces.Add((r, face));
+            }
+
+            _fWarn = UiKit.Image(inner, "Warn", UiTheme.PanelPlain, new Color(UiTheme.Bad.r, UiTheme.Bad.g, UiTheme.Bad.b, 0.12f)).rectTransform;
+            _fWarn.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 232), new Vector2(CardW - 36, 40));
+            UiKit.Image(_fWarn, "Stripe", UiTheme.Bar, UiTheme.Bad).rectTransform.Place(new Vector2(0, 0.5f), Vector2.zero, new Vector2(4, 40));
+            _fWarnText = UiKit.Text(_fWarn, "Text", 14, UiTheme.Ink);
+            _fWarnText.rectTransform.Fill(12, 2, 10, 2);
+
+            float bw = (CardW - 36 - 16) / 3f;
+            _fOrder = UiKit.Button(inner, "Order", OrderFacility, out _fOrderLabel, 13);
+            _fOrderLabel.lineSpacing = 0.9f; // "강화" 아래 줄에 비용
+            _fOrder.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(18, 40), new Vector2(bw, 34));
+            _fOrderLabel.font = UiTheme.TitleFont;
+            HudTip.On(_fOrder, OrderTip);
+            var jobs = UiKit.Button(inner, "Workers", () => _jobs.Toggle(), out var jobsLabel, 15);
+            jobs.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(18 + bw + 8, 40), new Vector2(bw, 34));
+            jobsLabel.text = s.Get("hud.fac.workers_btn");
+            jobsLabel.font = UiTheme.TitleFont;
+            var more = UiKit.Button(inner, "More", () => _facilities?.Toggle(), out var moreLabel, 15);
+            more.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(18 + 2 * (bw + 8), 40), new Vector2(bw, 34));
+            moreLabel.text = s.Get("hud.card.more");
+            moreLabel.font = UiTheme.TitleFont;
+
+            _fFoot = UiKit.Text(inner, "Foot", 13, UiTheme.InkMuted, TextAnchor.MiddleCenter);
+            _fFoot.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(CardW - 40, 22));
+            _fCard.gameObject.SetActive(false);
+        }
+
+        void RefreshFacilityCard(World world)
+        {
+            if (_markers.Selected.HasValue && _facility != null) { _facility = null; OnFacilitySelection?.Invoke(null); }
+            var entry = _facility == null ? null : world.Map?.Facilities.Find(_facility);
+            _fCard.gameObject.SetActive(entry != null);
+            if (entry == null) return;
+            var s = _data.Strings;
+            var row = FacilityBoardModel.Rows(world).FirstOrDefault(r => r.Def.Id == entry.Def.Id);
+            string name = FacilityOrders.PlaceName(_data, entry.Def.Id);
+            _fGlyph.text = name.Substring(0, 1);
+            _fName.text = name;
+            string level = row?.Building != null ? s.Get("facilities.building", row.Building.Value.ToString(), row.Progress.ToString())
+                : entry.Level <= 0 ? s.Get("facilities.unbuilt") : s.Get("facilities.level", entry.Level.ToString(), entry.Def.Levels.Count.ToString());
+            _fSub.text = entry.Def.Growth == FacilityGrowths.Demand ? level + " · " + s.Get("facilities.demand") : level;
+            string descKey = "facility.desc." + entry.Def.Id;
+            _fDesc.text = s.Has(descKey) ? s.Get(descKey) : "";
+
+            // 생산 사슬: 이 시설이 일터인 직무의 산출. 없으면 효과.
+            var jobs = _data.Jobs.Where(j => j.Workplace == entry.Def.Id).OrderBy(j => j.Id, System.StringComparer.Ordinal).ToList();
+            var output = jobs.Select(j => j.Output).FirstOrDefault(o => o != null);
+            string effects = EffectsText(entry.Def.Level(entry.Level));
+            _fChain.text = output == null ? effects
+                : output.Input != null ? s.Get("hud.fac.chain", Item(output.Input), Item(output.Item), output.PerHour.ToString("0.#", CultureInfo.InvariantCulture))
+                : s.Get("hud.fac.chain_free", Item(output.Item), output.PerHour.ToString("0.#", CultureInfo.InvariantCulture));
+
+            // 일꾼: 그 직무를 가진 주민 · 지금 건물 안에 있는 수
+            var area = FacilityArea?.Invoke(entry.Def.Id);
+            var present = world.Characters.Present().ToList();
+            var workers = present.Where(c => c.JobId != null && jobs.Any(j => j.Id == c.JobId)).OrderBy(c => c.Id.Value).ToList();
+            int inside = area.HasValue ? present.Count(c => area.Value.Contains(new Vector2Int(c.Position.X, c.Position.Y))) : 0;
+            _fWorkers.text = jobs.Count > 0 ? s.Get("hud.fac.workers", workers.Count.ToString(), inside.ToString()) : s.Get("hud.fac.no_workers_job", inside.ToString());
+            _fFaceIds.Clear();
+            for (int i = 0; i < _fFaces.Count; i++)
+            {
+                var c = i < workers.Count ? workers[i] : null;
+                _fFaces[i].root.gameObject.SetActive(c != null);
+                if (c == null) continue;
+                _fFaceIds.Add(c.Id);
+                var emotion = _portraits.Rows.FirstOrDefault(r => r.Id == c.Id)?.Emotion ?? EmotionIds.Calm;
+                _fFaces[i].face.sprite = Art.ArtRegistry.Current.Portrait(c.ArchetypeId, emotion)
+                    ?? PlaceholderPortrait.Get(_data.Balance.PlaceholderArt, c.ArchetypeId, c.RaceId, c.JobId, emotion);
+                _fFaces[i].face.enabled = _fFaces[i].face.sprite != null;
+            }
+            bool hasFaces = workers.Count > 0;
+            _fFaceRow.gameObject.SetActive(hasFaces);
+
+            // 경고 한 줄
+            string warn = world.DamagedFacilities.Contains(entry.Def.Id) ? s.Get("hud.fac.warn.damaged")
+                : row?.Building != null ? s.Get("hud.fac.warn.building", row.Building.Value.ToString(), row.Progress.ToString())
+                : jobs.Count > 0 && workers.Count == 0 && entry.Level > 0 ? s.Get("hud.fac.warn.no_workers")
+                : entry.TurnedAwayCount > 0 ? s.Get("hud.fac.warn.turned_away", entry.TurnedAwayCount.ToString())
+                : null;
+            _fWarn.gameObject.SetActive(warn != null);
+            if (warn != null) _fWarnText.text = warn;
+            float shift = (hasFaces ? 0 : 40) + (warn != null ? 0 : 50);
+            _fWarn.anchoredPosition = new Vector2(0, -CardTop - 232 + (hasFaces ? 0 : 40));
+
+            // 강화·짓기
+            if (row?.Build != null && row.NextCost != null)
+            {
+                string cost = s.Get("hud.fac.cost", row.NextCost.Silver.ToString(), row.NextCost.Material.ToString());
+                _fOrderLabel.text = s.Get(row.Build.Value ? "hud.fac.build" : "hud.fac.upgrade", cost);
+                _fOrder.interactable = row.Blocked == null && row.Building == null;
+                _fOrder.image.color = _fOrder.interactable ? UiTheme.Navy : UiTheme.ParchmentDark;
+                _fOrderLabel.color = _fOrder.interactable ? UiTheme.BarInk : UiTheme.InkMuted;
+            }
+            else
+            {
+                _fOrderLabel.text = s.Get("hud.fac.max");
+                _fOrder.interactable = false;
+                _fOrder.image.color = UiTheme.ParchmentDark;
+                _fOrderLabel.color = UiTheme.InkMuted;
+            }
+            _fFoot.text = output == null || effects == s.Get("hud.fac.no_effects") ? "" : effects;
+            _fCard.sizeDelta = new Vector2(CardW, CardH - shift);
+        }
+
+        /// <summary>장소 → 3D 건물 칸 사각형(부트스트랩이 디오라마에서 넘긴다). 지금 안에 있는 사람 수를 센다.</summary>
+        public System.Func<string, RectInt?> FacilityArea;
+
+        string Item(string id) => _data.Strings.Has("item." + id) ? _data.Strings.Get("item." + id) : id;
+
+        string EffectsText(FacilityLevelDef level)
+        {
+            var s = _data.Strings;
+            if (level == null || level.Effects.Count == 0) return s.Get("hud.fac.no_effects");
+            var parts = new List<string>();
+            foreach (var kv in level.Effects.OrderBy(k => k.Key, System.StringComparer.Ordinal))
+            {
+                string key = "facility.effect." + kv.Key;
+                if (s.Has(key)) parts.Add(s.Get(key, kv.Value.ToString("0.##", CultureInfo.InvariantCulture)));
+            }
+            return parts.Count == 0 ? s.Get("hud.fac.no_effects") : string.Join(" · ", parts);
+        }
+
+        void OrderFacility()
+        {
+            if (_facility == null) return;
+            var row = FacilityBoardModel.Rows(_runner.World).FirstOrDefault(r => r.Def.Id == _facility);
+            if (row?.Build == null || row.Blocked != null) return;
+            _runner.World.Enqueue(row.Build.Value ? (Command)new OrderBuildCommand(_facility) : new OrderUpgradeCommand(_facility));
+            Refresh(true);
+        }
+
+        string OrderTip()
+        {
+            if (_facility == null) return null;
+            var row = FacilityBoardModel.Rows(_runner.World).FirstOrDefault(r => r.Def.Id == _facility);
+            if (row?.NextCost == null) return null;
+            var s = _data.Strings;
+            string cost = s.Get("facilities.cost", row.NextCost.Silver.ToString(), row.NextCost.Material.ToString(), row.NextCost.Work.ToString());
+            return row.Blocked == null ? cost : cost + "\n" + s.Get(row.Blocked);
+        }
+    }
+}

@@ -107,6 +107,43 @@ namespace Talehold.Sim.Fortress
             return null;
         }
 
+        /// <summary>
+        /// 출발 칸에서 모든 칸까지 걷는 비용(다익스트라, FindPath와 같은 이동 규칙·비용). 닿지 않는 칸은 −1.
+        /// 자리 고르기(15.3)가 후보 자리마다 길을 찾지 않고 한 번에 거리를 본다.
+        /// </summary>
+        public int[] CostField(Tile start)
+        {
+            var cost = new int[_grid.Width * _grid.Height];
+            for (int i = 0; i < cost.Length; i++) cost[i] = -1;
+            if (!_grid.IsWalkable(start)) return cost;
+            _search++;
+            _sequence = 0;
+            _heap.Clear();
+            int s = _grid.Index(start);
+            _openStamp[s] = _search; _g[s] = 0;
+            Push(new Node(0, 0, _sequence++, 0, s));
+            while (_heap.Count > 0)
+            {
+                var node = Pop();
+                if (_closedStamp[node.Index] == _search || node.G != _g[node.Index]) continue;
+                _closedStamp[node.Index] = _search;
+                cost[node.Index] = node.G;
+                var tile = _grid.At(node.Index);
+                for (int dir = 0; dir < WalkableGrid.Directions.Count; dir++)
+                {
+                    if (!_grid.CanStep(tile, dir)) continue;
+                    var d = WalkableGrid.Directions[dir];
+                    int next = _grid.Index(new Tile(tile.X + d.X, tile.Y + d.Y));
+                    if (_closedStamp[next] == _search) continue;
+                    int g = node.G + (dir < WalkableGrid.StraightDirections ? StraightCost : DiagonalCost);
+                    if (_openStamp[next] == _search && g >= _g[next]) continue;
+                    _openStamp[next] = _search; _g[next] = g;
+                    Push(new Node(g, 0, _sequence++, g, next));
+                }
+            }
+            return cost;
+        }
+
         /// <summary>경로 비용(정수). 출발 칸에서 path를 따라간 비용.</summary>
         public static int Cost(Tile start, IReadOnlyList<Tile> path)
         {

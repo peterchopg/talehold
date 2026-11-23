@@ -76,7 +76,12 @@ namespace Talehold.Sim.Run
             if (world.Map != null) // 쥔 자리 (15.3)
                 foreach (var seat in world.Map.Seats.All)
                     if (seat.Occupant.HasValue) sb.Append("seat ").Append(seat.Index).Append(' ').Append(seat.Occupant.Value.Value).Append('\n');
+            if (world.Map != null) // 단골 기록 (15.3)
+                foreach (var h in world.Map.Seats.Habits)
+                    sb.Append("habit ").Append(h.Who.Value).Append(' ').Append(h.Activity).Append(' ').Append(h.Place).Append(' ').Append(h.Tile)
+                      .Append(' ').Append(h.Furniture).Append(' ').Append(h.Uses).Append(' ').Append(h.LeftTick).Append('\n');
 
+            foreach (var kv in world.Policies.All) sb.Append("policy ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n'); // 정책 (13.9)
             var econ = world.Economy;
             if (world.Map != null)
                 foreach (var tile in world.Map.ClearedResources.OrderBy(t => t.Y).ThenBy(t => t.X))
@@ -84,7 +89,7 @@ namespace Talehold.Sim.Run
             if (econ != null)
             {
                 sb.Append("treasury ").Append(econ.Treasury.Balance).Append(" taxToday ").Append(econ.TaxToday)
-                  .Append(" taxRate ").Append(F(econ.TaxRate)).Append(" stock ").Append(econ.Stockpile.Food).Append(',').Append(econ.Stockpile.Material);
+                  .Append(" taxRate ").Append(F(econ.TaxRate)).Append(" stockSales ").Append(econ.StockSalesToday).Append(" stock ").Append(econ.Stockpile.Food).Append(',').Append(econ.Stockpile.Material);
                 foreach (var x in econ.Treasury.Ledger.Items) sb.Append(" [").Append(x.Entry.Value).Append(' ').Append(F(x.Delta)).Append(']');
                 sb.Append('\n');
                 sb.Append("low ").Append(econ.TreasuryLowActive).Append(' ').Append(econ.TreasuryLowFact.Value).Append('\n');

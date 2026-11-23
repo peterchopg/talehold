@@ -1,0 +1,202 @@
+using System;
+using System.Collections;
+using System.IO;
+using Talehold.Sim.Core;
+using UnityEngine;
+
+namespace Talehold.View.Main3D
+{
+    /// <summary>
+    /// 빌드 확인용 자동 캡처(09 9.0.12). 실행 인수 `-main3dShot <폴더>`가 있을 때만 동작한다:
+    /// 몇 초 돌린 뒤 기본·가까이·멀리를 찍고, 시계를 저녁까지 돌려 밤을 찍고, 끝낸다. 인수가 없으면 아무것도 하지 않는다.
+    /// </summary>
+    public sealed class Main3DAutoShot : MonoBehaviour
+    {
+        string _dir;
+
+        void Awake()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-main3dShot");
+            if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
+            _dir = args[i + 1];
+            Directory.CreateDirectory(_dir);
+            StartCoroutine(Run());
+        }
+
+        IEnumerator Shot(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png"));
+            yield return null;
+            yield return null;
+        }
+
+        IEnumerator Run()
+        {
+            var boot = GetComponent<Main3DBootstrap>();
+            while (boot.CameraRig == null) yield return null;
+            var runner = boot.Runner;
+            runner.SpeedIndex = 2;
+            yield return new WaitForSecondsRealtime(6f);
+            // 낮 장면: 다음 오전 10시까지 틱을 직접 돌린다(저장을 이어 받아 밤에 시작해도 낮을 찍는다)
+            runner.Paused = true;
+            for (int k = (10 * 60 - runner.World.Clock.MinuteOfDay + 24 * 60) % (24 * 60); k > 0; k--) runner.World.Tick();
+            runner.Paused = false;
+            yield return new WaitForSecondsRealtime(4f);
+            var cam = boot.CameraRig;
+            var start = runner.World.Map.Def.Spawn ?? new[] { 32, 32 };
+            var center = World3D.World3dPlan.ToWorld(start[0], start[1]);
+            cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shot("build_default");
+            // 야외 시설(09 9.0.12 가구): 훈련소·시장·밭의 가구 가운데를 낮에 가까이(멈춘 채)
+            runner.Paused = true;
+            foreach (var place in new[] { "training_ground", "market", "farm" })
+            {
+                Vector3 sum = Vector3.zero; int n = 0;
+                foreach (var f in runner.World.Map.Def.Furniture)
+                    if (f.Place == place && f.Pos != null && f.Pos.Length >= 2) { sum += World3D.World3dPlan.ToWorld(f.Pos[0], f.Pos[1]); n++; }
+                if (n == 0) continue;
+                cam.Target = sum / n; cam.SetZoom01(0.28f);
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot("build_place_" + place);
+            }
+            // 마을 전경(낮): 시설 외관이 한눈에
+            foreach (var (name, yaw, zoom) in new[] { ("build_village", 25f, 0.62f), ("build_village2", 205f, 0.62f) })
+            {
+                cam.Target = new Vector3(31.5f, 0, -31.5f); cam.Yaw = yaw; cam.SetZoom01(zoom);
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot(name);
+            }
+            cam.Yaw = 25;
+            // 시설 외관 하나씩(건물·장소 3단계)
+            foreach (var f in runner.World.Map.Facilities.All)
+            {
+                if (f.Level <= 0) continue;
+                var at = boot.FacilityCenter(f.Def.Id);
+                if (!at.HasValue) continue;
+                cam.Target = at.Value; cam.SetZoom01(0.36f); // interiorZoom보다 멀리: 닫힌 외관
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Shot("fac_" + f.Def.Id);
+            }
+            runner.Paused = false;
+            cam.Target = center; cam.SetZoom01(cam.DefaultZoom01);
+            // 가까이: 걷고 있는 주민을 따라가며 두 장(걷기 동작 확인). 없으면 첫 주민.
+            CharacterId? someone = null;
+            for (float waited = 0; waited < 8f && !someone.HasValue; waited += 0.25f)
+            {
+                someone = boot.Residents.FirstMoving();
+                if (!someone.HasValue) yield return new WaitForSecondsRealtime(0.25f);
+            }
+            if (!someone.HasValue) foreach (var id in boot.Residents.Ids) { someone = id; break; }
+            if (someone.HasValue)
+            {
+                boot.Markers.Selected = someone;
+                runner.SpeedIndex = 0;
+                cam.SetZoom01(0.02f);
+                for (int k = 0; k < 2; k++)
+                {
+                    var at = boot.Residents.PositionOf(someone.Value);
+                    if (at.HasValue) cam.Target = at.Value;
+                    yield return new WaitForSecondsRealtime(k == 0 ? 1f : 0.35f);
+                    at = boot.Residents.PositionOf(someone.Value);
+                    if (at.HasValue) { cam.Target = at.Value; cam.Apply(); }
+                    yield return Shot(k == 0 ? "build_close" : "build_close2");
+                }
+                boot.Markers.Selected = null;
+                runner.SpeedIndex = 2;
+            }
+            // -main3dClean: HUD 없이 같은 장면(UI 시안의 바탕, 07 7.3 설계용)
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dClean") >= 0)
+            {
+                var canvas = boot.Hud.Canvas.gameObject;
+                canvas.SetActive(false);
+                runner.SpeedIndex = 0;
+                cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return Shot("clean_default");
+                foreach (var id in boot.Residents.Ids)
+                {
+                    boot.Markers.Selected = id;
+                    var at = boot.Residents.PositionOf(id);
+                    if (!at.HasValue) continue;
+                    cam.Target = at.Value; cam.SetZoom01(0.12f);
+                    yield return new WaitForSecondsRealtime(1f);
+                    at = boot.Residents.PositionOf(id);
+                    if (at.HasValue) { cam.Target = at.Value; cam.Apply(); }
+                    yield return Shot("clean_resident");
+                    break;
+                }
+                boot.Markers.Selected = null;
+                cam.Target = center + new Vector3(-6f, 0, 4f); cam.SetZoom01(0.25f);
+                yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("clean_mid");
+                canvas.SetActive(true);
+                runner.SpeedIndex = 2;
+            }
+            // 시설 고르기(07 7.3 Main3D 2층): 선술집이 있으면 선술집, 없으면 첫 시설
+            {
+                var facilities = runner.World.Map.Facilities.All;
+                string pick = null;
+                foreach (var f in facilities) if (f.Level > 0 && (pick == null || f.Def.Id == "tavern")) pick = f.Def.Id;
+                if (pick != null)
+                {
+                    boot.Hud.SelectFacility(pick);
+                    var at = boot.FacilityCenter(pick);
+                    if (at.HasValue) { cam.Target = at.Value; cam.SetZoom01(0.25f); }
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    yield return Shot("build_facility");
+                    cam.SetZoom01(0.12f); // 가까이: 고른 건물이 열린 모습(15.2)
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    yield return Shot("build_interior");
+                    boot.Hud.SelectFacility(null);
+                    // 마우스 올림 강조: 같은 건물 위에 마우스가 있는 것처럼(07 7.3)
+                    if (at.HasValue)
+                    {
+                        var sp = cam.ToScreen(at.Value);
+                        boot.HoverOverride = new Vector2(sp.x, sp.y);
+                        yield return new WaitForSecondsRealtime(0.5f);
+                        yield return Shot("build_hover");
+                        boot.HoverOverride = null;
+                    }
+                }
+            }
+            // 자원 고르기(07 7.3 Main3D 2층 자원): 시작점에서 가장 가까운 나무·바위
+            {
+                var map = runner.World.Map;
+                Talehold.Data.Tile? best = null;
+                int bestD = int.MaxValue;
+                for (int y = 0; y < map.Grid.Height; y++)
+                    for (int x = 0; x < map.Grid.Width; x++)
+                    {
+                        var t = new Talehold.Data.Tile(x, y);
+                        if (map.ResourceAt(t) == null) continue;
+                        int d = Mathf.Abs(x - start[0]) + Mathf.Abs(y - start[1]);
+                        if (d < bestD) { bestD = d; best = t; }
+                    }
+                if (best.HasValue)
+                {
+                    boot.Hud.SelectScenery(best);
+                    cam.Target = World3D.World3dPlan.ToWorld(best.Value.X, best.Value.Y); cam.SetZoom01(0.2f);
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    yield return Shot("build_resource");
+                    boot.Hud.SelectScenery(null);
+                }
+            }
+            cam.Target = new Vector3(31.5f, 0, -31.5f); cam.SetZoom01(1f);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shot("build_far");
+            // 저녁까지 틱을 직접 돌린다(같은 Sim, 빠르게)
+            runner.Paused = true;
+            var world = runner.World;
+            int toNight = ((20 * 60) - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
+            for (int k = 0; k < toNight; k++) world.Tick();
+            cam.Target = center; cam.SetZoom01(cam.DefaultZoom01);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shot("build_night");
+            yield return new WaitForSecondsRealtime(1f);
+            Application.Quit();
+        }
+    }
+}

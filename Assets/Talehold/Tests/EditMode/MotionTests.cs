@@ -167,6 +167,8 @@ namespace Talehold.Tests
             s.Action = null;
             Assert.AreEqual("tremble", MotionPlan.Choose(s, M, All), "감정 대기");
             s.Emotion = EmotionIds.Joy;
+            Assert.AreEqual("cheerful", MotionPlan.Choose(s, M, All), "기쁨 대기(09 9.18 감정 대기, 2026-11-23)");
+            s.Emotion = "no_such_emotion";
             Assert.AreEqual("idle", MotionPlan.Choose(s, M, All), "없는 감정은 대기");
             s.Hidden = true;
             Assert.IsNull(MotionPlan.Choose(s, M, All), "숨김");

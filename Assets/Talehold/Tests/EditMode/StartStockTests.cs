@@ -37,8 +37,9 @@ namespace Talehold.Tests
                     .OrderBy(c => c.Id.Value).ToList();
                 if (producers.Count == 0)
                 {
-                    Assert.AreEqual(def.StartStockpile.Food + def.StartMarketFood, eco.Stockpile.Food, "식량을 만드는 주민이 없으면 창고로");
-                    Assert.AreEqual(0, eco.Market.Stock(ItemIds.Food));
+                    Assert.AreEqual(def.StartStockpile.Food, eco.Stockpile.Food, "식량을 만드는 주민이 없으면 요새가 위탁 (13 시작 재고, 2026-11-23)");
+                    Assert.AreEqual(def.StartMarketFood, eco.Market.Stock(ItemIds.Food));
+                    Assert.IsTrue(eco.Market.Lots.All(l => l.Owner.Equals(Talehold.Sim.Economy.Market.Fortress)));
                     continue;
                 }
                 Assert.AreEqual(def.StartStockpile.Food, eco.Stockpile.Food, $"시드 {seed}");

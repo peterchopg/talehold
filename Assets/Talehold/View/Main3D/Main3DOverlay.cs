@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+using Talehold.Sim.Core;
+using Talehold.View.Bubbles;
+using Talehold.View.Ui;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Talehold.View.Main3D
+{
+    /// <summary>
+    /// 3D 위치 위의 말풍선과 선택 주민 이름표(05 5.9, 09 9.0.12 2단계의 첫 판).
+    /// 말풍선 목록은 SpeechBubbles가 채우는 BubbleBoard를 그대로 읽는다(Sim 사건 → 말풍선 규칙은 바꾸지 않는다).
+    /// </summary>
+    public sealed class Main3DOverlay : MonoBehaviour
+    {
+        sealed class Slot
+        {
+            public RectTransform Root;
+            public Text Title, Body;
+        }
+
+        Canvas _canvas;
+        Main3DResidents _residents;
+        BubbleBoard _board;
+        World _world;
+        readonly List<Slot> _slots = new List<Slot>();
+        readonly List<RectTransform> _warns = new List<RectTransform>();
+        Slot _name, _hoverName;
+
+        /// <summary>마우스를 올린 주민(07 7.3 마우스 올림 강조): 이름표를 띄운다.</summary>
+        public CharacterId? Hovered;
+
+        /// <summary>머리 위 경고를 띄울 주민(07 7.3 Main3D 1층: 초상화 목록의 경고와 같은 규칙).</summary>
+        public System.Func<IEnumerable<CharacterId>> Warned;
+
+        public void Build(World world, Main3DResidents residents, BubbleBoard board)
+        {
+            _world = world; _residents = residents; _board = board;
+            _canvas = gameObject.AddComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = -10; // HUD(기본 0) 아래
+            gameObject.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            _name = MakeSlot("Name", 15, 0);
+            _hoverName = MakeSlot("HoverName", 14, 0);
+        }
+
+        Slot MakeSlot(string name, int titleSize, int bodySize)
+        {
+            var root = UiKit.Rect(name, transform);
+            root.anchorMin = root.anchorMax = Vector2.zero;
+            root.pivot = new Vector2(0.5f, 0f);
+            var bg = UiKit.Image(root, "Bg", UiTheme.Panel, Color.white);
+            bg.rectTransform.Fill();
+            var title = UiKit.Text(root, "Title", titleSize, UiTheme.Ink, TextAnchor.UpperCenter, FontStyle.Bold);
+            title.rectTransform.Fill(8, 4, 8, 4);
+            Text body = null;
+            if (bodySize > 0)
+            {
+                body = UiKit.Text(root, "Body", bodySize, UiTheme.Ink, TextAnchor.LowerCenter);
+                body.rectTransform.Fill(10, 6, 10, 22);
+            }
+            root.gameObject.SetActive(false);
+            return new Slot { Root = root, Title = title, Body = body };
+        }
+
+        RectTransform MakeWarn()
+        {
+            var img = UiKit.Image(transform, "Warn", UiTheme.Circle, UiTheme.Alert, false);
+            var r = img.rectTransform;
+            r.anchorMin = r.anchorMax = Vector2.zero;
+            r.pivot = new Vector2(0.5f, 0f);
+            r.sizeDelta = new Vector2(24, 24);
+            var outline = img.gameObject.AddComponent<Outline>();
+            outline.effectColor = Color.white;
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            var t = UiKit.Text(r, "!", 16, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.rectTransform.Fill();
+            t.text = "!";
+            return r;
+        }
+
+        bool HasBubble(CharacterId id)
+        {
+            foreach (var b in _board.Active) if (b.Speaker == id) return true;
+            return false;
+        }
+
+        public void Refresh(Main3DCamera cam, CharacterId? selected)
+        {
+            int used = 0;
+            var taken = new List<Rect>();
+            // 만료·상한 정리(05 5.9): 카메라에 가까운 화자 먼저
+            var active = _board.Update(Time.unscaledTime, id =>
+            {
+                var at = _residents.PositionOf(id);
+                return at.HasValue ? (at.Value - cam.Target).sqrMagnitude : float.MaxValue;
+            }, id => _residents.PositionOf(id).HasValue);
+            foreach (var b in active)
+            {
+                var head = _residents.HeadOf(b.Speaker);
+                if (!head.HasValue) continue;
+                var sp = cam.ToScreen(head.Value);
+                if (sp.z <= 0) continue;
+                if (used >= _slots.Count) _slots.Add(MakeSlot("Bubble" + used, 13, 15));
+                var s = _slots[used++];
+                string title = b.Title ?? "";
+                string text = b.Text ?? "";
+                float w = Mathf.Clamp(Mathf.Max(title.Length * 13f, text.Length * 15f) + 28f, 90f, 320f);
+                float h = string.IsNullOrEmpty(text) ? 30f : (text.Length * 15f > 292f ? 72f : 54f);
+                var r = new Rect(sp.x - w / 2, sp.y, w, h);
+                // 겹치면 위로 쌓는다
+                for (int guard = 0; guard < 6 && taken.Exists(t => t.Overlaps(r)); guard++) r.y += h + 4f;
+                taken.Add(r);
+                s.Root.sizeDelta = new Vector2(w, h);
+                s.Root.anchoredPosition = new Vector2(r.center.x, r.y);
+                s.Title.text = title;
+                s.Body.text = text;
+                s.Root.gameObject.SetActive(true);
+            }
+            for (int i = used; i < _slots.Count; i++) _slots[i].Root.gameObject.SetActive(false);
+
+            // 머리 위 경고: 고른 주민·말풍선이 있는 주민은 빼고
+            int warnUsed = 0;
+            if (Warned != null)
+                foreach (var id in Warned())
+                {
+                    if (id == selected || HasBubble(id)) continue;
+                    var head = _residents.HeadOf(id);
+                    if (!head.HasValue) continue;
+                    var sp = cam.ToScreen(head.Value);
+                    if (sp.z <= 0) continue;
+                    if (warnUsed >= _warns.Count) _warns.Add(MakeWarn());
+                    var w = _warns[warnUsed++];
+                    w.anchoredPosition = new Vector2(sp.x, sp.y + 6f);
+                    w.gameObject.SetActive(true);
+                }
+            for (int i = warnUsed; i < _warns.Count; i++) _warns[i].gameObject.SetActive(false);
+
+            _hoverName.Root.gameObject.SetActive(false);
+            if (Hovered.HasValue && Hovered != selected && !HasBubble(Hovered.Value))
+            {
+                var head = _residents.HeadOf(Hovered.Value);
+                var c = _world.Characters.Get(Hovered.Value);
+                if (head.HasValue && c != null)
+                {
+                    var sp = cam.ToScreen(head.Value);
+                    if (sp.z > 0)
+                    {
+                        _hoverName.Title.text = c.Name;
+                        _hoverName.Root.sizeDelta = new Vector2(c.Name.Length * 14f + 24f, 26f);
+                        _hoverName.Root.anchoredPosition = new Vector2(sp.x, sp.y);
+                        _hoverName.Root.gameObject.SetActive(true);
+                    }
+                }
+            }
+
+            _name.Root.gameObject.SetActive(false);
+            if (selected.HasValue && !HasBubble(selected.Value))
+            {
+                var head = _residents.HeadOf(selected.Value);
+                var c = _world.Characters.Get(selected.Value);
+                if (head.HasValue && c != null)
+                {
+                    var sp = cam.ToScreen(head.Value);
+                    if (sp.z > 0)
+                    {
+                        _name.Title.text = c.Name;
+                        _name.Root.sizeDelta = new Vector2(c.Name.Length * 15f + 26f, 28f);
+                        _name.Root.anchoredPosition = new Vector2(sp.x, sp.y);
+                        _name.Root.gameObject.SetActive(true);
+                    }
+                }
+            }
+        }
+    }
+}

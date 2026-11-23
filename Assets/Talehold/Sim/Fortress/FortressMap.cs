@@ -57,6 +57,11 @@ namespace Talehold.Sim.Fortress
         readonly IReadOnlyList<FurnitureDef> _furniture;
         readonly IReadOnlyList<MapScenery.Prop> _trees;
         readonly IReadOnlyList<Tile> _rocks;
+        /// <summary>막을 후보 마당 소품 칸(solidKinds, y·x 순). 막기 검사를 통과한 것만 막는다 (15.3).</summary>
+        readonly IReadOnlyList<Tile> _solidProps;
+        /// <summary>지금 막고 있는 마당 소품 칸.</summary>
+        public IReadOnlyCollection<Tile> SolidProps => _solidPropsOn;
+        readonly HashSet<Tile> _solidPropsOn = new HashSet<Tile>();
         readonly HashSet<Tile> _cleared = new HashSet<Tile>();
         public IEnumerable<Tile> ClearedResources => _cleared;
         readonly HashSet<Tile> _solidTiles = new HashSet<Tile>();
@@ -69,8 +74,13 @@ namespace Talehold.Sim.Fortress
             _ownDef = scenery != null;
             Facilities = new FacilityLevels(facilities);
             _furniture = furniture;
-            _trees = Def.Trees ?? (scenery == null ? null :
-                MapScenery.Analyze(def, scenery).Props.Where(p => p.Kind == MapScenery.TreeKind).ToArray());
+            var layout = scenery == null ? null : MapScenery.Analyze(def, scenery);
+            _trees = Def.Trees ?? layout?.Props.Where(p => p.Kind == MapScenery.TreeKind).ToArray();
+            var solidKinds = scenery?.Props?.SolidKinds;
+            _solidProps = layout == null || solidKinds == null || solidKinds.Count == 0 ? (IReadOnlyList<Tile>)System.Array.Empty<Tile>() :
+                layout.Props.Where(p => solidKinds.Contains(p.Kind))
+                    .Select(p => new Tile((int)System.Math.Round(p.X), (int)System.Math.Round(p.Y)))
+                    .Distinct().OrderBy(t => t.Y).ThenBy(t => t.X).ToArray();
             _rocks = def.RockTiles.Select(Tile.From).ToArray();
             RebuildNavigation();
             Seats = new SeatMap(Def, furniture);
@@ -96,9 +106,72 @@ namespace Talehold.Sim.Fortress
                         !type.Seats.Any(s => s.Offset[0] == 0 && s.Offset[1] == 0))
                         _solidTiles.Add(Tile.From(p.Pos));
                 }
+            BlockSolidProps();
             Grid = _solidTiles.Count == 0 && _construction.Count == 0 ? Def.Grid :
                 Def.Grid.WithObstacles(_solidTiles.Concat(_construction));
             Pathfinder = new Pathfinder(Grid);
+        }
+
+        /// <summary>
+        /// 마당 소품 막기 (15.3): 칸 순으로, 막아도 성 안 시작 칸에서 닿는 칸 수가 그 칸 하나만큼만 주는 소품만 막는다.
+        /// 자리 칸·가구 칸·이미 막힌 칸 위의 소품은 건너뛴다.
+        /// </summary>
+        void BlockSolidProps()
+        {
+            _solidPropsOn.Clear();
+            if (_solidProps.Count == 0) return;
+            var keep = new HashSet<Tile>();
+            if (_furniture != null)
+                foreach (var p in Def.Furniture)
+                {
+                    if (p.Pos?.Length != 2) continue;
+                    var t = Tile.From(p.Pos);
+                    keep.Add(t);
+                    var type = _furniture.FirstOrDefault(f => f.Id == p.Type);
+                    if (type != null) foreach (var s in type.Seats) keep.Add(new Tile(t.X + s.Offset[0], t.Y + s.Offset[1]));
+                }
+            foreach (var kv in Def.Workplaces) foreach (var w in kv.Value) keep.Add(Tile.From(w));
+            var blocked = new HashSet<Tile>(_solidTiles);
+            blocked.UnionWith(_construction);
+            var grid = Def.Grid.WithObstacles(blocked);
+            var start = NearestWalkableOn(grid, Spawn);
+            if (!start.HasValue) return;
+            var cur = grid.Reachable(start.Value, null);
+            int reach = Count(cur);
+            foreach (var t in _solidProps)
+            {
+                if (keep.Contains(t) || !grid.InBounds(t) || !grid.IsWalkable(t) || t == start.Value) continue;
+                var trial = grid.WithObstacles(new[] { t });
+                var r = trial.Reachable(start.Value, null);
+                int n = Count(r);
+                if (n != reach - (cur[grid.Index(t)] ? 1 : 0)) continue; // 막으면 다른 칸이 끊긴다
+                grid = trial;
+                cur = r;
+                reach = n;
+                _solidPropsOn.Add(t);
+                _solidTiles.Add(t);
+            }
+        }
+
+        static int Count(bool[] cells)
+        {
+            int n = 0;
+            foreach (var c in cells) if (c) n++;
+            return n;
+        }
+
+        static Tile? NearestWalkableOn(WalkableGrid grid, Tile from)
+        {
+            int max = System.Math.Max(grid.Width, grid.Height);
+            for (int r = 0; r <= max; r++)
+                for (int y = from.Y - r; y <= from.Y + r; y++)
+                    for (int x = from.X - r; x <= from.X + r; x++)
+                    {
+                        if (System.Math.Max(System.Math.Abs(x - from.X), System.Math.Abs(y - from.Y)) != r) continue;
+                        var t = new Tile(x, y);
+                        if (grid.InBounds(t) && grid.IsWalkable(t)) return t;
+                    }
+            return null;
         }
 
         bool ResourceAvailable(Tile tile) => !_cleared.Contains(tile) && Def.Buildings.All(b => !b.Contains(tile));

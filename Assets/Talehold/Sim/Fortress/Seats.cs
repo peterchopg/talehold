@@ -4,6 +4,7 @@ using Talehold.Data;
 using Talehold.Sim.AI;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
+using Talehold.Sim.Log;
 
 namespace Talehold.Sim.Fortress
 {
@@ -17,15 +18,18 @@ namespace Talehold.Sim.Fortress
         /// <summary>바라보는 방향(칸 단위, 북쪽이 y 감소).</summary>
         public Tile Facing { get; }
         public string Furniture { get; }
+        /// <summary>이 자리가 붙은 가구의 번호(맵 가구 순서). 같은 가구의 자리는 이웃이다(15.3).</summary>
+        public int FurnitureIndex { get; }
         public IReadOnlyList<string> Activities { get; }
 
         public CharacterId? Occupant { get; internal set; }
         /// <summary>이 자리를 쥔 행동. 쥔 사람의 지금 행동이 이것이 아니면 놓는다.</summary>
         internal ActionState Holder { get; set; }
 
-        internal Seat(int index, string place, Tile tile, Tile facing, string furniture, IReadOnlyList<string> activities)
+        internal Seat(int index, string place, Tile tile, Tile facing, string furniture, IReadOnlyList<string> activities, int furnitureIndex = -1)
         {
             Index = index;
+            FurnitureIndex = furnitureIndex;
             Place = place;
             Tile = tile;
             Facing = facing;
@@ -77,15 +81,17 @@ namespace Talehold.Sim.Fortress
         void Build(MapDef map, IReadOnlyList<FurnitureDef> furniture)
         {
             if (map?.Furniture == null || furniture == null) return;
+            int fi = -1;
             foreach (var p in map.Furniture)
             {
+                fi++;
                 FurnitureDef def = null;
                 for (int i = 0; i < furniture.Count; i++) if (furniture[i].Id == p.Type) { def = furniture[i]; break; }
                 if (def == null || p.Pos == null) continue;
                 foreach (var s in def.Seats)
                 {
                     var tile = new Tile(p.Pos[0] + s.Offset[0], p.Pos[1] + s.Offset[1]);
-                    _seats.Add(new Seat(_seats.Count, p.Place, tile, Facings.Step(s.Facing), def.Id, def.Activities));
+                    _seats.Add(new Seat(_seats.Count, p.Place, tile, Facings.Step(s.Facing), def.Id, def.Activities, fi));
                 }
             }
         }
@@ -119,6 +125,143 @@ namespace Talehold.Sim.Fortress
                 if (s.Occupant.HasValue && s.Occupant.Value == who) { s.Occupant = null; s.Holder = null; }
         }
 
+        // ───────── 사교적 자리 고르기·단골 자리 (15.3) ─────────
+
+        readonly List<SeatHabit> _habits = new List<SeatHabit>();
+        /// <summary>단골 기록(주민·활동·장소·칸·가구별 사용 횟수). 주민 ID, 활동, 칸 y, x 순.</summary>
+        public IReadOnlyList<SeatHabit> Habits => _habits;
+
+        /// <summary>그 주민의 그 활동 단골 자리 기록(habitUses 이상 가운데 가장 많이 쓴 것, 같으면 칸 y, x 순). 없으면 null.</summary>
+        public SeatHabit HabitOf(CharacterId who, string activity, int habitUses)
+        {
+            SeatHabit best = null;
+            foreach (var h in _habits)
+            {
+                if (h.Who != who || h.Activity != activity || h.Uses < habitUses) continue;
+                if (best == null || h.Uses > best.Uses) best = h; // _habits는 칸 y, x 순으로 정렬돼 있어 같으면 앞 것
+            }
+            return best;
+        }
+
+        SeatHabit HabitRecord(CharacterId who, string activity, Seat s, bool create)
+        {
+            foreach (var h in _habits)
+                if (h.Who == who && h.Activity == activity && h.Matches(s)) return h;
+            if (!create) return null;
+            var n = new SeatHabit(who, activity, s.Place, s.Tile, s.Furniture);
+            _habits.Add(n);
+            _habits.Sort(SeatHabit.Compare);
+            return n;
+        }
+
+        /// <summary>
+        /// 자리 점수로 고른다 (15.3 사교적 자리 고르기). world가 없으면 예전처럼 맨해튼 거리만 본다(시험·도구용).
+        /// 고른 이유(요인)를 SeatChoice로 돌려준다. 단골 셈·마찰도 여기서.
+        /// </summary>
+        public SeatChoice Reserve(World world, string place, string activity, Character c, ActionState holder, SeatsBalance b)
+        {
+            if (world == null || b == null)
+            {
+                var plain = Reserve(place, activity, c, holder);
+                return plain == null ? null : new SeatChoice(plain, Array.Empty<ScoreFactor>());
+            }
+            bool social = b.SocialActivities.Contains(activity);
+            int[] field = world.Map?.Pathfinder?.CostField(c.Position);
+            var grid = world.Map?.Grid;
+            long now = world.Clock.Tick;
+            var mine = social ? HabitOf(c.Id, activity, b.HabitUses) : null;
+
+            Seat best = null;
+            float bestScore = float.MinValue;
+            List<ScoreFactor> bestFactors = null;
+            foreach (var s in _seats)
+            {
+                if (!s.Serves(place, activity) || s.Occupant.HasValue && s.Occupant.Value != c.Id) continue;
+                float steps;
+                if (field != null && grid != null && grid.InBounds(s.Tile))
+                {
+                    int g = field[grid.Index(s.Tile)];
+                    if (g < 0) continue; // 걸어서 닿지 않는 자리
+                    steps = g / (float)Pathfinder.StraightCost;
+                }
+                else steps = Math.Abs(s.Tile.X - c.Position.X) + Math.Abs(s.Tile.Y - c.Position.Y);
+
+                var factors = new List<ScoreFactor>();
+                float score = -steps * b.DistanceWeight;
+                factors.Add(new ScoreFactor(FactorKind.Value, "seat.distance", score, steps.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)));
+                if (social)
+                {
+                    foreach (var o in _seats)
+                    {
+                        if (o == s || !o.Occupant.HasValue || o.Occupant.Value == c.Id || !Neighbors(s, o)) continue;
+                        var r = world.Relations.Get(c.Id, o.Occupant.Value);
+                        if (r == null) continue;
+                        float v = r.Affinity.Value / 100f * b.RelationWeight; // mixSeating은 시설 갈래(16.5)가 생기면 곱한다
+                        if (v == 0f) continue;
+                        score += v;
+                        factors.Add(new ScoreFactor(FactorKind.Relation, v > 0 ? "seat.near" : "seat.avoid", v, o.Occupant.Value.Value.ToString(),
+                            new SourceRef(SourceType.Ledger, c.Id.Value, Social.RelationLedgerKey.Of(o.Occupant.Value.Value, 0))));
+                    }
+                    if (mine != null && mine.Matches(s))
+                    {
+                        score += b.HabitBonus;
+                        factors.Add(new ScoreFactor(FactorKind.Memory, "seat.habit", b.HabitBonus, s.Index.ToString()));
+                    }
+                    float mourn = MournPenalty(world, c, activity, s, b, now);
+                    if (mourn > 0f)
+                    {
+                        score -= mourn;
+                        factors.Add(new ScoreFactor(FactorKind.Memory, "seat.mourn", -mourn, s.Index.ToString()));
+                    }
+                }
+                if (score > bestScore) { best = s; bestScore = score; bestFactors = factors; }
+            }
+
+            // 마찰: 내 단골 자리에 남이 앉아 있다 (15.3 단골 자리)
+            if (mine != null)
+                foreach (var s in _seats)
+                {
+                    if (!mine.Matches(s) || !s.Occupant.HasValue || s.Occupant.Value == c.Id) continue;
+                    var r = world.Relations.Get(c.Id, s.Occupant.Value);
+                    if (r == null || (r.Label != null && b.FriendLabels.Contains(r.Label))) break;
+                    var other = world.Characters.Get(s.Occupant.Value);
+                    var fact = world.Log.Record(now, LogType.Interaction, "SeatTaken", 1, new[] { c.Id, s.Occupant.Value },
+                        textKey: "log.seat.SeatTaken", textArgs: new[] { c.Name, other?.Name ?? "" });
+                    r.AddAffinity(fact.Id, b.FrictionAffinity, now);
+                    break;
+                }
+
+            if (best == null) return null;
+            Release(c.Id);
+            best.Occupant = c.Id;
+            best.Holder = holder;
+            if (social) HabitRecord(c.Id, activity, best, true).Uses++;
+            return new SeatChoice(best, bestFactors);
+        }
+
+        /// <summary>떠난(활동 상태가 아닌) 단골 주인의 자리 감점. 주인의 친구 이상은 더 피한다.</summary>
+        float MournPenalty(World world, Character c, string activity, Seat s, SeatsBalance b, long now)
+        {
+            float worst = 0f;
+            long window = (long)b.MournDays * 24 * 60;
+            foreach (var h in _habits)
+            {
+                if (h.Activity != activity || h.Who == c.Id || h.LeftTick < 0 || now - h.LeftTick >= window || h.Uses < b.HabitUses || !h.Matches(s)) continue;
+                if (HabitOf(h.Who, activity, b.HabitUses) != h) continue;
+                var r = world.Relations.Get(c.Id, h.Who);
+                bool friend = r?.Label != null && b.FriendLabels.Contains(r.Label);
+                worst = Math.Max(worst, friend ? b.MournPenaltyFriend : b.MournPenalty);
+            }
+            return worst;
+        }
+
+        /// <summary>이웃 자리: 같은 가구의 자리, 또는 자리 칸 사이 체비셰프 거리 1.</summary>
+        public static bool Neighbors(Seat a, Seat b)
+        {
+            if (a.FurnitureIndex >= 0 && a.FurnitureIndex == b.FurnitureIndex) return true;
+            return Math.Max(Math.Abs(a.Tile.X - b.Tile.X), Math.Abs(a.Tile.Y - b.Tile.Y)) <= 1;
+        }
+
         /// <summary>빈 자리 가운데 from에서 맨해튼 거리가 가장 가까운 것(같으면 번호 순)을 쥔다. 없으면 null.</summary>
         public Seat Reserve(string place, string activity, Character c, ActionState holder)
         {
@@ -138,8 +281,18 @@ namespace Talehold.Sim.Fortress
         }
 
         /// <summary>놓아야 할 자리를 놓는다: 쥔 사람이 활동 중이 아니거나, 지금 행동이 그 자리를 쥔 행동이 아니거나, 끝났다.</summary>
-        public void Sweep(CharacterRegistry characters)
+        public void Sweep(CharacterRegistry characters) => Sweep(characters, -1);
+
+        /// <summary>자리를 놓고, 떠난 단골 주인을 처음 본 틱을 단골 기록에 적는다 (15.3 단골 자리).</summary>
+        public void Sweep(CharacterRegistry characters, long now)
         {
+            if (now >= 0)
+                foreach (var h in _habits)
+                {
+                    if (h.LeftTick >= 0) continue;
+                    var owner = characters.Get(h.Who);
+                    if (owner == null || owner.Status != CharacterStatus.Active) h.LeftTick = now;
+                }
             foreach (var s in _seats)
             {
                 if (!s.Occupant.HasValue) continue;
@@ -150,6 +303,48 @@ namespace Talehold.Sim.Fortress
                     s.Holder = null;
                 }
             }
+        }
+    }
+
+    /// <summary>고른 자리와 그 이유(결정 기록의 자리 요인, 15.3).</summary>
+    public sealed class SeatChoice
+    {
+        public Seat Seat { get; }
+        public IReadOnlyList<ScoreFactor> Factors { get; }
+        public SeatChoice(Seat seat, IReadOnlyList<ScoreFactor> factors) { Seat = seat; Factors = factors; }
+    }
+
+    /// <summary>단골 셈 하나: 주민이 그 활동으로 그 장소·칸·가구의 자리를 쓴 횟수 (15.3 단골 자리).</summary>
+    public sealed class SeatHabit
+    {
+        public CharacterId Who { get; }
+        public string Activity { get; }
+        public string Place { get; }
+        public Tile Tile { get; }
+        public string Furniture { get; }
+        public int Uses { get; internal set; }
+        /// <summary>주인이 떠난 것을 처음 본 틱. 아직이면 −1.</summary>
+        public long LeftTick { get; internal set; } = -1;
+
+        internal SeatHabit(CharacterId who, string activity, string place, Tile tile, string furniture)
+        {
+            Who = who; Activity = activity; Place = place; Tile = tile; Furniture = furniture;
+        }
+
+        public bool Matches(Seat s) => s.Place == Place && s.Tile == Tile && s.Furniture == Furniture;
+
+        internal static int Compare(SeatHabit a, SeatHabit b)
+        {
+            int c = a.Who.Value.CompareTo(b.Who.Value);
+            if (c != 0) return c;
+            c = string.CompareOrdinal(a.Activity, b.Activity);
+            if (c != 0) return c;
+            c = a.Tile.Y.CompareTo(b.Tile.Y);
+            if (c != 0) return c;
+            c = a.Tile.X.CompareTo(b.Tile.X);
+            if (c != 0) return c;
+            c = string.CompareOrdinal(a.Place, b.Place);
+            return c != 0 ? c : string.CompareOrdinal(a.Furniture, b.Furniture);
         }
     }
 }

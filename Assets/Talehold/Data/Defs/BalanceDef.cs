@@ -84,6 +84,29 @@ namespace Talehold.Data
 
         /// <summary>인과 기록 (12).</summary>
         public LogBalance Log { get; set; } = new LogBalance();
+        /// <summary>사교적 자리 고르기·단골 자리 (15.3).</summary>
+        public SeatsBalance Seats { get; set; } = new SeatsBalance();
+    }
+
+    /// <summary>balance.json의 seats 블록 (15.3 사교적 자리 고르기·단골 자리). 기본값은 명세 값.</summary>
+    public sealed class SeatsBalance
+    {
+        /// <summary>걷는 거리 1칸당 감점.</summary>
+        public float DistanceWeight { get; set; } = 0.5f;
+        /// <summary>이웃에 앉은 사람의 호감(나→그)/100에 곱하는 무게.</summary>
+        public float RelationWeight { get; set; } = 6f;
+        /// <summary>동기 항 무게 (04 4.15, 동기 시스템과 함께).</summary>
+        public float MotiveWeight { get; set; } = 4f;
+        public float HabitBonus { get; set; } = 3f;
+        public int HabitUses { get; set; } = 5;
+        /// <summary>남이 단골 자리에 앉아 있을 때의 호감 변화.</summary>
+        public float FrictionAffinity { get; set; } = -0.5f;
+        public List<string> FriendLabels { get; set; } = new List<string> { "friend", "best_friend" };
+        public int MournDays { get; set; } = 7;
+        public float MournPenalty { get; set; } = 3f;
+        public float MournPenaltyFriend { get; set; } = 10f;
+        /// <summary>사람 항(관계·단골·떠난 주인)이 붙는 활동. 나머지 자리는 거리만.</summary>
+        public List<string> SocialActivities { get; set; } = new List<string> { "Eating", "Resting", "Sleeping" };
     }
 
     /// <summary>balance.json의 log 블록 (12.5, 12.6, 12.8, 12.12). 기본값은 명세 값.</summary>
@@ -686,6 +709,8 @@ namespace Talehold.Data
         public int NearRadius { get; set; } = 2;
         /// <summary>장소 ID → 소품 종류 목록(barrel, crate, table, anvil, dummy, sack).</summary>
         public Dictionary<string, List<string>> Near { get; set; } = new Dictionary<string, List<string>>();
+        /// <summary>Sim이 막는 마당 소품 종류 (15.3 걸을 수 있는 곳과 막힌 곳). 막기 검사를 통과한 칸만.</summary>
+        public List<string> SolidKinds { get; set; } = new List<string>();
         /// <summary>지붕에 굴뚝이 있는 장소 ID.</summary>
         public List<string> Chimneys { get; set; } = new List<string>();
         public string Leaf { get; set; } = "5E8C3E";
@@ -717,6 +742,14 @@ namespace Talehold.Data
         public int FeedShown { get; set; } = 6;
         /// <summary>카드의 관계 수.</summary>
         public int CardRelations { get; set; } = 3;
+        /// <summary>스트레스 라벨 경계(오름차순, 07 7.4). 라벨 hud.stress.0 …</summary>
+        public List<float> StressBands { get; set; } = new List<float>();
+        /// <summary>충성 라벨 경계(오름차순, 07 7.4). 라벨 hud.loyalty.0 …</summary>
+        public List<float> LoyaltyBands { get; set; } = new List<float>();
+        /// <summary>장원 HUD 소식 쪽지 수(07 7.3 Main3D 1층).</summary>
+        public int ToastShown { get; set; } = 2;
+        /// <summary>소식 쪽지가 떠 있는 초(실제 시간).</summary>
+        public float ToastSeconds { get; set; } = 7f;
     }
 
     public sealed class LogBalance

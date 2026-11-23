@@ -1,0 +1,192 @@
+using System.Collections.Generic;
+using System.Linq;
+using Talehold.Data;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Fortress;
+using Talehold.View.World3D;
+using UnityEngine;
+
+namespace Talehold.View.Main3D
+{
+    /// <summary>
+    /// Sim 주민 → VARCO Humanoid 모델(09 9.0.12). 위치는 틱 사이 보간, 방향은 상대·이동·자리 순,
+    /// 동작은 ResidentMotion.State → MotionPlan.Choose → 클립 표(view3d.json).
+    /// </summary>
+    public sealed class Main3DResidents : MonoBehaviour
+    {
+        sealed class Figure
+        {
+            public Character Character;
+            public Transform Root;
+            public Animator Animator;
+            public Vector2 From, To;
+            public Vector3 Facing = Vector3.back;
+            public string Clip;
+            public float Height;
+        }
+
+        readonly List<Figure> _figures = new List<Figure>();
+        GameData _data;
+        Main3DConfig _cfg;
+        Main3DCamera _cam;
+        long _lastTick = long.MinValue;
+        Transform _ring;
+
+        public IEnumerable<CharacterId> Ids => _figures.Select(f => f.Character.Id);
+
+        public void Build(World world, GameData data, Main3DArt art, Main3DConfig cfg, Main3DCamera cam)
+        {
+            _data = data; _cfg = cfg; _cam = cam;
+            foreach (var c in world.Characters.All.OrderBy(c => c.Id.Value))
+            {
+                string modelId = Main3DPlan.ModelOf(c.ArchetypeId, c.RaceId, id => art.Resident(id) != null, cfg.Species, cfg.defaultModel);
+                var model = art.Resident(modelId);
+                if (model == null) continue;
+                var root = new GameObject("Resident_" + c.ArchetypeId).transform;
+                root.SetParent(transform, false);
+                var body = Instantiate(model.prefab, root);
+                if (model.material != null)
+                    foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(_ => model.material).ToArray();
+                var anim = body.GetComponent<Animator>() ?? body.AddComponent<Animator>();
+                anim.applyRootMotion = false;
+                anim.runtimeAnimatorController = art.residentController;
+                anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                // 모델이 -Z를 보고 서므로 몸만 돌려 루트의 +Z(이동·시선 방향)와 맞춘다
+                body.transform.localRotation = Quaternion.Euler(0, cfg.modelYaw, 0);
+                // 키를 원형 값에 맞추고 발을 바닥(루트 원점)에
+                float h = cfg.HeightOf(c.ArchetypeId);
+                var b = BoundsOf(body);
+                body.transform.localScale = Vector3.one * (h / Mathf.Max(0.01f, b.size.y));
+                b = BoundsOf(body);
+                body.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
+                _figures.Add(new Figure { Character = c, Root = root, Animator = anim, Height = h });
+            }
+            _ring = new GameObject("SelectionRing", typeof(MeshFilter), typeof(MeshRenderer)).transform; // 얇은 놋쇠 고리(꽉 찬 원판은 땅을 가린다)
+            _ring.GetComponent<MeshFilter>().sharedMesh = Main3DPlan.RingMesh(cfg.ringInner, cfg.ringOuter, 48);
+            _ring.SetParent(transform, false);
+            if (art.selection != null) _ring.GetComponent<Renderer>().sharedMaterial = art.selection;
+            _ring.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _ring.gameObject.SetActive(false);
+        }
+
+        public void Refresh(World world, float alpha, CharacterId? selected)
+        {
+            var battle = world.Run.Phase == Talehold.Sim.Run.RunPhase.Battle ? world.Battle : null;
+            long key = battle != null ? -1 - battle.StepCount : world.Clock.Tick;
+            bool newTick = key != _lastTick;
+            bool first = _lastTick == long.MinValue;
+            _lastTick = key;
+            _ring.gameObject.SetActive(false);
+            foreach (var f in _figures)
+            {
+                var c = f.Character;
+                bool present = c.Status == CharacterStatus.Active;
+                f.Root.gameObject.SetActive(present);
+                if (!present) continue;
+                var unit = battle?.Unit(Talehold.Sim.Combat.UnitKey.Resident(c.Id));
+                if (newTick)
+                {
+                    var (x, y) = MovementSystem.ContinuousPosition(c);
+                    f.From = first ? new Vector2(x, y) : f.To;
+                    f.To = unit != null ? new Vector2(unit.Position.X, unit.Position.Y) : new Vector2(x, y);
+                }
+                var p = Vector2.Lerp(f.From, f.To, alpha);
+                var feet = World3dPlan.ToWorld(p.x, p.y);
+                f.Root.position = feet;
+
+                var move = World3dPlan.ToWorld(f.To.x, f.To.y) - World3dPlan.ToWorld(f.From.x, f.From.y);
+                bool down = unit != null && unit.Down;
+                bool walking = move.sqrMagnitude > 1e-6f && !down;
+                var partner = c.Action != null && !c.Action.Completed && c.Action.Target.HasValue ? FigureOf(c.Action.Target.Value) : null;
+                var seat = battle == null && c.Action != null && c.Action.Performing ? world.Map?.Seats.Of(c.Id) : null;
+                if (partner != null && partner.Root.gameObject.activeSelf && (partner.Root.position - feet).sqrMagnitude > 1e-4f) f.Facing = partner.Root.position - feet;
+                else if (walking) f.Facing = move;
+                else if (seat != null) f.Facing = World3dPlan.ToWorld(seat.Facing.X, seat.Facing.Y);
+                f.Facing.y = 0;
+                if (f.Facing.sqrMagnitude > 1e-6f)
+                    f.Root.rotation = Quaternion.Slerp(f.Root.rotation, Quaternion.LookRotation(f.Facing.normalized, Vector3.up), 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
+
+                string motion = battle == null ? MotionPlan.Choose(ResidentMotion.State(world, c, _data, walking), _data.Motions, _ => true) : (walking ? "walk" : "idle");
+                string clip = Main3DPlan.Lookup(_cfg.Clips, motion, _cfg.defaultClip);
+                if (seat != null && !walking) clip = Main3DPlan.ChairClip(motion, clip, seat.Furniture, _cfg.SeatModels, _cfg.ChairClips); // 걸상에 앉기
+                if (clip != f.Clip && f.Animator.runtimeAnimatorController != null)
+                {
+                    int hash = Animator.StringToHash(clip);
+                    if (!f.Animator.HasState(0, hash)) { clip = _cfg.defaultClip; hash = Animator.StringToHash(clip); }
+                    if (clip != f.Clip) f.Animator.CrossFadeInFixedTime(hash, f.Clip == null ? 0f : 0.2f);
+                    f.Clip = clip;
+                }
+                if (selected == c.Id) { _ring.gameObject.SetActive(true); _ring.position = feet + new Vector3(0, 0.02f, 0); }
+            }
+        }
+
+        /// <summary>지금 걷기·뛰기 클립을 재생 중인 첫 주민(확인 캡처용).</summary>
+        public CharacterId? FirstMoving()
+        {
+            string walk = Main3DPlan.Lookup(_cfg.Clips, "walk", _cfg.defaultClip), run = Main3DPlan.Lookup(_cfg.Clips, "run", _cfg.defaultClip);
+            var f = _figures.FirstOrDefault(x => x.Root.gameObject.activeSelf && (x.Clip == walk || x.Clip == run));
+            return f?.Character.Id;
+        }
+
+        /// <summary>보이는 주민의 발이 p에서 수평 거리 r 안에 있는가(문 여닫기, 09 9.0.6).</summary>
+        public bool AnyNear(Vector3 p, float r)
+        {
+            float r2 = r * r;
+            foreach (var f in _figures)
+            {
+                if (!f.Root.gameObject.activeSelf) continue;
+                var d = f.Root.position - p;
+                d.y = 0;
+                if (d.sqrMagnitude <= r2) return true;
+            }
+            return false;
+        }
+
+        /// <summary>그 주민이 지금 재생 중인 클립 상태 이름(확인 캡처용).</summary>
+        public string ClipOf(CharacterId id) => FigureOf(id)?.Clip;
+
+        Figure FigureOf(CharacterId id) => _figures.FirstOrDefault(f => f.Character.Id == id);
+
+        public Vector3? PositionOf(CharacterId id)
+        {
+            var f = FigureOf(id);
+            return f != null && f.Root.gameObject.activeSelf ? f.Root.position : (Vector3?)null;
+        }
+
+        /// <summary>머리 위 점(말풍선·이름표 자리).</summary>
+        public Vector3? HeadOf(CharacterId id)
+        {
+            var f = FigureOf(id);
+            return f != null && f.Root.gameObject.activeSelf ? f.Root.position + Vector3.up * (f.Height + 0.25f) : (Vector3?)null;
+        }
+
+        /// <summary>화면 점에서 가장 가까운 주민(몸 가운데 화면 거리 기준).</summary>
+        public CharacterId? Pick(Vector2 screen)
+        {
+            CharacterId? best = null;
+            float bestD = _cfg.pickRadius * _cfg.pickRadius;
+            foreach (var f in _figures)
+            {
+                if (!f.Root.gameObject.activeSelf) continue;
+                foreach (float k in new[] { 0.3f, 0.65f, 0.95f })
+                {
+                    var sp = _cam.ToScreen(f.Root.position + Vector3.up * f.Height * k);
+                    if (sp.z <= 0) continue;
+                    float d = ((Vector2)sp - screen).sqrMagnitude;
+                    if (d < bestD) { bestD = d; best = f.Character.Id; }
+                }
+            }
+            return best;
+        }
+
+        static Bounds BoundsOf(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one);
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
+        }
+    }
+}

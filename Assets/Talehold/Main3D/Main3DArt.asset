@@ -1,0 +1,285 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf2961041e3d26f47827f5974366156d, type: 3}
+  m_Name: Main3DArt
+  m_EditorClassIdentifier: Talehold.View::Talehold.View.Main3D.Main3DArt
+  models:
+  - id: canteen
+    prefab: {fileID: 919132149155446097, guid: 2985de67e38d97246b1437a99b0a7a29, type: 3}
+    material: {fileID: 2100000, guid: d67f21cad7215454ca7d9af6848a73df, type: 2}
+    night: {fileID: 2100000, guid: 7a124d18f66318e4cb9c7cd17ce88243, type: 2}
+  - id: smithy
+    prefab: {fileID: 919132149155446097, guid: 6942e946a3f745346beca1657c8c116e, type: 3}
+    material: {fileID: 2100000, guid: 55955346c7ba7e04b85324accf5d633a, type: 2}
+    night: {fileID: 2100000, guid: 96506ed632f95af4fb79e07cd9744003, type: 2}
+  - id: tavern
+    prefab: {fileID: 919132149155446097, guid: 9029d843d9f48d948892fb69eed2facb, type: 3}
+    material: {fileID: 2100000, guid: 15fe84a9c5a96f543a48145d3f250727, type: 2}
+    night: {fileID: 0}
+  - id: quarters
+    prefab: {fileID: 919132149155446097, guid: 01309991fdfec144dbdcbea1ad4281bc, type: 3}
+    material: {fileID: 2100000, guid: d6422206695c2b54aab5fd1e9d4809fc, type: 2}
+    night: {fileID: 0}
+  - id: infirmary
+    prefab: {fileID: 919132149155446097, guid: c2be705025a28514ca0d831f5a2c9167, type: 3}
+    material: {fileID: 2100000, guid: 7e2b87c858b260e4f8794edd679093fb, type: 2}
+    night: {fileID: 0}
+  - id: storehouse
+    prefab: {fileID: 919132149155446097, guid: 2dcd7f9831ff51847bb5c867906d1f8c, type: 3}
+    material: {fileID: 2100000, guid: a820df33d1aacec4898040c54995948a, type: 2}
+    night: {fileID: 0}
+  - id: workshop
+    prefab: {fileID: 919132149155446097, guid: 2fdf8ab09cde43e4bb52d25f9f50e857, type: 3}
+    material: {fileID: 2100000, guid: d736506ccd2f0f147b855c6c2ec607e1, type: 2}
+    night: {fileID: 0}
+  - id: barracks
+    prefab: {fileID: 919132149155446097, guid: f39727e31800bce49ba3286404cabe96, type: 3}
+    material: {fileID: 2100000, guid: 9a92a2158c60e3c43af2a5420cf83ab4, type: 2}
+    night: {fileID: 0}
+  - id: armory
+    prefab: {fileID: 919132149155446097, guid: 7f8d46554843ab0448ce63ff8af2d1d1, type: 3}
+    material: {fileID: 2100000, guid: 5c2b2d03dcd607f489b484a99cf23bb6, type: 2}
+    night: {fileID: 0}
+  - id: shrine
+    prefab: {fileID: 919132149155446097, guid: 74e7ac766a8983343b6cb101d59f3889, type: 3}
+    material: {fileID: 2100000, guid: 18b976903dc496f45ad4c35dd3ce52d4, type: 2}
+    night: {fileID: 0}
+  - id: wall
+    prefab: {fileID: 919132149155446097, guid: a80c66f5e986daa48b23e700ff270c78, type: 3}
+    material: {fileID: 2100000, guid: 52fbfc89d96a9994e9d3ccd102ee0cd8, type: 2}
+    night: {fileID: 0}
+  - id: tower
+    prefab: {fileID: 919132149155446097, guid: 47128df97aa51df42a4a8b1517f1f6eb, type: 3}
+    material: {fileID: 2100000, guid: 5889dbb4b242410488d1f8079f2cd90c, type: 2}
+    night: {fileID: 0}
+  - id: fence
+    prefab: {fileID: 919132149155446097, guid: 1446805d5eeff7840bb0e04386db94c7, type: 3}
+    material: {fileID: 2100000, guid: 255f0ee465cd90547b1608d0895c9252, type: 2}
+    night: {fileID: 0}
+  - id: cabbage
+    prefab: {fileID: 919132149155446097, guid: e0399b3db5c8d074ca056590f231f498, type: 3}
+    material: {fileID: 2100000, guid: 2944c9a65f2c16b4ea55256d572e2042, type: 2}
+    night: {fileID: 0}
+  - id: cart
+    prefab: {fileID: 919132149155446097, guid: c989f5f1af509fd4fafd5c5d323cc602, type: 3}
+    material: {fileID: 2100000, guid: 51e7cc57215f1924a8d7cc4ad6c0b42c, type: 2}
+    night: {fileID: 0}
+  - id: lantern
+    prefab: {fileID: 919132149155446097, guid: e5566a4c449427444a6db5da335284ae, type: 3}
+    material: {fileID: 2100000, guid: 631477ba6d7fd414bb4e46c0ffd3de24, type: 2}
+    night: {fileID: 2100000, guid: 2d7455df2047cab4fbdacab464892185, type: 2}
+  - id: barrel
+    prefab: {fileID: 919132149155446097, guid: 0f7099535b66b854ea890d9cad715927, type: 3}
+    material: {fileID: 2100000, guid: b059d21f3c3fb6e498d35e6c4d2d1999, type: 2}
+    night: {fileID: 0}
+  - id: crate
+    prefab: {fileID: 919132149155446097, guid: 7940c9d081732e14a8548fba1a7fd203, type: 3}
+    material: {fileID: 2100000, guid: f6bb79b45bdbcb444a2b9c3e604d54d8, type: 2}
+    night: {fileID: 0}
+  - id: woodpile
+    prefab: {fileID: 919132149155446097, guid: 396772f694d0225439d1f85009bf7f1f, type: 3}
+    material: {fileID: 2100000, guid: 07c0e67941aa69942b3352fb99b1b706, type: 2}
+    night: {fileID: 0}
+  - id: scarecrow
+    prefab: {fileID: 919132149155446097, guid: 30941cdbb792b0442b541dfec6c36aa3, type: 3}
+    material: {fileID: 2100000, guid: 960e2012b546ef94385b58d890c52ebc, type: 2}
+    night: {fileID: 0}
+  - id: bucket
+    prefab: {fileID: 919132149155446097, guid: 43b9f9ff1f3d5df40a98f12d3db09f07, type: 3}
+    material: {fileID: 2100000, guid: a92b1be45288184438efb7b460ded283, type: 2}
+    night: {fileID: 0}
+  - id: anvil
+    prefab: {fileID: 919132149155446097, guid: 1fca9654476dd4f4382a80f191d0614e, type: 3}
+    material: {fileID: 2100000, guid: 848da20daadf6bd4ea756e2d6a6345ee, type: 2}
+    night: {fileID: 0}
+  - id: piece_door
+    prefab: {fileID: 919132149155446097, guid: da9771c5dbf2c2641953d85fe32e7005, type: 3}
+    material: {fileID: 2100000, guid: 73d44a22c0c956944a30e0900d813991, type: 2}
+    night: {fileID: 0}
+  - id: piece_door_frame
+    prefab: {fileID: 919132149155446097, guid: f081fd4e0020f3047aa5f81576353e95, type: 3}
+    material: {fileID: 2100000, guid: b17321df36fe6a3449ebca0821d312cd, type: 2}
+    night: {fileID: 0}
+  - id: piece_door_leaf
+    prefab: {fileID: 919132149155446097, guid: 8dcc5be3382c0c744b12978c557c85a4, type: 3}
+    material: {fileID: 2100000, guid: 90f1e09686c8bfe4d94a2a42f1349342, type: 2}
+    night: {fileID: 0}
+  - id: piece_window
+    prefab: {fileID: 919132149155446097, guid: d4f7c83088486784ab8cf19022394cac, type: 3}
+    material: {fileID: 2100000, guid: 30588527a916fc84190ea08215818df9, type: 2}
+    night: {fileID: 0}
+  - id: piece_chimney
+    prefab: {fileID: 919132149155446097, guid: fcf825a34bdbc4840b0b6b8984ee7435, type: 3}
+    material: {fileID: 2100000, guid: 207fff5945d337243a6fb0d9f7d10b00, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign
+    prefab: {fileID: 919132149155446097, guid: 3c5e1dab239488140adb3cd9cb01a033, type: 3}
+    material: {fileID: 2100000, guid: c04c798c5f4659b44b15f10542625d66, type: 2}
+    night: {fileID: 0}
+  - id: piece_lantern
+    prefab: {fileID: 919132149155446097, guid: a10afa7e34302e642930d6bff5702c5e, type: 3}
+    material: {fileID: 2100000, guid: 5cac080d82e2346498f74d2e56f6c9c8, type: 2}
+    night: {fileID: 0}
+  - id: stool
+    prefab: {fileID: 919132149155446097, guid: fa0104c30a97f08458b5d4fe26ef82d3, type: 3}
+    material: {fileID: 2100000, guid: 774b47d5a44047741ba4425215dba0a0, type: 2}
+    night: {fileID: 0}
+  - id: sacks
+    prefab: {fileID: 919132149155446097, guid: cc3cf87c610821c42934e840b25743f0, type: 3}
+    material: {fileID: 2100000, guid: 1cafb01f785d10a4eb90a4b2a440a360, type: 2}
+    night: {fileID: 0}
+  - id: cauldron
+    prefab: {fileID: 919132149155446097, guid: bbd9cf32bf8b04b43a6731902b914d62, type: 3}
+    material: {fileID: 2100000, guid: 3aa8311550129f6409bb161358b7b6cc, type: 2}
+    night: {fileID: 0}
+  - id: vegcrate
+    prefab: {fileID: 919132149155446097, guid: 375cae87530886f47aacf4acfe8b0f93, type: 3}
+    material: {fileID: 2100000, guid: 6c4b79110dbfa7b43861f52da93fb878, type: 2}
+    night: {fileID: 0}
+  - id: dummy
+    prefab: {fileID: 919132149155446097, guid: ddf7f9a238d60ab46b7dc7d2f6d9e97b, type: 3}
+    material: {fileID: 2100000, guid: e1e8692c170f9c8448a55e680846af19, type: 2}
+    night: {fileID: 0}
+  - id: bedroll
+    prefab: {fileID: 919132149155446097, guid: fa267bc8b79b1e9438c14e9601310322, type: 3}
+    material: {fileID: 2100000, guid: a7ce36e71c2839a4f87693679aea72f0, type: 2}
+    night: {fileID: 0}
+  - id: cot
+    prefab: {fileID: 919132149155446097, guid: 0bb2e343159185b469a95926d9acd9bb, type: 3}
+    material: {fileID: 2100000, guid: 2aad50aa7db63f047a11880d9eba1fdc, type: 2}
+    night: {fileID: 0}
+  - id: table
+    prefab: {fileID: 919132149155446097, guid: 3015203ede8aa7c4488a597b40958b0a, type: 3}
+    material: {fileID: 2100000, guid: 4376c504258d0b246aebdd0b4af90aae, type: 2}
+    night: {fileID: 0}
+  - id: bar_counter
+    prefab: {fileID: 919132149155446097, guid: fe00199f779074f4dbc69ffa1629b993, type: 3}
+    material: {fileID: 2100000, guid: df7947209e4cfba4da431e5f33bcb897, type: 2}
+    night: {fileID: 0}
+  - id: stove
+    prefab: {fileID: 919132149155446097, guid: 89d65b3a93e3020489ac64432bae0ea9, type: 3}
+    material: {fileID: 2100000, guid: 62426a6a330a1ce42acbcc78093f315d, type: 2}
+    night: {fileID: 0}
+  - id: shelf
+    prefab: {fileID: 919132149155446097, guid: 24800e34b2a129448a733471eb883be7, type: 3}
+    material: {fileID: 2100000, guid: 413ce90623cdafc4ab1d941358df21e9, type: 2}
+    night: {fileID: 0}
+  - id: forge
+    prefab: {fileID: 919132149155446097, guid: 9f46dc01dfcd88240a95bcaed5e0fa15, type: 3}
+    material: {fileID: 2100000, guid: fd8d46734f4d8ee418ff374249c89c2a, type: 2}
+    night: {fileID: 0}
+  - id: stall
+    prefab: {fileID: 919132149155446097, guid: e23004d1fec6b0f44bd6fc6ea423afcf, type: 3}
+    material: {fileID: 2100000, guid: 5a92d5a78616d4d4bbcfae468976e3f8, type: 2}
+    night: {fileID: 0}
+  - id: altar
+    prefab: {fileID: 919132149155446097, guid: ea506b2b61b027a4aa69cff48dfbca44, type: 3}
+    material: {fileID: 2100000, guid: 47bd3f587afdb19428ef166a772f2dea, type: 2}
+    night: {fileID: 0}
+  - id: workbench
+    prefab: {fileID: 919132149155446097, guid: 73de7226578b1b64f87dfa8407464553, type: 3}
+    material: {fileID: 2100000, guid: 2f4fd5c76b053c5498dc6e5d14ce0aae, type: 2}
+    night: {fileID: 0}
+  - id: weapon_rack
+    prefab: {fileID: 919132149155446097, guid: 0af50e7fb2f9635499319cc5609a17c8, type: 3}
+    material: {fileID: 2100000, guid: de9482812aa9a784eac2e1ecc9c404df, type: 2}
+    night: {fileID: 0}
+  - id: pine
+    prefab: {fileID: 919132149155446097, guid: 42cb8c2105bbc1d48b95ed866b0e3aa8, type: 3}
+    material: {fileID: 2100000, guid: 8ece22573cd6e0a4aac032a664d9e05f, type: 2}
+    night: {fileID: 0}
+  - id: oak
+    prefab: {fileID: 919132149155446097, guid: 09a7795c340dd6a4ab15cc4742dc2f14, type: 3}
+    material: {fileID: 2100000, guid: def4003fd8677e54ea28fd233e1fdef7, type: 2}
+    night: {fileID: 0}
+  - id: maple
+    prefab: {fileID: 919132149155446097, guid: c2c8326de4b219b4789d8c1c8222c6a2, type: 3}
+    material: {fileID: 2100000, guid: 5d1c928f639c59b48a3b6b79ecda81c5, type: 2}
+    night: {fileID: 0}
+  - id: maple_b
+    prefab: {fileID: 919132149155446097, guid: 792b4d86099de5a4fa3e86157503507f, type: 3}
+    material: {fileID: 2100000, guid: e76669d4af64f0246a5d4235e57fb475, type: 2}
+    night: {fileID: 0}
+  - id: rock
+    prefab: {fileID: 919132149155446097, guid: 99878500b96a17e48ba2088847ac4559, type: 3}
+    material: {fileID: 2100000, guid: d9581fe72ed07474c83b28a93398fe08, type: 2}
+    night: {fileID: 0}
+  - id: grass_tuft
+    prefab: {fileID: 919132149155446097, guid: 3a27198a7b34d1948a28505928b7119f, type: 3}
+    material: {fileID: 2100000, guid: 335807a8e7ff2b246a74978046da306b, type: 2}
+    night: {fileID: 0}
+  residents:
+  - id: albert
+    prefab: {fileID: 919132149155446097, guid: 1e1fd7345722c214a80bd763bf675f6e, type: 3}
+    material: {fileID: 2100000, guid: 9a54ce7d8a45c6f40935205aac9f56b8, type: 2}
+    night: {fileID: 0}
+  - id: bron
+    prefab: {fileID: 919132149155446097, guid: 6194ec76fed1c8544a13cfd0089e9a56, type: 3}
+    material: {fileID: 2100000, guid: 31d971f812cd0b44a82ff878d8de5e75, type: 2}
+    night: {fileID: 0}
+  - id: cedric
+    prefab: {fileID: 919132149155446097, guid: 47f42eec814bac4449e879141fd4198b, type: 3}
+    material: {fileID: 2100000, guid: 3dbe2c3bddfc60346a65986b70db0bb3, type: 2}
+    night: {fileID: 0}
+  - id: ella
+    prefab: {fileID: 919132149155446097, guid: 6b7e26c6ba590804297b836f71f1eb04, type: 3}
+    material: {fileID: 2100000, guid: 98ca79506e59b2646af3e8a3366d39d0, type: 2}
+    night: {fileID: 0}
+  - id: garon
+    prefab: {fileID: 919132149155446097, guid: ce238d22f272f6b4e8e2588643e65d90, type: 3}
+    material: {fileID: 2100000, guid: 394b0c9ee34616543ab52d6cb7311ef2, type: 2}
+    night: {fileID: 0}
+  - id: gruk
+    prefab: {fileID: 919132149155446097, guid: 2eba6fcd062770a4fbe917db0cfd00a0, type: 3}
+    material: {fileID: 2100000, guid: b8a3e91c29e3c5a42a07d4b5c1d9cf4c, type: 2}
+    night: {fileID: 0}
+  - id: hanel
+    prefab: {fileID: 919132149155446097, guid: 268f3d87e3faa19459379c49c36a38e3, type: 3}
+    material: {fileID: 2100000, guid: 7795435660df923469737fcc1122ca51, type: 2}
+    night: {fileID: 0}
+  - id: mira
+    prefab: {fileID: 919132149155446097, guid: af68955154abaf547afddb8cec13878f, type: 3}
+    material: {fileID: 2100000, guid: 56f177408a110f4448035fd7fb87ebcd, type: 2}
+    night: {fileID: 0}
+  - id: oswald
+    prefab: {fileID: 919132149155446097, guid: b2c1560f7df6d6146af6c523373517aa, type: 3}
+    material: {fileID: 2100000, guid: 9fb4eff56674fdd41916ee86a9a94236, type: 2}
+    night: {fileID: 0}
+  - id: pia
+    prefab: {fileID: 919132149155446097, guid: d14808ac41022d9418878188b827e930, type: 3}
+    material: {fileID: 2100000, guid: 88cf6df22d2b7d3498f1d0cc7044369f, type: 2}
+    night: {fileID: 0}
+  - id: riel
+    prefab: {fileID: 919132149155446097, guid: 4fc9a4213c84f934dab76e9b31672ae1, type: 3}
+    material: {fileID: 2100000, guid: 46bbf09d0fa604a4199eaddf5014457c, type: 2}
+    night: {fileID: 0}
+  - id: thor
+    prefab: {fileID: 919132149155446097, guid: 5520f24ffdd06804cb29c0feffe14d1f, type: 3}
+    material: {fileID: 2100000, guid: 228eef48040537c47a71c8d5286ba459, type: 2}
+    night: {fileID: 0}
+  residentController: {fileID: 9100000, guid: e436951a3a6fd3c418e27699c2ab0a9d, type: 2}
+  groundLayers:
+  - {fileID: 8574412962073106934, guid: 49f9bf206526f0c458d7dc0f25e02301, type: 2}
+  - {fileID: 8574412962073106934, guid: 3cd7f3aed2999be49b8d3195ea99db48, type: 2}
+  - {fileID: 8574412962073106934, guid: 18c72f64207dc114ba8da2dfd4008c2a, type: 2}
+  - {fileID: 8574412962073106934, guid: c51a9718198c5734caed1f68ac1468d4, type: 2}
+  terrainMaterial: {fileID: 2100000, guid: 7b02277cb69fe8849ac1c760c9d98c08, type: 2}
+  post: {fileID: 11400000, guid: 6425e4793aba3014ebc97dc442cd07d8, type: 2}
+  selection: {fileID: 2100000, guid: 19895acaed8f0e343b700afbfb38c6fc, type: 2}
+  placeholder: {fileID: 2100000, guid: 7f7db3d0319c5da4fa6a581f6f713def, type: 2}
+  interiorFloor: {fileID: 2100000, guid: 40930b63433d9e54faafe5b370a960dc, type: 2}
+  interiorWall: {fileID: 2100000, guid: ad78f1e83a6790743be81553eebdb8a4, type: 2}
+  modularStone: {fileID: 2100000, guid: 3e76b64d465bd0d4e869a65a6a9c4b23, type: 2}
+  modularWood: {fileID: 2100000, guid: f09bdebd930f13d429050cbbc1bbde96, type: 2}
+  modularRoof: {fileID: 2100000, guid: c4511d21c5dc8ab43a2eb1fd76afbca0, type: 2}
+  interiorRug: {fileID: 2100000, guid: ec76e029a2a64fb4a86c5f8e9157dd52, type: 2}
+  rendererIndex: 2

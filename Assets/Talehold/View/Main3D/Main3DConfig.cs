@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Talehold.View.Main3D
+{
+    /// <summary>view3d.json(09 9.0.12): 시설→외관, 동작→클립, 종족→모델, 키, 카메라 수치.</summary>
+    [Serializable]
+    public sealed class Main3DConfig
+    {
+        [Serializable] public sealed class Pair { public string key; public string value; }
+        [Serializable] public sealed class NumPair { public string key; public float value; }
+        [Serializable]
+        public sealed class CameraConfig
+        {
+            public float fov = 30, pitchNear = 32, pitchDefault = 40, pitchFar = 52;
+            public float distNear = 9, distDefault = 24, distFar = 60;
+            public float zoomStep = 0.12f, zoomLerp = 10f, rotateSpeed = 90f, panSpeed = 0.9f;
+        }
+
+        /// <summary>맵 소품 종류 → 모델 후보(좌표 해시로 고름), 높이, 그림자, 울타리처럼 방향을 따를지.</summary>
+        [Serializable]
+        public sealed class PropRule
+        {
+            public string kind;
+            public string[] models = new string[0];
+            public float height = 1f;
+            public bool shadows = true;
+            public bool alongDir;
+        }
+
+        public PropRule[] props = new PropRule[0];
+        public PropRule PropOf(string kind)
+        {
+            foreach (var p in props) if (p.kind == kind) return p;
+            return null;
+        }
+
+        public Pair[] facades = new Pair[0];
+        /// <summary>가구 종류 → 모델 ID(09 9.0.12). 없는 종류는 look 상자.</summary>
+        public Pair[] furniture = new Pair[0];
+        /// <summary>가구 높이 배율(look.size 높이 × 이 값).</summary>
+        public float furnitureScale = 1f;
+        /// <summary>외관이 건물 칸을 채우는 비율, 가로·세로 배율 차이 상한, 최대 높이(유닛).</summary>
+        public float facadeFill = 0.96f, facadeMaxStretch = 1.35f, facadeMaxHeight = 6.5f;
+        /// <summary>가구 종류 → 3D 높이(유닛). 없으면 furniture.json look 높이 × furnitureScale(2D 시기 크기).</summary>
+        public NumPair[] furnitureHeights = new NumPair[0];
+        public float FurnitureHeight(string type, float lookHeight)
+        {
+            foreach (var h in furnitureHeights) if (h.key == type) return h.value;
+            return lookHeight * furnitureScale;
+        }
+        /// <summary>열린 건물 허리 벽 높이·두께(유닛), 실내가 열리는 확대 정도(0 가까이 ~ 1 멀리, 15.2).</summary>
+        public float interiorWallHeight = 0.55f, interiorWallThickness = 0.32f, interiorZoom = 0.3f;
+        public string defaultFacade = "canteen";
+
+        /// <summary>조립 건물 치수(09 9.0.6 조립 건물 시험, 유닛). 허리 높이는 열린 단면 벽과 같다.</summary>
+        [Serializable]
+        public sealed class ModularConfig
+        {
+            public float wallHeight = 2.9f, waistHeight = 0.55f, wallThickness = 0.32f;
+            public float foundationHeight = 0.25f, foundationExtra = 0.12f;
+            /// <summary>기둥·들보 굵기: 벽 두께보다 굵어야 벽 밖으로 드러난다.</summary>
+            public float postSize = 0.42f; public int postEvery = 2;
+            /// <summary>지붕 장식 굵기, 문 앞 계단 높이·깊이.</summary>
+            public float trimSize = 0.18f, stepHeight = 0.18f, stepDepth = 0.6f;
+            public float roofPitch = 0.85f, roofOverhang = 0.45f, annexDrop = 0.6f, roofUvScale = 0.28f;
+            /// <summary>창 간격(칸). postEvery와 같으면 기둥 사이 칸마다 창 하나(기둥과 겹치지 않는다).</summary>
+            public int windowEvery = 2;
+            public float windowSill = 0.9f, windowHeight = 1.15f, doorHeight = 2.0f;
+            public float signHeight = 1.7f, signSize = 1.3f, lanternHeight = 1.5f, lanternSize = 0.6f, chimneyHeight = 1.6f;
+            /// <summary>문 여닫기(09 9.0.6): 문짝 높이 비율(문틀 대비), 여는 각도(도, 실내 쪽), 여는 거리(칸), 속도(도/초).</summary>
+            public float doorLeafScale = 0.86f, doorOpenAngle = 100f, doorOpenRadius = 1.6f, doorSpeed = 240f;
+        }
+        public ModularConfig modular = new ModularConfig();
+
+        /// <summary>시설별 겉모습: style "modular"(조립) 또는 "facade"(통짜 외관), 조립일 때 끼울 부품 모델 ID.</summary>
+        [Serializable]
+        public sealed class BuildingLook
+        {
+            public string place;
+            public string style = "facade";
+            public string door, window, chimney, sign, lantern;
+            /// <summary>문틀·문짝(둘 다 있으면 문짝이 여닫힌다, 없으면 door 한 덩어리).</summary>
+            public string doorFrame, doorLeaf;
+            /// <summary>굴뚝을 세울 가구 종류(그 가구 칸 위 지붕). 없으면 굴뚝 없음.</summary>
+            public string chimneyOver;
+        }
+        public BuildingLook[] buildingLooks = new BuildingLook[0];
+        public BuildingLook LookOf(string place)
+        {
+            foreach (var l in buildingLooks) if (l.place == place) return l;
+            return null;
+        }
+        public bool IsModular(string place) => LookOf(place)?.style == "modular";
+
+        /// <summary>실내 꾸밈(09 9.0.6, View 전용): 장소별 깔개·곁 소품·모서리·벽 소품.</summary>
+        [Serializable]
+        public sealed class InteriorDecor
+        {
+            public string place;
+            public string rugUnder;
+            public float rugMargin = 1.3f;
+        }
+        /// <summary>자리 없는 가구가 벽에 붙어 있으면 벽 쪽으로 붙이는 거리(유닛, 09 9.0.6).</summary>
+        public float decorInset = 0.22f;
+        /// <summary>모델별 정면 보정(도). VARCO가 옆을 정면으로 만든 부품(문틀)을 돌린다.</summary>
+        public NumPair[] modelYawFix = new NumPair[0];
+        public float ModelYawFix(string id)
+        {
+            foreach (var p in modelYawFix) if (p.key == id) return p.value;
+            return 0f;
+        }
+        public InteriorDecor[] interiorDecor = new InteriorDecor[0];
+        public InteriorDecor DecorOf(string place)
+        {
+            foreach (var d in interiorDecor) if (d.place == place) return d;
+            return null;
+        }
+        /// <summary>가구 종류 → 자리 칸에 놓을 의자 모델.</summary>
+        public Pair[] seatModels = new Pair[0];
+        Dictionary<string, string> _seatModels;
+        public IReadOnlyDictionary<string, string> SeatModels => _seatModels ??= ToMap(seatModels);
+        /// <summary>의자가 놓인 가구의 자리에서 바꿔 쓰는 동작(바닥 앉기 → 의자 앉기, 15.3·09 9.0.6).</summary>
+        public Pair[] chairClips = new Pair[0];
+        Dictionary<string, string> _chairClips;
+        public IReadOnlyDictionary<string, string> ChairClips => _chairClips ??= ToMap(chairClips);
+        /// <summary>꾸밈 모델 높이(유닛). 없으면 0.7.</summary>
+        public NumPair[] decorHeights = new NumPair[0];
+        public float DecorHeight(string model)
+        {
+            foreach (var h in decorHeights) if (h.key == model) return h.value;
+            return 0.7f;
+        }
+        /// <summary>벽 안면 나무 판 두께, 깔개 높이(유닛).</summary>
+        public float wainscotThickness = 0.05f, rugLift = 0.045f;
+        public Pair[] clips = new Pair[0];
+        public string defaultClip = "Idle";
+        /// <summary>
+        /// 주민 동작 상태(09 9.0.12). VARCO 애니메이션 스튜디오에서 받은 사람 체형 동작을 Motions/{file}.anim으로 둔다.
+        /// hold ≥ 0이면 그 정규화 시점에 멈춘 자세(예: 일어서기 첫 장면 = 누운 자세).
+        /// </summary>
+        [Serializable]
+        public sealed class MotionClip
+        {
+            public string state;
+            public string file;
+            public string source;
+            public bool loop = true;
+            public float speed = 1f;
+            public float hold = -1f;
+            /// <summary>클립 방향 보정(도). 원본이 옆을 보고 달리는 클립(달리기·부상 걸음)을 앞으로 돌린다.</summary>
+            public float yaw;
+            /// <summary>원본 클립에서 쓸 구간(초). end ≤ 0이면 끝까지(09 9.0.12: 앉아 마시기에서 마시는 구간만).</summary>
+            public float start, end;
+            /// <summary>구간을 갔다가 되돌아오게 이어 반복한다(손을 입으로 가져갔다 내리기).</summary>
+            public bool pingPong;
+        }
+        public MotionClip[] motionClips = new MotionClip[0];
+        /// <summary>모델 앞 방향 보정(도). Humanoid 가져오기 뒤 -Z를 보고 서므로 180.</summary>
+        public float modelYaw = 180f;
+        public Pair[] species = new Pair[0];
+        public string defaultModel = "mira";
+        public NumPair[] heights = new NumPair[0];
+        public float defaultHeight = 1.7f;
+        public int forestMargin = 12;
+        public CameraConfig camera = new CameraConfig();
+        public float pickRadius = 40f;
+        /// <summary>선택 고리 안·바깥 반지름(유닛).</summary>
+        public float ringInner = 0.38f, ringOuter = 0.46f;
+        /// <summary>고른 시설 바닥 테 폭(유닛).</summary>
+        public float frameWidth = 0.18f;
+        /// <summary>마우스 올림 강조 색(16진, 07 7.3 마우스 올림 강조).</summary>
+        public string hoverColor = "F1E6CB";
+        /// <summary>HUD 팔레트 덮어쓰기(UiTheme 색 이름 → 16진).</summary>
+        public Pair[] uiTheme = new Pair[0];
+        /// <summary>HUD 양식: "estate"(장원: 상아 종이 판·놋쇠 테·남색 띠) 또는 "parchment".</summary>
+        public string uiStyle = "estate";
+        /// <summary>제목 글꼴(OS 글꼴 이름 차례대로, 명조). 없으면 본문 글꼴.</summary>
+        public string[] uiTitleFonts = new string[0];
+        public float headHeight = 2f;
+
+        Dictionary<string, string> _facades, _clips, _species, _furniture;
+        Dictionary<string, float> _heights;
+
+        public IReadOnlyDictionary<string, string> Facades => _facades ??= ToMap(facades);
+        public IReadOnlyDictionary<string, string> Clips => _clips ??= ToMap(clips);
+        public IReadOnlyDictionary<string, string> FurnitureModels => _furniture ??= ToMap(furniture);
+        public IReadOnlyDictionary<string, string> Species => _species ??= ToMap(species);
+        public float HeightOf(string archetype)
+        {
+            if (_heights == null)
+            {
+                _heights = new Dictionary<string, float>();
+                foreach (var h in heights) _heights[h.key] = h.value;
+            }
+            return archetype != null && _heights.TryGetValue(archetype, out var v) ? v : defaultHeight;
+        }
+
+        static Dictionary<string, string> ToMap(Pair[] pairs)
+        {
+            var d = new Dictionary<string, string>();
+            foreach (var p in pairs) d[p.key] = p.value;
+            return d;
+        }
+
+        public static Main3DConfig Parse(string json) => JsonUtility.FromJson<Main3DConfig>(json);
+
+        public static Main3DConfig Load()
+        {
+            string path = Path.Combine(Application.streamingAssetsPath, "Data", "view3d.json");
+            return File.Exists(path) ? Parse(File.ReadAllText(path)) : new Main3DConfig();
+        }
+    }
+}

@@ -29,9 +29,12 @@ namespace Talehold.Sim.Economy
         public readonly int Quantity;
         public readonly int Paid;
         public readonly int Tax;
+        /// <summary>요새 위탁 몫이 팔려 금고로 간 값(세금 뺀 나머지, 13 시작 재고).</summary>
+        public readonly int ToTreasury;
 
-        public Purchase(int quantity, int paid, int tax)
+        public Purchase(int quantity, int paid, int tax, int toTreasury = 0)
         {
+            ToTreasury = toTreasury;
             Quantity = quantity;
             Paid = paid;
             Tax = tax;
@@ -44,6 +47,9 @@ namespace Talehold.Sim.Economy
     /// </summary>
     public sealed class Market
     {
+        /// <summary>요새가 위탁 주인인 Lot의 주인 ID (13 시작 재고). 주민 ID는 1부터라 겹치지 않는다.</summary>
+        public static readonly CharacterId Fortress = new CharacterId(0);
+
         readonly List<Lot> _lots = new List<Lot>();
 
         public IReadOnlyList<Lot> Lots => _lots;
@@ -72,7 +78,7 @@ namespace Talehold.Sim.Economy
         {
             if (quantity <= 0 || unitPrice <= 0) return default;
             int affordable = Math.Min(quantity, buyer.Balance / unitPrice);
-            int bought = 0, paid = 0, tax = 0;
+            int bought = 0, paid = 0, tax = 0, toTreasury = 0;
 
             while (bought < affordable)
             {
@@ -85,6 +91,7 @@ namespace Talehold.Sim.Economy
 
                 Silver.Transfer(buyer, treasury, t);
                 if (seller != buyer) Silver.Transfer(buyer, seller, amount - t);
+                if (seller == treasury) toTreasury += amount - t;
                 lot.Quantity -= take;
                 if (lot.Quantity == 0) _lots.Remove(lot);
 
@@ -92,7 +99,7 @@ namespace Talehold.Sim.Economy
                 paid += amount;
                 tax += t;
             }
-            return new Purchase(bought, paid, tax);
+            return new Purchase(bought, paid, tax, toTreasury);
         }
 
         /// <summary>약탈 (06 6.10): 오래된 Lot부터 quantity개를 없앤다. 없앤 수를 돌려준다.</summary>
