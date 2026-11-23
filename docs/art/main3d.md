@@ -166,6 +166,7 @@
 - 레벨이 바뀌면 같은 규칙으로 다시 짓는다. 레벨 2의 칸막이(13열)는 본채 + 낮은 별채가 되고, 레벨 3(칸막이 없음, 12칸 깊이)은 한 지붕이 된다.
 - 데이터: `view3d.json` `modular`(치수), `buildingLooks`(시설별 style·부품·굴뚝 가구 종류). 식당만 `modular`, 나머지는 통짜 외관.
 - 도구: `Talehold/Main3D/조립 건물 시험`(`DioramaTools.ModularTrialMain3D`). 위 줄 닫힘(L1·L2·L3·통짜), 아래 줄 열림.
+- 보강(같은 날): 지붕 장식(용마루 덮개·박공 끝 판·처마 끝 판), 박공면 기둥 셋, 문 앞 돌 계단, 벽 2.9·경사 0.85로 높이를 올림, 창을 기둥 사이 칸마다(기둥과 겹치던 것 고침).
 - 원안: `docs/art/concepts/main3d/modular/`(ChatGPT, key_a·bld_canteen·tex_floor를 붙인 대화). 부품은 "뒤가 평평한 단독 부품"으로 그려 벽에 붙인다.
 
 ## 남은 것 (9.0.12 2~4단계)

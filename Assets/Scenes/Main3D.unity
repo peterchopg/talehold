@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &226737760
+--- !u!1 &1567833498
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,90 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 226737762}
-  - component: {fileID: 226737761}
+  - component: {fileID: 1567833502}
+  - component: {fileID: 1567833501}
+  - component: {fileID: 1567833500}
+  - component: {fileID: 1567833499}
+  m_Layer: 0
+  m_Name: Talehold
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1567833499
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1567833498}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f219525acb78443458c057bb47b72ebf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Talehold.View::Talehold.View.Main3D.Main3DAutoShot
+--- !u!114 &1567833500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1567833498}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44986a367b761554d8d47ef56c275601, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Talehold.View::Talehold.View.Main3D.Main3DBootstrap
+  Art: {fileID: 11400000, guid: 56604736441b560479f2ac69766560bc, type: 2}
+  BakedTerrain: {fileID: 2088676352}
+  BakedMapId: first_winter
+--- !u!114 &1567833501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1567833498}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de3d6f5f50c3a2240a098691aecf2e8c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Talehold.View::Talehold.View.SimRunner
+  seed: 12345
+  mapId: first_winter
+  campaignId: first_winter
+  tutorial: 1
+  startPhase: 1
+  maxTicksPerFrame: 240
+  resume: 1
+  autosave: 1
+--- !u!4 &1567833502
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1567833498}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2088676353}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2088676351
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2088676353}
+  - component: {fileID: 2088676352}
   m_Layer: 0
   m_Name: Baked Terrain
   m_TagString: Untagged
@@ -136,13 +218,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
---- !u!218 &226737761
+--- !u!218 &2088676352
 Terrain:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 226737760}
+  m_GameObject: {fileID: 2088676351}
   m_Enabled: 1
   serializedVersion: 6
   m_TerrainData: {fileID: 15600000, guid: 57d478b13332d2d40828a7043b41ce15, type: 2}
@@ -177,105 +259,23 @@ Terrain:
   m_EnableTreesAndDetailsRayTracing: 0
   m_EnableHeightmapLODFrustumCulling: 1
   m_TreeMotionVectorModeOverride: 3
---- !u!4 &226737762
+--- !u!4 &2088676353
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 226737760}
+  m_GameObject: {fileID: 2088676351}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -12.5, y: -0.6, z: -75.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1739474836}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1739474832
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1739474836}
-  - component: {fileID: 1739474835}
-  - component: {fileID: 1739474834}
-  - component: {fileID: 1739474833}
-  m_Layer: 0
-  m_Name: Talehold
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1739474833
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1739474832}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f219525acb78443458c057bb47b72ebf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Talehold.View::Talehold.View.Main3D.Main3DAutoShot
---- !u!114 &1739474834
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1739474832}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 44986a367b761554d8d47ef56c275601, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Talehold.View::Talehold.View.Main3D.Main3DBootstrap
-  Art: {fileID: 11400000, guid: 56604736441b560479f2ac69766560bc, type: 2}
-  BakedTerrain: {fileID: 226737761}
-  BakedMapId: first_winter
---- !u!114 &1739474835
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1739474832}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: de3d6f5f50c3a2240a098691aecf2e8c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Talehold.View::Talehold.View.SimRunner
-  seed: 12345
-  mapId: first_winter
-  campaignId: first_winter
-  tutorial: 1
-  startPhase: 1
-  maxTicksPerFrame: 240
-  resume: 1
-  autosave: 1
---- !u!4 &1739474836
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1739474832}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 226737762}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1567833502}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1739474836}
+  - {fileID: 1567833502}

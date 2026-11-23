@@ -72,6 +72,28 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
+        public void RoofTrim_CoversRidgeAndOverhang()
+        {
+            var block = new RectInt(0, 0, 9, 5);
+            var trim = ModularBuilding.RoofTrimMesh(block, 2f, 0.75f, 0.5f, 0.2f, 0.4f);
+            float ridge = 2f + 2f * 0.75f;
+            Assert.Greater(trim.bounds.max.y, ridge, "용마루 덮개는 용마루 위로");
+            Assert.Less(trim.bounds.min.x, -0.5f + 1e-3f, "박공 끝 판은 처마 끝까지");
+            Assert.Greater(trim.bounds.max.x, 8.5f - 1e-3f);
+            Assert.Greater(trim.vertexCount, 0);
+        }
+
+        [Test]
+        public void StepMesh_OutsideOuterDoorOnly()
+        {
+            var def = CanteenL2();
+            var steps = ModularBuilding.StepMesh(def, 0.44f, 0.18f, 0.6f, 1.1f);
+            Assert.AreEqual(0.18f, steps.bounds.max.y, 1e-4);
+            Assert.AreEqual(9f, steps.bounds.center.x, 1e-4, "바깥 문(9,29) 앞 하나만");
+            Assert.Less(steps.bounds.max.z, -29f, "남쪽 벽 바깥(월드 z = −y보다 남)");
+        }
+
+        [Test]
         public void Windows_SkipCornersAndDoorNeighbours()
         {
             var def = CanteenL1();
@@ -123,6 +145,7 @@ namespace Talehold.Tests.EditMode
             Assert.Less(cfg.modular.waistHeight, cfg.modular.wallHeight - cfg.modular.annexDrop);
             Assert.AreEqual(cfg.interiorWallHeight, cfg.modular.waistHeight, 1e-4, "허리 높이 = 열린 단면 벽 높이");
             Assert.Greater(cfg.modular.postSize, cfg.modular.wallThickness, "기둥이 벽 밖으로 드러나야 목골조가 보인다");
+            Assert.AreEqual(cfg.modular.postEvery, cfg.modular.windowEvery, "창이 기둥과 겹치지 않게 같은 간격");
         }
     }
 }

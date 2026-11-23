@@ -203,6 +203,72 @@ namespace Talehold.View.Main3D
             return (r.Mesh("Roof", true), g.Mesh("Gable", true), ridge);
         }
 
+        /// <summary>
+        /// 지붕 장식(나무): 용마루 덮개, 박공 끝 판(경사 두 변 × 양 끝), 처마 끝 판(양쪽), 박공면 기둥(가운데 + 1/4 지점 둘).
+        /// 굵기 trim, 박공 기둥 굵기 post. RoofMesh와 같은 좌표 규칙.
+        /// </summary>
+        public static Mesh RoofTrimMesh(RectInt block, float eave, float pitch, float overhang, float trim, float post)
+        {
+            var b = new MeshBuilder();
+            float xa = block.xMin, xb = block.xMax - 1, za = -block.yMin, zb = -(block.yMax - 1);
+            bool alongX = block.width >= block.height;
+            float half = alongX ? (za - zb) * 0.5f : (xb - xa) * 0.5f;
+            float ridge = eave + half * pitch, drop = overhang * pitch, low = eave - drop;
+            float ps = post * 0.5f;
+            if (alongX)
+            {
+                float zm = (za + zb) * 0.5f, x0 = xa - overhang, x1 = xb + overhang, zf = zb - overhang, zk = za + overhang;
+                b.Beam(new Vector3(x0, ridge, zm), new Vector3(x1, ridge, zm), Vector3.forward, trim * 1.6f, trim, trim * 0.35f);
+                foreach (var x in new[] { x0, x1 })
+                {
+                    b.Beam(new Vector3(x, low, zf), new Vector3(x, ridge, zm), Vector3.right, trim * 0.7f, trim * 1.3f, trim * 0.3f);
+                    b.Beam(new Vector3(x, low, zk), new Vector3(x, ridge, zm), Vector3.right, trim * 0.7f, trim * 1.3f, trim * 0.3f);
+                }
+                b.Beam(new Vector3(x0, low, zf), new Vector3(x1, low, zf), Vector3.forward, trim * 0.7f, trim * 1.3f, 0f);
+                b.Beam(new Vector3(x0, low, zk), new Vector3(x1, low, zk), Vector3.forward, trim * 0.7f, trim * 1.3f, 0f);
+                foreach (var x in new[] { xa, xb })
+                    foreach (var f in new[] { 0f, -0.5f, 0.5f })
+                    {
+                        float z = zm + f * half, top = eave + (half - Mathf.Abs(z - zm)) * pitch;
+                        b.Box(new Vector3(x - ps, eave - 0.05f, z - ps), new Vector3(x + ps, top, z + ps));
+                    }
+            }
+            else
+            {
+                float xm = (xa + xb) * 0.5f, z0 = za + overhang, z1 = zb - overhang, xl = xa - overhang, xr = xb + overhang;
+                b.Beam(new Vector3(xm, ridge, z1), new Vector3(xm, ridge, z0), Vector3.right, trim * 1.6f, trim, trim * 0.35f);
+                foreach (var z in new[] { z0, z1 })
+                {
+                    b.Beam(new Vector3(xl, low, z), new Vector3(xm, ridge, z), Vector3.forward, trim * 0.7f, trim * 1.3f, trim * 0.3f);
+                    b.Beam(new Vector3(xr, low, z), new Vector3(xm, ridge, z), Vector3.forward, trim * 0.7f, trim * 1.3f, trim * 0.3f);
+                }
+                b.Beam(new Vector3(xl, low, z1), new Vector3(xl, low, z0), Vector3.right, trim * 0.7f, trim * 1.3f, 0f);
+                b.Beam(new Vector3(xr, low, z1), new Vector3(xr, low, z0), Vector3.right, trim * 0.7f, trim * 1.3f, 0f);
+                foreach (var z in new[] { za, zb })
+                    foreach (var f in new[] { 0f, -0.5f, 0.5f })
+                    {
+                        float x = xm + f * half, top = eave + (half - Mathf.Abs(x - xm)) * pitch;
+                        b.Box(new Vector3(x - ps, eave - 0.05f, z - ps), new Vector3(x + ps, top, z + ps));
+                    }
+            }
+            return b.Mesh("RoofTrim");
+        }
+
+        /// <summary>바깥 문 앞 돌 계단 한 단: 벽 바깥면에서 depth만큼, 문 칸 폭 width, 높이 height.</summary>
+        public static Mesh StepMesh(BuildingDef def, float wallThickness, float height, float depth, float width)
+        {
+            var b = new MeshBuilder();
+            foreach (var (t, yaw) in OuterDoors(def))
+            {
+                var o = Quaternion.Euler(0, yaw, 0) * Vector3.back;
+                var c = new Vector3(t.X, 0, -t.Y) + o * (wallThickness * 0.5f + depth * 0.5f);
+                bool alongZ = Mathf.Abs(o.z) > 0.5f; // 남·북 문이면 깊이는 z, 폭은 x
+                float hx = alongZ ? width * 0.5f : depth * 0.5f, hz = alongZ ? depth * 0.5f : width * 0.5f;
+                b.Box(new Vector3(c.x - hx, 0, c.z - hz), new Vector3(c.x + hx, height, c.z + hz));
+            }
+            return b.Mesh("Steps");
+        }
+
         /// <summary>지붕 위 한 점(x, z)의 높이. 덩어리 밖이면 처마 높이.</summary>
         public static float RoofHeightAt(RectInt block, float eave, float pitch, float x, float z)
         {
@@ -279,6 +345,7 @@ namespace Talehold.View.Main3D
             var lower = new GameObject("Lower").transform; lower.SetParent(root, false);
 
             Add(lower, "Foundation", FoundationMesh(def, c.foundationHeight, c.wallThickness + c.foundationExtra), art.modularStone, true);
+            Add(lower, "Steps", StepMesh(def, c.wallThickness + c.foundationExtra, c.stepHeight, c.stepDepth, 1.1f), art.modularStone, true);
             Add(lower, "WallsLow", WallMesh(def, c.foundationHeight * 0.5f, c.waistHeight, c.wallThickness), art.modularStone, true);
             var blocks = RoofBlocks(def);
             Add(upper, "WallsHigh", WallMesh(def, c.waistHeight, (x, y) => EaveAt(blocks, x, y, c.wallHeight, c.annexDrop), c.wallThickness), art.interiorWall, true);
@@ -290,6 +357,7 @@ namespace Talehold.View.Main3D
                 var (roof, gable, _) = RoofMesh(block.Area, eave, c.roofPitch, c.roofOverhang, c.roofUvScale);
                 Add(upper, block.Annex ? "RoofAnnex" : "Roof", roof, art.modularRoof, true);
                 Add(upper, "Gable", gable, art.interiorWall, true);
+                Add(upper, "RoofTrim", RoofTrimMesh(block.Area, eave, c.roofPitch, c.roofOverhang, c.trimSize, c.postSize), art.modularWood, true);
             }
 
             string door = look?.door ?? "piece_door", window = look?.window ?? "piece_window";
@@ -367,6 +435,39 @@ namespace Talehold.View.Main3D
                 _v.Add(a); _v.Add(b); _v.Add(c); _v.Add(d);
                 _uv.Add(ua); _uv.Add(ub); _uv.Add(uc); _uv.Add(ud);
                 _t.Add(s); _t.Add(s + 2); _t.Add(s + 1); _t.Add(s); _t.Add(s + 3); _t.Add(s + 2);
+            }
+
+            /// <summary>a에서 b로 가는 각재. side = 폭 방향(대략), w 폭, h 두께, lift = 단면 중심을 위(길이에 수직)로 올리는 양.</summary>
+            public void Beam(Vector3 a, Vector3 b, Vector3 side, float w, float h, float lift)
+            {
+                var dir = (b - a).normalized;
+                var sd = Vector3.Cross(Vector3.Cross(dir, side), dir).normalized; // dir에 수직인 폭 방향
+                if (sd.sqrMagnitude < 0.5f) sd = side.normalized;
+                var up = Vector3.Cross(dir, sd).normalized;
+                if (up.y < 0) up = -up;
+                a += up * lift; b += up * lift;
+                Vector3 W = sd * (w * 0.5f), H = up * (h * 0.5f);
+                Vector3[] c =
+                {
+                    a - W - H, a + W - H, a + W + H, a - W + H,
+                    b - W - H, b + W - H, b + W + H, b - W + H,
+                };
+                int[][] faces = { new[] { 3, 2, 6, 7 }, new[] { 0, 4, 5, 1 }, new[] { 1, 5, 6, 2 }, new[] { 0, 3, 7, 4 }, new[] { 0, 1, 2, 3 }, new[] { 4, 7, 6, 5 } };
+                float len = (b - a).magnitude;
+                foreach (var f in faces)
+                {
+                    int s = _v.Count;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var p = c[f[k]];
+                        _v.Add(p);
+                        _uv.Add(new Vector2(Vector3.Dot(p - a, dir), Vector3.Dot(p - a, sd) + Vector3.Dot(p - a, up)) * 0.5f);
+                    }
+                    var n = Vector3.Cross(_v[s + 1] - _v[s], _v[s + 2] - _v[s]);
+                    var mid = (_v[s] + _v[s + 2]) * 0.5f - (a + b) * 0.5f;
+                    if (Vector3.Dot(n, mid) >= 0) { _t.Add(s); _t.Add(s + 1); _t.Add(s + 2); _t.Add(s); _t.Add(s + 2); _t.Add(s + 3); }
+                    else { _t.Add(s); _t.Add(s + 2); _t.Add(s + 1); _t.Add(s); _t.Add(s + 3); _t.Add(s + 2); }
+                }
             }
 
             public void Tri(Vector3 a, Vector3 b, Vector3 c)

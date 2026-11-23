@@ -59,12 +59,15 @@ namespace Talehold.View.Main3D
         [Serializable]
         public sealed class ModularConfig
         {
-            public float wallHeight = 2.6f, waistHeight = 0.55f, wallThickness = 0.32f;
+            public float wallHeight = 2.9f, waistHeight = 0.55f, wallThickness = 0.32f;
             public float foundationHeight = 0.25f, foundationExtra = 0.12f;
             /// <summary>기둥·들보 굵기: 벽 두께보다 굵어야 벽 밖으로 드러난다.</summary>
             public float postSize = 0.42f; public int postEvery = 2;
-            public float roofPitch = 0.75f, roofOverhang = 0.45f, annexDrop = 0.6f, roofUvScale = 0.28f;
-            public int windowEvery = 3;
+            /// <summary>지붕 장식 굵기, 문 앞 계단 높이·깊이.</summary>
+            public float trimSize = 0.18f, stepHeight = 0.18f, stepDepth = 0.6f;
+            public float roofPitch = 0.85f, roofOverhang = 0.45f, annexDrop = 0.6f, roofUvScale = 0.28f;
+            /// <summary>창 간격(칸). postEvery와 같으면 기둥 사이 칸마다 창 하나(기둥과 겹치지 않는다).</summary>
+            public int windowEvery = 2;
             public float windowSill = 0.9f, windowHeight = 1.15f, doorHeight = 2.0f;
             public float signHeight = 1.7f, signSize = 1.3f, lanternHeight = 1.5f, lanternSize = 0.6f, chimneyHeight = 1.6f;
         }
