@@ -164,18 +164,21 @@ namespace Talehold.View.Bubbles
                     var icon = PlaceholderArt.Icon(spec);
                     if (icon.HasValue) tint = icon.Value.color;
                 }
-                if (BubbleLayout.IsFailure(e.TextKey)) tint = _fail;
-                string speaker = _world.Characters.Get(e.Actors[0])?.Name ?? "";
-                string target = e.Actors.Count > 1 ? _world.Characters.Get(e.Actors[1])?.Name : null;
+                bool failed = BubbleLayout.IsFailure(e.TextKey);
+                if (failed) tint = _fail;
+                int speakerIndex = failed && kind?.TargetSpeaksOnFailure == true && e.Actors.Count > 1 ? 1 : 0;
+                var speakerId = e.Actors[speakerIndex];
+                string speaker = _world.Characters.Get(speakerId)?.Name ?? "";
+                string target = e.Actors.Count > 1 ? _world.Characters.Get(e.Actors[1 - speakerIndex])?.Name : null;
                 _board.Add(new Bubble
                 {
                     FactId = e.Id.Value,
-                    Speaker = e.Actors[0],
+                    Speaker = speakerId,
                     Icon = kind?.Name ?? e.SubType,
                     IconId = bb.Icons.TryGetValue(e.SubType, out var iconId) ? iconId : null,
                     Tint = tint,
                     Title = target == null ? speaker : speaker + " → " + target,
-                    Text = _data.LineText(e.LineId),
+                    Text = _data.LineText(e.LineId, e.LineTopicTextKey),
                     Importance = e.Importance,
                     ShownAt = Time.unscaledTime,
                 });

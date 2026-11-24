@@ -42,7 +42,7 @@ namespace Talehold.Sim.Save
     public static class SaveBuilder
     {
         /// <summary>저장 형식·규칙 코드 버전. 재실행 결과가 달라지는 변경이면 올린다.</summary>
-        public const int Version = 2;
+        public const int Version = 3;
         const string BattlePrefix = "battle.";
         /// <summary>SaveBuilder가 모르는 입력의 종류 앞에 붙는다.</summary>
         public const string Unsupported = "?";

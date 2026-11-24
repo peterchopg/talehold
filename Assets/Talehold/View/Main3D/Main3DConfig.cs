@@ -37,6 +37,9 @@ namespace Talehold.View.Main3D
             return null;
         }
 
+        /// <summary>생활 화면에서 배경 위에 표시하는 부상 단계 이름.</summary>
+        public string severeInjuryLabel = "중상", dyingInjuryLabel = "빈사";
+
         public Pair[] facades = new Pair[0];
         /// <summary>가구 종류 → 모델 ID(09 9.0.12). 없는 종류는 look 상자.</summary>
         public Pair[] furniture = new Pair[0];

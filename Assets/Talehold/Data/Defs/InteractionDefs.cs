@@ -63,6 +63,7 @@ namespace Talehold.Data
         public Dictionary<string, float> TraitMultipliers { get; set; } = new Dictionary<string, float>();
         /// <summary>true면 성공했을 때 번진다(폭발). 기본은 실패했을 때(언쟁).</summary>
         public bool OnSuccess { get; set; }
+        public float PreviousFailureHours { get; set; }
 
         [Newtonsoft.Json.JsonIgnore] public Dsl.DslExpr ParsedCondition { get; set; }
     }
@@ -105,6 +106,17 @@ namespace Talehold.Data
         /// 시도 경향에 비례하므로 온화한 사람이 먼저 다가간다.
         /// </summary>
         public float SeekBias { get; set; }
+        public bool CalmsOnSuccess { get; set; }
+        public bool RepairsOnSuccess { get; set; }
+        public float CalmHours { get; set; }
+        public float OffenseRequiredHours { get; set; }
+        public bool OffendsOnSuccess { get; set; }
+        public bool BothOffendOnSuccess { get; set; }
+        public bool BothOffendOnFailure { get; set; }
+        public bool RestoresSocialOnSuccess { get; set; } = true;
+        public bool TargetSpeaksOnFailure { get; set; }
+        /// <summary>다른 대화가 이 상호작용을 실제로 인용할 때 넣을 화제 구절.</summary>
+        public string TopicTextKey { get; set; }
         public List<InteractionEffectDef> Success { get; set; } = new List<InteractionEffectDef>();
         public List<InteractionEffectDef> Failure { get; set; } = new List<InteractionEffectDef>();
         public EscalateDef Escalate { get; set; }

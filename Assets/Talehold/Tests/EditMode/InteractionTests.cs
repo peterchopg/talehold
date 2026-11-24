@@ -196,6 +196,201 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Comfort_BlocksConflictAcrossSmallTalkAndExpires()
+        {
+            var (world, p, sys) = Group(3);
+            var a = p[0];
+            var b = p[1];
+            a.Traits.Add("sharp_tongue");
+            b.Traits.Add("sharp_tongue");
+            Assert.Greater(sys.TendencyWeight(world, a, b, Kind("insult")), 0f);
+            sys.ApplyOutcome(world, a, b, Kind("comfort"), true);
+            sys.ApplyOutcome(world, a, b, Kind("chat"), true);
+            Assert.AreEqual(0f, sys.TendencyWeight(world, a, b, Kind("insult")));
+            Assert.AreEqual(0f, sys.TendencyWeight(world, b, a, Kind("argue")));
+            Assert.Greater(sys.TendencyWeight(world, a, p[2], Kind("insult")), 0f, "다른 쌍에는 영향 없음");
+
+            for (int i = 0; i <= Kind("insult").CalmHours * SimClock.MinutesPerHour; i++) world.Clock.Advance();
+            Assert.Greater(sys.TendencyWeight(world, a, b, Kind("insult")), 0f);
+        }
+
+        [Test]
+        public void NewOffenseAfterComfort_EndsCalmForTheRecipient()
+        {
+            var (world, p, sys) = Group(2);
+            p[0].Traits.Add("sharp_tongue");
+            sys.ApplyOutcome(world, p[0], p[1], Kind("comfort"), true);
+            sys.ApplyOutcome(world, p[1], p[0], Kind("outburst"), true);
+            Assert.Greater(sys.TendencyWeight(world, p[0], p[1], Kind("insult")), 0f);
+        }
+
+        [Test]
+        public void Apology_RequiresAndLinksAnUnrepairedOffense()
+        {
+            var (world, p, sys) = Group(2);
+            var a = p[0];
+            var b = p[1];
+            world.Relations.Get(b.Id, a.Id).Affinity.SetInitial(-30f);
+            Assert.AreEqual(0f, sys.TendencyWeight(world, a, b, Kind("apologize")));
+            var offense = sys.ApplyOutcome(world, a, b, Kind("insult"), true);
+            sys.ApplyOutcome(world, a, b, Kind("chat"), true); // 잡담을 쿨다운으로 걸러 사과를 고르게 한다.
+            Assert.Greater(sys.TendencyWeight(world, a, b, Kind("apologize")), 0f);
+            sys.Interact(world, a, b);
+            var apology = world.Log.Permanent.Single(e => e.SubType == "apologize");
+            Assert.AreEqual(offense.Id, apology.Causes.Single().Entry);
+
+            var (other, pair, second) = Group(2);
+            other.Relations.Get(pair[1].Id, pair[0].Id).Affinity.SetInitial(-80f);
+            second.ApplyOutcome(other, pair[0], pair[1], Kind("insult"), true);
+            second.ApplyOutcome(other, pair[0], pair[1], Kind("reconcile"), true);
+            Assert.AreEqual(0f, second.TendencyWeight(other, pair[0], pair[1], Kind("apologize")));
+        }
+
+        [Test]
+        public void Argue_RecordsTheValueGapThatAllowedTheChoice()
+        {
+            var (world, p, sys) = Group(2);
+            p[0].Values[0] = 2;
+            p[1].Values[0] = 0;
+            sys.ApplyOutcome(world, p[0], p[1], Kind("chat"), true);
+            sys.Interact(world, p[0], p[1]);
+            var argument = world.Log.Volatile.Single(e => e.SubType == "argue");
+            var context = world.Log.Get(argument.Causes.Single().Entry);
+            Assert.AreEqual("log.social_basis.values", context.TextKey);
+            CollectionAssert.AreEqual(new[] { p[0].Name, p[1].Name, "2" }, context.TextArgs);
+        }
+
+        [Test]
+        public void FailedComfort_UsesTheRespondentsVoiceAndDoesNotRestoreSocial()
+        {
+            var (world, p, sys) = Group(2);
+            p[0].Needs[3] = p[1].Needs[3] = 50f;
+            var rejected = sys.ApplyOutcome(world, p[0], p[1], Kind("comfort"), false);
+            Assert.AreEqual(p[0].Id, rejected.Actors[0]);
+            Assert.IsNotNull(rejected.LineId);
+            Assert.AreEqual(world.Clock.Tick, world.Lines.LastUsed(p[1].Id, rejected.LineId));
+            Assert.AreEqual(long.MinValue, world.Lines.LastUsed(p[0].Id, rejected.LineId));
+            sys.ApplyOutcome(world, p[0], p[1], Kind("argue"), false);
+            sys.ApplyOutcome(world, p[0], p[1], Kind("insult"), true);
+            sys.ApplyOutcome(world, p[0], p[1], Kind("brawl"), true);
+            Assert.AreEqual(50f, p[0].Need(NeedIds.Social));
+            Assert.AreEqual(50f, p[1].Need(NeedIds.Social));
+        }
+
+        [Test]
+        public void Escalation_RequiresAndLinksTwoSeparateFailedArguments()
+        {
+            var (world, p, sys) = Group(2);
+            var argument = new InteractionDef
+            {
+                Id = "argue", Importance = 2, DurationMinutes = 20, SuccessChance = 0f, FixedChance = true,
+                Escalate = new EscalateDef { To = "brawl", Chance = 1f, PreviousFailureHours = 24f },
+            };
+            sys.InteractAs(world, p[0], p[1], argument, null);
+            var first = world.Log.Volatile.Single(e => e.SubType == argument.Id);
+            Assert.IsFalse(world.Log.Permanent.Any(e => e.SubType == "brawl"));
+
+            for (int i = 0; i < argument.DurationMinutes; i++) world.Clock.Advance();
+            sys.InteractAs(world, p[1], p[0], argument, null);
+            var brawl = world.Log.Permanent.Single(e => e.SubType == "brawl");
+            var causes = brawl.Causes.Select(c => world.Log.Get(c.Entry)).ToList();
+            Assert.AreEqual(2, causes.Count);
+            Assert.IsTrue(causes.Any(e => e.Id == first.Id));
+            Assert.IsTrue(causes.Any(e => e.Tick > first.Tick && e.SubType == argument.Id));
+
+            var (other, pair, second) = Group(2);
+            second.InteractAs(other, pair[0], pair[1], argument, null);
+            for (int i = 0; i < argument.DurationMinutes; i++) other.Clock.Advance();
+            second.ApplyOutcome(other, pair[0], pair[1], Kind("argue"), true);
+            for (int i = 0; i < argument.DurationMinutes; i++) other.Clock.Advance();
+            second.InteractAs(other, pair[0], pair[1], argument, null);
+            Assert.IsFalse(other.Log.Permanent.Any(e => e.SubType == "brawl"), "해결된 언쟁보다 앞선 실패는 쓰지 않는다.");
+        }
+
+        [Test]
+        public void InjuryKnowledge_ChangesOnlyForTheResidentWhoSeesTheRecovery()
+        {
+            var (world, people, sys) = Group(3);
+            var observer = people[0];
+            var injured = people[1];
+            var other = people[2];
+            injured.Injury = InjuryLevel.Light;
+
+            sys.ObserveEncounter(world, observer, injured);
+            var first = world.Interactions.KnownInjury(observer.Id, injured.Id).Value;
+            Assert.AreEqual(InjuryLevel.Light, first.Level);
+            Assert.IsNull(world.Interactions.KnownInjury(other.Id, injured.Id));
+            Assert.IsNull(world.Interactions.KnownInjury(injured.Id, observer.Id));
+            sys.ObserveEncounter(world, observer, injured);
+            Assert.AreEqual(first.Fact, world.Interactions.KnownInjury(observer.Id, injured.Id).Value.Fact);
+
+            injured.Injury = InjuryLevel.None;
+            injured.Position = new Tile(20, 20);
+            sys.ObserveEncounter(world, observer, injured);
+            Assert.AreEqual(first.Fact, world.Interactions.KnownInjury(observer.Id, injured.Id).Value.Fact);
+            injured.Position = new Tile(11, 10);
+            sys.ObserveEncounter(world, observer, injured);
+            var recovery = world.Interactions.KnownInjury(observer.Id, injured.Id).Value;
+            Assert.AreEqual(InjuryLevel.None, recovery.Level);
+            Assert.AreEqual(first.Fact, world.Log.Get(recovery.Fact).Causes.Single().Entry);
+            Assert.IsNull(world.Interactions.KnownInjury(other.Id, injured.Id));
+        }
+
+        [Test]
+        public void InjuryKnowledge_WallAndSleepBlockObservation()
+        {
+            var (world, people, sys) = Group(2);
+            var a = people[0];
+            var b = people[1];
+            var grid = new WalkableGrid(3, 2, new[] { true, false, true, true, true, true });
+            world.AttachMap(new MapDef { Id = "observation", Grid = grid, Spawn = new[] { 0, 0 } });
+            a.Position = new Tile(0, 0);
+            b.Position = new Tile(2, 0);
+            b.Injury = InjuryLevel.Severe;
+            sys.ObserveEncounter(world, a, b);
+            Assert.IsNull(world.Interactions.KnownInjury(a.Id, b.Id), "벽 너머의 중상은 확인할 수 없다");
+
+            a.Position = new Tile(0, 1);
+            b.Position = new Tile(2, 1);
+            a.Activity = Activity.Sleeping;
+            sys.ObserveEncounter(world, a, b);
+            Assert.IsNull(world.Interactions.KnownInjury(a.Id, b.Id));
+            a.Activity = Activity.Idle;
+            sys.ObserveEncounter(world, a, b);
+            Assert.AreEqual(InjuryLevel.Severe, world.Interactions.KnownInjury(a.Id, b.Id).Value.Level);
+        }
+
+        [Test]
+        public void ApproachingForConversation_RecordsVisibleInjuryBeforeTheDialogue()
+        {
+            var (world, people, sys) = Group(2);
+            var a = people[0];
+            var b = people[1];
+            b.Injury = InjuryLevel.Light;
+            a.Action = new Talehold.Sim.AI.ActionState(_data.Actions.Single(d => d.Id == "L7_Socialize"), world.Clock.Tick)
+            {
+                Target = b.Id,
+            };
+            new Talehold.Sim.AI.LifeActionSystem(_data, sys).Tick(world);
+            var seen = world.Interactions.KnownInjury(a.Id, b.Id).Value;
+            Assert.AreEqual(InjuryLevel.Light, seen.Level);
+            var dialogue = world.Log.Volatile.Concat(world.Log.Permanent).Single(e => e.Type == LogType.Interaction);
+            Assert.Less(seen.Fact.Value, dialogue.Id.Value);
+        }
+
+        [Test]
+        public void InjuryKnowledge_ReplaysTheSameDirectedObservationsAfterLoading()
+        {
+            var world = NewRun.Create(_data, 1UL, "first_winter", RunPhase.Life);
+            for (int i = 0; i < 10 * SimClock.MinutesPerDay; i++) world.Tick();
+            var observations = world.Interactions.InjuryObservations.ToArray();
+            Assert.IsNotEmpty(observations, "실제 런의 상호작용에서 부상을 관찰한다");
+            var save = Talehold.Sim.Save.SaveBuilder.Build(world, _data);
+            var loaded = Talehold.Sim.Save.SaveBuilder.Load(_data, save);
+            CollectionAssert.AreEqual(observations, loaded.Interactions.InjuryObservations.ToArray());
+        }
+
+        [Test]
         public void Validator_CatchesBadInteractions()
         {
             var data = new GameData

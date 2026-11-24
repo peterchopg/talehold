@@ -120,6 +120,56 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Apology_UsesTheActualOffenseAndTheSpeakersTone()
+        {
+            var (world, speaker, target) = Pair();
+            speaker.Traits.Add("kind");
+            var sys = new InteractionSystem(_data);
+            var offense = sys.ApplyOutcome(world, speaker, target, _data.Interaction("insult"), true);
+            var apology = sys.ApplyOutcome(world, speaker, target, _data.Interaction("apologize"), true, offense.Id);
+            StringAssert.StartsWith("apologize_topic_kind.", apology.LineId);
+            StringAssert.StartsWith("심한 말을 한 건", _data.LineText(apology.LineId, apology.LineTopicTextKey));
+
+            speaker.Traits.Clear();
+            speaker.Traits.Add("proud");
+            var argument = sys.ApplyOutcome(world, speaker, target, _data.Interaction("argue"), false);
+            var second = sys.ApplyOutcome(world, speaker, target, _data.Interaction("apologize"), true, argument.Id);
+            StringAssert.StartsWith("apologize_topic_proud.", second.LineId);
+            StringAssert.StartsWith("큰소리 낸 건", _data.LineText(second.LineId, second.LineTopicTextKey));
+        }
+
+        [Test]
+        public void RepeatedTopicLineFallsBackToAnUnusedGenericLine()
+        {
+            var topic = Set("topic", "apologize", new string[0], "{화제} 미안해.");
+            topic.RequiresTopic = true;
+            var select = new LineSelector(WithLines(
+                topic, Set("base", "apologize", new string[0], "사과할게.")));
+            var (world, speaker, target) = Pair();
+            Assert.AreEqual("topic.0", select.Pick(world, speaker, target, "apologize", hasTopic: true));
+            Assert.AreEqual("base.0", select.Pick(world, speaker, target, "apologize", hasTopic: true));
+            Assert.IsNull(select.Pick(world, speaker, target, "apologize", hasTopic: true));
+        }
+
+        [Test]
+        public void Apology_FallsBackWithoutASharedOffenseAndKeepsTheRespondent()
+        {
+            var (world, speaker, target) = Pair();
+            var other = new Character(world.Ids.NextCharacter(), "t", "C", "human", "adult", _data.Balance.Log);
+            world.Characters.Add(other);
+            var sys = new InteractionSystem(_data);
+            var unrelated = sys.ApplyOutcome(world, speaker, other, _data.Interaction("insult"), true);
+            var apology = sys.ApplyOutcome(world, speaker, target, _data.Interaction("apologize"), true, unrelated.Id);
+            Assert.IsNull(apology.LineTopicTextKey);
+            StringAssert.StartsWith("apologize_basic.", apology.LineId);
+            var offense = sys.ApplyOutcome(world, speaker, target, _data.Interaction("insult"), true);
+            var refused = sys.ApplyOutcome(world, speaker, target, _data.Interaction("apologize"), false, offense.Id);
+            StringAssert.StartsWith("apologize_fail.", refused.LineId);
+            Assert.AreEqual(world.Clock.Tick, world.Lines.LastUsed(target.Id, refused.LineId));
+            Assert.AreEqual(long.MinValue, world.Lines.LastUsed(speaker.Id, refused.LineId));
+        }
+
+        [Test]
         public void Run_LinesAreDeterministicAndPruned()
         {
             var world = NewRun.Create(_data, 5UL, "first_winter", RunPhase.Life);

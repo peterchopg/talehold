@@ -14,6 +14,7 @@
     "failure": [ { "who": "both", "axis": "affinity", "delta": -3 }, { "who": "both", "moodFactor": "awkward_talk" } ]
   },
   {
+    "targetSpeaksOnFailure": true,
     "id": "compliment", "motion": "talk", "targetMotion": "talk", "name": "칭찬", "importance": 2, "durationMinutes": 10, "cooldownHours": 6,
     "condition": "relation(self, target).respect >= 30",
     "tendency": { "base": 3, "traitMultipliers": { "kind": 2 } },
@@ -22,6 +23,7 @@
     "failure": [ { "who": "target", "axis": "affinity", "delta": -2 } ]
   },
   {
+    "calmsOnSuccess": true, "targetSpeaksOnFailure": true,
     "id": "comfort", "motion": "reach", "targetMotion": "mourn", "name": "위로", "importance": 2, "durationMinutes": 30, "cooldownHours": 6,
     "condition": "target.stress >= 50",
     "tendency": { "base": 8, "traitMultipliers": { "kind": 2, "cold": 0.3 } },
@@ -30,6 +32,8 @@
     "failure": [ { "who": "target", "axis": "affinity", "delta": -2 } ]
   },
   {
+    "calmHours": 2, "bothOffendOnFailure": true,
+    "topicTextKey": "dialogue.topic.argue",
     "id": "argue", "motion": "shout", "targetMotion": "shout", "name": "언쟁", "importance": 2, "durationMinutes": 20, "cooldownHours": 6,
     "condition": "valueGap(self, target) >= 2 || relation(self, target).affinity <= -10 || has(self, 'sharp_tongue')",
     "tendency": { "base": 3, "traitMultipliers": { "sharp_tongue": 3 } },
@@ -37,25 +41,32 @@
     "success": [ { "who": "both", "axis": "respect", "delta": 4 }, { "who": "both", "axis": "affinity", "delta": -1 } ],
     "failure": [ { "who": "both", "axis": "affinity", "delta": -6 }, { "who": "both", "moodFactor": "argued" } ],
     "escalate": {
-      "to": "brawl", "chance": 0.2, "traitMultipliers": { "berserker": 2 },
+      "to": "brawl", "chance": 0.2, "previousFailureHours": 24, "traitMultipliers": { "berserker": 2 },
       "condition": "relation(self, target).affinity <= -30 || relation(target, self).affinity <= -30 || (self.stress >= 70 && relation(self, target).affinity <= -10) || (target.stress >= 70 && relation(target, self).affinity <= -10)"
     }
   },
   {
+    "calmHours": 2, "offendsOnSuccess": true, "restoresSocialOnSuccess": false,
+    "topicTextKey": "dialogue.topic.insult",
     "id": "insult", "motion": "shout", "targetMotion": "refuse", "name": "모욕", "importance": 3, "emotion": "anger", "durationMinutes": 5, "cooldownHours": 6,
     "condition": "relation(self, target).affinity <= -20 || has(self, 'sharp_tongue')",
     "tendency": { "base": 2, "traitMultipliers": { "sharp_tongue": 3 } },
     "success": [ { "who": "target", "axis": "affinity", "delta": -10 }, { "who": "target", "moodFactor": "insulted" }, { "who": "target", "memory": "Insulted" } ]
   },
   {
+    "bothOffendOnSuccess": true, "restoresSocialOnSuccess": false,
+    "topicTextKey": "dialogue.topic.brawl",
     "id": "brawl", "motion": "punch", "targetMotion": "punch", "name": "주먹다짐", "importance": 3, "emotion": "anger", "durationMinutes": 10, "cooldownHours": 6, "selectable": false,
     "success": [ { "who": "both", "axis": "affinity", "delta": -12 }, { "who": "both", "memory": "Fought" }, { "who": "both", "injury": "Light", "chance": 0.4 } ]
   },
   {
+    "calmsOnSuccess": true,
     "id": "help", "motion": "reach", "targetMotion": "mourn", "name": "돕기", "importance": 2, "durationMinutes": 30, "cooldownHours": 12, "selectable": false,
     "success": [ { "who": "target", "stress": -8 }, { "who": "targetToSelf", "axis": "trust", "delta": 6 }, { "who": "targetToSelf", "axis": "affinity", "delta": 4 }, { "who": "target", "memory": "Comforted" } ]
   },
   {
+    "offendsOnSuccess": true, "restoresSocialOnSuccess": false,
+    "topicTextKey": "dialogue.topic.outburst",
     "id": "outburst", "motion": "shout", "targetMotion": "refuse", "name": "폭발", "importance": 3, "emotion": "anger", "durationMinutes": 10, "cooldownHours": 2, "selectable": false,
     "success": [ { "who": "self", "stress": -15 }, { "who": "targetToSelf", "axis": "affinity", "delta": -10 }, { "who": "target", "stress": 4 }, { "who": "target", "memory": "Insulted" } ],
     "escalate": { "to": "brawl", "chance": 0.15, "onSuccess": true, "traitMultipliers": { "berserker": 2 } }
@@ -65,10 +76,12 @@
     "success": [ { "who": "targetToSelf", "axis": "respect", "delta": 2.5 }, { "who": "target", "memory": "LearnedFrom" }, { "who": "self", "memory": "Taught" } ]
   },
   {
+    "restoresSocialOnSuccess": false,
     "id": "friction", "name": "마찰", "importance": 1, "durationMinutes": 1, "cooldownHours": 0, "selectable": false,
     "success": [ { "who": "both", "axis": "affinity", "delta": -2 } ]
   },
   {
+    "calmsOnSuccess": true, "repairsOnSuccess": true, "targetSpeaksOnFailure": true,
     "id": "reconcile", "motion": "reach", "targetMotion": "reach", "name": "화해", "importance": 3, "durationMinutes": 30, "cooldownHours": 6,
     "condition": "(relation(self, target).affinity <= -20 || motive(self, 'grudge', target) > 0) && (memory(self, 'FoughtTogether', target) || memory(self, 'SavedBy', target) || memory(self, 'Comforted', target) || hoursWorkedNear(self, target) >= 16)",
     "tendency": { "base": 6, "traitMultipliers": { "kind": 1.5, "humble": 1.5, "proud": 0.6, "cold": 0.6 } },
@@ -79,6 +92,7 @@
     "failure": [ { "who": "both", "axis": "affinity", "delta": -3 } ]
   },
   {
+    "calmsOnSuccess": true, "repairsOnSuccess": true, "offenseRequiredHours": 48, "targetSpeaksOnFailure": true,
     "id": "apologize", "motion": "reach", "targetMotion": "idle", "name": "사과", "importance": 3, "durationMinutes": 15, "cooldownHours": 24,
     "condition": "motive(target, 'grudge', self) > 0 || relation(target, self).affinity <= -20",
     "tendency": { "base": 1, "traitMultipliers": { "kind": 4, "humble": 4, "cold": 0.3, "proud": 0.2, "sharp_tongue": 0.5 } },

@@ -3,7 +3,7 @@ using System;
 namespace Talehold.Sim.Log
 {
     /// <summary>출처의 종류 (docs/spec/12-causality.md 12.3).</summary>
-    public enum SourceType { None, Memory, MoodFactor, Trait, Ledger, Command, Need, Motive }
+    public enum SourceType { None, Memory, MoodFactor, Trait, Ledger, Command, Need, Motive, ValueGap }
 
     /// <summary>
     /// 상태 조각이 어디서 왔는지 가리키는 참조 (12.3). 결정 요인(04)과 조건식(05 5.7)이 원인을 가리킬 때 쓴다.

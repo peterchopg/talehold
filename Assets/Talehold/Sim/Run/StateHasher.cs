@@ -130,6 +130,9 @@ namespace Talehold.Sim.Run
             foreach (var kv in world.Interactions.LastTicks) sb.Append("ilast ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
             foreach (var kv in world.Interactions.TodayCounts) sb.Append("itoday ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
             foreach (var kv in world.Interactions.WorkedNear) sb.Append("inear ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
+            foreach (var kv in world.Interactions.InjuryObservations)
+                sb.Append("iseen ").Append(kv.Key.Observer).Append(' ').Append(kv.Key.Subject).Append(' ')
+                    .Append(kv.Value.Level).Append(' ').Append(kv.Value.Fact.Value).Append('\n');
             foreach (var kv in world.Lines.All) sb.Append("line ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
 
             foreach (var e in world.Log.Permanent) Entry(sb, e);
@@ -199,6 +202,7 @@ namespace Talehold.Sim.Run
             sb.Append(" causes");
             foreach (var c in e.Causes) sb.Append(' ').Append(c.Entry.Value).Append(':').Append(c.Kind).Append(':').Append(F(c.Share));
             if (e.LineId != null) sb.Append(" line ").Append(e.LineId);
+            if (e.LineTopicTextKey != null) sb.Append(" topic ").Append(e.LineTopicTextKey);
             sb.Append('\n');
         }
 

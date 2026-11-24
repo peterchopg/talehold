@@ -176,7 +176,7 @@ namespace Talehold.Tests
         public void Validator_CatchesBadPassiveBalance()
         {
             var original = _data.Balance.Passive;
-            _data.Balance.Passive = new PassiveBalance { ChatChance = 0.8f, TeachSkillGap = 0 };
+            _data.Balance.Passive = new PassiveBalance { ChatChance = 0.9f, TeachSkillGap = 0 };
             var errors = new List<DataError>();
             try
             {

@@ -29,8 +29,8 @@ namespace Talehold.Sim.Social
     }
 
     /// <summary>
-    /// 대사 선택 (05 5.9 선택 규칙): 조건을 모두 만족하는 항목 중 조건 수가 가장 많은 것들 → 화자가 최근에 쓴 줄 제외 →
-    /// Social 스트림으로 하나. 없으면 조건 수가 그다음인 항목으로. 끝까지 없으면 null(아이콘만).
+    /// 대사 선택 (05 5.9): 실제 화제가 있는 문장, 일반 문장 순으로 본다. 각 묶음 안에서 조건 수가 많은 항목부터
+    /// 화자가 최근에 쓴 줄을 빼고 Social 스트림으로 하나를 고른다. 끝까지 없으면 null(아이콘만).
     /// </summary>
     public sealed class LineSelector
     {
@@ -50,17 +50,18 @@ namespace Talehold.Sim.Social
         }
 
         /// <summary>줄 ID를 고르고 사용 기록을 남긴다. 후보가 없으면 null이고 무작위를 쓰지 않는다.</summary>
-        public string Pick(World world, Character speaker, Character target, string key)
+        public string Pick(World world, Character speaker, Character target, string key, bool hasTopic = false)
         {
             if (!_byKey.TryGetValue(key, out var sets)) return null;
             long now = world.Clock.Tick;
             var ctx = new InteractionContext(world, speaker, target);
-            var passing = sets.Where(s => s.ParsedConditions.All(c => DslEvaluator.Test(c, ctx))).ToList();
-
-            foreach (int count in passing.Select(s => s.ParsedConditions.Count).Distinct().OrderByDescending(n => n))
+            var passing = sets.Where(s => (!s.RequiresTopic || hasTopic) && s.ParsedConditions.All(c => DslEvaluator.Test(c, ctx)));
+            var tiers = passing.GroupBy(s => (s.RequiresTopic, s.ParsedConditions.Count))
+                .OrderByDescending(group => group.Key.RequiresTopic).ThenByDescending(group => group.Key.Count);
+            foreach (var tier in tiers)
             {
                 var candidates = new List<string>();
-                foreach (var set in passing.Where(s => s.ParsedConditions.Count == count)) // 파일 순서
+                foreach (var set in tier) // 파일 순서
                     for (int i = 0; i < set.Lines.Count; i++)
                     {
                         string id = LineSetDef.LineId(set.Id, i);
