@@ -185,6 +185,14 @@ namespace Talehold.Sim.Run
         /// <summary>함락된 웨이브 번호(1부터). 없으면 −1.</summary>
         public int FallWave = -1;
         public int Deaths;
+        /// <summary>동기 지표 (04 4.16 단계 13): 문턱(40)을 넘어 사실로 남은 동기와 그중 풀린 것, 종류별.</summary>
+        public int MotivesFormed;
+        public int MotivesResolved;
+        public SortedDictionary<string, int> MotivesByType = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        public double MotivesPerResident => Residents == 0 ? 0 : (double)MotivesFormed / Residents;
+        public double MotiveResolvedShare => MotivesFormed == 0 ? 0 : (double)MotivesResolved / MotivesFormed;
+        /// <summary>생활 태업 사실 수 (04 4.9).</summary>
+        public int Shirks;
         public int Injuries;
         public int Battles;
         public double BattleSecondsAverage;
@@ -277,6 +285,14 @@ namespace Talehold.Sim.Run
                         case "TraitChanged": m.TraitChanges++; break;
                     }
                     if (e.Type == LogType.Death) m.Deaths++;
+                    if (e.SubType == Characters.MotiveSystem.FormedKind)
+                    {
+                        m.MotivesFormed++;
+                        string key = e.TextKey ?? "";
+                        Increment(m.MotivesByType, key.Substring(key.LastIndexOf('.') + 1)); // log.motive.formed.{종류}
+                    }
+                    if (e.SubType == Characters.MotiveSystem.ResolvedKind) m.MotivesResolved++;
+                    if (e.SubType == "Shirked") m.Shirks++;
                     if (e.Type == LogType.StateChange && e.SubType.StartsWith("Injury", StringComparison.Ordinal)) m.Injuries++;
                     if (e.Type == LogType.Interaction)
                     {
@@ -389,7 +405,8 @@ namespace Talehold.Sim.Run
             var meals = runs.SelectMany(r => r.MealsByMethod.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
             var header = new List<string> { "seed", "bot", "days", "residents", "final_phase", "state_hash", "stress_avg", "stress_max", "important_per_day", "threshold_facts",
                 "first_arrears_day", "broke_avg", "conservation_violation_days", "food_day70", "treasury_end", "walking_share",
-                "campaign", "end_day", "waves_fought", "fall_wave", "deaths", "injuries", "battle_seconds_avg", "refusals", "rescues", "heroic_moments", "heroes_born", "trait_changes" };
+                "campaign", "end_day", "waves_fought", "fall_wave", "deaths", "injuries", "battle_seconds_avg", "refusals", "rescues", "heroic_moments", "heroes_born", "trait_changes",
+                "motives_formed", "motives_resolved", "motives_per_resident", "motive_resolved_share", "shirks" };
             header.AddRange(NeedIds.All.Select(n => "critical_min_" + n));
             header.AddRange(actions.Select(a => "share_" + a));
             header.AddRange(facts.Select(f => "facts_" + f));
@@ -409,6 +426,8 @@ namespace Talehold.Sim.Run
                     r.Campaign, r.EndDay.ToString(Inv), r.WavesFought.ToString(Inv), r.FallWave.ToString(Inv), r.Deaths.ToString(Inv), r.Injuries.ToString(Inv),
                     r.BattleSecondsAverage.ToString("0.#", Inv), r.Refusals.ToString(Inv), r.Rescues.ToString(Inv), r.HeroicMoments.ToString(Inv),
                     r.HeroesBorn.ToString(Inv), r.TraitChanges.ToString(Inv),
+                    r.MotivesFormed.ToString(Inv), r.MotivesResolved.ToString(Inv), r.MotivesPerResident.ToString("0.###", Inv),
+                    r.MotiveResolvedShare.ToString("0.###", Inv), r.Shirks.ToString(Inv),
                 };
                 row.AddRange(r.CriticalNeedMinutes.Select(v => v.ToString(Inv)));
                 row.AddRange(actions.Select(a => r.ActionShare(a).ToString("0.####", Inv)));
@@ -459,6 +478,11 @@ namespace Talehold.Sim.Run
                 Row("영웅 탄생", r => r.HeroesBorn);
                 Row("특성 변화", r => r.TraitChanges);
             }
+            Row("동기 생김/주민 (문턱 40, 04 4.16 단계 13)", r => r.MotivesPerResident);
+            Row("풀린 동기 비율", r => r.MotiveResolvedShare);
+            foreach (var k in runs.SelectMany(r => r.MotivesByType.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                Row($"동기 {k} (런 합)", r => r.MotivesByType.TryGetValue(k, out var v) ? v : 0);
+            Row("생활 태업 (04 4.9)", r => r.Shirks);
             Row("결정 사건/4일", r => r.DecisionsPerFourDays);
             Row("임계 사실", r => r.ThresholdFacts);
             Row("걷는 시간 비율", r => r.WalkingShare);
