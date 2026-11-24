@@ -15,6 +15,12 @@ namespace Talehold.Data
         public List<MotiveSourceDef> Sources { get; set; } = new List<MotiveSourceDef>();
         public MotiveResolveDef Resolve { get; set; } = new MotiveResolveDef();
         public List<MotiveEscalateDef> Escalate { get; set; } = new List<MotiveEscalateDef>();
+        /// <summary>행동 가산 (04 4.8 동기 가산): 행동 ID → 점수, 강도/100만큼.</summary>
+        public Dictionary<string, float> ActionBonus { get; set; } = new Dictionary<string, float>();
+        /// <summary>대상 기울기: 사교 대상 점수·자리 점수에 대상 쪽으로 (+ 다가감, − 피함), 강도/100만큼.</summary>
+        public float TargetBias { get; set; }
+        /// <summary>그 사람과의 대화 종류 경향 배수 (05 5.3 동기 배수).</summary>
+        public Dictionary<string, float> InteractionTendency { get; set; } = new Dictionary<string, float>();
         /// <summary>이 기억을 새로 얻으면 강도가 그만큼 준다 (슬픔 ← 위로받음).</summary>
         public Dictionary<string, float> Relief { get; set; } = new Dictionary<string, float>();
     }

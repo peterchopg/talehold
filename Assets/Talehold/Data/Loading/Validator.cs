@@ -1293,6 +1293,10 @@ namespace Talehold.Data
                 }
                 foreach (var k in m.Resolve.Memories.Concat(m.Relief.Keys))
                     if (!memories.Contains(k)) errors.Add(new DataError(src, $"{at}: 기억 '{k}'가 없습니다"));
+                foreach (var k in m.ActionBonus.Keys)
+                    if (!data.Actions.Exists(a => a.Id == k)) errors.Add(new DataError(src, $"{at}: actionBonus의 행동 '{k}'가 없습니다"));
+                foreach (var k in m.InteractionTendency.Keys)
+                    if (data.Interaction(k) == null) errors.Add(new DataError(src, $"{at}: interactionTendency의 상호작용 '{k}'가 없습니다"));
             }
             foreach (var m in data.Motives)
                 foreach (var e in m.Escalate)

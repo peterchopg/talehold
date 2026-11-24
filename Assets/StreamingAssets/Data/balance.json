@@ -114,7 +114,7 @@
     "exemptActivities": ["Eating", "Sleeping"],
     "burdenInputMax": 25
   },
-  "seats": { "distanceWeight": 0.5, "relationWeight": 6, "motiveWeight": 4, "habitBonus": 3, "habitUses": 5, "frictionAffinity": -0.5, "friendLabels": ["friend", "best_friend"], "mournDays": 7, "mournPenalty": 3, "mournPenaltyFriend": 10, "socialActivities": ["Eating", "Resting", "Sleeping"] },
+  "seats": { "distanceWeight": 0.5, "relationWeight": 6, "motiveWeight": 8, "habitBonus": 3, "habitUses": 5, "frictionAffinity": -0.5, "friendLabels": ["friend", "best_friend"], "mournDays": 7, "mournPenalty": 3, "mournPenaltyFriend": 10, "socialActivities": ["Eating", "Resting", "Sleeping"] },
   "relations": {
     "decayStartDays": 3,
     "decayPerDay": 0.2,
@@ -147,7 +147,8 @@
     "charismaBase": 10, "successPerCharisma": 0.02, "successPerAffinity": 0.002, "successPerMood": 0.001,
     "successMin": 0.05, "successMax": 0.95,
     "targetAffinityWeight": 0.4, "targetSamePlaceWeight": 0.2, "targetDistanceWeight": 0.2, "targetTalkableWeight": 0.2,
-    "comfortStressThreshold": 0.6
+    "comfortStressThreshold": 0.6,
+    "targetMotiveWeight": 1
   },
   "info": {
     "whyFactors": 3,

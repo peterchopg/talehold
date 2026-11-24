@@ -251,10 +251,12 @@ namespace Talehold.Data.Dsl
              .Function("hoursWorkedNear", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
              .Function("has", DslKind.Bool, 2, null, DslKind.Entity, DslKind.String)
              .Function("memory", DslKind.Bool, 2, null, DslKind.Entity, DslKind.String, DslKind.Entity)
+             .Function("motive", DslKind.Number, 2, null, DslKind.Entity, DslKind.String, DslKind.Entity) // 동기 강도 (04 4.15)
              .Function("resource", DslKind.Number, 1, new[] { "food", "material", "silver" }, DslKind.String)
              .Function("daysSince", DslKind.Number, 1, null, DslKind.String);
             v._functions["has"].SecondArgValues = traits;
             v._functions["memory"].SecondArgValues = memories;
+            v._functions["motive"].SecondArgValues = new HashSet<string>(data.Motives.Select(m => m.Id));
             v._functions["relation"].Members = new Dictionary<string, DslKind>
             {
                 ["affinity"] = DslKind.Number, ["trust"] = DslKind.Number, ["respect"] = DslKind.Number,

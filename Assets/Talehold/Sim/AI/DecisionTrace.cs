@@ -17,6 +17,8 @@ namespace Talehold.Sim.AI
         Order,
         Momentum,
         Noise,
+        /// <summary>동기 가산 (04 4.15 단계 11).</summary>
+        Motive,
     }
 
     /// <summary>

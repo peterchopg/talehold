@@ -89,7 +89,7 @@
 - **거리**는 지금 칸에서 그 자리 칸까지 걷는 비용(`Pathfinder` 8방향 비용 ÷ 10 = 칸 수, 벽·칸막이를 돌아간다)이다. 걸어서 닿지 않는 자리는 후보가 아니다. 한 번 고를 때 출발 칸에서 비용 지도를 한 번만 만든다.
 - 사람 항(관계·동기·단골)은 `balance.seats.socialActivities`(식사·휴식·잠)의 자리에만 붙는다. 일 자리는 거리 항만 본다.
 - 가장 높은 자리를 쥔다. 같으면 자리 번호가 작은 것(결정론, 08 8.5). 결정은 캐릭터 ID 순이라 먼저 앉은 사람을 보고 뒤 사람이 고른다.
-- **1차 구현(2026-11-23)**: 동기 항은 동기 시스템(04 4.15)이 생기면 붙인다(그때까지 0). 시설 갈래(16.5)가 없으니 `mixSeating`은 1. 이웃 자리 판정을 위해 자리는 자기 가구의 번호(맵 가구 순서)를 갖는다.
+- **1차 구현(2026-11-23)**: 동기 항은 동기 시스템(04 4.15)이 생기면 붙인다(그때까지 0). **2026-11-24 붙임**(04 4.15 단계 11): 이웃 자리 사람마다 Σ `targetBias` × 강도/100 × `motiveWeight`, 라벨 `seat.avoid`·`seat.near`, 출처 = 그 동기. 시설 갈래(16.5)가 없으니 `mixSeating`은 1. 이웃 자리 판정을 위해 자리는 자기 가구의 번호(맵 가구 순서)를 갖는다.
 - "이웃 자리"는 같은 가구의 자리, 또는 자리 칸 사이 체비셰프 거리 1. 시설 갈래의 `mixSeating`(16.5)이 관계 항의 무게를 바꾼다.
 - 고른 이유는 그 행동의 결정 기록(`DecisionTrace.Seat`: 고른 자리와 요인)에 남는다(라벨 `seat.distance`·`seat.near`·`seat.avoid`·`seat.habit`·`seat.mourn`). 관계 요인의 출처는 나→이웃의 호감 장부다. 그 행동이 결정 사실을 남기면(04 4.10) 양(+)의 자리 요인도 그 사실의 원인 후보가 된다(12.7 경로 B와 같은 방식). 의도 표시(15.4)의 "리엘과 멀리 앉음"이 여기서 나온다.
 - 수치는 `balance.seats`: `distanceWeight`(= seatDistanceWeight, 칸당), `relationWeight`, `motiveWeight`, `habitBonus`, `habitUses`, `frictionAffinity`, `friendLabels`, `mournDays`, `mournPenalty`, `mournPenaltyFriend`, `socialActivities`.

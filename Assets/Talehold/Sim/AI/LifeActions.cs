@@ -267,7 +267,7 @@ namespace Talehold.Sim.AI
             // 이 장소·활동에 자리가 있으면 가장 가까운 빈 자리를 쥐고 그 칸으로 (15.3)
             if (map.Seats.Covers(place, exec.Activity))
             {
-                var choice = map.Seats.Reserve(world, place, exec.Activity, c, state, data.Balance.Seats);
+                var choice = map.Seats.Reserve(world, place, exec.Activity, c, state, data.Balance.Seats, data);
                 if (state != null) state.Seat = choice;
                 return choice?.Seat.Tile;
             }

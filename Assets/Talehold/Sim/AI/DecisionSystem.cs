@@ -108,6 +108,8 @@ namespace Talehold.Sim.AI
                     {
                         var farmFactors = new List<ScoreFactor>(factors);
                         farmFactors.AddRange(WorkFactors()); // 밭 작업도 직무다 (04 4.9)
+                        var farmMotive = MotiveEffects.ActionBonus(_data, c, def, null);
+                        if (farmMotive != null) farmFactors.AddRange(farmMotive);
                         scores.Add(_scorer.Score(def, c, inputs, ai, def == current, farmFactors, farmTask: task));
                         workCandidate = true;
                     }
@@ -123,7 +125,9 @@ namespace Talehold.Sim.AI
                 if (def.TargetSelector == null)
                 {
                     bool work = workSlot && IsWork(def);
-                    scores.Add(_scorer.Score(def, c, inputs, ai, def == current, work ? WorkFactors() : null));
+                    var plain = MotiveEffects.ActionBonus(_data, c, def, null); // 동기 가산 (04 4.15 단계 11)
+                    if (work) { plain ??= new List<ScoreFactor>(); plain.AddRange(WorkFactors()); }
+                    scores.Add(_scorer.Score(def, c, inputs, ai, def == current, plain));
                     workCandidate |= work;
                     continue;
                 }
@@ -132,6 +136,8 @@ namespace Talehold.Sim.AI
                 if (target == null) continue;
                 var extras = RelationBonus(world, def, c, target);
                 extras.AddRange(MemoryBonus(_data, def, c, target));
+                var motive = MotiveEffects.ActionBonus(_data, c, def, target.Id);
+                if (motive != null) extras.AddRange(motive);
                 scores.Add(_scorer.Score(def, c, targetInputs, ai, def == current, extras, target.Id));
             }
             if (scores.Count == 0) return null;

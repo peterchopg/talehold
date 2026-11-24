@@ -114,6 +114,18 @@ namespace Talehold.Sim.Events
                     return DslValue.Of(_world.Interactions.HoursWorkedNear(Entity(args[0]).Id, Entity(args[1]).Id));
                 case "has":
                     return DslValue.Of(Entity(args[0]).HasTrait(args[1].Text));
+                case "motive": // 동기 강도 (04 4.15): 종류(·대상)가 맞는 가장 강한 것, 없으면 0. 출처 = 동기를 만든 사실
+                {
+                    var c = Entity(args[0]);
+                    CharacterId? subject = args.Count > 2 ? Entity(args[2]).Id : (CharacterId?)null;
+                    foreach (var m in c.Motives.Items) // 강도 내림차순
+                        if (m.Type == args[1].Text && (!subject.HasValue || m.Subject == subject))
+                        {
+                            sources?.Add(new SourceRef(SourceType.Motive, c.Id.Value, m.CauseEntry.Value));
+                            return DslValue.Of(m.Intensity);
+                        }
+                    return DslValue.Of(0);
+                }
                 case "memory":
                 {
                     var c = Entity(args[0]);
