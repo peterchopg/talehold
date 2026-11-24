@@ -142,6 +142,8 @@ namespace Talehold.Data
         public List<string> InterruptibleActivities { get; set; } = new List<string> { "Idle", "Resting", "Socializing" };
         /// <summary>상호작용 1회의 사교 욕구 회복 (03 3.9).</summary>
         public float SocialRestore { get; set; } = 10f;
+        /// <summary>관계 라벨별 사교 회복 (05 5.3, 2026-11-25). 각자 상대를 향한 라벨로 정한다. 없는 라벨은 SocialRestore.</summary>
+        public Dictionary<string, float> SocialRestoreByLabel { get; set; } = new Dictionary<string, float>();
         public int DailyPairCap { get; set; } = 6;
         public float ApproachDistance { get; set; } = 2f;
         public float TargetRange { get; set; } = 20f;

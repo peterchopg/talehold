@@ -245,5 +245,75 @@ namespace Talehold.Tests
             CollectionAssert.AreEqual(new[] { a }, world.Characters.Present().ToArray());
             Assert.AreSame(b, world.Characters.Get(b.Id));
         }
+
+        // ---------- 관계 기분 요인 (03 3.9, 2026-11-25) ----------
+
+        /// <summary>n명과 서로의 관계(라벨 없음), 상태 시스템만 돌리는 세계.</summary>
+        static (World world, Character[] p) Group(int n)
+        {
+            var world = new World(1UL);
+            var p = new Character[n];
+            for (int i = 0; i < n; i++)
+            {
+                p[i] = new Character(world.Ids.NextCharacter(), "test", "T" + i, "human", "adult");
+                for (int s = 0; s < 6; s++) p[i].Stats[(StatId)s] = 10;
+                world.Characters.Add(p[i]);
+            }
+            new Talehold.Sim.Social.RelationSystem(_data).CreateFirstImpressions(world);
+            foreach (var r in world.Relations.All) r.Label = null;
+            world.Pipeline.Register(TickStage.Decay, new CharacterStateSystem(_data));
+            return (world, p);
+        }
+
+        static string[] FriendFactors(Character c) =>
+            new[] { "has_friend", "has_friends", "has_best_friend", "no_friends" }.Where(c.MoodFactors.Has).ToArray();
+
+        [Test]
+        public void RelationMood_FollowsHowManyFriendsYouHave()
+        {
+            var (world, p) = Group(4);
+            world.Tick();
+            CollectionAssert.IsEmpty(FriendFactors(p[0]), "처음 사흘은 친구가 없어도 벌점이 없다");
+
+            world.Relations.Get(p[0].Id, p[1].Id).Label = "friend";
+            world.Tick();
+            CollectionAssert.AreEquivalent(new[] { "has_friend" }, FriendFactors(p[0]));
+            CollectionAssert.IsEmpty(FriendFactors(p[1]), "자기→상대 방향만 센다");
+
+            world.Relations.Get(p[0].Id, p[2].Id).Label = "best_friend";
+            world.Tick();
+            CollectionAssert.AreEquivalent(new[] { "has_friends", "has_best_friend" }, FriendFactors(p[0]));
+
+            world.Relations.Get(p[0].Id, p[1].Id).Label = "awkward";
+            world.Relations.Get(p[0].Id, p[2].Id).Label = null;
+            world.Tick();
+            CollectionAssert.IsEmpty(FriendFactors(p[0]), "관계가 식으면 요인이 떨어진다");
+        }
+
+        [Test]
+        public void RelationMood_NoFriendsOnlyFromDayFour()
+        {
+            var (world, p) = Group(2);
+            int fromDay = Factor("no_friends").FromDay;
+            while (world.Clock.Day < fromDay) world.Tick();
+            world.Tick();
+            Assert.IsTrue(p[0].MoodFactors.Has("no_friends"));
+            world.Relations.Get(p[0].Id, p[1].Id).Label = "friend";
+            world.Tick();
+            Assert.IsFalse(p[0].MoodFactors.Has("no_friends"));
+            Assert.IsTrue(p[0].MoodFactors.Has("has_friend"));
+        }
+
+        [Test]
+        public void RelationMood_DeadFriendsDoNotCount()
+        {
+            var (world, p) = Group(2);
+            world.Relations.Get(p[0].Id, p[1].Id).Label = "friend";
+            world.Tick();
+            Assert.IsTrue(p[0].MoodFactors.Has("has_friend"));
+            p[1].Status = CharacterStatus.Dead;
+            world.Tick();
+            Assert.IsFalse(p[0].MoodFactors.Has("has_friend"), "요새에 없는 사람은 세지 않는다");
+        }
     }
 }

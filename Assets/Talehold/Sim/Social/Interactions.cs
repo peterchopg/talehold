@@ -415,8 +415,11 @@ namespace Talehold.Sim.Social
 
             if (success && kind.RestoresSocialOnSuccess)
             {
-                AddNeed(self, NeedIds.Social, _b.SocialRestore);
-                AddNeed(target, NeedIds.Social, _b.SocialRestore);
+                // 관계별 회복량은 결과가 라벨에 반영되기 전에 둘 다 정한다 (05 5.3).
+                float selfRestore = SocialRestoreFor(world, self, target);
+                float targetRestore = SocialRestoreFor(world, target, self);
+                AddNeed(self, NeedIds.Social, selfRestore);
+                AddNeed(target, NeedIds.Social, targetRestore);
             }
             foreach (var r in new[] { world.Relations.Get(self.Id, target.Id), world.Relations.Get(target.Id, self.Id) })
             {
@@ -508,6 +511,13 @@ namespace Talehold.Sim.Social
         {
             if (who == EffectWho.Both || who == EffectWho.Self || who == EffectWho.SelfToTarget) yield return self;
             if (who == EffectWho.Both || who == EffectWho.Target || who == EffectWho.TargetToSelf) yield return target;
+        }
+
+        /// <summary>observer가 other와 대화해 채우는 사교 (05 5.3): observer→other 라벨별, 없으면 기본값.</summary>
+        internal float SocialRestoreFor(World world, Character observer, Character other)
+        {
+            string label = world.Relations.Get(observer.Id, other.Id)?.Label;
+            return label != null && _b.SocialRestoreByLabel.TryGetValue(label, out var v) ? v : _b.SocialRestore;
         }
 
         static void AddNeed(Character c, string need, float delta)
