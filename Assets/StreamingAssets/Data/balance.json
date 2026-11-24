@@ -302,7 +302,10 @@
       "log.motive.resolved.grudge": { "icon": "feed_relation", "tint": "4F8C8C", "lineKey": "bubble.resolved.grudge" },
       "log.motive.resolved.worry": { "icon": "feed_relation", "tint": "4F8C8C", "lineKey": "bubble.resolved.worry" },
       "log.motive.resolved.shame": { "icon": "feed_hero", "tint": "D9A03C", "lineKey": "bubble.resolved.shame" },
-      "MotiveEased": { "icon": "act_rest", "tint": "5B7DB1", "lineKey": "bubble.mourned" }
+      "MotiveEased": { "icon": "act_rest", "tint": "5B7DB1", "lineKey": "bubble.mourned" },
+      "InjuryDying": { "icon": "talk_bolt", "tint": "B6413A", "lineKey": "bubble.dying" },
+      "Treated": { "icon": "feed_relation", "tint": "4F8C8C", "lineKey": "bubble.treated" },
+      "WoundFestering": { "icon": "talk_dots", "tint": "B6413A", "lineKey": "bubble.festering" }
     }
   },
   "lines": {

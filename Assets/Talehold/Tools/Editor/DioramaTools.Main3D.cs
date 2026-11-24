@@ -354,6 +354,62 @@ namespace Talehold.Tools.Editor
                 boot.Info.Close();
                 boot.Markers.Selected = null;
             }
+            // 치료 (04 단계 9b): 캡처용 연출 — 한 명은 빈사(쓰러짐), 한 명은 중상(의무실). 치유사가 달려가 치료하는 장면.
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-stageInjury") >= 0)
+            {
+                var data = boot.Runner.Data;
+                var placed = world.Characters.Present().Where(c => boot.Residents.PositionOf(c.Id).HasValue).OrderBy(c => c.Id.Value).ToList();
+                var healer = placed.FirstOrDefault(c => Talehold.Sim.AI.Treatment.CanTreat(data, c));
+                if (healer == null && placed.Count > 0)
+                {
+                    healer = placed[0];
+                    healer.Skills.Add(new Talehold.Sim.Characters.SkillState(data.Balance.Treatment.Skill, 5));
+                    Debug.Log($"[Main3D] 연출: {healer.Name}에게 치유 기술 5");
+                }
+                var others = placed.Where(c => c != healer).ToList();
+                // 치유사에게서 가장 먼 주민이 쓰러진다(달려가는 길이 보이게, 시한 안에 닿는 거리)
+                var dying = others.OrderByDescending(c => Math.Abs(c.Position.X - healer.Position.X) + Math.Abs(c.Position.Y - healer.Position.Y)).ThenBy(c => c.Id.Value).Skip(others.Count / 2).FirstOrDefault();
+                var severe = others.FirstOrDefault(c => c != dying);
+                if (healer != null && dying != null)
+                {
+                    Talehold.Sim.Combat.Aftermath.Injure(world, data, dying, Talehold.Sim.Characters.InjuryLevel.Dying);
+                    if (severe != null) Talehold.Sim.Combat.Aftermath.Injure(world, data, severe, Talehold.Sim.Characters.InjuryLevel.Severe);
+                    Debug.Log($"[Main3D] 연출: {dying.Name} 빈사, {severe?.Name} 중상, 치유사 {healer.Name}");
+                    for (int i = 0; i < 3; i++) world.Tick();
+                    world.Events.Flush();
+                    Settle(); world.Tick(); Settle();
+                    M3Shot(boot, outDir, "main3d_dying_scene", boot.Residents.PositionOf(dying.Id).Value, 205, 0.04f, hud: true);
+                    boot.Markers.Selected = dying.Id;
+                    boot.Info.Show(dying.Id);
+                    Settle();
+                    M3Shot(boot, outDir, "main3d_dying", boot.Residents.PositionOf(dying.Id).Value, 25, 0.05f, hud: true);
+                    boot.Info.Close();
+                    boot.Markers.Selected = null;
+                    // 치유사가 곁에 닿아 치료를 시작할 때까지
+                    for (int i = 0; i < 6 * 60 && !(healer.Action?.Def.Exec?.Kind == Talehold.Data.ExecKinds.Treat && healer.Action.Performing); i++) world.Tick();
+                    Debug.Log($"[Main3D] 치료 시작: {healer.Action?.Def.Id} 수행={healer.Action?.Performing} 대상={(healer.Action?.Target.HasValue == true ? world.Characters.Get(healer.Action.Target.Value)?.Name : "-")} {world.Clock.Day}일 {world.Clock.Hour}시");
+                    world.Events.Flush();
+                    Settle(); world.Tick(); Settle();
+                    M3Shot(boot, outDir, "main3d_treat_scene", boot.Residents.PositionOf(dying.Id) ?? boot.Residents.PositionOf(healer.Id).Value, 160, 0.0f, hud: true);
+                    boot.Markers.Selected = healer.Id;
+                    boot.Info.Show(healer.Id);
+                    Settle();
+                    M3Shot(boot, outDir, "main3d_treat", boot.Residents.PositionOf(dying.Id) ?? boot.Residents.PositionOf(healer.Id).Value, 25, 0.05f, hud: true);
+                    boot.Info.Close();
+                    boot.Markers.Selected = null;
+                    var infirmary = boot.FacilityCenter(data.Balance.Treatment.Place);
+                    if (severe != null && infirmary.HasValue)
+                    {
+                        Debug.Log($"[Main3D] 중상 {severe.Name}: {severe.Action?.Def.Id} 수행={severe.Action?.Performing} 활동={severe.Activity}");
+                        boot.Markers.Selected = severe.Id;
+                        boot.Info.Show(severe.Id);
+                        Settle();
+                        M3Shot(boot, outDir, "main3d_infirmary", infirmary.Value, 25, 0.06f, hud: true);
+                        boot.Info.Close();
+                        boot.Markers.Selected = null;
+                    }
+                }
+            }
             // 식당 안(15.3 자리 고르기·걸상): 확인 캡처용으로 주민 여섯에게 식사를 시작시킨다(끼니 재고와 무관하게 자리 고르기·앉기만 본다)
             {
                 var gd = Talehold.Data.DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;

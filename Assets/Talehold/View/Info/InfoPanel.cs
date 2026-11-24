@@ -127,6 +127,7 @@ namespace Talehold.View.Info
             {
                 case Tab.Overview:
                     Add(LineKind.Section, info.Action);
+                    if (info.Injury != null) Add(LineKind.Text, info.Injury); // 부상 상태 (07, 04 단계 9b)
                     foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
                     if (info.Concerns.Count > 0) // 마음에 걸리는 것 (07 7.8): 동기·직무 불만, 강도 막대 + 왜
                     {

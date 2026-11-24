@@ -155,6 +155,31 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void InjuryStatusShowsDeadlineDownAndTreatmentTarget()
+        {
+            var world = NewRun.Create(_data, 7UL, "first_winter", RunPhase.Life);
+            var people = world.Characters.All.ToList();
+            var patient = people[0];
+            Talehold.Sim.Combat.Aftermath.Injure(world, _data, patient, Talehold.Sim.Characters.InjuryLevel.Dying);
+            var info = ResidentInfo.Build(world, _data, patient.Id);
+            Assert.AreEqual(_data.Strings.Get("info.action", _data.Strings.Get("hud.card.down")), info.Action, "빈사의 지금은 쓰러짐 (07 부상 표시)");
+            Assert.AreEqual(_data.Strings.Get("injury.dying", "6"), info.Injury, "치료 시한");
+            var card = Talehold.View.Ui.ResidentCard.Build(world, _data, patient.Id);
+            Assert.AreEqual(info.Injury, card.Injury, "카드 고민 줄에 같은 상태");
+
+            var healer = people[1];
+            var treat = _data.Actions.Single(a => a.Id == "L10_Treat");
+            Talehold.Sim.AI.LifeActionSystem.Start(world, healer, treat, _data, patient.Id);
+            StringAssert.Contains(patient.Name, ResidentInfo.Build(world, _data, healer.Id).Action, "대상 이름을 붙인다");
+            Assert.AreEqual(_data.Strings.Get("injury.dying.treating", healer.Name), ResidentInfo.Build(world, _data, patient.Id).Injury);
+
+            var other = people[2];
+            Assert.IsNull(ResidentInfo.Build(world, _data, other.Id).Injury, "다치지 않았으면 없다");
+            Talehold.Sim.Combat.Aftermath.Injure(world, _data, other, Talehold.Sim.Characters.InjuryLevel.Severe);
+            Assert.AreEqual(_data.Strings.Get("injury.severe.untreated", "24"), ResidentInfo.Build(world, _data, other.Id).Injury);
+        }
+
+        [Test]
         public void ValidatorRequiresInfoKeys()
         {
             var keys = Validator.RequiredStringKeys(_data).ToList();
