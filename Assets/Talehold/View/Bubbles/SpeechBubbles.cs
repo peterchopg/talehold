@@ -134,7 +134,29 @@ namespace Talehold.View.Bubbles
             foreach (var f in batch.OfType<FactRecorded>())
             {
                 var e = f.Entry;
-                if (e.Type != LogType.Interaction || e.Actors.Count == 0) continue;
+                if (e.Type != LogType.Interaction)
+                {
+                    // 마음의 변화도 머리 위에 (bubbles.facts: 태업·화풀이·동기 생김/풀림·추모)
+                    var fb = BubbleLayout.FactBubble(_data, e);
+                    if (fb == null) continue;
+                    var (rule, text) = fb.Value;
+                    string who = _world.Characters.Get(e.Actors[0])?.Name ?? "";
+                    string other = e.Actors.Count > 1 ? _world.Characters.Get(e.Actors[1])?.Name : null;
+                    _board.Add(new Bubble
+                    {
+                        FactId = e.Id.Value,
+                        Speaker = e.Actors[0],
+                        Icon = "",
+                        IconId = rule.Icon,
+                        Tint = ColorUtility.TryParseHtmlString("#" + rule.Tint, out var c) ? c : Color.gray,
+                        Title = other == null ? who : who + " → " + other,
+                        Text = text,
+                        Importance = e.Importance,
+                        ShownAt = Time.unscaledTime,
+                    });
+                    continue;
+                }
+                if (e.Actors.Count == 0) continue;
                 var kind = _data.Interaction(e.SubType);
                 Color tint = Color.gray;
                 if (emotes != null && emotes.TryGetValue(e.SubType, out var spec))

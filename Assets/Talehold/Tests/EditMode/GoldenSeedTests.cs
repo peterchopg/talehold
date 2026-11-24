@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 하루 ×3 (02 2.4, 2026-11-24): 게임 1분당 걸음 0.9칸, 이동 비용이 1/3로
-            [1] = "e84f632e86308e58",
-            [2] = "8d01cce6288b9100",
-            [3] = "810ae39f5844ac91",
+            // 새 상호작용 대사 (돕기·폭발·화해·사과, 2026-11-24): 대사 고르기가 무작위를 쓴다
+            [1] = "52a64b1423011727",
+            [2] = "b45c29281da464a4",
+            [3] = "3ccb4cfd37b54995",
         };
 
         static GameData _data;

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -187,6 +187,35 @@ namespace Talehold.Tests
             Assert.IsTrue(BubbleLayout.IsFailure("log.interaction.chat.fail"));
             Assert.IsFalse(BubbleLayout.IsFailure("log.interaction.chat"));
             Assert.IsFalse(BubbleLayout.IsFailure(null));
+        }
+
+        [Test]
+        public void MindFacts_GetBubbles_WithKnownIconsAndArgs()
+        {
+            // 마음의 말풍선 (07, 17.2 N5): 태업·동기 생김 사실이 대사와 아이콘을 얻는다
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            var data = result.Data;
+            foreach (var rule in data.Balance.Bubbles.Facts.Values)
+            {
+                CollectionAssert.Contains(Talehold.View.Ui.UiIcons.Known, rule.Icon, rule.LineKey + " 아이콘");
+                Assert.IsTrue(data.Strings.Has(rule.LineKey), rule.LineKey + " 문자열");
+            }
+            var world = Talehold.Sim.Run.NewRun.Create(data, 11UL, "first_winter", Talehold.Sim.Run.RunPhase.Life);
+            var a = world.Characters.All[0];
+            var b = world.Characters.All[1];
+            var shirk = world.Log.Record(0, Talehold.Sim.Log.LogType.Decision, "Shirked", 3, new[] { a.Id }, null, Talehold.Sim.Log.LogFlags.None,
+                "log.grievance.Shirked", a.Name, "내 일이 아님");
+            var sb = Talehold.View.Bubbles.BubbleLayout.FactBubble(data, shirk);
+            Assert.IsNotNull(sb);
+            StringAssert.Contains("내 일이 아님", sb.Value.text, "태업 이유가 말풍선에");
+            new Talehold.Sim.Social.InteractionSystem(data).ApplyOutcome(world, a, b, data.Interaction("insult"), true);
+            new Talehold.Sim.Social.InteractionSystem(data).ApplyOutcome(world, a, b, data.Interaction("insult"), true);
+            var formed = world.Log.Permanent.Concat(world.Log.Volatile).First(e => e.SubType == "MotiveFormed");
+            var gb = Talehold.View.Bubbles.BubbleLayout.FactBubble(data, formed);
+            Assert.IsNotNull(gb);
+            StringAssert.Contains(a.Name, gb.Value.text, "앙금 말풍선에 상대 이름");
+            var chat = world.Log.Record(0, Talehold.Sim.Log.LogType.StateChange, "Recovered", 2, new[] { a.Id });
+            Assert.IsNull(Talehold.View.Bubbles.BubbleLayout.FactBubble(data, chat), "규칙 없는 사실은 말풍선 없음");
         }
 
         [Test]

@@ -137,5 +137,18 @@ namespace Talehold.View.Bubbles
 
         /// <summary>실패한 상호작용인지 (문구 키가 .fail로 끝남, 05 5.9 W4).</summary>
         public static bool IsFailure(string textKey) => textKey != null && textKey.EndsWith(".fail", System.StringComparison.Ordinal);
+
+        /// <summary>
+        /// 상호작용이 아닌 사실의 말풍선 규칙 (bubbles.facts): 문구 키가 먼저, 없으면 사실 종류. 없으면 null.
+        /// 대사는 그 규칙의 문자열 키에 사실의 textArgs를 넣어 만든다.
+        /// </summary>
+        public static (Talehold.Data.FactBubbleDef rule, string text)? FactBubble(Talehold.Data.GameData data, Talehold.Sim.Log.LogEntry e)
+        {
+            var facts = data.Balance.Bubbles.Facts;
+            if (facts == null || facts.Count == 0 || e.Actors.Count == 0) return null;
+            if ((e.TextKey == null || !facts.TryGetValue(e.TextKey, out var rule)) && !facts.TryGetValue(e.SubType ?? "", out rule)) return null;
+            string text = data.Strings.Get(rule.LineKey, e.TextArgs ?? new string[0]);
+            return (rule, text);
+        }
     }
 }
