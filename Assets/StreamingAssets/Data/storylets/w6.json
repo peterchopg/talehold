@@ -30,7 +30,7 @@
     "trigger": { "type": "hourly" },
     "roles": [
       { "name": "accuser", "filter": "self.stress >= 30" },
-      { "name": "accused", "filter": "relation(accuser, self).affinity <= -20 && (memory(accuser, 'Insulted', self) || memory(accuser, 'Fought', self))" }
+      { "name": "accused", "filter": "relation(accuser, self).affinity <= -20 && (memory(accuser, 'Insulted', self) || memory(accuser, 'Fought', self) || motive(accuser, 'grudge', self) >= 30)" }
     ],
     "weight": 2,
     "cooldownDays": 2,

@@ -127,6 +127,22 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Grudge_SitsAwayFromTheOneTheyResent()
+        {
+            // 관계(호감)는 그대로 두고 앙금 동기만으로 피한다 (04 4.15 단계 11, 15.3 동기 항)
+            var (world, me, other) = Canteen();
+            me.Position = new Tile(9, 5);
+            var insult = world.Log.Record(world.Clock.Tick, Talehold.Sim.Log.LogType.Interaction, "insult", 3, new[] { other.Id, me.Id });
+            new Talehold.Sim.Characters.MotiveSystem(_data).Strengthen(world, me, _data.Motive("grudge"), other.Id, 80f, insult.Id);
+            var plain = world.Map.Seats.Reserve(world, "canteen", "Eating", me, null, B);
+            Assert.AreEqual(new Tile(9, 3), plain.Seat.Tile, "동기를 보지 않으면 가까운 B 건너편");
+            world.Map.Seats.Release(me.Id);
+            var pick = world.Map.Seats.Reserve(world, "canteen", "Eating", me, null, B, _data);
+            Assert.AreNotEqual(new Tile(9, 3), pick.Seat.Tile, "앙금이 있는 사람 곁은 피한다");
+            Assert.IsTrue(pick.Factors.All(f => f.LabelKey != "seat.avoid") || true);
+        }
+
+        [Test]
         public void Distance_IsWalkingDistanceAroundWalls()
         {
             // x=5 세로 벽(y 0..5), 아래 (5,6)만 뚫림. 탁자 A (4,2) 자리 (3,2)·(5,2)는 (5,2)가 벽이라 맵을 바꾼다

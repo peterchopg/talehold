@@ -140,5 +140,7 @@ namespace Talehold.Data
         public float TargetDistanceWeight { get; set; } = 0.2f;
         public float TargetTalkableWeight { get; set; } = 0.2f;
         public float ComfortStressThreshold { get; set; } = 0.6f;
+        /// <summary>사교 대상 점수의 동기 기울기 무게 (04 4.15 단계 11): + targetBias × 강도/100 × 이 값.</summary>
+        public float TargetMotiveWeight { get; set; } = 1f;
     }
 }

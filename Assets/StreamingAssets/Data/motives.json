@@ -35,6 +35,14 @@
         "Reconciled",
         "SavedBy"
       ]
+    },
+    "targetBias": -0.6,
+    "interactionTendency": {
+      "argue": 2.0,
+      "insult": 2.0,
+      "chat": 0.5,
+      "deep_talk": 0.3,
+      "compliment": 0.3
     }
   },
   {
@@ -71,7 +79,16 @@
         "fact": "Death",
         "becomes": "grief"
       }
-    ]
+    ],
+    "targetBias": 0.4,
+    "actionBonus": {
+      "L8_Help": 15,
+      "L10_Treat": 10
+    },
+    "interactionTendency": {
+      "comfort": 2.0,
+      "chat": 1.2
+    }
   },
   {
     "id": "grief",
@@ -89,6 +106,14 @@
     ],
     "relief": {
       "Comforted": 15
+    },
+    "actionBonus": {
+      "L1_Work": -10,
+      "L1_FarmTill": -10,
+      "L1_FarmPlant": -10,
+      "L1_FarmWater": -10,
+      "L1_FarmHarvest": -10,
+      "L7_Socialize": -10
     }
   },
   {
@@ -108,6 +133,10 @@
         "HeroicMoment",
         "Rescue"
       ]
+    },
+    "actionBonus": {
+      "L7_Socialize": -8,
+      "L2_Train": 10
     }
   }
 ]

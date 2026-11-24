@@ -97,7 +97,8 @@ namespace Talehold.Sim.Social
                               + (d <= _b.SamePlaceDistance ? _b.TargetSamePlaceWeight : 0f)
                               + (1f - Math.Min(1f, d / _b.TargetRange)) * _b.TargetDistanceWeight
                               + _b.TargetTalkableWeight
-                              + (t.Stress / 100f >= _b.ComfortStressThreshold ? ComfortMotive(self) : 0f);
+                              + (t.Stress / 100f >= _b.ComfortStressThreshold ? ComfortMotive(self) : 0f)
+                              + AI.MotiveEffects.TargetBias(_data, self, t.Id).bias * _b.TargetMotiveWeight; // 걱정 +, 앙금 − (04 4.15 단계 11)
                 if (score > bestScore) { best = t; bestScore = score; }
             }
             return (best, best == null ? 0f : Math.Max(0f, Math.Min(1f, bestScore)));
@@ -132,7 +133,8 @@ namespace Talehold.Sim.Social
                 long last = world.Interactions.LastTick(self.Id, target.Id, x.Id);
                 if (last != long.MinValue && now - last < (long)(x.CooldownHours * SimClock.MinutesPerHour)) continue; // 기록 없음 = 쿨다운 없음
                 float w = (x.Tendency.Base + (1f - self.Need(NeedIds.Social) / Character.NeedMax) * x.Tendency.SocialDeficit)
-                          * TraitProduct(self, x.Tendency.TraitMultipliers);
+                          * TraitProduct(self, x.Tendency.TraitMultipliers)
+                          * AI.MotiveEffects.Tendency(_data, self, target.Id, x.Id); // 동기 배수 (05 5.3)
                 if (w > 0f) options.Add((x, w));
             }
             if (options.Count == 0) return null;

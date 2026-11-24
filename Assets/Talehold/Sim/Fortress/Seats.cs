@@ -158,7 +158,7 @@ namespace Talehold.Sim.Fortress
         /// 자리 점수로 고른다 (15.3 사교적 자리 고르기). world가 없으면 예전처럼 맨해튼 거리만 본다(시험·도구용).
         /// 고른 이유(요인)를 SeatChoice로 돌려준다. 단골 셈·마찰도 여기서.
         /// </summary>
-        public SeatChoice Reserve(World world, string place, string activity, Character c, ActionState holder, SeatsBalance b)
+        public SeatChoice Reserve(World world, string place, string activity, Character c, ActionState holder, SeatsBalance b, GameData data = null)
         {
             if (world == null || b == null)
             {
@@ -202,6 +202,17 @@ namespace Talehold.Sim.Fortress
                         factors.Add(new ScoreFactor(FactorKind.Relation, v > 0 ? "seat.near" : "seat.avoid", v, o.Occupant.Value.Value.ToString(),
                             new SourceRef(SourceType.Ledger, c.Id.Value, Social.RelationLedgerKey.Of(o.Occupant.Value.Value, 0))));
                     }
+                    if (data != null)
+                        foreach (var o in _seats) // 동기 항 (15.3 공식, 04 4.15 단계 11): 걱정 +, 앙금 −
+                        {
+                            if (o == s || !o.Occupant.HasValue || o.Occupant.Value == c.Id || !Neighbors(s, o)) continue;
+                            var (bias, strongest) = AI.MotiveEffects.TargetBias(data, c, o.Occupant.Value);
+                            if (bias == 0f || strongest == null) continue;
+                            float mv = bias * b.MotiveWeight;
+                            score += mv;
+                            factors.Add(new ScoreFactor(FactorKind.Motive, mv > 0 ? "seat.near" : "seat.avoid", mv, o.Occupant.Value.Value.ToString(),
+                                AI.MotiveEffects.SourceOf(c, strongest)));
+                        }
                     if (mine != null && mine.Matches(s))
                     {
                         score += b.HabitBonus;

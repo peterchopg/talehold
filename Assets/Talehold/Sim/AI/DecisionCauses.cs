@@ -45,6 +45,9 @@ namespace Talehold.Sim.AI
                     case SourceType.Command:
                         result.Add(new CauseCandidate(new EntryId(r.Key), CauseKind.Command, share, f.LabelKey));
                         break;
+                    case SourceType.Motive: // 동기 가산: 그 동기를 만든 사실 (04 4.15 단계 11)
+                        if (r.Key != 0) result.Add(new CauseCandidate(new EntryId(r.Key), CauseKind.Motive, share, f.LabelKey));
+                        break;
                     // Memory·MoodFactor는 그 시스템(기억 W4)이 사실 ID를 Key로 넘길 때 붙인다.
                     // Trait(타고난 특성), Need, None은 링크 없음 — 라벨만 (12.7 표).
                 }
