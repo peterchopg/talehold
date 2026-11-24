@@ -70,10 +70,22 @@
   },
   {
     "id": "reconcile", "motion": "reach", "targetMotion": "reach", "name": "화해", "importance": 3, "durationMinutes": 30, "cooldownHours": 6,
-    "condition": "false",
-    "tendency": { "base": 6 },
+    "condition": "(relation(self, target).affinity <= -20 || motive(self, 'grudge', target) > 0) && (memory(self, 'FoughtTogether', target) || memory(self, 'SavedBy', target) || memory(self, 'Comforted', target) || hoursWorkedNear(self, target) >= 16)",
+    "tendency": { "base": 6, "traitMultipliers": { "kind": 1.5, "humble": 1.5, "proud": 0.6, "cold": 0.6 } },
     "successChance": 0.5,
+    "targetTraitChance": { "kind": 0.15, "humble": 0.1, "proud": -0.15, "sharp_tongue": -0.1 },
+    "seekBias": 0.03,
     "success": [ { "who": "both", "axis": "affinity", "delta": 20 }, { "who": "both", "memory": "Reconciled" } ],
     "failure": [ { "who": "both", "axis": "affinity", "delta": -3 } ]
+  },
+  {
+    "id": "apologize", "motion": "reach", "targetMotion": "idle", "name": "사과", "importance": 3, "durationMinutes": 15, "cooldownHours": 24,
+    "condition": "motive(target, 'grudge', self) > 0 || relation(target, self).affinity <= -20",
+    "tendency": { "base": 1, "traitMultipliers": { "kind": 4, "humble": 4, "cold": 0.3, "proud": 0.2, "sharp_tongue": 0.5 } },
+    "successChance": 0.55,
+    "targetTraitChance": { "kind": 0.2, "humble": 0.1, "proud": -0.2, "sharp_tongue": -0.1 },
+    "seekBias": 0.1,
+    "success": [ { "who": "targetToSelf", "axis": "affinity", "delta": 15 }, { "who": "selfToTarget", "axis": "affinity", "delta": 5 }, { "who": "both", "memory": "Reconciled" } ],
+    "failure": [ { "who": "self", "stress": 3 }, { "who": "targetToSelf", "axis": "respect", "delta": -2 } ]
   }
 ]

@@ -994,6 +994,7 @@ namespace Talehold.Data
                 if (x.SuccessChance.HasValue && (x.SuccessChance < 0f || x.SuccessChance > 1f)) errors.Add(new DataError(src, $"{at}: successChance는 0~1"));
                 if (x.Selectable && (x.Tendency == null || x.Tendency.Base < 0f)) errors.Add(new DataError(src, $"{at}: 고를 수 있는 상호작용은 0 이상의 tendency.base가 필요합니다"));
                 if (x.Tendency != null) Traits($"{at} tendency", x.Tendency.TraitMultipliers);
+                Traits($"{at} targetTraitChance", x.TargetTraitChance);
                 x.ParsedCondition = Parse(at, x.Condition);
 
                 foreach (var (list, name) in new[] { (x.Success, "success"), (x.Failure, "failure") })

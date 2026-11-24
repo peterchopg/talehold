@@ -98,6 +98,13 @@ namespace Talehold.Data
         public float? SuccessChance { get; set; }
         /// <summary>true면 5.3 성공 판정 보정을 하지 않는다 (언쟁의 해결 확률).</summary>
         public bool FixedChance { get; set; }
+        /// <summary>받는 쪽 특성마다 성공 확률에 더하는 값 (사과를 받아 줄지: 다정 +, 자존심 −).</summary>
+        public Dictionary<string, float> TargetTraitChance { get; set; } = new Dictionary<string, float>();
+        /// <summary>
+        /// 이 상호작용을 할 이유가 있는 사람을 사교 대상으로 찾아가는 기울기 (사과·화해): 사교 대상 점수 + 시도 경향 × 이 값.
+        /// 시도 경향에 비례하므로 온화한 사람이 먼저 다가간다.
+        /// </summary>
+        public float SeekBias { get; set; }
         public List<InteractionEffectDef> Success { get; set; } = new List<InteractionEffectDef>();
         public List<InteractionEffectDef> Failure { get; set; } = new List<InteractionEffectDef>();
         public EscalateDef Escalate { get; set; }

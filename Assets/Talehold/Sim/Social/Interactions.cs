@@ -98,10 +98,20 @@ namespace Talehold.Sim.Social
                               + (1f - Math.Min(1f, d / _b.TargetRange)) * _b.TargetDistanceWeight
                               + _b.TargetTalkableWeight
                               + (t.Stress / 100f >= _b.ComfortStressThreshold ? ComfortMotive(self) : 0f)
-                              + AI.MotiveEffects.TargetBias(_data, self, t.Id).bias * _b.TargetMotiveWeight; // 걱정 +, 앙금 − (04 4.15 단계 11)
+                              + AI.MotiveEffects.TargetBias(_data, self, t.Id).bias * _b.TargetMotiveWeight // 걱정 +, 앙금 − (04 4.15 단계 11)
+                              + SeekScore(world, self, t); // 사과·화해할 이유가 있는 사람을 찾아간다 (05 5.3)
                 if (score > bestScore) { best = t; bestScore = score; }
             }
             return (best, best == null ? 0f : Math.Max(0f, Math.Min(1f, bestScore)));
+        }
+
+        /// <summary>찾아가는 기울기: seekBias가 있는 상호작용마다 시도 경향 × seekBias (조건·쿨다운을 통과할 때만).</summary>
+        float SeekScore(World world, Character self, Character t)
+        {
+            float s = 0f;
+            foreach (var x in _data.Interactions)
+                if (x.SeekBias > 0f) s += TendencyWeight(world, self, t, x) * x.SeekBias;
+            return s;
         }
 
         float ComfortMotive(Character c)
@@ -128,17 +138,28 @@ namespace Talehold.Sim.Social
             var options = new List<(InteractionDef def, float weight)>();
             foreach (var x in _data.Interactions)
             {
-                if (!x.Selectable) continue;
-                if (x.Condition != null && (x.ParsedCondition == null || !DslEvaluator.Test(x.ParsedCondition, ctx))) continue;
-                long last = world.Interactions.LastTick(self.Id, target.Id, x.Id);
-                if (last != long.MinValue && now - last < (long)(x.CooldownHours * SimClock.MinutesPerHour)) continue; // 기록 없음 = 쿨다운 없음
-                float w = (x.Tendency.Base + (1f - self.Need(NeedIds.Social) / Character.NeedMax) * x.Tendency.SocialDeficit)
-                          * TraitProduct(self, x.Tendency.TraitMultipliers)
-                          * AI.MotiveEffects.Tendency(_data, self, target.Id, x.Id); // 동기 배수 (05 5.3)
+                float w = TendencyWeight(world, self, target, x, ctx);
                 if (w > 0f) options.Add((x, w));
             }
             if (options.Count == 0) return null;
             return Run(world, self, target, Pick(options, rng), ctx, null);
+        }
+
+        /// <summary>
+        /// 시도 경향 가중치 (05 5.3 구현 규칙): 고를 수 있고 조건·쿨다운을 통과하면
+        /// (base + 사교 결핍 × socialDeficit) × 시도자 특성 배수 × 동기 배수, 아니면 0.
+        /// </summary>
+        public float TendencyWeight(World world, Character self, Character target, InteractionDef x, InteractionContext ctx = null)
+        {
+            if (!x.Selectable) return 0f;
+            ctx = ctx ?? new InteractionContext(world, self, target);
+            if (x.Condition != null && (x.ParsedCondition == null || !DslEvaluator.Test(x.ParsedCondition, ctx))) return 0f;
+            long last = world.Interactions.LastTick(self.Id, target.Id, x.Id);
+            if (last != long.MinValue && world.Clock.Tick - last < (long)(x.CooldownHours * SimClock.MinutesPerHour)) return 0f; // 기록 없음 = 쿨다운 없음
+            float w = (x.Tendency.Base + (1f - self.Need(NeedIds.Social) / Character.NeedMax) * x.Tendency.SocialDeficit)
+                      * TraitProduct(self, x.Tendency.TraitMultipliers)
+                      * AI.MotiveEffects.Tendency(_data, self, target.Id, x.Id); // 동기 배수 (05 5.3)
+            return Math.Max(0f, w);
         }
 
         /// <summary>
@@ -215,6 +236,8 @@ namespace Talehold.Sim.Social
             p += (self.Stats[StatId.Cha] - _b.CharismaBase) * _b.SuccessPerCharisma
                  + (targetToSelf?.Affinity.Value ?? 0f) * _b.SuccessPerAffinity
                  + target.Mood * _b.SuccessPerMood;
+            foreach (var t in target.Traits) // 받는 쪽 성격 (05 5.3 사과·화해: 다정하면 잘 받아 준다)
+                if (kind.TargetTraitChance.TryGetValue(t, out var add)) p += add;
             return Math.Max(_b.SuccessMin, Math.Min(_b.SuccessMax, p));
         }
 
@@ -360,6 +383,34 @@ namespace Talehold.Sim.Social
                     int gap = 0;
                     for (int i = 0; i < a.Values.Length; i++) gap = Math.Max(gap, Math.Abs(a.Values[i] - b.Values[i]));
                     return DslValue.Of(gap);
+                case "memory": // 그 사람에 대한 기억 (05 5.3 화해의 근거)
+                {
+                    var holder = _world.Characters.Get(new CharacterId(args[0].Entity));
+                    CharacterId? subject = args.Count > 2 ? new CharacterId(args[2].Entity) : (CharacterId?)null;
+                    if (holder == null) return DslValue.Of(false);
+                    foreach (var m in holder.Memories.Items)
+                        if (m.Type == args[1].Text && (!subject.HasValue || m.Subject == subject))
+                        {
+                            sources.Add(new SourceRef(SourceType.Memory, holder.Id.Value, m.Id.Value));
+                            return DslValue.Of(true);
+                        }
+                    return DslValue.Of(false);
+                }
+                case "hoursWorkedNear":
+                    return DslValue.Of(_world.Interactions.HoursWorkedNear(new CharacterId(args[0].Entity), new CharacterId(args[1].Entity)));
+                case "motive": // 동기 강도 (04 4.15)
+                {
+                    var holder = _world.Characters.Get(new CharacterId(args[0].Entity));
+                    CharacterId? subject = args.Count > 2 ? new CharacterId(args[2].Entity) : (CharacterId?)null;
+                    if (holder == null) return DslValue.Of(0);
+                    foreach (var m in holder.Motives.Items)
+                        if (m.Type == args[1].Text && (!subject.HasValue || m.Subject == subject))
+                        {
+                            sources.Add(AI.MotiveEffects.SourceOf(holder, m));
+                            return DslValue.Of(m.Intensity);
+                        }
+                    return DslValue.Of(0);
+                }
                 default:
                     throw new NotSupportedException($"상호작용 조건에는 함수 '{name}'가 없습니다");
             }

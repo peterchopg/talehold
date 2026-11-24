@@ -27,6 +27,12 @@
       {
         "memory": "Abandoned",
         "intensity": 50
+      },
+      {
+        "fact": "Shirked",
+        "who": "coworkersOfActor",
+        "subjectOf": "actor",
+        "intensity": 15
       }
     ],
     "resolve": {
@@ -69,10 +75,17 @@
         "who": "friendsOfActor",
         "subjectOf": "actor",
         "intensity": 70
+      },
+      {
+        "fact": "Stress70",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 25
       }
     ],
     "resolve": {
-      "subjectHealthy": true
+      "subjectHealthy": true,
+      "subjectStressBelow": 40
     },
     "escalate": [
       {
@@ -128,6 +141,12 @@
       {
         "memory": "Punished",
         "intensity": 40
+      },
+      {
+        "fact": "outburst",
+        "who": "actor",
+        "subjectOf": "actor",
+        "intensity": 20
       }
     ],
     "resolve": {

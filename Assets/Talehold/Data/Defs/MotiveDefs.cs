@@ -47,6 +47,8 @@ namespace Talehold.Data
         public float? AffinityAtLeast { get; set; }
         /// <summary>대상이 다치지 않았다 (정시 판정).</summary>
         public bool SubjectHealthy { get; set; }
+        /// <summary>SubjectHealthy와 함께: 대상 스트레스도 이 값 미만이어야 풀린다 (걱정 ← 친구의 한계).</summary>
+        public float? SubjectStressBelow { get; set; }
         /// <summary>대상에 대한 이 기억을 새로 얻으면 (대상 없는 동기는 아무 대상).</summary>
         public List<string> Memories { get; set; } = new List<string>();
         /// <summary>내가 배우 0인 이 사실이 기록되면.</summary>
@@ -74,7 +76,9 @@ namespace Talehold.Data
         public const string Both = "both";
         public const string Other = "other";
         public const string FriendsOfActor = "friendsOfActor";
-        public static readonly IReadOnlyList<string> WhoAll = new[] { Actor, Target, Both, FriendsOfActor };
+        /// <summary>배우 0과 작업장이 같은 Active 동료 (태업한 동료에게 앙금, 17.3 마음 사다리).</summary>
+        public const string CoworkersOfActor = "coworkersOfActor";
+        public static readonly IReadOnlyList<string> WhoAll = new[] { Actor, Target, Both, FriendsOfActor, CoworkersOfActor };
         public static readonly IReadOnlyList<string> SubjectAll = new[] { Actor, Target, Other };
     }
 
