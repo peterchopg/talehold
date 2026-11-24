@@ -26,6 +26,7 @@
   },
   "state": {
     "needDecayPerHour": { "hunger": 4, "sleep": 4, "recreation": 3, "social": 2.5 },
+    "sleepNeedDecayMultiplier": { "hunger": 0.5 },
     "sleepRestorePerHour": 12,
     "recreationRestorePerHour": 20,
     "criticalNeedBelow": 10,

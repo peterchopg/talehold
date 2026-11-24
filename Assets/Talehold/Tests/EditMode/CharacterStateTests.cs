@@ -76,6 +76,18 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Needs_HungerDecaysAtHalfWhileAsleep()
+        {
+            var (world, c, _) = Setup();
+            c.Activity = Activity.Sleeping;
+            RunHours(world, 4);
+            float m = _data.Balance.State.SleepNeedDecayMultiplier[NeedIds.Hunger];
+            Assert.AreEqual(0.5f, m, 1e-4, "잠든 동안 배고픔 ×0.5 (03 3.9, 2026-11-24)");
+            Assert.AreEqual(100 - 4 * 4 * m, c.Need(NeedIds.Hunger), 0.01, "밤사이 공복이 덜 깎인다");
+            Assert.AreEqual(100 - 4 * 3, c.Need(NeedIds.Recreation), 0.01, "다른 욕구는 그대로");
+        }
+
+        [Test]
         public void Needs_PausedDuringBattle()
         {
             var (world, c, _) = Setup();

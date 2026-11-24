@@ -92,6 +92,7 @@ namespace Talehold.Sim.Run
             economy.Mint(economy.Treasury, treasury);
             var payroll = new Payroll(data);
             world.Daily.At(data.Economy.PayHour, 0, "payroll", payroll.Run); // 급여 (13.8)
+            BrokeWatch.Register(world, data); // 빈털터리 사실 (13.11)
             JobAssignment.RegisterCommands(world, data);
             Policies.RegisterCommands(world, data); // 정책 (13.9): 기본값, SetPolicy
             FacilityOrders.RegisterCommands(world, data); // 시설 건설·강화 (16.6)

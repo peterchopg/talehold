@@ -48,8 +48,10 @@
     { "fromDay": 7, "moodFactor": "wage_arrears_long", "loyaltyPerDay": -2 }
   ],
   "arrearsPaidMoodFactor": "arrears_paid",
+  "broke": { "hungerBelow": 30, "importance": 3 },
   "jobChange": { "adaptHours": 24, "adaptProductionFactor": 0.7, "churnDays": 3, "churnMoodFactor": "job_churn" },
   "production": {
+    "inputReserveDays": 1,
     "skillFactorBase": 0.5,
     "skillFactorPerLevel": 0.1,
     "moodDivisor": 500,

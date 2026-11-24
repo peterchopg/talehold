@@ -34,6 +34,7 @@ namespace Talehold.Sim.Economy
     {
         readonly GameData _data;
         readonly ProductionDef _p;
+        readonly int _mealsPerDay;
         readonly Dictionary<string, JobDef> _jobs;
         readonly Social.PassiveInteractionSystem _collab;
 
@@ -43,6 +44,7 @@ namespace Talehold.Sim.Economy
             _collab = collaboration;
             _data = data;
             _p = data.Economy.Production;
+            _mealsPerDay = data.Economy.MealsPerDay;
             _jobs = data.Jobs.ToDictionary(j => j.Id);
         }
 
@@ -150,8 +152,12 @@ namespace Talehold.Sim.Economy
                 float need = units * o.InputPerOutput - c.InputCredit;
                 if (need > 0f)
                 {
-                    var bought = econ.Buy(world, c.Wallet, o.Input, (int)Math.Ceiling(need - 1e-4f));
-                    c.InputCredit += bought.Quantity;
+                    // 생활비는 남긴다 (13.5): 지갑 − 하루 생활비 × inputReserveDays 몫으로만 산다.
+                    int reserve = (int)Math.Ceiling(_p.InputReserveDays * _mealsPerDay * econ.Price(world, ItemIds.Meal));
+                    int price = Math.Max(1, econ.Price(world, o.Input));
+                    int affordable = Math.Max(0, (c.Wallet.Balance - reserve) / price);
+                    int want = Math.Min((int)Math.Ceiling(need - 1e-4f), affordable);
+                    if (want > 0) c.InputCredit += econ.Buy(world, c.Wallet, o.Input, want).Quantity;
                 }
                 units = Math.Min(units, (int)Math.Floor(c.InputCredit / o.InputPerOutput + 1e-4f));
                 c.InputCredit -= units * o.InputPerOutput;

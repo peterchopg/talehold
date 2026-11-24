@@ -20,10 +20,11 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
+            // 굶주림 (2026-11-24): 잠든 동안 배고픔 ×0.5, 장사꾼 생활비 남기기, 빈털터리 사실
             // 새 상호작용 대사 (돕기·폭발·화해·사과, 2026-11-24): 대사 고르기가 무작위를 쓴다
-            [1] = "52a64b1423011727",
-            [2] = "b45c29281da464a4",
-            [3] = "3ccb4cfd37b54995",
+            [1] = "c1e416a65a125d52",
+            [2] = "c37b9b497c293b2a",
+            [3] = "6f30d41d487b0229",
         };
 
         static GameData _data;

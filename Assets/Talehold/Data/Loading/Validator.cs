@@ -1578,6 +1578,9 @@ namespace Talehold.Data
             foreach (var need in NeedIds.All)
                 if (!state.NeedDecayPerHour.TryGetValue(need, out var rate) || rate < 0)
                     errors.Add(new DataError("balance.json", $"state.needDecayPerHour.{need}가 없거나 음수입니다"));
+            foreach (var kv in state.SleepNeedDecayMultiplier)
+                if (!NeedIds.All.Contains(kv.Key) || kv.Value < 0)
+                    errors.Add(new DataError("balance.json", $"state.sleepNeedDecayMultiplier.{kv.Key}: 욕구 ID가 아니거나 음수입니다"));
             if (state.MoodMin >= state.MoodMax)
                 errors.Add(new DataError("balance.json", "state.moodMin은 moodMax보다 작아야 합니다"));
         }

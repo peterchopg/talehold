@@ -66,6 +66,7 @@
 
   "log.economy.DailyTax": "어제 세금으로 은화 {0}닢을 거두었다.",
   "log.economy.TreasuryLow": "금고가 바닥을 보이기 시작했다.",
+  "log.economy.Broke": "{0:은/는} 주머니가 비어 끼니를 해결할 길이 없다.",
   "log.economy.DailyPayroll": "급여로 은화 {0}닢을 지급했다.",
   "log.economy.WageArrearsStarted": "{0}에게 줄 급여가 밀리기 시작했다.",
   "log.economy.ArrearsPaid": "{0}에게 밀린 급여를 모두 갚았다.",
