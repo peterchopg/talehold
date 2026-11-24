@@ -418,6 +418,10 @@
       "value": "Plant"
     },
     {
+      "key": "treat",
+      "value": "Pray"
+    },
+    {
       "key": "tend_baked",
       "value": "Plant"
     },

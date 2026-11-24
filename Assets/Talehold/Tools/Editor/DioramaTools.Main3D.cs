@@ -308,7 +308,7 @@ namespace Talehold.Tools.Editor
             int ticks = int.TryParse(Arg("-ticks"), out var t) ? t : (10 * 60 - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60); // 기본: 다음 오전 10시
             for (int i = 0; i < ticks; i++) world.Tick();
             var anims = Object.FindObjectsByType<Animator>(FindObjectsSortMode.None);
-            void Settle() { boot.Refresh(true); foreach (var a in anims) a.Update(0.4f); boot.Refresh(true); }
+            void Settle() { boot.Refresh(true); boot.Residents.SnapFacing(); foreach (var a in anims) a.Update(0.4f); boot.Refresh(true); boot.Residents.SnapFacing(); }
             Settle();
             var cam = boot.CameraRig;
             var start = world.Map.Def.Spawn ?? new[] { 32, 32 };
@@ -390,6 +390,10 @@ namespace Talehold.Tools.Editor
                     Debug.Log($"[Main3D] 치료 시작: {healer.Action?.Def.Id} 수행={healer.Action?.Performing} 대상={(healer.Action?.Target.HasValue == true ? world.Characters.Get(healer.Action.Target.Value)?.Name : "-")} {world.Clock.Day}일 {world.Clock.Hour}시");
                     world.Events.Flush();
                     Settle(); world.Tick(); Settle();
+                    boot.Markers.Selected = healer.Id; // 발밑 고리로 치유사를 가리킨다
+                    for (int k = 0; k < 4; k++) Settle(); // 방금 바뀐 클립의 전환이 끝나도록
+                    var hp = boot.Residents.PositionOf(healer.Id); var dp = boot.Residents.PositionOf(dying.Id);
+                    Debug.Log($"[Main3D] 치료 자세: 치유사 클립={boot.Residents.ClipOf(healer.Id)} 환자 클립={boot.Residents.ClipOf(dying.Id)} 거리={(hp.HasValue && dp.HasValue ? Vector3.Distance(hp.Value, dp.Value) : -1f):0.0} 칸거리={Talehold.Sim.Social.InteractionSystem.Distance(healer, dying):0.0}");
                     M3Shot(boot, outDir, "main3d_treat_scene", boot.Residents.PositionOf(dying.Id) ?? boot.Residents.PositionOf(healer.Id).Value, 160, 0.0f, hud: true);
                     boot.Markers.Selected = healer.Id;
                     boot.Info.Show(healer.Id);

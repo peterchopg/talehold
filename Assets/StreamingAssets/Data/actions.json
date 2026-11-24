@@ -109,7 +109,7 @@
     ]
   },
   {
-    "id": "L10_Treat", "motion": "tend", "category": "life", "target": "resident", "targetSelector": "patient", "base": 80, "labelKey": "action.treat", "shirkExempt": true,
+    "id": "L10_Treat", "motion": "treat", "category": "life", "target": "resident", "targetSelector": "patient", "base": 80, "labelKey": "action.treat", "shirkExempt": true,
     "gate": ["self.skill.healing >= 1 || self.job == 'healer'", "count('patients') >= 1"],
     "exec": { "kind": "treat", "activity": "Working" },
     "considerations": [

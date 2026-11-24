@@ -121,6 +121,14 @@ namespace Talehold.View.Main3D
             }
         }
 
+        /// <summary>바라보는 방향을 부드럽게 돌리지 않고 바로 맞춘다(확인 캡처용: 배치 모드에는 프레임 시간이 없다).</summary>
+        public void SnapFacing()
+        {
+            foreach (var f in _figures)
+                if (f.Root.gameObject.activeSelf && f.Facing.sqrMagnitude > 1e-6f)
+                    f.Root.rotation = Quaternion.LookRotation(f.Facing.normalized, Vector3.up);
+        }
+
         /// <summary>지금 걷기·뛰기 클립을 재생 중인 첫 주민(확인 캡처용).</summary>
         public CharacterId? FirstMoving()
         {
