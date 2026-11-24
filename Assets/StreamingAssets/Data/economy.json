@@ -34,11 +34,14 @@
   "prices": { "food": 2, "material": 3, "meal": 4, "drink": 4, "gift": 6, "gearDelivery": 12 },
   "foodShortageMarkupMax": 1.0,
   "targetFoodStockDays": 2,
+  "foodSurplusStartMultiple": 3,
+  "foodSurplusDiscountMax": 0.5,
   "defaultTaxRate": 0.10,
   "payHour": 18,
   "mealMethods": [
     { "method": "canteen", "item": "meal", "moodFactor": "good_meal" },
     { "method": "ration" },
+    { "method": "own", "item": "food", "moodFactor": "rough_meal" },
     { "method": "raw", "item": "food", "moodFactor": "rough_meal" },
     { "method": "starve", "moodFactor": "missed_meal" }
   ],

@@ -111,6 +111,9 @@ namespace Talehold.Data
         /// <summary>품목 → 기본가. gift·gearDelivery처럼 재화가 아닌 값도 있다.</summary>
         public Dictionary<string, int> Prices { get; set; } = new Dictionary<string, int>();
         public float FoodShortageMarkupMax { get; set; } = 1f;
+        /// <summary>식량 남음 할인 (13.6): 재고가 목표 × 이 배수를 넘으면 값이 내려간다.</summary>
+        public float FoodSurplusStartMultiple { get; set; } = 3f;
+        public float FoodSurplusDiscountMax { get; set; } = 0.5f;
         public int TargetFoodStockDays { get; set; } = 2;
         /// <summary>소득세 기본값. policies.json이 생기면 정책 기본값으로 옮긴다.</summary>
         public float DefaultTaxRate { get; set; }
@@ -141,9 +144,11 @@ namespace Talehold.Data
         public const string Canteen = "canteen";
         public const string Ration = "ration";
         public const string Raw = "raw";
+        /// <summary>자기 식량 (13.7): 자기가 맡긴 Lot 또는 가공 직무의 재료 몫에서 1, 무료.</summary>
+        public const string Own = "own";
         public const string Starve = "starve";
 
-        public static readonly IReadOnlyList<string> All = new[] { Canteen, Ration, Raw, Starve };
+        public static readonly IReadOnlyList<string> All = new[] { Canteen, Ration, Own, Raw, Starve };
     }
 
     public sealed class MealMethodDef

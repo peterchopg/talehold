@@ -87,6 +87,8 @@ namespace Talehold.Tests
             Talehold.Sim.AI.LifeActionSystem.Start(world, c, eat, _data);
             // 시장이 비어 있고(첫날 아침) 아무도 팔지 않으니 굶는다.
             Silver.Burn(c.Wallet, c.Wallet.Balance);
+            while (world.Economy.Market.TakeOwn(c.Id, ItemIds.Food)) { } // 시작 재고를 맡은 농부라도 자기 몫이 없게 (13.7 자기 식량)
+            c.InputCredit = 0f;
             int guard = 0;
             while (!c.Action.Completed && guard++ < 400) world.Tick();
             Assert.Less(c.Need(NeedIds.Hunger), 40f, "굶으면 배고픔 회복이 없다");

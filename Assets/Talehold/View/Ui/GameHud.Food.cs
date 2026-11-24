@@ -97,7 +97,7 @@ namespace Talehold.View.Ui
             {
                 _foodStock.text = s.Get("hud.food.stock", eco.Market.Stock(ItemIds.Food).ToString(), eco.Market.Stock(ItemIds.Meal).ToString(), eco.Stockpile.Food.ToString());
                 int M(string method) => eco.MealsByMethod.TryGetValue(method, out var n) ? n : 0;
-                _foodMeals.text = s.Get("hud.food.meals", M(MealMethods.Canteen).ToString(), M(MealMethods.Ration).ToString(), M(MealMethods.Raw).ToString(), M(MealMethods.Starve).ToString());
+                _foodMeals.text = s.Get("hud.food.meals", M(MealMethods.Canteen).ToString(), M(MealMethods.Ration).ToString(), M(MealMethods.Raw).ToString(), M(MealMethods.Starve).ToString(), M(MealMethods.Own).ToString());
             }
             string current = world.Policies.Get(PolicyIds.Ration, RationOptions.None);
             if (_rationPending != null && (current == _rationPending || world.Clock.Tick > _rationPendingTick + 1)) _rationPending = null; // 처리됐거나 거절됐다

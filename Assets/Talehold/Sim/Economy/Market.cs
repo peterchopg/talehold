@@ -102,6 +102,28 @@ namespace Talehold.Sim.Economy
             return new Purchase(bought, paid, tax, toTreasury);
         }
 
+        /// <summary>owner가 맡긴 item 수량.</summary>
+        public int StockOf(CharacterId owner, string item)
+        {
+            int n = 0;
+            foreach (var l in _lots)
+                if (l.Item == item && l.Owner == owner) n += l.Quantity;
+            return n;
+        }
+
+        /// <summary>자기 식량 (13.7): owner가 맡긴 item 1개를 가장 오래된 자기 Lot에서 꺼낸다. 은화는 움직이지 않는다.</summary>
+        internal bool TakeOwn(CharacterId owner, string item)
+        {
+            Lot oldest = null;
+            foreach (var l in _lots)
+                if (l.Item == item && l.Owner == owner && (oldest == null || l.DepositTick < oldest.DepositTick || (l.DepositTick == oldest.DepositTick && l.Id.Value < oldest.Id.Value)))
+                    oldest = l;
+            if (oldest == null) return false;
+            oldest.Quantity -= 1;
+            if (oldest.Quantity == 0) _lots.Remove(oldest);
+            return true;
+        }
+
         /// <summary>약탈 (06 6.10): 오래된 Lot부터 quantity개를 없앤다. 없앤 수를 돌려준다.</summary>
         internal int Remove(string item, int quantity)
         {
