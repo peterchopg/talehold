@@ -123,6 +123,11 @@ namespace Talehold.Sim.AI
                     StepFollow(world, c, a, now);
                     continue;
                 }
+                if (exec.Kind == ExecKinds.Treat)
+                {
+                    StepTreat(world, c, a, now);
+                    continue;
+                }
 
                 if (!a.Performing && !c.Move.Moving)
                 {
@@ -212,6 +217,33 @@ namespace Talehold.Sim.AI
             if (now - a.PerformStartTick >= a.Def.Exec.DurationMinutes) Complete(world, c, a);
         }
 
+        /// <summary>
+        /// treat (L10 치료하기, 04 단계 9b): 환자 곁(followDistance)에 닿으면 치료 시간(03 3.9) 동안 Working.
+        /// 환자가 죽거나 낫거나 다른 사람에게 치료받았으면 아무 일 없이 끝난다. 다 마치면 Treatment.Apply.
+        /// </summary>
+        void StepTreat(World world, Character c, ActionState a, long now)
+        {
+            var t = a.Target.HasValue ? world.Characters.Get(a.Target.Value) : null;
+            if (t == null || t.Status != CharacterStatus.Active || t.Injury == InjuryLevel.None || t.InjuryTreated) { c.Move.Clear(); Finish(c, a); return; }
+            float near = _data.Balance.Ai.Targets.FollowDistance;
+            if (!a.Performing)
+            {
+                if (Social.InteractionSystem.Distance(c, t) <= near)
+                {
+                    c.Move.Clear();
+                    a.PerformStartTick = now;
+                    a.NextReevalTick = ActionState.FirstReeval(a.Def, now, _reevaluateMinutes);
+                    c.Activity = ParseActivity(a.Def.Exec.Activity);
+                    return;
+                }
+                if (!c.Move.Moving && !MovementSystem.StartMove(world, c, t.Position)) Finish(c, a);
+                return;
+            }
+            if (now - a.PerformStartTick < Treatment.Minutes(_data, c, t)) return;
+            Treatment.Apply(world, _data, c, t);
+            Complete(world, c, a);
+        }
+
         static void Finish(Character c, ActionState a)
         {
             c.Activity = Activity.Idle;
@@ -291,7 +323,7 @@ namespace Talehold.Sim.AI
                 return state;
             }
 
-            var target = def.Exec.Kind == ExecKinds.Interact || def.Exec.Kind == ExecKinds.Follow
+            var target = def.Exec.Kind == ExecKinds.Interact || def.Exec.Kind == ExecKinds.Follow || def.Exec.Kind == ExecKinds.Treat
                 ? (actionTarget.HasValue ? world.Characters.Get(actionTarget.Value)?.Position : null)
                 : Destination(world, c, def.Exec, data, state);
             if (target.HasValue && target.Value != c.Position && MovementSystem.StartMove(world, c, target.Value)) return state;
@@ -327,7 +359,7 @@ namespace Talehold.Sim.AI
         /// <summary>행동의 장소 ID: here·wander·interact면 null, workplace면 직무의 작업장.</summary>
         public static string PlaceOf(World world, ExecDef exec, Character c, GameData data)
         {
-            if (exec == null || exec.Kind == ExecKinds.Wander || exec.Kind == ExecKinds.Interact) return null;
+            if (exec == null || exec.Kind == ExecKinds.Wander || exec.Kind == ExecKinds.Interact || exec.Kind == ExecKinds.Treat) return null;
             string place = exec.Place ?? ExecPlaces.Here;
             if (place == ExecPlaces.Here) return null;
             if (place == ExecPlaces.Workplace)

@@ -143,7 +143,7 @@ namespace Talehold.Tests
             u[0].Hp = 0f; u[0].Down = true;
             u[2].DamageTaken = u[2].Profile.MaxHp * 0.35f;
             EndWithVictory(world, battle);
-            LiveHours(world, 7);
+            LiveHours(world, 12); // 치유사가 걸어와 치료를 시작해야 산다 (04 단계 9b)
             Assert.AreEqual(InjuryLevel.Severe, u[0].Character.Injury, "치유사가 있으면 고비를 넘겨 중상");
             Assert.AreEqual(CharacterStatus.Active, u[0].Character.Status);
             LiveHours(world, 2 * 24);

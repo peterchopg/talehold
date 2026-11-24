@@ -63,7 +63,7 @@ namespace Talehold.Sim.Run
                     sb.Append("streak ").Append(c.Id.Value).Append(' ').Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
                 foreach (var m in c.Motives.Items) // 동기 (04 4.15): 종류·대상·강도·시작일
                     sb.Append("motive ").Append(c.Id.Value).Append(' ').Append(m.Type).Append(' ').Append(m.Subject?.Value ?? 0).Append(' ').Append(F(m.Intensity)).Append(' ').Append(m.SinceDay).Append(m.Announced ? " a" : "").Append('\n');
-                if (c.Injury != InjuryLevel.None) sb.Append("injury ").Append(c.Id.Value).Append(' ').Append(c.Injury).Append(' ').Append(c.InjuryUntil).Append('\n'); // 없으면 덤프 그대로
+                if (c.Injury != InjuryLevel.None) sb.Append("injury ").Append(c.Id.Value).Append(' ').Append(c.Injury).Append(' ').Append(c.InjuryUntil).Append(c.InjuryTreated ? " treated " : " ").Append(c.InjuryCheckAt).Append(' ').Append(c.InjuryChecks).Append(c.ComplicationPending ? " pending" : "").Append('\n'); // 없으면 덤프 그대로
             }
 
             if (world.Map != null) // 시작과 다른 시설 레벨 (16.5 단계 4)

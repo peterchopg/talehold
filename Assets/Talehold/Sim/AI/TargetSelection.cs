@@ -12,7 +12,7 @@ namespace Talehold.Sim.AI
     public static class TargetSelection
     {
         /// <summary>도움이 필요한 주민: Active이고 부상(경상 이상). 치료받은 부상은 9b(Treated)에서 뺀다.</summary>
-        public static bool NeedsHelp(Character c) => c.Status == CharacterStatus.Active && c.Injury >= InjuryLevel.Light;
+        public static bool NeedsHelp(Character c) => c.Status == CharacterStatus.Active && c.Injury >= InjuryLevel.Light && !c.InjuryTreated;
 
         /// <summary>정해진 상호작용의 쌍 쿨다운이 아직 남았나 (05 5.3 쿨다운). 같은 부상자를 30분마다 돌보지 않게.</summary>
         static bool OnCooldown(World world, Character self, Character t, InteractionDef kind)

@@ -101,15 +101,17 @@
     "memoryBonus": { "SavedBy": 15, "LearnedFrom": 8 }
   },
   {
-    "id": "L9_GetTreatment", "motion": "lie", "category": "life", "base": 60, "labelKey": "action.get_treatment",
-    "gate": ["self.injury >= 0.4", "!self.treated", "facilityOpen('infirmary')"],
+    "id": "L9_GetTreatment", "motion": "lie", "category": "life", "base": 60, "labelKey": "action.get_treatment", "shirkExempt": true,
+    "gate": ["self.injury >= 0.4", "self.injury < 1", "!self.treated", "facilityOpen('infirmary')", "count('healers') >= 1"],
+    "exec": { "kind": "timed", "place": "infirmary", "activity": "Resting", "durationMinutes": 240 },
     "considerations": [
       { "input": "self.injury", "curve": "step", "threshold": 0.4 }
     ]
   },
   {
-    "id": "L10_Treat", "motion": "tend", "category": "life", "target": "resident", "base": 55, "labelKey": "action.treat",
+    "id": "L10_Treat", "motion": "tend", "category": "life", "target": "resident", "targetSelector": "patient", "base": 80, "labelKey": "action.treat", "shirkExempt": true,
     "gate": ["self.skill.healing >= 1 || self.job == 'healer'", "count('patients') >= 1"],
+    "exec": { "kind": "treat", "activity": "Working" },
     "considerations": [
       { "input": "target.injury", "curve": "linear" },
       { "input": "self.skill", "arg": "healing", "curve": "range", "min": 0.4 }

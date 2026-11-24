@@ -53,6 +53,13 @@ namespace Talehold.Sim.AI
             foreach (var c in world.Characters.Present())
             {
                 if (c.Status != CharacterStatus.Active) continue;
+                // 빈사는 그 자리에 쓰러져 결정하지 않는다 (03 3.9, 04 단계 9b).
+                if (c.Injury == InjuryLevel.Dying)
+                {
+                    if (c.Action != null && !c.Action.Completed) { c.Action.Completed = true; c.Move.Clear(); world.Map?.Seats.Release(c.Id); }
+                    c.Activity = Activity.Resting;
+                    continue;
+                }
                 // 상호작용으로 묶인 동안은 결정하지 않는다. 풀리면 하던 행동을 끝내고 다시 고른다 (05 5.3 구현 규칙).
                 if (c.BusyUntilTick > now) continue;
                 if (c.BusyUntilTick >= 0)
@@ -60,7 +67,7 @@ namespace Talehold.Sim.AI
                     c.BusyUntilTick = -1;
                     if (c.Action != null && !c.Action.Completed) { c.Action.Completed = true; c.Activity = Activity.Idle; }
                 }
-                bool interrupt = NewlyCritical(c);
+                bool interrupt = NewlyCritical(c) | Treatment.NewEmergency(world, _data, c); // 새 빈사 환자 (04 단계 9b)
                 var a = c.Action;
 
                 StartReason reason;
@@ -148,7 +155,7 @@ namespace Talehold.Sim.AI
             c.Traces.Add(trace);
 
             var def0 = _candidates.First(d => d.Id == chosen.ActionId);
-            if (workSlot && workCandidate && !IsWork(def0) && !_data.Balance.Grievance.ExemptActivities.Contains(def0.Exec.Activity))
+            if (workSlot && workCandidate && !IsWork(def0) && !def0.ShirkExempt && !_data.Balance.Grievance.ExemptActivities.Contains(def0.Exec.Activity))
                 Shirk(world, c, trace, def0, grievances ?? Grievance.Items(world, c, _data));
             if (def0 == current && Nullable.Equals(chosen.FarmTask, c.Action.FarmTask))
             {
@@ -239,6 +246,11 @@ namespace Talehold.Sim.AI
                 {
                     var (t, score, distance) = TargetSelection.MotiveSubject(world, c, def, _data, _b.Targets);
                     return (t, t == null ? null : new TargetInputs(inputs).With("target.score", score).With("distance", distance));
+                }
+                case TargetSelectors.Patient:
+                {
+                    var (t, injury) = Treatment.SelectPatient(world, _data, c);
+                    return (t, t == null ? null : new TargetInputs(inputs).With("target.injury", injury));
                 }
                 case TargetSelectors.Outburst:
                 {

@@ -193,6 +193,8 @@ namespace Talehold.Sim.Run
         public double MotiveResolvedShare => MotivesFormed == 0 ? 0 : (double)MotivesResolved / MotivesFormed;
         /// <summary>생활 태업 사실 수 (04 4.9).</summary>
         public int Shirks;
+        /// <summary>치료·상처로 죽음·덧남 (04 단계 9b).</summary>
+        public int Treatments, WoundDeaths, WoundFestering;
         /// <summary>스트레스 예산 실측 (18.4 단계 2): 기분 요인별 켜진 분(주민·분), 평균 기분, 하루 스트레스의 기분 몫·사건 몫(오름·내림).</summary>
         public SortedDictionary<string, long> MoodFactorMinutes = new SortedDictionary<string, long>(StringComparer.Ordinal);
         public long ResidentMinutes;
@@ -304,6 +306,9 @@ namespace Talehold.Sim.Run
                     }
                     if (e.SubType == Characters.MotiveSystem.ResolvedKind) m.MotivesResolved++;
                     if (e.SubType == "Shirked") m.Shirks++;
+                    if (e.SubType == "Treated") m.Treatments++;
+                    if (e.SubType == "DiedOfWounds") m.WoundDeaths++;
+                    if (e.SubType == "WoundFestering") m.WoundFestering++;
                     if (e.Type == LogType.StateChange && e.SubType.StartsWith("Injury", StringComparison.Ordinal)) m.Injuries++;
                     if (e.Type == LogType.Interaction)
                     {
@@ -513,6 +518,9 @@ namespace Talehold.Sim.Run
             foreach (var k in runs.SelectMany(r => r.MotivesByType.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
                 Row($"동기 {k} (런 합)", r => r.MotivesByType.TryGetValue(k, out var v) ? v : 0);
             Row("생활 태업 (04 4.9)", r => r.Shirks);
+            Row("치료 (04 단계 9b)", r => r.Treatments);
+            Row("상처로 죽음", r => r.WoundDeaths);
+            Row("상처가 덧남 (미치료 중상의 날)", r => r.WoundFestering);
             Row("평균 기분 (18.4 스트레스 예산)", r => r.MoodAverage);
             Row("하루 스트레스: 기분 몫", r => r.StressFromMoodPerDay);
             Row("하루 스트레스: 사건 몫 오름", r => r.StressDirectUpPerDay);

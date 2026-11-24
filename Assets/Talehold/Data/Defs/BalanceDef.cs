@@ -88,6 +88,8 @@ namespace Talehold.Data
         public SeatsBalance Seats { get; set; } = new SeatsBalance();
         /// <summary>직무 불만과 생활 태업 (04 4.9 생활 명령, 단계 14a).</summary>
         public GrievanceBalance Grievance { get; set; } = new GrievanceBalance();
+        /// <summary>치료 (03 3.9, 04 단계 9b).</summary>
+        public TreatmentBalance Treatment { get; set; } = new TreatmentBalance();
         /// <summary>동기 (04 4.15).</summary>
         public MotivesBalance Motives { get; set; } = new MotivesBalance();
     }
@@ -267,6 +269,27 @@ namespace Talehold.Data
         public float Momentum { get; set; } = 0.5f;
         /// <summary>동요·공황 직전·붕괴가 시작하는 공포.</summary>
         public float[] Stages { get; set; } = { 40f, 70f, 90f };
+    }
+
+    /// <summary>치료와 부상 경과 (03 3.9, 04 4.6 단계 9b, 2026-11-24).</summary>
+    public sealed class TreatmentBalance
+    {
+        public string Skill { get; set; } = "healing";
+        /// <summary>치료받기(L9)의 장소. 이 장소에서 수행 중인 부상자가 환자다.</summary>
+        public string Place { get; set; } = "infirmary";
+        /// <summary>부상 단계(Light·Severe·Dying) → 기본 치료 시간(분).</summary>
+        public Dictionary<string, int> TreatMinutes { get; set; } = new Dictionary<string, int>();
+        public float TimeBase { get; set; } = 1.5f;
+        public float TimePerSkill { get; set; } = 0.08f;
+        public float TimeMin { get; set; } = 0.5f;
+        /// <summary>경상을 치료하면 그때부터 이 날수 뒤 회복.</summary>
+        public int LightTreatedDays { get; set; } = 1;
+        public float SevereUntreatedDailyDeath { get; set; } = 0.3f;
+        public int SevereUntreatedDays { get; set; } = 6;
+        public float SevereTreatedDeathBase { get; set; } = 0.3f;
+        public float SevereTreatedDeathPerSkill { get; set; } = 0.025f;
+        public float SevereTreatedDeathMin { get; set; } = 0.05f;
+        public float ComplicationHours { get; set; } = 24f;
     }
 
     /// <summary>전투 여파 (06 6.11 구현 규칙).</summary>
