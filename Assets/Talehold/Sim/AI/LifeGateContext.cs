@@ -83,6 +83,13 @@ namespace Talehold.Sim.AI
             var map = _world.Map?.Def;
             switch (name)
             {
+                case "motive": // 동기 강도 (04 4.15): 종류(·대상)가 맞는 가장 강한 것, 없으면 0
+                {
+                    var who = _world.Characters.Get(new CharacterId(args[0].Entity)) ?? _c;
+                    foreach (var m in who.Motives.Items)
+                        if (m.Type == args[1].Text) { sources?.Add(MotiveEffects.SourceOf(who, m)); return DslValue.Of(m.Intensity); }
+                    return DslValue.Of(0);
+                }
                 case "facilityOpen":
                     return DslValue.Of(map != null && map.Workplaces.ContainsKey(args[0].Text) && Built(args[0].Text) && !_world.DamagedFacilities.Contains(args[0].Text));
                 case "workplaceOpen":

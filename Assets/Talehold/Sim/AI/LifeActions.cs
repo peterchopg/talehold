@@ -118,6 +118,11 @@ namespace Talehold.Sim.AI
                 }
                 // 남의 상호작용에 묶인 동안은 하던 행동이 멈춘다 (05 5.3 구현 규칙).
                 if (c.BusyUntilTick > now) continue;
+                if (exec.Kind == ExecKinds.Follow)
+                {
+                    StepFollow(world, c, a, now);
+                    continue;
+                }
 
                 if (!a.Performing && !c.Move.Moving)
                 {
@@ -180,6 +185,33 @@ namespace Talehold.Sim.AI
             if (!c.Move.Moving) Finish(c, a); // 도착했는데 대상이 떠났다
         }
 
+        /// <summary>
+        /// follow (L13 찾아가기, 04 4.6): 대상 곁(followDistance)에 닿으면 durationMinutes 동안 머문다. 대상이 멀어지면 다시 따라간다.
+        /// 대상이 없어지거나 Active가 아니면 끝난다.
+        /// </summary>
+        void StepFollow(World world, Character c, ActionState a, long now)
+        {
+            var target = a.Target.HasValue ? world.Characters.Get(a.Target.Value) : null;
+            if (target == null || target.Status != CharacterStatus.Active) { c.Move.Clear(); Finish(c, a); return; }
+            float near = _data.Balance.Ai.Targets.FollowDistance;
+            float d = Social.InteractionSystem.Distance(c, target);
+            if (!a.Performing)
+            {
+                if (d <= near)
+                {
+                    c.Move.Clear();
+                    a.PerformStartTick = now;
+                    a.NextReevalTick = ActionState.FirstReeval(a.Def, now, _reevaluateMinutes);
+                    c.Activity = ParseActivity(a.Def.Exec.Activity);
+                    return;
+                }
+                if (!c.Move.Moving && !MovementSystem.StartMove(world, c, target.Position)) Finish(c, a);
+                return;
+            }
+            if (d > near + 2f && !c.Move.Moving) MovementSystem.StartMove(world, c, target.Position); // 따라간다
+            if (now - a.PerformStartTick >= a.Def.Exec.DurationMinutes) Complete(world, c, a);
+        }
+
         static void Finish(Character c, ActionState a)
         {
             c.Activity = Activity.Idle;
@@ -200,8 +232,20 @@ namespace Talehold.Sim.AI
                 c.Needs[i] = Math.Min(Character.NeedMax, c.Needs[i] + pair.Value);
             }
             if (consumed && a.Def.Exec.StressRelief > 0f) Relieve(world, c, a.Def.Exec);
+            if (a.Def.Exec.MotiveRelief.Count > 0 && a.Target.HasValue) EaseMotives(world, c, a);
             c.Activity = Activity.Idle;
             a.Completed = true;
+        }
+
+        /// <summary>동기를 덜어 주는 행동의 완료 (L15 추모): 사실을 남기고 그 사실을 원인으로 대상에 대한 동기 강도를 줄인다.</summary>
+        void EaseMotives(World world, Character c, ActionState a)
+        {
+            var subject = world.Characters.Get(a.Target.Value);
+            var cause = a.DecisionFact.Value != 0 ? new[] { new CauseCandidate(a.DecisionFact, CauseKind.Trigger, 1f) } : null;
+            var fact = world.Log.Record(world.Clock.Tick, LogType.StateChange, "MotiveEased", 2, new[] { c.Id, a.Target.Value }, cause,
+                textKey: "log.motive.eased." + a.Def.Id, textArgs: new[] { c.Name, subject?.Name ?? "" });
+            foreach (var pair in a.Def.Exec.MotiveRelief)
+                MotiveEffects.Ease(c, pair.Key, a.Target.Value, pair.Value, fact.Id, world.Clock.Tick);
         }
 
         /// <summary>스트레스를 덜어 주는 행동의 완료 (16.5 단계 8): 사실을 남기고 그 사실을 원인으로 스트레스를 줄인다 (12.6).</summary>
@@ -247,7 +291,7 @@ namespace Talehold.Sim.AI
                 return state;
             }
 
-            var target = def.Exec.Kind == ExecKinds.Interact
+            var target = def.Exec.Kind == ExecKinds.Interact || def.Exec.Kind == ExecKinds.Follow
                 ? (actionTarget.HasValue ? world.Characters.Get(actionTarget.Value)?.Position : null)
                 : Destination(world, c, def.Exec, data, state);
             if (target.HasValue && target.Value != c.Position && MovementSystem.StartMove(world, c, target.Value)) return state;
@@ -262,6 +306,11 @@ namespace Talehold.Sim.AI
             if (exec.Kind == ExecKinds.Wander) return WanderTarget(world, c, exec.Radius);
 
             string place = PlaceOf(world, exec, c, data);
+            if (place == ExecPlaces.SubjectWorkplace) // 대상(고인)이 일하던 곳 (L15 추모)
+            {
+                var subject = state?.Target.HasValue == true ? world.Characters.Get(state.Target.Value) : null;
+                place = subject == null ? null : data.Job(subject.JobId ?? JobKinds.None)?.Workplace;
+            }
             if (place == null) return null;
             if (place == ConstructionSite.Place) return ConstructionSite.SpotFor(map, c.Id);
             // 이 장소·활동에 자리가 있으면 가장 가까운 빈 자리를 쥐고 그 칸으로 (15.3)

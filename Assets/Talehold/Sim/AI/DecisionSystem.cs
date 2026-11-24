@@ -235,6 +235,11 @@ namespace Talehold.Sim.AI
                     var (t, need, distance) = TargetSelection.Help(world, c, _b.Targets, kind);
                     return (t, t == null ? null : new TargetInputs(inputs).With("target.need", need).With("distance", distance));
                 }
+                case TargetSelectors.Motive:
+                {
+                    var (t, score, distance) = TargetSelection.MotiveSubject(world, c, def, _data, _b.Targets);
+                    return (t, t == null ? null : new TargetInputs(inputs).With("target.score", score).With("distance", distance));
+                }
                 case TargetSelectors.Outburst:
                 {
                     var (t, affinity) = TargetSelection.Outburst(world, c, _b.Targets, kind);

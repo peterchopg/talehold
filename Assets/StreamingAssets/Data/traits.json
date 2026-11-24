@@ -15,19 +15,20 @@
   {
     "id": "kind", "name": "다정함", "opposite": "cold", "tags": ["social"], "comfortMotive": 0.3,
     "description": "위로하고 돕기를 좋아한다. 동료가 다치면 크게 괴로워한다.",
-    "actionMultipliers": { "L7_Socialize": 1.2, "L8_Help": 1.4, "L10_Treat": 1.2, "B4_Rescue": 1.3, "B5_TreatAlly": 1.2 },
+    "actionMultipliers": { "L7_Socialize": 1.2, "L8_Help": 1.4, "L10_Treat": 1.2, "L13_Visit": 1.2, "B4_Rescue": 1.3, "B5_TreatAlly": 1.2 },
     "compat": { "coward": 5 }
   },
   {
     "id": "cold", "name": "냉담", "opposite": "kind", "tags": ["social"],
     "description": "남의 일에 무심하다. 동료의 죽음에도 덜 흔들린다.",
-    "actionMultipliers": { "L7_Socialize": 0.6, "L8_Help": 0.6, "B4_Rescue": 0.7, "X2_Withdraw": 1.5 },
+    "actionMultipliers": { "L7_Socialize": 0.6, "L8_Help": 0.6, "L13_Visit": 0.6, "B4_Rescue": 0.7, "X2_Withdraw": 1.5 },
     "needDecay": { "social": 0.5 }
   },
   {
     "id": "proud", "name": "자존심", "opposite": "humble", "tags": ["social"],
     "description": "모욕에 민감하고 칭찬에 약하다. 하찮은 일을 싫어한다.",
-    "compat": { "sharp_tongue": -15 }
+    "compat": { "sharp_tongue": -15 },
+    "actionMultipliers": { "L14_Practice": 1.3 }
   },
   {
     "id": "humble", "name": "겸손", "opposite": "proud", "tags": ["social"],

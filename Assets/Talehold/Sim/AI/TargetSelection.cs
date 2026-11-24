@@ -31,6 +31,26 @@ namespace Talehold.Sim.AI
             return false;
         }
 
+        /// <summary>
+        /// 동기 선택기 (04 4.6 L13·L15): 이 행동에 가산(actionBonus)을 주는 동기 가운데 강도 ≥ motiveActionMin인 가장 강한 것의 대상.
+        /// 찾아가기(follow)는 대상이 Active이고 맵에 있어야 하고, 추모처럼 대상이 고인이어도 되는 행동은 상태를 묻지 않는다.
+        /// </summary>
+        public static (Character target, float score, float distance) MotiveSubject(World world, Character self, ActionDef def, GameData data, AiTargetsBalance b)
+        {
+            foreach (var m in self.Motives.Items) // 강도 내림차순
+            {
+                if (!m.Subject.HasValue || m.Intensity < b.MotiveActionMin) continue;
+                var md = data.Motive(m.Type);
+                if (md == null || !md.ActionBonus.ContainsKey(def.Id)) continue;
+                var t = world.Characters.Get(m.Subject.Value);
+                if (t == null) continue;
+                if (def.Exec?.Kind == ExecKinds.Follow && t.Status != CharacterStatus.Active) continue;
+                float d = Distance(self, t);
+                return (t, m.Intensity / 100f, b.MotiveRange > 0f ? 1f - Math.Min(1f, d / b.MotiveRange) : 1f);
+            }
+            return (null, 0f, 0f);
+        }
+
         static float Distance(Character a, Character b)
         {
             int dx = a.Position.X - b.Position.X, dy = a.Position.Y - b.Position.Y;

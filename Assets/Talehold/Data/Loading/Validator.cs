@@ -1230,9 +1230,12 @@ namespace Talehold.Data
                     string where = $"{at} 고려 요소 {i}";
                     if (!inputs.Contains(c.Input ?? "")) errors.Add(new DataError(src, $"{where}: 입력 '{c.Input}'가 없습니다 (04 4.4)"));
                     bool needsArg = InputIds.WithSkillArg.Contains(c.Input);
+                    bool motiveArg = c.Input == InputIds.Motive;
                     if (needsArg && !skillArgs.Contains(c.Arg ?? ""))
                         errors.Add(new DataError(src, $"{where}: {c.Input}의 arg '{c.Arg}'는 기술 ID, job, training 중 하나여야 합니다"));
-                    if (!needsArg && c.Arg != null) errors.Add(new DataError(src, $"{where}: {c.Input}는 arg를 받지 않습니다"));
+                    if (motiveArg && data.Motive(c.Arg ?? "") == null)
+                        errors.Add(new DataError(src, $"{where}: self.motive의 arg '{c.Arg}'는 동기 ID여야 합니다"));
+                    if (!needsArg && !motiveArg && c.Arg != null) errors.Add(new DataError(src, $"{where}: {c.Input}는 arg를 받지 않습니다"));
 
                     if (!curves.Contains(c.Curve ?? ""))
                     {
@@ -1334,7 +1337,13 @@ namespace Talehold.Data
                 errors.Add(new DataError(src, $"{at}: interaction '{e.Interaction}'은 interact 실행이어야 하고 interactions.json에 있어야 합니다"));
 
             string place = e.Place ?? ExecPlaces.Here;
-            if (place != ExecPlaces.Here && place != ExecPlaces.Workplace)
+            if ((e.Kind == ExecKinds.Follow) && (a.Target == null || a.TargetSelector == null || e.DurationMinutes <= 0))
+                errors.Add(new DataError(src, $"{at}: follow는 대상·targetSelector와 양수 durationMinutes가 필요합니다"));
+            foreach (var k in e.MotiveRelief.Keys)
+                if (data.Motive(k) == null) errors.Add(new DataError(src, $"{at}: motiveRelief의 동기 '{k}'가 없습니다"));
+            if (place == ExecPlaces.SubjectWorkplace && a.TargetSelector == null)
+                errors.Add(new DataError(src, $"{at}: subjectWorkplace는 대상이 필요합니다"));
+            if (place != ExecPlaces.Here && place != ExecPlaces.Workplace && place != ExecPlaces.SubjectWorkplace)
                 foreach (var map in data.Maps.Where(m => !m.Workplaces.ContainsKey(place)))
                     errors.Add(new DataError(src, $"{at}: 장소 '{place}'가 맵 {map.Id}의 workplaces에 없습니다"));
         }

@@ -130,6 +130,33 @@
     ]
   },
   {
+    "id": "L13_Visit", "motion": "idle", "category": "life", "target": "resident", "targetSelector": "motive", "base": 30, "minCommitMinutes": 20, "labelKey": "action.visit",
+    "exec": { "kind": "follow", "activity": "Idle", "durationMinutes": 40 },
+    "considerations": [
+      { "input": "target.score", "curve": "linear" },
+      { "input": "schedule.free", "curve": "linear" },
+      { "input": "distance", "curve": "range", "min": 0.5 }
+    ]
+  },
+  {
+    "id": "L14_Practice", "motionFrom": "trainSkill", "category": "life", "base": 35, "minCommitMinutes": 60, "labelKey": "action.practice",
+    "exec": { "kind": "stay", "place": "training_ground", "activity": "Training" },
+    "gate": ["motive(self, 'shame') >= 30", "facilityOpen('training_ground')"],
+    "considerations": [
+      { "input": "self.motive", "arg": "shame", "curve": "linear" },
+      { "input": "self.fatigue", "curve": "inverse" },
+      { "input": "schedule.free", "curve": "linear" }
+    ]
+  },
+  {
+    "id": "L15_Mourn", "motion": "pray", "category": "life", "target": "resident", "targetSelector": "motive", "base": 35, "minCommitMinutes": 30, "labelKey": "action.mourn",
+    "exec": { "kind": "timed", "place": "subjectWorkplace", "activity": "Resting", "durationMinutes": 30, "motiveRelief": { "grief": 5 } },
+    "considerations": [
+      { "input": "target.score", "curve": "linear" },
+      { "input": "schedule.free", "curve": "linear" }
+    ]
+  },
+  {
     "id": "X1_Binge", "motion": "sway", "category": "breakdown", "base": 40, "minCommitMinutes": 180, "logImportance": 4, "labelKey": "action.binge",
     "exec": { "kind": "stay", "place": "tavern", "activity": "Resting" },
     "gate": ["self.stress >= 70", "self.burden >= 5", "facilityOpen('tavern')", "self.wallet >= price('drink')"],

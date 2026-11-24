@@ -311,6 +311,7 @@ namespace Talehold.Data.Dsl
                 .Path("policy.{policy}", DslKind.String)
                 .Path("phase", DslKind.String)
                 .Function("facilityOpen", DslKind.Bool, 1, null, DslKind.String)
+                .Function("motive", DslKind.Number, 2, null, DslKind.Entity, DslKind.String) // 동기 강도 (04 4.15 단계 12)
                 .Function("workplaceOpen", DslKind.Bool, 1, null, DslKind.String)
                 .Function("canEat", DslKind.Bool, 1, null, DslKind.Entity)
                 .Function("price", DslKind.Number, 1, null, DslKind.String)
