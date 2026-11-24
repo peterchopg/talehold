@@ -3,7 +3,9 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using Talehold.Data;
+using Talehold.Sim.Characters;
 using Talehold.View.Main3D;
+using Talehold.View.World3D;
 using UnityEngine;
 
 namespace Talehold.Tests.EditMode
@@ -12,6 +14,45 @@ namespace Talehold.Tests.EditMode
     public sealed class Main3DPlanTests
     {
         static Main3DConfig Config() => Main3DConfig.Parse(File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Data", "view3d.json")));
+
+        [Test]
+        public void LifeInjury_LimpOverridesMovementAndNormalGaitReturnsOnRecovery()
+        {
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            var motions = data.Motions;
+            var state = new MotionState { Walking = true, MoveMotion = "carry", Injury = (int)InjuryLevel.Light };
+            Assert.AreEqual("limp", Main3DPlan.ResidentLifeMotion(state, motions, _ => true));
+            state.Injury = (int)InjuryLevel.Severe;
+            Assert.AreEqual("limp", Main3DPlan.ResidentLifeMotion(state, motions, _ => true));
+            state.Injury = (int)InjuryLevel.None;
+            Assert.AreEqual("carry", Main3DPlan.ResidentLifeMotion(state, motions, _ => true));
+            state.MoveMotion = null;
+            state.Gait = "limp";
+            Assert.AreEqual("limp", Main3DPlan.ResidentLifeMotion(state, motions, _ => true), "영구 걸음은 회복 뒤에도 남는다");
+        }
+
+        [Test]
+        public void LifeInjury_SevereIdleAndDyingAreDistinctAndKeepTreatmentPose()
+        {
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            var motions = data.Motions;
+            var state = new MotionState { Injury = (int)InjuryLevel.Severe };
+            Assert.AreEqual("hurt", Main3DPlan.ResidentLifeMotion(state, motions, _ => true));
+            state.Action = "lie";
+            Assert.AreEqual("lie", Main3DPlan.ResidentLifeMotion(state, motions, _ => true), "치료 대기와 수면 자세를 보호한다");
+            state.Action = null;
+            state.Interaction = "talk";
+            Assert.AreEqual("talk", Main3DPlan.ResidentLifeMotion(state, motions, _ => true));
+            state.Down = true;
+            state.DownFor = float.MaxValue;
+            state.Injury = (int)InjuryLevel.Dying;
+            Assert.AreEqual("lie", Main3DPlan.ResidentLifeMotion(state, motions, _ => true));
+            var config = new Main3DConfig();
+            Assert.AreEqual("중상", Main3DPlan.InjuryBadgeLabel(InjuryLevel.Severe, config));
+            Assert.AreEqual("빈사", Main3DPlan.InjuryBadgeLabel(InjuryLevel.Dying, config));
+            Assert.IsNull(Main3DPlan.InjuryBadgeLabel(InjuryLevel.Light, config));
+            Assert.IsNull(Main3DPlan.InjuryBadgeLabel(InjuryLevel.None, config));
+        }
 
         [Test]
         public void GroundOf_FieldPathInsideOutside()

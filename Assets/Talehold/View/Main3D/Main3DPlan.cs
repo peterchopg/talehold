@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Talehold.Data;
+using Talehold.Sim.Characters;
+using Talehold.View.World3D;
 using UnityEngine;
 using SimTile = Talehold.Data.Tile;
 
@@ -33,6 +35,27 @@ namespace Talehold.View.Main3D
         /// <summary>원형 → 모델 ID. 원형 모델이 없으면 종족 대표 모델(9.0.12).</summary>
         public static string ModelOf(string archetype, string species, Func<string, bool> has, IReadOnlyDictionary<string, string> speciesModel, string fallback)
             => !string.IsNullOrEmpty(archetype) && has(archetype) ? archetype : Lookup(speciesModel, species, fallback);
+
+        /// <summary>생활 화면에서 다친 주민의 이동과 가만히 서 있는 모습을 구분한다.</summary>
+        public static string ResidentLifeMotion(MotionState state, MotionsDef motions, Func<string, bool> has)
+        {
+            if (state.Walking && state.Injury >= motions.InjuredWalkFrom)
+                state.MoveMotion = motions.Defaults.InjuredWalk;
+            else if (!state.Walking && state.Injury == (int)InjuryLevel.Severe &&
+                     (state.Action == null || state.Action == motions.Defaults.Idle))
+                state.Action = motions.Defaults.Hurt;
+            return MotionPlan.Choose(state, motions, has);
+        }
+
+        public static string InjuryBadgeLabel(InjuryLevel injury, Main3DConfig config)
+        {
+            switch (injury)
+            {
+                case InjuryLevel.Severe: return config.severeInjuryLabel;
+                case InjuryLevel.Dying: return config.dyingInjuryLabel;
+                default: return null;
+            }
+        }
 
         /// <summary>성벽 칸을 곧은 줄(가로·세로)로 묶는다. 각 줄은 시작 칸, 길이(칸), 가로 여부. 길이 2 미만은 기둥처럼 남긴다.</summary>
         public static List<(SimTile start, int length, bool horizontal)> WallRuns(ICollection<SimTile> walls)

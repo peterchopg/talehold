@@ -294,21 +294,29 @@ namespace Talehold.Tools.Editor
         [MenuItem("Talehold/Main3D/스냅샷")]
         public static void SnapshotMain3D()
         {
-            string outDir = Arg("-protoOut") ?? "docs/art/main3d";
+            var args = Environment.GetCommandLineArgs();
+            CaptureMain3D(Arg("-protoOut") ?? "docs/art/main3d",
+                rebuild: Array.IndexOf(args, "-noBuild") < 0,
+                stageMind: Array.IndexOf(args, "-stageMind") >= 0,
+                stageInjury: Array.IndexOf(args, "-stageInjury") >= 0,
+                ticks: int.TryParse(Arg("-ticks"), out var ticks) ? ticks : null);
+        }
+
+        static void CaptureMain3D(string outDir, bool rebuild, bool stageMind, bool stageInjury, int? ticks)
+        {
             Directory.CreateDirectory(outDir);
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-noBuild") < 0) BuildMain3D();
+            if (rebuild) BuildMain3D();
             EditorSceneManager.OpenScene(M3Scene, OpenSceneMode.Single);
             var boot = Object.FindAnyObjectByType<Main3DBootstrap>();
-            if (!boot.Build()) { Debug.LogError("[Main3D] Build 실패"); return; }
+            if (!BuildSnapshotWorld(boot)) { Debug.LogError("[Main3D] 캡처용 새 런을 만들 수 없다."); return; }
             var world = boot.Runner.World;
             foreach (var tr in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None))
                 Debug.Log($"[Main3D] 지형 {tr.name} enabled={tr.enabled} active={tr.gameObject.activeInHierarchy} pos={tr.transform.position} size={tr.terrainData.size} layers={tr.terrainData.terrainLayers.Length} mat={(tr.materialTemplate != null ? tr.materialTemplate.shader.name : "null")} active={Terrain.activeTerrains.Length}");
             foreach (var tr in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None)) { tr.enabled = false; tr.enabled = true; }
             // 낮 장면: 아침부터 몇 시간 돌려 주민이 흩어져 일하게
-            int ticks = int.TryParse(Arg("-ticks"), out var t) ? t : (10 * 60 - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60); // 기본: 다음 오전 10시
-            for (int i = 0; i < ticks; i++) world.Tick();
-            var anims = Object.FindObjectsByType<Animator>(FindObjectsSortMode.None);
-            void Settle() { boot.Refresh(true); boot.Residents.SnapFacing(); foreach (var a in anims) a.Update(0.4f); boot.Refresh(true); boot.Residents.SnapFacing(); }
+            int ticksToMorning = ticks ?? (10 * 60 - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60); // 기본: 다음 오전 10시
+            for (int i = 0; i < ticksToMorning; i++) world.Tick();
+            void Settle() { boot.Refresh(true); boot.Residents.SnapFacing(); }
             Settle();
             var cam = boot.CameraRig;
             var start = world.Map.Def.Spawn ?? new[] { 32, 32 };
@@ -330,7 +338,7 @@ namespace Talehold.Tools.Editor
             }
             // 마음에 걸리는 것 (07 7.8): 동기가 가장 강한 주민의 정보창 (-ticks로 며칠 돌린 뒤에 의미가 있다)
             Debug.Log($"[Main3D] 동기: {world.Characters.All.Sum(c => c.Motives.Items.Count)}개 · 단계 {world.Run.Phase} · {world.Clock.Day}일");
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-stageMind") >= 0 && world.Characters.All.All(c => c.Motives.Items.Count == 0))
+            if (stageMind && world.Characters.All.All(c => c.Motives.Items.Count == 0))
             {
                 // 캡처용 연출: 실제 상호작용 결과 처리로 모욕 두 번(앙금 60, 원인 사실도 실제로 남는다)
                 var pair = world.Characters.All.Where(c => boot.Residents.PositionOf(c.Id).HasValue).OrderBy(c => c.Id.Value).Take(2).ToList();
@@ -355,7 +363,7 @@ namespace Talehold.Tools.Editor
                 boot.Markers.Selected = null;
             }
             // 치료 (04 단계 9b): 캡처용 연출 — 한 명은 빈사(쓰러짐), 한 명은 중상(의무실). 치유사가 달려가 치료하는 장면.
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-stageInjury") >= 0)
+            if (stageInjury)
             {
                 var data = boot.Runner.Data;
                 var placed = world.Characters.Present().Where(c => boot.Residents.PositionOf(c.Id).HasValue).OrderBy(c => c.Id.Value).ToList();
@@ -391,7 +399,6 @@ namespace Talehold.Tools.Editor
                     world.Events.Flush();
                     Settle(); world.Tick(); Settle();
                     boot.Markers.Selected = healer.Id; // 발밑 고리로 치유사를 가리킨다
-                    for (int k = 0; k < 4; k++) Settle(); // 방금 바뀐 클립의 전환이 끝나도록
                     var hp = boot.Residents.PositionOf(healer.Id); var dp = boot.Residents.PositionOf(dying.Id);
                     Debug.Log($"[Main3D] 치료 자세: 치유사 클립={boot.Residents.ClipOf(healer.Id)} 환자 클립={boot.Residents.ClipOf(dying.Id)} 거리={(hp.HasValue && dp.HasValue ? Vector3.Distance(hp.Value, dp.Value) : -1f):0.0} 칸거리={Talehold.Sim.Social.InteractionSystem.Distance(healer, dying):0.0}");
                     M3Shot(boot, outDir, "main3d_treat_scene", boot.Residents.PositionOf(dying.Id) ?? boot.Residents.PositionOf(healer.Id).Value, 160, 0.0f, hud: true);
@@ -458,11 +465,30 @@ namespace Talehold.Tools.Editor
             Debug.Log($"[Main3D] 스냅샷 끝: {Path.GetFullPath(outDir)} (Day {world.Clock.Day} {world.Clock.Hour}시)");
         }
 
+        static bool BuildSnapshotWorld(Main3DBootstrap boot)
+        {
+            if (boot == null) return false;
+            using var runner = new SerializedObject(boot.GetComponent<SimRunner>());
+            var resume = runner.FindProperty("resume");
+            bool wasResuming = resume.boolValue;
+            resume.boolValue = false;
+            runner.ApplyModifiedPropertiesWithoutUndo();
+            try { return boot.Build(); } // 편집 모드에서 새 런을 만들고 틱만 직접 진행한다.
+            finally
+            {
+                runner.Update();
+                resume.boolValue = wasResuming;
+                runner.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
         static void M3Shot(Main3DBootstrap boot, string outDir, string name, Vector3 target, float yaw, float zoom01, bool hud)
         {
             var rig = boot.CameraRig;
             rig.Target = target; rig.Yaw = yaw; rig.SetZoom01(zoom01);
             boot.Refresh(true);
+            boot.Residents.SnapFacing();
+            boot.Residents.SampleSnapshotPoses();
             var cam = rig.Camera;
             var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
             // 화면 오버레이 캔버스(HUD·말풍선)는 RT에 그려지지 않으므로 잠시 카메라 캔버스로

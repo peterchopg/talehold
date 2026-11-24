@@ -121,7 +121,7 @@ namespace Talehold.View.Main3D
             _markers.HasBubble = id => _bubbles.Board.Active.Any(b => b.Speaker == id);
             _overlay = new GameObject("Overlay 3D").AddComponent<Main3DOverlay>();
             _overlay.transform.SetParent(transform, false);
-            _overlay.Build(world, _residents, _bubbles.Board);
+            _overlay.Build(world, _residents, _bubbles.Board, _cfg);
 
             _feed = Make<FeedPanel>("Feed"); _feed.Build(world, data, _markers, _cam.Camera);
             _portraits = Make<PortraitPanel>("Portraits"); _portraits.Build(world, data, _markers, _cam.Camera);

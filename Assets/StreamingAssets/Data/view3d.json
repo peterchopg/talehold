@@ -1,5 +1,7 @@
 {
   "comment": "Main3D 보는 규칙 표 (09 9.0.12). 시설→외관 모델, 동작 ID→Humanoid 클립, 종족→대표 모델. 빈 문자열 외관은 건물 없음(마당). 걷기·뛰기는 VARCO 리깅이 준 걷기(walkSource 모델의 Take 001, 뛰기는 runSpeed배)를 쓴다: KayKit 걷기는 작은 몸 비율용이라 팔이 벌어진다. modelYaw는 VARCO·KayKit Humanoid가 -Z를 보고 서는 것을 돌리는 각.",
+  "severeInjuryLabel": "중상",
+  "dyingInjuryLabel": "빈사",
   "facades": [
     {
       "key": "canteen",

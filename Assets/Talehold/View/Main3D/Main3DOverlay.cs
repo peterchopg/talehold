@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
+using Talehold.Sim.Run;
 using Talehold.View.Bubbles;
 using Talehold.View.Ui;
 using UnityEngine;
@@ -25,7 +27,9 @@ namespace Talehold.View.Main3D
         World _world;
         readonly List<Slot> _slots = new List<Slot>();
         readonly List<RectTransform> _warns = new List<RectTransform>();
+        readonly List<Slot> _injuries = new List<Slot>();
         Slot _name, _hoverName;
+        Main3DConfig _config;
 
         /// <summary>마우스를 올린 주민(07 7.3 마우스 올림 강조): 이름표를 띄운다.</summary>
         public CharacterId? Hovered;
@@ -33,9 +37,9 @@ namespace Talehold.View.Main3D
         /// <summary>머리 위 경고를 띄울 주민(07 7.3 Main3D 1층: 초상화 목록의 경고와 같은 규칙).</summary>
         public System.Func<IEnumerable<CharacterId>> Warned;
 
-        public void Build(World world, Main3DResidents residents, BubbleBoard board)
+        public void Build(World world, Main3DResidents residents, BubbleBoard board, Main3DConfig config)
         {
-            _world = world; _residents = residents; _board = board;
+            _world = world; _residents = residents; _board = board; _config = config;
             _canvas = gameObject.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = -10; // HUD(기본 0) 아래
@@ -85,6 +89,51 @@ namespace Talehold.View.Main3D
             return false;
         }
 
+        void RefreshInjuries(Main3DCamera cam, CharacterId? selected, List<Rect> taken, bool visible)
+        {
+            int used = 0;
+            if (visible)
+                foreach (var resident in _world.Characters.All)
+                {
+                    var label = Main3DPlan.InjuryBadgeLabel(resident.Injury, _config);
+                    if (string.IsNullOrEmpty(label)) continue;
+                    var at = resident.Injury == InjuryLevel.Dying
+                        ? _residents.PositionOf(resident.Id) + Vector3.up * 0.35f
+                        : _residents.HeadOf(resident.Id);
+                    if (!at.HasValue) continue;
+                    var screen = cam.ToScreen(at.Value);
+                    if (screen.z <= 0f) continue;
+
+                    float w = label.Length * 14f + 16f;
+                    const float height = 24f;
+                    float y = screen.y + 4f;
+                    if (resident.Injury != InjuryLevel.Dying &&
+                        (resident.Id == selected || resident.Id == Hovered)) y += 28f;
+                    var rect = new Rect(screen.x - w / 2, y, w, height);
+                    // 말풍선과 같은 화면 공간을 써서 표식이 대사를 덮지 않게 한다.
+                    for (int i = 0; i < taken.Count;)
+                    {
+                        if (!taken[i].Overlaps(rect)) { i++; continue; }
+                        rect.y = taken[i].yMax + 3f;
+                        i = 0;
+                    }
+                    taken.Add(rect);
+
+                    if (used >= _injuries.Count)
+                    {
+                        var slot = MakeSlot("Injury" + used, 14, 0);
+                        slot.Title.color = UiTheme.Alert;
+                        _injuries.Add(slot);
+                    }
+                    var badge = _injuries[used++];
+                    badge.Title.text = label;
+                    badge.Root.sizeDelta = new Vector2(w, height);
+                    badge.Root.anchoredPosition = new Vector2(rect.center.x, rect.y);
+                    badge.Root.gameObject.SetActive(true);
+                }
+            for (int i = used; i < _injuries.Count; i++) _injuries[i].Root.gameObject.SetActive(false);
+        }
+
         public void Refresh(Main3DCamera cam, CharacterId? selected)
         {
             int used = 0;
@@ -119,19 +168,25 @@ namespace Talehold.View.Main3D
             }
             for (int i = used; i < _slots.Count; i++) _slots[i].Root.gameObject.SetActive(false);
 
-            // 머리 위 경고: 고른 주민·말풍선이 있는 주민은 빼고
+            bool showInjuries = _world.Run.Phase == RunPhase.Life;
+            RefreshInjuries(cam, selected, taken, showInjuries);
+
+            // 고른 주민과 말풍선이 있는 주민의 경고는 기존대로 감춘다.
             int warnUsed = 0;
             if (Warned != null)
                 foreach (var id in Warned())
                 {
                     if (id == selected || HasBubble(id)) continue;
+                    var resident = _world.Characters.Get(id);
+                    var injuryLabel = showInjuries && resident != null ? Main3DPlan.InjuryBadgeLabel(resident.Injury, _config) : null;
                     var head = _residents.HeadOf(id);
                     if (!head.HasValue) continue;
                     var sp = cam.ToScreen(head.Value);
                     if (sp.z <= 0) continue;
                     if (warnUsed >= _warns.Count) _warns.Add(MakeWarn());
                     var w = _warns[warnUsed++];
-                    w.anchoredPosition = new Vector2(sp.x, sp.y + 6f);
+                    float offset = string.IsNullOrEmpty(injuryLabel) ? 0f : injuryLabel.Length * 7f + 23f;
+                    w.anchoredPosition = new Vector2(sp.x + offset, sp.y + 6f);
                     w.gameObject.SetActive(true);
                 }
             for (int i = warnUsed; i < _warns.Count; i++) _warns[i].gameObject.SetActive(false);

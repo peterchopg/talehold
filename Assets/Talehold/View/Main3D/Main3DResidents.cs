@@ -72,6 +72,7 @@ namespace Talehold.View.Main3D
 
         public void Refresh(World world, float alpha, CharacterId? selected)
         {
+            bool life = world.Run.Phase == Talehold.Sim.Run.RunPhase.Life;
             var battle = world.Run.Phase == Talehold.Sim.Run.RunPhase.Battle ? world.Battle : null;
             long key = battle != null ? -1 - battle.StepCount : world.Clock.Tick;
             bool newTick = key != _lastTick;
@@ -107,7 +108,14 @@ namespace Talehold.View.Main3D
                 if (f.Facing.sqrMagnitude > 1e-6f)
                     f.Root.rotation = Quaternion.Slerp(f.Root.rotation, Quaternion.LookRotation(f.Facing.normalized, Vector3.up), 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
 
-                string motion = battle == null ? MotionPlan.Choose(ResidentMotion.State(world, c, _data, walking), _data.Motions, _ => true) : (walking ? "walk" : "idle");
+                string motion;
+                if (battle != null) motion = walking ? "walk" : "idle";
+                else
+                {
+                    var state = ResidentMotion.State(world, c, _data, walking);
+                    motion = life ? Main3DPlan.ResidentLifeMotion(state, _data.Motions, _ => true)
+                        : MotionPlan.Choose(state, _data.Motions, _ => true);
+                }
                 string clip = Main3DPlan.Lookup(_cfg.Clips, motion, _cfg.defaultClip);
                 if (seat != null && !walking) clip = Main3DPlan.ChairClip(motion, clip, seat.Furniture, _cfg.SeatModels, _cfg.ChairClips); // 걸상에 앉기
                 if (clip != f.Clip && f.Animator.runtimeAnimatorController != null)
@@ -128,6 +136,31 @@ namespace Talehold.View.Main3D
                 if (f.Root.gameObject.activeSelf && f.Facing.sqrMagnitude > 1e-6f)
                     f.Root.rotation = Quaternion.LookRotation(f.Facing.normalized, Vector3.up);
         }
+
+#if UNITY_EDITOR
+        /// <summary>프레임이 흐르지 않는 에디터 캡처에서 선택한 상태의 자세를 바로 적용한다.</summary>
+        public void SampleSnapshotPoses()
+        {
+            foreach (var figure in _figures)
+            {
+                var animator = figure.Animator;
+                if (!figure.Root.gameObject.activeInHierarchy || figure.Clip == null ||
+                    animator.avatar == null || !animator.avatar.isValid) continue;
+
+                var previousMode = animator.cullingMode;
+                try
+                {
+                    animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    var clip = System.Array.Find(_cfg.motionClips, motion => motion.state == figure.Clip);
+                    float time = clip != null && clip.hold >= 0f ? 0f : 0.5f;
+                    animator.Rebind();
+                    animator.Play(figure.Clip, 0, time);
+                    animator.Update(0.02f);
+                }
+                finally { animator.cullingMode = previousMode; }
+            }
+        }
+#endif
 
         /// <summary>지금 걷기·뛰기 클립을 재생 중인 첫 주민(확인 캡처용).</summary>
         public CharacterId? FirstMoving()
