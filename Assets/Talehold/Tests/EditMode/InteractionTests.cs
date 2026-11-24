@@ -303,6 +303,23 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Rejection_HurtsTheInitiatorsFondnessByPersonality([Values("chat", "compliment", "comfort", "apologize")] string id)
+        {
+            var (world, p, sys) = Group(4);
+            p[2].Traits.Add("proud");
+            p[3].Traits.Add("kind");
+            float Hurt(Character self, Character target)
+            {
+                float before = world.Relations.Get(self.Id, target.Id).Affinity.Value;
+                sys.InteractAs(world, self, target, Forced(id, success: false), null);
+                return world.Relations.Get(self.Id, target.Id).Affinity.Value - before;
+            }
+            Assert.AreEqual(-2f, Hurt(p[0], p[1]), 1e-4, "거절당한 시도자→상대 호감 −2 (05 5.3)");
+            Assert.AreEqual(-3f, Hurt(p[2], p[1]), 1e-4, "자존심 센 사람은 ×1.5");
+            Assert.AreEqual(-1f, Hurt(p[3], p[1]), 1e-4, "다정한 사람은 ×0.5");
+        }
+
+        [Test]
         public void Conflicts_NeitherFillNorDrainSocial([Values("argue", "insult")] string id)
         {
             var (world, p, sys) = Group(2);
