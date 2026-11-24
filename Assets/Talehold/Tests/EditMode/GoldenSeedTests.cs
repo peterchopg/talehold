@@ -20,11 +20,12 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
+            // 치료 거리 1.5칸 (04 단계 9b 화면 손질, 2026-11-24)
             // 치료 (04 단계 9b, 2026-11-24): 빈사는 쓰러져 기다림, 중상 사망 판정
             // 자기 식량 먹기·식량 남음 할인 (2026-11-24)
             // 굶주림 (2026-11-24): 잠든 동안 배고픔 ×0.5, 장사꾼 생활비 남기기, 빈털터리 사실
             // 새 상호작용 대사 (돕기·폭발·화해·사과, 2026-11-24): 대사 고르기가 무작위를 쓴다
-            [1] = "bc0c68458f59acf6",
+            [1] = "bb517ae4bd88373a",
             [2] = "ac0ba0b27de7f104",
             [3] = "5dba06b2398a445c",
         };

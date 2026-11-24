@@ -80,6 +80,8 @@ namespace Talehold.Tests
             NoHealers(world);
             var healer = MakeHealer(world, patient, 5);
             Aftermath.Injure(world, _data, patient, InjuryLevel.Dying);
+            float treatedAt = -1f;
+            world.Log.Recorded += e => { if (e.SubType == "Treated") treatedAt = Talehold.Sim.Social.InteractionSystem.Distance(healer, patient); };
             var at = patient.Position;
             Run(world, 1);
             Assert.AreEqual(at, patient.Position, "빈사는 그 자리에 쓰러져 있다");
@@ -88,6 +90,7 @@ namespace Talehold.Tests
             var treated = facts.FirstOrDefault(e => e.SubType == "Treated" && e.Actors.Contains(patient.Id));
             Assert.IsNotNull(treated, "치유사가 찾아와 치료한다");
             Assert.AreEqual(healer.Id, treated.Actors[0]);
+            Assert.That(treatedAt, Is.InRange(0f, _data.Balance.Treatment.ApproachDistance), "바로 곁에서 치료한다");
             Assert.IsTrue(treated.Causes.Any(x => x.Entry == patient.InjuryFact), "원인 = 부상 사실");
             Assert.AreEqual(CharacterStatus.Active, patient.Status, "치료를 시작하면 시한이 멈춘다");
             Assert.AreEqual(InjuryLevel.Severe, patient.Injury);

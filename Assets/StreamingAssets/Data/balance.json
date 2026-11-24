@@ -106,7 +106,7 @@
   },
   "motives": { "maxPerCharacter": 3, "formedFactAt": 40, "formedImportance": 2, "resolvedImportance": 3, "maxIntensity": 100, "friendLabels": ["friend", "best_friend"] },
   "treatment": {
-    "skill": "healing", "place": "infirmary",
+    "skill": "healing", "place": "infirmary", "approachDistance": 1.5,
     "treatMinutes": { "Light": 60, "Severe": 240, "Dying": 360 },
     "timeBase": 1.5, "timePerSkill": 0.08, "timeMin": 0.5,
     "lightTreatedDays": 1,

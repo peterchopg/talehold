@@ -218,14 +218,14 @@ namespace Talehold.Sim.AI
         }
 
         /// <summary>
-        /// treat (L10 치료하기, 04 단계 9b): 환자 곁(followDistance)에 닿으면 치료 시간(03 3.9) 동안 Working.
+        /// treat (L10 치료하기, 04 단계 9b): 환자 바로 곁(treatment.approachDistance)에 닿으면 치료 시간(03 3.9) 동안 Working.
         /// 환자가 죽거나 낫거나 다른 사람에게 치료받았으면 아무 일 없이 끝난다. 다 마치면 Treatment.Apply.
         /// </summary>
         void StepTreat(World world, Character c, ActionState a, long now)
         {
             var t = a.Target.HasValue ? world.Characters.Get(a.Target.Value) : null;
             if (t == null || t.Status != CharacterStatus.Active || t.Injury == InjuryLevel.None || t.InjuryTreated) { c.Move.Clear(); Finish(c, a); return; }
-            float near = _data.Balance.Ai.Targets.FollowDistance;
+            float near = _data.Balance.Treatment.ApproachDistance; // 바로 곁에서 (04 단계 9b)
             if (!a.Performing)
             {
                 if (Social.InteractionSystem.Distance(c, t) <= near)

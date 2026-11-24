@@ -277,6 +277,8 @@ namespace Talehold.Data
         public string Skill { get; set; } = "healing";
         /// <summary>치료받기(L9)의 장소. 이 장소에서 수행 중인 부상자가 환자다.</summary>
         public string Place { get; set; } = "infirmary";
+        /// <summary>치료하는 사람이 환자에게 다가가는 거리(칸). 이 안에서 치료를 시작한다.</summary>
+        public float ApproachDistance { get; set; } = 1.5f;
         /// <summary>부상 단계(Light·Severe·Dying) → 기본 치료 시간(분).</summary>
         public Dictionary<string, int> TreatMinutes { get; set; } = new Dictionary<string, int>();
         public float TimeBase { get; set; } = 1.5f;
