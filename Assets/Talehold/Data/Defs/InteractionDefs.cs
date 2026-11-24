@@ -134,6 +134,12 @@ namespace Talehold.Data
         public float FrictionAffinityAtMost { get; set; } = -10f;
         public float CollaborationBadAffinityAtMost { get; set; } = -20f;
         public float CollaborationBadFactor { get; set; } = 0.9f;
+        // 함께 일하며 믿게 됨 (05 5.4, 2026-11-25)
+        public int TrustEveryHours { get; set; } = 6;
+        public float TrustDelta { get; set; } = 1f;
+        public float TrustMinAffinity { get; set; } = 0f;
+        /// <summary>믿는 쪽(관찰자) 특성 배수.</summary>
+        public Dictionary<string, float> TrustTraitMultipliers { get; set; } = new Dictionary<string, float>();
     }
 
     /// <summary>balance.json의 interactions 블록.</summary>

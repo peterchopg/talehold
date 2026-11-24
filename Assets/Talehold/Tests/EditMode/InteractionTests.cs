@@ -336,6 +336,16 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void SuccessfulChat_BuildsALittleTrustByPersonality()
+        {
+            var (world, p, sys) = Group(2);
+            p[1].Traits.Add("cynic");
+            sys.InteractAs(world, p[0], p[1], Forced("chat", success: true), null);
+            Assert.AreEqual(11f, world.Relations.Get(p[0].Id, p[1].Id).Trust.Value, 1e-4, "성공한 잡담 신뢰 +1 (05 5.1)");
+            Assert.AreEqual(10.5f, world.Relations.Get(p[1].Id, p[0].Id).Trust.Value, 1e-4, "냉소가는 ×0.5");
+        }
+
+        [Test]
         public void SocialRestore_IsSmallerWithSomeoneYouDislike()
         {
             var (world, p, sys) = Group(2);

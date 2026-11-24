@@ -3,7 +3,7 @@
     "id": "chat", "motion": "talk", "targetMotion": "talk", "name": "잡담", "importance": 1, "durationMinutes": 10, "cooldownHours": 1,
     "tendency": { "base": 10 },
     "successChance": 0.85,
-    "success": [ { "who": "both", "axis": "affinity", "delta": 2 }, { "who": "both", "moodFactor": "pleasant_chat" } ],
+    "success": [ { "who": "both", "axis": "affinity", "delta": 2 }, { "who": "both", "axis": "trust", "delta": 1, "traitMultipliers": { "kind": 1.5, "cold": 0.5, "cynic": 0.5 } }, { "who": "both", "moodFactor": "pleasant_chat" } ],
     "failure": [ { "who": "self", "need": "social", "delta": -5 }, { "who": "selfToTarget", "axis": "affinity", "delta": -2, "traitMultipliers": { "proud": 1.5, "kind": 0.5, "humble": 0.5 } } ]
   },
   {

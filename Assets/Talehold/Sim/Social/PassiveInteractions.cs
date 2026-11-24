@@ -3,6 +3,7 @@ using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
+using Talehold.Sim.Log;
 using Talehold.Sim.Run;
 
 namespace Talehold.Sim.Social
@@ -54,6 +55,8 @@ namespace Talehold.Sim.Social
                 var a = workers[i].c;
                 var b = workers[j].c;
                 world.Interactions.AddWorkedNear(a.Id, b.Id, 1);
+                if (_b.TrustEveryHours > 0 && world.Interactions.HoursWorkedNear(a.Id, b.Id) % _b.TrustEveryHours == 0)
+                    TrustFromWork(world, a, b);
                 if (world.Interactions.Today(a.Id, b.Id) >= _data.Balance.Interactions.DailyPairCap) continue;
 
                 double r = rng.NextDouble();
@@ -90,6 +93,34 @@ namespace Talehold.Sim.Social
             if (Affinity(world, a, b) <= _b.FrictionAffinityAtMost) return a;
             if (Affinity(world, b, a) <= _b.FrictionAffinityAtMost) return b;
             return null;
+        }
+
+        /// <summary>
+        /// 함께 일하며 믿게 됨 (05 5.4): 자기→상대 호감이 trustMinAffinity 이상인 쪽만 상대에 대한 신뢰 +trustDelta
+        /// (믿는 쪽 특성 배수). 오르는 쪽이 있으면 사실 하나를 남겨 원인으로 쓴다.
+        /// </summary>
+        void TrustFromWork(World world, Character a, Character b)
+        {
+            var ab = world.Relations.Get(a.Id, b.Id);
+            var ba = world.Relations.Get(b.Id, a.Id);
+            bool aTrusts = ab != null && ab.Affinity.Value >= _b.TrustMinAffinity;
+            bool bTrusts = ba != null && ba.Affinity.Value >= _b.TrustMinAffinity;
+            if (!aTrusts && !bTrusts) return;
+            long now = world.Clock.Tick;
+            var fact = world.Log.Record(now, LogType.StateChange, WorkedTogetherTrust, 1, new[] { a.Id, b.Id },
+                textKey: "log.passive.worked_together_trust", textArgs: new[] { a.Name, b.Name });
+            if (aTrusts) ab.AddTrust(fact.Id, _b.TrustDelta * TraitProduct(a), now);
+            if (bTrusts) ba.AddTrust(fact.Id, _b.TrustDelta * TraitProduct(b), now);
+        }
+
+        public const string WorkedTogetherTrust = "WorkedTogetherTrust";
+
+        float TraitProduct(Character c)
+        {
+            float m = 1f;
+            foreach (var t in c.Traits)
+                if (_b.TrustTraitMultipliers.TryGetValue(t, out var v)) m *= v;
+            return m;
         }
 
         static float Affinity(World world, Character from, Character to) => world.Relations.Get(from.Id, to.Id)?.Affinity.Value ?? 0f;
