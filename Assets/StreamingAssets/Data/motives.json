@@ -1,0 +1,113 @@
+[
+  {
+    "id": "grudge",
+    "subject": "resident",
+    "name": "앙금",
+    "reasonKey": "motive.grudge.reason",
+    "decayPerDay": 3,
+    "sources": [
+      {
+        "fact": "insult",
+        "who": "target",
+        "subjectOf": "actor",
+        "intensity": 30
+      },
+      {
+        "fact": "outburst",
+        "who": "target",
+        "subjectOf": "actor",
+        "intensity": 30
+      },
+      {
+        "fact": "brawl",
+        "who": "both",
+        "subjectOf": "other",
+        "intensity": 40
+      },
+      {
+        "memory": "Abandoned",
+        "intensity": 50
+      }
+    ],
+    "resolve": {
+      "affinityAtLeast": 10,
+      "memories": [
+        "Reconciled",
+        "SavedBy"
+      ]
+    }
+  },
+  {
+    "id": "worry",
+    "subject": "resident",
+    "name": "걱정",
+    "reasonKey": "motive.worry.reason",
+    "decayPerDay": 6,
+    "sources": [
+      {
+        "fact": "InjuryLight",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 30
+      },
+      {
+        "fact": "InjurySevere",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 50
+      },
+      {
+        "fact": "InjuryDying",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 70
+      }
+    ],
+    "resolve": {
+      "subjectHealthy": true
+    },
+    "escalate": [
+      {
+        "fact": "Death",
+        "becomes": "grief"
+      }
+    ]
+  },
+  {
+    "id": "grief",
+    "subject": "resident",
+    "name": "슬픔",
+    "reasonKey": "motive.grief.reason",
+    "decayPerDay": 4,
+    "sources": [
+      {
+        "fact": "Death",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 60
+      }
+    ],
+    "relief": {
+      "Comforted": 15
+    }
+  },
+  {
+    "id": "shame",
+    "subject": "none",
+    "name": "수치",
+    "reasonKey": "motive.shame.reason",
+    "decayPerDay": 3,
+    "sources": [
+      {
+        "memory": "Punished",
+        "intensity": 40
+      }
+    ],
+    "resolve": {
+      "facts": [
+        "HeroicMoment",
+        "Rescue"
+      ]
+    }
+  }
+]

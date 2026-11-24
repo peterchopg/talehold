@@ -21,6 +21,10 @@ namespace Talehold.Sim.Core
         public EventBus Events { get; } = new EventBus();
         public TickPipeline Pipeline { get; } = new TickPipeline();
         public DailySchedule Daily { get; } = new DailySchedule();
+
+        /// <summary>기억이 생긴 순간 (동기 계기, 04 4.15). 기억 목록과 기억.</summary>
+        public event System.Action<Characters.MemoryList, Characters.Memory> MemoryAdded;
+        internal void OnMemoryAdded(Characters.MemoryList list, Characters.Memory m) => MemoryAdded?.Invoke(list, m);
         public CharacterRegistry Characters { get; } = new CharacterRegistry();
         public RunState Run { get; }
 

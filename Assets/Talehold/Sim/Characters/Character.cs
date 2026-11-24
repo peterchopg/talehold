@@ -175,6 +175,8 @@ namespace Talehold.Sim.Characters
 
         /// <summary>기억 (03 3.12).</summary>
         public MemoryList Memories { get; } = new MemoryList();
+        /// <summary>동기 (04 4.15): 강도 순 최대 3개.</summary>
+        public MotiveList Motives { get; } = new MotiveList();
 
         /// <summary>부상 (06 6.11 구현 규칙). 빈사면 InjuryUntil이 치료 시한, 그 밖은 회복 시각.</summary>
         public InjuryLevel Injury { get; internal set; }

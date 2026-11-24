@@ -20,10 +20,10 @@ namespace Talehold.Tests
         /// <summary>시드 → 10일 뒤 상태 해시.</summary>
         static readonly Dictionary<ulong, string> Golden = new Dictionary<ulong, string>
         {
-            // 납득 규칙 (17.9 단계 2, 2026-11-24): 붕괴 행동에 마음의 짐, 폭발에 대상 근거, 혼자 화풀이 X5, 언쟁 악화·스토리렛 근거
-            [1] = "ab46f5b6cff3463b",
-            [2] = "6d7dae9c529ba334",
-            [3] = "bdf3dfb5bacd68c4",
+            // 동기 v1 (04 4.16 단계 10, 2026-11-24): 앙금·걱정·슬픔·수치가 생기고 동기가 해시에 들어간다
+            [1] = "b0d99768e8f2cb97",
+            [2] = "5199fc3d22b7df70",
+            [3] = "e0212dbe87dd5e9a",
         };
 
         static GameData _data;
