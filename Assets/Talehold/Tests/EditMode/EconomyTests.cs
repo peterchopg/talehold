@@ -314,6 +314,46 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Production_ProcessorKeepsLivingMoneyForMeals()
+        {
+            int reserve = (int)System.Math.Ceiling(_data.Economy.Production.InputReserveDays * _data.Economy.MealsPerDay * _data.Economy.Prices[ItemIds.Meal]);
+            var (world, p) = EconWorld(2, wallet: 0);
+            var keeper = p[0];
+            keeper.JobId = "innkeeper";
+            keeper.Skills.Add(new SkillState("cooking", 5));
+            world.Economy.Market.Deposit(world, p[1].Id, ItemIds.Food, 20);
+            Silver.Mint(keeper.Wallet, reserve + 2 * world.Economy.Price(world, ItemIds.Food));
+            world.Pipeline.Register(TickStage.ActionProgress, Production());
+            keeper.Activity = Activity.Working;
+            for (int i = 0; i < 3 * 60; i++) world.Tick(); // 술 9잔분이면 식량 4.5가 필요하다
+            keeper.Activity = Activity.Idle;
+            world.Tick();
+            Assert.GreaterOrEqual(keeper.Wallet.Balance, reserve, "재료를 사도 하루 생활비는 남긴다 (13.5)");
+            Assert.AreEqual(4, world.Economy.Market.Stock(ItemIds.Drink), "생활비를 뺀 몫(식량 2)만큼만 만든다");
+        }
+
+        [Test]
+        public void Broke_HungryWithNoWayToEatRecordsFactOncePerDay()
+        {
+            var world = NewRun.Create(_data, 3UL, "first_winter", RunPhase.Life);
+            var facts = new List<LogEntry>();
+            world.Log.Recorded += e => { if (e.SubType == BrokeWatch.Kind) facts.Add(e); };
+            var c = world.Characters.All.First();
+            Silver.Transfer(c.Wallet, world.Economy.Treasury, c.Wallet.Balance);
+            Assert.IsFalse(world.Economy.CanEat(world, c), "지갑이 비고 배급이 없으면 먹을 방법이 없다");
+            for (int h = 0; h < 3; h++)
+            {
+                c.Needs[0] = 20f;
+                for (int i = 0; i < SimClock.MinutesPerHour; i++) world.Tick();
+            }
+            var broke = facts.Where(e => e.Actors.Contains(c.Id)).ToList();
+            Assert.AreEqual(1, broke.Count, "주민마다 하루 한 번 (13.11)");
+            Assert.AreEqual("log.economy.Broke", broke[0].TextKey);
+            Assert.IsFalse(facts.Any(e => !e.Actors.Contains(c.Id) && world.Characters.Get(e.Actors[0]).Wallet.Balance >= _data.Economy.Prices[ItemIds.Food]),
+                "먹을 돈이 있는 주민은 빈털터리가 아니다");
+        }
+
+        [Test]
         public void Production_NoInputMeansNoOutput()
         {
             var (world, p) = EconWorld(1);

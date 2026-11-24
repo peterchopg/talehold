@@ -35,6 +35,8 @@ namespace Talehold.Data
     public sealed class ProductionDef
     {
         public float SkillFactorBase { get; set; } = 0.5f;
+        /// <summary>가공 직무가 재료를 살 때 남기는 생활비 (날수, 하루 생활비 = 식사 횟수 × 식사 가격, 13.5 2026-11-24).</summary>
+        public float InputReserveDays { get; set; } = 1f;
         public float SkillFactorPerLevel { get; set; } = 0.1f;
         /// <summary>기분 계수 = 1 + mood / 이 값.</summary>
         public float MoodDivisor { get; set; } = 500f;
@@ -122,6 +124,15 @@ namespace Talehold.Data
         public List<ArrearsStageDef> Arrears { get; set; } = new List<ArrearsStageDef>();
         public string ArrearsPaidMoodFactor { get; set; }
         public JobChangeDef JobChange { get; set; } = new JobChangeDef();
+        /// <summary>빈털터리 사실 (13.11 Broke): 배고픔이 이 값 미만인데 먹을 방법이 없으면 하루 1회.</summary>
+        public BrokeDef Broke { get; set; } = new BrokeDef();
+    }
+
+    /// <summary>빈털터리 판정 (13.11).</summary>
+    public sealed class BrokeDef
+    {
+        public float HungerBelow { get; set; } = 30f;
+        public int Importance { get; set; } = 3;
     }
 
     /// <summary>식사 방법 종류 (13.7).</summary>

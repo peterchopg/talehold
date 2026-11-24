@@ -196,6 +196,8 @@ namespace Talehold.Sim.Characters
         public Core.EntryId JobChangeFact { get; internal set; }
         /// <summary>마지막으로 태업 사실을 남긴 날 (하루 한 번, 04 4.9). 없으면 −1.</summary>
         public int LastShirkDay { get; internal set; } = -1;
+        /// <summary>마지막으로 빈털터리 사실을 남긴 날 (13.11, 하루 한 번). 없으면 −1.</summary>
+        public int LastBrokeDay { get; internal set; } = -1;
 
         // ---- 행동 (04) ----
 
