@@ -53,6 +53,7 @@ namespace Talehold.Sim.Characters
             var m = new Memory(world.Ids.NextMemory(), world.Clock.Day, def.Id, subject, emotion, def.Strength, Math.Abs(emotion) >= b.CoreEmotion, cause);
             _items.Add(m);
             Trim(b.MaxMemories);
+            world.OnMemoryAdded(this, m); // 동기 계기 (04 4.15)
             return m;
         }
 

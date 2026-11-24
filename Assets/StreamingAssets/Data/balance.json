@@ -103,6 +103,7 @@
     "interestInputs": [0, 0.5, 1],
     "factorReferenceInput": 0.5
   },
+  "motives": { "maxPerCharacter": 3, "formedFactAt": 40, "formedImportance": 2, "resolvedImportance": 3, "maxIntensity": 100, "friendLabels": ["friend", "best_friend"] },
   "grievance": {
     "misfitGap": 3, "misfitPerLevel": 4, "misfitMax": 12, "noInterest": 3,
     "uprootDays": 3, "uprootSkill": 4, "uprootBase": 8,
@@ -307,7 +308,7 @@
     "playerMinShare": 0.10,
     "ledgerMinDelta": 0.5,
     "halfLifeDays": 10,
-    "ledgerSizes": { "relation": 12, "loyalty": 12, "fame": 12, "stress": 8, "raceAttitude": 6, "interest": 6, "treasury": 12 },
+    "ledgerSizes": { "motive": 8, "relation": 12, "loyalty": 12, "fame": 12, "stress": 8, "raceAttitude": 6, "interest": 6, "treasury": 12 },
     "thresholds": { "stress": [70, 90], "loyaltyBelow": [30, 20], "hysteresis": 5, "importance": 3 },
     "phaseImportance": 3
   }

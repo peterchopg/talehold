@@ -107,6 +107,7 @@ namespace Talehold.Sim.Run
             world.Daily.At(0, 0, "trait-rules", traitRules.Run); // 특성 변화 (03 3.10)
             world.Daily.At(0, 0, "interactions-day", w => w.Interactions.ResetDay()); // 쌍별 하루 상한 (05 5.3)
             world.Daily.At(0, 0, "facility-demand", new FacilityDemandSystem(data).Run); // 수요 성장 (16.7)
+            new Characters.MotiveSystem(data).Register(world); // 동기 (04 4.15): 생김은 사실·기억 기록 순간, 감쇠 00:00, 풀림 정시
             long lineWindow = (long)(data.Balance.Lines.RepeatWindowHours * SimClock.MinutesPerHour);
             world.Daily.At(0, 0, "lines-prune", w => w.Lines.PruneBefore(w.Clock.Tick - lineWindow)); // 대사 중복 창 (05 5.9)
             foreach (var c in world.Characters.All)

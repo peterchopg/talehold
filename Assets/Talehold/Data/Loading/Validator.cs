@@ -812,6 +812,7 @@ namespace Talehold.Data
             foreach (var bad in data.MoodFactors.Where(x => x.Emotion != null && !EmotionIds.All.Contains(x.Emotion)))
                 errors.Add(new DataError("moodFactors.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
             ValidateWeapons(data, errors);
+            ValidateMotives(data, errors);
             var memoryIds = new HashSet<string>();
             foreach (var m in data.Memories)
             {
@@ -1268,6 +1269,34 @@ namespace Talehold.Data
                         errors.Add(new DataError("traits.json", $"{t.Id}: actionMultipliers의 행동 '{pair.Key}'가 actions.json에 없습니다"));
                     if (pair.Value < 0f) errors.Add(new DataError("traits.json", $"{t.Id}: {pair.Key} 배수는 0 이상이어야 합니다"));
                 }
+        }
+
+        /// <summary>동기 (04 4.15): ID 중복, 대상 종류, 계기는 사실·기억 중 하나, 기억·바뀜 대상이 있는지.</summary>
+        static void ValidateMotives(GameData data, List<DataError> errors)
+        {
+            const string src = "motives.json";
+            var ids = new HashSet<string>();
+            var memories = new HashSet<string>(data.Memories.Select(m => m.Id));
+            foreach (var m in data.Motives)
+            {
+                string at = m.Id ?? "(id 없음)";
+                if (!ids.Add(m.Id ?? "")) errors.Add(new DataError(src, $"동기 '{m.Id}'가 중복됩니다"));
+                if (!MotiveSubjects.All.Contains(m.Subject ?? "")) errors.Add(new DataError(src, $"{at}: subject '{m.Subject}'가 없습니다"));
+                if (m.DecayPerDay <= 0f) errors.Add(new DataError(src, $"{at}: decayPerDay는 양수"));
+                foreach (var s in m.Sources)
+                {
+                    if ((s.Fact == null) == (s.Memory == null)) errors.Add(new DataError(src, $"{at}: 계기는 fact·memory 중 정확히 하나"));
+                    if (s.Memory != null && !memories.Contains(s.Memory)) errors.Add(new DataError(src, $"{at}: 기억 '{s.Memory}'가 없습니다"));
+                    if (!MotiveWho.WhoAll.Contains(s.Who ?? "")) errors.Add(new DataError(src, $"{at}: who '{s.Who}'가 없습니다"));
+                    if (!MotiveWho.SubjectAll.Contains(s.SubjectOf ?? "")) errors.Add(new DataError(src, $"{at}: subjectOf '{s.SubjectOf}'가 없습니다"));
+                    if (s.Intensity <= 0f) errors.Add(new DataError(src, $"{at}: intensity는 양수"));
+                }
+                foreach (var k in m.Resolve.Memories.Concat(m.Relief.Keys))
+                    if (!memories.Contains(k)) errors.Add(new DataError(src, $"{at}: 기억 '{k}'가 없습니다"));
+            }
+            foreach (var m in data.Motives)
+                foreach (var e in m.Escalate)
+                    if (!ids.Contains(e.Becomes ?? "")) errors.Add(new DataError(src, $"{m.Id}: escalate.becomes '{e.Becomes}'가 없습니다"));
         }
 
         /// <summary>exec (04 4.13): 실행 종류·활동·시간·반경·회복 욕구, 장소가 모든 맵에 있는지.</summary>

@@ -88,6 +88,8 @@ namespace Talehold.Data
         public SeatsBalance Seats { get; set; } = new SeatsBalance();
         /// <summary>직무 불만과 생활 태업 (04 4.9 생활 명령, 단계 14a).</summary>
         public GrievanceBalance Grievance { get; set; } = new GrievanceBalance();
+        /// <summary>동기 (04 4.15).</summary>
+        public MotivesBalance Motives { get; set; } = new MotivesBalance();
     }
 
     /// <summary>balance.json의 grievance 블록 (04 4.9 생활 명령과 태업). 기본값은 명세 값.</summary>

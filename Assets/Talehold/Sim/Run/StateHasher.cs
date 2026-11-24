@@ -61,6 +61,8 @@ namespace Talehold.Sim.Run
                     sb.Append("evidence ").Append(c.Id.Value).Append(' ').Append(kv.Key).Append(' ').Append(string.Join(",", kv.Value)).Append('\n');
                 foreach (var kv in c.TraitStreaks) // 특성 변화 연속 일수 (03 3.10), 없으면 덤프 그대로
                     sb.Append("streak ").Append(c.Id.Value).Append(' ').Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
+                foreach (var m in c.Motives.Items) // 동기 (04 4.15): 종류·대상·강도·시작일
+                    sb.Append("motive ").Append(c.Id.Value).Append(' ').Append(m.Type).Append(' ').Append(m.Subject?.Value ?? 0).Append(' ').Append(F(m.Intensity)).Append(' ').Append(m.SinceDay).Append(m.Announced ? " a" : "").Append('\n');
                 if (c.Injury != InjuryLevel.None) sb.Append("injury ").Append(c.Id.Value).Append(' ').Append(c.Injury).Append(' ').Append(c.InjuryUntil).Append('\n'); // 없으면 덤프 그대로
             }
 

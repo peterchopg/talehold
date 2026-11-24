@@ -82,7 +82,7 @@ Assets/
   StreamingAssets/
     Data/
       balance.json  schedule.json  races.json  ages.json  traits.json  traitRules.json  skills.json
-      archetypes.json  memories.json  moodFactors.json  titles.json  heroes.json
+      archetypes.json  memories.json  motives.json (04 4.15)  moodFactors.json  titles.json  heroes.json
       actions.json  interactions.json  storylets/*.json  lines/*.json
       economy.json  jobs.json  facilities.json  policies.json
       weapons.json  tools.json (09 9.18.11)  abilities.json  enemies.json  furniture.json (15.3)  motions.json (View 전용, 09 9.18)
@@ -177,7 +177,7 @@ void Update() {
 ## 8.6 데이터 정의
 
 ### 로딩
-1. `StreamingAssets/Data/`의 파일을 정해진 순서로 읽는다: balance → schedule → races → ages → skills → traits → moodFactors → memories → weapons → tools → abilities → jobs → facilities → policies → economy → actions → interactions → traitRules → archetypes → titles → heroes → enemies → motions → furniture → maps → campaigns → storylets → lines → strings → anchors.
+1. `StreamingAssets/Data/`의 파일을 정해진 순서로 읽는다: balance → schedule → races → ages → skills → traits → moodFactors → memories → motives (04 4.15) → weapons → tools → abilities → jobs → facilities → policies → economy → actions → interactions → traitRules → archetypes → titles → heroes → enemies → motions → furniture → maps → campaigns → storylets → lines → strings → anchors.
 2. 파일마다 정의 객체로 바꾼다(`MissingMemberHandling.Error`, 이미 구현된 `JsonData`).
 3. **검증기**가 전체를 한 번에 검사하고 오류를 **모아서** 보여준다: 없는 ID 참조, 상반 특성 불일치, 잘못된 DSL 식, 범위 밖 수치, 중복 ID.
 4. 오류가 하나라도 있으면 런을 시작하지 않는다(개발 빌드는 오류 목록 화면, 릴리스 빌드는 "데이터 오류" 화면).

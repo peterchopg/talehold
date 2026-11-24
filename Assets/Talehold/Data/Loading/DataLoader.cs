@@ -43,6 +43,9 @@ namespace Talehold.Data
         /// <summary>기억 타입 (03 3.12).</summary>
         public List<MemoryDef> Memories { get; set; } = new List<MemoryDef>();
         public MemoryDef Memory(string id) => ById(Memories, id, x => x.Id);
+        /// <summary>동기 정의 (04 4.15).</summary>
+        public List<MotiveDef> Motives { get; set; } = new List<MotiveDef>();
+        public MotiveDef Motive(string id) => ById(Motives, id, x => x.Id);
         /// <summary>무기·방어구·품질 (06 6.6, 03 3.15).</summary>
         public WeaponsDef Weapons { get; set; } = new WeaponsDef();
         /// <summary>적 유닛 (06 6.9).</summary>
@@ -135,7 +138,7 @@ namespace Talehold.Data
         public static readonly IReadOnlyList<string> LoadOrder = new[]
         {
             "balance.json", "schedule.json", "races.json", "ages.json", "skills.json", "traits.json",
-            "moodFactors.json", "memories.json", "weapons.json", "tools.json", "abilities.json", "jobs.json",
+            "moodFactors.json", "memories.json", "motives.json", "weapons.json", "tools.json", "abilities.json", "jobs.json",
             "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json",
             "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json", "motions.json", "furniture.json", "decor.json",
             "maps", "campaigns", "storylets", "lines", "strings", "anchors",
@@ -164,6 +167,7 @@ namespace Talehold.Data
             ["traits.json"] = new Loader(true, (path, data) => data.Traits = JsonData.LoadFile<List<TraitDef>>(path)),
             ["moodFactors.json"] = new Loader(true, (path, data) => data.MoodFactors = JsonData.LoadFile<List<MoodFactorDef>>(path)),
             ["memories.json"] = new Loader(true, (path, data) => data.Memories = JsonData.LoadFile<List<MemoryDef>>(path)),
+            ["motives.json"] = new Loader(false, (path, data) => data.Motives = JsonData.LoadFile<List<MotiveDef>>(path)),
             ["weapons.json"] = new Loader(true, (path, data) => data.Weapons = JsonData.LoadFile<WeaponsDef>(path)),
             ["tools.json"] = new Loader(false, (path, data) => data.Tools = JsonData.LoadFile<ToolsDef>(path)),
             ["anchors"] = new Loader(false, (path, data) =>
