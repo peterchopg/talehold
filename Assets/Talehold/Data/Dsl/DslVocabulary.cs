@@ -191,8 +191,13 @@ namespace Talehold.Data.Dsl
                 .Path("self.cha", DslKind.Number).Path("target.cha", DslKind.Number)
                 .Function("valueGap", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
                 .Function("has", DslKind.Bool, 2, null, DslKind.Entity, DslKind.String)
-                .Function("relation", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity);
+                .Function("relation", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
+                .Function("memory", DslKind.Bool, 2, null, DslKind.Entity, DslKind.String, DslKind.Entity) // 화해의 근거 (05 5.3, 17.8)
+                .Function("hoursWorkedNear", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
+                .Function("motive", DslKind.Number, 2, null, DslKind.Entity, DslKind.String, DslKind.Entity);
             v._functions["has"].SecondArgValues = traits;
+            v._functions["memory"].SecondArgValues = new HashSet<string>(data.Memories.Select(m => m.Id));
+            v._functions["motive"].SecondArgValues = new HashSet<string>(data.Motives.Select(m => m.Id));
             v._functions["relation"].Members = new Dictionary<string, DslKind>
             {
                 ["affinity"] = DslKind.Number, ["trust"] = DslKind.Number, ["respect"] = DslKind.Number,

@@ -138,6 +138,16 @@ namespace Talehold.Sim.Characters
                         if (label != null && _b.FriendLabels.Contains(label)) yield return (c, SubjectFor(c.Id));
                     }
                     break;
+                case MotiveWho.CoworkersOfActor:
+                {
+                    var actorChar = world.Characters.Get(actor);
+                    string place = actorChar == null ? null : _data.Job(actorChar.JobId ?? JobKinds.None)?.Workplace;
+                    if (place == null) break;
+                    foreach (var c in world.Characters.All.OrderBy(c => c.Id.Value))
+                        if (c.Id != actor && c.Status == CharacterStatus.Active && _data.Job(c.JobId ?? JobKinds.None)?.Workplace == place)
+                            yield return (c, SubjectFor(c.Id));
+                    break;
+                }
                 default:
                     if (world.Characters.Get(actor) is Character a) yield return (a, SubjectFor(actor));
                     break;
@@ -204,7 +214,8 @@ namespace Talehold.Sim.Characters
                     if (!_defs.TryGetValue(m.Type, out var def) || !m.Subject.HasValue) continue;
                     var r = def.Resolve;
                     var subject = world.Characters.Get(m.Subject.Value);
-                    bool healed = r.SubjectHealthy && subject != null && subject.Injury == InjuryLevel.None;
+                    bool healed = r.SubjectHealthy && subject != null && subject.Injury == InjuryLevel.None
+                                  && (!r.SubjectStressBelow.HasValue || subject.Stress < r.SubjectStressBelow.Value);
                     bool reconciled = r.AffinityAtLeast.HasValue && (world.Relations.Get(c.Id, m.Subject.Value)?.Affinity.Value ?? 0f) >= r.AffinityAtLeast.Value;
                     if (healed || reconciled) Resolve(world, c, m, default);
                 }
