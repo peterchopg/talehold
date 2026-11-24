@@ -128,6 +128,16 @@ namespace Talehold.View.Info
                 case Tab.Overview:
                     Add(LineKind.Section, info.Action);
                     foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
+                    if (info.Concerns.Count > 0) // 마음에 걸리는 것 (07 7.8): 동기·직무 불만, 강도 막대 + 왜
+                    {
+                        Add(LineKind.Section, s.Get("info.concerns"));
+                        foreach (var (label, value, why) in info.Concerns)
+                        {
+                            Add(LineKind.Bar, label, value, value.ToString("0"));
+                            lines[lines.Count - 1].Bad = true;
+                            if (why != null) Add(LineKind.Reason, why);
+                        }
+                    }
                     Add(LineKind.Section, info.Mood);
                     foreach (var l in info.MoodFactors) Add(LineKind.Reason, l);
                     if (info.Memories.Count > 0)

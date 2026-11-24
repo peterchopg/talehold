@@ -66,6 +66,8 @@ namespace Talehold.View.Main3D
         /// <summary>맵 보기(건물 열기 등 확인 캡처용).</summary>
         public Main3DMap MapView => _map;
         public Ui.GameHud Hud => _hud;
+        /// <summary>주민 정보창 (07 7.8). 도구의 스냅샷이 연다.</summary>
+        public InfoPanel Info => _info;
 
         void Start() => Build();
 

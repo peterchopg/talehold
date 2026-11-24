@@ -328,6 +328,31 @@ namespace Talehold.Tools.Editor
                 M3Shot(boot, outDir, "main3d_close", boot.Residents.PositionOf(someone.Id).Value, 25, 0.04f, hud: true);
                 boot.Markers.Selected = null;
             }
+            // 마음에 걸리는 것 (07 7.8): 동기가 가장 강한 주민의 정보창 (-ticks로 며칠 돌린 뒤에 의미가 있다)
+            Debug.Log($"[Main3D] 동기: {world.Characters.All.Sum(c => c.Motives.Items.Count)}개 · 단계 {world.Run.Phase} · {world.Clock.Day}일");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-stageMind") >= 0 && world.Characters.All.All(c => c.Motives.Items.Count == 0))
+            {
+                // 캡처용 연출: 실제 상호작용 결과 처리로 모욕 두 번(앙금 60, 원인 사실도 실제로 남는다)
+                var pair = world.Characters.All.Where(c => boot.Residents.PositionOf(c.Id).HasValue).OrderBy(c => c.Id.Value).Take(2).ToList();
+                if (pair.Count == 2)
+                {
+                    var talk = new Talehold.Sim.Social.InteractionSystem(boot.Runner.Data);
+                    talk.ApplyOutcome(world, pair[0], pair[1], boot.Runner.Data.Interaction("insult"), true);
+                    talk.ApplyOutcome(world, pair[0], pair[1], boot.Runner.Data.Interaction("insult"), true);
+                    Debug.Log($"[Main3D] 연출: {pair[0].Name} → {pair[1].Name} 모욕 두 번");
+                }
+            }
+            var troubled = world.Characters.All.Where(c => c.Motives.Items.Count > 0 && boot.Residents.PositionOf(c.Id).HasValue)
+                .OrderByDescending(c => c.Motives.Items[0].Intensity).ThenBy(c => c.Id.Value).FirstOrDefault();
+            if (troubled != null)
+            {
+                boot.Markers.Selected = troubled.Id;
+                boot.Info.Show(troubled.Id);
+                Settle();
+                M3Shot(boot, outDir, "main3d_mind", boot.Residents.PositionOf(troubled.Id).Value, 25, 0.04f, hud: true);
+                boot.Info.Close();
+                boot.Markers.Selected = null;
+            }
             // 식당 안(15.3 자리 고르기·걸상): 확인 캡처용으로 주민 여섯에게 식사를 시작시킨다(끼니 재고와 무관하게 자리 고르기·앉기만 본다)
             {
                 var gd = Talehold.Data.DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
