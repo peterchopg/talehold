@@ -24,6 +24,11 @@ namespace Talehold.Tests
             string summary = HeadlessRun.Summary(new[] { m });
             StringAssert.Contains("동기 생김/주민", summary);
             StringAssert.Contains("풀린 동기 비율", summary);
+            // 스트레스 예산 실측 (18.4 단계 2)
+            Assert.Greater(m.ResidentMinutes, 0);
+            Assert.IsTrue(m.MoodFactorMinutes.Count > 0, "기분 요인 켜진 시간을 센다");
+            Assert.LessOrEqual(m.MoodFactorShare(m.MoodFactorMinutes.Keys.First()), 1.0);
+            StringAssert.Contains("하루 스트레스: 기분 몫", summary);
         }
     }
 }

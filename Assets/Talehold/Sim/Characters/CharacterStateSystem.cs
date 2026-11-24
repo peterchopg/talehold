@@ -120,18 +120,28 @@ namespace Talehold.Sim.Characters
         /// <summary>스트레스 증가 계수 = 기본 − 의지 × 계수 (03 3.7 파생 값).</summary>
         public float StressCoefficient(Character c) => _b.StressCoefficientBase - c.Stats[StatId.Wil] * _b.StressCoefficientPerWill;
 
-        void UpdateStress(Character c, long now)
+        /// <summary>기분 때문에 생기는 1분의 스트레스 변화 (03 3.9 공식, 끝값 자르기 전). 헤드리스 스트레스 예산도 쓴다 (18.4).</summary>
+        public float MoodStressPerMinute(Character c)
         {
             if (c.Mood >= 0)
             {
                 float recovery = -(_b.StressRecoveryBase + c.Mood * _b.StressRecoveryMoodRate);
                 if (c.Activity == Activity.Sleeping) recovery *= _b.StressSleepRecoveryMultiplier;
-                c.StressTrack.ChangeWithoutCause(recovery / MinutesPerHour, SourceType.None); // 시간이 지나 풀림 (12.6)
+                return recovery / MinutesPerHour;
+            }
+            return -c.Mood * _b.StressNegativeMoodRate * StressCoefficient(c) / MinutesPerHour;
+        }
+
+        void UpdateStress(Character c, long now)
+        {
+            if (c.Mood >= 0)
+            {
+                c.StressTrack.ChangeWithoutCause(MoodStressPerMinute(c), SourceType.None); // 시간이 지나 풀림 (12.6)
                 return;
             }
 
             // 기분이 음수면 오른다. 오른 양을 음수 기분 요인들의 값 비율로 나눠 각 요인의 출처 사실에 적는다 (12.6).
-            float delta = -c.Mood * _b.StressNegativeMoodRate * StressCoefficient(c) / MinutesPerHour;
+            float delta = MoodStressPerMinute(c);
             float negativeSum = 0f;
             foreach (var f in c.MoodFactors.Items)
                 if (f.Value < 0) negativeSum += f.Value;
