@@ -130,6 +130,7 @@ namespace Talehold.Tests
             var fact = world.Log.Record(world.Clock.Tick, LogType.Interaction, "test", 1, new[] { a.Id });
             a.StressTrack.Change(fact.Id, 95f - a.Stress, world.Clock.Tick);
             world.Relations.Get(a.Id, b.Id).AddAffinity(fact.Id, -40f, world.Clock.Tick);
+            a.MoodFactors.Add(_data.MoodFactors.First(m => m.Id == "insulted"), world.Clock.Tick, 1f, 0, fact.Id); // 마음의 짐 (17.2 N1)
 
             var trace = new DecisionSystem(_data).Decide(world, a, StartReason.Initial);
             Assert.AreEqual("X3_Outburst", trace.Chosen.ActionId, "스트레스 95 독설가는 폭발을 고른다");

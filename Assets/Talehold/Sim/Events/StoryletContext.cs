@@ -67,6 +67,9 @@ namespace Talehold.Sim.Events
                     sources?.Add(new SourceRef(SourceType.Ledger, c.Id.Value, LedgerKind.Loyalty));
                     return DslValue.Of(c.Loyalty);
                 case "mood": return DslValue.Of(c.Mood);
+                case "fatigue": return DslValue.Of(c.Fatigue);
+                case "grievance": return DslValue.Of(AI.Grievance.Total(AI.Grievance.Items(_world, c, _data)));
+                case "injured": return DslValue.Of(c.Injury != InjuryLevel.None);
                 case "race": return DslValue.Of(c.RaceId);
                 case "job": return DslValue.Of(c.JobId ?? JobKinds.None);
                 case "age": return DslValue.Of(c.AgeId);

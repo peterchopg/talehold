@@ -44,6 +44,7 @@ namespace Talehold.Sim.AI
                 case "self.stress": return Curves.Clamp01(_c.Stress / 100f);
                 case "self.loyalty": return Curves.Clamp01(_c.Loyalty / 100f);
                 case "self.mood": return Curves.Clamp01((_c.Mood + 100f) / 200f);
+                case "self.burden": return Curves.Clamp01(Burden.Value(_c) / _data.Balance.Grievance.BurdenInputMax); // 17.2 N1
                 case InputIds.Interest: return Interest(cons.Arg);
                 case InputIds.Skill:
                     var skill = _c.Skill(SkillOf(cons.Arg));
@@ -62,6 +63,9 @@ namespace Talehold.Sim.AI
                 case "self.stress": return new SourceRef(SourceType.Ledger, owner, LedgerKind.Stress);
                 case "self.loyalty": return new SourceRef(SourceType.Ledger, owner, LedgerKind.Loyalty);
                 case "self.fatigue": return new SourceRef(SourceType.Need, owner, 0);
+                case "self.burden":
+                    var (_, index) = Burden.Heaviest(_c);
+                    return index < 0 ? SourceRef.None : new SourceRef(SourceType.MoodFactor, owner, index);
             }
             if (cons.Input.StartsWith(NeedPrefix, StringComparison.Ordinal) || cons.Input.StartsWith(SchedulePrefix, StringComparison.Ordinal))
                 return new SourceRef(SourceType.Need, owner, 0);

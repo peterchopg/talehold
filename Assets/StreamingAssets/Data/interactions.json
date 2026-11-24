@@ -38,7 +38,7 @@
     "failure": [ { "who": "both", "axis": "affinity", "delta": -6 }, { "who": "both", "moodFactor": "argued" } ],
     "escalate": {
       "to": "brawl", "chance": 0.2, "traitMultipliers": { "berserker": 2 },
-      "condition": "relation(self, target).affinity <= -30 || relation(target, self).affinity <= -30 || self.stress >= 70 || target.stress >= 70"
+      "condition": "relation(self, target).affinity <= -30 || relation(target, self).affinity <= -30 || (self.stress >= 70 && relation(self, target).affinity <= -10) || (target.stress >= 70 && relation(target, self).affinity <= -10)"
     }
   },
   {

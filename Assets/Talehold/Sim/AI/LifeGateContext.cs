@@ -56,6 +56,15 @@ namespace Talehold.Sim.AI
                 case "need": return DslValue.Of(_c.Need(path[2])); // 욕구는 장부가 없다 (03 3.9)
                 case "wallet": return DslValue.Of(_c.Wallet.Balance); // 지갑 (13.12)
                 case "stress": return DslValue.Of(_c.Stress); // 장부 출처는 EventLog와 함께
+                case "burden": return DslValue.Of(Burden.Value(_c)); // 마음의 짐 (17.2 N1)
+                case "grievance": return DslValue.Of(Grievance.Total(Grievance.Items(_world, _c, _data))); // 직무 불만 (04 4.9)
+                case "arrears": // 밀린 급여 액수 (13.8)
+                {
+                    int owed = 0;
+                    var list = _world.Economy?.Arrears;
+                    if (list != null) foreach (var w in list) if (w.Who == _c.Id) owed += w.Amount;
+                    return DslValue.Of(owed);
+                }
                 case "loyalty": return DslValue.Of(_c.Loyalty);
                 case "fear": return DslValue.Of(0);
                 case "injury": return DslValue.Of(0);

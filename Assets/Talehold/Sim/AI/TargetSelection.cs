@@ -22,6 +22,15 @@ namespace Talehold.Sim.AI
             return last != long.MinValue && world.Clock.Tick - last < (long)(kind.CooldownHours * SimClock.MinutesPerHour);
         }
 
+        /// <summary>폭발 대상의 근거 (17.2 N2): 나→대상 호감 ≤ outburstBasisAffinity, 또는 대상에 대한 부정 기억(모욕당함·싸움·버려짐).</summary>
+        public static bool OutburstBasis(Character self, Character t, float affinity, AiTargetsBalance b)
+        {
+            if (affinity <= b.OutburstBasisAffinity) return true;
+            foreach (var m in self.Memories.About(t.Id))
+                if (b.OutburstBasisMemories.Contains(m.Type)) return true;
+            return false;
+        }
+
         static float Distance(Character a, Character b)
         {
             int dx = a.Position.X - b.Position.X, dy = a.Position.Y - b.Position.Y;
@@ -76,6 +85,7 @@ namespace Talehold.Sim.AI
                 if (t.Id == self.Id || t.Status != CharacterStatus.Active || t.BusyUntilTick > now || OnCooldown(world, self, t, kind)) continue;
                 if (Distance(self, t) > b.OutburstRadius) continue;
                 float affinity = world.Relations.Get(self.Id, t.Id)?.Affinity.Value ?? 0f;
+                if (!OutburstBasis(self, t, affinity, b)) continue; // 대상의 근거 (17.2 N2): 잘 지내던 사람에게는 터뜨리지 않는다
                 if (affinity >= lowest) continue;
                 best = t;
                 lowest = affinity;

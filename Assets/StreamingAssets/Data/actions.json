@@ -132,16 +132,18 @@
   {
     "id": "X1_Binge", "motion": "sway", "category": "breakdown", "base": 40, "minCommitMinutes": 180, "logImportance": 4, "labelKey": "action.binge",
     "exec": { "kind": "stay", "place": "tavern", "activity": "Resting" },
-    "gate": ["self.stress >= 70", "facilityOpen('tavern')", "self.wallet >= price('drink')"],
+    "gate": ["self.stress >= 70", "self.burden >= 5", "facilityOpen('tavern')", "self.wallet >= price('drink')"],
     "considerations": [
+      { "input": "self.burden", "curve": "range", "min": 0.6 },
       { "input": "self.stress", "curve": "logistic", "mid": 0.85, "steepness": 12 }
     ]
   },
   {
     "id": "X2_Withdraw", "motion": "slump", "category": "breakdown", "base": 40, "minCommitMinutes": 240, "logImportance": 4, "labelKey": "action.withdraw",
     "exec": { "kind": "stay", "place": "quarters", "activity": "Idle" },
-    "gate": ["self.stress >= 70"],
+    "gate": ["self.stress >= 70", "self.burden >= 5"],
     "considerations": [
+      { "input": "self.burden", "curve": "range", "min": 0.6 },
       { "input": "self.stress", "curve": "logistic", "mid": 0.85, "steepness": 12 }
     ]
   },
@@ -149,7 +151,7 @@
     "id": "X3_Outburst", "motion": "shout", "category": "breakdown", "target": "resident", "base": 40, "minCommitMinutes": 30, "logImportance": 4, "labelKey": "action.outburst",
     "targetSelector": "outburst",
     "exec": { "kind": "interact", "activity": "Socializing", "interaction": "outburst" },
-    "gate": ["self.stress >= 70", "count('residentsNear', 4) >= 1"],
+    "gate": ["self.stress >= 70", "count('residentsNear', 4) >= 1", "self.burden >= 5"],
     "considerations": [
       { "input": "self.stress", "curve": "logistic", "mid": 0.85, "steepness": 12 },
       { "input": "target.affinity", "curve": "inverse" }
@@ -159,11 +161,20 @@
   },
   {
     "id": "X4_Desert", "motion": "idle", "category": "breakdown", "base": 45, "logImportance": 4, "labelKey": "action.desert",
-    "gate": ["self.stress >= 90", "self.loyalty < 30", "phase != 'Battle'"],
+    "gate": ["self.stress >= 90", "self.loyalty < 30", "phase != 'Battle'", "self.grievance >= 8 || self.arrears >= 1"],
     "considerations": [
       { "input": "self.stress", "curve": "logistic", "mid": 0.9, "steepness": 15 },
       { "input": "self.loyalty", "curve": "inverse" },
       { "input": "self.arrears", "curve": "sqrt" }
+    ]
+  },
+  {
+    "id": "X5_Vent", "motion": "shout", "category": "breakdown", "base": 40, "minCommitMinutes": 20, "logImportance": 2, "labelKey": "action.vent",
+    "exec": { "kind": "timed", "place": "here", "activity": "Idle", "durationMinutes": 20, "stressRelief": 10, "reliefKey": "log.action.Vented" },
+    "gate": ["self.stress >= 70", "self.burden >= 5"],
+    "considerations": [
+      { "input": "self.stress", "curve": "logistic", "mid": 0.85, "steepness": 12 },
+      { "input": "self.burden", "curve": "range", "min": 0.6 }
     ]
   },
   {

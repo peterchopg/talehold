@@ -91,7 +91,7 @@
     "diagonalStepLength": 1.4
   },
   "ai": {
-    "targets": { "helpRadius": 8, "helpAffinityWeight": 0.5, "outburstRadius": 4 },
+    "targets": { "helpRadius": 8, "helpAffinityWeight": 0.5, "outburstRadius": 4, "outburstBasisAffinity": -20, "outburstBasisMemories": ["Insulted", "Fought", "Abandoned"] },
     "momentum": 8,
     "noiseAmplitude": 3,
     "nearTieMargin": 5,
@@ -110,7 +110,8 @@
     "adaptDays": 4, "resistMin": 0.6, "resistMax": 2.0,
     "lifeOrderStrength": 15, "penaltyWeight": 1,
     "shirkLoyalty": 2, "dislikedFrom": 8, "dislikedMoodFactor": "disliked_work", "shirkImportance": 3,
-    "exemptActivities": ["Eating", "Sleeping"]
+    "exemptActivities": ["Eating", "Sleeping"],
+    "burdenInputMax": 25
   },
   "seats": { "distanceWeight": 0.5, "relationWeight": 6, "motiveWeight": 4, "habitBonus": 3, "habitUses": 5, "frictionAffinity": -0.5, "friendLabels": ["friend", "best_friend"], "mournDays": 7, "mournPenalty": 3, "mournPenaltyFriend": 10, "socialActivities": ["Eating", "Resting", "Sleeping"] },
   "relations": {

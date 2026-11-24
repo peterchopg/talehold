@@ -78,6 +78,8 @@ namespace Talehold.Data
     {
         public string FarmTask { get; set; }
         public string Kind { get; set; }
+        /// <summary>스트레스를 덜 때 남길 사실 문구 키. 없으면 장소 문구(log.action.StressRelieved). 있으면 마음의 짐을 문구와 원인으로 쓴다 (17.2 N1).</summary>
+        public string ReliefKey { get; set; }
         /// <summary>interact에서 종류 추첨 없이 할 상호작용 ID (04 4.6 단계 9a, 05 5.3 정해진 상호작용).</summary>
         public string Interaction { get; set; }
         public string Place { get; set; } = ExecPlaces.Here;
@@ -132,7 +134,7 @@ namespace Talehold.Data
             "schedule.work", "schedule.train", "schedule.meal", "schedule.free", "schedule.sleep",
             "target.affinity", "target.trust", "target.respect", "target.danger", "target.stress",
             "target.mood", "target.injury", "target.threat", "target.score", "target.need",
-            "distance", "zone.threat", "battle.momentum",
+            "distance", "zone.threat", "battle.momentum", "self.burden",
         };
     }
 
@@ -205,6 +207,9 @@ namespace Talehold.Data
         public float HelpRadius { get; set; } = 8f;
         public float HelpAffinityWeight { get; set; } = 0.5f;
         public float OutburstRadius { get; set; } = 4f;
+        /// <summary>폭발 대상의 근거 (17.2 N2): 나→대상 호감이 이 값 이하이거나, 대상에 대한 아래 기억이 있어야 한다.</summary>
+        public float OutburstBasisAffinity { get; set; } = -20f;
+        public List<string> OutburstBasisMemories { get; set; } = new List<string>();
     }
 
     public sealed class AiBalance

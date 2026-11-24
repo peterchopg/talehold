@@ -50,8 +50,8 @@ namespace Talehold.Tests
             var scorer = NoNoise();
             var rng = new Rng(1)[RngStream.AI];
 
-            var withdraw = scorer.Score(Action("X2_Withdraw"), Person(), new FakeInputs(new Dictionary<string, float> { ["self.stress"] = 0.95f }), rng, false);
-            Assert.Greater(withdraw.Factors.Single(f => f.Kind == FactorKind.Consideration).Delta, 0f, "평소보다 높은 스트레스는 붕괴 점수를 올린 요인");
+            var withdraw = scorer.Score(Action("X2_Withdraw"), Person(), new FakeInputs(new Dictionary<string, float> { ["self.stress"] = 0.95f, ["self.burden"] = 0.5f }), rng, false);
+            Assert.Greater(withdraw.Factors.Single(f => f.Kind == FactorKind.Consideration && f.Source == "self.stress").Delta, 0f, "평소보다 높은 스트레스는 붕괴 점수를 올린 요인");
 
             var eat = scorer.Score(Action("L3_Eat"), Person(), new FakeInputs(new Dictionary<string, float> { ["self.need.hunger"] = 0.1f, ["schedule.meal"] = 1f }), rng, false);
             Assert.Less(eat.Factors.Single(f => f.Source == "self.need.hunger").Delta, 0f, "배부르면(결핍 0.1) 식사를 깎은 요인");
@@ -84,6 +84,8 @@ namespace Talehold.Tests
             var insult = world.Log.Record(world.Clock.Tick, LogType.Interaction, "Insult", 2, new[] { c.Id });
             c.StressTrack.SetInitial(60f);
             c.StressTrack.Change(insult.Id, 35f, world.Clock.Tick);
+            // 모욕은 "모욕당함" 기분을 남긴다: 붕괴 행동의 근거(마음의 짐, 17.2 N1)
+            c.MoodFactors.Add(_data.MoodFactors.First(m => m.Id == "insulted"), world.Clock.Tick, 1f, 0, insult.Id);
             return (world, c, insult);
         }
 
