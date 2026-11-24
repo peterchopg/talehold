@@ -600,6 +600,9 @@
   "log.injury.InjuryDying": "{0:이/가} 쓰러져 생사를 오간다.",
   "log.injury.Treated": "{0:이/가} 치료를 받아 고비를 넘겼다.",
   "log.injury.Recovered": "{0:이/가} 부상에서 회복했다.",
+  "log.injury.TreatedBy": "{0:이/가} {1}의 상처를 치료했다.",
+  "log.injury.WoundFestering": "{0}의 상처가 덧나고 있다. 치료가 급하다.",
+  "log.injury.WoundEased": "{0:은/는} 치료 없이 고비를 넘겼다. 상처가 아물기 시작했다.",
   "log.battle.Rescue": "{0:이/가} {1:을/를} 구했다.",
   "log.hero.rescue": "{0:은/는} 스스로도 위태로운 채 {1:을/를} 구해 냈다.",
   "log.battle.FoughtTogether": "함께 싸운 이들 사이에 믿음이 생겼다.",
@@ -608,6 +611,7 @@
   "log.battle.Looted": "약탈로 식량 {0}, 자재 {1}을 잃었다.",
   "log.battle.TreasuryLooted": "적이 금고에서 은화 {0}닢을 빼앗아 갔다.",
   "log.death.Death": "{0:이/가} 끝내 숨을 거두었다.",
+  "log.death.DiedOfWounds": "{0:이/가} 상처를 이기지 못하고 숨을 거두었다.",
   "log.death.ScoutMissing": "{0:이/가} 정찰에서 돌아오지 않았다.",
 
   "memory.SavedBy": "구원받음",

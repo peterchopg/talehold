@@ -67,8 +67,8 @@ namespace Talehold.Sim.AI
                 }
                 case "loyalty": return DslValue.Of(_c.Loyalty);
                 case "fear": return DslValue.Of(0);
-                case "injury": return DslValue.Of(0);
-                case "treated": return DslValue.Of(true);
+                case "injury": return DslValue.Of(Treatment.InjuryInput(_c.Injury)); // 04 4.4 (단계 9b)
+                case "treated": return DslValue.Of(_c.InjuryTreated);
                 case "skill": return DslValue.Of(_c.Skill(path[2])?.Level ?? 0);
                 case "zone": return DslValue.Of("");
                 case "abilityReady":
@@ -122,7 +122,9 @@ namespace Talehold.Sim.AI
                 return _world.Characters.Present().Count(o => o.Id != _c.Id && interactions.IsTalkable(_world, o));
             }
             if (filter == DslVocabularyFilters.NeedsHelp) return TargetSelection.HelpCount(_world, _c, _data.Balance.Ai.Targets); // 04 4.6 단계 9a
-            if (filter != DslVocabularyFilters.ResidentsNear) return 0; // 환자(9b), 적(전투)
+            if (filter == DslVocabularyFilters.Patients) return Treatment.PatientCount(_world, _data, _c); // 04 단계 9b
+            if (filter == DslVocabularyFilters.Healers) return Treatment.HealerCount(_world, _data, _c);
+            if (filter != DslVocabularyFilters.ResidentsNear) return 0; // 적(전투)
             int n = 0;
             foreach (var other in _world.Characters.Present())
             {
@@ -139,5 +141,7 @@ namespace Talehold.Sim.AI
     {
         public const string ResidentsNear = "residentsNear";
         public const string NeedsHelp = "needsHelp";
+        public const string Patients = "patients";
+        public const string Healers = "healers";
     }
 }

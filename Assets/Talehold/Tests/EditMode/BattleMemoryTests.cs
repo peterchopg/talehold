@@ -162,7 +162,7 @@ namespace Talehold.Tests
             var victim = u[0].Character;
             Assume.That(world.Characters.All.Any(c => c != victim && (c.Skill("healing")?.Level ?? 0) >= 1), "치유 기술 주민이 있는 시드");
             world.Enqueue(new AcknowledgeCommand());
-            for (int i = 0; i < 7 * 60 && victim.Injury == InjuryLevel.Dying; i++) world.Tick();
+            for (int i = 0; i < 16 * 60 && victim.Injury == InjuryLevel.Dying; i++) world.Tick(); // 치유사가 걸어와 6시간 × 기술 계수 동안 치료 (04 단계 9b)
             Assert.AreEqual(InjuryLevel.Severe, victim.Injury);
             Assert.IsEmpty(victim.DownWitnesses, "치료되면 목격 기록을 지운다");
             Assert.IsFalse(world.Characters.All.Any(c => c.Memories.Has("WitnessedDeath")));

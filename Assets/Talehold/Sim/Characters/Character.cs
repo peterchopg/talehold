@@ -181,6 +181,16 @@ namespace Talehold.Sim.Characters
         /// <summary>부상 (06 6.11 구현 규칙). 빈사면 InjuryUntil이 치료 시한, 그 밖은 회복 시각.</summary>
         public InjuryLevel Injury { get; internal set; }
         public long InjuryUntil { get; internal set; }
+        /// <summary>지금 부상의 사실과 치료 (03 3.9, 04 단계 9b). 중상: InjuryCheckAt = 다음 사망 판정(미치료 매일·치료 뒤 고비).</summary>
+        public Core.EntryId InjuryFact { get; internal set; }
+        public bool InjuryTreated { get; internal set; }
+        public Core.EntryId TreatedFact { get; internal set; }
+        public long InjuryCheckAt { get; internal set; }
+        public int InjuryChecks { get; internal set; }
+        public int TreatedSkill { get; internal set; }
+        public bool ComplicationPending { get; internal set; }
+        /// <summary>치료할 수 있는 사람이 마지막으로 알아챈 빈사 사실 (04 단계 9b 긴급 인터럽트, 새 빈사마다 한 번).</summary>
+        public int PatientAlertSeen { get; internal set; }
 
         /// <summary>생산 진행도 (13.5). 근무 구간이 끝날 때 정수만큼 확정한다.</summary>
         public float ProductionProgress { get; internal set; }

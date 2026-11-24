@@ -105,6 +105,15 @@
     "factorReferenceInput": 0.5
   },
   "motives": { "maxPerCharacter": 3, "formedFactAt": 40, "formedImportance": 2, "resolvedImportance": 3, "maxIntensity": 100, "friendLabels": ["friend", "best_friend"] },
+  "treatment": {
+    "skill": "healing", "place": "infirmary",
+    "treatMinutes": { "Light": 60, "Severe": 240, "Dying": 360 },
+    "timeBase": 1.5, "timePerSkill": 0.08, "timeMin": 0.5,
+    "lightTreatedDays": 1,
+    "severeUntreatedDailyDeath": 0.3, "severeUntreatedDays": 6,
+    "severeTreatedDeathBase": 0.3, "severeTreatedDeathPerSkill": 0.025, "severeTreatedDeathMin": 0.05,
+    "complicationHours": 24
+  },
   "grievance": {
     "misfitGap": 3, "misfitPerLevel": 4, "misfitMax": 12, "noInterest": 3,
     "uprootDays": 3, "uprootSkill": 4, "uprootBase": 8,

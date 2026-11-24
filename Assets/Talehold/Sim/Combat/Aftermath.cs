@@ -145,14 +145,22 @@ namespace Talehold.Sim.Combat
             c.Injury = level;
             c.InjuryUntil = level == InjuryLevel.Dying ? now + (long)(b.DyingHours * SimClock.MinutesPerHour)
                 : now + (long)(level == InjuryLevel.Severe ? b.SevereDays : b.LightDays) * SimClock.MinutesPerDay;
-            return world.Log.Record(now, LogType.StateChange, "Injury" + level, 3, new[] { c.Id }, causes, textKey: "log.injury.Injury" + level, textArgs: c.Name);
+            c.InjuryTreated = false; // 새 부상은 치료받지 않은 상태 (04 단계 9b)
+            c.TreatedFact = default;
+            c.ComplicationPending = false;
+            c.InjuryChecks = 0;
+            c.InjuryCheckAt = now + SimClock.MinutesPerDay; // 미치료 중상의 첫 사망 판정 (03 3.9)
+            if (level == InjuryLevel.Dying && c.Action != null && !c.Action.Completed) { c.Action.Completed = true; c.Move.Clear(); }
+            var fact = world.Log.Record(now, LogType.StateChange, "Injury" + level, 3, new[] { c.Id }, causes, textKey: "log.injury.Injury" + level, textArgs: c.Name);
+            c.InjuryFact = fact.Id;
+            return fact;
         }
 
-        public static void Kill(World world, GameData data, Character c, string subType)
+        public static void Kill(World world, GameData data, Character c, string subType, IEnumerable<CauseCandidate> causes = null)
         {
             c.Status = CharacterStatus.Dead;
             c.Injury = InjuryLevel.None;
-            var fact = world.Log.Record(world.Clock.Tick, LogType.Death, subType, 4, new[] { c.Id }, textKey: "log.death." + subType, textArgs: c.Name);
+            var fact = world.Log.Record(world.Clock.Tick, LogType.Death, subType, 4, new[] { c.Id }, causes, textKey: "log.death." + subType, textArgs: c.Name);
             MemoryDecay.FriendDied(world, data, c, fact.Id); // 친구들의 기억 (03 3.12)
             var witnessed = data.Memory("WitnessedDeath"); // 쓰러짐을 본 주민들 (06 6.11)
             if (witnessed != null)
@@ -171,7 +179,10 @@ namespace Talehold.Sim.Combat
     }
 
     /// <summary>
-    /// 부상 경과 (06 6.11 구현 규칙, 정시 단계): 빈사 시한 → 치료(치유 기술 주민이 있으면) 또는 사망, 경상·중상 회복.
+    /// 부상 경과 (06 6.11, 03 3.9, 정시 단계, 2026-11-24 단계 9b):
+    /// 빈사 — 시한까지 누가 치료를 시작하지 않으면 사망(치료 중이면 시한이 멈춘다).
+    /// 중상 — 미치료면 매일 사망 판정(살면 "상처가 덧남", severeUntreatedDays를 버티면 경상), 치료했으면 고비 판정 한 번 뒤 회복.
+    /// 경상 — 회복 시각에 낫는다. 판정은 Combat 스트림, ID 순.
     /// </summary>
     public sealed class InjurySystem : ITickSystem
     {
@@ -182,24 +193,48 @@ namespace Talehold.Sim.Combat
         {
             long now = world.Clock.Tick;
             var b = _data.Balance.Battle.Aftermath;
+            var t = _data.Balance.Treatment;
+            var rng = world.Rng[RngStream.Combat];
             foreach (var c in world.Characters.All.Where(c => c.Injury != InjuryLevel.None && c.Status != CharacterStatus.Dead).OrderBy(c => c.Id.Value).ToList())
             {
-                if (now < c.InjuryUntil) continue;
+                var injuryCause = c.InjuryFact.IsValid ? new[] { new CauseCandidate(c.InjuryFact, CauseKind.Trigger, 1f) } : null;
                 if (c.Injury == InjuryLevel.Dying)
                 {
-                    bool healer = world.Characters.All.Any(o => o != c && o.Status == CharacterStatus.Active && o.Injury < InjuryLevel.Severe
-                                                                && (o.Skill(b.TreatSkill)?.Level ?? 0) >= 1);
-                    if (healer)
-                    {
-                        c.Injury = InjuryLevel.Severe;
-                        c.InjuryUntil = now + (long)b.SevereDays * SimClock.MinutesPerDay;
-                        world.Log.Record(now, LogType.StateChange, "Treated", 3, new[] { c.Id }, textKey: "log.injury.Treated", textArgs: c.Name);
-                        c.DownWitnesses.Clear();
-                    }
-                    else Aftermath.Kill(world, _data, c, "Death");
+                    if (now < c.InjuryUntil || AI.Treatment.BeingTreated(world, c)) continue; // 치료 중이면 시한이 멈춘다
+                    Aftermath.Kill(world, _data, c, "Death", injuryCause);
                     continue;
                 }
+                if (c.Injury == InjuryLevel.Severe && now >= c.InjuryCheckAt && (!c.InjuryTreated || c.ComplicationPending))
+                {
+                    if (!c.InjuryTreated)
+                    {
+                        // 치료받지 못한 중상: 매일 사망 판정 (03 3.9)
+                        if (rng.Chance(t.SevereUntreatedDailyDeath)) { Aftermath.Kill(world, _data, c, "DiedOfWounds", injuryCause); continue; }
+                        c.InjuryChecks++;
+                        if (c.InjuryChecks >= t.SevereUntreatedDays)
+                        {
+                            c.Injury = InjuryLevel.Light; // 버텨 냈다
+                            c.InjuryUntil = now + (long)b.LightDays * SimClock.MinutesPerDay;
+                            world.Log.Record(now, LogType.StateChange, "WoundEased", 2, new[] { c.Id }, injuryCause, textKey: "log.injury.WoundEased", textArgs: c.Name);
+                            continue;
+                        }
+                        c.InjuryCheckAt = now + SimClock.MinutesPerDay;
+                        c.InjuryUntil = Math.Max(c.InjuryUntil, c.InjuryCheckAt); // 치료 전에는 낫지 않는다
+                        world.Log.Record(now, LogType.StateChange, "WoundFestering", 3, new[] { c.Id }, injuryCause, textKey: "log.injury.WoundFestering", textArgs: c.Name);
+                        continue;
+                    }
+                    // 치료받은 중상: 고비 한 번 (03 3.9)
+                    c.ComplicationPending = false;
+                    if (rng.Chance(AI.Treatment.ComplicationChance(t, c.TreatedSkill)))
+                    {
+                        var causes = c.TreatedFact.IsValid ? new[] { new CauseCandidate(c.InjuryFact, CauseKind.Trigger, 1f), new CauseCandidate(c.TreatedFact, CauseKind.Condition, 0.5f) } : injuryCause;
+                        Aftermath.Kill(world, _data, c, "DiedOfWounds", causes);
+                        continue;
+                    }
+                }
+                if (now < c.InjuryUntil || (c.Injury == InjuryLevel.Severe && !c.InjuryTreated)) continue;
                 c.Injury = InjuryLevel.None;
+                c.InjuryTreated = false;
                 world.Log.Record(now, LogType.StateChange, "Recovered", 2, new[] { c.Id }, textKey: "log.injury.Recovered", textArgs: c.Name);
             }
         }

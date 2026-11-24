@@ -281,7 +281,7 @@ namespace Talehold.Data.Dsl
         /// <summary>count 함수의 필터 (04 4.13 gate 어휘).</summary>
         public static readonly IReadOnlyCollection<string> GateCountFilters = new[]
         {
-            "talkable", "needsHelp", "patients", "residentsNear", "enemiesInReach", "injuredAllies", "enemiesNearZone",
+            "talkable", "needsHelp", "patients", "healers", "residentsNear", "enemiesInReach", "injuredAllies", "enemiesNearZone",
         };
 
         /// <summary>행동 gate의 어휘 (04 4.13). 기술 ID는 skills.json과 대조한다.</summary>

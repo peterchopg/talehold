@@ -22,8 +22,10 @@ namespace Talehold.Data
         public const string Outburst = "outburst";
         /// <summary>그 행동에 가산을 주는 가장 강한 동기의 대상 (04 4.6 L13·L15, 단계 12).</summary>
         public const string Motive = "motive";
+        /// <summary>치료할 환자: 빈사 또는 의무실에서 기다리는 미치료 부상자 (04 4.6 단계 9b, L10).</summary>
+        public const string Patient = "patient";
 
-        public static readonly IReadOnlyList<string> All = new[] { Social, Help, Outburst, Motive };
+        public static readonly IReadOnlyList<string> All = new[] { Social, Help, Outburst, Motive, Patient };
     }
 
     public static class ActionTargets
@@ -45,8 +47,10 @@ namespace Talehold.Data
         public const string Interact = "interact";
         /// <summary>대상 곁(targets.followDistance)으로 가서 durationMinutes 동안 머문다. 대상이 멀어지면 따라간다 (L13 찾아가기).</summary>
         public const string Follow = "follow";
+        /// <summary>환자 곁으로 가서 치료 시간(03 3.9) 동안 치료한다 (L10, 04 단계 9b).</summary>
+        public const string Treat = "treat";
 
-        public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander, Interact, Follow };
+        public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander, Interact, Follow, Treat };
     }
 
     /// <summary>전투 행동의 실행 종류 (04 4.7 구현 규칙). 행동 ID가 아니라 이 값으로 실행을 나눈다.</summary>
@@ -193,6 +197,8 @@ namespace Talehold.Data
         public string LabelKey { get; set; }
         /// <summary>대상 선택기 (04 4.8). 대상이 있는 행동은 선택기가 있어야 후보가 된다. 예: social.</summary>
         public string TargetSelector { get; set; }
+        /// <summary>근무 시간에 골라도 태업이 아니다 (04 4.9: 치료받기·치료하기).</summary>
+        public bool ShirkExempt { get; set; }
 
         /// <summary>의미 있는 결정의 중요도 (04 4.10). 0이면 결정 사실을 남기지 않는다.</summary>
         public int LogImportance { get; set; }
