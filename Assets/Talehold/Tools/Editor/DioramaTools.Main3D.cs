@@ -391,7 +391,7 @@ namespace Talehold.Tools.Editor
                     world.Events.Flush();
                     Settle(); world.Tick(); Settle();
                     boot.Markers.Selected = healer.Id; // 발밑 고리로 치유사를 가리킨다
-                    Settle();
+                    for (int k = 0; k < 4; k++) Settle(); // 방금 바뀐 클립의 전환이 끝나도록
                     var hp = boot.Residents.PositionOf(healer.Id); var dp = boot.Residents.PositionOf(dying.Id);
                     Debug.Log($"[Main3D] 치료 자세: 치유사 클립={boot.Residents.ClipOf(healer.Id)} 환자 클립={boot.Residents.ClipOf(dying.Id)} 거리={(hp.HasValue && dp.HasValue ? Vector3.Distance(hp.Value, dp.Value) : -1f):0.0} 칸거리={Talehold.Sim.Social.InteractionSystem.Distance(healer, dying):0.0}");
                     M3Shot(boot, outDir, "main3d_treat_scene", boot.Residents.PositionOf(dying.Id) ?? boot.Residents.PositionOf(healer.Id).Value, 160, 0.0f, hud: true);

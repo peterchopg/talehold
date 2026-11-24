@@ -18,6 +18,7 @@
     {"id": "stir_baked", "sheet": "life", "front": {"row": 0, "col": 6}, "frames": 2, "fps": 3, "loop": true, "holds": "tool", "fallback": "idle"},
     {"id": "serve", "tool": "jug", "sheet": "work", "front": {"row": 2, "col": 4}, "frames": 2, "fps": 2, "loop": true, "holds": "tool", "fallback": "serve_baked"},
     {"id": "serve_baked", "sheet": "life", "front": {"row": 1, "col": 0}, "frames": 2, "fps": 2, "loop": true, "holds": "tool", "fallback": "stir_baked"},
+    {"id": "treat", "like": "tend", "holds": "none", "fallback": "tend"},
     {"id": "tend", "sheet": "work", "front": {"row": 2, "col": 0}, "frames": 2, "fps": 2, "loop": true, "holds": "none", "fallback": "tend_baked"},
     {"id": "tend_baked", "sheet": "life", "front": {"row": 1, "col": 2}, "frames": 2, "fps": 2, "loop": true, "holds": "tool", "fallback": "sit"},
     {"id": "eat", "sheet": "life", "front": {"row": 1, "col": 4}, "frames": 2, "fps": 2, "loop": true, "holds": "tool", "fallback": "sit"},
