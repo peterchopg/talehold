@@ -69,13 +69,17 @@ namespace Talehold.Data
         public List<LineSetDef> LineSets { get; set; } = new List<LineSetDef>();
 
         /// <summary>줄 ID("항목.순번")의 문장. 없으면 null.</summary>
-        public string LineText(string lineId)
+        public string LineText(string lineId, string topicTextKey = null)
         {
             if (lineId == null) return null;
             int dot = lineId.LastIndexOf('.');
             if (dot < 0 || !int.TryParse(lineId.Substring(dot + 1), out int index)) return null;
             var set = LineSets.Find(s => s.Id == lineId.Substring(0, dot));
-            return set != null && index >= 0 && index < set.Lines.Count ? set.Lines[index] : null;
+            if (set == null || index < 0 || index >= set.Lines.Count) return null;
+            var line = set.Lines[index];
+            return set.RequiresTopic
+                ? (topicTextKey == null || !Strings.Has(topicTextKey) ? null : line.Replace(LineSetDef.TopicSlot, Strings.Get(topicTextKey)))
+                : line;
         }
         public JobDef Job(string id) => ById(Jobs, id, x => x.Id);
 

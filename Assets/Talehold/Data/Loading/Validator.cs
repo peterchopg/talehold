@@ -807,6 +807,9 @@ namespace Talehold.Data
                 foreach (var key in bubbles.Icons.Keys.Where(k => !interactionIds.Contains(k)).OrderBy(k => k, System.StringComparer.Ordinal))
                     errors.Add(new DataError("balance.json", $"bubbles.icons: 알 수 없는 상호작용 '{key}'"));
             }
+            if (data.Languages.ContainsKey(GameData.DefaultLanguage))
+                foreach (var interaction in data.Interactions.Where(x => x.TopicTextKey != null && !data.Strings.Has(x.TopicTextKey)))
+                    errors.Add(new DataError(src, $"{interaction.Id}: 화제 문구 키 '{interaction.TopicTextKey}'가 없습니다"));
             foreach (var bad in data.Interactions.Where(x => x.Emotion != null && !EmotionIds.All.Contains(x.Emotion)))
                 errors.Add(new DataError("interactions.json", $"{bad.Id}: 알 수 없는 emotion '{bad.Emotion}'"));
             foreach (var bad in data.MoodFactors.Where(x => x.Emotion != null && !EmotionIds.All.Contains(x.Emotion)))
@@ -909,7 +912,8 @@ namespace Talehold.Data
                 if (set.Lines.Count == 0 || set.Lines.Any(string.IsNullOrWhiteSpace)) errors.Add(new DataError(src, $"{at}: 빈 문장 없이 문장이 하나 이상 있어야 합니다"));
 
                 var parsed = new List<Dsl.DslExpr>();
-                bool ok = true;
+                bool ok = set.Lines.All(line => (line?.Contains(LineSetDef.TopicSlot) == true) == set.RequiresTopic);
+                if (!ok) errors.Add(new DataError(src, $"{at}: 모든 문장의 화제 자리표시자가 requiresTopic과 맞아야 합니다"));
                 foreach (var condition in set.Conditions)
                 {
                     try
@@ -991,6 +995,8 @@ namespace Talehold.Data
                 if (x.Importance < 1 || x.Importance > 5) errors.Add(new DataError(src, $"{at}: importance는 1~5"));
                 if (x.DurationMinutes <= 0) errors.Add(new DataError(src, $"{at}: durationMinutes는 양수"));
                 if (x.CooldownHours < 0f) errors.Add(new DataError(src, $"{at}: cooldownHours는 0 이상"));
+                if (x.CalmHours < 0f || x.OffenseRequiredHours < 0f)
+                    errors.Add(new DataError(src, $"{at}: calmHours와 offenseRequiredHours는 0 이상"));
                 if (x.SuccessChance.HasValue && (x.SuccessChance < 0f || x.SuccessChance > 1f)) errors.Add(new DataError(src, $"{at}: successChance는 0~1"));
                 if (x.Selectable && (x.Tendency == null || x.Tendency.Base < 0f)) errors.Add(new DataError(src, $"{at}: 고를 수 있는 상호작용은 0 이상의 tendency.base가 필요합니다"));
                 if (x.Tendency != null) Traits($"{at} tendency", x.Tendency.TraitMultipliers);
@@ -1018,6 +1024,8 @@ namespace Talehold.Data
                     var to = data.Interaction(x.Escalate.To ?? "");
                     if (to == null) errors.Add(new DataError(src, $"{at}: escalate.to '{x.Escalate.To}'가 없습니다"));
                     if (x.Escalate.Chance < 0f || x.Escalate.Chance > 1f) errors.Add(new DataError(src, $"{at}: escalate.chance는 0~1"));
+                    if (x.Escalate.PreviousFailureHours < 0f)
+                        errors.Add(new DataError(src, $"{at}: escalate.previousFailureHours는 0 이상"));
                     Traits($"{at} escalate", x.Escalate.TraitMultipliers);
                     x.Escalate.ParsedCondition = Parse($"{at} escalate", x.Escalate.Condition);
                 }

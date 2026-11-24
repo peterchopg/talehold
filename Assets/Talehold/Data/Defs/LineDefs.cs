@@ -10,6 +10,8 @@ namespace Talehold.Data
         public string Id { get; set; }
         /// <summary>상호작용 결과: 성공이면 상호작용 ID, 실패면 "ID.fail".</summary>
         public string Key { get; set; }
+        public const string TopicSlot = "{화제}";
+        public bool RequiresTopic { get; set; }
         public List<string> Conditions { get; set; } = new List<string>();
         public List<string> Lines { get; set; } = new List<string>();
 

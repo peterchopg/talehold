@@ -16,6 +16,8 @@ namespace Talehold.Sim.Social
         readonly SortedDictionary<string, long> _last = new SortedDictionary<string, long>(StringComparer.Ordinal);
         readonly SortedDictionary<string, int> _today = new SortedDictionary<string, int>(StringComparer.Ordinal);
         readonly SortedDictionary<string, int> _workedNear = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        readonly SortedDictionary<(int Observer, int Subject), (InjuryLevel Level, EntryId Fact)> _injuries =
+            new SortedDictionary<(int Observer, int Subject), (InjuryLevel Level, EntryId Fact)>();
 
         static string Pair(CharacterId a, CharacterId b) => a.Value < b.Value ? $"{a.Value}|{b.Value}" : $"{b.Value}|{a.Value}";
 
@@ -37,6 +39,15 @@ namespace Talehold.Sim.Social
         public IEnumerable<KeyValuePair<string, long>> LastTicks => _last;
         public IEnumerable<KeyValuePair<string, int>> TodayCounts => _today;
         public IEnumerable<KeyValuePair<string, int>> WorkedNear => _workedNear;
+
+        public (InjuryLevel Level, EntryId Fact)? KnownInjury(CharacterId observer, CharacterId subject) =>
+            _injuries.TryGetValue((observer.Value, subject.Value), out var known) ? known : ((InjuryLevel, EntryId)?)null;
+
+        internal void RecordInjuryObservation(CharacterId observer, CharacterId subject, InjuryLevel level, EntryId fact)
+            => _injuries[(observer.Value, subject.Value)] = (level, fact);
+
+        internal IEnumerable<KeyValuePair<(int Observer, int Subject), (InjuryLevel Level, EntryId Fact)>> InjuryObservations
+            => _injuries;
     }
 
     /// <summary>
@@ -79,6 +90,53 @@ namespace Talehold.Sim.Social
         {
             int dx = a.Position.X - b.Position.X, dy = a.Position.Y - b.Position.Y;
             return (float)Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        /// <summary>가까운 생활 대화를 시도할 때 드러난 부상을 두 사람이 각자의 기록에 남긴다.</summary>
+        internal void ObserveEncounter(World world, Character a, Character b)
+        {
+            if (world.Run.Phase != Talehold.Sim.Run.RunPhase.Life || a.Id == b.Id ||
+                a.Status != CharacterStatus.Active || b.Status != CharacterStatus.Active ||
+                a.Activity == Activity.Sleeping || b.Activity == Activity.Sleeping ||
+                Distance(a, b) > _b.ApproachDistance || !HasClearEncounter(world, a.Position, b.Position)) return;
+
+            if (a.Injury != InjuryLevel.Dying) ObserveInjury(world, a, b);
+            if (b.Injury != InjuryLevel.Dying) ObserveInjury(world, b, a);
+        }
+
+        static bool HasClearEncounter(World world, Tile from, Tile to)
+        {
+            var grid = world.Map?.Grid;
+            if (grid == null) return true;
+
+            int x = from.X, y = from.Y;
+            int dx = Math.Abs(to.X - x), dy = Math.Abs(to.Y - y);
+            int stepX = Math.Sign(to.X - x), stepY = Math.Sign(to.Y - y);
+            int error = dx - dy;
+            while (x != to.X || y != to.Y)
+            {
+                int twiceError = 2 * error;
+                int lastX = x, lastY = y;
+                if (twiceError > -dy) { error -= dy; x += stepX; }
+                if (twiceError < dx) { error += dx; y += stepY; }
+                if (x != lastX && y != lastY &&
+                    !grid.IsWalkable(new Tile(x, lastY)) && !grid.IsWalkable(new Tile(lastX, y))) return false;
+                if ((x != to.X || y != to.Y) && !grid.IsWalkable(new Tile(x, y))) return false;
+            }
+            return true;
+        }
+
+        static void ObserveInjury(World world, Character observer, Character subject)
+        {
+            var previous = world.Interactions.KnownInjury(observer.Id, subject.Id);
+            var level = subject.Injury;
+            if (previous?.Level == level || previous == null && level == InjuryLevel.None) return;
+            var causes = previous.HasValue
+                ? new[] { new CauseCandidate(previous.Value.Fact, CauseKind.Condition, 1f) } : null;
+            var fact = world.Log.Record(world.Clock.Tick, LogType.StateChange, "ObservedInjury", 1,
+                new[] { observer.Id, subject.Id }, causes, textKey: "log.observed_injury." + level,
+                textArgs: new[] { observer.Name, subject.Name });
+            world.Interactions.RecordInjuryObservation(observer.Id, subject.Id, level, fact.Id);
         }
 
         /// <summary>04 4.8 사교 대상 점수가 가장 높은 대화 가능 주민(범위 안, 쌍 하루 상한 남음). 동률이면 ID 순.</summary>
@@ -142,7 +200,8 @@ namespace Talehold.Sim.Social
                 if (w > 0f) options.Add((x, w));
             }
             if (options.Count == 0) return null;
-            return Run(world, self, target, Pick(options, rng), ctx, null);
+            var chosen = Pick(options, rng);
+            return Run(world, self, target, chosen, ctx, CausesOfChoice(world, self, target, chosen, ctx));
         }
 
         /// <summary>
@@ -152,6 +211,8 @@ namespace Talehold.Sim.Social
         public float TendencyWeight(World world, Character self, Character target, InteractionDef x, InteractionContext ctx = null)
         {
             if (!x.Selectable) return 0f;
+            if (x.CalmHours > 0f && InCalmPeriod(world, self, target, x.CalmHours)) return 0f;
+            if (x.OffenseRequiredHours > 0f && ApologyCause(world, self, target, x.OffenseRequiredHours) == null) return 0f;
             ctx = ctx ?? new InteractionContext(world, self, target);
             if (x.Condition != null && (x.ParsedCondition == null || !DslEvaluator.Test(x.ParsedCondition, ctx))) return 0f;
             long last = world.Interactions.LastTick(self.Id, target.Id, x.Id);
@@ -166,24 +227,33 @@ namespace Talehold.Sim.Social
         /// 정해진 상호작용 (05 5.3 구현 규칙, 04 4.6 단계 9a): 추첨·조건·쿨다운 없이 kind를 한다. cause가 있으면 사실의 원인(결정 사실).
         /// </summary>
         public long InteractAs(World world, Character self, Character target, InteractionDef kind, EntryId? cause)
-            => Run(world, self, target, kind, new InteractionContext(world, self, target), cause);
+            => Run(world, self, target, kind, new InteractionContext(world, self, target),
+                cause.HasValue ? new[] { new CauseCandidate(cause.Value, CauseKind.Trigger, 1f) } : null);
 
-        long Run(World world, Character self, Character target, InteractionDef kind, InteractionContext ctx, EntryId? cause)
+        long Run(World world, Character self, Character target, InteractionDef kind, InteractionContext ctx, IEnumerable<CauseCandidate> causes)
         {
             var rng = world.Rng[RngStream.Social];
             long now = world.Clock.Tick;
-            var fact = Resolve(world, self, target, kind, rng, cause);
+            var fact = Resolve(world, self, target, kind, rng, causes);
             long until = now + kind.DurationMinutes;
 
             // 악화: 실패한 언쟁(또는 onSuccess면 성공한 폭발)이 조건을 만족하면 확률로 주먹다짐 (5.3).
             var esc = kind.Escalate;
             if (esc != null && fact.success == esc.OnSuccess && (esc.ParsedCondition == null || DslEvaluator.Test(esc.ParsedCondition, ctx)))
             {
+                var previous = esc.PreviousFailureHours > 0f
+                    ? LatestBetween(world, self, target, esc.PreviousFailureHours, e => e.Id.Value < fact.entry.Id.Value &&
+                        (IsRepair(e) || e.SubType == kind.Id))
+                    : null;
                 float chance = esc.Chance * TraitProduct(self, esc.TraitMultipliers) * TraitProduct(target, esc.TraitMultipliers);
-                if (rng.NextDouble() < chance)
+                bool hasPriorFailure = previous != null && previous.SubType == kind.Id && Failed(previous)
+                    && now - previous.Tick >= kind.DurationMinutes;
+                if ((esc.PreviousFailureHours <= 0f || hasPriorFailure) && rng.NextDouble() < chance)
                 {
                     var to = _data.Interaction(esc.To);
-                    Resolve(world, self, target, to, rng, fact.entry.Id);
+                    var escalationCauses = new List<CauseCandidate> { new CauseCandidate(fact.entry.Id, CauseKind.Trigger, 1f) };
+                    if (previous != null) escalationCauses.Add(new CauseCandidate(previous.Id, CauseKind.Condition, 1f));
+                    Resolve(world, self, target, to, rng, escalationCauses);
                     until += to.DurationMinutes;
                 }
             }
@@ -193,30 +263,161 @@ namespace Talehold.Sim.Social
             return until;
         }
 
-        (LogEntry entry, bool success) Resolve(World world, Character self, Character target, InteractionDef kind, Pcg32 rng, EntryId? trigger)
+        (LogEntry entry, bool success) Resolve(World world, Character self, Character target, InteractionDef kind, Pcg32 rng, IEnumerable<CauseCandidate> causes)
         {
             bool success = !kind.SuccessChance.HasValue || rng.NextDouble() < SuccessChance(world, self, target, kind);
-            return (ApplyOutcome(world, self, target, kind, success, trigger), success);
+            return (RecordOutcome(world, self, target, kind, success, causes), success);
         }
+
+        static bool Failed(LogEntry e) => e.TextKey?.EndsWith(".fail", StringComparison.Ordinal) == true;
+
+        bool IsRepair(LogEntry e) => !Failed(e) && _data.Interaction(e.SubType)?.RepairsOnSuccess == true;
+
+        bool IsOffense(LogEntry e, CharacterId actor)
+        {
+            var kind = _data.Interaction(e.SubType);
+            if (kind == null) return false;
+            if (Failed(e)) return kind.BothOffendOnFailure;
+            return kind.BothOffendOnSuccess || kind.OffendsOnSuccess && e.Actors[0] == actor;
+        }
+
+        bool InCalmPeriod(World world, Character self, Character target, float hours)
+        {
+            var latest = LatestBetween(world, self, target, hours,
+                e => !Failed(e) && _data.Interaction(e.SubType)?.CalmsOnSuccess == true || IsOffense(e, target.Id));
+            return latest != null && !IsOffense(latest, target.Id);
+        }
+
+        LogEntry ApologyCause(World world, Character self, Character target, float hours)
+        {
+            var latest = LatestBetween(world, self, target, hours, e => IsRepair(e) || IsOffense(e, self.Id));
+            return latest != null && !IsRepair(latest) ? latest : null;
+        }
+
+        static LogEntry LatestBetween(World world, Character self, Character target, float hours, Func<LogEntry, bool> matches)
+        {
+            long first = world.Clock.Tick - (long)(hours * SimClock.MinutesPerHour);
+            LogEntry latest = null;
+            foreach (var list in new[] { world.Log.Permanent, world.Log.Volatile })
+                for (int i = list.Count - 1; i >= 0; i--)
+                {
+                    var e = list[i];
+                    if (e.Tick < first || latest != null && e.Id.Value <= latest.Id.Value) break;
+                    if (e.Type != LogType.Interaction || e.Actors.Count != 2) continue;
+                    var a = e.Actors[0];
+                    var b = e.Actors[1];
+                    if ((a == self.Id && b == target.Id || a == target.Id && b == self.Id) && matches(e))
+                    {
+                        latest = e;
+                        break;
+                    }
+                }
+            return latest;
+        }
+
+        List<CauseCandidate> CausesOfChoice(World world, Character self, Character target, InteractionDef kind, InteractionContext ctx)
+        {
+            var causes = new List<CauseCandidate>();
+            if (kind.OffenseRequiredHours > 0f)
+            {
+                var offense = ApologyCause(world, self, target, kind.OffenseRequiredHours);
+                if (offense != null)
+                {
+                    causes.Add(new CauseCandidate(offense.Id, CauseKind.Trigger, 1f));
+                    return causes;
+                }
+            }
+
+            if (kind.ParsedCondition == null) return causes;
+            var sources = new List<SourceRef>();
+            if (!DslEvaluator.Test(kind.ParsedCondition, ctx, sources)) return causes;
+            float share = 1f / Math.Max(1, sources.Count);
+            long now = world.Clock.Tick;
+            foreach (var source in sources)
+            {
+                var owner = world.Characters.Get(new CharacterId(source.OwnerId));
+                if (owner == null) continue;
+                EntryId? background = null;
+                switch (source.Type)
+                {
+                    case SourceType.Memory:
+                        background = owner.Memories.Items.FirstOrDefault(m => m.Id.Value == source.Key)?.CauseEntry;
+                        break;
+                    case SourceType.Motive:
+                        background = new EntryId(source.Key);
+                        break;
+                    case SourceType.Trait:
+                        var trait = owner.Traits[source.Key];
+                        if (_traits.TryGetValue(trait, out var definition))
+                            background = RecordBasis(world, self, target, "trait", owner.Name, definition.Name);
+                        break;
+                    case SourceType.ValueGap:
+                        var counterpart = world.Characters.Get(new CharacterId(source.Key));
+                        if (counterpart != null)
+                            background = RecordBasis(world, self, target, "values", owner.Name, counterpart.Name,
+                                InteractionContext.ValueGap(owner, counterpart).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        break;
+                    case SourceType.Ledger:
+                        TrackedValue tracked;
+                        Character other = null;
+                        string axis = null;
+                        if (RelationLedgerKey.Is(source.Key))
+                        {
+                            var key = RelationLedgerKey.Decode(source.Key);
+                            other = world.Characters.Get(new CharacterId(key.target));
+                            axis = key.axis;
+                            tracked = other == null ? null : world.Relations.Get(owner.Id, other.Id)?.Axis(axis);
+                        }
+                        else tracked = owner.Tracked(source.Key);
+                        if (tracked == null) break;
+                        int sign = tracked.Value < 0f ? -1 : 1;
+                        var top = tracked.Ledger.TopContributors(2, sign, now).Where(c => world.Log.Get(c.entry) != null).ToList();
+                        foreach (var (entry, weight) in top)
+                            causes.Add(new CauseCandidate(entry, CauseKind.Condition, share * weight));
+                        if (top.Count == 0)
+                        {
+                            var value = tracked.Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+                            background = other != null
+                                ? RecordBasis(world, self, target, "relation." + axis, owner.Name, other.Name, value)
+                                : RecordBasis(world, self, target, "stress", owner.Name, value);
+                        }
+                        break;
+                }
+                if (background.HasValue) causes.Add(new CauseCandidate(background.Value, CauseKind.Condition, share));
+            }
+            return causes;
+        }
+
+        static EntryId RecordBasis(World world, Character self, Character target, string kind, params string[] args)
+            => world.Log.Record(world.Clock.Tick, LogType.StateChange, "SocialContext", 1, new[] { self.Id, target.Id },
+                textKey: "log.social_basis." + kind, textArgs: args).Id;
 
         /// <summary>
         /// 결과 처리 (5.3 순서): 사실 → 관계 → 기분 → 스트레스·욕구 → 사교 회복 → 라벨. 판정 없이 결과를 정해 부를 수도 있다
         /// (스토리렛이 상호작용을 일으킬 때, 테스트).
         /// </summary>
         public LogEntry ApplyOutcome(World world, Character self, Character target, InteractionDef kind, bool success, EntryId? trigger = null)
+            => RecordOutcome(world, self, target, kind, success,
+                trigger.HasValue ? new[] { new CauseCandidate(trigger.Value, CauseKind.Trigger, 1f) } : null);
+
+        LogEntry RecordOutcome(World world, Character self, Character target, InteractionDef kind, bool success, IEnumerable<CauseCandidate> causes)
         {
             long now = world.Clock.Tick;
-
-            var causes = trigger.HasValue ? new[] { new CauseCandidate(trigger.Value, CauseKind.Trigger, 1f) } : null;
             var entry = world.Log.Record(now, LogType.Interaction, kind.Id, kind.Importance, new[] { self.Id, target.Id }, causes,
                 textKey: "log.interaction." + kind.Id + (success ? "" : ".fail"), textArgs: new[] { self.Name, target.Name });
-            // 대사 (5.9): 관계가 바뀌기 전 상태로 고른다. 화자 = 시도자.
-            entry.LineId = _lines.Pick(world, self, target, LineKeys.For(kind.Id, success));
+            // 대사는 관계가 바뀌기 전 상태로 고른다.
+            bool reply = !success && kind.TargetSpeaksOnFailure;
+            entry.LineTopicTextKey = TopicTextKey(world, entry);
+            entry.LineId = _lines.Pick(world, reply ? target : self, reply ? self : target,
+                LineKeys.For(kind.Id, success), entry.LineTopicTextKey != null);
 
             foreach (var e in success ? kind.Success : kind.Failure) Apply(world, self, target, e, entry.Id);
 
-            // 상호작용 1회: 두 사람 모두 사교 회복 (03 3.9), 마지막 상호작용 시각, 라벨 재계산.
-            foreach (var c in new[] { self, target }) AddNeed(c, NeedIds.Social, _b.SocialRestore);
+            if (success && kind.RestoresSocialOnSuccess)
+            {
+                AddNeed(self, NeedIds.Social, _b.SocialRestore);
+                AddNeed(target, NeedIds.Social, _b.SocialRestore);
+            }
             foreach (var r in new[] { world.Relations.Get(self.Id, target.Id), world.Relations.Get(target.Id, self.Id) })
             {
                 if (r == null) continue;
@@ -225,6 +426,20 @@ namespace Talehold.Sim.Social
             }
             world.Interactions.Record(self.Id, target.Id, kind.Id, now);
             return entry;
+        }
+
+        string TopicTextKey(World world, LogEntry entry)
+        {
+            foreach (var link in entry.Causes)
+            {
+                if (link.Kind != CauseKind.Trigger) continue;
+                var cause = world.Log.Get(link.Entry);
+                if (cause?.Type != LogType.Interaction || cause.Actors.Count != 2) continue;
+                if (!cause.Actors.Contains(entry.Actors[0]) || !cause.Actors.Contains(entry.Actors[1])) continue;
+                var key = _data.Interaction(cause.SubType)?.TopicTextKey;
+                if (key != null) return key;
+            }
+            return null;
         }
 
         /// <summary>5.3 성공 판정. 고정 확률이면 보정 없음. 5%~95%.</summary>
@@ -354,12 +569,21 @@ namespace Talehold.Sim.Social
             if (path.Count == 1) return DslValue.OfEntity(c.Id.Value);
             switch (path[1])
             {
-                case "stress": return DslValue.Of(c.Stress);
+                case "stress":
+                    sources.Add(new SourceRef(SourceType.Ledger, c.Id.Value, LedgerKind.Stress));
+                    return DslValue.Of(c.Stress);
                 case "mood": return DslValue.Of(c.Mood);
                 case "cha": return DslValue.Of(c.Stats[StatId.Cha]);
                 case "race": return DslValue.Of(c.RaceId);
                 default: throw new NotSupportedException($"상호작용 조건에는 '{string.Join(".", path)}'가 없습니다");
             }
+        }
+
+        internal static int ValueGap(Character a, Character b)
+        {
+            int gap = 0;
+            for (int i = 0; i < a.Values.Length; i++) gap = Math.Max(gap, Math.Abs(a.Values[i] - b.Values[i]));
+            return gap;
         }
 
         public DslValue Call(string name, IReadOnlyList<DslValue> args, string member, List<SourceRef> sources)
@@ -380,9 +604,8 @@ namespace Talehold.Sim.Social
                 case "valueGap":
                     var a = _world.Characters.Get(new CharacterId(args[0].Entity));
                     var b = _world.Characters.Get(new CharacterId(args[1].Entity));
-                    int gap = 0;
-                    for (int i = 0; i < a.Values.Length; i++) gap = Math.Max(gap, Math.Abs(a.Values[i] - b.Values[i]));
-                    return DslValue.Of(gap);
+                    sources.Add(new SourceRef(SourceType.ValueGap, a.Id.Value, b.Id.Value));
+                    return DslValue.Of(ValueGap(a, b));
                 case "memory": // 그 사람에 대한 기억 (05 5.3 화해의 근거)
                 {
                     var holder = _world.Characters.Get(new CharacterId(args[0].Entity));

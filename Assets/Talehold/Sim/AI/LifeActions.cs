@@ -173,6 +173,7 @@ namespace Talehold.Sim.AI
 
             if (Social.InteractionSystem.Distance(c, target) <= _approach)
             {
+                _interactions.ObserveEncounter(world, c, target);
                 c.Move.Clear();
                 // 정해진 상호작용(돕기·폭발, 04 4.6 단계 9a): 대상은 묶여 있지만 않으면 된다. 원인 = 이 행동의 결정 사실.
                 var forced = a.Def.Exec.Interaction != null ? _data.Interaction(a.Def.Exec.Interaction) : null;

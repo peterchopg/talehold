@@ -58,6 +58,12 @@
   {"id": "outburst_basic", "key": "outburst", "conditions": [], "lines": ["더는 못 참아!", "너 때문에 다 엉망이야!", "저리 비켜!"]},
   {"id": "reconcile_basic", "key": "reconcile", "conditions": [], "lines": ["우리 그만 털어 버리자.", "그때 일은… 잊자.", "같이 버텨 왔잖아."]},
   {"id": "reconcile_fail", "key": "reconcile.fail", "conditions": [], "lines": ["아직은 아니야.", "그렇게 쉽게는 안 돼."]},
-  {"id": "apologize_basic", "key": "apologize", "conditions": [], "lines": ["그때는 내가 미안했어.", "내 말이 심했어. 미안해.", "사과할게. 진심이야."]},
+  {"id": "apologize_topic_kind", "key": "apologize", "requiresTopic": true, "conditions": ["has(speaker, 'kind')"],
+    "lines": ["{화제} 내 잘못이야. 미안해.", "{화제} 정말 미안해."]},
+  {"id": "apologize_topic_proud", "key": "apologize", "requiresTopic": true, "conditions": ["has(speaker, 'proud')"],
+    "lines": ["{화제}… 내가 지나쳤어."]},
+  {"id": "apologize_topic_plain", "key": "apologize", "requiresTopic": true, "conditions": [],
+    "lines": ["{화제} 내 잘못이야.", "{화제} 미안해."]},
+  {"id": "apologize_basic", "key": "apologize", "conditions": [], "lines": ["그때는 내가 미안했어.", "내가 잘못했어. 미안해.", "사과할게. 진심이야."]},
   {"id": "apologize_fail", "key": "apologize.fail", "conditions": [], "lines": ["사과한다고 다 되는 줄 알아?", "…말로만?"]}
 ]

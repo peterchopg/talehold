@@ -62,6 +62,7 @@ namespace Talehold.Sim.Log
         public IReadOnlyList<string> TextArgs { get; }
         /// <summary>말풍선 대사의 줄 ID (05 5.9). 상호작용 사실에만, 고를 줄이 없으면 null.</summary>
         public string LineId { get; internal set; }
+        public string LineTopicTextKey { get; internal set; }
 
         internal LogEntry(EntryId id, long tick, LogType type, string subType, IReadOnlyList<CharacterId> actors, int importance,
             Tier tier, IReadOnlyList<CauseLink> causes, LogFlags flags, string textKey, IReadOnlyList<string> textArgs)
