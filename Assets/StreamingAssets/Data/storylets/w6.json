@@ -3,7 +3,7 @@
     "id": "nightmare",
     "category": "personal",
     "trigger": { "type": "hourly" },
-    "roles": [ { "name": "sufferer", "filter": "self.stress >= 60", "priority": "self.stress" } ],
+    "roles": [ { "name": "sufferer", "filter": "self.stress >= 60 && (has(self, 'war_trauma') || memory(self, 'FriendDied') || memory(self, 'WitnessedDeath') || self.injured)", "priority": "self.stress" } ],
     "weight": 2,
     "cooldownDays": 3,
     "cooldownScope": "perRole:sufferer",
@@ -30,7 +30,7 @@
     "trigger": { "type": "hourly" },
     "roles": [
       { "name": "accuser", "filter": "self.stress >= 30" },
-      { "name": "accused", "filter": "relation(accuser, self).affinity <= -10" }
+      { "name": "accused", "filter": "relation(accuser, self).affinity <= -20 && (memory(accuser, 'Insulted', self) || memory(accuser, 'Fought', self))" }
     ],
     "weight": 2,
     "cooldownDays": 2,
@@ -108,8 +108,8 @@
     "id": "rest_request",
     "category": "decision",
     "trigger": { "type": "hourly" },
-    "roles": [ { "name": "worker", "filter": "self.stress >= 55 && self.job != 'none'", "priority": "self.stress" } ],
-    "weight": 6,
+    "roles": [ { "name": "worker", "filter": "self.stress >= 55 && self.job != 'none' && (self.fatigue >= 70 || self.grievance >= 8)", "priority": "self.stress" } ],
+    "weight": 3,
     "cooldownDays": 4,
     "cooldownScope": "perRole:worker",
     "decision": {

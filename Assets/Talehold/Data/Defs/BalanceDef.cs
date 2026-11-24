@@ -113,6 +113,8 @@ namespace Talehold.Data
         public int ShirkImportance { get; set; } = 3;
         /// <summary>근무 시간에 골라도 태업이 아닌 활동 (생리적 필요, 04 4.9 면제 행동).</summary>
         public List<string> ExemptActivities { get; set; } = new List<string>();
+        /// <summary>마음의 짐 입력(self.burden)이 1이 되는 크기 (17.2 N1).</summary>
+        public float BurdenInputMax { get; set; } = 25f;
     }
 
     /// <summary>balance.json의 seats 블록 (15.3 사교적 자리 고르기·단골 자리). 기본값은 명세 값.</summary>

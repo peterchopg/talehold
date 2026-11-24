@@ -208,10 +208,23 @@ namespace Talehold.Sim.AI
         void Relieve(World world, Character c, ExecDef exec)
         {
             long now = world.Clock.Tick;
-            string place = PlaceOf(world, exec, c, _data);
-            string placeName = place == null ? "" : FacilityOrders.PlaceName(_data, place);
-            var fact = world.Log.Record(now, LogType.StateChange, "StressRelieved", 1, new[] { c.Id },
-                textKey: "log.action.StressRelieved", textArgs: new[] { c.Name, placeName });
+            LogEntry fact;
+            if (exec.ReliefKey != null)
+            {
+                // 혼자 화풀이 (17.2 N1): 문구와 원인은 마음의 짐(가장 무거운 부정 기분 요인)
+                var (burden, _) = Burden.Heaviest(c);
+                string what = burden == null ? "" : _data.MoodFactors.Find(m => m.Id == burden.DefId)?.Name ?? burden.DefId;
+                var causes = burden != null && burden.Source.Value != 0 ? new[] { new CauseCandidate(burden.Source, CauseKind.Condition, 1f) } : null;
+                fact = world.Log.Record(now, LogType.StateChange, "StressRelieved", 1, new[] { c.Id }, causes,
+                    textKey: exec.ReliefKey, textArgs: new[] { c.Name, what });
+            }
+            else
+            {
+                string place = PlaceOf(world, exec, c, _data);
+                string placeName = place == null ? "" : FacilityOrders.PlaceName(_data, place);
+                fact = world.Log.Record(now, LogType.StateChange, "StressRelieved", 1, new[] { c.Id },
+                    textKey: "log.action.StressRelieved", textArgs: new[] { c.Name, placeName });
+            }
             c.StressTrack.Change(fact.Id, -exec.StressRelief, now);
         }
 

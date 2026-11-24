@@ -239,7 +239,8 @@ namespace Talehold.Data.Dsl
                  .Path(n + ".stress", DslKind.Number).Path(n + ".loyalty", DslKind.Number).Path(n + ".mood", DslKind.Number)
                  .Path(n + ".race", DslKind.String).Path(n + ".job", DslKind.String).Path(n + ".age", DslKind.String)
                  .Path(n + ".skill.{skill}", DslKind.Number).Path(n + ".skill.{skill}.interest", DslKind.String)
-                 .Path(n + ".need.{need}", DslKind.Number);
+                 .Path(n + ".need.{need}", DslKind.Number)
+                 .Path(n + ".fatigue", DslKind.Number).Path(n + ".grievance", DslKind.Number).Path(n + ".injured", DslKind.Bool); // 17.8 근거 어휘
             }
             v.Path("day", DslKind.Number).Path("phase", DslKind.String)
              .Path("fortress.cohesion", DslKind.Number).Path("fortress.mood", DslKind.Number)
@@ -292,6 +293,9 @@ namespace Talehold.Data.Dsl
                 .Path("self.hasPassion", DslKind.Bool)
                 .Path("self.wallet", DslKind.Number)
                 .Path("self.stress", DslKind.Number)
+                .Path("self.burden", DslKind.Number)
+                .Path("self.grievance", DslKind.Number)
+                .Path("self.arrears", DslKind.Number)
                 .Path("self.loyalty", DslKind.Number)
                 .Path("self.fear", DslKind.Number)
                 .Path("self.injury", DslKind.Number)
