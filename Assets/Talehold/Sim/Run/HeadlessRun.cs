@@ -193,6 +193,17 @@ namespace Talehold.Sim.Run
         public double MotiveResolvedShare => MotivesFormed == 0 ? 0 : (double)MotivesResolved / MotivesFormed;
         /// <summary>생활 태업 사실 수 (04 4.9).</summary>
         public int Shirks;
+        /// <summary>스트레스 예산 실측 (18.4 단계 2): 기분 요인별 켜진 분(주민·분), 평균 기분, 하루 스트레스의 기분 몫·사건 몫(오름·내림).</summary>
+        public SortedDictionary<string, long> MoodFactorMinutes = new SortedDictionary<string, long>(StringComparer.Ordinal);
+        public long ResidentMinutes;
+        public double MoodSum;
+        public double StressFromMood, StressDirectUp, StressDirectDown;
+        public double MoodAverage => ResidentMinutes == 0 ? 0 : MoodSum / ResidentMinutes;
+        double PerResidentDay(double v) => ResidentMinutes == 0 ? 0 : v / (ResidentMinutes / (double)SimClock.MinutesPerDay);
+        public double StressFromMoodPerDay => PerResidentDay(StressFromMood);
+        public double StressDirectUpPerDay => PerResidentDay(StressDirectUp);
+        public double StressDirectDownPerDay => PerResidentDay(StressDirectDown);
+        public double MoodFactorShare(string id) => ResidentMinutes == 0 ? 0 : (MoodFactorMinutes.TryGetValue(id, out var v) ? v : 0) / (double)ResidentMinutes;
         public int Injuries;
         public int Battles;
         public double BattleSecondsAverage;
@@ -313,6 +324,8 @@ namespace Talehold.Sim.Run
             long brokeSum = 0;
             int brokeSamples = 0;
             double cohesionSum = 0, supportSum = 0, tensionSum = 0;
+            var stateModel = new Characters.CharacterStateSystem(data); // 기분 몫 계산용 (18.4)
+            var lastStress = new Dictionary<CharacterId, float>();
             long metricSamples = 0;
             while (world.Clock.Tick < endClock && !Ended(world.Run.Phase))
             {
@@ -360,6 +373,21 @@ namespace Talehold.Sim.Run
                         if (c.Needs[i] < critical) m.CriticalNeedMinutes[i]++;
                     stressSum += c.Stress;
                     stressSamples++;
+                    // 스트레스 예산 실측 (18.4 단계 2): 지난 분 대비 변화 = 기분 몫(공식) + 사건 몫(나머지)
+                    m.ResidentMinutes++;
+                    m.MoodSum += c.Mood;
+                    string seen = "";
+                    foreach (var f in c.MoodFactors.Items)
+                        if (seen.IndexOf("|" + f.DefId + "|", StringComparison.Ordinal) < 0) { seen += "|" + f.DefId + "|"; Increment64(m.MoodFactorMinutes, f.DefId); }
+                    if (lastStress.TryGetValue(c.Id, out float before))
+                    {
+                        float moodPart = stateModel.MoodStressPerMinute(c);
+                        float clamped = Math.Max(-before, Math.Min(100f - before, moodPart));
+                        float direct = c.Stress - before - clamped;
+                        m.StressFromMood += clamped;
+                        if (direct > 0) m.StressDirectUp += direct; else m.StressDirectDown += direct;
+                    }
+                    lastStress[c.Id] = c.Stress;
                     if (c.Stress > m.StressMax) m.StressMax = c.Stress;
                 }
             }
@@ -385,6 +413,8 @@ namespace Talehold.Sim.Run
             m.StateHash = StateHasher.HashText(world);
             return m;
         }
+
+        static void Increment64(SortedDictionary<string, long> d, string key) => d[key] = (d.TryGetValue(key, out var v) ? v : 0) + 1;
 
         static bool Ended(RunPhase p) => p == RunPhase.Fallen || p == RunPhase.Ending || p == RunPhase.Chronicle || p == RunPhase.Over;
 
@@ -483,6 +513,12 @@ namespace Talehold.Sim.Run
             foreach (var k in runs.SelectMany(r => r.MotivesByType.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
                 Row($"동기 {k} (런 합)", r => r.MotivesByType.TryGetValue(k, out var v) ? v : 0);
             Row("생활 태업 (04 4.9)", r => r.Shirks);
+            Row("평균 기분 (18.4 스트레스 예산)", r => r.MoodAverage);
+            Row("하루 스트레스: 기분 몫", r => r.StressFromMoodPerDay);
+            Row("하루 스트레스: 사건 몫 오름", r => r.StressDirectUpPerDay);
+            Row("하루 스트레스: 사건 몫 내림", r => r.StressDirectDownPerDay);
+            foreach (var k in runs.SelectMany(r => r.MoodFactorMinutes.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                Row($"기분 요인 켜진 비율 {k}", r => r.MoodFactorShare(k));
             Row("결정 사건/4일", r => r.DecisionsPerFourDays);
             Row("임계 사실", r => r.ThresholdFacts);
             Row("걷는 시간 비율", r => r.WalkingShare);
