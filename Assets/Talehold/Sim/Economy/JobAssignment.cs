@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Characters;
@@ -51,6 +52,10 @@ namespace Talehold.Sim.Economy
             if (churn != null && c.JobChangedTick >= 0 && now - c.JobChangedTick < (long)jc.ChurnDays * SimClock.MinutesPerDay)
                 c.MoodFactors.Add(churn, now, 1f, 0, cause);
 
+            // 직전 직무와 그 기간 (04 4.9 직무 불만 "잘하던 일에서 떼임"). 런 시작 직무는 0틱부터 센다.
+            c.PreviousJobId = c.JobId;
+            c.PreviousJobDays = (int)((now - Math.Max(0L, c.JobChangedTick)) / SimClock.MinutesPerDay);
+            c.JobChangeFact = cause;
             c.JobId = job;
             c.JobChangedTick = now;
             c.ProductionProgress = 0f; // 이전 직무의 진행도는 새 직무 산출이 아니다

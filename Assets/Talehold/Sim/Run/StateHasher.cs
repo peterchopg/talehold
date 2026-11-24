@@ -157,7 +157,7 @@ namespace Talehold.Sim.Run
               .Append(" fat ").Append(F(c.Fatigue)).Append(" needs");
             foreach (var n in c.Needs) sb.Append(' ').Append(F(n));
             sb.Append(" traits ").Append(string.Join(",", c.Traits))
-              .Append(" wallet ").Append(c.Wallet.Balance).Append(" jobAt ").Append(c.JobChangedTick).Append(" busy ").Append(c.BusyUntilTick).Append(" prod ").Append(F(c.ProductionProgress)).Append(' ').Append(F(c.InputCredit)).Append('\n');
+              .Append(" wallet ").Append(c.Wallet.Balance).Append(" jobAt ").Append(c.JobChangedTick).Append(" prevJob ").Append(c.PreviousJobId ?? "-").Append(' ').Append(c.PreviousJobDays).Append(' ').Append(c.JobChangeFact.Value).Append(" shirk ").Append(c.LastShirkDay).Append(" busy ").Append(c.BusyUntilTick).Append(" prod ").Append(F(c.ProductionProgress)).Append(' ').Append(F(c.InputCredit)).Append('\n');
 
             var m = c.Move;
             sb.Append(" move ").Append(m.Moving).Append(' ').Append(m.Next).Append(' ').Append(F(m.Progress));
