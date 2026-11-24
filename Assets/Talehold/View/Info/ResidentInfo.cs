@@ -56,6 +56,11 @@ namespace Talehold.View.Info
         public string Action { get; private set; }
         public List<string> ActionWhy { get; } = new List<string>();
         public List<string> MoodFactors { get; } = new List<string>();
+        /// <summary>
+        /// 마음에 걸리는 것 (07 7.8, 04 4.15): 동기 최대 3개(강도 막대)와 직무 불만 항목(04 4.9).
+        /// why는 그 동기를 만든 사실 문구(없으면 null).
+        /// </summary>
+        public List<(string label, float value, string why)> Concerns { get; } = new List<(string, float, string)>();
         /// <summary>기억 (03 3.12): 핵심 먼저, 그다음 강도 순.</summary>
         public List<string> Memories { get; } = new List<string>();
         public string Mood { get; private set; }
@@ -99,6 +104,19 @@ namespace Talehold.View.Info
                 string line = s.Get("info.mood_factor", def?.Name ?? f.DefId, Signed(f.Value));
                 if (f.Source.IsValid) line += " " + s.Get("info.source", FactText(world, data, f.Source));
                 info.MoodFactors.Add(line);
+            }
+
+            foreach (var m in c.Motives.Items) // 강도 내림차순
+            {
+                string subject = m.Subject.HasValue ? world.Characters.Get(m.Subject.Value)?.Name ?? "-" : null;
+                string name = s.Get("motive." + m.Type);
+                string label = subject == null ? s.Get("info.concern.self", name) : s.Get("info.concern", name, subject);
+                info.Concerns.Add((label, m.Intensity, m.CauseEntry.IsValid ? s.Get("info.source", FactText(world, data, m.CauseEntry)) : null));
+            }
+            foreach (var g in Grievance.Items(world, c, data)) // 직무 불만 항목 (04 4.9)
+            {
+                string why = g.Source.IsValid ? s.Get("info.source", FactText(world, data, g.Source)) : null;
+                info.Concerns.Add((s.Get("info.concern.grievance", s.Get(g.Label)), Math.Min(100f, g.Value * 5f), why));
             }
 
             foreach (var m in c.Memories.Items.OrderByDescending(m => m.IsCore).ThenByDescending(m => m.EffectiveStrength).ThenBy(m => m.Id.Value))

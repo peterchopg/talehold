@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -43,10 +43,10 @@ namespace Talehold.Tests
             Assert.AreEqual(InfoPanel.LineKind.Section, overview[0].Kind);
             Assert.AreEqual(info.Action, overview[0].Text, "개요는 지금 행동 제목으로 시작");
             var bars = overview.Where(l => l.Kind == InfoPanel.LineKind.Bar).ToList();
-            Assert.AreEqual(info.Needs.Count + 2, bars.Count, "욕구 + 충성 + 스트레스 막대");
+            Assert.AreEqual(info.Needs.Count + 2 + info.Concerns.Count, bars.Count, "욕구 + 충성 + 스트레스 + 마음에 걸리는 것 막대");
             Assert.IsTrue(bars.Single(b => b.Text == info.Stress).Bad, "스트레스 막대는 빨간색");
             Assert.IsFalse(bars.Single(b => b.Text == info.Loyalty).Bad);
-            Assert.AreEqual(info.ActionWhy.Count + info.MoodFactors.Count + info.Memories.Count + info.LoyaltyWhy.Count + info.StressWhy.Count,
+            Assert.AreEqual(info.ActionWhy.Count + info.MoodFactors.Count + info.Memories.Count + info.LoyaltyWhy.Count + info.StressWhy.Count + info.Concerns.Count(x => x.why != null),
                 overview.Count(l => l.Kind == InfoPanel.LineKind.Reason), "이유 줄은 모두 들여 쓴다");
 
             var relations = InfoPanel.Lines(info, InfoPanel.Tab.Relations, true, none, _data.Strings);
@@ -163,6 +163,24 @@ namespace Talehold.Tests
             CollectionAssert.Contains(keys, "relation.label.friend");
             CollectionAssert.Contains(keys, "cause.Motive");
             CollectionAssert.Contains(keys, "need.social");
+        }
+
+        [Test]
+        public void Overview_ShowsConcerns_WithTheirCause()
+        {
+            // 마음에 걸리는 것 (07 7.8, 04 4.15): 모욕당한 앙금이 강도 막대와 원인 사실로 보인다
+            var world = NewRun.Create(_data, 11UL, "first_winter", RunPhase.Life);
+            var a = world.Characters.All[0];
+            var b = world.Characters.All[1];
+            var interactions = new Talehold.Sim.Social.InteractionSystem(_data);
+            interactions.ApplyOutcome(world, a, b, _data.Interaction("insult"), true);
+            var info = ResidentInfo.Build(world, _data, b.Id);
+            Assert.AreEqual(1, info.Concerns.Count(x => x.label.Contains(a.Name)), "앙금 · 가해자 이름");
+            var grudge = info.Concerns.First(x => x.label.Contains(a.Name));
+            Assert.AreEqual(30f, grudge.value, 0.01f);
+            Assert.IsNotNull(grudge.why, "왜: 그 동기를 만든 사실");
+            var lines = InfoPanel.Lines(info, InfoPanel.Tab.Overview, false, new System.Collections.Generic.HashSet<int>(), _data.Strings);
+            Assert.IsTrue(lines.Any(l => l.Kind == InfoPanel.LineKind.Section && l.Text == _data.Strings.Get("info.concerns")), "개요에 '마음에 걸리는 것' 칸");
         }
     }
 }
