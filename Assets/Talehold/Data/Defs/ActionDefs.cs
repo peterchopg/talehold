@@ -20,8 +20,10 @@ namespace Talehold.Data
         public const string Help = "help";
         /// <summary>가까이 있는 가장 싫은 사람 (04 4.6 단계 9a, X3 폭발).</summary>
         public const string Outburst = "outburst";
+        /// <summary>그 행동에 가산을 주는 가장 강한 동기의 대상 (04 4.6 L13·L15, 단계 12).</summary>
+        public const string Motive = "motive";
 
-        public static readonly IReadOnlyList<string> All = new[] { Social, Help, Outburst };
+        public static readonly IReadOnlyList<string> All = new[] { Social, Help, Outburst, Motive };
     }
 
     public static class ActionTargets
@@ -41,8 +43,10 @@ namespace Talehold.Data
         public const string Wander = "wander";
         /// <summary>대상에게 가서 상호작용 (05 5.3 구현 규칙). 시간은 상호작용이 정한다.</summary>
         public const string Interact = "interact";
+        /// <summary>대상 곁(targets.followDistance)으로 가서 durationMinutes 동안 머문다. 대상이 멀어지면 따라간다 (L13 찾아가기).</summary>
+        public const string Follow = "follow";
 
-        public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander, Interact };
+        public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander, Interact, Follow };
     }
 
     /// <summary>전투 행동의 실행 종류 (04 4.7 구현 규칙). 행동 ID가 아니라 이 값으로 실행을 나눈다.</summary>
@@ -66,6 +70,8 @@ namespace Talehold.Data
     {
         public const string Here = "here";
         public const string Workplace = "workplace";
+        /// <summary>행동 대상(동기의 대상)의 직무 작업장. 없으면 제자리 (L15 추모: 고인이 일하던 곳).</summary>
+        public const string SubjectWorkplace = "subjectWorkplace";
     }
 
     /// <summary>Sim의 Activity 열거형 이름과 같다(테스트가 일치를 확인한다).</summary>
@@ -80,6 +86,8 @@ namespace Talehold.Data
         public string Kind { get; set; }
         /// <summary>스트레스를 덜 때 남길 사실 문구 키. 없으면 장소 문구(log.action.StressRelieved). 있으면 마음의 짐을 문구와 원인으로 쓴다 (17.2 N1).</summary>
         public string ReliefKey { get; set; }
+        /// <summary>완료 때 행동 대상에 대한 동기 강도를 줄인다: 동기 ID → 양 (L15 추모: 슬픔 −5).</summary>
+        public Dictionary<string, float> MotiveRelief { get; set; } = new Dictionary<string, float>();
         /// <summary>interact에서 종류 추첨 없이 할 상호작용 ID (04 4.6 단계 9a, 05 5.3 정해진 상호작용).</summary>
         public string Interaction { get; set; }
         public string Place { get; set; } = ExecPlaces.Here;
@@ -123,6 +131,8 @@ namespace Talehold.Data
 
         /// <summary>arg가 필요한 입력. arg는 기술 ID 또는 ArgJob · ArgTraining.</summary>
         public static readonly IReadOnlyList<string> WithSkillArg = new[] { Interest, Skill };
+        /// <summary>arg가 동기 ID인 입력: 그 동기의 가장 큰 강도/100 (04 4.15 단계 12).</summary>
+        public const string Motive = "self.motive";
         public const string ArgJob = "job";
         public const string ArgTraining = "training";
 
@@ -134,7 +144,7 @@ namespace Talehold.Data
             "schedule.work", "schedule.train", "schedule.meal", "schedule.free", "schedule.sleep",
             "target.affinity", "target.trust", "target.respect", "target.danger", "target.stress",
             "target.mood", "target.injury", "target.threat", "target.score", "target.need",
-            "distance", "zone.threat", "battle.momentum", "self.burden",
+            "distance", "zone.threat", "battle.momentum", "self.burden", Motive,
         };
     }
 
@@ -210,6 +220,12 @@ namespace Talehold.Data
         /// <summary>폭발 대상의 근거 (17.2 N2): 나→대상 호감이 이 값 이하이거나, 대상에 대한 아래 기억이 있어야 한다.</summary>
         public float OutburstBasisAffinity { get; set; } = -20f;
         public List<string> OutburstBasisMemories { get; set; } = new List<string>();
+        /// <summary>동기 선택기: 이 강도 이상인 동기의 대상만 (04 4.6 L13 "강도 30 이상").</summary>
+        public float MotiveActionMin { get; set; } = 30f;
+        /// <summary>동기 선택기의 distance 입력 기준 거리.</summary>
+        public float MotiveRange { get; set; } = 30f;
+        /// <summary>찾아가기(follow)에서 머무는 거리.</summary>
+        public float FollowDistance { get; set; } = 3f;
     }
 
     public sealed class AiBalance

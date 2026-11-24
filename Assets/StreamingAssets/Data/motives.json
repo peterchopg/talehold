@@ -83,7 +83,8 @@
     "targetBias": 0.4,
     "actionBonus": {
       "L8_Help": 15,
-      "L10_Treat": 10
+      "L10_Treat": 10,
+      "L13_Visit": 20
     },
     "interactionTendency": {
       "comfort": 2.0,
@@ -113,7 +114,8 @@
       "L1_FarmPlant": -10,
       "L1_FarmWater": -10,
       "L1_FarmHarvest": -10,
-      "L7_Socialize": -10
+      "L7_Socialize": -10,
+      "L15_Mourn": 10
     }
   },
   {
@@ -136,7 +138,8 @@
     },
     "actionBonus": {
       "L7_Socialize": -8,
-      "L2_Train": 10
+      "L2_Train": 10,
+      "L14_Practice": 15
     }
   }
 ]

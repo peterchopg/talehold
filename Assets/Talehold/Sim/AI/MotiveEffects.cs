@@ -33,6 +33,16 @@ namespace Talehold.Sim.AI
             return list;
         }
 
+        /// <summary>동기를 덜어 준다 (원인 사실 필수). 0 이하가 되면 조용히 지운다.</summary>
+        public static void Ease(Character c, string type, CharacterId? subject, float amount, EntryId cause, long now)
+        {
+            var m = c.Motives.Find(type, subject);
+            if (m == null || amount <= 0f) return;
+            m.IntensityTrack.Change(cause, -amount, now);
+            if (m.Intensity <= 0f) c.Motives.Remove(m);
+            else c.Motives.Sort();
+        }
+
         /// <summary>대상 기울기: 그 사람을 대상으로 한 동기들의 targetBias × 강도/100의 합과, 가장 크게 기여한 동기.</summary>
         public static (float bias, Motive strongest) TargetBias(GameData data, Character c, CharacterId target)
         {

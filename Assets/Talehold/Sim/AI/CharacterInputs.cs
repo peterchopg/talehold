@@ -45,6 +45,9 @@ namespace Talehold.Sim.AI
                 case "self.loyalty": return Curves.Clamp01(_c.Loyalty / 100f);
                 case "self.mood": return Curves.Clamp01((_c.Mood + 100f) / 200f);
                 case "self.burden": return Curves.Clamp01(Burden.Value(_c) / _data.Balance.Grievance.BurdenInputMax); // 17.2 N1
+                case InputIds.Motive: // 그 동기의 가장 큰 강도 (04 4.15 단계 12)
+                    foreach (var m in _c.Motives.Items) if (m.Type == cons.Arg) return Curves.Clamp01(m.Intensity / 100f);
+                    return 0f;
                 case InputIds.Interest: return Interest(cons.Arg);
                 case InputIds.Skill:
                     var skill = _c.Skill(SkillOf(cons.Arg));
@@ -63,6 +66,9 @@ namespace Talehold.Sim.AI
                 case "self.stress": return new SourceRef(SourceType.Ledger, owner, LedgerKind.Stress);
                 case "self.loyalty": return new SourceRef(SourceType.Ledger, owner, LedgerKind.Loyalty);
                 case "self.fatigue": return new SourceRef(SourceType.Need, owner, 0);
+                case InputIds.Motive:
+                    foreach (var m in _c.Motives.Items) if (m.Type == cons.Arg) return MotiveEffects.SourceOf(_c, m);
+                    return SourceRef.None;
                 case "self.burden":
                     var (_, index) = Burden.Heaviest(_c);
                     return index < 0 ? SourceRef.None : new SourceRef(SourceType.MoodFactor, owner, index);
