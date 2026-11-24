@@ -72,6 +72,9 @@ namespace Talehold.Sim.Social
         public bool IsTalkable(World world, Character c) =>
             c.Status == CharacterStatus.Active && !c.Move.Moving && _interruptible.Contains(c.Activity) && c.BusyUntilTick <= world.Clock.Tick;
 
+        /// <summary>정해진 상호작용의 대상 (04 4.6 단계 9a): Active이고 다른 상호작용에 묶여 있지 않다. 활동은 묻지 않는다.</summary>
+        public bool IsAvailable(World world, Character c) => c.Status == CharacterStatus.Active && c.BusyUntilTick <= world.Clock.Tick;
+
         public static float Distance(Character a, Character b)
         {
             int dx = a.Position.X - b.Position.X, dy = a.Position.Y - b.Position.Y;
@@ -133,14 +136,25 @@ namespace Talehold.Sim.Social
                 if (w > 0f) options.Add((x, w));
             }
             if (options.Count == 0) return null;
-            var kind = Pick(options, rng);
+            return Run(world, self, target, Pick(options, rng), ctx, null);
+        }
 
-            var fact = Resolve(world, self, target, kind, rng, null);
+        /// <summary>
+        /// 정해진 상호작용 (05 5.3 구현 규칙, 04 4.6 단계 9a): 추첨·조건·쿨다운 없이 kind를 한다. cause가 있으면 사실의 원인(결정 사실).
+        /// </summary>
+        public long InteractAs(World world, Character self, Character target, InteractionDef kind, EntryId? cause)
+            => Run(world, self, target, kind, new InteractionContext(world, self, target), cause);
+
+        long Run(World world, Character self, Character target, InteractionDef kind, InteractionContext ctx, EntryId? cause)
+        {
+            var rng = world.Rng[RngStream.Social];
+            long now = world.Clock.Tick;
+            var fact = Resolve(world, self, target, kind, rng, cause);
             long until = now + kind.DurationMinutes;
 
-            // 악화: 실패한 언쟁이 조건을 만족하면 확률로 주먹다짐 (5.3).
+            // 악화: 실패한 언쟁(또는 onSuccess면 성공한 폭발)이 조건을 만족하면 확률로 주먹다짐 (5.3).
             var esc = kind.Escalate;
-            if (esc != null && !fact.success && (esc.ParsedCondition == null || DslEvaluator.Test(esc.ParsedCondition, ctx)))
+            if (esc != null && fact.success == esc.OnSuccess && (esc.ParsedCondition == null || DslEvaluator.Test(esc.ParsedCondition, ctx)))
             {
                 float chance = esc.Chance * TraitProduct(self, esc.TraitMultipliers) * TraitProduct(target, esc.TraitMultipliers);
                 if (rng.NextDouble() < chance)
@@ -216,7 +230,15 @@ namespace Talehold.Sim.Social
 
             foreach (var c in Affected(self, target, e.Who))
             {
-                if (e.Memory != null)
+                if (e.Injury != null)
+                {
+                    // 부상 (05 5.3.1): 사람마다 따로 판정, 더 무거운 부상이면 그대로. 원인 = 이 상호작용 사실.
+                    if (e.Chance.HasValue && world.Rng[RngStream.Social].NextDouble() >= e.Chance.Value) continue;
+                    var level = (InjuryLevel)Enum.Parse(typeof(InjuryLevel), e.Injury);
+                    if (c.Injury >= level) continue;
+                    Combat.Aftermath.Injure(world, _data, c, level, new[] { new CauseCandidate(fact, CauseKind.Trigger, 1f) });
+                }
+                else if (e.Memory != null)
                 {
                     var def = _data.Memory(e.Memory);
                     if (def != null) c.Memories.Add(world, def, c == self ? target.Id : self.Id, fact, _data.Balance.Memory);

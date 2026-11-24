@@ -16,8 +16,12 @@ namespace Talehold.Data
     public static class TargetSelectors
     {
         public const string Social = "social";
+        /// <summary>도움이 필요한 부상자 (04 4.6 단계 9a, L8 돕기).</summary>
+        public const string Help = "help";
+        /// <summary>가까이 있는 가장 싫은 사람 (04 4.6 단계 9a, X3 폭발).</summary>
+        public const string Outburst = "outburst";
 
-        public static readonly IReadOnlyList<string> All = new[] { Social };
+        public static readonly IReadOnlyList<string> All = new[] { Social, Help, Outburst };
     }
 
     public static class ActionTargets
@@ -74,6 +78,8 @@ namespace Talehold.Data
     {
         public string FarmTask { get; set; }
         public string Kind { get; set; }
+        /// <summary>interact에서 종류 추첨 없이 할 상호작용 ID (04 4.6 단계 9a, 05 5.3 정해진 상호작용).</summary>
+        public string Interaction { get; set; }
         public string Place { get; set; } = ExecPlaces.Here;
         public string Activity { get; set; } = "Idle";
         public int DurationMinutes { get; set; }
@@ -193,8 +199,17 @@ namespace Talehold.Data
     }
 
     /// <summary>balance.json의 ai 블록 (04 4.2, 4.3, 4.11).</summary>
+    /// <summary>대상 선택기 수치 (04 4.6 단계 9a, balance.ai.targets).</summary>
+    public sealed class AiTargetsBalance
+    {
+        public float HelpRadius { get; set; } = 8f;
+        public float HelpAffinityWeight { get; set; } = 0.5f;
+        public float OutburstRadius { get; set; } = 4f;
+    }
+
     public sealed class AiBalance
     {
+        public AiTargetsBalance Targets { get; set; } = new AiTargetsBalance();
         public float Momentum { get; set; } = 8f;
         /// <summary>노이즈는 ±이 값의 균등분포 (AI 스트림).</summary>
         public float NoiseAmplitude { get; set; } = 3f;

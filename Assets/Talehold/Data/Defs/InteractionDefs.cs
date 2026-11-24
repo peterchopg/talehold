@@ -39,6 +39,10 @@ namespace Talehold.Data
         public string Need { get; set; }
         /// <summary>남길 기억 타입 (03 3.12). 대상 인물은 상대.</summary>
         public string Memory { get; set; }
+        /// <summary>부상 (05 5.3.1): InjuryIds 단계. 영향받는 사람마다 chance로 따로 판정 (Social 스트림).</summary>
+        public string Injury { get; set; }
+        /// <summary>효과가 일어날 확률(0~1). 없으면 항상.</summary>
+        public float? Chance { get; set; }
         /// <summary>영향을 받는 쪽(관계면 관찰자)의 특성 배수.</summary>
         public Dictionary<string, float> TraitMultipliers { get; set; } = new Dictionary<string, float>();
     }
@@ -57,8 +61,18 @@ namespace Talehold.Data
         public float Chance { get; set; }
         public string Condition { get; set; }
         public Dictionary<string, float> TraitMultipliers { get; set; } = new Dictionary<string, float>();
+        /// <summary>true면 성공했을 때 번진다(폭발). 기본은 실패했을 때(언쟁).</summary>
+        public bool OnSuccess { get; set; }
 
         [Newtonsoft.Json.JsonIgnore] public Dsl.DslExpr ParsedCondition { get; set; }
+    }
+
+    /// <summary>상호작용이 만들 수 있는 부상 단계 (05 5.3.1, Sim InjuryLevel 이름).</summary>
+    public static class InjuryIds
+    {
+        public const string Light = "Light";
+        public const string Severe = "Severe";
+        public static readonly System.Collections.Generic.IReadOnlyList<string> All = new[] { Light, Severe };
     }
 
     /// <summary>interactions.json 항목.</summary>
