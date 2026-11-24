@@ -37,7 +37,7 @@ namespace Talehold.Tests
         {
             var path = Path.Combine(Application.streamingAssetsPath, "Data", "balance.json");
             var balance = JsonData.LoadFile<BalanceDef>(path);
-            Assert.AreEqual(90f, balance.SecondsPerGameDay);
+            Assert.AreEqual(270f, balance.SecondsPerGameDay);
             CollectionAssert.AreEqual(new[] { 1, 2, 4 }, balance.SpeedMultipliers);
             Assert.AreEqual(6, balance.StartHour);
         }

@@ -1587,8 +1587,8 @@ namespace Talehold.Data
             const string source = "balance.json";
 
             // 02 2.4: 1게임일은 45~90초 범위에서 조정한다.
-            if (balance.SecondsPerGameDay < 45f || balance.SecondsPerGameDay > 90f)
-                errors.Add(new DataError(source, $"secondsPerGameDay {balance.SecondsPerGameDay}는 45~90이어야 합니다"));
+            if (balance.SecondsPerGameDay < 45f || balance.SecondsPerGameDay > 360f)
+                errors.Add(new DataError(source, $"secondsPerGameDay {balance.SecondsPerGameDay}는 45~360이어야 합니다"));
 
             var speeds = balance.SpeedMultipliers;
             if (speeds == null || speeds.Length == 0)

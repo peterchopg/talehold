@@ -1,5 +1,5 @@
 {
-  "secondsPerGameDay": 90,
+  "secondsPerGameDay": 270,
   "speedMultipliers": [1, 2, 4],
   "startHour": 6,
   "generation": {
@@ -86,8 +86,8 @@
     "hp": { "base": 40, "perStr": 3, "perWil": 1 }
   },
   "movement": {
-    "lifeSpeedBase": 0.2,
-    "lifeSpeedPerAgi": 0.01,
+    "lifeSpeedBase": 0.6,
+    "lifeSpeedPerAgi": 0.03,
     "diagonalStepLength": 1.4
   },
   "ai": {
