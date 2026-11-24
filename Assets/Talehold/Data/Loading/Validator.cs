@@ -1098,13 +1098,15 @@ namespace Talehold.Data
                 if (!moods.Contains(id)) errors.Add(new DataError(src, $"{what}: 기분 요인 '{id}'가 moodFactors.json에 없습니다"));
             }
             if (e.PayHour < 0 || e.PayHour > 23) errors.Add(new DataError(src, "payHour는 0~23이어야 합니다"));
+            if (e.FoodSurplusStartMultiple <= 0 || e.FoodSurplusDiscountMax < 0 || e.FoodSurplusDiscountMax >= 1)
+                errors.Add(new DataError(src, "foodSurplusStartMultiple > 0, 0 ≤ foodSurplusDiscountMax < 1이어야 합니다"));
             for (int i = 0; i < e.MealMethods.Count; i++)
             {
                 var m = e.MealMethods[i];
                 if (!MealMethods.All.Contains(m.Method ?? "")) { errors.Add(new DataError(src, $"mealMethods[{i}]: 방법 '{m.Method}'가 없습니다")); continue; }
-                bool buys = m.Method == MealMethods.Canteen || m.Method == MealMethods.Raw;
-                if (buys != (m.Item != null) || (m.Item != null && !e.Prices.ContainsKey(m.Item)))
-                    errors.Add(new DataError(src, $"mealMethods[{i}]: 식당·날식량만 가격이 있는 item이 필요합니다"));
+                bool needsItem = m.Method == MealMethods.Canteen || m.Method == MealMethods.Raw || m.Method == MealMethods.Own;
+                if (needsItem != (m.Item != null) || (m.Item != null && !e.Prices.ContainsKey(m.Item)))
+                    errors.Add(new DataError(src, $"mealMethods[{i}]: 식당·자기 식량·날식량만 가격이 있는 item이 필요합니다"));
                 Mood($"mealMethods[{i}]", m.MoodFactor, false);
             }
             if (e.MealMethods.Count == 0 || e.MealMethods[e.MealMethods.Count - 1].Method != MealMethods.Starve)

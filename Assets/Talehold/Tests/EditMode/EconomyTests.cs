@@ -333,6 +333,43 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Meal_ProducerEatsOwnConsignedFoodForFree()
+        {
+            var (world, p) = EconWorld(2, wallet: 0);
+            var farmer = p[0];
+            world.Economy.Market.Deposit(world, farmer.Id, ItemIds.Food, 5);
+            Assert.IsTrue(world.Economy.CanEat(world, farmer), "돈이 없어도 자기가 맡긴 식량은 먹을 수 있다 (13.7 방법 3)");
+            Assert.IsTrue(world.Economy.Eat(world, farmer, _data.MoodFactors));
+            Assert.AreEqual(4, world.Economy.Market.StockOf(farmer.Id, ItemIds.Food), "자기 Lot에서 1개");
+            Assert.AreEqual(0, farmer.Wallet.Balance, "은화는 움직이지 않는다");
+            Assert.AreEqual(1, world.Economy.MealsByMethod[MealMethods.Own]);
+            Assert.IsFalse(world.Economy.CanEat(world, p[1]), "남의 Lot은 자기 식량이 아니다");
+        }
+
+        [Test]
+        public void Meal_ProcessorEatsFromIngredientCredit()
+        {
+            var (world, p) = EconWorld(1, wallet: 0);
+            var cook = p[0];
+            cook.InputCredit = 1.5f;
+            Assert.IsTrue(world.Economy.Eat(world, cook, _data.MoodFactors), "재료로 사 둔 식량도 자기 몫");
+            Assert.AreEqual(0.5f, cook.InputCredit, 1e-4);
+        }
+
+        [Test]
+        public void Price_FoodGetsCheaperWhenMarketOverflows()
+        {
+            var (world, p) = EconWorld(4);
+            var e = _data.Economy;
+            int target = 4 * e.MealsPerDay * e.TargetFoodStockDays;
+            int start = (int)(target * e.FoodSurplusStartMultiple);
+            world.Economy.Market.Deposit(world, p[0].Id, ItemIds.Food, start);
+            Assert.AreEqual(e.Prices[ItemIds.Food], world.Economy.Price(world, ItemIds.Food), "남음 시작까지는 기본가");
+            world.Economy.Market.Deposit(world, p[0].Id, ItemIds.Food, start);
+            Assert.AreEqual(1, world.Economy.Price(world, ItemIds.Food), "남음 시작의 2배면 최대 할인 (13.6)");
+        }
+
+        [Test]
         public void Broke_HungryWithNoWayToEatRecordsFactOncePerDay()
         {
             var world = NewRun.Create(_data, 3UL, "first_winter", RunPhase.Life);

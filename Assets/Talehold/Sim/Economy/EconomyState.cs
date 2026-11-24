@@ -64,8 +64,13 @@ namespace Talehold.Sim.Economy
             if (item != ItemIds.Food) return basePrice;
             int target = Population(world) * _def.MealsPerDay * _def.TargetFoodStockDays;
             if (target <= 0) return basePrice;
-            double shortage = Math.Max(0, (target - Market.Stock(ItemIds.Food)) / (double)target);
-            return (int)Math.Floor(basePrice * (1 + Math.Min(_def.FoodShortageMarkupMax, shortage)));
+            int stock = Market.Stock(ItemIds.Food);
+            double shortage = Math.Max(0, (target - stock) / (double)target);
+            if (shortage > 0) return (int)Math.Floor(basePrice * (1 + Math.Min(_def.FoodShortageMarkupMax, shortage)));
+            // 식량 남음 할인 (13.6, 2026-11-24): 재고가 목표 × 배수를 넘으면 값이 내려간다. 최소 1.
+            double start = target * (double)_def.FoodSurplusStartMultiple;
+            double discount = Math.Min(_def.FoodSurplusDiscountMax, Math.Max(0, (stock - start) / start));
+            return Math.Max(1, (int)Math.Floor(basePrice * (1 - discount) + 0.5));
         }
 
         /// <summary>런 시작부터 시장에서 오간 은화 누계 (16.7 marketSales).</summary>
@@ -123,6 +128,8 @@ namespace Talehold.Sim.Economy
                     return true;
                 case MealMethods.Ration:
                     return Stockpile.Food > 0 && RationTarget(world, c);
+                case MealMethods.Own:
+                    return c.InputCredit >= 1f || Market.StockOf(c.Id, m.Item) > 0;
                 default:
                     return false; // ration: 배급 정책 대상이 생기면
             }
@@ -157,6 +164,11 @@ namespace Talehold.Sim.Economy
                 bool ate;
                 if (m.Method == MealMethods.Starve) ate = true;
                 else if (m.Method == MealMethods.Ration) { Stockpile.Food -= 1; ate = true; } // 창고 식량 1, 무료 (13.7 순서 2)
+                else if (m.Method == MealMethods.Own) // 자기 식량 (13.7 순서 3): 재료 몫 → 맡긴 Lot, 무료
+                {
+                    if (c.InputCredit >= 1f) { c.InputCredit -= 1f; ate = true; }
+                    else ate = Market.TakeOwn(c.Id, m.Item);
+                }
                 else ate = Buy(world, c.Wallet, m.Item, 1).Quantity == 1;
                 if (!ate) continue;
                 if (m.Method == MealMethods.Starve)

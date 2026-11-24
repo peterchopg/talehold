@@ -12,7 +12,7 @@
   "policy.ration.tip": "창고 식량을 무료로 나눠 줍니다. 식당에서 먹을 수 있으면 식당이 먼저입니다.",
   "hud.food.title": "식량",
   "hud.food.stock": "시장 식량 {0} · 식당 끼니 {1} · 창고 {2}",
-  "hud.food.meals": "지금까지 끼니: 식당 {0} · 배급 {1} · 날식량 {2} · 굶음 {3}",
+  "hud.food.meals": "지금까지 끼니: 식당 {0} · 배급 {1} · 자기 몫 {4} · 날식량 {2} · 굶음 {3}",
   "hud.food.ration": "배급",
   "hud.food.not_life": "생활 중에만 바꿀 수 있습니다.",
   "log.command.OrderBuild": "성주가 시설 건설을 명했다.",
