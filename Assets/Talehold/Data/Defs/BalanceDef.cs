@@ -8,7 +8,7 @@ namespace Talehold.Data
     public sealed class BalanceDef
     {
         /// <summary>1× 속도에서 게임 하루가 걸리는 실제 초. (docs/spec/02-game-structure.md 2.4)</summary>
-        public float SecondsPerGameDay { get; set; } = 90f;
+        public float SecondsPerGameDay { get; set; } = 270f;
 
         /// <summary>배속 단계. 일시정지는 별도.</summary>
         public int[] SpeedMultipliers { get; set; } = { 1, 2, 4 };

@@ -104,9 +104,9 @@ namespace Talehold.Tests
             var movement = new MovementSystem(_data);
             var c = new Character(new CharacterId(1), "t", "T", "human", "adult");
             c.Stats[StatId.Agi] = 10;
-            Assert.AreEqual(0.3f, movement.SpeedOf(c), 0.0001, "03 3.7: 0.2 + 민첩 × 0.01");
+            Assert.AreEqual(0.9f, movement.SpeedOf(c), 0.0001, "03 3.7: 0.6 + 민첩 × 0.03 (2026-11-24 ×3)");
             c.Stats[StatId.Agi] = 20;
-            Assert.AreEqual(0.4f, movement.SpeedOf(c), 0.0001);
+            Assert.AreEqual(1.2f, movement.SpeedOf(c), 0.0001);
         }
 
         [Test]
