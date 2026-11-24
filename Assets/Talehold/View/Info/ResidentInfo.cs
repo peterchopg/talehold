@@ -54,6 +54,8 @@ namespace Talehold.View.Info
         // 개요
         public string Header { get; private set; }
         public string Action { get; private set; }
+        /// <summary>부상 상태 한 줄 (07, 04 단계 9b). 다치지 않았으면 null.</summary>
+        public string Injury { get; private set; }
         public List<string> ActionWhy { get; } = new List<string>();
         public List<string> MoodFactors { get; } = new List<string>();
         /// <summary>
@@ -95,7 +97,7 @@ namespace Talehold.View.Info
             string job = c.JobId == null ? s.Get("info.no_job") : data.Job(c.JobId)?.Name ?? c.JobId;
             info.Header = s.Get("info.header", c.Name, race, age, s.Get("gender." + c.GenderId), job);
 
-            BuildAction(info, c, data);
+            BuildAction(info, world, c, data);
 
             info.Mood = s.Get("info.mood", c.Mood.ToString());
             foreach (var f in c.MoodFactors.Items)
@@ -159,11 +161,13 @@ namespace Talehold.View.Info
             return info;
         }
 
-        static void BuildAction(ResidentInfo info, Character c, GameData data)
+        static void BuildAction(ResidentInfo info, World world, Character c, GameData data)
         {
             var s = data.Strings;
             var b = data.Balance.Info;
-            info.Action = c.Action == null ? s.Get("info.action.none") : s.Get("info.action", ActionName(data, c.Action.Def.Id));
+            info.Injury = InjuryStatus(world, data, c);
+            if (c.Injury == InjuryLevel.Dying) { info.Action = s.Get("info.action", s.Get("hud.card.down")); return; } // 쓰러져 결정하지 않는다
+            info.Action = c.Action == null ? s.Get("info.action.none") : s.Get("info.action", NowName(world, data, c));
             var t = c.Traces?.Latest;
             if (t == null) return;
             foreach (var f in t.Chosen.Factors.OrderByDescending(f => Math.Abs(f.Delta)).Take(b.WhyFactors))
@@ -241,6 +245,35 @@ namespace Talehold.View.Info
         {
             var e = world.Log.Get(id);
             return e == null ? data.Strings.Get("info.forgotten") : data.Strings.Get(e.TextKey, e.TextArgs);
+        }
+
+        /// <summary>지금 하는 일: 대상이 있는 행동은 "치료하기 · 엘라" (07 부상 표시).</summary>
+        public static string NowName(World world, GameData data, Character c)
+        {
+            string name = ActionName(data, c.Action.Def.Id);
+            var target = c.Action.Target.HasValue ? world.Characters.Get(c.Action.Target.Value) : null;
+            return target == null ? name : data.Strings.Get("action.target", name, target.Name);
+        }
+
+        /// <summary>부상 상태 한 줄 (07 부상 표시, 03 3.9). 다치지 않았으면 null.</summary>
+        public static string InjuryStatus(World world, GameData data, Character c)
+        {
+            if (c.Injury == InjuryLevel.None || c.Status == CharacterStatus.Dead) return null;
+            var s = data.Strings;
+            long now = world.Clock.Tick;
+            string Hours(long until) => Math.Max(1L, (until - now + SimClock.MinutesPerHour - 1) / SimClock.MinutesPerHour).ToString();
+            string Days(long until) => Math.Max(1L, (until - now + SimClock.MinutesPerDay - 1) / SimClock.MinutesPerDay).ToString();
+            switch (c.Injury)
+            {
+                case InjuryLevel.Dying:
+                    var healer = world.Characters.Present().FirstOrDefault(o => o.Action != null && !o.Action.Completed && o.Action.Def.Exec?.Kind == ExecKinds.Treat && o.Action.Target == c.Id);
+                    return healer != null ? s.Get("injury.dying.treating", healer.Name) : s.Get("injury.dying", Hours(c.InjuryUntil));
+                case InjuryLevel.Severe:
+                    if (!c.InjuryTreated) return s.Get("injury.severe.untreated", Hours(c.InjuryCheckAt));
+                    return c.ComplicationPending ? s.Get("injury.severe.complication", Hours(c.InjuryCheckAt)) : s.Get("injury.severe.treated", Days(c.InjuryUntil));
+                default:
+                    return s.Get(c.InjuryTreated ? "injury.light.treated" : "injury.light", Days(c.InjuryUntil));
+            }
         }
 
         internal static string ActionName(GameData data, string actionId)

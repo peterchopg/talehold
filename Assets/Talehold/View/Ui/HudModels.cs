@@ -108,6 +108,8 @@ namespace Talehold.View.Ui
         public string Emotion;       // EmotionIds
         public List<Trait> Traits = new List<Trait>();
         public string Action;
+        /// <summary>부상 상태 한 줄 (07 부상 표시). 고민 줄에 먼저 나온다.</summary>
+        public string Injury;
         public float Mood;           // -100~100
         public string MoodLabel;
         public float Stress;
@@ -152,7 +154,9 @@ namespace Talehold.View.Ui
                 });
             }
 
-            card.Action = c.Action == null || c.Action.Completed ? s.Get("hud.card.idle") : Info.ResidentInfo.ActionName(data, c.Action.Def.Id);
+            card.Action = c.Injury == InjuryLevel.Dying ? s.Get("hud.card.down") // 쓰러져 결정하지 않는다 (04 단계 9b)
+                : c.Action == null || c.Action.Completed ? s.Get("hud.card.idle") : Info.ResidentInfo.NowName(world, data, c);
+            card.Injury = Info.ResidentInfo.InjuryStatus(world, data, c);
             foreach (var need in NeedIds.All) card.Needs.Add((s.Get("need." + need), c.Need(need)));
 
             // 가까운 관계: 호감 절댓값이 큰 순 (같으면 ID 순)
