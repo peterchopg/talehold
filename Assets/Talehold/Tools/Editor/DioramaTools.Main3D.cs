@@ -340,6 +340,7 @@ namespace Talehold.Tools.Editor
                     talk.ApplyOutcome(world, pair[0], pair[1], boot.Runner.Data.Interaction("insult"), true);
                     talk.ApplyOutcome(world, pair[0], pair[1], boot.Runner.Data.Interaction("insult"), true);
                     Debug.Log($"[Main3D] 연출: {pair[0].Name} → {pair[1].Name} 모욕 두 번");
+                    world.Events.Flush(); // 말풍선이 사실을 받도록 (마음의 말풍선, 07)
                 }
             }
             var troubled = world.Characters.All.Where(c => c.Motives.Items.Count > 0 && boot.Residents.PositionOf(c.Id).HasValue)

@@ -281,7 +281,19 @@
     "stackWeight": 3,
     "edgeMargin": 0.15,
     "failColor": "B6413A",
-    "icons": { "chat": "talk_dots", "deep_talk": "talk_pair", "compliment": "feed_hero", "comfort": "feed_relation", "reconcile": "feed_relation", "passive_teach": "talk_book", "argue": "talk_bolt", "insult": "talk_anger", "brawl": "talk_burst", "friction": "talk_bolt", "help": "feed_relation", "outburst": "talk_anger", "apologize": "feed_relation" }
+    "icons": { "chat": "talk_dots", "deep_talk": "talk_pair", "compliment": "feed_hero", "comfort": "feed_relation", "reconcile": "feed_relation", "passive_teach": "talk_book", "argue": "talk_bolt", "insult": "talk_anger", "brawl": "talk_burst", "friction": "talk_bolt", "help": "feed_relation", "outburst": "talk_anger", "apologize": "feed_relation" },
+    "facts": {
+      "Shirked": { "icon": "talk_bolt", "tint": "8C7A62", "lineKey": "bubble.shirked" },
+      "log.action.Vented": { "icon": "talk_burst", "tint": "C8463D", "lineKey": "bubble.vented" },
+      "log.motive.formed.grudge": { "icon": "talk_anger", "tint": "B6413A", "lineKey": "bubble.motive.grudge" },
+      "log.motive.formed.worry": { "icon": "feed_relation", "tint": "7E62A8", "lineKey": "bubble.motive.worry" },
+      "log.motive.formed.grief": { "icon": "feed_relation", "tint": "5B7DB1", "lineKey": "bubble.motive.grief" },
+      "log.motive.formed.shame": { "icon": "talk_dots", "tint": "8C7A62", "lineKey": "bubble.motive.shame" },
+      "log.motive.resolved.grudge": { "icon": "feed_relation", "tint": "4F8C8C", "lineKey": "bubble.resolved.grudge" },
+      "log.motive.resolved.worry": { "icon": "feed_relation", "tint": "4F8C8C", "lineKey": "bubble.resolved.worry" },
+      "log.motive.resolved.shame": { "icon": "feed_hero", "tint": "D9A03C", "lineKey": "bubble.resolved.shame" },
+      "MotiveEased": { "icon": "act_rest", "tint": "5B7DB1", "lineKey": "bubble.mourned" }
+    }
   },
   "lines": {
     "repeatWindowHours": 24

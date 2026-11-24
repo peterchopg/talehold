@@ -49,6 +49,11 @@ namespace Talehold.Data
         public string FailColor { get; set; } = "B6413A";
         /// <summary>상호작용 ID → 그림 아이콘 ID (09 9.8 W6 그림 아이콘).</summary>
         public System.Collections.Generic.Dictionary<string, string> Icons { get; set; } = new System.Collections.Generic.Dictionary<string, string>();
+        /// <summary>
+        /// 상호작용이 아닌 사실의 말풍선 (07 7.3 말풍선, 2026-11-24): 사실의 문구 키(textKey) 또는 종류(SubType) → 아이콘·색·대사.
+        /// 태업·혼자 화풀이·동기 생김/풀림·추모처럼 마음의 변화를 맵에서 읽게 한다(17.2 N5 징후).
+        /// </summary>
+        public System.Collections.Generic.Dictionary<string, FactBubbleDef> Facts { get; set; } = new System.Collections.Generic.Dictionary<string, FactBubbleDef>();
     }
 
     /// <summary>캐릭터 정보창 v1 (07 7.8 구현 규칙).</summary>
@@ -95,5 +100,13 @@ namespace Talehold.Data
     {
         public const string FailSuffix = ".fail";
         public static string For(string interactionId, bool success) => success ? interactionId : interactionId + FailSuffix;
+    }
+
+    /// <summary>사실 말풍선 하나: 아이콘(UiIcons), 색(16진), 대사 문자열 키(사실의 textArgs를 자리표시자로 받는다).</summary>
+    public sealed class FactBubbleDef
+    {
+        public string Icon { get; set; }
+        public string Tint { get; set; }
+        public string LineKey { get; set; }
     }
 }

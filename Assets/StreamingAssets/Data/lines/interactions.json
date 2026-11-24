@@ -53,5 +53,11 @@
   { "id": "passive_teach_basic", "key": "passive_teach", "conditions": [],
     "lines": ["손목을 이렇게 돌려 봐.", "그건 힘으로 하는 게 아니야.", "천천히, 순서대로 해."] },
   { "id": "friction_basic", "key": "friction", "conditions": [],
-    "lines": ["좀 비켜 줄래?", "내 연장 건드리지 마.", "그거 내가 하던 거야."] }
+    "lines": ["좀 비켜 줄래?", "내 연장 건드리지 마.", "그거 내가 하던 거야."] },
+  {"id": "help_basic", "key": "help", "conditions": [], "lines": ["괜찮아? 내가 붙잡아 줄게.", "천천히, 내가 도와줄게.", "다친 데 좀 보자."]},
+  {"id": "outburst_basic", "key": "outburst", "conditions": [], "lines": ["더는 못 참아!", "너 때문에 다 엉망이야!", "저리 비켜!"]},
+  {"id": "reconcile_basic", "key": "reconcile", "conditions": [], "lines": ["우리 그만 털어 버리자.", "그때 일은… 잊자.", "같이 버텨 왔잖아."]},
+  {"id": "reconcile_fail", "key": "reconcile.fail", "conditions": [], "lines": ["아직은 아니야.", "그렇게 쉽게는 안 돼."]},
+  {"id": "apologize_basic", "key": "apologize", "conditions": [], "lines": ["그때는 내가 미안했어.", "내 말이 심했어. 미안해.", "사과할게. 진심이야."]},
+  {"id": "apologize_fail", "key": "apologize.fail", "conditions": [], "lines": ["사과한다고 다 되는 줄 알아?", "…말로만?"]}
 ]
