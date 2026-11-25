@@ -333,6 +333,7 @@
     "companyAcquaintanceMinAffinity": 0,
     "companySocialMax": 4,
     "companyActivities": [ "Eating", "Resting", "Working" ],
+    "companyGuestActivities": [ "Eating", "Resting" ],
     "companyLabels": [ "friend", "best_friend" ],
     "companyDistance": 4
   },

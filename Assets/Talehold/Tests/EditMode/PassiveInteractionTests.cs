@@ -152,6 +152,25 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void FriendCompany_GuestsNearAWorkerKeepEachOtherCompany()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(3);
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) { r.Label = null; r.Affinity.SetInitial(0f); }
+                p[0].Position = new Tile(10, 10); // 일하는 사람 (요리사·여관주인 자리)
+                p[1].Activity = Activity.Eating; p[1].Position = new Tile(12, 10);
+                p[2].Activity = Activity.Sleeping; p[2].Position = new Tile(11, 10);
+                sys.Tick(w);
+                float acq = _data.Balance.Passive.CompanySocialPerAcquaintance;
+                Assert.AreEqual(50f + acq, p[0].Need(NeedIds.Social), 1e-4, "곁에서 먹는 손님 1명 (05 5.4)");
+                Assert.AreEqual(50f + acq, p[1].Need(NeedIds.Social), 1e-4, "손님도 일하는 사람 곁에 있다");
+                Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4, "자는 사람은 손님이 아니다");
+            });
+        }
+
+        [Test]
         public void FriendCompany_IsCapped()
         {
             WithoutPassiveRolls(() =>

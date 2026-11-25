@@ -20,6 +20,7 @@ namespace Talehold.Sim.Social
         readonly Dictionary<string, JobDef> _jobs;
         readonly InteractionDef _chat, _teach, _friction;
         readonly HashSet<Activity> _companyActivities;
+        readonly HashSet<Activity> _guestActivities;
 
         public PassiveInteractionSystem(GameData data, InteractionSystem interactions)
         {
@@ -31,6 +32,7 @@ namespace Talehold.Sim.Social
             _teach = data.Interaction(InteractionIds.PassiveTeach);
             _friction = data.Interaction(InteractionIds.Friction);
             _companyActivities = new HashSet<Activity>(_b.CompanyActivities.Select(AI.LifeActionSystem.ParseActivity));
+            _guestActivities = new HashSet<Activity>(_b.CompanyGuestActivities.Select(AI.LifeActionSystem.ParseActivity));
         }
 
         /// <summary>
@@ -126,7 +128,7 @@ namespace Talehold.Sim.Social
             return (friends, acquaintances);
         }
 
-        /// <summary>일하기는 WorkplaceOf 기준(걷는 중 포함), 먹기·쉬기는 걷지 않을 때.</summary>
+        /// <summary>일하기는 WorkplaceOf 기준(걷는 중 포함), 먹기·쉬기는 걷지 않을 때. 손님은 일하는 사람과 4칸 이하.</summary>
         bool InCompanyActivity(Character c)
         {
             if (c.Status != CharacterStatus.Active) return false;
@@ -137,8 +139,11 @@ namespace Talehold.Sim.Social
         bool SamePlace(Character a, Character b)
         {
             string pa = WorkplaceOf(a), pb = WorkplaceOf(b);
-            if (pa != null || pb != null) return pa != null && pa == pb;
-            return a.Activity == b.Activity && InteractionSystem.Distance(a, b) <= _b.CompanyDistance;
+            if (pa != null && pb != null) return pa == pb;
+            bool near = InteractionSystem.Distance(a, b) <= _b.CompanyDistance;
+            if (pa != null || pb != null) // 일하는 사람과 손님 (식당·선술집)
+                return near && _guestActivities.Contains(pa != null ? b.Activity : a.Activity);
+            return a.Activity == b.Activity && near;
         }
 
         static int NeedIndex(string need)
