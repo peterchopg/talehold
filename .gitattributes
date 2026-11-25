@@ -5,6 +5,8 @@
 *.unity      text eol=lf merge=unityyamlmerge
 *.prefab     text eol=lf merge=unityyamlmerge
 *.asset      text eol=lf merge=unityyamlmerge
+# 지형 데이터는 바이너리 직렬화라 줄바꿈을 바꾸면 깨진다 (2026-11-26)
+Assets/Talehold/Main3D/Terrain_*.asset binary
 *.mat        text eol=lf merge=unityyamlmerge
 *.anim       text eol=lf merge=unityyamlmerge
 *.controller text eol=lf merge=unityyamlmerge
