@@ -99,6 +99,19 @@ namespace Talehold.View.Main3D
         }
         public ModularConfig modular = new ModularConfig();
 
+        /// <summary>공사 표시(09 9.0.6 공사, 2026-11-25): 비계·자재 더미·손수레·빈 부지 표지 모델과 높이, 진행 단계 문턱.</summary>
+        [Serializable]
+        public sealed class ConstructionLook
+        {
+            public string scaffold = "piece_scaffold", pile = "material_pile", barrow = "cart", sign = "plot_sign";
+            public float scaffoldHeight = 3.2f, pileHeight = 0.8f, barrowHeight = 0.7f, signHeight = 1.2f;
+            /// <summary>비계를 둘레 칸마다 몇 칸 간격으로 세울지.</summary>
+            public int scaffoldEvery = 2;
+            /// <summary>새로 짓는 건물이 드러나는 진행 문턱(0~1): [위 벽, 지붕]. 그 전은 기단·허리 아래 벽만.</summary>
+            public float[] stages = { 0.35f, 0.75f };
+        }
+        public ConstructionLook construction = new ConstructionLook();
+
         /// <summary>조립 건물 재질 한 가지(09 9.0.6 시설별 양식): 원안 폴더 질감 + 색조(RGB 0~1).</summary>
         [Serializable]
         public sealed class ModularMaterial

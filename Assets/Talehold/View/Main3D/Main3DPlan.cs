@@ -31,6 +31,37 @@ namespace Talehold.View.Main3D
             return DarkGrass;
         }
 
+        /// <summary>공사 진행(0~1)이 넘은 문턱 수 = 드러난 단계(0 기단·허리 벽, 1 위 벽, 2 지붕). 09 9.0.6 공사.</summary>
+        public static int ConstructionStage(float progress, float[] stages)
+        {
+            int s = 0;
+            if (stages != null) foreach (var t in stages) if (progress >= t) s++;
+            return s;
+        }
+
+        /// <summary>
+        /// 비계 자리: 사각형 rect(x, y, w, h) 둘레 칸 중 모서리와 every 칸마다, 바깥을 보는 방향(남 0, 북 180, 동 270, 서 90).
+        /// 모서리는 남·북 변의 방향을 쓴다.
+        /// </summary>
+        public static List<(SimTile tile, float yaw)> ScaffoldSpots(int[] rect, int every)
+        {
+            var list = new List<(SimTile, float)>();
+            if (rect == null || rect.Length != 4 || every <= 0) return list;
+            int x0 = rect[0], y0 = rect[1], x1 = x0 + rect[2] - 1, y1 = y0 + rect[3] - 1;
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    bool border = x == x0 || x == x1 || y == y0 || y == y1;
+                    if (!border) continue;
+                    bool corner = (x == x0 || x == x1) && (y == y0 || y == y1);
+                    int along = (y == y0 || y == y1) ? x - x0 : y - y0;
+                    if (!corner && along % every != 0) continue;
+                    float yaw = y == y1 ? 0f : y == y0 ? 180f : x == x1 ? 270f : 90f;
+                    list.Add((new SimTile(x, y), yaw));
+                }
+            return list;
+        }
+
         /// <summary>표에서 찾고 없으면 기본값. 시설→외관, 동작→클립, 종족→모델 표는 view3d.json(9.0.12).</summary>
         public static string Lookup(IReadOnlyDictionary<string, string> table, string key, string fallback)
             => key != null && table != null && table.TryGetValue(key, out var v) ? v : fallback;

@@ -189,6 +189,7 @@ namespace Talehold.View.Main3D
                 _open.Clear(); // 다시 그린 맵은 모두 닫힌 채로 시작한다
                 _map.Rebuild(_runner.World.Map.Def, _runner.Data.Balance.PlaceholderArt, _runner.Data.Balance.World3d);
             }
+            _map.UpdateConstruction(_runner.World); // 공사 단계가 바뀔 때만 다시 짓는다(09 9.0.6 공사)
             HandleInput();
             Refresh(false);
         }

@@ -1341,5 +1341,20 @@
       "key": "piece_door_frame",
       "value": 90
     }
-  ]
+  ],
+  "construction": {
+    "scaffold": "piece_scaffold",
+    "pile": "material_pile",
+    "barrow": "cart",
+    "sign": "plot_sign",
+    "scaffoldHeight": 3.2,
+    "pileHeight": 0.8,
+    "barrowHeight": 0.7,
+    "signHeight": 1.7,
+    "scaffoldEvery": 2,
+    "stages": [
+      0.35,
+      0.75
+    ]
+  }
 }

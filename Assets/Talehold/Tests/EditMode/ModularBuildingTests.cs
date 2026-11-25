@@ -275,6 +275,30 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
+        public void Construction_StageFollowsProgressThresholds()
+        {
+            var stages = new[] { 0.35f, 0.75f };
+            Assert.AreEqual(0, Main3DPlan.ConstructionStage(0f, stages), "기단·허리 벽");
+            Assert.AreEqual(0, Main3DPlan.ConstructionStage(0.34f, stages));
+            Assert.AreEqual(1, Main3DPlan.ConstructionStage(0.35f, stages), "위 벽");
+            Assert.AreEqual(2, Main3DPlan.ConstructionStage(0.9f, stages), "지붕");
+            var cfg = Main3DConfig.Parse(File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Data", "view3d.json")));
+            Assert.AreEqual(2, cfg.construction.stages.Length);
+            Assert.Less(cfg.construction.stages[0], cfg.construction.stages[1]);
+        }
+
+        [Test]
+        public void Construction_ScaffoldAroundBorderFacingOut()
+        {
+            var spots = Main3DPlan.ScaffoldSpots(new[] { 35, 8, 7, 5 }, 2);
+            Assert.IsTrue(spots.Any(s => s.tile == new Tile(35, 8)) && spots.Any(s => s.tile == new Tile(41, 12)), "모서리");
+            Assert.IsTrue(spots.All(s => s.tile.X == 35 || s.tile.X == 41 || s.tile.Y == 8 || s.tile.Y == 12), "둘레에만");
+            Assert.AreEqual(0f, spots.First(s => s.tile == new Tile(37, 12)).yaw, "남쪽 변은 남쪽을 본다");
+            Assert.AreEqual(90f, spots.First(s => s.tile == new Tile(35, 10)).yaw, "서쪽 변");
+            Assert.IsFalse(spots.Any(s => s.tile == new Tile(36, 12)), "2칸 간격 사이");
+        }
+
+        [Test]
         public void CornerTowers_FourCornersRiseAboveParapet()
         {
             var keep = new BuildingDef { Place = "keep", Rect = new[] { 27, 25, 11, 11 }, Doors = new List<int[]> { new[] { 32, 35 } } };
