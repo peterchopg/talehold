@@ -159,6 +159,11 @@
     ]
   },
   {
+    "id": "L16_Haul", "motion": "reach", "category": "life", "base": 20, "labelKey": "action.haul",
+    "exec": { "kind": "haul", "activity": "Working" },
+    "considerations": [{"input":"self.fatigue","curve":"inverse"}]
+  },
+  {
     "id": "X1_Binge", "motion": "sway", "category": "breakdown", "base": 40, "minCommitMinutes": 180, "logImportance": 4, "labelKey": "action.binge",
     "exec": { "kind": "stay", "place": "tavern", "activity": "Resting" },
     "gate": ["self.stress >= 70", "self.burden >= 5", "facilityOpen('tavern')", "self.wallet >= price('drink')"],

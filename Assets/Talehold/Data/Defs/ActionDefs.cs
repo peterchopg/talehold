@@ -49,8 +49,10 @@ namespace Talehold.Data
         public const string Follow = "follow";
         /// <summary>환자 곁으로 가서 치료 시간(03 3.9) 동안 치료한다 (L10, 04 단계 9b).</summary>
         public const string Treat = "treat";
+        /// <summary>더미에서 짐을 집어 내려놓는 곳으로 나른다 (L16, 20.4 2단계). 시간은 걸음이 정한다.</summary>
+        public const string Haul = "haul";
 
-        public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander, Interact, Follow, Treat };
+        public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander, Interact, Follow, Treat, Haul };
     }
 
     /// <summary>전투 행동의 실행 종류 (04 4.7 구현 규칙). 행동 ID가 아니라 이 값으로 실행을 나눈다.</summary>

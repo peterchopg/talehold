@@ -43,6 +43,7 @@ namespace Talehold.Sim.Run
             var world = new World(seed, (long)data.Balance.StartHour * SimClock.MinutesPerHour, initialPhase, data.Balance.Log);
             world.AttachMap(map, data.Furniture, data.FacilitiesOf(mapId), data.Balance.PlaceholderArt);
             world.Options = options ?? new RunOptions(); // 튜토리얼 등 (07 7.13)
+            world.Haul = new HaulSystem(data); // 산출 더미와 나르기 (20.4 2단계)
             if (data.Economy.Crops.Count > 0 && world.Map.Facilities.Find(data.Economy.Farm.Facility) != null)
             {
                 world.Farm = new FarmSystem(data);

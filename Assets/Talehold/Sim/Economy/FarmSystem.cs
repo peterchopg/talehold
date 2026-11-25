@@ -165,6 +165,7 @@ namespace Talehold.Sim.Economy
         internal (FarmTask? task, List<ScoreFactor> factors) Plan(World w, Character worker, FarmWork work)
         {
             if (!IsFarmer(worker) || !Open(w)) return (null, null);
+            if (work == FarmWork.Harvest && w.Haul != null && w.Haul.Full(w, Place)) return (null, null); // 더미가 차면 수확하지 않는다 (20.4)
             int residentCount = w.Characters.All.Count(c => c.Status == CharacterStatus.Active);
             int food = w.Economy.Stockpile.Food + w.Economy.Market.Stock(ItemIds.Food);
             bool lowFood = food < Math.Max(1, residentCount * _data.Economy.MealsPerDay);
@@ -263,7 +264,8 @@ namespace Talehold.Sim.Economy
                 case FarmWork.Harvest:
                     var crop = _crops[plot.Crop];
                     yield = crop.Yield;
-                    w.Economy.Market.Deposit(w, worker.Id, ItemIds.Food, yield);
+                    // 더미가 있으면 기록 뒤 더미에 쌓는다(20.4 2단계), 없으면 곧장 시장 입고
+                    if (w.Haul == null || !HaulSystem.PileOf(w, Place).HasValue) w.Economy.Market.Deposit(w, worker.Id, ItemIds.Food, yield);
                     _seeds[plot.Crop] += crop.ReturnSeeds;
                     plot.Soil = FarmSoil.Stubble;
                     plot.Growth = plot.Moisture = 0;
@@ -274,6 +276,7 @@ namespace Talehold.Sim.Economy
             string reason = factors?.FirstOrDefault(f => f.LabelKey?.StartsWith("farm.cause.", StringComparison.Ordinal) == true).LabelKey;
             var policy = factors?.FirstOrDefault(f => f.Ref.Type == SourceType.Command).Ref;
             Record(w, worker, task.Plot, plot, task.Work.ToString(), cropId, reason, yield, policy);
+            if (task.Work == FarmWork.Harvest && yield > 0) w.Haul?.Add(w, Place, worker.Id, yield, plot.LastFact); // 원인 = 수확 사실
             w.Raise(new FarmWorked(task));
         }
 

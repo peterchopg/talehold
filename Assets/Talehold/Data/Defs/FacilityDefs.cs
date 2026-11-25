@@ -84,6 +84,13 @@ namespace Talehold.Data
         public int[] Pos { get; set; }
     }
 
+    /// <summary>시설 레벨의 산출 더미 (20.4 2단계).</summary>
+    public sealed class PileDef
+    {
+        public int[] Pos { get; set; }
+        public int Capacity { get; set; }
+    }
+
     public sealed class FacilityLevelDef
     {
         /// <summary>건물(장소는 시설 ID). 밭·훈련소처럼 바깥 시설은 null.</summary>
@@ -98,6 +105,10 @@ namespace Talehold.Data
         /// <summary>출전 때 지급하는 장비 (16.5 단계 8d 무기고). 없으면 null.</summary>
         public FacilityIssueDef Issue { get; set; }
         public FacilityCostDef Cost { get; set; } = new FacilityCostDef();
+        /// <summary>산출 더미 (20.4 2단계): 생산물이 쌓이는 칸과 정원. 없으면 null(곧장 입고).</summary>
+        public PileDef Pile { get; set; }
+        /// <summary>나른 짐을 내려놓는 칸 (20.4 2단계). 없으면 null.</summary>
+        public int[] Dropoff { get; set; }
         /// <summary>선행 조건 "시설:레벨".</summary>
         public List<string> Requires { get; set; } = new List<string>();
     }

@@ -41,6 +41,12 @@ namespace Talehold.Sim.AI
         /// <summary>들른 뒤 걸어갈 칸 (정해 둔 자리). 없으면 그 자리에서 수행.</summary>
         public Tile? ThenTo { get; internal set; }
 
+        /// <summary>나르기 (L16, 20.4 2단계): 계획, 단계(0 더미로, 1 내려놓는 곳으로), 손 뻗기를 마치는 틱, 걷기 시도 수.</summary>
+        public HaulTask? Haul { get; internal set; }
+        public int HaulPhase { get; internal set; }
+        public long HaulUntil { get; internal set; } = -1;
+        public int HaulMoves { get; internal set; }
+
         public bool Performing => PerformStartTick >= 0;
 
         public ActionState(ActionDef def, long startTick)
@@ -140,6 +146,11 @@ namespace Talehold.Sim.AI
                 if (exec.Kind == ExecKinds.Treat)
                 {
                     StepTreat(world, c, a, now);
+                    continue;
+                }
+                if (exec.Kind == ExecKinds.Haul)
+                {
+                    StepHaul(world, c, a, now);
                     continue;
                 }
 
@@ -256,6 +267,47 @@ namespace Talehold.Sim.AI
             }
             if (now - a.PerformStartTick < Treatment.Minutes(_data, c, t)) return;
             Treatment.Apply(world, _data, c, t);
+            Complete(world, c, a);
+        }
+
+        /// <summary>
+        /// 나르기 (L16, 20.4 2단계): 더미 칸으로 걸어 손을 뻗고 짐을 집은 뒤, 내려놓는 곳으로 걸어 입고하고 완료한다.
+        /// 걷기가 막히면 몇 번 다시 걷고, 그래도 닿지 못하면 끝낸다(짐은 손에 남는다).
+        /// </summary>
+        void StepHaul(World world, Character c, ActionState a, long now)
+        {
+            if (!a.Haul.HasValue || world.Haul == null) { Finish(c, a); return; }
+            if (c.Move.Moving) return;
+            var task = a.Haul.Value;
+            var target = a.HaulPhase == 0 ? task.Pile : task.Dropoff;
+            if (c.Position != target)
+            {
+                if (a.HaulMoves >= 3 || !MovementSystem.StartMove(world, c, target)) { Finish(c, a); return; }
+                a.HaulMoves++;
+                c.Activity = Activity.Idle;
+                return;
+            }
+            if (a.HaulUntil < 0)
+            {
+                a.HaulUntil = now + _data.Balance.Tools.HandleMinutes;
+                a.PerformStartTick = now;
+                c.Activity = ParseActivity(a.Def.Exec.Activity);
+                return;
+            }
+            if (now < a.HaulUntil) return;
+            a.HaulUntil = -1;
+            a.HaulMoves = 0;
+            if (a.HaulPhase == 0)
+            {
+                if (world.Haul.Take(world, c, task.From) <= 0 && c.Carrying == null) { Complete(world, c, a); return; } // 그사이 남이 다 날랐다
+                a.HaulPhase = 1;
+                a.PerformStartTick = -1;
+                if (c.Position != task.Dropoff && !MovementSystem.StartMove(world, c, task.Dropoff)) Finish(c, a);
+                else a.HaulMoves = 1;
+                c.Activity = Activity.Idle;
+                return;
+            }
+            world.Haul.Deliver(world, c);
             Complete(world, c, a);
         }
 
@@ -394,6 +446,19 @@ namespace Talehold.Sim.AI
                 return state;
             }
 
+            if (def.Exec.Kind == ExecKinds.Haul)
+            {
+                // 나르기 (20.4 2단계): 지금 계획을 다시 세운다(결정과 같은 틱이라 같은 결과). 짐을 들었으면 곧장 내려놓는 곳으로.
+                var haul = world.Haul?.Plan(world, c).task;
+                if (!haul.HasValue) { Finish(c, state); return state; }
+                state.Haul = haul;
+                state.HaulPhase = c.Carrying != null ? 1 : 0;
+                if (BeginErrand(world, c, state, data, null)) return state; // 든 도구가 있으면 먼저 돌려놓는다
+                var go = state.HaulPhase == 0 ? haul.Value.Pile : haul.Value.Dropoff;
+                if (go != c.Position && MovementSystem.StartMove(world, c, go)) state.HaulMoves = 1;
+                else c.Move.Clear();
+                return state;
+            }
             bool targeted = def.Exec.Kind == ExecKinds.Interact || def.Exec.Kind == ExecKinds.Follow || def.Exec.Kind == ExecKinds.Treat;
             var target = targeted
                 ? (actionTarget.HasValue ? world.Characters.Get(actionTarget.Value)?.Position : null)

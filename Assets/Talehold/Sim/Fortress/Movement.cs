@@ -80,9 +80,12 @@ namespace Talehold.Sim.Fortress
     {
         readonly MovementBalance _b;
 
-        public MovementSystem(GameData data) => _b = data.Balance.Movement;
+        readonly float _carrySpeed;
 
-        public float SpeedOf(Character c) => _b.LifeSpeedBase + c.Stats[StatId.Agi] * _b.LifeSpeedPerAgi;
+        public MovementSystem(GameData data) { _b = data.Balance.Movement; _carrySpeed = data.Balance.Haul.CarrySpeed; }
+
+        /// <summary>생활 걸음. 짐을 들면 × carrySpeed (20.4 2단계).</summary>
+        public float SpeedOf(Character c) => (_b.LifeSpeedBase + c.Stats[StatId.Agi] * _b.LifeSpeedPerAgi) * (c.Carrying != null ? _carrySpeed : 1f);
 
         public void RegisterCommands(World world)
         {

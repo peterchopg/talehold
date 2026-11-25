@@ -1357,6 +1357,9 @@
       0.75
     ]
   },
+  "piles": [
+    { "facility": "farm", "models": ["sacks", "vegcrate", "sacks", "vegcrate", "sacks", "vegcrate"], "height": 0.55, "spread": 0.8 }
+  ],
   "toolRacks": [
     { "item": "sword", "empty": "weapon_rack_empty", "model": "hand_sword", "height": 0.95, "spread": 0.7, "lift": 0.45 }
   ],
@@ -1558,6 +1561,15 @@
         0.9,
         0.5
       ]
+    },
+    {
+      "item": "food",
+      "model": "hand_sack",
+      "grip": "both",
+      "anchor": "center",
+      "height": 0.42,
+      "offset": [0, 0.0, -0.32],
+      "euler": [0, 0, 0]
     },
     {
       "motion": "carry",

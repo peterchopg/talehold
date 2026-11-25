@@ -157,6 +157,16 @@ namespace Talehold.View.Main3D
         }
         public ToolRackLook[] toolRacks = new ToolRackLook[0];
 
+        /// <summary>산출 더미 보기(20.4 2단계): 시설 → 양에 따라 놓는 모델들(가득이면 전부), 높이, 칸 안에 퍼지는 폭.</summary>
+        [Serializable]
+        public sealed class PileLook
+        {
+            public string facility;
+            public string[] models = new string[0];
+            public float height = 0.5f, spread = 0.8f;
+        }
+        public PileLook[] piles = new PileLook[0];
+
         public ToolRackLook RackOf(string item)
         {
             if (item == null) return null;

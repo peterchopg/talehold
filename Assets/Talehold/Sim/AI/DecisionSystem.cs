@@ -122,6 +122,17 @@ namespace Talehold.Sim.AI
                     }
                     continue;
                 }
+                if (def.Exec.Kind == ExecKinds.Haul)
+                {
+                    // 나르기 (L16, 20.4 2단계): 더미·내려놓는 곳을 따로 계획한다. 농부에게는 직무다.
+                    if (world.Haul == null) continue;
+                    var (haul, haulFactors) = world.Haul.Plan(world, c);
+                    if (!haul.HasValue) continue;
+                    var hf = new List<ScoreFactor>(haulFactors);
+                    if (workSlot && world.Farm?.IsFarmer(c) == true) { hf.AddRange(WorkFactors()); workCandidate = true; }
+                    scores.Add(_scorer.Score(def, c, inputs, ai, def == current, hf));
+                    continue;
+                }
                 if (world.Farm?.IsFarmer(c) == true && def.Exec.Place == ExecPlaces.Workplace && def.Exec.Activity == nameof(Activity.Working))
                     continue;
                 if (LifeActionSystem.SeatBlocked(world, c, def, _data))
@@ -183,7 +194,7 @@ namespace Talehold.Sim.AI
         }
 
         /// <summary>직무 행동: 실행 장소가 직무의 작업장 (L1, 농부의 밭 작업).</summary>
-        static bool IsWork(ActionDef def) => def.Exec?.Place == ExecPlaces.Workplace;
+        static bool IsWork(ActionDef def) => def.Exec?.Place == ExecPlaces.Workplace || def.Exec?.Kind == ExecKinds.Haul;
 
         /// <summary>명령 압력(+ 세기 × 복종도)과 직무 불만(− 항목 × 반발 계수) 가산 (04 4.9 생활 명령).</summary>
         List<ScoreFactor> OrderFactors(Character c, List<GrievanceItem> items)
