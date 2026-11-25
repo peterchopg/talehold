@@ -66,9 +66,11 @@ namespace Talehold.View.World3D
                 Walking = walking,
                 Injury = (int)c.Injury,
                 Gait = GaitOf(c, data),
-                MoveMotion = a != null && !a.Completed ? (site && job.SiteMoveMotion != null ? job.SiteMoveMotion : a.Def.MoveMotion) : null,
+                // 짐을 들면 나르는 걸음 (20.4 2단계)
+                MoveMotion = c.Carrying != null ? data.Balance.Haul.CarryMotion
+                    : a != null && !a.Completed ? (site && job.SiteMoveMotion != null ? job.SiteMoveMotion : a.Def.MoveMotion) : null,
                 // 걸이 앞에서 도구를 꺼내거나 돌려놓는 동안은 손 뻗기 (20.3 1b단계)
-                Action = a != null && !a.Completed && a.Errand != null && a.ErrandUntil >= 0 ? data.Balance.Tools.HandleMotion
+                Action = a != null && !a.Completed && ((a.Errand != null && a.ErrandUntil >= 0) || (a.Haul.HasValue && a.HaulUntil >= 0)) ? data.Balance.Tools.HandleMotion
                     : performing ? (site && job.SiteMotion != null ? job.SiteMotion : MotionPlan.ActionMotion(a.Def, job, SkillDef(data, TrainSkill(c)))) : null,
                 Interaction = Interaction(world, c, data),
                 Emotion = PortraitList.EmotionOf(c, data, false),

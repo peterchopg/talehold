@@ -132,7 +132,7 @@ namespace Talehold.View.Main3D
                     f.Clip = clip;
                 }
                 // 손에 든 물건(20.3): 든 도구(1b단계)가 먼저, 없으면 동작 규칙. 바뀔 때만 바꿔 단다
-                var held = battle == null ? (_cfg.HeldOfItem(c.Tool?.Item) ?? _cfg.HeldOf(motion)) : null;
+                var held = battle == null ? (_cfg.HeldOfItem(c.Tool?.Item) ?? _cfg.HeldOfItem(c.Carrying?.Item) ?? _cfg.HeldOf(motion)) : null;
                 string heldMotion = held == null ? null : held.item ?? held.motion;
                 if (heldMotion != f.HeldMotion)
                 {

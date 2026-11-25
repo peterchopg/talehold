@@ -143,6 +143,9 @@ namespace Talehold.Sim.Run
               .Append(teller.LastWaveEnd ?? -1).Append(' ').Append(teller.LastDecision ?? -1).Append('\n');
             foreach (var d in world.Decisions.Items) // 대기 중인 결정 (05 5.7)
                 sb.Append("decision ").Append(d.Id).Append(' ').Append(d.Storylet.Id).Append(' ').Append(d.Fact.Value).Append(' ').Append(d.ExpiresAt).Append('\n');
+            if (world.Haul != null) // 산출 더미 (20.4 2단계)
+                foreach (var (facility, lots) in world.Haul.Piles)
+                    sb.Append("pile ").Append(facility).Append(string.Concat(lots.Select(l => " " + l.Owner.Value + "x" + l.Quantity + "@" + l.Fact.Value + "/" + l.Tick))).Append('\n');
             foreach (var w in world.Waves)
                 sb.Append("wave ").Append(w.Def.Id).Append(' ').Append(w.Tick).Append(' ').Append(string.Join(",", w.Approaches)).Append(' ')
                   .Append(string.Join(",", w.Units.Select(u => u.Enemy + "@" + u.Approach))).Append(w.Fought ? " fought" : "").Append('\n');
@@ -174,6 +177,11 @@ namespace Talehold.Sim.Run
             if (a != null)
                 sb.Append(" action ").Append(a.Def.Id).Append(' ').Append(a.StartTick).Append(' ').Append(a.PerformStartTick)
                   .Append(' ').Append(a.NextReevalTick).Append(' ').Append(a.Completed).Append(' ').Append(a.DecisionFact.Value).Append('\n');
+            if (c.Carrying != null)
+                sb.Append(" cargo ").Append(c.Carrying.Item).Append(string.Concat(c.Carrying.Lots.Select(l => " " + l.Owner.Value + "x" + l.Quantity + "@" + l.Fact.Value))).Append('\n');
+            if (a?.Haul is Economy.HaulTask haul)
+                sb.Append(" haul ").Append(haul.From ?? "-").Append(' ').Append(haul.Pile.X).Append(',').Append(haul.Pile.Y).Append(' ').Append(haul.Dropoff.X).Append(',').Append(haul.Dropoff.Y)
+                  .Append(' ').Append(a.HaulPhase).Append(' ').Append(a.HaulUntil).Append(' ').Append(a.HaulMoves).Append('\n');
             if (c.Tool != null) sb.Append(" tool ").Append(c.Tool.Item).Append(' ').Append(c.Tool.Rack.X).Append(',').Append(c.Tool.Rack.Y).Append('\n');
             if (a?.Errand != null)
                 sb.Append(" errand ").Append(a.Errand.Kind).Append(' ').Append(a.Errand.Rack.X).Append(',').Append(a.Errand.Rack.Y)

@@ -88,6 +88,8 @@ namespace Talehold.Data
         public SeatsBalance Seats { get; set; } = new SeatsBalance();
         /// <summary>도구 꺼내기·돌려놓기 (20.3 1b단계).</summary>
         public ToolsBalance Tools { get; set; } = new ToolsBalance();
+        /// <summary>수확 더미와 나르기 (20.4 2단계).</summary>
+        public HaulBalance Haul { get; set; } = new HaulBalance();
         /// <summary>직무 불만과 생활 태업 (04 4.9 생활 명령, 단계 14a).</summary>
         public GrievanceBalance Grievance { get; set; } = new GrievanceBalance();
         /// <summary>치료 (03 3.9, 04 단계 9b).</summary>
@@ -121,6 +123,22 @@ namespace Talehold.Data
         public List<string> ExemptActivities { get; set; } = new List<string>();
         /// <summary>마음의 짐 입력(self.burden)이 1이 되는 크기 (17.2 N1).</summary>
         public float BurdenInputMax { get; set; } = 25f;
+    }
+
+    /// <summary>balance.json의 haul 블록 (20.4 2단계): 한 번에 드는 양, 짐 든 걸음 배수, 나르기 점수 요인, 입고 사실 중요도.</summary>
+    public sealed class HaulBalance
+    {
+        public int CarryAmount { get; set; } = 8;
+        public float CarrySpeed { get; set; } = 0.8f;
+        public float PileWeight { get; set; } = 30f;
+        public float NeedFood { get; set; } = 25f;
+        public float FarmerBonus { get; set; } = 15f;
+        public float CarryingBonus { get; set; } = 60f;
+        public float DistanceWeight { get; set; } = 0.3f;
+        public float DistanceCapTiles { get; set; } = 40f;
+        public int HauledImportance { get; set; } = 1;
+        /// <summary>짐을 든 걸음의 View 동작.</summary>
+        public string CarryMotion { get; set; } = "carry";
     }
 
     /// <summary>balance.json의 tools 블록 (20.3 1b단계): 걸이에서 손을 뻗는 시간(분)과 그동안의 View 동작.</summary>

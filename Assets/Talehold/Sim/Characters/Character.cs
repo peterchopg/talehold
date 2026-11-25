@@ -137,6 +137,9 @@ namespace Talehold.Sim.Characters
         /// <summary>손에 든 도구와 꺼낸 걸이 칸 (20.3 1b단계). 없으면 null.</summary>
         public ToolHold Tool { get; set; }
 
+        /// <summary>손에 든 짐 (20.4 2단계). 없으면 null.</summary>
+        public Economy.Cargo Carrying { get; set; }
+
         public CharacterStatus Status { get; set; } = CharacterStatus.Active;
 
         // ---- 상태 (03 3.9) ----

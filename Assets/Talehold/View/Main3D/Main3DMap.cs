@@ -616,6 +616,42 @@ namespace Talehold.View.Main3D
             }
         }
 
+        // ───────── 산출 더미 (20.4 2단계) ─────────
+
+        Transform _pileRoot;
+        readonly Dictionary<string, int> _pileShown = new Dictionary<string, int>();
+
+        /// <summary>더미마다 양 비율만큼 모델을 쌓아 그린다(가득이면 목록 전부). 개수가 바뀔 때만 다시 놓는다.</summary>
+        public void UpdatePiles(Talehold.Sim.Core.World world)
+        {
+            if (world?.Haul == null || _cfg?.piles == null) return;
+            foreach (var look in _cfg.piles)
+            {
+                var pile = Talehold.Sim.Economy.HaulSystem.PileOf(world, look.facility);
+                int n = 0;
+                if (pile.HasValue && look.models.Length > 0)
+                {
+                    float fill = world.Haul.Total(look.facility) / (float)Mathf.Max(1, pile.Value.def.Capacity);
+                    n = Mathf.Clamp(Mathf.CeilToInt(fill * look.models.Length), 0, look.models.Length);
+                }
+                int key = n * 100000 + (pile.HasValue ? pile.Value.tile.X * 300 + pile.Value.tile.Y : 0);
+                if (_pileShown.TryGetValue(look.facility, out var shown) && shown == key) continue;
+                _pileShown[look.facility] = key;
+                var old = transform.Find("Pile_" + look.facility);
+                if (old != null) Main3DPlan.Kill(old.gameObject);
+                if (n == 0 || !pile.HasValue) continue;
+                var root = new GameObject("Pile_" + look.facility).transform;
+                root.SetParent(transform, false);
+                var t = pile.Value.tile;
+                for (int i = 0; i < n; i++)
+                {
+                    // 칸 안 3×2 자리에 차례로(두 번째 줄은 조금 뒤)
+                    float ox = ((i % 3) - 1) * 0.5f * look.spread, oz = (i / 3 == 0 ? 0.18f : -0.18f) * look.spread;
+                    Place(root, look.models[i], new Vector3(t.X + ox, 0, -t.Y + oz), Hash(t.X + i, t.Y, 9) * 360f, look.height);
+                }
+            }
+        }
+
         /// <summary>배치 편집기 손잡이 (09 9.0.12): 가구 모델에 출처·칸·지은 때 위치를 적어 둔다.</summary>
         static PlacementHandle AddHandle(GameObject go, string source, string type, string place, string model, SimTile tile, float height)
         {

@@ -92,6 +92,35 @@ namespace Talehold.View.Main3D
                 yield return Shot("tool_rack_after");
             }
             Debug.Log("[Main3D] 도구 캡처: " + (holder == null ? "꺼내는 주민 없음" : holder.Name + " " + (holder.Tool?.Item ?? "맨손")));
+            // 수확 더미와 나르기(20.4 2단계): 더미가 쌓이고 누군가 짐을 들 때까지 돌린 뒤 더미와 나르는 주민을 찍는다
+            Talehold.Sim.Characters.Character carrier = null;
+            // 농부가 없으면 한 명을 농부로 배치한다(성주의 직무 배치 명령, 13.4)
+            if (!System.Linq.Enumerable.Any(runner.World.Characters.Present(), c => c.JobId == "farmer"))
+            {
+                var first = System.Linq.Enumerable.FirstOrDefault(runner.World.Characters.Present());
+                if (first != null) runner.World.Enqueue(new Talehold.Sim.Economy.AssignJobCommand(first.Id, "farmer"));
+            }
+            for (int k = 0; k < 4 * 24 * 60 && carrier == null; k++)
+            {
+                runner.World.Tick();
+                foreach (var c in runner.World.Characters.Present())
+                    if (c.Carrying != null && c.Move.Moving) { carrier = c; break; }
+            }
+            var pileAt = Talehold.Sim.Economy.HaulSystem.PileOf(runner.World, "farm");
+            if (pileAt.HasValue)
+            {
+                cam.Target = World3D.World3dPlan.ToWorld(pileAt.Value.tile.X, pileAt.Value.tile.Y); cam.SetZoom01(0.14f);
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return Shot("haul_pile");
+            }
+            if (carrier != null)
+            {
+                for (int k = 0; k < 8; k++) runner.World.Tick();
+                cam.Target = World3D.World3dPlan.ToWorld(carrier.Position.X, carrier.Position.Y); cam.SetZoom01(0.12f);
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return Shot("haul_carry");
+            }
+            Debug.Log("[Main3D] 나르기 캡처: 더미 " + runner.World.Haul?.Total("farm") + " · " + (carrier == null ? "나르는 주민 없음" : carrier.Name + " " + carrier.Carrying?.Total));
             // 마을 전경(낮): 시설 외관이 한눈에
             foreach (var (name, yaw, zoom) in new[] { ("build_village", 25f, 0.62f), ("build_village2", 205f, 0.62f) })
             {
