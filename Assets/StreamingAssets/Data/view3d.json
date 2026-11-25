@@ -1172,6 +1172,60 @@
       "height": 0.7,
       "shadows": true,
       "alongDir": true
+    },
+    {
+      "kind": "crate",
+      "models": [
+        "crate"
+      ],
+      "height": 0.6,
+      "shadows": true,
+      "alongDir": false
+    },
+    {
+      "kind": "sack",
+      "models": [
+        "sacks"
+      ],
+      "height": 0.75,
+      "shadows": true,
+      "alongDir": false
+    },
+    {
+      "kind": "barrel",
+      "models": [
+        "barrel"
+      ],
+      "height": 0.8,
+      "shadows": true,
+      "alongDir": false
+    },
+    {
+      "kind": "vegcrate",
+      "models": [
+        "vegcrate"
+      ],
+      "height": 0.5,
+      "shadows": true,
+      "alongDir": false
+    },
+    {
+      "kind": "archery_target",
+      "models": [
+        "archery_target"
+      ],
+      "height": 1.4,
+      "shadows": true,
+      "alongDir": false
+    },
+    {
+      "kind": "produce_cart",
+      "models": [
+        "produce_cart"
+      ],
+      "height": 1.0,
+      "shadows": true,
+      "alongDir": false
     }
   ],
   "uiThemeComment": "Main3D HUD(09 9.0.12) 장원 양식: Anno 1800류 상아색 종이 판 + 놋쇠 겹줄 테두리 + 남색 상단 띠·메달 아이콘, 제목 명조. 색 이름은 UiTheme 속성 이름. Main 장면은 양피지 그대로.",

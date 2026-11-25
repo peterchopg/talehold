@@ -22,6 +22,8 @@ namespace Talehold.Data
             public List<(List<SimTile> tiles, string place)> Buildings = new List<(List<SimTile>, string)>();
             public HashSet<SimTile> Field = new HashSet<SimTile>();
             public HashSet<SimTile> Paving = new HashSet<SimTile>();
+            /// <summary>야외 장소 마당 칸 → 땅 종류(09 9.0.6 야외 장소). 밭·길보다 뒤에 정한다.</summary>
+            public Dictionary<SimTile, string> Yards = new Dictionary<SimTile, string>();
             /// <summary>소품(나무·작물·울타리·분수·작업장 소품·깃발), 놓은 순서대로.</summary>
             public List<Prop> Props = new List<Prop>();
         }
@@ -82,6 +84,20 @@ namespace Talehold.Data
                 foreach (var p in farm)
                     foreach (var t in Square(SimTile.From(p), b.FieldRadius))
                         if (In(t) && grid.IsWalkable(t) && layout.Inside.Contains(t) && !layout.Path.Contains(t)) layout.Field.Add(t);
+
+            // 야외 장소 마당: 작업장 첫 점 둘레 사각형(성 안 걸을 칸, 밭 제외). 길 칸도 마당 땅을 깐다.
+            foreach (var y in b.Yards ?? new List<YardDef>())
+            {
+                if (y?.Place == null || !map.Workplaces.TryGetValue(y.Place, out var pts) || pts.Count == 0) continue;
+                var c = SimTile.From(pts[0]);
+                for (int ty = c.Y - y.HalfHeight; ty <= c.Y + y.HalfHeight; ty++)
+                    for (int tx = c.X - y.HalfWidth; tx <= c.X + y.HalfWidth; tx++)
+                    {
+                        var t = new SimTile(tx, ty);
+                        if (In(t) && grid.IsWalkable(t) && layout.Inside.Contains(t) && !layout.Field.Contains(t) && !layout.Yards.ContainsKey(t))
+                            layout.Yards[t] = y.Ground;
+                    }
+            }
 
             PlaceProps(map, b, layout);
             foreach (var tile in map.Rocks ?? map.RockTiles.Select(SimTile.From))
@@ -149,6 +165,8 @@ namespace Talehold.Data
                 }
             }
 
+            reserved.UnionWith(layout.Yards.Keys); // 작업장 곁 소품 뒤로는 마당을 비워 둔다(나무를 심지 않는다)
+
             // 밭: 작물 + 가장자리 울타리
             foreach (var t in layout.Field.OrderBy(t => t.Y).ThenBy(t => t.X))
             {
@@ -160,6 +178,23 @@ namespace Talehold.Data
                     var nb = new SimTile(t.X + Dirs[d].dx, t.Y + Dirs[d].dy);
                     if (!layout.Field.Contains(nb) && !layout.Path.Contains(nb))
                         layout.Props.Add(new Prop { Kind = "fence", X = t.X, Y = t.Y, Dir = d, Scale = 1f });
+                }
+            }
+
+            // 마당 울타리: 울타리를 두는 마당의 가장자리 변(이웃이 같은 마당이 아니고 길도 아닌 쪽). 길이 지나는 곳은 입구로 비운다.
+            foreach (var y in b.Yards ?? new List<YardDef>())
+            {
+                if (y?.Place == null || !y.Fence) continue;
+                foreach (var kv in layout.Yards.Where(kv => kv.Value == y.Ground).OrderBy(kv => kv.Key.Y).ThenBy(kv => kv.Key.X))
+                {
+                    var t = kv.Key;
+                    if (layout.Path.Contains(t)) continue;
+                    for (int d = 0; d < Dirs.Length; d++)
+                    {
+                        var nb = new SimTile(t.X + Dirs[d].dx, t.Y + Dirs[d].dy);
+                        if ((!layout.Yards.TryGetValue(nb, out var g) || g != y.Ground) && !layout.Path.Contains(nb))
+                            layout.Props.Add(new Prop { Kind = "fence", X = t.X, Y = t.Y, Dir = d, Scale = 1f });
+                    }
                 }
             }
 

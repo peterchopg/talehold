@@ -684,6 +684,8 @@ namespace Talehold.Data
         public int BuildingReach { get; set; } = 2;
         public int PlazaRadius { get; set; } = 2;
         public int FieldRadius { get; set; } = 2;
+        /// <summary>야외 장소 마당 (09 9.0.6 야외 장소, 2026-11-25): 작업장 첫 점 둘레 사각형에 땅 종류와 울타리.</summary>
+        public List<YardDef> Yards { get; set; } = new List<YardDef>();
         public string Grass { get; set; } = "7EA35C";
         public string GrassOutside { get; set; } = "5E7A4A";
         public string Path { get; set; } = "B99C6E";
@@ -751,6 +753,16 @@ namespace Talehold.Data
     }
 
     /// <summary>소품 배치와 색 (09 9.8 W6 소품·건물 외관). 목록 기본값은 비워 둔다(JSON 목록은 덧붙는다).</summary>
+    /// <summary>야외 장소 마당 하나: 작업장(place) 첫 점에서 가로 ±halfWidth, 세로 ±halfHeight 칸, 땅 종류, 울타리 여부.</summary>
+    public sealed class YardDef
+    {
+        public string Place { get; set; }
+        public string Ground { get; set; }
+        public int HalfWidth { get; set; }
+        public int HalfHeight { get; set; }
+        public bool Fence { get; set; }
+    }
+
     public sealed class PlaceholderPropsBalance
     {
         /// <summary>맵 둘레에 이어 그리는 성 밖 풀밭 칸 수.</summary>

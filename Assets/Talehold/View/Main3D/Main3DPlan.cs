@@ -14,14 +14,17 @@ namespace Talehold.View.Main3D
     /// </summary>
     public static class Main3DPlan
     {
-        /// <summary>땅 층 순서: 짧은 풀, 짙은 풀, 흙, 밭흙.</summary>
+        /// <summary>땅 층 순서: 짧은 풀, 짙은 풀, 흙, 밭흙, 그 뒤 마당 땅(GroundNames 순, 09 9.0.6 야외 장소).</summary>
         public const int Grass = 0, DarkGrass = 1, Dirt = 2, Soil = 3;
+        /// <summary>지형 층 이름(장면 만들기가 Layer_{이름}을 이 순서로 싣는다). 마당 땅 종류는 이 이름으로 찾는다.</summary>
+        public static readonly string[] GroundNames = { "grass", "darkgrass", "dirt", "soil", "sand", "cobble" };
 
         /// <summary>한 칸의 땅 층(섞기 전). 맵 밖·성 밖은 짙은 풀.</summary>
         public static int GroundOf(SimTile t, MapScenery.Layout layout, int width, int height, ICollection<SimTile> built = null)
         {
             if (t.X < 0 || t.Y < 0 || t.X >= width || t.Y >= height) return DarkGrass;
             if (layout.Field.Contains(t)) return Soil;
+            if (layout.Yards.TryGetValue(t, out var yard)) { int i = Array.IndexOf(GroundNames, yard); if (i >= 0) return i; }
             if (layout.Path.Contains(t) || layout.Paving.Contains(t)) return Dirt;
             if (layout.Inside.Contains(t)) return Grass;
             if (built != null && built.Contains(t)) return Grass; // 건물 벽 칸(막힌 칸)은 성 안 마당과 같은 땅
