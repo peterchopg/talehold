@@ -142,6 +142,9 @@ namespace Talehold.Data
         public Dictionary<string, float> TrustTraitMultipliers { get; set; } = new Dictionary<string, float>();
         // 곁에 있기만 해도 (05 5.4, 2026-11-25): 친구와 같은 곳에서 같은 일을 하면 정시마다 사교가 찬다.
         public float CompanySocialPerFriend { get; set; }
+        /// <summary>친구 라벨은 아니지만 자기→상대 호감이 companyAcquaintanceMinAffinity 이상인 아는 사이 1명당.</summary>
+        public float CompanySocialPerAcquaintance { get; set; }
+        public float CompanyAcquaintanceMinAffinity { get; set; }
         public float CompanySocialMax { get; set; }
         /// <summary>Activity 이름. 둘이 같은 활동이어야 한다. Working은 같은 작업장, 나머지는 companyDistance 이하.</summary>
         public List<string> CompanyActivities { get; set; } = new List<string>();

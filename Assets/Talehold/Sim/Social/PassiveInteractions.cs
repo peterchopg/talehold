@@ -83,33 +83,39 @@ namespace Talehold.Sim.Social
 
         /// <summary>
         /// 곁에 있기만 해도 (05 5.4): 같은 곳에서 같은 일을 하는 친구(자기→상대 라벨) 1명당 사교 +companySocialPerFriend,
-        /// 최대 companySocialMax. 말을 걸지 않으므로 사실·관계 변화가 없다. 각자 세기만 하므로 순서는 결과에 영향이 없다.
+        /// 싫어하지 않는 아는 사이 1명당 +companySocialPerAcquaintance, 합쳐 최대 companySocialMax. 말을 걸지 않으므로 사실·관계 변화가 없다. 각자 세기만 하므로 순서는 결과에 영향이 없다.
         /// </summary>
         void FriendCompany(World world)
         {
-            if (_b.CompanySocialPerFriend <= 0f || _b.CompanyLabels.Count == 0) return;
+            if (_b.CompanySocialPerFriend <= 0f && _b.CompanySocialPerAcquaintance <= 0f) return;
             foreach (var c in world.Characters.Present().OrderBy(c => c.Id.Value))
             {
-                int friends = CompanyFriendCount(world, c);
-                if (friends == 0) continue;
-                float add = System.Math.Min(_b.CompanySocialMax, friends * _b.CompanySocialPerFriend);
+                var (friends, acquaintances) = CompanyCount(world, c);
+                if (friends == 0 && acquaintances == 0) continue;
+                float add = System.Math.Min(_b.CompanySocialMax,
+                    friends * _b.CompanySocialPerFriend + acquaintances * _b.CompanySocialPerAcquaintance);
                 int i = NeedIndex(NeedIds.Social);
                 c.Needs[i] = System.Math.Min(Character.NeedMax, c.Needs[i] + add);
             }
         }
 
-        /// <summary>c와 같은 곳에서 같은 일을 하는, c가 친구로 여기는 사람 수. c가 곁 활동 중이 아니면 0.</summary>
-        internal int CompanyFriendCount(World world, Character c)
+        /// <summary>
+        /// c와 같은 곳에서 같은 일을 하는 사람 중 c가 친구로 여기는 사람 수와, 친구는 아니지만 c→상대 호감이
+        /// companyAcquaintanceMinAffinity 이상인 아는 사이 수. c가 곁 활동 중이 아니면 (0, 0).
+        /// </summary>
+        internal (int friends, int acquaintances) CompanyCount(World world, Character c)
         {
-            if (!InCompanyActivity(c)) return 0;
-            int friends = 0;
+            if (!InCompanyActivity(c)) return (0, 0);
+            int friends = 0, acquaintances = 0;
             foreach (var o in world.Characters.Present())
             {
                 if (o == c || !InCompanyActivity(o) || !SamePlace(c, o)) continue;
-                string label = world.Relations.Get(c.Id, o.Id)?.Label;
-                if (label != null && _b.CompanyLabels.Contains(label)) friends++;
+                var rel = world.Relations.Get(c.Id, o.Id);
+                if (rel == null) continue;
+                if (rel.Label != null && _b.CompanyLabels.Contains(rel.Label)) friends++;
+                else if (rel.Affinity.Value >= _b.CompanyAcquaintanceMinAffinity) acquaintances++;
             }
-            return friends;
+            return (friends, acquaintances);
         }
 
         bool InCompanyActivity(Character c) =>

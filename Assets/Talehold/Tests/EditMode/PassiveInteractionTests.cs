@@ -117,7 +117,7 @@ namespace Talehold.Tests
             {
                 var (w, p, sys, _) = Workers(3);
                 SetSocial(p, 50f);
-                foreach (var r in w.Relations.All) r.Label = null;
+                foreach (var r in w.Relations.All) { r.Label = null; r.Affinity.SetInitial(-5f); } // 아는 사이 몫을 빼고 친구만 본다
                 w.Relations.Get(p[0].Id, p[1].Id).Label = "friend";
                 w.Relations.Get(p[0].Id, p[2].Id).Label = "best_friend";
                 w.Relations.Get(p[1].Id, p[0].Id).Label = "friend";
@@ -129,6 +129,25 @@ namespace Talehold.Tests
                 Assert.AreEqual(50f + per, p[1].Need(NeedIds.Social), 1e-4, "자기→상대 라벨로 센다");
                 Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4, "어색한 사이는 곁에 있어도 차지 않는다");
                 Assert.AreEqual(facts, w.Log.Volatile.Count + w.Log.Permanent.Count, "말을 걸지 않으니 사실이 없다");
+            });
+        }
+
+        [Test]
+        public void FriendCompany_AcquaintancesYouDoNotDislikeFillALittle()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(3);
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) r.Label = null;
+                w.Relations.Get(p[0].Id, p[1].Id).Affinity.SetInitial(0f);
+                w.Relations.Get(p[0].Id, p[2].Id).Affinity.SetInitial(-1f);
+                w.Relations.Get(p[1].Id, p[0].Id).Affinity.SetInitial(-1f);
+                w.Relations.Get(p[1].Id, p[2].Id).Affinity.SetInitial(-1f);
+                sys.Tick(w);
+                Assert.AreEqual(50f + _data.Balance.Passive.CompanySocialPerAcquaintance, p[0].Need(NeedIds.Social), 1e-4,
+                    "싫어하지 않는 아는 사이 1명 (호감 0 이상), 호감 −1인 상대는 세지 않는다 (05 5.4)");
+                Assert.AreEqual(50f, p[1].Need(NeedIds.Social), 1e-4, "곁의 모두를 조금이라도 싫어하면 차지 않는다");
             });
         }
 

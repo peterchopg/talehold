@@ -1313,7 +1313,7 @@ namespace Talehold.Data
                     errors.Add(new DataError("balance.json", "passive.trustEveryHours·trustDelta는 0 이상이어야 한다"));
                 foreach (var l in passive.CompanyLabels.Where(l => !Known(l)))
                     errors.Add(new DataError("balance.json", $"passive.companyLabels: 관계 라벨 '{l}'가 없습니다"));
-                if (passive.CompanySocialPerFriend < 0f || passive.CompanySocialMax < 0f || passive.CompanyDistance < 0f)
+                if (passive.CompanySocialPerFriend < 0f || passive.CompanySocialPerAcquaintance < 0f || passive.CompanySocialMax < 0f || passive.CompanyDistance < 0f)
                     errors.Add(new DataError("balance.json", "passive.companySocialPerFriend·companySocialMax·companyDistance는 0 이상이어야 한다"));
             }
             var restore = data.Balance?.Interactions?.SocialRestoreByLabel;
