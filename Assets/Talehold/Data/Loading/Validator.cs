@@ -830,6 +830,7 @@ namespace Talehold.Data
             if (memLabels != null && data.Balance.Relations != null)
                 foreach (var l in memLabels.Where(l => data.Balance.Relations.Labels.All(x => x.Id != l)))
                     errors.Add(new DataError("balance.json", $"memory.friendLabels: 관계 라벨 '{l}'가 없습니다"));
+            ValidateRelationMoods(data, errors);
             ValidateEnemies(data, errors);
             ValidateCampaigns(data, errors);
             ValidateStorylets(data, errors);
@@ -1286,6 +1287,32 @@ namespace Talehold.Data
         }
 
         /// <summary>동기 (04 4.15): ID 중복, 대상 종류, 계기는 사실·기억 중 하나, 기억·바뀜 대상이 있는지.</summary>
+        /// <summary>관계 기분 요인과 관계별 사교 회복 (03 3.9, 05 5.3): 라벨이 있어야 하고 범위가 맞아야 한다.</summary>
+        static void ValidateRelationMoods(GameData data, List<DataError> errors)
+        {
+            var labels = data.Balance?.Relations?.Labels;
+            if (labels == null) return;
+            bool Known(string l) => labels.Any(x => x.Id == l);
+            foreach (var f in data.MoodFactors.Where(f => f.RelationLabels != null))
+            {
+                foreach (var l in f.RelationLabels.Where(l => !Known(l)))
+                    errors.Add(new DataError("moodFactors.json", $"{f.Id}: 관계 라벨 '{l}'가 없습니다"));
+                if (f.Need != null || f.DurationHours > 0)
+                    errors.Add(new DataError("moodFactors.json", $"{f.Id}: 관계 조건형 요인은 need·durationHours를 쓰지 않는다"));
+                if (f.CountAtLeast == null && f.CountAtMost == null)
+                    errors.Add(new DataError("moodFactors.json", $"{f.Id}: countAtLeast·countAtMost 중 하나는 있어야 한다"));
+                if (f.CountAtLeast < 0 || f.CountAtMost < 0 || f.CountAtLeast > f.CountAtMost || f.FromDay < 1)
+                    errors.Add(new DataError("moodFactors.json", $"{f.Id}: 사람 수 범위나 fromDay가 잘못됐다"));
+            }
+            var restore = data.Balance?.Interactions?.SocialRestoreByLabel;
+            if (restore != null)
+                foreach (var kv in restore)
+                {
+                    if (!Known(kv.Key)) errors.Add(new DataError("balance.json", $"interactions.socialRestoreByLabel: 관계 라벨 '{kv.Key}'가 없습니다"));
+                    if (kv.Value < 0f) errors.Add(new DataError("balance.json", $"interactions.socialRestoreByLabel.{kv.Key}: 0 이상이어야 한다"));
+                }
+        }
+
         static void ValidateMotives(GameData data, List<DataError> errors)
         {
             const string src = "motives.json";

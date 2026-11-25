@@ -46,6 +46,13 @@ namespace Talehold.Data
         /// <summary>욕구 조건형 요인: 이 욕구가 Below 미만이면 붙는다. 같은 욕구의 요인 중 가장 심한 것 하나만 붙는다.</summary>
         public string Need { get; set; }
         public float Below { get; set; }
+
+        /// <summary>관계 조건형 요인 (03 3.9, 2026-11-25): 자기→상대 라벨이 이 중 하나인 상대 수가 범위 안이면 붙는다.</summary>
+        public List<string> RelationLabels { get; set; }
+        public int? CountAtLeast { get; set; }
+        public int? CountAtMost { get; set; }
+        /// <summary>관계 조건형 요인이 이 날(1부터)부터 붙는다.</summary>
+        public int FromDay { get; set; } = 1;
     }
 
     /// <summary>balance.json의 state 블록.</summary>

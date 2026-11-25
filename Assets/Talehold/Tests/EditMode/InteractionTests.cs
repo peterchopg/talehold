@@ -320,6 +320,33 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void SocialRestore_DependsOnEachSidesOwnLabel()
+        {
+            var (world, p, sys) = Group(2);
+            p[0].Needs[SocialIndex] = 50f;
+            p[1].Needs[SocialIndex] = 50f;
+            world.Relations.Get(p[0].Id, p[1].Id).Label = "best_friend";
+            world.Relations.Get(p[1].Id, p[0].Id).Label = null;
+            float expectSelf = _data.Balance.Interactions.SocialRestoreByLabel["best_friend"];
+            float expectTarget = _data.Balance.Interactions.SocialRestore;
+            sys.InteractAs(world, p[0], p[1], Forced("chat", success: true), null);
+            Assert.AreEqual(50f + expectSelf, p[0].Need(NeedIds.Social), 0.001f, "절친과의 대화는 더 채운다 (05 5.3)");
+            Assert.AreEqual(50f + expectTarget, p[1].Need(NeedIds.Social), 0.001f, "라벨 없는 쪽은 기본값");
+            Assert.Greater(expectSelf, expectTarget);
+        }
+
+        [Test]
+        public void SocialRestore_IsSmallerWithSomeoneYouDislike()
+        {
+            var (world, p, sys) = Group(2);
+            p[0].Needs[SocialIndex] = 50f;
+            world.Relations.Get(p[0].Id, p[1].Id).Label = "awkward";
+            sys.InteractAs(world, p[0], p[1], Forced("chat", success: true), null);
+            Assert.AreEqual(50f + _data.Balance.Interactions.SocialRestoreByLabel["awkward"], p[0].Need(NeedIds.Social), 0.001f);
+            Assert.Less(_data.Balance.Interactions.SocialRestoreByLabel["awkward"], _data.Balance.Interactions.SocialRestore);
+        }
+
+        [Test]
         public void Conflicts_NeitherFillNorDrainSocial([Values("argue", "insult")] string id)
         {
             var (world, p, sys) = Group(2);

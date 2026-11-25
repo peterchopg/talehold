@@ -150,6 +150,7 @@
   "interactions": {
     "interruptibleActivities": ["Idle", "Resting", "Socializing"],
     "socialRestore": 10,
+    "socialRestoreByLabel": { "best_friend": 20, "friend": 15, "awkward": 6, "hostile": 4, "nemesis": 4 },
     "dailyPairCap": 6,
     "approachDistance": 2,
     "targetRange": 20,

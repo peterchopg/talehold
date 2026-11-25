@@ -19,6 +19,7 @@ namespace Talehold.Sim.Characters
         readonly Dictionary<string, TraitDef> _traits;
         readonly Dictionary<string, RaceDef> _races;
         readonly Dictionary<string, List<MoodFactorDef>> _needFactors;
+        readonly List<MoodFactorDef> _relationFactors;
 
         public CharacterStateSystem(GameData data)
         {
@@ -30,6 +31,7 @@ namespace Talehold.Sim.Characters
             _needFactors = new Dictionary<string, List<MoodFactorDef>>();
             foreach (var need in NeedIds.All)
                 _needFactors[need] = data.MoodFactors.Where(f => f.Need == need).OrderBy(f => f.Below).ToList();
+            _relationFactors = data.MoodFactors.Where(f => f.RelationLabels != null && f.RelationLabels.Count > 0).ToList();
         }
 
         public void Tick(World world)
@@ -40,7 +42,7 @@ namespace Talehold.Sim.Characters
             {
                 if (needsRunning) UpdateNeeds(c);
                 UpdateFatigue(c);
-                UpdateMood(c, now);
+                UpdateMood(world, c, now);
                 UpdateStress(c, now);
             }
         }
@@ -99,11 +101,12 @@ namespace Talehold.Sim.Characters
             c.Fatigue = Clamp(c.Fatigue + perHour / MinutesPerHour, 0f, 100f);
         }
 
-        void UpdateMood(Character c, long now)
+        void UpdateMood(World world, Character c, long now)
         {
             c.MoodFactors.Expire(now);
 
             float multiplier = MoodMultiplier(c);
+            UpdateRelationFactors(world, c, now, multiplier);
             foreach (var need in NeedIds.All)
             {
                 var factors = _needFactors[need];
@@ -118,6 +121,32 @@ namespace Talehold.Sim.Characters
             }
 
             c.Mood = c.MoodFactors.Total(_b.MoodMin, _b.MoodMax);
+        }
+
+        /// <summary>
+        /// 관계 기분 요인 (03 3.9, 2026-11-25): 자기→상대 라벨이 요인의 라벨 중 하나인, 지금 요새에 있는 상대 수가
+        /// 범위 안이고 fromDay 이후면 붙이고, 벗어나면 뗀다. 수를 세기만 하므로 순회 순서는 결과에 영향이 없다.
+        /// </summary>
+        void UpdateRelationFactors(World world, Character c, long now, float multiplier)
+        {
+            if (_relationFactors.Count == 0) return;
+            int day = world.Clock.Day;
+            foreach (var f in _relationFactors)
+            {
+                int count = 0;
+                foreach (var other in world.Characters.Present())
+                {
+                    if (other == c) continue;
+                    string label = world.Relations.Get(c.Id, other.Id)?.Label;
+                    if (label != null && f.RelationLabels.Contains(label)) count++;
+                }
+                bool on = day >= f.FromDay
+                    && count >= (f.CountAtLeast ?? 0)
+                    && count <= (f.CountAtMost ?? int.MaxValue);
+                bool has = c.MoodFactors.Has(f.Id);
+                if (on && !has) c.MoodFactors.Add(f, now, multiplier);
+                else if (!on && has) c.MoodFactors.Remove(f.Id);
+            }
         }
 
         /// <summary>스트레스 증가 계수 = 기본 − 의지 × 계수 (03 3.7 파생 값).</summary>
