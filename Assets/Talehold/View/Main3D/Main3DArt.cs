@@ -38,6 +38,23 @@ namespace Talehold.View.Main3D
         public Material modularStone, modularWood, modularRoof;
         /// <summary>실내 깔개(09 9.0.6 실내 꾸밈).</summary>
         public Material interiorRug;
+        /// <summary>시설별 양식 재질(09 9.0.6, view3d.json modularMaterials). 장면 만들기가 굽는다.</summary>
+        public NamedMaterial[] modularMaterials = new NamedMaterial[0];
+
+        [System.Serializable]
+        public sealed class NamedMaterial
+        {
+            public string id;
+            public Material material;
+        }
+
+        /// <summary>양식 재질 ID → 재질. 없거나 비면 fallback.</summary>
+        public Material ModularMat(string id, Material fallback)
+        {
+            if (string.IsNullOrEmpty(id)) return fallback;
+            foreach (var m in modularMaterials) if (m != null && m.id == id && m.material != null) return m.material;
+            return fallback;
+        }
         /// <summary>URP 자산의 3D(Universal) 렌더러 번호. 프로젝트 기본은 2D 렌더러라 지형이 그려지지 않는다.</summary>
         public int rendererIndex = -1;
 

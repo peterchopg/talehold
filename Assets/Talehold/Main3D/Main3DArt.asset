@@ -282,4 +282,29 @@ MonoBehaviour:
   modularWood: {fileID: 2100000, guid: f09bdebd930f13d429050cbbc1bbde96, type: 2}
   modularRoof: {fileID: 2100000, guid: c4511d21c5dc8ab43a2eb1fd76afbca0, type: 2}
   interiorRug: {fileID: 2100000, guid: ec76e029a2a64fb4a86c5f8e9157dd52, type: 2}
+  modularMaterials:
+  - id: stone
+    material: {fileID: 2100000, guid: 174d567fa1a31de40a60fb54ef1d19be, type: 2}
+  - id: stone_grey
+    material: {fileID: 2100000, guid: 2af3058407b04e549a0d86b182b4b7e8, type: 2}
+  - id: plaster
+    material: {fileID: 2100000, guid: 87fdffadb912f73428e71f8f35b6d255, type: 2}
+  - id: plaster_ochre
+    material: {fileID: 2100000, guid: 00da4217db93f4f4fa099e3571e7ab79, type: 2}
+  - id: plaster_cool
+    material: {fileID: 2100000, guid: 164210636a610544987827f02b1fad65, type: 2}
+  - id: stone_light
+    material: {fileID: 2100000, guid: 3bf0a297c7d9676468bc3879776469e8, type: 2}
+  - id: planks
+    material: {fileID: 2100000, guid: 974d2b087cfc35a42a757c8903bc5886, type: 2}
+  - id: timber
+    material: {fileID: 2100000, guid: 9ca076105f4843b4c9336fec86d51e08, type: 2}
+  - id: roof_red
+    material: {fileID: 2100000, guid: d00d46c66e9f5dd47881e46ac862685f, type: 2}
+  - id: roof_brown
+    material: {fileID: 2100000, guid: ae7d96ae8cc87184d806372088ea51ad, type: 2}
+  - id: roof_slate
+    material: {fileID: 2100000, guid: a12da2668a98cbe4589af397e66f8fae, type: 2}
+  - id: roof_dark
+    material: {fileID: 2100000, guid: 9b19cba11fabcff4393018edcad49c51, type: 2}
   rendererIndex: 2

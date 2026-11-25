@@ -147,6 +147,15 @@ namespace Talehold.Tools.Editor
             art.modularWood = InteriorMat("ModularWood", "modular/mod_tex_wood.png", new Color(0.36f, 0.24f, 0.15f));
             art.modularRoof = InteriorMat("ModularRoof", "modular/mod_tex_roof.png", new Color(0.45f, 0.3f, 0.22f));
             art.interiorRug = InteriorMat("InteriorRug", "modular/int_rug.png", new Color(0.6f, 0.25f, 0.18f));
+            // 시설별 양식 재질(09 9.0.6): 질감 + 색조
+            art.modularMaterials = Main3DConfig.Load().modularMaterials.Select(m =>
+            {
+                var mat = InteriorMat("Mod_" + m.id, m.texture, new Color(0.6f, 0.55f, 0.5f));
+                var t = m.tint != null && m.tint.Length >= 3 ? new Color(m.tint[0], m.tint[1], m.tint[2]) : Color.white;
+                if (mat.GetTexture("_BaseMap") != null) mat.SetColor("_BaseColor", t);
+                EditorUtility.SetDirty(mat);
+                return new Main3DArt.NamedMaterial { id = m.id, material = mat };
+            }).ToArray();
             if (art.interiorRug.GetTexture("_BaseMap") is Texture2D rugTex)
             {
                 var imp = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(rugTex));
