@@ -204,9 +204,9 @@ namespace Talehold.Tests
                 string.Join(", ", world.Characters.All.Where(f).Select(c => $"{c.Name}({string.Join("/", c.Traits)}) {c.Action?.Def.Id}"));
 
             RunMinutes(world, 4 * 60); // 10:00
-            // 올빼미는 수면 시간대가 00~08이라 06시 런 시작 때 잠들고 최소 지속(240분)만큼 잔다. 첫날 오전만 뺀다.
-            string owl = _data.Schedule.LateSleeperTrait;
-            Assert.IsEmpty(Who(c => c.Action?.Def.Id == "L4_Sleep" && !c.HasTrait(owl)), "오전에 자는 사람이 없다");
+            // 06시 런 시작 때 수면 칸인 사람(올빼미 00~08, 선술집 주인 23~07, 02 2.4)은 그때 잠들어 최소 지속(240분)만큼 잔다. 첫날 오전만 뺀다.
+            var schedule = new Talehold.Sim.Characters.Schedule(_data.Schedule);
+            Assert.IsEmpty(Who(c => c.Action?.Def.Id == "L4_Sleep" && schedule.SlotAt(c, 6 * 60) != SlotIds.Sleep), "오전에 자는 사람이 없다");
             RunMinutes(world, 5 * 60); // 15:00
             Assert.IsEmpty(Who(c => c.Action?.Def.Id == "L4_Sleep"), "오후에 자는 사람이 없다");
             RunMinutes(world, 12 * 60); // 다음 날 03:00

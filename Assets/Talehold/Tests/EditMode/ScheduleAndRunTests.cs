@@ -92,6 +92,85 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Schedule_CookWorksWhenGuestsEat_EatsAnHourLater()
+        {
+            var s = new Schedule(_data.Schedule);
+            var cook = Person();
+            cook.JobId = "cook";
+            foreach (int h in new[] { 7, 12, 13, 18, 19 }) Assert.AreEqual(SlotIds.Work, s.SlotAt(cook, At(h)), $"{h}시는 손님 끼니 — 근무");
+            foreach (int h in new[] { 8, 14, 20 }) Assert.AreEqual(SlotIds.Meal, s.SlotAt(cook, At(h)), $"{h}시는 자기 끼니");
+            Assert.AreEqual(SlotIds.Free, s.SlotAt(cook, At(10)));
+            Assert.AreEqual(SlotIds.Sleep, s.SlotAt(cook, At(23)));
+        }
+
+        [Test]
+        public void Schedule_InnkeeperWorksTheEvening_EatsWithEveryone()
+        {
+            var s = new Schedule(_data.Schedule);
+            var inn = Person();
+            inn.JobId = "innkeeper";
+            foreach (int h in new[] { 14, 17, 19, 22 }) Assert.AreEqual(SlotIds.Work, s.SlotAt(inn, At(h)), $"{h}시 근무");
+            Assert.AreEqual(SlotIds.Meal, s.SlotAt(inn, At(12)));
+            Assert.AreEqual(SlotIds.Meal, s.SlotAt(inn, At(18)));
+            Assert.AreEqual(SlotIds.Free, s.SlotAt(inn, At(9)));
+            Assert.AreEqual(SlotIds.Sleep, s.SlotAt(inn, At(23)));
+            Assert.AreEqual(SlotIds.Sleep, s.SlotAt(inn, At(6)), "23~07 수면");
+        }
+
+        [Test]
+        public void Schedule_JobWithoutTableOrOtherVariant_UsesGeneralDay()
+        {
+            var s = new Schedule(_data.Schedule);
+            var farmer = Person();
+            farmer.JobId = "farmer";
+            Assert.AreEqual(SlotIds.Meal, s.SlotAt(farmer, At(7)));
+            Assert.AreEqual(SlotIds.Work, s.SlotAt(farmer, At(9)));
+
+            var cook = Person();
+            cook.JobId = "cook";
+            s.Variant = "long";
+            Assert.AreEqual(SlotIds.Work, s.SlotAt(cook, At(9)), "그 변형의 직무 표가 없으면 그 변형의 기본 일과");
+        }
+
+        [Test]
+        public void Schedule_JobTableStillGetsTrainingAndNightOwl()
+        {
+            var s = new Schedule(_data.Schedule);
+            var cook = Person("night_owl");
+            cook.JobId = "cook";
+            cook.TrainingSkill = "melee";
+            Assert.AreEqual(SlotIds.Train, s.SlotAt(cook, At(18)), "마지막 근무 구간 17~20의 끝 2시간");
+            Assert.AreEqual(SlotIds.Work, s.SlotAt(cook, At(17)));
+            Assert.AreEqual(SlotIds.Free, s.SlotAt(cook, At(22)), "올빼미는 수면이 2시간 늦다");
+            Assert.AreEqual(SlotIds.Sleep, s.SlotAt(cook, At(7)));
+        }
+
+        [Test]
+        public void ScheduleValidator_JobTablesNeedKnownJobAndVariant()
+        {
+            var errors = new List<DataError>();
+            var day = _data.Schedule.Variants["default"];
+            var data = new GameData
+            {
+                Traits = _data.Traits,
+                Jobs = _data.Jobs,
+                Schedule = new ScheduleDef
+                {
+                    Variants = _data.Schedule.Variants,
+                    Inputs = _data.Schedule.Inputs,
+                    Jobs = new Dictionary<string, Dictionary<string, List<ScheduleBlockDef>>>
+                    {
+                        ["ghost"] = new Dictionary<string, List<ScheduleBlockDef>> { ["default"] = day },
+                        ["cook"] = new Dictionary<string, List<ScheduleBlockDef>> { ["weird"] = day },
+                    },
+                },
+            };
+            Validator.Validate(data, errors);
+            Assert.IsTrue(errors.Any(e => e.Message.Contains("'ghost'")), string.Join("; ", errors));
+            Assert.IsTrue(errors.Any(e => e.Message.Contains("'weird'")), string.Join("; ", errors));
+        }
+
+        [Test]
         public void ScheduleValidator_CatchesGapsAndOverlaps()
         {
             var errors = new List<DataError>();

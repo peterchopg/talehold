@@ -31,6 +31,11 @@ namespace Talehold.Data
 
         public string DefaultVariant { get; set; } = "default";
 
+        /// <summary>
+        /// 직무 일과표 (02 2.4, 13.4, 2026-11-25). 직무 ID → 변형 → 일과표. 그 직무·변형의 표가 있으면 Variants 대신 쓴다.
+        /// </summary>
+        public Dictionary<string, Dictionary<string, List<ScheduleBlockDef>>> Jobs { get; set; } = new Dictionary<string, Dictionary<string, List<ScheduleBlockDef>>>();
+
         /// <summary>훈련 방침이 있으면 마지막 근무 구간의 끝에서 이만큼이 훈련 칸이 된다.</summary>
         public int TrainingHours { get; set; } = 2;
 

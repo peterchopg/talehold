@@ -1553,6 +1553,27 @@ namespace Talehold.Data
             }
         }
 
+        /// <summary>일과표 하나는 24시간을 빈틈·겹침 없이 덮고 근무 칸이 있어야 한다.</summary>
+        static void ValidateDayTable(string name, List<ScheduleBlockDef> blocks, HashSet<string> slots, string src, List<DataError> errors)
+        {
+            var covered = new int[24];
+            foreach (var b in blocks)
+            {
+                if (!slots.Contains(b.Slot)) errors.Add(new DataError(src, $"{name}: 칸 '{b.Slot}'가 없습니다"));
+                if (b.From < 0 || b.From > 23 || b.To <= b.From || b.To - b.From > 24)
+                {
+                    errors.Add(new DataError(src, $"{name}: 구간 {b.From}~{b.To}가 잘못됐습니다"));
+                    continue;
+                }
+                for (int h = b.From; h < b.To; h++) covered[h % 24]++;
+            }
+            for (int h = 0; h < 24; h++)
+                if (covered[h] != 1)
+                    errors.Add(new DataError(src, $"{name}: {h}시가 {covered[h]}번 덮였습니다 (정확히 1번이어야 함)"));
+            if (!blocks.Any(b => b.Slot == SlotIds.Work))
+                errors.Add(new DataError(src, $"{name}: 근무 칸이 없습니다"));
+        }
+
         static void ValidateSchedule(GameData data, List<DataError> errors)
         {
             const string src = "schedule.json";
@@ -1563,24 +1584,18 @@ namespace Talehold.Data
                 errors.Add(new DataError(src, $"defaultVariant '{s.DefaultVariant}'가 variants에 없습니다"));
 
             foreach (var pair in s.Variants)
+                ValidateDayTable(pair.Key, pair.Value, slots, src, errors);
+
+            // 직무 일과표 (02 2.4, 13.4): 있는 직무·변형이어야 하고, 표 자체는 변형 일과표와 같은 규칙.
+            var jobIds = new HashSet<string>(data.Jobs.Select(j => j.Id));
+            foreach (var job in s.Jobs)
             {
-                // 각 일과표는 24시간을 빈틈·겹침 없이 덮어야 한다.
-                var covered = new int[24];
-                foreach (var b in pair.Value)
+                if (!jobIds.Contains(job.Key)) errors.Add(new DataError(src, $"jobs: 직무 '{job.Key}'가 없습니다"));
+                foreach (var pair in job.Value)
                 {
-                    if (!slots.Contains(b.Slot)) errors.Add(new DataError(src, $"{pair.Key}: 칸 '{b.Slot}'가 없습니다"));
-                    if (b.From < 0 || b.From > 23 || b.To <= b.From || b.To - b.From > 24)
-                    {
-                        errors.Add(new DataError(src, $"{pair.Key}: 구간 {b.From}~{b.To}가 잘못됐습니다"));
-                        continue;
-                    }
-                    for (int h = b.From; h < b.To; h++) covered[h % 24]++;
+                    if (!s.Variants.ContainsKey(pair.Key)) errors.Add(new DataError(src, $"jobs.{job.Key}: 변형 '{pair.Key}'가 variants에 없습니다"));
+                    ValidateDayTable($"jobs.{job.Key}.{pair.Key}", pair.Value, slots, src, errors);
                 }
-                for (int h = 0; h < 24; h++)
-                    if (covered[h] != 1)
-                        errors.Add(new DataError(src, $"{pair.Key}: {h}시가 {covered[h]}번 덮였습니다 (정확히 1번이어야 함)"));
-                if (!pair.Value.Any(b => b.Slot == SlotIds.Work))
-                    errors.Add(new DataError(src, $"{pair.Key}: 근무 칸이 없습니다"));
             }
 
             if (s.TrainingHours < 0) errors.Add(new DataError(src, "trainingHours는 0 이상이어야 합니다"));
