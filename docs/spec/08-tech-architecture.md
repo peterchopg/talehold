@@ -249,7 +249,7 @@ void Update() {
 - **틱 번호**: `World.Ticks`는 `World.Tick()`을 부른 횟수다(전투 스텝도 한 번). 시계(`Clock.Tick`)는 전투 중 20스텝마다 1분이라 입력 시각으로 쓸 수 없다.
 - **입력 기록**(`World.Inputs`): `World.Enqueue`와 `BattleSim.Enqueue`로 들어온 입력을 그때의 `World.Ticks`와 함께 저장 DTO 한 줄(`SaveInput { at, kind, args }`)로 바로 옮겨 둔다(넣은 뒤 원본 객체가 바뀌어도 기록은 그대로). Sim 안의 시스템은 Command를 넣지 않는다(봇·View만 넣는다). 종류는 Command 타입 이름, 전투 Command는 `battle.` 접두. 정의는 문자열 ID로 쓴다(8.6).
 - **저장 DTO**(`Data/Save/SaveData`): `version`, `dataHash`, 런 설정, `ticks`, `stateHash`, `day`, `playSeconds`, `inputs`. 직렬화는 `SaveSerializer`(Newtonsoft). Sim 쪽 변환은 `Sim/Save/SaveBuilder`(DTO ↔ Command, 저장 만들기, 불러오기).
-- **데이터 해시**: `DataLoader`가 읽은 모든 파일(경로 + 바이트, 읽는 순서)의 FNV-1a 64비트.
+- **데이터 해시**: `DataLoader`가 읽은 파일(경로 + 바이트, 읽는 순서)의 FNV-1a 64비트. 배치 편집 고정 목록(09 9.0.12)은 내용 중 Sim을 바꾸는 자동 꾸밈의 이동·삭제만 지도와 출처 키 순으로 해시에 넣는다. 표시 전용 수정과 빈 목록은 세이브 호환성에 영향을 주지 않는다.
 - **캐릭터 성별**은 입력 재생 중 캐릭터가 생성될 때 원형 데이터에서 복원한다(03 3.4). 저장 DTO에는 별도 성별 필드가 없고, `archetypes.json`의 성별이 바뀌면 데이터 해시 검사에 따라 변경 전 저장을 불러올 수 없다.
 - **불러오기**: 버전·데이터 해시 확인 → `NewRun.Create`(같은 설정) → `World.Ticks`가 저장의 `ticks`가 될 때까지, 각 틱 전에 `at`이 그 틱인 입력을 기록 순서대로 넣고 `Tick()` → 상태 해시 비교. 실패하면 `err.save_*` 문구로 알리고 새 런을 시작한다.
 - **View**(`SaveService`): `persistentDataPath/Saves/run.json`, 임시 파일에 쓴 뒤 이름 바꾸기. `SimRunner`가 자동 저장 시점(02 2.9)과 종료 시 저장을 한다. 메인 메뉴 전까지는 `SimRunner.resume`(기본 켬)이 켜져 있고 저장이 있으면 시작할 때 이어한다. `Chronicle` 확인(→ `Over`) 때 저장을 지운다.

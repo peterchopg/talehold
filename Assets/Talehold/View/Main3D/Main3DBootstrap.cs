@@ -47,6 +47,7 @@ namespace Talehold.View.Main3D
         Ui.GameHud _hud;
         Main3DCamera _cam;
         Main3DMap _map;
+        Main3DPlacementMode _placement;
         Main3DResidents _residents;
         Main3DOverlay _overlay;
         CharacterId? _following;
@@ -109,6 +110,10 @@ namespace Talehold.View.Main3D
             if (BakedTerrain != null && baked == null) BakedTerrain.gameObject.SetActive(false);
             _map.FurnitureDefs = data.Furniture;
             _map.Build(world.Map.Def, data.Balance.PlaceholderArt, data.Balance.World3d, Art, _cfg, _cam, baked);
+
+            // 게임 화면 안 배치 편집(09 9.0.12, 에디터 Play 전용, F2)
+            _placement = gameObject.AddComponent<Main3DPlacementMode>();
+            _placement.Init(_map, _cam, _runner);
 
             _residents = new GameObject("Residents 3D").AddComponent<Main3DResidents>();
             _residents.transform.SetParent(transform, false);
@@ -231,6 +236,7 @@ namespace Talehold.View.Main3D
         void UpdateOpenBuildings()
         {
             _wantOpen.Clear();
+            if (_placement != null && _placement.Active) _wantOpen.UnionWith(_map.InteriorPlaces); // 배치 편집: 모든 건물을 연다
             if (_hud.SelectedFacility != null) _wantOpen.Add(_hud.SelectedFacility);
             if (_following.HasValue)
             {
@@ -329,6 +335,14 @@ namespace Talehold.View.Main3D
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
             bool overUi = Ui.GameHud.PointerOverUi();
+            // 배치 편집 모드(09 9.0.12): 켜져 있으면 카메라만 움직이고 나머지 입력은 편집이 받는다
+            if (keyboard != null && keyboard.f2Key.wasPressedThisFrame) _placement.Toggle();
+            if (_placement.Active)
+            {
+                bool captured = _placement.HandleInput();
+                _cam.HandleInput(overUi || captured);
+                return;
+            }
             if (keyboard != null)
             {
                 if (keyboard.escapeKey.wasPressedThisFrame) { _hud.SelectScenery(null); _hud.SelectFacility(null); }

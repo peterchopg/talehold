@@ -41,7 +41,9 @@ namespace Talehold.Data
         public static bool IsFloor(BuildingDef def, Tile t) => def.IsInterior(t) && !def.IsWall(t) && !def.IsDoor(t);
 
         /// <param name="furniture">그 건물 안 가구(이미 놓인 것).</param>
-        public static List<FurniturePlacementDef> Plan(BuildingDef def, IReadOnlyList<FurniturePlacementDef> furniture, IReadOnlyList<FurnitureDef> types, DecorRuleDef rule)
+        public static List<FurniturePlacementDef> Plan(BuildingDef def, IReadOnlyList<FurniturePlacementDef> furniture,
+            IReadOnlyList<FurnitureDef> types, DecorRuleDef rule, IReadOnlyDictionary<string, PlacementOverride> overrides = null,
+            Action<string> report = null)
         {
             var result = new List<FurniturePlacementDef>();
             if (def == null || !def.Valid || rule == null) return result;
@@ -88,6 +90,9 @@ namespace Talehold.Data
                     if (IsFloor(def, new Tile(x, y))) floorCount++;
             int cap = rule.MaxShare > 0f ? (int)Math.Floor(floorCount * rule.MaxShare) : int.MaxValue;
 
+            // 자동 배치가 칸을 더 차지하기 전의 가구·자리·문과 통행 기준을 보관한다.
+            var originalTaken = overrides?.Count > 0 ? new HashSet<Tile>(taken) : null;
+            var originalBlocked = originalTaken != null ? new HashSet<Tile>(blocked) : null;
             bool Free(Tile t) => IsFloor(def, t) && !taken.Contains(t);
             bool TryPlace(string type, Tile t)
             {
@@ -97,7 +102,9 @@ namespace Talehold.Data
                 if (!AllRoomsReachable(def, blocked) || (baseSteps != null && !SeatsStayClose(def, blocked, seatTiles, baseSteps, rule.MaxDetour)))
                 { blocked.Remove(t); return false; }
                 taken.Add(t);
-                result.Add(new FurniturePlacementDef { Type = type, Pos = new[] { t.X, t.Y }, Place = def.Place });
+                var local = new Tile(t.X - def.LayoutOffset.X, t.Y - def.LayoutOffset.Y);
+                result.Add(new FurniturePlacementDef { Type = type, Pos = new[] { t.X, t.Y }, Place = def.Place,
+                    Source = PlacementOverride.Key("decor:" + def.Place, type, local, 0), AutomaticTile = t });
                 return true;
             }
 
@@ -127,14 +134,40 @@ namespace Talehold.Data
                     if (walls == 0) continue;
                     if (walls >= 2 && sx != 0 && sy != 0) // 서로 직각인 두 벽
                     {
-                        if (rule.Corner.Count > 0) TryPlace(rule.Corner[Pick(x, y, 1, rule.Corner.Count)], t);
+                        if (rule.Corner.Count > 0) TryPlace(rule.Corner[Pick(x - def.LayoutOffset.X, y - def.LayoutOffset.Y, 1, rule.Corner.Count)], t);
                         continue;
                     }
                     if (walls != 1 || rule.Wall.Count == 0 || rule.WallEvery <= 0) continue;
                     wallCount++;
                     if (wallCount % rule.WallEvery != 0) continue;
-                    TryPlace(rule.Wall[Pick(x, y, 2, rule.Wall.Count)], t);
+                    TryPlace(rule.Wall[Pick(x - def.LayoutOffset.X, y - def.LayoutOffset.Y, 2, rule.Wall.Count)], t);
                 }
+            if (originalTaken == null) return result;
+            var edited = new List<FurniturePlacementDef>(result.Count);
+            bool changed = false;
+            foreach (var prop in result)
+            {
+                var origin = Tile.From(prop.Pos);
+                var tile = origin;
+                if (overrides.TryGetValue(prop.Source, out var edit) && edit != null && edit.IsValid)
+                {
+                    changed |= edit.Removed || edit.Moves;
+                    if (edit.Removed) continue;
+                    tile = edit.Move(origin);
+                }
+                if (!IsFloor(def, tile) || !originalTaken.Add(tile))
+                {
+                    report?.Invoke($"{prop.Source}: {tile} 칸이 벽·문·가구·자리 또는 다른 꾸밈과 겹칩니다");
+                    return result;
+                }
+                originalBlocked.Add(tile);
+                edited.Add(new FurniturePlacementDef { Type = prop.Type, Place = prop.Place, Source = prop.Source,
+                    Pos = new[] { tile.X, tile.Y }, AutomaticTile = origin });
+            }
+            if (!changed) return result;
+            if (AllRoomsReachable(def, originalBlocked) &&
+                (baseSteps == null || SeatsStayClose(def, originalBlocked, seatTiles, baseSteps, rule.MaxDetour))) return edited;
+            report?.Invoke($"{def.Place}: 고정 꾸밈이 실내 통행을 막거나 자리까지의 허용 우회({rule.MaxDetour}칸)를 넘깁니다");
             return result;
         }
 

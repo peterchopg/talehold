@@ -159,7 +159,7 @@ namespace Talehold.View.Main3D
             var layout = MapScenery.Analyze(map, art);
             foreach (var b in World3dPlan.Blocks(map, layout, w3).Where(b => b.Building))
                 PlaceBuilding(b);
-            PlaceProps(layout);
+            PlaceProps(map, layout);
             PlaceShells(map);
             PlaceFurniture(map);
             PlaceDressing(map);
@@ -175,9 +175,22 @@ namespace Talehold.View.Main3D
                 foreach (var f in map.Furniture)
                     if (f.Pos != null && f.Pos.Length >= 2 && def.Contains(new SimTile(f.Pos[0], f.Pos[1]))) inside.Add((f.Type, new SimTile(f.Pos[0], f.Pos[1])));
                 var plan = InteriorDressing.Build(def, inside, FurnitureDefs, _cfg);
+                var counts = new Dictionary<string, int>(System.StringComparer.Ordinal);
                 foreach (var it in plan.Items)
-                    if (_art.Find(it.Model) != null) Place(parent, it.Model, it.Pos, it.Yaw, it.Height);
-                if (plan.Rug.HasValue) AddMeshObject(parent, "Rug", InteriorDressing.RugMesh(plan.Rug.Value, _cfg.rugLift), _art.interiorRug, false);
+                {
+                    var tile = TileAt(it.Pos);
+                    string key = FixedKey($"interior:{def.Place}:{it.Kind}", it.Model, tile, def.LayoutOffset, counts);
+                    AttachFixed(map, Place(parent, it.Model, it.Pos, it.Yaw, it.Height), key, it.Kind, def.Place, it.Model,
+                        tile, it.Pos, it.Height, t => DecorPlanner.IsFloor(def, t));
+                }
+                if (plan.Rug is Rect rect)
+                {
+                    var pos = new Vector3(rect.center.x, _cfg.rugLift, rect.center.y);
+                    var tile = TileAt(pos);
+                    string key = FixedKey($"interior:{def.Place}:rug", "rug", tile, def.LayoutOffset, counts);
+                    var go = AddMeshObject(parent, "Rug", InteriorDressing.RugMesh(rect, _cfg.rugLift), _art.interiorRug, false);
+                    AttachFixed(map, go, key, "깔개", def.Place, "rug", tile, pos, 1f, t => DecorPlanner.IsFloor(def, t));
+                }
             }
         }
 
@@ -201,15 +214,16 @@ namespace Talehold.View.Main3D
             }
         }
 
-        static void AddMeshObject(Transform parent, string name, Mesh mesh, Material mat, bool shadows)
+        static GameObject AddMeshObject(Transform parent, string name, Mesh mesh, Material mat, bool shadows)
         {
-            if (mat == null) return;
+            if (mat == null) return null;
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.GetComponent<MeshRenderer>();
             r.sharedMaterial = mat;
             r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            return go;
         }
 
         // ───────── 지형 ─────────
@@ -286,6 +300,8 @@ namespace Talehold.View.Main3D
         {
             int W = map.Grid.Width, H = map.Grid.Height, m = _cfg.forestMargin;
             var root = Group(_static, "Forest");
+            var counts = new Dictionary<string, int>(System.StringComparer.Ordinal);
+            bool InTerrain(SimTile t) => t.X >= -m && t.X < W + m && t.Y >= -m && t.Y < H + m;
             string[] kinds = { "pine", "pine", "maple", "pine", "maple_b", "pine" };
             for (float y = -m + 1; y < H + m - 1; y += 2.1f)
                 for (float x = -m + 1; x < W + m - 1; x += 2.1f)
@@ -297,14 +313,25 @@ namespace Talehold.View.Main3D
                     string kind = kinds[(int)(Hash(x, y, 4) * kinds.Length) % kinds.Length];
                     if (_art.Find(kind) == null) kind = "pine";
                     float hgt = (kind == "pine" ? 4.4f : 3.8f) * (0.8f + Hash(x, y, 5) * 0.5f);
-                    Place(root, kind, new Vector3(px, GroundY(px, py, W, H) - 0.05f, -py), Hash(x, y, 6) * 360f, hgt, shadows: d < 8f);
+                    AddForestProp("tree", kind, px, py, -0.05f, Hash(x, y, 6) * 360f, hgt, d < 8f);
                 }
             for (int i = 0; i < 30; i++)
             {
                 float px = -m + Hash(i, 91, 7) * (W + 2 * m), py = -m + Hash(i, 92, 8) * (H + 2 * m);
                 float d = Mathf.Max(Mathf.Max(-px, px - (W - 1)), Mathf.Max(-py, py - (H - 1)));
                 if (d < 2f) continue;
-                Place(root, "rock", new Vector3(px, GroundY(px, py, W, H) - 0.1f, -py), i * 47f, 0.9f + Hash(i, 93, 9) * 1.2f);
+                AddForestProp("rock", "rock", px, py, -0.1f, i * 47f, 0.9f + Hash(i, 93, 9) * 1.2f, true);
+            }
+
+            void AddForestProp(string role, string model, float x, float y, float lift, float yaw, float height, bool shadows)
+            {
+                float Floor(Vector3 at) => GroundY(at.x, -at.z, W, H) + lift;
+                var pos = new Vector3(x, 0f, -y);
+                pos.y = Floor(pos);
+                var tile = TileAt(pos);
+                string key = FixedKey("forest:" + role, model, tile, default, counts);
+                AttachFixed(map, Place(root, model, pos, yaw, height, shadows), key, role, "경계 숲", model,
+                    tile, pos, height, InTerrain, floorHeight: Floor);
             }
         }
 
@@ -436,9 +463,10 @@ namespace Talehold.View.Main3D
 
         // ───────── 소품 ─────────
 
-        void PlaceProps(MapScenery.Layout layout)
+        void PlaceProps(MapDef map, MapScenery.Layout layout)
         {
             var root = Group(_dynamic, "Props");
+            var counts = new Dictionary<string, int>(System.StringComparer.Ordinal);
             foreach (var p in layout.Props)
             {
                 var rule = _cfg.PropOf(p.Kind);
@@ -446,8 +474,39 @@ namespace Talehold.View.Main3D
                 string id = rule.models[(int)(Hash(p.X, p.Y, 12) * rule.models.Length) % rule.models.Length];
                 if (_art.Find(id) == null) id = rule.models[0];
                 float yaw = rule.alongDir ? (p.Dir % 2 == 0 ? 0f : 90f) : Hash(p.X, p.Y, 11) * 360f;
-                Place(root, id, new Vector3(p.X, 0, -p.Y), yaw, rule.height * Mathf.Max(0.6f, p.Scale), rule.shadows);
+                var tile = TileAt(new Vector3(p.X, 0, -p.Y));
+                var pos = new Vector3(p.X, 0, -p.Y);
+                float height = rule.height * Mathf.Max(0.6f, p.Scale);
+                string key = FixedKey("outdoor", p.Kind, tile, default, counts);
+                AttachFixed(map, Place(root, id, pos, yaw, height, rule.shadows), key, p.Kind, "바깥", id,
+                    tile, pos, height, map.Grid.InBounds);
             }
+        }
+
+        static SimTile TileAt(Vector3 pos) => new SimTile(Mathf.RoundToInt(pos.x), Mathf.RoundToInt(-pos.z));
+
+        static string FixedKey(string role, string type, SimTile tile, SimTile offset, Dictionary<string, int> counts)
+        {
+            var local = new SimTile(tile.X - offset.X, tile.Y - offset.Y);
+            var root = PlacementOverride.Key(role, type, local, 0);
+            counts.TryGetValue(root, out int ordinal);
+            counts[root] = ordinal + 1;
+            return ordinal == 0 ? root : PlacementOverride.Key(role, type, local, ordinal);
+        }
+
+        static void AttachFixed(MapDef map, GameObject go, string source, string type, string place, string model,
+            SimTile tile, Vector3 anchor, float height, System.Func<SimTile, bool> validTile, SimTile? composed = null,
+            System.Func<Vector3, float> floorHeight = null)
+        {
+            if (go == null) return;
+            var edit = map.OverrideFor(source);
+            if (edit?.IsValid != true) edit = null;
+            if (composed is SimTile actual)
+                edit = new PlacementOverride { Dx = actual.X - tile.X, Dy = actual.Y - tile.Y,
+                    Yaw = edit?.Yaw ?? 0, Scale = edit?.Scale ?? 1f };
+            else if (edit?.Moves == true && !validTile(edit.Move(tile))) edit = null;
+            var handle = AddHandle(go, source, type, place, model, tile, height);
+            handle.InitFixed(anchor, edit, validTile, floorHeight);
         }
 
         // ───────── 가구 (09 9.0.12, 15.3) ─────────
@@ -476,13 +535,14 @@ namespace Talehold.View.Main3D
                     parent.gameObject.SetActive(false);
                     _interiors[place] = parent;
                 }
-                var pos = new Vector3(tile.X, 0, -tile.Y);
+                var origin = f.AutomaticTile ?? tile;
+                var pos = new Vector3(origin.X, 0, -origin.Y);
+                BuildingDef room = null;
                 float yaw = Main3DPlan.FurnitureYaw(def.Seats.Count > 0 ? def.Seats[0].Offset : null);
                 if (def.Seats.Count == 0 && place != null) // 꾸밈 가구: 벽에 붙이고 벽을 등진다 (09 9.0.6)
                 {
-                    BuildingDef b = null;
-                    foreach (var bd in map.Buildings) if (bd.Place == place) { b = bd; break; }
-                    if (Main3DPlan.DecorLean(b, tile, _cfg.decorInset) is var lean && lean.HasValue) { yaw = lean.Value.yaw; pos += lean.Value.offset; }
+                    foreach (var bd in map.Buildings) if (bd.Place == place) { room = bd; break; }
+                    if (Main3DPlan.DecorLean(room, origin, _cfg.decorInset) is var lean && lean.HasValue) { yaw = lean.Value.yaw; pos += lean.Value.offset; }
                 }
                 var size = def.Look?.Size ?? new[] { 0.8f, 0.4f, 0.8f };
                 string id = Main3DPlan.Lookup(_cfg.FurnitureModels, f.Type, null);
@@ -491,14 +551,25 @@ namespace Talehold.View.Main3D
                 if (rackLook != null && _art.Find(rackLook.empty) != null)
                 {
                     var rackGo = Place(parent, rackLook.empty, pos, yaw, _cfg.FurnitureHeight(f.Type, size[1]));
+                    AddHandle(rackGo, f.Source, f.Type, f.Place, rackLook.empty, tile, _cfg.FurnitureHeight(f.Type, size[1]));
                     var rb = BoundsOf(rackGo);
                     var right = Quaternion.Euler(0, yaw, 0) * Vector3.right;
                     float width = Mathf.Abs(Vector3.Dot(rb.size, new Vector3(Mathf.Abs(right.x), 0, Mathf.Abs(right.z))));
-                    _racks.Add(new RackView { Tile = tile, Holds = def.Holds, Look = rackLook, Parent = parent, Center = new Vector3(rb.center.x, 0, rb.center.z), Right = right, Width = width, Yaw = yaw });
+                    // 꽂힌 도구는 걸이의 자식으로 둔다(배치 편집에서 걸이를 옮기거나 돌리면 함께 움직인다)
+                    var rt = rackGo.transform;
+                    _racks.Add(new RackView { Tile = tile, Holds = def.Holds, Look = rackLook, Rack = rt,
+                        CenterLocal = rt.InverseTransformPoint(new Vector3(rb.center.x, 0, rb.center.z)), RightLocal = rt.InverseTransformDirection(right), Width = width });
                     continue;
                 }
-                if (id != null && _art.Find(id) != null) Place(parent, id, pos, yaw, _cfg.FurnitureHeight(f.Type, size[1]));
-                else PlaceBox(parent, f.Type, pos, yaw, size, def.Look?.Color);
+                float height = _cfg.FurnitureHeight(f.Type, size[1]);
+                var go = id != null && _art.Find(id) != null
+                    ? Place(parent, id, pos, yaw, height)
+                    : PlaceBox(parent, f.Type, pos, yaw + _cfg.ModelYawFix(id ?? f.Type),
+                        new[] { size[0], height, size[2] }, def.Look?.Color);
+                if (f.AutomaticTile.HasValue)
+                    AttachFixed(map, go, f.Source, f.Type, f.Place, id, origin, pos, height,
+                        t => room != null && DecorPlanner.IsFloor(room, t), tile);
+                else AddHandle(go, f.Source, f.Type, f.Place, id ?? f.Type, tile, height);
             }
         }
 
@@ -509,9 +580,9 @@ namespace Talehold.View.Main3D
             public SimTile Tile;
             public HoldsDef Holds;
             public Main3DConfig.ToolRackLook Look;
-            public Transform Parent;
-            public Vector3 Center, Right;
-            public float Width, Yaw;
+            public Transform Rack;
+            public Vector3 CenterLocal, RightLocal;
+            public float Width;
             public int Shown = -1;
             public readonly List<GameObject> Items = new List<GameObject>();
         }
@@ -529,21 +600,41 @@ namespace Talehold.View.Main3D
                 foreach (var go in r.Items) if (go != null) Main3DPlan.Kill(go);
                 r.Items.Clear();
                 int slots = Mathf.Max(1, r.Holds.Count);
+                if (r.Rack == null) continue;
+                var center = r.Rack.TransformPoint(r.CenterLocal);
+                var right = r.Rack.TransformDirection(r.RightLocal).normalized;
+                float yaw = Quaternion.LookRotation(Vector3.Cross(right, Vector3.up)).eulerAngles.y;
                 for (int i = 0; i < n; i++)
                 {
                     float t = slots == 1 ? 0f : (i / (float)(slots - 1) - 0.5f);
-                    var p = r.Center + r.Right * (t * r.Width * r.Look.spread) + Vector3.up * r.Look.lift;
-                    var go = Place(r.Parent, r.Look.model, p, r.Yaw, r.Look.height);
+                    var p = new Vector3(center.x, 0f, center.z) + right * (t * r.Width * r.Look.spread) + Vector3.up * r.Look.lift;
+                    var go = Place(r.Rack.parent, r.Look.model, p, yaw, r.Look.height);
                     if (go == null) break;
+                    go.transform.SetParent(r.Rack, true); // 세계 위치·크기를 지킨 채 걸이 밑으로
                     r.Items.Add(go);
                 }
             }
         }
 
-        /// <summary>모델이 아직 없는 가구: look 크기·색의 상자(임시, 09 9.0.12).</summary>
-        void PlaceBox(Transform parent, string type, Vector3 pos, float yaw, float[] size, string hex)
+        /// <summary>배치 편집기 손잡이 (09 9.0.12): 가구 모델에 출처·칸·지은 때 위치를 적어 둔다.</summary>
+        static PlacementHandle AddHandle(GameObject go, string source, string type, string place, string model, SimTile tile, float height)
         {
-            if (_art.placeholder == null) return;
+            if (go == null) return null;
+            var h = go.AddComponent<PlacementHandle>();
+            h.source = source; h.type = type; h.place = place; h.model = model;
+            h.tileX = tile.X; h.tileY = tile.Y;
+            h.originalPosition = go.transform.position; h.originalScale = go.transform.localScale; h.originalHeight = height;
+            _ = h.Renderers; // 걸이의 도구처럼 나중에 붙는 물건은 고르기 범위에서 뺀다.
+            return h;
+        }
+
+        /// <summary>실내 묶음이 있는 장소들 (배치 편집기: 실내 모두 열기).</summary>
+        public IEnumerable<string> InteriorPlaces => _interiors.Keys;
+
+        /// <summary>모델이 아직 없는 가구: look 크기·색의 상자(임시, 09 9.0.12).</summary>
+        GameObject PlaceBox(Transform parent, string type, Vector3 pos, float yaw, float[] size, string hex)
+        {
+            if (_art.placeholder == null) return null;
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Main3DPlan.Kill(go.GetComponent<Collider>());
             go.name = "Box_" + type;
@@ -554,6 +645,7 @@ namespace Talehold.View.Main3D
             var mat = new Material(_art.placeholder);
             if (hex != null && ColorUtility.TryParseHtmlString("#" + hex, out var c)) mat.SetColor("_BaseColor", c);
             go.GetComponent<Renderer>().sharedMaterial = mat;
+            return go;
         }
 
         // ───────── 공통 ─────────

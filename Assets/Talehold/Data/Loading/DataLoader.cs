@@ -22,10 +22,12 @@ namespace Talehold.Data
     /// <summary>로드된 정의 데이터 전체. 정의 종류가 늘면 여기에 속성을 추가한다.</summary>
     public sealed class GameData
     {
-        /// <summary>읽은 데이터 파일 전체(경로 + 바이트, 읽는 순서)의 FNV-1a 64비트. 저장이 같은 데이터인지 본다 (08 8.8).</summary>
+        /// <summary>저장과 같은 시뮬레이션 데이터를 읽었는지 검사하는 FNV-1a 64비트 (08 8.8).</summary>
         public ulong ContentHash { get; set; } = FnvOffset;
         public const ulong FnvOffset = 14695981039346656037UL;
         public string ContentHashHex => ContentHash.ToString("x16");
+        internal Dictionary<string, Dictionary<string, PlacementOverride>> PlacementOverrides { get; set; } =
+            new Dictionary<string, Dictionary<string, PlacementOverride>>(StringComparer.Ordinal);
 
         public BalanceDef Balance { get; set; }
         public List<RaceDef> Races { get; set; } = new List<RaceDef>();
@@ -145,7 +147,7 @@ namespace Talehold.Data
             "moodFactors.json", "memories.json", "motives.json", "weapons.json", "tools.json", "abilities.json", "jobs.json",
             "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json",
             "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json", "motions.json", "furniture.json", "decor.json",
-            "maps", "campaigns", "storylets", "lines", "strings", "anchors",
+            PlacementOverride.FileName, "maps", "campaigns", "storylets", "lines", "strings", "anchors",
         };
 
         sealed class Loader
@@ -186,6 +188,8 @@ namespace Talehold.Data
             ["enemies.json"] = new Loader(true, (path, data) => data.Enemies = JsonData.LoadFile<List<EnemyDef>>(path)),
             ["jobs.json"] = new Loader(true, (path, data) => data.Jobs = JsonData.LoadFile<List<JobDef>>(path)),
             ["decor.json"] = new Loader(false, (path, data) => data.Decor = JsonData.LoadFile<List<DecorRuleDef>>(path)),
+            [PlacementOverride.FileName] = new Loader(false, (path, data) =>
+                data.PlacementOverrides = JsonData.LoadFile<Dictionary<string, Dictionary<string, PlacementOverride>>>(path)),
             ["policies.json"] = new Loader(false, (path, data) => data.Policies = JsonData.LoadFile<List<PolicyDef>>(path)),
             ["economy.json"] = new Loader(true, (path, data) => data.Economy = JsonData.LoadFile<EconomyDef>(path)),
             ["interactions.json"] = new Loader(true, (path, data) => data.Interactions = JsonData.LoadFile<List<InteractionDef>>(path)),
@@ -264,12 +268,55 @@ namespace Talehold.Data
                     Run(loader, file, name + "/" + Path.GetFileName(file), data, errors);
             }
 
+            var mapIds = new List<string>(data.PlacementOverrides.Keys);
+            mapIds.Sort(StringComparer.Ordinal);
+            foreach (var mapId in mapIds)
+            {
+                var entries = data.PlacementOverrides[mapId];
+                if (entries == null || !data.Maps.Exists(m => m.Id == mapId))
+                    errors.Add(new DataError(PlacementOverride.FileName, $"알 수 없거나 비어 있는 지도 '{mapId}'"));
+                if (entries == null) continue;
+                var keys = new List<string>(entries.Keys);
+                keys.Sort(StringComparer.Ordinal);
+                foreach (var key in keys)
+                {
+                    var edit = entries[key];
+                    if (string.IsNullOrWhiteSpace(key) || edit?.IsValid != true)
+                        errors.Add(new DataError(PlacementOverride.FileName, $"'{mapId}/{key}': 크기는 유한한 양수, 방향은 90° 단위여야 합니다"));
+                    else if (key.StartsWith("decor:", StringComparison.Ordinal) && (edit.Removed || edit.Moves))
+                    {
+                        string position = edit.Removed ? "removed" : FormattableString.Invariant($"{edit.Dx},{edit.Dy}");
+                        string record = FormattableString.Invariant($"{PlacementOverride.FileName}/{mapId.Length}:{mapId}/{key.Length}:{key}/{position}\n");
+                        data.ContentHash = Fnv(data.ContentHash, System.Text.Encoding.UTF8.GetBytes(record));
+                    }
+                }
+            }
+
             // 시설 시작 레벨로 맵을 합친다 (16.4 구현 규칙). 검증은 합친 맵으로 한다.
             foreach (var map in data.Maps)
             {
                 map.DecorRules = data.Decor;
                 map.FurnitureTypes = data.Furniture;
-                MapComposer.Compose(map, data.FacilitiesOf(map.Id), f => f.StartLevel);
+                if (data.PlacementOverrides.TryGetValue(map.Id, out var overrides)) map.PlacementOverrides = overrides;
+                var facilities = data.FacilitiesOf(map.Id);
+                void Report(string message) => errors.Add(new DataError(PlacementOverride.FileName, $"{map.Id}: {message}"));
+                MapComposer.Compose(map, facilities, f => f.StartLevel, placementError: Report);
+                if (overrides == null) continue;
+                foreach (var facility in facilities)
+                {
+                    string prefix = $"decor:{facility.Id}:";
+                    bool hasFixedDecor = false;
+                    foreach (var key in overrides.Keys)
+                        if (key.StartsWith(prefix, StringComparison.Ordinal)) { hasFixedDecor = true; break; }
+                    if (!hasFixedDecor) continue;
+                    for (int level = 1; level <= facility.Levels.Count; level++)
+                    {
+                        if (level == facility.StartLevel) continue;
+                        var example = map.CloneForRun();
+                        MapComposer.Compose(example, facilities, f => f == facility ? level : f.StartLevel,
+                            placementError: message => Report($"{facility.Id} 레벨 {level}: {message}"));
+                    }
+                }
             }
 
             Validator.Validate(data, errors);
@@ -286,7 +333,8 @@ namespace Talehold.Data
         {
             try
             {
-                data.ContentHash = Fnv(Fnv(data.ContentHash, System.Text.Encoding.UTF8.GetBytes(source)), File.ReadAllBytes(path)); // 08 8.8
+                if (source != PlacementOverride.FileName)
+                    data.ContentHash = Fnv(Fnv(data.ContentHash, System.Text.Encoding.UTF8.GetBytes(source)), File.ReadAllBytes(path)); // 08 8.8
                 loader.Load(path, data);
             }
             catch (InvalidDataException e)
