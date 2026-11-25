@@ -12,7 +12,7 @@ namespace Talehold.Data
     {
         /// <summary>levelOf(시설) = 그 시설의 지금 레벨(0 = 없음).</summary>
         public static void Compose(MapDef map, IReadOnlyList<FacilityDef> facilities, Func<FacilityDef, int> levelOf,
-            Func<FacilityDef, Tile> offsetOf = null, Func<FacilityDef, bool> relocating = null)
+            Func<FacilityDef, Tile> offsetOf = null, Func<FacilityDef, bool> relocating = null, Action<string> placementError = null)
         {
             if (map?.Grid == null) return;
             if (map.BaseGrid == null) map.BaseGrid = map.Grid;
@@ -49,7 +49,7 @@ namespace Talehold.Data
                     DecorRuleDef rule = null;
                     foreach (var r in map.DecorRules) if (r.Place == b.Place) { rule = r; break; }
                     if (rule == null) continue;
-                    foreach (var d in DecorPlanner.Plan(b, furniture, map.FurnitureTypes, rule)) { d.Source = "decor:" + b.Place; furniture.Add(d); }
+                    furniture.AddRange(DecorPlanner.Plan(b, furniture, map.FurnitureTypes, rule, map.PlacementOverrides, placementError));
                 }
             map.Buildings = buildings;
             map.Furniture = furniture;

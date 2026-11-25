@@ -101,6 +101,10 @@ namespace Talehold.Data
         /// <summary>자동 꾸밈 규칙과 가구 종류 (15.3). 로더가 넣고, 맵을 합칠 때 쓴다.</summary>
         [JsonIgnore] public IReadOnlyList<DecorRuleDef> DecorRules { get; set; }
         [JsonIgnore] public IReadOnlyList<FurnitureDef> FurnitureTypes { get; set; }
+        [JsonIgnore] public IReadOnlyDictionary<string, PlacementOverride> PlacementOverrides { get; set; }
+
+        public PlacementOverride OverrideFor(string source) =>
+            source != null && PlacementOverrides != null && PlacementOverrides.TryGetValue(source, out var edit) ? edit : null;
 
         /// <summary>런 전용 사본 (16.6 단계 5): 건물·가구 목록은 새로 만들고, 바뀌지 않는 것(지형 격자·구역)은 나눠 쓴다.</summary>
         public MapDef CloneForRun()
@@ -115,6 +119,26 @@ namespace Talehold.Data
             foreach (var z in Zones) m.Zones.Add(new ZoneDef { Id = z.Id, Kind = z.Kind, Slots = new List<int[]>(z.Slots), Fallback = z.Fallback, GateHp = z.GateHp });
             return m;
         }
+    }
+
+    /// <summary>자동 배치 한 개에 적용할 상대 변경 (09 9.0.12).</summary>
+    public sealed class PlacementOverride
+    {
+        public const string FileName = "placement-overrides.json";
+        public int Dx { get; set; }
+        public int Dy { get; set; }
+        public int Yaw { get; set; }
+        public float Scale { get; set; } = 1f;
+        public bool Removed { get; set; }
+
+        [JsonIgnore] public bool Moves => Dx != 0 || Dy != 0;
+        [JsonIgnore] public bool IsValid => Scale > 0 && !float.IsInfinity(Scale) && Yaw % 90 == 0;
+        [JsonIgnore] public bool IsDefault => !Moves && Yaw % 360 == 0 && Scale == 1f && !Removed;
+
+        public Tile Move(Tile tile) => new Tile(tile.X + Dx, tile.Y + Dy);
+
+        public static string Key(string role, string type, Tile tile, int ordinal) =>
+            FormattableString.Invariant($"{role}:{type}:{tile.X}:{tile.Y}:{ordinal}");
     }
 
     /// <summary>

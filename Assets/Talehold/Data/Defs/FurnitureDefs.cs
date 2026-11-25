@@ -117,12 +117,13 @@ namespace Talehold.Data
     /// <summary>맵 furniture 항목: 가구 하나의 배치.</summary>
     public sealed class FurniturePlacementDef
     {
+        [JsonIgnore] public Tile? AutomaticTile { get; set; }
         public string Type { get; set; }
         public int[] Pos { get; set; }
         /// <summary>장소 ID (맵 workplaces 키).</summary>
         public string Place { get; set; }
         /// <summary>
-        /// 출처 (배치 편집기, 09 9.0.12): facility:시설:레벨:순서 · map:순서 · decor:장소. 합성 때 붙이는 보기 전용 표시라 Sim이 쓰지 않는다.
+        /// 출처 (09 9.0.12): 시설·지도 가구 또는 자동 꾸밈의 고정 키. 합성 때 붙인다.
         /// </summary>
         [JsonIgnore] public string Source { get; set; }
     }
