@@ -87,17 +87,25 @@ namespace Talehold.View.Main3D
                 boot.Hud.SelectFacility(null);
             }
             // 공사 표시(09 9.0.6 공사): 빈 부지 하나를 찍고, 짓기를 명령해 진행 중간·끝 무렵을 찍는다
+            // 짓기 명령이 받아들여지는 첫 빈 부지(부지가 막혔거나 선행 시설이 필요하면 다음)
             Talehold.Sim.Fortress.FacilityLevels.Entry plot = null;
-            foreach (var f in runner.World.Map.Facilities.All)
-                if (f.Level == 0 && f.Def.Level(1)?.Building != null) { plot = f; break; }
-            if (plot != null && plot.Def.Plot != null && plot.Def.Plot.Length == 4)
+            var w0 = runner.World;
+            foreach (var f in w0.Map.Facilities.All)
             {
-                var p = plot.Def.Plot;
-                cam.Target = World3D.World3dPlan.ToWorld(p[0] + p[2] / 2, p[1] + p[3] / 2); cam.SetZoom01(0.34f);
+                if (f.Level != 0 || f.Def.Level(1)?.Building == null || f.Def.Plot == null || f.Def.Plot.Length != 4) continue;
+                var p0 = f.Def.Plot;
+                cam.Target = World3D.World3dPlan.ToWorld(p0[0] + p0[2] / 2, p0[1] + p0[3] / 2); cam.SetZoom01(0.3f);
                 boot.Refresh(true);
                 yield return new WaitForSecondsRealtime(0.6f);
                 yield return Shot("build_plot_sign");
-                runner.World.Enqueue(new Talehold.Sim.Fortress.OrderBuildCommand(plot.Def.Id));
+                w0.Enqueue(new Talehold.Sim.Fortress.OrderBuildCommand(f.Def.Id));
+                w0.Tick();
+                if (w0.Map.Facilities.Pending(f.Def.Id) != null) { plot = f; break; }
+            }
+            if (plot != null)
+            {
+                var p = plot.Def.Plot;
+                cam.Target = World3D.World3dPlan.ToWorld(p[0] + p[2] / 2, p[1] + p[3] / 2); cam.SetZoom01(0.34f);
                 foreach (var (name, until) in new[] { ("build_construction_mid", 0.5f), ("build_construction_late", 0.85f) })
                 {
                     for (int k = 0; k < 3 * 24 * 60; k++)
