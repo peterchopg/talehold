@@ -20,7 +20,6 @@ namespace Talehold.Sim.Social
         readonly Dictionary<string, JobDef> _jobs;
         readonly InteractionDef _chat, _teach, _friction;
         readonly HashSet<Activity> _companyActivities;
-        readonly HashSet<Activity> _guestActivities;
 
         public PassiveInteractionSystem(GameData data, InteractionSystem interactions)
         {
@@ -32,7 +31,6 @@ namespace Talehold.Sim.Social
             _teach = data.Interaction(InteractionIds.PassiveTeach);
             _friction = data.Interaction(InteractionIds.Friction);
             _companyActivities = new HashSet<Activity>(_b.CompanyActivities.Select(AI.LifeActionSystem.ParseActivity));
-            _guestActivities = new HashSet<Activity>(_b.CompanyGuestActivities.Select(AI.LifeActionSystem.ParseActivity));
         }
 
         /// <summary>
@@ -119,7 +117,7 @@ namespace Talehold.Sim.Social
             int friends = 0, acquaintances = 0;
             foreach (var o in world.Characters.Present())
             {
-                if (o == c || !InCompanyActivity(o) || !SamePlace(c, o)) continue;
+                if (o == c || !InCompanyActivity(o) || !SamePlace(world, c, o)) continue;
                 var rel = world.Relations.Get(c.Id, o.Id);
                 if (rel == null) continue;
                 if (rel.Label != null && _b.CompanyLabels.Contains(rel.Label)) friends++;
@@ -128,22 +126,38 @@ namespace Talehold.Sim.Social
             return (friends, acquaintances);
         }
 
-        /// <summary>일하기는 WorkplaceOf 기준(걷는 중 포함), 먹기·쉬기는 걷지 않을 때. 손님은 일하는 사람과 4칸 이하.</summary>
+        /// <summary>걷지 않고 곁 활동 중이거나, 직무 행동 중(일감 사이를 걷는 중 포함)이면 곁 판정에 든다.</summary>
         bool InCompanyActivity(Character c)
         {
             if (c.Status != CharacterStatus.Active) return false;
             if (_companyActivities.Contains(Activity.Working) && WorkplaceOf(c) != null) return true;
-            return !c.Move.Moving && c.Activity != Activity.Working && _companyActivities.Contains(c.Activity);
+            return !c.Move.Moving && _companyActivities.Contains(c.Activity);
         }
 
-        bool SamePlace(Character a, Character b)
+        /// <summary>
+        /// 곁 판정 (05 5.4): 둘 다 공간이 있으면 공간이 같을 때, 한쪽이라도 걷는 중이거나 장소 없는 행동이면 칸 거리 companyDistance 이하.
+        /// </summary>
+        bool SamePlace(World world, Character a, Character b)
         {
-            string pa = WorkplaceOf(a), pb = WorkplaceOf(b);
-            if (pa != null && pb != null) return pa == pb;
-            bool near = InteractionSystem.Distance(a, b) <= _b.CompanyDistance;
-            if (pa != null || pb != null) // 일하는 사람과 손님 (식당·선술집)
-                return near && _guestActivities.Contains(pa != null ? b.Activity : a.Activity);
-            return a.Activity == b.Activity && near;
+            string sa = SpaceOf(world, a), sb = SpaceOf(world, b);
+            if (sa != null && sb != null) return sa == sb;
+            return InteractionSystem.Distance(a, b) <= _b.CompanyDistance;
+        }
+
+        /// <summary>
+        /// 걷지 않는 주민의 공간: 지금 행동의 장소(04 exec.place를 푼 시설 ID, 직무 행동이면 작업장).
+        /// 행동이 없는데 일하는 중이면 직무의 작업장. 걷는 중이거나 장소 없는 행동(제자리)이면 null.
+        /// </summary>
+        internal string SpaceOf(World world, Character c)
+        {
+            if (c.Move.Moving) return null;
+            var a = c.Action;
+            if (a != null && !a.Completed && a.Def.Exec != null)
+            {
+                string place = AI.LifeActionSystem.PlaceOf(world, a.Def.Exec, c, _data);
+                return place == ExecPlaces.SubjectWorkplace ? null : place;
+            }
+            return WorkplaceOf(c);
         }
 
         static int NeedIndex(string need)

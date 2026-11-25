@@ -146,10 +146,8 @@ namespace Talehold.Data
         public float CompanySocialPerAcquaintance { get; set; }
         public float CompanyAcquaintanceMinAffinity { get; set; }
         public float CompanySocialMax { get; set; }
-        /// <summary>Activity 이름. 둘이 같은 활동이어야 한다. Working은 같은 작업장, 나머지는 companyDistance 이하.</summary>
+        /// <summary>곁 판정에 드는 Activity 이름 (걷지 않을 때). 곁은 행동 장소(공간)가 같으면, 걷거나 장소가 없으면 companyDistance 이하.</summary>
         public List<string> CompanyActivities { get; set; } = new List<string>();
-        /// <summary>일하는 사람 곁(companyDistance 이하)에서 이 활동 중이면 손님으로 서로 곁이 된다 (식당·선술집).</summary>
-        public List<string> CompanyGuestActivities { get; set; } = new List<string>();
         /// <summary>자기→상대 라벨이 이 중 하나인 상대만 센다.</summary>
         public List<string> CompanyLabels { get; set; } = new List<string>();
         public float CompanyDistance { get; set; } = 4f;

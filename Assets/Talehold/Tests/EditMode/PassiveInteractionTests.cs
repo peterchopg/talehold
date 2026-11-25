@@ -151,22 +151,50 @@ namespace Talehold.Tests
             });
         }
 
+        static Talehold.Sim.AI.ActionState Doing(string place, string activity, World w) =>
+            new Talehold.Sim.AI.ActionState(_data.Actions.First(a => a.Exec?.Place == place && a.Exec.Activity == activity), w.Clock.Tick);
+
         [Test]
-        public void FriendCompany_GuestsNearAWorkerKeepEachOtherCompany()
+        public void FriendCompany_SameSpaceCountsWhateverYouDo_FarApartInsideIsFine()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(3, "cook");
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) { r.Label = null; r.Affinity.SetInitial(0f); }
+                p[0].Position = new Tile(10, 10); // 식당에서 일하는 요리사
+                p[1].JobId = JobKinds.None; p[1].Activity = Activity.Eating; p[1].Position = new Tile(30, 10);
+                p[1].Action = Doing("canteen", "Eating", w); // 식당에서 먹는 손님, 20칸 떨어져 있다
+                p[2].JobId = JobKinds.None; p[2].Activity = Activity.Resting; p[2].Position = new Tile(11, 10);
+                p[2].Action = Doing("tavern", "Resting", w); // 바로 옆 칸이지만 선술집 행동
+                sys.Tick(w);
+                float acq = _data.Balance.Passive.CompanySocialPerAcquaintance;
+                Assert.AreEqual(50f + acq, p[0].Need(NeedIds.Social), 1e-4, "같은 공간(식당)이면 멀어도 곁 (05 5.4)");
+                Assert.AreEqual(50f + acq, p[1].Need(NeedIds.Social), 1e-4, "손님도 일하는 사람 곁에 있다");
+                Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4, "공간이 다르면 칸이 가까워도 곁이 아니다");
+            });
+        }
+
+        [Test]
+        public void FriendCompany_WalkingUsesTileDistance_OnlyOnDuty()
         {
             WithoutPassiveRolls(() =>
             {
                 var (w, p, sys, _) = Workers(3);
                 SetSocial(p, 50f);
                 foreach (var r in w.Relations.All) { r.Label = null; r.Affinity.SetInitial(0f); }
-                p[0].Position = new Tile(10, 10); // 일하는 사람 (요리사·여관주인 자리)
-                p[1].Activity = Activity.Eating; p[1].Position = new Tile(12, 10);
-                p[2].Activity = Activity.Sleeping; p[2].Position = new Tile(11, 10);
+                p[0].Position = new Tile(10, 10);
+                p[1].Activity = Activity.Idle; p[1].Position = new Tile(12, 10); // 일감 사이를 걷는 중
+                p[1].Move.Set(new List<Tile> { new Tile(13, 10) });
+                p[1].Action = Doing(ExecPlaces.Workplace, "Working", w);
+                p[2].Activity = Activity.Idle; p[2].Position = new Tile(11, 10); // 지나가는 사람
+                p[2].Move.Set(new List<Tile> { new Tile(13, 10) });
+                p[2].Action = Doing("tavern", "Resting", w);
                 sys.Tick(w);
                 float acq = _data.Balance.Passive.CompanySocialPerAcquaintance;
-                Assert.AreEqual(50f + acq, p[0].Need(NeedIds.Social), 1e-4, "곁에서 먹는 손님 1명 (05 5.4)");
-                Assert.AreEqual(50f + acq, p[1].Need(NeedIds.Social), 1e-4, "손님도 일하는 사람 곁에 있다");
-                Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4, "자는 사람은 손님이 아니다");
+                Assert.AreEqual(50f + acq, p[0].Need(NeedIds.Social), 1e-4, "걷는 동료는 칸 거리로, 지나가는 사람은 세지 않는다");
+                Assert.AreEqual(50f + acq, p[1].Need(NeedIds.Social), 1e-4);
+                Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4);
             });
         }
 
@@ -185,7 +213,7 @@ namespace Talehold.Tests
         }
 
         [Test]
-        public void FriendCompany_RestingNearbyCounts_FarOrDifferentActivityDoesNot()
+        public void FriendCompany_NoSpaceUsesTileDistance_SleepersDoNotCount()
         {
             WithoutPassiveRolls(() =>
             {
@@ -195,12 +223,12 @@ namespace Talehold.Tests
                 p[0].Activity = Activity.Resting; p[0].Position = new Tile(10, 10);
                 p[1].Activity = Activity.Resting; p[1].Position = new Tile(12, 10);
                 p[2].Activity = Activity.Resting; p[2].Position = new Tile(40, 10);
-                p[3].Activity = Activity.Eating;  p[3].Position = new Tile(11, 10);
+                p[3].Activity = Activity.Sleeping; p[3].Position = new Tile(11, 10);
                 sys.Tick(w);
                 float per = _data.Balance.Passive.CompanySocialPerFriend;
                 Assert.AreEqual(50f + per, p[0].Need(NeedIds.Social), 1e-4, "가까이서 함께 쉬는 친구 1명");
                 Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4, "멀리서 쉬면 곁이 아니다");
-                Assert.AreEqual(50f, p[3].Need(NeedIds.Social), 1e-4, "다른 일을 하면 곁이 아니다");
+                Assert.AreEqual(50f, p[3].Need(NeedIds.Social), 1e-4, "자는 사람은 곁 판정에 들지 않는다");
             });
         }
 
