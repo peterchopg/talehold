@@ -103,6 +103,69 @@ namespace Talehold.Tests
             });
         }
 
+        static int SocialIdx() => NeedIds.All.ToList().IndexOf(NeedIds.Social);
+
+        static void SetSocial(IEnumerable<Character> people, float v)
+        {
+            foreach (var c in people) c.Needs[SocialIdx()] = v;
+        }
+
+        [Test]
+        public void FriendCompany_FillsSocialPerFriendAtWork_OnlyFromOwnLabel()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(3);
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) r.Label = null;
+                w.Relations.Get(p[0].Id, p[1].Id).Label = "friend";
+                w.Relations.Get(p[0].Id, p[2].Id).Label = "best_friend";
+                w.Relations.Get(p[1].Id, p[0].Id).Label = "friend";
+                w.Relations.Get(p[2].Id, p[0].Id).Label = "awkward";
+                int facts = w.Log.Volatile.Count + w.Log.Permanent.Count;
+                sys.Tick(w);
+                float per = _data.Balance.Passive.CompanySocialPerFriend;
+                Assert.AreEqual(50f + 2 * per, p[0].Need(NeedIds.Social), 1e-4, "곁의 친구 2명 (05 5.4)");
+                Assert.AreEqual(50f + per, p[1].Need(NeedIds.Social), 1e-4, "자기→상대 라벨로 센다");
+                Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4, "어색한 사이는 곁에 있어도 차지 않는다");
+                Assert.AreEqual(facts, w.Log.Volatile.Count + w.Log.Permanent.Count, "말을 걸지 않으니 사실이 없다");
+            });
+        }
+
+        [Test]
+        public void FriendCompany_IsCapped()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(6);
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) r.Label = null;
+                for (int i = 1; i < p.Count; i++) w.Relations.Get(p[0].Id, p[i].Id).Label = "friend";
+                sys.Tick(w);
+                Assert.AreEqual(50f + _data.Balance.Passive.CompanySocialMax, p[0].Need(NeedIds.Social), 1e-4, "친구 5명이어도 최대치");
+            });
+        }
+
+        [Test]
+        public void FriendCompany_RestingNearbyCounts_FarOrDifferentActivityDoesNot()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(4);
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) r.Label = "friend";
+                p[0].Activity = Activity.Resting; p[0].Position = new Tile(10, 10);
+                p[1].Activity = Activity.Resting; p[1].Position = new Tile(12, 10);
+                p[2].Activity = Activity.Resting; p[2].Position = new Tile(40, 10);
+                p[3].Activity = Activity.Eating;  p[3].Position = new Tile(11, 10);
+                sys.Tick(w);
+                float per = _data.Balance.Passive.CompanySocialPerFriend;
+                Assert.AreEqual(50f + per, p[0].Need(NeedIds.Social), 1e-4, "가까이서 함께 쉬는 친구 1명");
+                Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4, "멀리서 쉬면 곁이 아니다");
+                Assert.AreEqual(50f, p[3].Need(NeedIds.Social), 1e-4, "다른 일을 하면 곁이 아니다");
+            });
+        }
+
         [Test]
         public void OnlyCoWorkersAtSameWorkplaceCountHours()
         {

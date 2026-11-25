@@ -19,6 +19,7 @@ namespace Talehold.Sim.Social
         readonly InteractionSystem _interactions;
         readonly Dictionary<string, JobDef> _jobs;
         readonly InteractionDef _chat, _teach, _friction;
+        readonly HashSet<Activity> _companyActivities;
 
         public PassiveInteractionSystem(GameData data, InteractionSystem interactions)
         {
@@ -29,6 +30,7 @@ namespace Talehold.Sim.Social
             _chat = data.Interaction(InteractionIds.Chat);
             _teach = data.Interaction(InteractionIds.PassiveTeach);
             _friction = data.Interaction(InteractionIds.Friction);
+            _companyActivities = new HashSet<Activity>(_b.CompanyActivities.Select(AI.LifeActionSystem.ParseActivity));
         }
 
         /// <summary>지금 작업장에서 일하는 주민의 작업장 ID. 아니면 null.</summary>
@@ -75,6 +77,60 @@ namespace Talehold.Sim.Social
                     if (self != null) _interactions.ApplyOutcome(world, self, self == a ? b : a, _friction, success: true);
                 }
             }
+
+            FriendCompany(world);
+        }
+
+        /// <summary>
+        /// 곁에 있기만 해도 (05 5.4): 같은 곳에서 같은 일을 하는 친구(자기→상대 라벨) 1명당 사교 +companySocialPerFriend,
+        /// 최대 companySocialMax. 말을 걸지 않으므로 사실·관계 변화가 없다. 각자 세기만 하므로 순서는 결과에 영향이 없다.
+        /// </summary>
+        void FriendCompany(World world)
+        {
+            if (_b.CompanySocialPerFriend <= 0f || _b.CompanyLabels.Count == 0) return;
+            foreach (var c in world.Characters.Present().OrderBy(c => c.Id.Value))
+            {
+                int friends = CompanyFriendCount(world, c);
+                if (friends == 0) continue;
+                float add = System.Math.Min(_b.CompanySocialMax, friends * _b.CompanySocialPerFriend);
+                int i = NeedIndex(NeedIds.Social);
+                c.Needs[i] = System.Math.Min(Character.NeedMax, c.Needs[i] + add);
+            }
+        }
+
+        /// <summary>c와 같은 곳에서 같은 일을 하는, c가 친구로 여기는 사람 수. c가 곁 활동 중이 아니면 0.</summary>
+        internal int CompanyFriendCount(World world, Character c)
+        {
+            if (!InCompanyActivity(c)) return 0;
+            int friends = 0;
+            foreach (var o in world.Characters.Present())
+            {
+                if (o == c || !InCompanyActivity(o) || !SamePlace(c, o)) continue;
+                string label = world.Relations.Get(c.Id, o.Id)?.Label;
+                if (label != null && _b.CompanyLabels.Contains(label)) friends++;
+            }
+            return friends;
+        }
+
+        bool InCompanyActivity(Character c) =>
+            c.Status == CharacterStatus.Active && !c.Move.Moving && _companyActivities.Contains(c.Activity);
+
+        bool SamePlace(Character a, Character b)
+        {
+            if (a.Activity != b.Activity) return false;
+            if (a.Activity == Activity.Working)
+            {
+                string place = WorkplaceOf(a);
+                return place != null && place == WorkplaceOf(b);
+            }
+            return InteractionSystem.Distance(a, b) <= _b.CompanyDistance;
+        }
+
+        static int NeedIndex(string need)
+        {
+            for (int i = 0; i < NeedIds.All.Count; i++)
+                if (NeedIds.All[i] == need) return i;
+            return -1;
         }
 
         /// <summary>둘의 직무 기술이 같고 수준 차이가 teachSkillGap 이상이면 (높은 쪽, 낮은 쪽).</summary>
