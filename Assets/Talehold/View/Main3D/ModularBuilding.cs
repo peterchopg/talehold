@@ -110,6 +110,50 @@ namespace Talehold.View.Main3D
             return b.Mesh("Walls");
         }
 
+        /// <summary>
+        /// 문 둘레(09 9.0.6): 문 칸은 벽이 비어 문틀 위·옆으로 하늘이 보였다. 문 칸마다 이웃 벽 면에서 면까지
+        /// 문 위 벽(문 꼭대기 → 처마)과 문 옆 벽(문 구멍 반폭 openingHalf 바깥)을 채운다. 허리 아래(low)·위(high)로 나눈다.
+        /// lintel = 문 꼭대기의 나무 인방(굵기 lintelHeight, 벽보다 조금 두껍게). doorTop(x, y) = 그 문 칸의 문 꼭대기 높이.
+        /// </summary>
+        public static (Mesh low, Mesh high, Mesh lintel) DoorSurroundMesh(BuildingDef def, Func<int, int, float> eave, Func<int, int, float> doorTop,
+            float y0, float waist, float thickness, float openingHalf, float lintelHeight)
+        {
+            var lo = new MeshBuilder();
+            var hi = new MeshBuilder();
+            var li = new MeshBuilder();
+            if (def != null && def.Valid)
+            {
+                float h = thickness * 0.5f, lt = thickness * 0.6f;
+                foreach (var d in def.Doors)
+                {
+                    if (d == null || d.Length != 2) continue;
+                    int x = d[0], y = d[1];
+                    bool alongX = def.IsWall(new Tile(x - 1, y)) || def.IsWall(new Tile(x + 1, y));
+                    float c = alongX ? x : -y;          // 벽을 따라가는 축의 문 가운데
+                    float a = c - (1 - h), b = c + (1 - h); // 이웃 벽 상자 면에서 면까지
+                    float top = doorTop(x, y), e = eave(x, y);
+                    void Span(MeshBuilder mb, float s0, float s1, float z0, float z1)
+                    {
+                        if (z1 <= z0 || s1 <= s0) return;
+                        if (alongX) mb.Box(new Vector3(s0, z0, -y - h), new Vector3(s1, z1, -y + h));
+                        else mb.Box(new Vector3(x - h, z0, s0), new Vector3(x + h, z1, s1));
+                    }
+                    // 문 옆(양쪽): 허리 아래 / 허리 위 ~ 문 꼭대기
+                    foreach (var (s0, s1) in new[] { (a, c - openingHalf), (c + openingHalf, b) })
+                    {
+                        Span(lo, s0, s1, y0, Mathf.Min(waist, top));
+                        Span(hi, s0, s1, waist, top);
+                    }
+                    // 문 위: 문 꼭대기 ~ 처마(이웃 벽 면까지)
+                    Span(hi, a, b, top, e);
+                    // 인방: 문 꼭대기에 나무 들보(벽보다 조금 두껍게)
+                    if (alongX) li.Box(new Vector3(a, top - lintelHeight * 0.5f, -y - lt), new Vector3(b, top + lintelHeight * 0.5f, -y + lt));
+                    else li.Box(new Vector3(x - lt, top - lintelHeight * 0.5f, a), new Vector3(x + lt, top + lintelHeight * 0.5f, b));
+                }
+            }
+            return (lo.Mesh("DoorSurroundLow"), hi.Mesh("DoorSurroundHigh"), li.Mesh("Lintel"));
+        }
+
         /// <summary>칸의 처마 높이: 그 칸을 덮는 지붕 덩어리 중 가장 높은 처마(본채 wallHeight, 별채 − annexDrop).</summary>
         public static float EaveAt(List<RoofBlock> blocks, int x, int y, float wallHeight, float annexDrop)
         {
@@ -316,6 +360,92 @@ namespace Talehold.View.Main3D
             return b.Mesh("Steps");
         }
 
+        /// <summary>
+        /// 평지붕(09 9.0.6 시설별 양식): 처마 높이에 덩어리를 덮는 판(두께 thickness, 벽 바깥면까지),
+        /// 둘레 난간(벽 두께, 높이 parapet)과 그 위 every 칸마다 솟은 돌(merlon). 판·난간 메시를 돌려준다.
+        /// </summary>
+        public static (Mesh slab, Mesh parapet) FlatRoofMesh(RectInt block, float eave, float wallThickness, float thickness, float parapet, float merlonHeight, int every)
+        {
+            var s = new MeshBuilder();
+            var p = new MeshBuilder();
+            float h = wallThickness * 0.5f;
+            float xa = block.xMin, xb = block.xMax - 1, za = -block.yMin, zb = -(block.yMax - 1);
+            s.Box(new Vector3(xa - h, eave - thickness, zb - h), new Vector3(xb + h, eave, za + h));
+            float top = eave + parapet;
+            // 난간 네 변
+            p.Box(new Vector3(xa - h, eave, zb - h), new Vector3(xb + h, top, zb + h));
+            p.Box(new Vector3(xa - h, eave, za - h), new Vector3(xb + h, top, za + h));
+            p.Box(new Vector3(xa - h, eave, zb + h), new Vector3(xa + h, top, za - h));
+            p.Box(new Vector3(xb - h, eave, zb + h), new Vector3(xb + h, top, za - h));
+            // 솟은 돌: 둘레 칸 중 모서리와 every 칸마다
+            if (every > 0 && merlonHeight > 0f)
+                foreach (var (x, y) in MerlonTiles(block, every))
+                    p.Box(new Vector3(x - h, top, -y - h), new Vector3(x + h, top + merlonHeight, -y + h));
+            return (s.Mesh("FlatRoof"), p.Mesh("Parapet"));
+        }
+
+        /// <summary>
+        /// 모퉁이 탑(09 9.0.6 시설별 양식, 성채): 건물 범위 네 모퉁이 칸을 가운데로 한 변 size 상자를 땅(0)에서 top까지,
+        /// 그 위 네 귀에 솟은 돌(size의 1/3, 높이 merlonHeight).
+        /// </summary>
+        public static Mesh CornerTowerMesh(BuildingDef def, float top, float size, float merlonHeight)
+        {
+            var b = new MeshBuilder();
+            if (def == null || !def.Valid || size <= 0f) return b.Mesh("Towers");
+            float h = size * 0.5f, m = size / 3f;
+            int x0 = def.Rect[0], y0 = def.Rect[1], x1 = x0 + def.Rect[2] - 1, y1 = y0 + def.Rect[3] - 1;
+            foreach (var (x, y) in new[] { (x0, y0), (x1, y0), (x0, y1), (x1, y1) })
+            {
+                b.Box(new Vector3(x - h, 0, -y - h), new Vector3(x + h, top, -y + h));
+                if (merlonHeight > 0f)
+                    foreach (var (dx, dz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
+                    {
+                        float cx = x + dx * (h - m * 0.5f), cz = -y + dz * (h - m * 0.5f);
+                        b.Box(new Vector3(cx - m * 0.5f, top, cz - m * 0.5f), new Vector3(cx + m * 0.5f, top + merlonHeight, cz + m * 0.5f));
+                    }
+            }
+            return b.Mesh("Towers");
+        }
+
+        /// <summary>
+        /// 깃발 자리(09 9.0.6, 성채): 첫 바깥 문이 있는 변의 두 모퉁이 칸과 그 문이 보는 방향.
+        /// 문이 없으면 남쪽 두 모퉁이.
+        /// </summary>
+        public static List<(Tile tile, float yaw)> BannerCorners(BuildingDef def)
+        {
+            var list = new List<(Tile, float)>();
+            if (def == null || !def.Valid) return list;
+            int x0 = def.Rect[0], y0 = def.Rect[1], x1 = x0 + def.Rect[2] - 1, y1 = y0 + def.Rect[3] - 1;
+            var doors = OuterDoors(def);
+            float yaw = doors.Count > 0 ? doors[0].yaw : 0f;
+            switch ((int)yaw)
+            {
+                case 180: list.Add((new Tile(x0, y0), yaw)); list.Add((new Tile(x1, y0), yaw)); break;
+                case 270: list.Add((new Tile(x1, y0), yaw)); list.Add((new Tile(x1, y1), yaw)); break;
+                case 90: list.Add((new Tile(x0, y0), yaw)); list.Add((new Tile(x0, y1), yaw)); break;
+                default: list.Add((new Tile(x0, y1), yaw)); list.Add((new Tile(x1, y1), yaw)); break;
+            }
+            return list;
+        }
+
+        /// <summary>솟은 돌 칸: 덩어리 둘레 칸 중 모서리, 그리고 변을 따라 every 칸마다.</summary>
+        public static List<(int x, int y)> MerlonTiles(RectInt block, int every)
+        {
+            var list = new List<(int, int)>();
+            if (every <= 0) return list;
+            int x0 = block.xMin, x1 = block.xMax - 1, y0 = block.yMin, y1 = block.yMax - 1;
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    bool border = x == x0 || x == x1 || y == y0 || y == y1;
+                    if (!border) continue;
+                    bool corner = (x == x0 || x == x1) && (y == y0 || y == y1);
+                    int along = (y == y0 || y == y1) ? x - x0 : y - y0;
+                    if (corner || along % every == 0) list.Add((x, y));
+                }
+            return list;
+        }
+
         /// <summary>지붕 위 한 점(x, z)의 높이. 덩어리 밖이면 처마 높이.</summary>
         public static float RoofHeightAt(RectInt block, float eave, float pitch, float x, float z)
         {
@@ -383,29 +513,62 @@ namespace Talehold.View.Main3D
         /// 조립 건물을 짓는다. spawn = 모델 하나를 부모 밑에 놓는 함수(재질·밤 재질 처리는 부르는 쪽), place = 높이·위치 맞춤.
         /// stoves = 화덕 가구 칸(굴뚝 자리).
         /// </summary>
-        public static Result Build(Transform parent, BuildingDef def, Main3DConfig.ModularConfig c, Main3DConfig.BuildingLook look, Main3DArt art,
+        public static Result Build(Transform parent, BuildingDef def, Main3DConfig.ModularConfig baseConfig, Main3DConfig.BuildingLook look, Main3DArt art,
             IReadOnlyList<Tile> chimneys, Func<Transform, string, Vector3, float, float, GameObject> place, float wainscot = 0.05f)
         {
+            var c = baseConfig.WithLook(look); // 시설별 양식의 치수 덮어쓰기(09 9.0.6)
             var root = new GameObject("Modular_" + def.Place).transform;
             root.SetParent(parent, false);
             var upper = new GameObject("Upper").transform; upper.SetParent(root, false);
             var lower = new GameObject("Lower").transform; lower.SetParent(root, false);
 
-            Add(lower, "Foundation", FoundationMesh(def, c.foundationHeight, c.wallThickness + c.foundationExtra), art.modularStone, true);
+            // 시설별 양식 재질(비면 식당과 같은 기본)
+            var matFoundation = art.ModularMat(look?.foundation, art.modularStone);
+            var matLow = art.ModularMat(look?.wallLow, art.modularStone);
+            var matHigh = art.ModularMat(look?.wallHigh, art.interiorWall);
+            var matRoof = art.ModularMat(look?.roof, art.modularRoof);
+            var matTimber = art.ModularMat(look?.timber, art.modularWood);
+
+            Add(lower, "Foundation", FoundationMesh(def, c.foundationHeight, c.wallThickness + c.foundationExtra), matFoundation, true);
             Add(lower, "Lining", LiningMesh(def, c.wallThickness, wainscot, c.waistHeight + 0.02f), art.modularWood, false);
-            Add(lower, "Steps", StepMesh(def, c.wallThickness + c.foundationExtra, c.stepHeight, c.stepDepth, 1.1f), art.modularStone, true);
-            Add(lower, "WallsLow", WallMesh(def, c.foundationHeight * 0.5f, c.waistHeight, c.wallThickness), art.modularStone, true);
+            Add(lower, "Steps", StepMesh(def, c.wallThickness + c.foundationExtra, c.stepHeight, c.stepDepth, 1.1f), matFoundation, true);
+            Add(lower, "WallsLow", WallMesh(def, c.foundationHeight * 0.5f, c.waistHeight, c.wallThickness), matLow, true);
             var blocks = RoofBlocks(def);
-            Add(upper, "WallsHigh", WallMesh(def, c.waistHeight, (x, y) => EaveAt(blocks, x, y, c.wallHeight, c.annexDrop), c.wallThickness), art.interiorWall, true);
-            Add(upper, "Timber", TimberMesh(def, blocks, c.wallHeight, c.annexDrop, c.postSize, c.postEvery, c.waistHeight), art.modularWood, true);
+            bool flat = look != null && look.FlatRoof;
+            Add(upper, "WallsHigh", WallMesh(def, c.waistHeight, (x, y) => EaveAt(blocks, x, y, c.wallHeight, c.annexDrop), c.wallThickness), matHigh, true);
+            // 문 둘레: 문틀 위·옆 구멍을 메운다(바깥 문·칸막이 문 모두)
+            float DoorTop(int x, int y) => c.foundationHeight * 0.5f + Mathf.Min(c.doorHeight, EaveAt(blocks, x, y, c.wallHeight, c.annexDrop) - 0.15f);
+            var (doorLow, doorHigh, lintel) = DoorSurroundMesh(def, (x, y) => EaveAt(blocks, x, y, c.wallHeight, c.annexDrop), DoorTop,
+                c.foundationHeight * 0.5f, c.waistHeight, c.wallThickness, c.doorOpeningHalf, c.lintelHeight);
+            Add(lower, "DoorSurroundLow", doorLow, matLow, true);
+            Add(upper, "DoorSurroundHigh", doorHigh, matHigh, true);
+            Add(upper, "Lintel", lintel, matTimber, true);
+            if (c.postEvery > 0)
+                Add(upper, "Timber", TimberMesh(def, blocks, c.wallHeight, c.annexDrop, c.postSize, c.postEvery, c.waistHeight), matTimber, true);
 
             foreach (var block in blocks)
             {
                 float eave = c.wallHeight - (block.Annex ? c.annexDrop : 0f);
+                if (flat)
+                {
+                    var (slab, parapet) = FlatRoofMesh(block.Area, eave, c.wallThickness, c.flatRoofThickness, c.parapetHeight, c.merlonHeight, c.merlonEvery);
+                    Add(upper, "FlatRoof", slab, matTimber, true); // 지붕 위 걷는 판(나무)
+                    Add(upper, "Parapet", parapet, matHigh, true);
+                    continue;
+                }
                 var (roof, gable, _) = RoofMesh(block.Area, eave, c.roofPitch, c.roofOverhang, c.roofUvScale);
-                Add(upper, block.Annex ? "RoofAnnex" : "Roof", roof, art.modularRoof, true);
-                Add(upper, "Gable", gable, art.interiorWall, true);
-                Add(upper, "RoofTrim", RoofTrimMesh(block.Area, eave, c.roofPitch, c.roofOverhang, c.trimSize, c.postSize), art.modularWood, true);
+                Add(upper, block.Annex ? "RoofAnnex" : "Roof", roof, matRoof, true);
+                Add(upper, "Gable", gable, matHigh, true);
+                Add(upper, "RoofTrim", RoofTrimMesh(block.Area, eave, c.roofPitch, c.roofOverhang, c.trimSize, c.postSize), matTimber, true);
+            }
+
+            if (flat && look.cornerTowers) // 모퉁이 탑은 위 묶음: 열린 실내를 가리지 않게 함께 숨는다
+            {
+                float towerTop = c.wallHeight + c.parapetHeight + c.towerExtra;
+                Add(upper, "Towers", CornerTowerMesh(def, towerTop, c.towerSize, c.merlonHeight), matHigh, true);
+                if (!string.IsNullOrEmpty(look.banner))
+                    foreach (var (t, yaw) in BannerCorners(def))
+                        place(upper, look.banner, new Vector3(t.X, towerTop, -t.Y), yaw, c.bannerHeight);
             }
 
             string door = look?.door ?? "piece_door", window = look?.window ?? "piece_window";
@@ -414,9 +577,9 @@ namespace Talehold.View.Main3D
             foreach (var (t, yaw) in OuterDoors(def))
             {
                 var outward = Quaternion.Euler(0, yaw, 0) * Vector3.back * (c.wallThickness * 0.5f);
-                float doorH = Mathf.Min(c.doorHeight, EaveAt(blocks, t.X, t.Y, c.wallHeight, c.annexDrop) - 0.15f);
+                float doorH = DoorTop(t.X, t.Y) - c.foundationHeight * 0.5f;
                 var doorPos = new Vector3(t.X, c.foundationHeight * 0.5f, -t.Y) + outward * 0.2f;
-                if (!split) place(upper, door, doorPos, yaw, doorH);
+                if (!split) { if (!string.IsNullOrEmpty(door)) place(upper, door, doorPos, yaw, doorH); }
                 else
                 {
                     place(upper, look.doorFrame, doorPos, yaw, doorH);
@@ -439,7 +602,7 @@ namespace Talehold.View.Main3D
                 if (!string.IsNullOrEmpty(look?.sign)) place(upper, look.sign, new Vector3(t.X, c.signHeight, -t.Y) + side * 1.0f + outward * 2.2f, yaw, c.signSize);
                 if (!string.IsNullOrEmpty(look?.lantern)) place(upper, look.lantern, new Vector3(t.X, c.lanternHeight, -t.Y) - side * 0.75f + outward * 1.6f, yaw, c.lanternSize);
             }
-            foreach (var (t, yaw) in Windows(def, c.windowEvery))
+            foreach (var (t, yaw) in Windows(def, string.IsNullOrEmpty(window) ? 0 : c.windowEvery))
             {
                 var outward = Quaternion.Euler(0, yaw, 0) * Vector3.back * (c.wallThickness * 0.5f + 0.02f);
                 place(upper, window, new Vector3(t.X, c.windowSill, -t.Y) + outward, yaw, c.windowHeight);
@@ -451,7 +614,7 @@ namespace Talehold.View.Main3D
                     var block = blocks.Find(b => s.X >= b.Area.xMin && s.X < b.Area.xMax && s.Y >= b.Area.yMin && s.Y < b.Area.yMax);
                     if (block.Area.width == 0) continue;
                     float eave = c.wallHeight - (block.Annex ? c.annexDrop : 0f);
-                    float y = RoofHeightAt(block.Area, eave, c.roofPitch, s.X, -s.Y);
+                    float y = flat ? eave : RoofHeightAt(block.Area, eave, c.roofPitch, s.X, -s.Y);
                     place(upper, look.chimney, new Vector3(s.X, y - 0.4f, -s.Y), 0f, c.chimneyHeight);
                     break; // 굴뚝 하나
                 }

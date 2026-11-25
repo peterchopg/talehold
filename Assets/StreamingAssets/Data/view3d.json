@@ -92,20 +92,307 @@
     "doorLeafScale": 0.86,
     "doorOpenAngle": 100,
     "doorOpenRadius": 1.6,
-    "doorSpeed": 240
+    "doorSpeed": 240,
+    "doorOpeningHalf": 0.46,
+    "lintelHeight": 0.16,
+    "flatRoofThickness": 0.2,
+    "parapetHeight": 0.55,
+    "merlonHeight": 0.4,
+    "merlonEvery": 2,
+    "towerSize": 1.7,
+    "towerExtra": 1.4,
+    "bannerHeight": 3.4
   },
+  "modularMaterials": [
+    {
+      "id": "stone",
+      "texture": "modular/mod_tex_stone.png",
+      "tint": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "stone_grey",
+      "texture": "modular/mod_tex_wall_stone.png",
+      "tint": [
+        0.82,
+        0.8,
+        0.8
+      ],
+      "uvScale": 0.5
+    },
+    {
+      "id": "plaster",
+      "texture": "furniture/tex_wall.png",
+      "tint": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "plaster_ochre",
+      "texture": "furniture/tex_wall.png",
+      "tint": [
+        0.96,
+        0.8,
+        0.58
+      ]
+    },
+    {
+      "id": "plaster_cool",
+      "texture": "furniture/tex_wall.png",
+      "tint": [
+        0.9,
+        0.94,
+        1.0
+      ]
+    },
+    {
+      "id": "stone_light",
+      "texture": "modular/mod_tex_wall_stone.png",
+      "tint": [
+        1.05,
+        1.03,
+        1.0
+      ],
+      "uvScale": 0.5
+    },
+    {
+      "id": "planks",
+      "texture": "modular/mod_tex_wood.png",
+      "tint": [
+        0.9,
+        0.74,
+        0.6
+      ]
+    },
+    {
+      "id": "timber",
+      "texture": "modular/mod_tex_wood.png",
+      "tint": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "roof_red",
+      "texture": "modular/mod_tex_roof.png",
+      "tint": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "roof_brown",
+      "texture": "modular/mod_tex_roof.png",
+      "tint": [
+        0.66,
+        0.5,
+        0.4
+      ]
+    },
+    {
+      "id": "roof_slate",
+      "texture": "modular/mod_tex_roof_slate.png",
+      "tint": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "roof_dark",
+      "texture": "modular/mod_tex_roof.png",
+      "tint": [
+        0.42,
+        0.38,
+        0.38
+      ]
+    },
+    {
+      "id": "roof_slate_dark",
+      "texture": "modular/mod_tex_roof_slate.png",
+      "tint": [
+        0.7,
+        0.7,
+        0.74
+      ]
+    },
+    {
+      "id": "roof_thatch",
+      "texture": "modular/mod_tex_roof_thatch.png",
+      "tint": [
+        0.86,
+        0.78,
+        0.64
+      ]
+    }
+  ],
   "buildingLooks": [
     {
       "place": "canteen",
       "style": "modular",
       "door": "piece_door",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf",
       "window": "piece_window",
       "chimney": "piece_chimney",
       "sign": "piece_sign",
       "lantern": "piece_lantern",
       "chimneyOver": "stove",
+      "wallLow": "stone",
+      "wallHigh": "plaster",
+      "roof": "roof_red",
+      "timber": "timber"
+    },
+    {
+      "place": "tavern",
+      "style": "modular",
+      "door": "piece_door",
       "doorFrame": "piece_door_frame",
-      "doorLeaf": "piece_door_leaf"
+      "doorLeaf": "piece_door_leaf",
+      "window": "piece_window",
+      "lantern": "piece_lantern",
+      "wallLow": "stone",
+      "wallHigh": "plaster_ochre",
+      "roof": "roof_thatch",
+      "timber": "timber",
+      "sign": "piece_sign_tavern"
+    },
+    {
+      "place": "quarters",
+      "style": "modular",
+      "door": "piece_door",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf",
+      "window": "piece_window",
+      "wallLow": "stone",
+      "wallHigh": "plaster",
+      "roof": "roof_brown",
+      "timber": "timber",
+      "roofPitch": 0.6
+    },
+    {
+      "place": "infirmary",
+      "style": "modular",
+      "door": "piece_door",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf",
+      "window": "piece_window",
+      "lantern": "piece_lantern",
+      "wallLow": "stone",
+      "wallHigh": "plaster_cool",
+      "roof": "roof_slate",
+      "timber": "timber",
+      "sign": "piece_sign_infirmary"
+    },
+    {
+      "place": "smithy",
+      "style": "modular",
+      "door": "piece_door",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf",
+      "window": "piece_window",
+      "chimney": "piece_chimney",
+      "chimneyOver": "forge",
+      "wallLow": "stone_grey",
+      "wallHigh": "stone_grey",
+      "roof": "roof_slate_dark",
+      "timber": "timber",
+      "noTimber": true,
+      "sign": "piece_sign_smithy"
+    },
+    {
+      "place": "storehouse",
+      "style": "modular",
+      "door": "piece_door",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf",
+      "window": "piece_window",
+      "wallLow": "stone",
+      "wallHigh": "planks",
+      "roof": "roof_brown",
+      "timber": "timber",
+      "noWindows": true,
+      "sign": "piece_sign_storehouse"
+    },
+    {
+      "place": "keep",
+      "style": "modular",
+      "door": "piece_door",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf",
+      "window": "piece_window",
+      "lantern": "piece_lantern",
+      "wallLow": "stone_light",
+      "wallHigh": "stone_light",
+      "timber": "stone_grey",
+      "foundation": "stone",
+      "roofShape": "flat",
+      "wallHeight": 4.2,
+      "noTimber": true,
+      "cornerTowers": true,
+      "banner": "piece_banner"
+    },
+    {
+      "place": "workshop",
+      "style": "modular",
+      "door": "piece_door",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf",
+      "window": "piece_window",
+      "wallLow": "stone",
+      "wallHigh": "planks",
+      "roof": "roof_thatch",
+      "timber": "timber",
+      "sign": "piece_sign_workshop"
+    },
+    {
+      "place": "barracks",
+      "style": "modular",
+      "door": "piece_door",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf",
+      "window": "piece_window",
+      "wallLow": "stone",
+      "wallHigh": "plaster",
+      "roof": "roof_slate",
+      "timber": "timber"
+    },
+    {
+      "place": "armory",
+      "style": "modular",
+      "door": "piece_door",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf",
+      "window": "piece_window",
+      "wallLow": "stone_grey",
+      "wallHigh": "stone_grey",
+      "roof": "roof_slate_dark",
+      "timber": "timber",
+      "noTimber": true,
+      "noWindows": true,
+      "sign": "piece_sign_armory"
+    },
+    {
+      "place": "shrine",
+      "style": "modular",
+      "door": "piece_door",
+      "doorFrame": "piece_door_frame",
+      "doorLeaf": "piece_door_leaf",
+      "window": "piece_window",
+      "lantern": "piece_lantern",
+      "wallLow": "stone",
+      "wallHigh": "plaster_cool",
+      "roof": "roof_slate",
+      "timber": "timber",
+      "noTimber": true,
+      "roofPitch": 1.2
     }
   ],
   "seatModels": [

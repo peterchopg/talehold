@@ -129,6 +129,34 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: a10afa7e34302e642930d6bff5702c5e, type: 3}
     material: {fileID: 2100000, guid: 5cac080d82e2346498f74d2e56f6c9c8, type: 2}
     night: {fileID: 0}
+  - id: piece_sign_tavern
+    prefab: {fileID: 919132149155446097, guid: 06039dc81f2637f4c92d8c0a4a1857b4, type: 3}
+    material: {fileID: 2100000, guid: 6974eb19b4cc0414985b61723378dd25, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign_infirmary
+    prefab: {fileID: 919132149155446097, guid: 912ccab40e0804d4582dcf4b56c40339, type: 3}
+    material: {fileID: 2100000, guid: 3353f0f25c35f43438529194f94cc9d7, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign_smithy
+    prefab: {fileID: 919132149155446097, guid: 6e8da0869da6d334aae079833a576b1b, type: 3}
+    material: {fileID: 2100000, guid: 333f5536ddc481b4ca09943df6c057b6, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign_storehouse
+    prefab: {fileID: 919132149155446097, guid: 7ffc1c5016056cd4cbbb6b4f2cdce469, type: 3}
+    material: {fileID: 2100000, guid: 35886c396f80cc942b3ea59d3707f5ad, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign_workshop
+    prefab: {fileID: 919132149155446097, guid: 739af23e97b811642b1ddce7278948ef, type: 3}
+    material: {fileID: 2100000, guid: 25481700a9640ac4793545d69d8bd249, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign_armory
+    prefab: {fileID: 919132149155446097, guid: d2d7788ee4f5acc46b85c83fa1a94686, type: 3}
+    material: {fileID: 2100000, guid: 6bfbc251cc9641e4ca26f20974a2ecc4, type: 2}
+    night: {fileID: 0}
+  - id: piece_banner
+    prefab: {fileID: 919132149155446097, guid: 66ec60db4fd73424caa3f3fa45833639, type: 3}
+    material: {fileID: 2100000, guid: eae7368456cc40847a2a57913d9078ce, type: 2}
+    night: {fileID: 0}
   - id: stool
     prefab: {fileID: 919132149155446097, guid: fa0104c30a97f08458b5d4fe26ef82d3, type: 3}
     material: {fileID: 2100000, guid: 774b47d5a44047741ba4425215dba0a0, type: 2}
@@ -282,4 +310,33 @@ MonoBehaviour:
   modularWood: {fileID: 2100000, guid: f09bdebd930f13d429050cbbc1bbde96, type: 2}
   modularRoof: {fileID: 2100000, guid: c4511d21c5dc8ab43a2eb1fd76afbca0, type: 2}
   interiorRug: {fileID: 2100000, guid: ec76e029a2a64fb4a86c5f8e9157dd52, type: 2}
+  modularMaterials:
+  - id: stone
+    material: {fileID: 2100000, guid: 174d567fa1a31de40a60fb54ef1d19be, type: 2}
+  - id: stone_grey
+    material: {fileID: 2100000, guid: 2af3058407b04e549a0d86b182b4b7e8, type: 2}
+  - id: plaster
+    material: {fileID: 2100000, guid: 87fdffadb912f73428e71f8f35b6d255, type: 2}
+  - id: plaster_ochre
+    material: {fileID: 2100000, guid: 00da4217db93f4f4fa099e3571e7ab79, type: 2}
+  - id: plaster_cool
+    material: {fileID: 2100000, guid: 164210636a610544987827f02b1fad65, type: 2}
+  - id: stone_light
+    material: {fileID: 2100000, guid: 3bf0a297c7d9676468bc3879776469e8, type: 2}
+  - id: planks
+    material: {fileID: 2100000, guid: 974d2b087cfc35a42a757c8903bc5886, type: 2}
+  - id: timber
+    material: {fileID: 2100000, guid: 9ca076105f4843b4c9336fec86d51e08, type: 2}
+  - id: roof_red
+    material: {fileID: 2100000, guid: d00d46c66e9f5dd47881e46ac862685f, type: 2}
+  - id: roof_brown
+    material: {fileID: 2100000, guid: ae7d96ae8cc87184d806372088ea51ad, type: 2}
+  - id: roof_slate
+    material: {fileID: 2100000, guid: a12da2668a98cbe4589af397e66f8fae, type: 2}
+  - id: roof_dark
+    material: {fileID: 2100000, guid: 9b19cba11fabcff4393018edcad49c51, type: 2}
+  - id: roof_slate_dark
+    material: {fileID: 2100000, guid: ccb08dfc0aa16fb48bfa87e447ec6b4e, type: 2}
+  - id: roof_thatch
+    material: {fileID: 2100000, guid: 18776a1ba6d0f2045910c87c78f9ac16, type: 2}
   rendererIndex: 2

@@ -309,3 +309,20 @@ Assets/Art3D/Trial2/Props/piece_door_leaf/piece_door_leaf.fbx,VARCO 3D 이미지
 Assets/Art3D/Trial2/Motions/mx_sit_eat.anim,Mixamo (mixamo.com),2026-11-23,Sitting Drinking · Without Skin · 30fps,10.8~14.2초 구간만 잘라 갔다가 되돌아오기로 반복(TrimClip) · 뿌리 수평 위치 0으로 · 180° 보정,Adobe Mixamo 이용약관 (11 Q11)
 Assets/Resources/Fonts/NanumGothic-Regular.ttf,google/fonts 저장소 (ofl/nanumgothic),2026-11-24,내려받음 (원본),없음,SIL OFL 1.1 · 무료 · 게임에 싣기 허용 · 글꼴만 따로 팔기 금지 · 라이선스 전문 Assets/Resources/Fonts/Nanum-OFL.txt
 Assets/Resources/Fonts/NanumMyeongjo-Regular.ttf,google/fonts 저장소 (ofl/nanummyeongjo),2026-11-24,내려받음 (원본),없음,SIL OFL 1.1 · 무료 · 게임에 싣기 허용 · 글꼴만 따로 팔기 금지 · 라이선스 전문 Assets/Resources/Fonts/Nanum-OFL.txt
+docs/art/concepts/main3d/modular/mod_piece_sign_tavern.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,조립 건물 대화 · 술집 간판(거품 넘치는 맥주잔),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_piece_sign_infirmary.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,조립 건물 대화 · 의무소 간판(약초 잎과 돌 약절구),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_piece_sign_smithy.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,조립 건물 대화 · 대장간 간판(모루 위 망치),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_piece_sign_storehouse.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,조립 건물 대화 · 창고 간판(곡식 자루와 나무 상자),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_piece_sign_workshop.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,조립 건물 대화 · 작업장 간판(톱과 나무 판재),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_piece_sign_armory.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,조립 건물 대화 · 무기고 간판(둥근 방패와 엇갈린 두 검),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_piece_banner.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,조립 건물 대화 · 남색 천 금 테두리 탑 문장 깃발과 돌 받침,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_tex_roof_slate.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,조립 건물 대화 · 청회색 석판 기와 지붕 질감,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_tex_roof_thatch.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,조립 건물 대화 · 금갈색 볏짚 이엉 지붕 질감,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/mod_tex_wall_stone.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,조립 건물 대화 · 성 벽 큰 돌 쌓기 질감,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/piece_sign_tavern/piece_sign_tavern.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/mod_piece_sign_tavern.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/piece_sign_armory/piece_sign_armory.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/mod_piece_sign_armory.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/piece_sign_workshop/piece_sign_workshop.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/mod_piece_sign_workshop.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/piece_banner/piece_banner.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/mod_piece_banner.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/piece_sign_smithy/piece_sign_smithy.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/mod_piece_sign_smithy.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/piece_sign_infirmary/piece_sign_infirmary.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/mod_piece_sign_infirmary.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/piece_sign_storehouse/piece_sign_storehouse.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/mod_piece_sign_storehouse.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11

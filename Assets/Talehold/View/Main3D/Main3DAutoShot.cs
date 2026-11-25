@@ -79,6 +79,12 @@ namespace Talehold.View.Main3D
                 cam.Target = at.Value; cam.SetZoom01(0.36f); // interiorZoom보다 멀리: 닫힌 외관
                 yield return new WaitForSecondsRealtime(0.6f);
                 yield return Shot("fac_" + f.Def.Id);
+                // 연 모습(15.2): 시설을 고르면 실내가 열린다
+                boot.Hud.SelectFacility(f.Def.Id);
+                cam.SetZoom01(0.26f);
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Shot("fac_" + f.Def.Id + "_open");
+                boot.Hud.SelectFacility(null);
             }
             runner.Paused = false;
             cam.Target = center; cam.SetZoom01(cam.DefaultZoom01);

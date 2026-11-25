@@ -75,8 +75,41 @@ namespace Talehold.View.Main3D
             public float signHeight = 1.7f, signSize = 1.3f, lanternHeight = 1.5f, lanternSize = 0.6f, chimneyHeight = 1.6f;
             /// <summary>문 여닫기(09 9.0.6): 문짝 높이 비율(문틀 대비), 여는 각도(도, 실내 쪽), 여는 거리(칸), 속도(도/초).</summary>
             public float doorLeafScale = 0.86f, doorOpenAngle = 100f, doorOpenRadius = 1.6f, doorSpeed = 240f;
+            /// <summary>문 둘레(09 9.0.6): 문 구멍 반폭(문틀 모델 폭의 절반쯤, 유닛), 문 위 인방 들보 높이.</summary>
+            public float doorOpeningHalf = 0.46f, lintelHeight = 0.16f;
+            /// <summary>평지붕(09 9.0.6 시설별 양식): 판 두께, 둘레 난간 높이, 총안 사이 솟은 돌(merlon) 높이와 간격(칸).</summary>
+            public float flatRoofThickness = 0.2f, parapetHeight = 0.55f, merlonHeight = 0.4f;
+            public int merlonEvery = 2;
+            /// <summary>모퉁이 탑(평지붕 + cornerTowers): 한 변 길이, 난간 위로 더 솟는 높이(유닛).</summary>
+            public float towerSize = 1.7f, towerExtra = 1.4f;
+            /// <summary>모퉁이 탑 위 깃발 높이(유닛).</summary>
+            public float bannerHeight = 2.4f;
+
+            /// <summary>시설 양식의 치수 덮어쓰기를 얹은 복사본(0이면 기본값 그대로).</summary>
+            public ModularConfig WithLook(BuildingLook look)
+            {
+                var c = (ModularConfig)MemberwiseClone();
+                if (look == null) return c;
+                if (look.wallHeight > 0f) c.wallHeight = look.wallHeight;
+                if (look.roofPitch > 0f) c.roofPitch = look.roofPitch;
+                if (look.noWindows) c.windowEvery = 0;
+                if (look.noTimber) c.postEvery = 0;
+                return c;
+            }
         }
         public ModularConfig modular = new ModularConfig();
+
+        /// <summary>조립 건물 재질 한 가지(09 9.0.6 시설별 양식): 원안 폴더 질감 + 색조(RGB 0~1).</summary>
+        [Serializable]
+        public sealed class ModularMaterial
+        {
+            public string id;
+            public string texture;
+            public float[] tint = { 1f, 1f, 1f };
+            /// <summary>질감 반복 배율(1 = 1유닛에 한 장, 0.5 = 2유닛에 한 장). 0이면 1.</summary>
+            public float uvScale = 1f;
+        }
+        public ModularMaterial[] modularMaterials = new ModularMaterial[0];
 
         /// <summary>시설별 겉모습: style "modular"(조립) 또는 "facade"(통짜 외관), 조립일 때 끼울 부품 모델 ID.</summary>
         [Serializable]
@@ -89,6 +122,18 @@ namespace Talehold.View.Main3D
             public string doorFrame, doorLeaf;
             /// <summary>굴뚝을 세울 가구 종류(그 가구 칸 위 지붕). 없으면 굴뚝 없음.</summary>
             public string chimneyOver;
+            /// <summary>재질(modularMaterials ID): 허리 아래 벽, 허리 위 벽·박공, 지붕, 목골조·지붕 장식, 기단·계단. 비우면 기본 재질.</summary>
+            public string wallLow, wallHigh, roof, timber, foundation;
+            /// <summary>지붕 모양: gable(박공, 기본) · flat(평지붕 + 난간·총안).</summary>
+            public string roofShape;
+            /// <summary>치수 덮어쓰기(0이면 기본), 창 없음, 목골조 없음.</summary>
+            public float wallHeight, roofPitch;
+            public bool noWindows, noTimber;
+            /// <summary>평지붕 건물의 네 모퉁이에 탑을 세운다(성채).</summary>
+            public bool cornerTowers;
+            /// <summary>모퉁이 탑 중 문 쪽 두 탑 꼭대기에 세울 깃발 부품. 비우면 없음.</summary>
+            public string banner;
+            public bool FlatRoof => roofShape == "flat";
         }
         public BuildingLook[] buildingLooks = new BuildingLook[0];
         public BuildingLook LookOf(string place)
