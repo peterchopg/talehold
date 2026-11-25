@@ -23,17 +23,22 @@ namespace Talehold.Data
 
             var buildings = new List<BuildingDef>(map.OwnBuildings);
             var furniture = new List<FurniturePlacementDef>(map.OwnFurniture);
+            for (int i = 0; i < map.OwnFurniture.Count; i++) map.OwnFurniture[i].Source ??= "map:" + i;
             if (facilities != null)
                 foreach (var f in facilities)
                 {
                     if (relocating?.Invoke(f) == true) { map.Workplaces.Remove(f.Id); continue; }
-                    var level = f.Level(levelOf(f));
+                    int levelNo = levelOf(f);
+                    var level = f.Level(levelNo);
                     if (level == null) continue;
                     Tile offset = offsetOf?.Invoke(f) ?? default;
                     if (level.Building != null)
                         buildings.Add(Translate(level.Building, f.Id, offset));
-                    foreach (var p in level.Furniture)
-                        furniture.Add(new FurniturePlacementDef { Type = p.Type, Pos = Shift(p.Pos, offset), Place = f.Id });
+                    for (int i = 0; i < level.Furniture.Count; i++)
+                    {
+                        var p = level.Furniture[i];
+                        furniture.Add(new FurniturePlacementDef { Type = p.Type, Pos = Shift(p.Pos, offset), Place = f.Id, Source = $"facility:{f.Id}:{levelNo}:{i}" });
+                    }
                     if (offset != default && map.OwnWorkplaces.TryGetValue(f.Id, out var workplace))
                         map.Workplaces[f.Id] = workplace.ConvertAll(pos => Shift(pos, offset));
                 }
@@ -44,7 +49,7 @@ namespace Talehold.Data
                     DecorRuleDef rule = null;
                     foreach (var r in map.DecorRules) if (r.Place == b.Place) { rule = r; break; }
                     if (rule == null) continue;
-                    furniture.AddRange(DecorPlanner.Plan(b, furniture, map.FurnitureTypes, rule));
+                    foreach (var d in DecorPlanner.Plan(b, furniture, map.FurnitureTypes, rule)) { d.Source = "decor:" + b.Place; furniture.Add(d); }
                 }
             map.Buildings = buildings;
             map.Furniture = furniture;

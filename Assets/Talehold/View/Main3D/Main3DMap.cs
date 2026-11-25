@@ -491,13 +491,14 @@ namespace Talehold.View.Main3D
                 if (rackLook != null && _art.Find(rackLook.empty) != null)
                 {
                     var rackGo = Place(parent, rackLook.empty, pos, yaw, _cfg.FurnitureHeight(f.Type, size[1]));
+                    AddHandle(rackGo, f, rackLook.empty, _cfg.FurnitureHeight(f.Type, size[1]));
                     var rb = BoundsOf(rackGo);
                     var right = Quaternion.Euler(0, yaw, 0) * Vector3.right;
                     float width = Mathf.Abs(Vector3.Dot(rb.size, new Vector3(Mathf.Abs(right.x), 0, Mathf.Abs(right.z))));
                     _racks.Add(new RackView { Tile = tile, Holds = def.Holds, Look = rackLook, Parent = parent, Center = new Vector3(rb.center.x, 0, rb.center.z), Right = right, Width = width, Yaw = yaw });
                     continue;
                 }
-                if (id != null && _art.Find(id) != null) Place(parent, id, pos, yaw, _cfg.FurnitureHeight(f.Type, size[1]));
+                if (id != null && _art.Find(id) != null) AddHandle(Place(parent, id, pos, yaw, _cfg.FurnitureHeight(f.Type, size[1])), f, id, _cfg.FurnitureHeight(f.Type, size[1]));
                 else PlaceBox(parent, f.Type, pos, yaw, size, def.Look?.Color);
             }
         }
@@ -539,6 +540,19 @@ namespace Talehold.View.Main3D
                 }
             }
         }
+
+        /// <summary>배치 편집기 손잡이 (09 9.0.12): 가구 모델에 출처·칸·지은 때 위치를 적어 둔다.</summary>
+        static void AddHandle(GameObject go, FurniturePlacementDef f, string model, float height)
+        {
+            if (go == null) return;
+            var h = go.AddComponent<PlacementHandle>();
+            h.source = f.Source; h.type = f.Type; h.place = f.Place; h.model = model;
+            h.tileX = f.Pos[0]; h.tileY = f.Pos[1];
+            h.originalPosition = go.transform.position; h.originalScale = go.transform.localScale; h.originalHeight = height;
+        }
+
+        /// <summary>실내 묶음이 있는 장소들 (배치 편집기: 실내 모두 열기).</summary>
+        public IEnumerable<string> InteriorPlaces => _interiors.Keys;
 
         /// <summary>모델이 아직 없는 가구: look 크기·색의 상자(임시, 09 9.0.12).</summary>
         void PlaceBox(Transform parent, string type, Vector3 pos, float yaw, float[] size, string hex)
