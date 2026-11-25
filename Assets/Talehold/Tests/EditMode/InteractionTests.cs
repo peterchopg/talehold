@@ -261,7 +261,7 @@ namespace Talehold.Tests
         }
 
         [Test]
-        public void FailedComfort_UsesTheRespondentsVoiceAndDoesNotRestoreSocial()
+        public void FailedComfort_UsesTheRespondentsVoiceAndConflictsDoNotRestoreSocial()
         {
             var (world, p, sys) = Group(2);
             p[0].Needs[3] = p[1].Needs[3] = 50f;
@@ -273,8 +273,80 @@ namespace Talehold.Tests
             sys.ApplyOutcome(world, p[0], p[1], Kind("argue"), false);
             sys.ApplyOutcome(world, p[0], p[1], Kind("insult"), true);
             sys.ApplyOutcome(world, p[0], p[1], Kind("brawl"), true);
-            Assert.AreEqual(50f, p[0].Need(NeedIds.Social));
+            Assert.AreEqual(45f, p[0].Need(NeedIds.Social), "거절당한 위로만 시도자 사교 −5, 갈등은 0 (05 5.3, 2026-11-25)");
             Assert.AreEqual(50f, p[1].Need(NeedIds.Social));
+        }
+
+        /// <summary>실제 데이터의 결과 효과를 그대로 쓰고 성공 여부만 정한 상호작용.</summary>
+        static InteractionDef Forced(string id, bool success)
+        {
+            var real = Kind(id);
+            return new InteractionDef
+            {
+                Id = real.Id, Importance = real.Importance, DurationMinutes = real.DurationMinutes,
+                SuccessChance = success ? 1f : 0f, FixedChance = true,
+                Success = real.Success, Failure = real.Failure, RestoresSocialOnSuccess = real.RestoresSocialOnSuccess,
+            };
+        }
+
+        static int SocialIndex => NeedIds.All.ToList().IndexOf(NeedIds.Social);
+
+        [Test]
+        public void Rejection_LowersOnlyTheInitiatorsSocial([Values("chat", "deep_talk", "compliment", "comfort", "reconcile", "apologize")] string id)
+        {
+            var (world, p, sys) = Group(2);
+            p[0].Needs[SocialIndex] = 50f;
+            p[1].Needs[SocialIndex] = 50f;
+            sys.InteractAs(world, p[0], p[1], Forced(id, success: false), null);
+            Assert.AreEqual(45f, p[0].Need(NeedIds.Social), 0.001f, "거절당한 시도자는 외로워진다 (05 5.3)");
+            Assert.AreEqual(50f, p[1].Need(NeedIds.Social), 0.001f, "거절한 쪽은 그대로다");
+        }
+
+        [Test]
+        public void Rejection_HurtsTheInitiatorsFondnessByPersonality([Values("chat", "compliment", "comfort", "apologize")] string id)
+        {
+            var (world, p, sys) = Group(4);
+            p[2].Traits.Add("proud");
+            p[3].Traits.Add("kind");
+            float Hurt(Character self, Character target)
+            {
+                float before = world.Relations.Get(self.Id, target.Id).Affinity.Value;
+                sys.InteractAs(world, self, target, Forced(id, success: false), null);
+                return world.Relations.Get(self.Id, target.Id).Affinity.Value - before;
+            }
+            Assert.AreEqual(-2f, Hurt(p[0], p[1]), 1e-4, "거절당한 시도자→상대 호감 −2 (05 5.3)");
+            Assert.AreEqual(-3f, Hurt(p[2], p[1]), 1e-4, "자존심 센 사람은 ×1.5");
+            Assert.AreEqual(-1f, Hurt(p[3], p[1]), 1e-4, "다정한 사람은 ×0.5");
+        }
+
+        [Test]
+        public void Conflicts_NeitherFillNorDrainSocial([Values("argue", "insult")] string id)
+        {
+            var (world, p, sys) = Group(2);
+            p[0].Needs[SocialIndex] = 50f;
+            p[1].Needs[SocialIndex] = 50f;
+            sys.InteractAs(world, p[0], p[1], Forced(id, success: id == "insult"), null);
+            Assert.AreEqual(50f, p[0].Need(NeedIds.Social), 0.001f);
+            Assert.AreEqual(50f, p[1].Need(NeedIds.Social), 0.001f);
+        }
+
+        [Test]
+        public void SuccessfulChat_LeavesPleasantChatOnBothOnce()
+        {
+            var (world, p, sys) = Group(2);
+            p[0].Needs[SocialIndex] = 50f;
+            p[1].Needs[SocialIndex] = 50f;
+            sys.InteractAs(world, p[0], p[1], Forced("chat", success: true), null);
+            Assert.AreEqual(60f, p[0].Need(NeedIds.Social), 0.001f);
+            Assert.AreEqual(60f, p[1].Need(NeedIds.Social), 0.001f);
+            Assert.IsTrue(p[0].MoodFactors.Has("pleasant_chat") && p[1].MoodFactors.Has("pleasant_chat"));
+
+            for (int i = 0; i < 60; i++) world.Clock.Advance();
+            sys.InteractAs(world, p[1], p[0], Forced("chat", success: true), null);
+            Assert.AreEqual(1, p[0].MoodFactors.Count("pleasant_chat"), "같은 사람에게는 하나만 남는다 (05 5.3)");
+
+            sys.InteractAs(world, p[0], p[1], Forced("chat", success: false), null);
+            Assert.AreEqual(1, p[0].MoodFactors.Count("pleasant_chat"), "실패한 잡담은 기분 효과를 남기지 않는다");
         }
 
         [Test]

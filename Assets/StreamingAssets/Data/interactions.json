@@ -3,7 +3,8 @@
     "id": "chat", "motion": "talk", "targetMotion": "talk", "name": "잡담", "importance": 1, "durationMinutes": 10, "cooldownHours": 1,
     "tendency": { "base": 10 },
     "successChance": 0.85,
-    "success": [ { "who": "both", "axis": "affinity", "delta": 2 } ]
+    "success": [ { "who": "both", "axis": "affinity", "delta": 2 }, { "who": "both", "moodFactor": "pleasant_chat" } ],
+    "failure": [ { "who": "self", "need": "social", "delta": -5 }, { "who": "selfToTarget", "axis": "affinity", "delta": -2, "traitMultipliers": { "proud": 1.5, "kind": 0.5, "humble": 0.5 } } ]
   },
   {
     "id": "deep_talk", "motion": "talk", "targetMotion": "talk", "name": "깊은 대화", "importance": 2, "durationMinutes": 30, "cooldownHours": 6,
@@ -11,7 +12,7 @@
     "tendency": { "base": 4, "socialDeficit": 4 },
     "successChance": 0.6,
     "success": [ { "who": "both", "axis": "affinity", "delta": 5 }, { "who": "both", "axis": "trust", "delta": 5 } ],
-    "failure": [ { "who": "both", "axis": "affinity", "delta": -3 }, { "who": "both", "moodFactor": "awkward_talk" } ]
+    "failure": [ { "who": "both", "axis": "affinity", "delta": -3 }, { "who": "both", "moodFactor": "awkward_talk" }, { "who": "self", "need": "social", "delta": -5 } ]
   },
   {
     "targetSpeaksOnFailure": true,
@@ -20,7 +21,7 @@
     "tendency": { "base": 3, "traitMultipliers": { "kind": 2 } },
     "successChance": 0.75,
     "success": [ { "who": "target", "axis": "affinity", "delta": 4, "traitMultipliers": { "proud": 1.5 } }, { "who": "target", "moodFactor": "complimented" } ],
-    "failure": [ { "who": "target", "axis": "affinity", "delta": -2 } ]
+    "failure": [ { "who": "target", "axis": "affinity", "delta": -2 }, { "who": "self", "need": "social", "delta": -5 }, { "who": "selfToTarget", "axis": "affinity", "delta": -2, "traitMultipliers": { "proud": 1.5, "kind": 0.5, "humble": 0.5 } } ]
   },
   {
     "calmsOnSuccess": true, "targetSpeaksOnFailure": true,
@@ -29,7 +30,7 @@
     "tendency": { "base": 8, "traitMultipliers": { "kind": 2, "cold": 0.3 } },
     "successChance": 0.65,
     "success": [ { "who": "target", "stress": -10 }, { "who": "targetToSelf", "axis": "trust", "delta": 6 }, { "who": "target", "memory": "Comforted" } ],
-    "failure": [ { "who": "target", "axis": "affinity", "delta": -2 } ]
+    "failure": [ { "who": "target", "axis": "affinity", "delta": -2 }, { "who": "self", "need": "social", "delta": -5 }, { "who": "selfToTarget", "axis": "affinity", "delta": -2, "traitMultipliers": { "proud": 1.5, "kind": 0.5, "humble": 0.5 } } ]
   },
   {
     "calmHours": 2, "bothOffendOnFailure": true,
@@ -89,7 +90,7 @@
     "targetTraitChance": { "kind": 0.15, "humble": 0.1, "proud": -0.15, "sharp_tongue": -0.1 },
     "seekBias": 0.03,
     "success": [ { "who": "both", "axis": "affinity", "delta": 20 }, { "who": "both", "memory": "Reconciled" } ],
-    "failure": [ { "who": "both", "axis": "affinity", "delta": -3 } ]
+    "failure": [ { "who": "both", "axis": "affinity", "delta": -3 }, { "who": "self", "need": "social", "delta": -5 } ]
   },
   {
     "calmsOnSuccess": true, "repairsOnSuccess": true, "offenseRequiredHours": 48, "targetSpeaksOnFailure": true,
@@ -100,6 +101,6 @@
     "targetTraitChance": { "kind": 0.2, "humble": 0.1, "proud": -0.2, "sharp_tongue": -0.1 },
     "seekBias": 0.1,
     "success": [ { "who": "targetToSelf", "axis": "affinity", "delta": 15 }, { "who": "selfToTarget", "axis": "affinity", "delta": 5 }, { "who": "both", "memory": "Reconciled" } ],
-    "failure": [ { "who": "self", "stress": 3 }, { "who": "targetToSelf", "axis": "respect", "delta": -2 } ]
+    "failure": [ { "who": "self", "stress": 3 }, { "who": "targetToSelf", "axis": "respect", "delta": -2 }, { "who": "self", "need": "social", "delta": -5 }, { "who": "selfToTarget", "axis": "affinity", "delta": -2, "traitMultipliers": { "proud": 1.5, "kind": 0.5, "humble": 0.5 } } ]
   }
 ]
