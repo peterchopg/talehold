@@ -186,6 +186,27 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void WalkingBetweenTasksOnDuty_StillWorksTogether()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(3);
+                var duty = _data.Actions.First(a => a.Exec?.Place == ExecPlaces.Workplace && a.Exec.Activity == "Working");
+                var offDuty = _data.Actions.First(a => a.Exec?.Place != ExecPlaces.Workplace && a.Exec?.Activity == "Resting");
+                p[1].Activity = Activity.Idle; // 다음 일감으로 걷는 중 (도착 전에는 Idle)
+                p[1].Move.Set(new List<Tile> { new Tile(30, 10) });
+                p[1].Action = new Talehold.Sim.AI.ActionState(duty, w.Clock.Tick);
+                p[2].Activity = Activity.Idle;
+                p[2].Move.Set(new List<Tile> { new Tile(30, 10) });
+                p[2].Action = new Talehold.Sim.AI.ActionState(offDuty, w.Clock.Tick);
+                Assert.IsTrue(p[1].Move.Moving);
+                sys.Tick(w);
+                Assert.AreEqual(1, w.Interactions.HoursWorkedNear(p[0].Id, p[1].Id), "직무 행동 중이면 일감 사이를 걸어도 함께 일한다 (05 5.4)");
+                Assert.AreEqual(0, w.Interactions.HoursWorkedNear(p[0].Id, p[2].Id), "직무가 아닌 행동으로 걷는 사람은 아니다");
+            });
+        }
+
+        [Test]
         public void OnlyCoWorkersAtSameWorkplaceCountHours()
         {
             var (w, p, sys, _) = Workers(3);

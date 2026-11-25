@@ -33,10 +33,18 @@ namespace Talehold.Sim.Social
             _companyActivities = new HashSet<Activity>(_b.CompanyActivities.Select(AI.LifeActionSystem.ParseActivity));
         }
 
-        /// <summary>지금 작업장에서 일하는 주민의 작업장 ID. 아니면 null.</summary>
+        /// <summary>
+        /// 지금 일하는 중(Working 수행 중, 또는 직무 행동 exec.place workplace·activity Working 중)인 주민의 작업장 ID. 아니면 null.
+        /// 일감 사이나 작업장으로 걷는 중도 일하는 중이다 (05 5.4, 2026-11-25 같은 일터로 인정).
+        /// </summary>
         public string WorkplaceOf(Character c)
         {
-            if (c.Status != CharacterStatus.Active || c.Activity != Activity.Working || c.Move.Moving) return null;
+            if (c.Status != CharacterStatus.Active) return null;
+            bool performing = c.Activity == Activity.Working && !c.Move.Moving;
+            var a = c.Action;
+            bool onDuty = a != null && !a.Completed && a.Def.Exec != null
+                          && a.Def.Exec.Place == ExecPlaces.Workplace && a.Def.Exec.Activity == nameof(Activity.Working);
+            if (!performing && !onDuty) return null;
             return _jobs.TryGetValue(c.JobId ?? JobKinds.None, out var job) ? job.Workplace : null;
         }
 
@@ -118,18 +126,19 @@ namespace Talehold.Sim.Social
             return (friends, acquaintances);
         }
 
-        bool InCompanyActivity(Character c) =>
-            c.Status == CharacterStatus.Active && !c.Move.Moving && _companyActivities.Contains(c.Activity);
+        /// <summary>일하기는 WorkplaceOf 기준(걷는 중 포함), 먹기·쉬기는 걷지 않을 때.</summary>
+        bool InCompanyActivity(Character c)
+        {
+            if (c.Status != CharacterStatus.Active) return false;
+            if (_companyActivities.Contains(Activity.Working) && WorkplaceOf(c) != null) return true;
+            return !c.Move.Moving && c.Activity != Activity.Working && _companyActivities.Contains(c.Activity);
+        }
 
         bool SamePlace(Character a, Character b)
         {
-            if (a.Activity != b.Activity) return false;
-            if (a.Activity == Activity.Working)
-            {
-                string place = WorkplaceOf(a);
-                return place != null && place == WorkplaceOf(b);
-            }
-            return InteractionSystem.Distance(a, b) <= _b.CompanyDistance;
+            string pa = WorkplaceOf(a), pb = WorkplaceOf(b);
+            if (pa != null || pb != null) return pa != null && pa == pb;
+            return a.Activity == b.Activity && InteractionSystem.Distance(a, b) <= _b.CompanyDistance;
         }
 
         static int NeedIndex(string need)
