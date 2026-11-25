@@ -151,6 +151,7 @@ namespace Talehold.View.Main3D
             _dynamic = new GameObject("Facilities").transform; _dynamic.SetParent(transform, false);
             _places.Clear();
             _interiors.Clear();
+            _racks.Clear();
             _facadeObjects.Clear();
             _modular.Clear();
             Doors.Clear();
@@ -485,8 +486,57 @@ namespace Talehold.View.Main3D
                 }
                 var size = def.Look?.Size ?? new[] { 0.8f, 0.4f, 0.8f };
                 string id = Main3DPlan.Lookup(_cfg.FurnitureModels, f.Type, null);
+                // 도구 걸이(20.3 1b단계): 빈 걸이 모델에 남은 도구를 꽂아 그린다(UpdateRacks)
+                var rackLook = def.Holds != null ? _cfg.RackOf(def.Holds.Item) : null;
+                if (rackLook != null && _art.Find(rackLook.empty) != null)
+                {
+                    var rackGo = Place(parent, rackLook.empty, pos, yaw, _cfg.FurnitureHeight(f.Type, size[1]));
+                    var rb = BoundsOf(rackGo);
+                    var right = Quaternion.Euler(0, yaw, 0) * Vector3.right;
+                    float width = Mathf.Abs(Vector3.Dot(rb.size, new Vector3(Mathf.Abs(right.x), 0, Mathf.Abs(right.z))));
+                    _racks.Add(new RackView { Tile = tile, Holds = def.Holds, Look = rackLook, Parent = parent, Center = new Vector3(rb.center.x, 0, rb.center.z), Right = right, Width = width, Yaw = yaw });
+                    continue;
+                }
                 if (id != null && _art.Find(id) != null) Place(parent, id, pos, yaw, _cfg.FurnitureHeight(f.Type, size[1]));
                 else PlaceBox(parent, f.Type, pos, yaw, size, def.Look?.Color);
+            }
+        }
+
+        // ───────── 도구 걸이 (20.3 1b단계) ─────────
+
+        sealed class RackView
+        {
+            public SimTile Tile;
+            public HoldsDef Holds;
+            public Main3DConfig.ToolRackLook Look;
+            public Transform Parent;
+            public Vector3 Center, Right;
+            public float Width, Yaw;
+            public int Shown = -1;
+            public readonly List<GameObject> Items = new List<GameObject>();
+        }
+        readonly List<RackView> _racks = new List<RackView>();
+
+        /// <summary>걸이마다 남은 도구 수(Sim: 칸 수 − 든 사람)만큼 꽂아 그린다. 수가 바뀔 때만 다시 놓는다.</summary>
+        public void UpdateRacks(Talehold.Sim.Core.World world)
+        {
+            if (world?.Map == null) return;
+            foreach (var r in _racks)
+            {
+                int n = Talehold.Sim.Fortress.ToolRacks.Free(world, r.Tile, r.Holds);
+                if (n == r.Shown) continue;
+                r.Shown = n;
+                foreach (var go in r.Items) if (go != null) Main3DPlan.Kill(go);
+                r.Items.Clear();
+                int slots = Mathf.Max(1, r.Holds.Count);
+                for (int i = 0; i < n; i++)
+                {
+                    float t = slots == 1 ? 0f : (i / (float)(slots - 1) - 0.5f);
+                    var p = r.Center + r.Right * (t * r.Width * r.Look.spread) + Vector3.up * r.Look.lift;
+                    var go = Place(r.Parent, r.Look.model, p, r.Yaw, r.Look.height);
+                    if (go == null) break;
+                    r.Items.Add(go);
+                }
             }
         }
 

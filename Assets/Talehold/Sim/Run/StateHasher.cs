@@ -174,6 +174,10 @@ namespace Talehold.Sim.Run
             if (a != null)
                 sb.Append(" action ").Append(a.Def.Id).Append(' ').Append(a.StartTick).Append(' ').Append(a.PerformStartTick)
                   .Append(' ').Append(a.NextReevalTick).Append(' ').Append(a.Completed).Append(' ').Append(a.DecisionFact.Value).Append('\n');
+            if (c.Tool != null) sb.Append(" tool ").Append(c.Tool.Item).Append(' ').Append(c.Tool.Rack.X).Append(',').Append(c.Tool.Rack.Y).Append('\n');
+            if (a?.Errand != null)
+                sb.Append(" errand ").Append(a.Errand.Kind).Append(' ').Append(a.Errand.Rack.X).Append(',').Append(a.Errand.Rack.Y)
+                  .Append(' ').Append(a.ErrandUntil).Append(' ').Append(a.ThenTo.HasValue ? a.ThenTo.Value.X + "," + a.ThenTo.Value.Y : "-").Append('\n');
             if (a?.FarmTask is Economy.FarmTask task)
                 sb.Append(" farm action ").Append(task.Work).Append(' ').Append(task.Plot.X).Append(',').Append(task.Plot.Y)
                   .Append(' ').Append(task.Stand.X).Append(',').Append(task.Stand.Y).Append(' ').Append(task.Crop).Append('\n');

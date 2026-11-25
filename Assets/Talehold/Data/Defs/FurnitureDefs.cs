@@ -54,6 +54,16 @@ namespace Talehold.Data
         public FurnitureLookDef Look { get; set; } = new FurnitureLookDef();
         /// <summary>밭 칸 (13.5.1): 자리가 바라보는 칸이 밭이 되고 농장 시스템이 갈이·작물 상태를 붙인다.</summary>
         public bool Plot { get; set; }
+        /// <summary>도구 걸이 (20.3 1b단계): 꽂히는 도구와 칸 수, 꺼낼 때 서는 칸. 없으면 null.</summary>
+        public HoldsDef Holds { get; set; }
+    }
+
+    /// <summary>가구 holds (20.3 1b단계): 걸이에 꽂히는 도구 종류·칸 수, 꺼낼 때 서는 칸(가구 칸 기준 [dx, dy]).</summary>
+    public sealed class HoldsDef
+    {
+        public string Item { get; set; }
+        public int Count { get; set; }
+        public int[] Stand { get; set; } = { 0, 1 };
     }
 
     /// <summary>맵 buildings 항목 (15.3 단계 6 구현 규칙): 테두리 칸이 벽, 그 안이 실내.</summary>

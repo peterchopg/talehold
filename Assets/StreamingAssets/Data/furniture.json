@@ -352,6 +352,7 @@
     "name": "무기 걸이",
     "activities": [],
     "seats": [],
+    "holds": { "item": "sword", "count": 4, "stand": [1, 0] },
     "look": {
       "size": [
         0.9,

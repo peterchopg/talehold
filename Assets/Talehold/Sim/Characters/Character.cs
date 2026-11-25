@@ -16,6 +16,14 @@ namespace Talehold.Sim.Characters
 
     public enum CharacterStatus { Active, Away, Dead, Deserted, Exiled }
 
+    /// <summary>손에 든 도구 (20.3 1b단계): 도구 종류와 꺼낸 걸이 가구 칸.</summary>
+    public sealed class ToolHold
+    {
+        public string Item { get; }
+        public Tile Rack { get; }
+        public ToolHold(string item, Tile rack) { Item = item; Rack = rack; }
+    }
+
     /// <summary>
     /// 지금 하는 일의 종류. 욕구·피로 변화가 이것으로 정해진다 (03 3.9).
     /// 행동 시스템(04)이 행동을 시작할 때 설정한다.
@@ -125,6 +133,9 @@ namespace Talehold.Sim.Characters
 
         /// <summary>훈련 방침 (SetTraining, 02 2.4). null이면 훈련 칸이 없다.</summary>
         public string TrainingSkill { get; set; }
+
+        /// <summary>손에 든 도구와 꺼낸 걸이 칸 (20.3 1b단계). 없으면 null.</summary>
+        public ToolHold Tool { get; set; }
 
         public CharacterStatus Status { get; set; } = CharacterStatus.Active;
 

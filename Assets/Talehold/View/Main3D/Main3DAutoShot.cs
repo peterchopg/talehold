@@ -62,6 +62,36 @@ namespace Talehold.View.Main3D
                 yield return new WaitForSecondsRealtime(0.8f);
                 yield return Shot("build_place_" + place);
             }
+            // 도구 꺼내기·돌려놓기(20.3 1b단계): 걸이 앞에서 검을 꺼내는 주민 → 검을 들고 걷기 → 연습
+            Talehold.Sim.Characters.Character holder = null;
+            for (int k = 0; k < 2 * 24 * 60 && holder == null; k++)
+            {
+                runner.World.Tick();
+                foreach (var c in runner.World.Characters.Present())
+                    if (c.Action != null && !c.Action.Completed && c.Action.Errand != null && c.Action.ErrandUntil >= 0
+                        && c.Action.Errand.Kind == Talehold.Sim.Fortress.ToolErrandKind.Fetch) { holder = c; break; }
+            }
+            if (holder != null)
+            {
+                var rack = holder.Action.Errand.Rack;
+                cam.Target = World3D.World3dPlan.ToWorld(rack.X, rack.Y); cam.SetZoom01(0.12f);
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return Shot("tool_fetch");
+                for (int k = 0; k < 6 && holder.Tool == null; k++) runner.World.Tick();
+                for (int k = 0; k < 4; k++) runner.World.Tick();
+                cam.Target = World3D.World3dPlan.ToWorld(holder.Position.X, holder.Position.Y);
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return Shot("tool_carry");
+                for (int k = 0; k < 120 && !(holder.Action?.Performing ?? false); k++) runner.World.Tick();
+                for (int k = 0; k < 3; k++) runner.World.Tick();
+                cam.Target = World3D.World3dPlan.ToWorld(holder.Position.X, holder.Position.Y); cam.SetZoom01(0.16f);
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return Shot("tool_train");
+                cam.Target = World3D.World3dPlan.ToWorld(rack.X, rack.Y); cam.SetZoom01(0.12f);
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot("tool_rack_after");
+            }
+            Debug.Log("[Main3D] 도구 캡처: " + (holder == null ? "꺼내는 주민 없음" : holder.Name + " " + (holder.Tool?.Item ?? "맨손")));
             // 마을 전경(낮): 시설 외관이 한눈에
             foreach (var (name, yaw, zoom) in new[] { ("build_village", 25f, 0.62f), ("build_village2", 205f, 0.62f) })
             {

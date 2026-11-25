@@ -106,6 +106,8 @@ namespace Talehold.Data
         public float StressRelief { get; set; }
         /// <summary>직무에 침상 시설(jobs.json beds)이 있고 지어져 빈 자리가 있으면 place 대신 그곳으로 간다 (16.5 단계 8c).</summary>
         public bool JobBeds { get; set; }
+        /// <summary>수행하려면 손에 들 도구(가구 holds의 item). 시작할 때 남은 걸이에 들러 꺼낸다 (20.3 1b단계).</summary>
+        public string Tool { get; set; }
     }
 
     public static class ExecConsumes

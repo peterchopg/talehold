@@ -208,7 +208,7 @@ namespace Talehold.Tools.Editor
                 var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{M3Motions}/{name}.anim");
                 if (clip == null) { Debug.LogWarning("[Main3D] 프레임: 클립 없음 " + name); continue; }
                 if (heldGo != null) Object.DestroyImmediate(heldGo);
-                heldGo = clipIndex < heldNames.Length ? HeldItems.Attach(anim, art, cfgHeld.HeldOf(heldNames[clipIndex])) : null;
+                heldGo = clipIndex < heldNames.Length ? HeldItems.Attach(anim, art, cfgHeld.HeldOf(heldNames[clipIndex]) ?? cfgHeld.HeldOfItem(heldNames[clipIndex])) : null;
                 string heldTag = clipIndex < heldNames.Length && !string.IsNullOrEmpty(heldNames[clipIndex]) ? "_" + heldNames[clipIndex] : "";
                 string dir = Path.Combine(outDir, name.Replace('/', '_') + heldTag);
                 Directory.CreateDirectory(dir);
