@@ -323,7 +323,11 @@
     "frictionChance": 0.1,
     "frictionAffinityAtMost": -10,
     "collaborationBadAffinityAtMost": -20,
-    "collaborationBadFactor": 0.9
+    "collaborationBadFactor": 0.9,
+    "trustEveryHours": 6,
+    "trustDelta": 1,
+    "trustMinAffinity": 0,
+    "trustTraitMultipliers": { "kind": 1.5, "cold": 0.5, "cynic": 0.5 }
   },
   "log": {
     "volatileDays": 7,

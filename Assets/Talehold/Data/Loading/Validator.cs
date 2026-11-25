@@ -1304,6 +1304,14 @@ namespace Talehold.Data
                 if (f.CountAtLeast < 0 || f.CountAtMost < 0 || f.CountAtLeast > f.CountAtMost || f.FromDay < 1)
                     errors.Add(new DataError("moodFactors.json", $"{f.Id}: 사람 수 범위나 fromDay가 잘못됐다"));
             }
+            var passive = data.Balance?.Passive;
+            if (passive != null)
+            {
+                foreach (var t in passive.TrustTraitMultipliers.Keys.Where(t => data.Traits.All(x => x.Id != t)))
+                    errors.Add(new DataError("balance.json", $"passive.trustTraitMultipliers: 특성 '{t}'가 없습니다"));
+                if (passive.TrustEveryHours < 0 || passive.TrustDelta < 0f)
+                    errors.Add(new DataError("balance.json", "passive.trustEveryHours·trustDelta는 0 이상이어야 한다"));
+            }
             var restore = data.Balance?.Interactions?.SocialRestoreByLabel;
             if (restore != null)
                 foreach (var kv in restore)

@@ -58,6 +58,51 @@ namespace Talehold.Tests
         static List<LogEntry> Interactions(World w) =>
             w.Log.Volatile.Concat(w.Log.Permanent).Where(e => e.Type == LogType.Interaction).ToList();
 
+        /// <summary>수동 잡담·가르침·마찰을 끄고 함께 일하는 시간만 본다.</summary>
+        static void WithoutPassiveRolls(System.Action body)
+        {
+            var b = _data.Balance.Passive;
+            float chat = b.ChatChance, teach = b.TeachChance, friction = b.FrictionChance;
+            b.ChatChance = b.TeachChance = b.FrictionChance = 0f;
+            try { body(); }
+            finally { b.ChatChance = chat; b.TeachChance = teach; b.FrictionChance = friction; }
+        }
+
+        static int TrustFacts(World w) =>
+            w.Log.Volatile.Concat(w.Log.Permanent).Count(e => e.SubType == PassiveInteractionSystem.WorkedTogetherTrust);
+
+        [Test]
+        public void WorkingTogether_BuildsTrustEverySixHours()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(2);
+                int every = _data.Balance.Passive.TrustEveryHours;
+                for (int h = 0; h < every - 1; h++) sys.Tick(w);
+                Assert.AreEqual(0, TrustFacts(w));
+                Assert.AreEqual(10f, w.Relations.Get(p[0].Id, p[1].Id).Trust.Value, 1e-4);
+                sys.Tick(w);
+                Assert.AreEqual(1, TrustFacts(w), "함께 일한 6시간마다 사실 하나 (05 5.4)");
+                Assert.AreEqual(10f + _data.Balance.Passive.TrustDelta, w.Relations.Get(p[0].Id, p[1].Id).Trust.Value, 1e-4);
+                Assert.AreEqual(10f + _data.Balance.Passive.TrustDelta, w.Relations.Get(p[1].Id, p[0].Id).Trust.Value, 1e-4);
+            });
+        }
+
+        [Test]
+        public void WorkingTogether_NoTrustTowardSomeoneYouDislike_AndKindTrustFaster()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(2);
+                p[1].Traits.Add("kind");
+                w.Relations.Get(p[0].Id, p[1].Id).Affinity.SetInitial(-15f);
+                for (int h = 0; h < _data.Balance.Passive.TrustEveryHours; h++) sys.Tick(w);
+                Assert.AreEqual(10f, w.Relations.Get(p[0].Id, p[1].Id).Trust.Value, 1e-4, "싫어하는 상대는 믿게 되지 않는다");
+                float kind = _data.Balance.Passive.TrustTraitMultipliers["kind"];
+                Assert.AreEqual(10f + _data.Balance.Passive.TrustDelta * kind, w.Relations.Get(p[1].Id, p[0].Id).Trust.Value, 1e-4, "다정한 사람은 빨리 믿는다");
+            });
+        }
+
         [Test]
         public void OnlyCoWorkersAtSameWorkplaceCountHours()
         {
