@@ -218,6 +218,32 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
+        public void DoorSurround_FillsAboveAndBesideTheDoor()
+        {
+            var def = CanteenL1(); // 남쪽 벽(y 29)의 문 (9, 29)
+            var (low, high, lintel) = ModularBuilding.DoorSurroundMesh(def, (x, y) => 2.9f, (x, y) => 2.1f, 0.1f, 0.55f, 0.32f, 0.46f, 0.16f);
+            Assert.AreEqual(2.9f, high.bounds.max.y, 1e-3, "문 위 벽은 처마까지");
+            Assert.AreEqual(0.55f, low.bounds.max.y, 1e-3, "아래 토막은 허리까지");
+            Assert.AreEqual(0.1f, low.bounds.min.y, 1e-3);
+            Assert.AreEqual(9 - 0.84f, high.bounds.min.x, 1e-3, "이웃 벽 면에서");
+            Assert.AreEqual(9 + 0.84f, high.bounds.max.x, 1e-3, "이웃 벽 면까지");
+            Assert.AreEqual(-29f, high.bounds.center.z, 1e-3, "벽 줄 위");
+            Assert.AreEqual(2.1f, lintel.bounds.center.y, 1e-3, "인방은 문 꼭대기");
+            // 문 구멍(가운데 ±0.46, 문 꼭대기 아래)에는 아무것도 없다
+            var v = high.vertices.Concat(low.vertices);
+            Assert.IsFalse(v.Any(p => p.x > 9 - 0.45f && p.x < 9 + 0.45f && p.y < 2.09f), "문 구멍은 비운다");
+        }
+
+        [Test]
+        public void DoorSurround_SideWallRunsAlongZ()
+        {
+            var def = new BuildingDef { Place = "infirmary", Rect = new[] { 18, 48, 8, 7 }, Doors = new List<int[]> { new[] { 18, 51 } } };
+            var (_, high, _) = ModularBuilding.DoorSurroundMesh(def, (x, y) => 2.9f, (x, y) => 2.1f, 0.1f, 0.55f, 0.32f, 0.46f, 0.16f);
+            Assert.AreEqual(18f, high.bounds.center.x, 1e-3, "서쪽 벽 줄 위");
+            Assert.AreEqual(1.68f, high.bounds.size.z, 1e-3, "벽을 따라 z로 뻗는다");
+        }
+
+        [Test]
         public void CornerTowers_FourCornersRiseAboveParapet()
         {
             var keep = new BuildingDef { Place = "keep", Rect = new[] { 27, 25, 11, 11 }, Doors = new List<int[]> { new[] { 32, 35 } } };

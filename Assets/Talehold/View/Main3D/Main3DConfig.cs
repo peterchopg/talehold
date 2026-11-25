@@ -75,6 +75,8 @@ namespace Talehold.View.Main3D
             public float signHeight = 1.7f, signSize = 1.3f, lanternHeight = 1.5f, lanternSize = 0.6f, chimneyHeight = 1.6f;
             /// <summary>문 여닫기(09 9.0.6): 문짝 높이 비율(문틀 대비), 여는 각도(도, 실내 쪽), 여는 거리(칸), 속도(도/초).</summary>
             public float doorLeafScale = 0.86f, doorOpenAngle = 100f, doorOpenRadius = 1.6f, doorSpeed = 240f;
+            /// <summary>문 둘레(09 9.0.6): 문 구멍 반폭(문틀 모델 폭의 절반쯤, 유닛), 문 위 인방 들보 높이.</summary>
+            public float doorOpeningHalf = 0.46f, lintelHeight = 0.16f;
             /// <summary>평지붕(09 9.0.6 시설별 양식): 판 두께, 둘레 난간 높이, 총안 사이 솟은 돌(merlon) 높이와 간격(칸).</summary>
             public float flatRoofThickness = 0.2f, parapetHeight = 0.55f, merlonHeight = 0.4f;
             public int merlonEvery = 2;

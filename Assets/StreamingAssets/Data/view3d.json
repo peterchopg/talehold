@@ -92,7 +92,15 @@
     "doorLeafScale": 0.86,
     "doorOpenAngle": 100,
     "doorOpenRadius": 1.6,
-    "doorSpeed": 240
+    "doorSpeed": 240,
+    "doorOpeningHalf": 0.46,
+    "lintelHeight": 0.16,
+    "flatRoofThickness": 0.2,
+    "parapetHeight": 0.55,
+    "merlonHeight": 0.4,
+    "merlonEvery": 2,
+    "towerSize": 1.7,
+    "towerExtra": 1.4
   },
   "modularMaterials": [
     {

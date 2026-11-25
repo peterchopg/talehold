@@ -110,6 +110,50 @@ namespace Talehold.View.Main3D
             return b.Mesh("Walls");
         }
 
+        /// <summary>
+        /// 문 둘레(09 9.0.6): 문 칸은 벽이 비어 문틀 위·옆으로 하늘이 보였다. 문 칸마다 이웃 벽 면에서 면까지
+        /// 문 위 벽(문 꼭대기 → 처마)과 문 옆 벽(문 구멍 반폭 openingHalf 바깥)을 채운다. 허리 아래(low)·위(high)로 나눈다.
+        /// lintel = 문 꼭대기의 나무 인방(굵기 lintelHeight, 벽보다 조금 두껍게). doorTop(x, y) = 그 문 칸의 문 꼭대기 높이.
+        /// </summary>
+        public static (Mesh low, Mesh high, Mesh lintel) DoorSurroundMesh(BuildingDef def, Func<int, int, float> eave, Func<int, int, float> doorTop,
+            float y0, float waist, float thickness, float openingHalf, float lintelHeight)
+        {
+            var lo = new MeshBuilder();
+            var hi = new MeshBuilder();
+            var li = new MeshBuilder();
+            if (def != null && def.Valid)
+            {
+                float h = thickness * 0.5f, lt = thickness * 0.6f;
+                foreach (var d in def.Doors)
+                {
+                    if (d == null || d.Length != 2) continue;
+                    int x = d[0], y = d[1];
+                    bool alongX = def.IsWall(new Tile(x - 1, y)) || def.IsWall(new Tile(x + 1, y));
+                    float c = alongX ? x : -y;          // 벽을 따라가는 축의 문 가운데
+                    float a = c - (1 - h), b = c + (1 - h); // 이웃 벽 상자 면에서 면까지
+                    float top = doorTop(x, y), e = eave(x, y);
+                    void Span(MeshBuilder mb, float s0, float s1, float z0, float z1)
+                    {
+                        if (z1 <= z0 || s1 <= s0) return;
+                        if (alongX) mb.Box(new Vector3(s0, z0, -y - h), new Vector3(s1, z1, -y + h));
+                        else mb.Box(new Vector3(x - h, z0, s0), new Vector3(x + h, z1, s1));
+                    }
+                    // 문 옆(양쪽): 허리 아래 / 허리 위 ~ 문 꼭대기
+                    foreach (var (s0, s1) in new[] { (a, c - openingHalf), (c + openingHalf, b) })
+                    {
+                        Span(lo, s0, s1, y0, Mathf.Min(waist, top));
+                        Span(hi, s0, s1, waist, top);
+                    }
+                    // 문 위: 문 꼭대기 ~ 처마(이웃 벽 면까지)
+                    Span(hi, a, b, top, e);
+                    // 인방: 문 꼭대기에 나무 들보(벽보다 조금 두껍게)
+                    if (alongX) li.Box(new Vector3(a, top - lintelHeight * 0.5f, -y - lt), new Vector3(b, top + lintelHeight * 0.5f, -y + lt));
+                    else li.Box(new Vector3(x - lt, top - lintelHeight * 0.5f, a), new Vector3(x + lt, top + lintelHeight * 0.5f, b));
+                }
+            }
+            return (lo.Mesh("DoorSurroundLow"), hi.Mesh("DoorSurroundHigh"), li.Mesh("Lintel"));
+        }
+
         /// <summary>칸의 처마 높이: 그 칸을 덮는 지붕 덩어리 중 가장 높은 처마(본채 wallHeight, 별채 − annexDrop).</summary>
         public static float EaveAt(List<RoofBlock> blocks, int x, int y, float wallHeight, float annexDrop)
         {
@@ -471,6 +515,13 @@ namespace Talehold.View.Main3D
             var blocks = RoofBlocks(def);
             bool flat = look != null && look.FlatRoof;
             Add(upper, "WallsHigh", WallMesh(def, c.waistHeight, (x, y) => EaveAt(blocks, x, y, c.wallHeight, c.annexDrop), c.wallThickness), matHigh, true);
+            // 문 둘레: 문틀 위·옆 구멍을 메운다(바깥 문·칸막이 문 모두)
+            float DoorTop(int x, int y) => c.foundationHeight * 0.5f + Mathf.Min(c.doorHeight, EaveAt(blocks, x, y, c.wallHeight, c.annexDrop) - 0.15f);
+            var (doorLow, doorHigh, lintel) = DoorSurroundMesh(def, (x, y) => EaveAt(blocks, x, y, c.wallHeight, c.annexDrop), DoorTop,
+                c.foundationHeight * 0.5f, c.waistHeight, c.wallThickness, c.doorOpeningHalf, c.lintelHeight);
+            Add(lower, "DoorSurroundLow", doorLow, matLow, true);
+            Add(upper, "DoorSurroundHigh", doorHigh, matHigh, true);
+            Add(upper, "Lintel", lintel, matTimber, true);
             if (c.postEvery > 0)
                 Add(upper, "Timber", TimberMesh(def, blocks, c.wallHeight, c.annexDrop, c.postSize, c.postEvery, c.waistHeight), matTimber, true);
 
@@ -499,7 +550,7 @@ namespace Talehold.View.Main3D
             foreach (var (t, yaw) in OuterDoors(def))
             {
                 var outward = Quaternion.Euler(0, yaw, 0) * Vector3.back * (c.wallThickness * 0.5f);
-                float doorH = Mathf.Min(c.doorHeight, EaveAt(blocks, t.X, t.Y, c.wallHeight, c.annexDrop) - 0.15f);
+                float doorH = DoorTop(t.X, t.Y) - c.foundationHeight * 0.5f;
                 var doorPos = new Vector3(t.X, c.foundationHeight * 0.5f, -t.Y) + outward * 0.2f;
                 if (!split) { if (!string.IsNullOrEmpty(door)) place(upper, door, doorPos, yaw, doorH); }
                 else
