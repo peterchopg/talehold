@@ -362,3 +362,9 @@ docs/art/concepts/main3d/modular/con_plot_sign.png,ChatGPT 이미지 (chatgpt.co
 Assets/Art3D/Trial2/Props/piece_scaffold/piece_scaffold.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/con_scaffold.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/material_pile/material_pile.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/con_material_pile.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/plot_sign/plot_sign.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/con_plot_sign.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art/Portraits/garon_full.png,ChatGPT Image,2026-11-26,docs/art/concepts/trial2/char_garon.png 기준 · 09 9.0.4 · 니케 입상의 눈과 머리카락 선화 및 명암을 참고한 중세풍 2D 전신 · 상투와 엄니가 있는 올리브색 오크 농부 가론이 어깨의 수건을 쥐고 순무를 든다,투명 원본,프로젝트 원화 참조 · 11 Q11과 동일
+Assets/Art/Portraits/garon_calm.png,전신 원화에서 얼굴 크롭,2026-11-26,Assets/Art/Portraits/garon_full.png,원본 좌상단 x/y/한 변 341/-10/353px · 512×512 원형 알파,전신 원화와 같음
+Assets/Art/Portraits/bron_full.png,ChatGPT Image,2026-11-26,docs/art/concepts/trial2/char_bron.png 기준 · 09 9.0.4 · 니케 입상의 눈과 머리카락 선화 및 명암을 참고한 중세풍 2D 전신 · 구리빛 세 갈래 수염의 드워프 브론이 가죽 앞치마를 두르고 한 손에 망치를 내린다,투명 원본,프로젝트 원화 참조 · 11 Q11과 동일
+Assets/Art/Portraits/bron_calm.png,전신 원화에서 얼굴 크롭,2026-11-26,Assets/Art/Portraits/bron_full.png,원본 좌상단 x/y/한 변 314/-17/425px · 512×512 원형 알파,전신 원화와 같음
+Assets/Art/Portraits/mira_full.png,ChatGPT Image,2026-11-26,docs/art/concepts/trial2/char_mira.png 기준 · 09 9.0.4 · 니케 입상의 눈과 머리카락 선화 및 명암을 참고한 중세풍 2D 전신 · 적갈색 올림머리와 크림색 머릿수건의 요리사 미라가 빵 바구니를 안고 미소 짓는다,투명 원본,프로젝트 원화 참조 · 11 Q11과 동일
+Assets/Art/Portraits/mira_calm.png,전신 원화에서 얼굴 크롭,2026-11-26,Assets/Art/Portraits/mira_full.png,원본 좌상단 x/y/한 변 316/-11/353px · 512×512 원형 알파,전신 원화와 같음

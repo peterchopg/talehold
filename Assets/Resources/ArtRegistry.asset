@@ -217,6 +217,30 @@ MonoBehaviour:
     Id: thor
     Variant: sheet
     Sprite: {fileID: 21300000, guid: 7750a1dfff2b29c4d8d493143cb643c6, type: 3}
+  - Kind: 2
+    Id: bron
+    Variant: calm
+    Sprite: {fileID: 21300000, guid: 56df1f39de9945b1910a33aed99bc4d1, type: 3}
+  - Kind: 2
+    Id: bron
+    Variant: full
+    Sprite: {fileID: 21300000, guid: 8a0a4eab659f48ccacec610b94a6bf63, type: 3}
+  - Kind: 2
+    Id: garon
+    Variant: calm
+    Sprite: {fileID: 21300000, guid: 227d863fd19742bdb4a2bcc87707c2d0, type: 3}
+  - Kind: 2
+    Id: garon
+    Variant: full
+    Sprite: {fileID: 21300000, guid: b7838e87e87746cf8a7e5927acb6bb2c, type: 3}
+  - Kind: 2
+    Id: mira
+    Variant: calm
+    Sprite: {fileID: 21300000, guid: c7c0cedc63d14f34bdf419ff8fd382fb, type: 3}
+  - Kind: 2
+    Id: mira
+    Variant: full
+    Sprite: {fileID: 21300000, guid: ac30a75fdaf648d0bd547d585da254e2, type: 3}
   - Kind: 4
     Id: floor_wood
     Variant: 
