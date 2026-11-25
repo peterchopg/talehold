@@ -381,10 +381,14 @@ namespace Talehold.Tests
         [Test]
         public void InjuryKnowledge_ReplaysTheSameDirectedObservationsAfterLoading()
         {
+            // 저장은 시드와 명령을 다시 돌려 복원하므로 부상을 직접 넣지 않고 실제 런에서 관찰이 생길 때까지 돌린다.
+            // 정해 둔 날수에 기대면 다른 시스템 변경으로 첫 관찰이 늦어질 때 이 테스트가 깨진다.
             var world = NewRun.Create(_data, 1UL, "first_winter", RunPhase.Life);
-            for (int i = 0; i < 10 * SimClock.MinutesPerDay; i++) world.Tick();
+            int limit = 30 * SimClock.MinutesPerDay;
+            for (int i = 0; i < limit && !world.Interactions.InjuryObservations.Any(); i++) world.Tick();
+            for (int i = 0; i < SimClock.MinutesPerDay; i++) world.Tick();
             var observations = world.Interactions.InjuryObservations.ToArray();
-            Assert.IsNotEmpty(observations, "실제 런의 상호작용에서 부상을 관찰한다");
+            Assert.IsNotEmpty(observations, "실제 런의 상호작용에서 30일 안에 부상을 관찰한다");
             var save = Talehold.Sim.Save.SaveBuilder.Build(world, _data);
             var loaded = Talehold.Sim.Save.SaveBuilder.Load(_data, save);
             CollectionAssert.AreEqual(observations, loaded.Interactions.InjuryObservations.ToArray());
