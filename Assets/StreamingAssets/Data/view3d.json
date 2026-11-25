@@ -741,7 +741,7 @@
     },
     {
       "key": "carry",
-      "value": "Walk"
+      "value": "Carry"
     },
     {
       "key": "run",
@@ -761,7 +761,7 @@
     },
     {
       "key": "drink",
-      "value": "Sit"
+      "value": "DrinkStand"
     },
     {
       "key": "lie",
@@ -837,11 +837,11 @@
     },
     {
       "key": "attack",
-      "value": "Hammer"
+      "value": "SwordPractice"
     },
     {
       "key": "practice",
-      "value": "Hammer"
+      "value": "SwordPractice"
     },
     {
       "key": "punch",
@@ -865,11 +865,11 @@
     },
     {
       "key": "serve",
-      "value": "Hands"
+      "value": "Serve"
     },
     {
       "key": "serve_baked",
-      "value": "Hands"
+      "value": "Serve"
     }
   ],
   "defaultClip": "Idle",
@@ -1040,6 +1040,30 @@
       "state": "Hands",
       "file": "hands",
       "source": "VARCO 손 모으기",
+      "loop": true
+    },
+    {
+      "state": "Serve",
+      "file": "mx_serve",
+      "source": "Mixamo Bartending(따르고 건네기)",
+      "loop": true
+    },
+    {
+      "state": "DrinkStand",
+      "file": "mx_drink_stand",
+      "source": "Mixamo Drinking(서서 마시기)",
+      "loop": true
+    },
+    {
+      "state": "SwordPractice",
+      "file": "mx_sword_practice",
+      "source": "Mixamo Stable Sword Outward Slash",
+      "loop": true
+    },
+    {
+      "state": "Carry",
+      "file": "mx_carry",
+      "source": "Mixamo Box Walk Arc(상자 들고 걷기, 제자리)",
       "loop": true
     }
   ],
