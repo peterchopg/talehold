@@ -19,6 +19,7 @@ namespace Talehold.Sim.Social
         readonly InteractionSystem _interactions;
         readonly Dictionary<string, JobDef> _jobs;
         readonly InteractionDef _chat, _teach, _friction;
+        readonly HashSet<Activity> _companyActivities;
 
         public PassiveInteractionSystem(GameData data, InteractionSystem interactions)
         {
@@ -29,12 +30,21 @@ namespace Talehold.Sim.Social
             _chat = data.Interaction(InteractionIds.Chat);
             _teach = data.Interaction(InteractionIds.PassiveTeach);
             _friction = data.Interaction(InteractionIds.Friction);
+            _companyActivities = new HashSet<Activity>(_b.CompanyActivities.Select(AI.LifeActionSystem.ParseActivity));
         }
 
-        /// <summary>지금 작업장에서 일하는 주민의 작업장 ID. 아니면 null.</summary>
+        /// <summary>
+        /// 지금 일하는 중(Working 수행 중, 또는 직무 행동 exec.place workplace·activity Working 중)인 주민의 작업장 ID. 아니면 null.
+        /// 일감 사이나 작업장으로 걷는 중도 일하는 중이다 (05 5.4, 2026-11-25 같은 일터로 인정).
+        /// </summary>
         public string WorkplaceOf(Character c)
         {
-            if (c.Status != CharacterStatus.Active || c.Activity != Activity.Working || c.Move.Moving) return null;
+            if (c.Status != CharacterStatus.Active) return null;
+            bool performing = c.Activity == Activity.Working && !c.Move.Moving;
+            var a = c.Action;
+            bool onDuty = a != null && !a.Completed && a.Def.Exec != null
+                          && a.Def.Exec.Place == ExecPlaces.Workplace && a.Def.Exec.Activity == nameof(Activity.Working);
+            if (!performing && !onDuty) return null;
             return _jobs.TryGetValue(c.JobId ?? JobKinds.None, out var job) ? job.Workplace : null;
         }
 
@@ -75,6 +85,86 @@ namespace Talehold.Sim.Social
                     if (self != null) _interactions.ApplyOutcome(world, self, self == a ? b : a, _friction, success: true);
                 }
             }
+
+            FriendCompany(world);
+        }
+
+        /// <summary>
+        /// 곁에 있기만 해도 (05 5.4): 같은 곳에서 같은 일을 하는 친구(자기→상대 라벨) 1명당 사교 +companySocialPerFriend,
+        /// 싫어하지 않는 아는 사이 1명당 +companySocialPerAcquaintance, 합쳐 최대 companySocialMax. 말을 걸지 않으므로 사실·관계 변화가 없다. 각자 세기만 하므로 순서는 결과에 영향이 없다.
+        /// </summary>
+        void FriendCompany(World world)
+        {
+            if (_b.CompanySocialPerFriend <= 0f && _b.CompanySocialPerAcquaintance <= 0f) return;
+            foreach (var c in world.Characters.Present().OrderBy(c => c.Id.Value))
+            {
+                var (friends, acquaintances) = CompanyCount(world, c);
+                if (friends == 0 && acquaintances == 0) continue;
+                float add = System.Math.Min(_b.CompanySocialMax,
+                    friends * _b.CompanySocialPerFriend + acquaintances * _b.CompanySocialPerAcquaintance);
+                int i = NeedIndex(NeedIds.Social);
+                c.Needs[i] = System.Math.Min(Character.NeedMax, c.Needs[i] + add);
+            }
+        }
+
+        /// <summary>
+        /// c와 같은 곳에서 같은 일을 하는 사람 중 c가 친구로 여기는 사람 수와, 친구는 아니지만 c→상대 호감이
+        /// companyAcquaintanceMinAffinity 이상인 아는 사이 수. c가 곁 활동 중이 아니면 (0, 0).
+        /// </summary>
+        internal (int friends, int acquaintances) CompanyCount(World world, Character c)
+        {
+            if (!InCompanyActivity(c)) return (0, 0);
+            int friends = 0, acquaintances = 0;
+            foreach (var o in world.Characters.Present())
+            {
+                if (o == c || !InCompanyActivity(o) || !SamePlace(world, c, o)) continue;
+                var rel = world.Relations.Get(c.Id, o.Id);
+                if (rel == null) continue;
+                if (rel.Label != null && _b.CompanyLabels.Contains(rel.Label)) friends++;
+                else if (rel.Affinity.Value >= _b.CompanyAcquaintanceMinAffinity) acquaintances++;
+            }
+            return (friends, acquaintances);
+        }
+
+        /// <summary>걷지 않고 곁 활동 중이거나, 직무 행동 중(일감 사이를 걷는 중 포함)이면 곁 판정에 든다.</summary>
+        bool InCompanyActivity(Character c)
+        {
+            if (c.Status != CharacterStatus.Active) return false;
+            if (_companyActivities.Contains(Activity.Working) && WorkplaceOf(c) != null) return true;
+            return !c.Move.Moving && _companyActivities.Contains(c.Activity);
+        }
+
+        /// <summary>
+        /// 곁 판정 (05 5.4): 둘 다 공간이 있으면 공간이 같을 때, 한쪽이라도 걷는 중이거나 장소 없는 행동이면 칸 거리 companyDistance 이하.
+        /// </summary>
+        bool SamePlace(World world, Character a, Character b)
+        {
+            string sa = SpaceOf(world, a), sb = SpaceOf(world, b);
+            if (sa != null && sb != null) return sa == sb;
+            return InteractionSystem.Distance(a, b) <= _b.CompanyDistance;
+        }
+
+        /// <summary>
+        /// 걷지 않는 주민의 공간: 지금 행동의 장소(04 exec.place를 푼 시설 ID, 직무 행동이면 작업장).
+        /// 행동이 없는데 일하는 중이면 직무의 작업장. 걷는 중이거나 장소 없는 행동(제자리)이면 null.
+        /// </summary>
+        internal string SpaceOf(World world, Character c)
+        {
+            if (c.Move.Moving) return null;
+            var a = c.Action;
+            if (a != null && !a.Completed && a.Def.Exec != null)
+            {
+                string place = AI.LifeActionSystem.PlaceOf(world, a.Def.Exec, c, _data);
+                return place == ExecPlaces.SubjectWorkplace ? null : place;
+            }
+            return WorkplaceOf(c);
+        }
+
+        static int NeedIndex(string need)
+        {
+            for (int i = 0; i < NeedIds.All.Count; i++)
+                if (NeedIds.All[i] == need) return i;
+            return -1;
         }
 
         /// <summary>둘의 직무 기술이 같고 수준 차이가 teachSkillGap 이상이면 (높은 쪽, 낮은 쪽).</summary>

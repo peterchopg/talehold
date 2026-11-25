@@ -29,6 +29,34 @@
       { "from": 22, "to": 30, "slot": "sleep" }
     ]
   },
+  "jobs": {
+    "cook": {
+      "default": [
+        { "from": 6, "to": 8, "slot": "work" },
+        { "from": 8, "to": 9, "slot": "meal" },
+        { "from": 9, "to": 11, "slot": "free" },
+        { "from": 11, "to": 14, "slot": "work" },
+        { "from": 14, "to": 15, "slot": "meal" },
+        { "from": 15, "to": 17, "slot": "free" },
+        { "from": 17, "to": 20, "slot": "work" },
+        { "from": 20, "to": 21, "slot": "meal" },
+        { "from": 21, "to": 22, "slot": "free" },
+        { "from": 22, "to": 30, "slot": "sleep" }
+      ]
+    },
+    "innkeeper": {
+      "default": [
+        { "from": 7, "to": 8, "slot": "meal" },
+        { "from": 8, "to": 12, "slot": "free" },
+        { "from": 12, "to": 13, "slot": "meal" },
+        { "from": 13, "to": 14, "slot": "free" },
+        { "from": 14, "to": 18, "slot": "work" },
+        { "from": 18, "to": 19, "slot": "meal" },
+        { "from": 19, "to": 23, "slot": "work" },
+        { "from": 23, "to": 31, "slot": "sleep" }
+      ]
+    }
+  },
   "trainingHours": 2,
   "lateSleeperTrait": "night_owl",
   "lateSleeperShiftHours": 2,

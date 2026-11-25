@@ -8,14 +8,14 @@ namespace Talehold.Sim.Characters
 {
     /// <summary>
     /// 일과 칸 계산 (02 2.4). 칸은 행동을 강제하지 않고 04 4.4의 schedule.* 입력으로만 쓰인다.
-    /// 반영 순서: 노동 시간 정책의 일과표 → 훈련 칸(훈련 방침) → 늦잠 특성의 수면 이동.
-    /// 직무별 근무 시간(13.4)은 jobs.json을 구현할 때 이 앞에 끼운다.
+    /// 반영 순서: 노동 시간 정책의 일과표(직무 일과표가 있으면 그것, 13.4) → 훈련 칸(훈련 방침) → 늦잠 특성의 수면 이동.
     /// </summary>
     public sealed class Schedule
     {
         readonly ScheduleDef _def;
         readonly Dictionary<string, string[]> _byHour; // 변형 → 시(0~23)별 칸
         readonly Dictionary<string, int> _trainStart;  // 변형 → 훈련 칸 시작 시
+        readonly Dictionary<(string job, string variant), (string[] hours, int trainStart)> _jobTables;
 
         /// <summary>노동 시간 정책 (13.9). 정책 시스템이 바꾼다.</summary>
         public string Variant { get; set; }
@@ -29,15 +29,25 @@ namespace Talehold.Sim.Characters
 
             foreach (var pair in def.Variants)
             {
-                var hours = new string[24];
-                foreach (var block in pair.Value)
-                    for (int h = block.From; h < block.To; h++)
-                        hours[h % 24] = block.Slot;
+                var (hours, trainStart) = Build(pair.Value);
                 _byHour[pair.Key] = hours;
-
-                var lastWork = pair.Value.Where(b => b.Slot == SlotIds.Work).OrderBy(b => b.To).Last();
-                _trainStart[pair.Key] = Math.Max(lastWork.From, lastWork.To - def.TrainingHours);
+                _trainStart[pair.Key] = trainStart;
             }
+
+            _jobTables = new Dictionary<(string, string), (string[], int)>();
+            foreach (var job in def.Jobs)
+                foreach (var pair in job.Value)
+                    _jobTables[(job.Key, pair.Key)] = Build(pair.Value);
+        }
+
+        (string[] hours, int trainStart) Build(List<ScheduleBlockDef> blocks)
+        {
+            var hours = new string[24];
+            foreach (var block in blocks)
+                for (int h = block.From; h < block.To; h++)
+                    hours[h % 24] = block.Slot;
+            var lastWork = blocks.Where(b => b.Slot == SlotIds.Work).OrderBy(b => b.To).Last();
+            return (hours, Math.Max(lastWork.From, lastWork.To - _def.TrainingHours));
         }
 
         /// <summary>이 캐릭터의 그 시각 일과 칸.</summary>
@@ -45,6 +55,9 @@ namespace Talehold.Sim.Characters
         {
             int hour = (minuteOfDay / SimClock.MinutesPerHour) % 24;
             var hours = _byHour[Variant];
+            int trainStart = _trainStart[Variant];
+            if (c.JobId != null && _jobTables.TryGetValue((c.JobId, Variant), out var table))
+                (hours, trainStart) = table;
 
             if (!string.IsNullOrEmpty(_def.LateSleeperTrait) && c.HasTrait(_def.LateSleeperTrait))
             {
@@ -55,7 +68,7 @@ namespace Talehold.Sim.Characters
 
             // 훈련 칸 시작은 마지막 근무 구간 안에 있으므로, 그 시각 이후의 근무 칸은 곧 마지막 구간의 끝부분이다.
             string slot = hours[hour];
-            if (slot == SlotIds.Work && c.TrainingSkill != null && hour >= _trainStart[Variant])
+            if (slot == SlotIds.Work && c.TrainingSkill != null && hour >= trainStart)
                 return SlotIds.Train;
             return slot;
         }

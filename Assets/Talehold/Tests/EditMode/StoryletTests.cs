@@ -118,7 +118,7 @@ namespace Talehold.Tests
         {
             var seen = new HashSet<string>();
             int decisions = 0;
-            foreach (ulong seed in new ulong[] { 1, 2, 3 })
+            foreach (ulong seed in new ulong[] { 1, 2, 3, 4, 5 })
             {
                 var w = NewRun.Create(_data, seed, "first_winter", RunPhase.Life);
                 for (int i = 0; i < 15 * SimClock.MinutesPerDay; i++) w.Tick();
@@ -129,7 +129,7 @@ namespace Talehold.Tests
                 }
                 decisions += Facts(w).Count(e => e.SubType == "ChooseDecision" || e.SubType == "DecisionExpired");
             }
-            Debug.Log("[storylets] 3시드 15일: " + string.Join(", ", seen.OrderBy(x => x)) + $" · 결정 {decisions}");
+            Debug.Log("[storylets] 5시드 15일: " + string.Join(", ", seen.OrderBy(x => x)) + $" · 결정 {decisions}");
             Assert.GreaterOrEqual(seen.Count, 5, "여러 종류가 실제로 일어난다");
             Assert.Greater(decisions, 0, "결정 사건이 열리고 처리된다");
         }

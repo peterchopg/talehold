@@ -140,6 +140,17 @@ namespace Talehold.Data
         public float TrustMinAffinity { get; set; } = 0f;
         /// <summary>믿는 쪽(관찰자) 특성 배수.</summary>
         public Dictionary<string, float> TrustTraitMultipliers { get; set; } = new Dictionary<string, float>();
+        // 곁에 있기만 해도 (05 5.4, 2026-11-25): 친구와 같은 곳에서 같은 일을 하면 정시마다 사교가 찬다.
+        public float CompanySocialPerFriend { get; set; }
+        /// <summary>친구 라벨은 아니지만 자기→상대 호감이 companyAcquaintanceMinAffinity 이상인 아는 사이 1명당.</summary>
+        public float CompanySocialPerAcquaintance { get; set; }
+        public float CompanyAcquaintanceMinAffinity { get; set; }
+        public float CompanySocialMax { get; set; }
+        /// <summary>곁 판정에 드는 Activity 이름 (걷지 않을 때). 곁은 행동 장소(공간)가 같으면, 걷거나 장소가 없으면 companyDistance 이하.</summary>
+        public List<string> CompanyActivities { get; set; } = new List<string>();
+        /// <summary>자기→상대 라벨이 이 중 하나인 상대만 센다.</summary>
+        public List<string> CompanyLabels { get; set; } = new List<string>();
+        public float CompanyDistance { get; set; } = 4f;
     }
 
     /// <summary>balance.json의 interactions 블록.</summary>

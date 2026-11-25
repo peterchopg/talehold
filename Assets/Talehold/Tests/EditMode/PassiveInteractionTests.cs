@@ -103,6 +103,156 @@ namespace Talehold.Tests
             });
         }
 
+        static int SocialIdx() => NeedIds.All.ToList().IndexOf(NeedIds.Social);
+
+        static void SetSocial(IEnumerable<Character> people, float v)
+        {
+            foreach (var c in people) c.Needs[SocialIdx()] = v;
+        }
+
+        [Test]
+        public void FriendCompany_FillsSocialPerFriendAtWork_OnlyFromOwnLabel()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(3);
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) { r.Label = null; r.Affinity.SetInitial(-5f); } // 아는 사이 몫을 빼고 친구만 본다
+                w.Relations.Get(p[0].Id, p[1].Id).Label = "friend";
+                w.Relations.Get(p[0].Id, p[2].Id).Label = "best_friend";
+                w.Relations.Get(p[1].Id, p[0].Id).Label = "friend";
+                w.Relations.Get(p[2].Id, p[0].Id).Label = "awkward";
+                int facts = w.Log.Volatile.Count + w.Log.Permanent.Count;
+                sys.Tick(w);
+                float per = _data.Balance.Passive.CompanySocialPerFriend;
+                Assert.AreEqual(50f + 2 * per, p[0].Need(NeedIds.Social), 1e-4, "곁의 친구 2명 (05 5.4)");
+                Assert.AreEqual(50f + per, p[1].Need(NeedIds.Social), 1e-4, "자기→상대 라벨로 센다");
+                Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4, "어색한 사이는 곁에 있어도 차지 않는다");
+                Assert.AreEqual(facts, w.Log.Volatile.Count + w.Log.Permanent.Count, "말을 걸지 않으니 사실이 없다");
+            });
+        }
+
+        [Test]
+        public void FriendCompany_AcquaintancesYouDoNotDislikeFillALittle()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(3);
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) r.Label = null;
+                w.Relations.Get(p[0].Id, p[1].Id).Affinity.SetInitial(0f);
+                w.Relations.Get(p[0].Id, p[2].Id).Affinity.SetInitial(-1f);
+                w.Relations.Get(p[1].Id, p[0].Id).Affinity.SetInitial(-1f);
+                w.Relations.Get(p[1].Id, p[2].Id).Affinity.SetInitial(-1f);
+                sys.Tick(w);
+                Assert.AreEqual(50f + _data.Balance.Passive.CompanySocialPerAcquaintance, p[0].Need(NeedIds.Social), 1e-4,
+                    "싫어하지 않는 아는 사이 1명 (호감 0 이상), 호감 −1인 상대는 세지 않는다 (05 5.4)");
+                Assert.AreEqual(50f, p[1].Need(NeedIds.Social), 1e-4, "곁의 모두를 조금이라도 싫어하면 차지 않는다");
+            });
+        }
+
+        static Talehold.Sim.AI.ActionState Doing(string place, string activity, World w) =>
+            new Talehold.Sim.AI.ActionState(_data.Actions.First(a => a.Exec?.Place == place && a.Exec.Activity == activity), w.Clock.Tick);
+
+        [Test]
+        public void FriendCompany_SameSpaceCountsWhateverYouDo_FarApartInsideIsFine()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(3, "cook");
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) { r.Label = null; r.Affinity.SetInitial(0f); }
+                p[0].Position = new Tile(10, 10); // 식당에서 일하는 요리사
+                p[1].JobId = JobKinds.None; p[1].Activity = Activity.Eating; p[1].Position = new Tile(30, 10);
+                p[1].Action = Doing("canteen", "Eating", w); // 식당에서 먹는 손님, 20칸 떨어져 있다
+                p[2].JobId = JobKinds.None; p[2].Activity = Activity.Resting; p[2].Position = new Tile(11, 10);
+                p[2].Action = Doing("tavern", "Resting", w); // 바로 옆 칸이지만 선술집 행동
+                sys.Tick(w);
+                float acq = _data.Balance.Passive.CompanySocialPerAcquaintance;
+                Assert.AreEqual(50f + acq, p[0].Need(NeedIds.Social), 1e-4, "같은 공간(식당)이면 멀어도 곁 (05 5.4)");
+                Assert.AreEqual(50f + acq, p[1].Need(NeedIds.Social), 1e-4, "손님도 일하는 사람 곁에 있다");
+                Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4, "공간이 다르면 칸이 가까워도 곁이 아니다");
+            });
+        }
+
+        [Test]
+        public void FriendCompany_WalkingUsesTileDistance_OnlyOnDuty()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(3);
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) { r.Label = null; r.Affinity.SetInitial(0f); }
+                p[0].Position = new Tile(10, 10);
+                p[1].Activity = Activity.Idle; p[1].Position = new Tile(12, 10); // 일감 사이를 걷는 중
+                p[1].Move.Set(new List<Tile> { new Tile(13, 10) });
+                p[1].Action = Doing(ExecPlaces.Workplace, "Working", w);
+                p[2].Activity = Activity.Idle; p[2].Position = new Tile(11, 10); // 지나가는 사람
+                p[2].Move.Set(new List<Tile> { new Tile(13, 10) });
+                p[2].Action = Doing("tavern", "Resting", w);
+                sys.Tick(w);
+                float acq = _data.Balance.Passive.CompanySocialPerAcquaintance;
+                Assert.AreEqual(50f + acq, p[0].Need(NeedIds.Social), 1e-4, "걷는 동료는 칸 거리로, 지나가는 사람은 세지 않는다");
+                Assert.AreEqual(50f + acq, p[1].Need(NeedIds.Social), 1e-4);
+                Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4);
+            });
+        }
+
+        [Test]
+        public void FriendCompany_IsCapped()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(6);
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) r.Label = null;
+                for (int i = 1; i < p.Count; i++) w.Relations.Get(p[0].Id, p[i].Id).Label = "friend";
+                sys.Tick(w);
+                Assert.AreEqual(50f + _data.Balance.Passive.CompanySocialMax, p[0].Need(NeedIds.Social), 1e-4, "친구 5명이어도 최대치");
+            });
+        }
+
+        [Test]
+        public void FriendCompany_NoSpaceUsesTileDistance_SleepersDoNotCount()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(4);
+                SetSocial(p, 50f);
+                foreach (var r in w.Relations.All) r.Label = "friend";
+                p[0].Activity = Activity.Resting; p[0].Position = new Tile(10, 10);
+                p[1].Activity = Activity.Resting; p[1].Position = new Tile(12, 10);
+                p[2].Activity = Activity.Resting; p[2].Position = new Tile(40, 10);
+                p[3].Activity = Activity.Sleeping; p[3].Position = new Tile(11, 10);
+                sys.Tick(w);
+                float per = _data.Balance.Passive.CompanySocialPerFriend;
+                Assert.AreEqual(50f + per, p[0].Need(NeedIds.Social), 1e-4, "가까이서 함께 쉬는 친구 1명");
+                Assert.AreEqual(50f, p[2].Need(NeedIds.Social), 1e-4, "멀리서 쉬면 곁이 아니다");
+                Assert.AreEqual(50f, p[3].Need(NeedIds.Social), 1e-4, "자는 사람은 곁 판정에 들지 않는다");
+            });
+        }
+
+        [Test]
+        public void WalkingBetweenTasksOnDuty_StillWorksTogether()
+        {
+            WithoutPassiveRolls(() =>
+            {
+                var (w, p, sys, _) = Workers(3);
+                var duty = _data.Actions.First(a => a.Exec?.Place == ExecPlaces.Workplace && a.Exec.Activity == "Working");
+                var offDuty = _data.Actions.First(a => a.Exec?.Place != ExecPlaces.Workplace && a.Exec?.Activity == "Resting");
+                p[1].Activity = Activity.Idle; // 다음 일감으로 걷는 중 (도착 전에는 Idle)
+                p[1].Move.Set(new List<Tile> { new Tile(30, 10) });
+                p[1].Action = new Talehold.Sim.AI.ActionState(duty, w.Clock.Tick);
+                p[2].Activity = Activity.Idle;
+                p[2].Move.Set(new List<Tile> { new Tile(30, 10) });
+                p[2].Action = new Talehold.Sim.AI.ActionState(offDuty, w.Clock.Tick);
+                Assert.IsTrue(p[1].Move.Moving);
+                sys.Tick(w);
+                Assert.AreEqual(1, w.Interactions.HoursWorkedNear(p[0].Id, p[1].Id), "직무 행동 중이면 일감 사이를 걸어도 함께 일한다 (05 5.4)");
+                Assert.AreEqual(0, w.Interactions.HoursWorkedNear(p[0].Id, p[2].Id), "직무가 아닌 행동으로 걷는 사람은 아니다");
+            });
+        }
+
         [Test]
         public void OnlyCoWorkersAtSameWorkplaceCountHours()
         {

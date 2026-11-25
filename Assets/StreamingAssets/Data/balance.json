@@ -327,7 +327,14 @@
     "trustEveryHours": 6,
     "trustDelta": 1,
     "trustMinAffinity": 0,
-    "trustTraitMultipliers": { "kind": 1.5, "cold": 0.5, "cynic": 0.5 }
+    "trustTraitMultipliers": { "kind": 1.5, "cold": 0.5, "cynic": 0.5 },
+    "companySocialPerFriend": 2,
+    "companySocialPerAcquaintance": 0.5,
+    "companyAcquaintanceMinAffinity": 0,
+    "companySocialMax": 4,
+    "companyActivities": [ "Eating", "Resting", "Working" ],
+    "companyLabels": [ "friend", "best_friend" ],
+    "companyDistance": 4
   },
   "log": {
     "volatileDays": 7,

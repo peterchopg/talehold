@@ -29,8 +29,9 @@ namespace Talehold.Tests
         /// <summary>
         /// 5일째 아침, 주민 한 명만 남긴 세계. 런 시작부터 농사(기술 8)를 해 온 농부를
         /// 요리(기술 0, 흥미 없음)로 옮긴다. trait: "loyal"(충성 80) 또는 "rebel"(충성 20).
+        /// 기본 시각 12시는 요리사 직무 일과표의 근무 칸(점심 손님, 02 2.4)이다.
         /// </summary>
-        static (World world, Character c, LogEntry order) Reassigned(string trait, float loyalty, int hour = 10)
+        static (World world, Character c, LogEntry order) Reassigned(string trait, float loyalty, int hour = 12)
         {
             var world = NewRun.Create(_data, 11, "first_winter", RunPhase.Life);
             var c = world.Characters.All[0];
