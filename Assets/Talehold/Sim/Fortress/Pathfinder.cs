@@ -65,9 +65,9 @@ namespace Talehold.Sim.Fortress
 
         /// <summary>
         /// 출발 칸을 뺀, 도착 칸까지의 칸 목록. 출발 = 도착이면 빈 목록.
-        /// 출발·도착이 걸을 수 없거나 닿지 않으면 null.
+        /// 출발·도착이 걸을 수 없거나 닿지 않으면 null. maxExpand > 0이면 그만큼 칸을 펼쳐도 못 찾을 때 null(사람을 피하는 우회, 15.3).
         /// </summary>
-        public List<Tile> FindPath(Tile start, Tile goal, System.Predicate<Tile> blocked = null)
+        public List<Tile> FindPath(Tile start, Tile goal, System.Predicate<Tile> blocked = null, int maxExpand = 0)
         {
             if (!_grid.IsWalkable(start) || !_grid.IsWalkable(goal) || (goal != start && blocked?.Invoke(goal) == true)) return null;
             if (start == goal) return new List<Tile>();
@@ -86,6 +86,7 @@ namespace Talehold.Sim.Fortress
                 if (_closedStamp[node.Index] == _search || node.G != _g[node.Index]) continue; // 이미 처리했거나 낡은 항목
                 _closedStamp[node.Index] = _search;
                 if (node.Index == goalIndex) return Build(goalIndex);
+                if (maxExpand > 0 && --maxExpand == 0) return null; // 우회 탐색 상한
 
                 var tile = _grid.At(node.Index);
                 for (int dir = 0; dir < WalkableGrid.Directions.Count; dir++)

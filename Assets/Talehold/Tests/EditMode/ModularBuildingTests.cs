@@ -190,6 +190,26 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
+        public void Decor_EveryWalledFacilityHasRules_WithKnownFurnitureAndModels()
+        {
+            var cfg = Main3DConfig.Parse(File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Data", "view3d.json")));
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            var kinds = new HashSet<string>(data.Furniture.Select(f => f.Id));
+            foreach (var place in new[] { "canteen", "tavern", "quarters", "infirmary", "smithy", "storehouse", "keep" })
+            {
+                var rule = data.Decor.FirstOrDefault(r => r.Place == place);
+                Assert.IsNotNull(rule, "꾸밈 규칙 없음: " + place);
+                var types = rule.Near.Select(n => n.Type).Concat(rule.Corner).Concat(rule.Wall).ToList();
+                foreach (var n in rule.Near) Assert.IsTrue(kinds.Contains(n.Furniture), $"{place}: 곁 기준 가구 {n.Furniture}");
+                foreach (var t in types)
+                {
+                    Assert.IsTrue(kinds.Contains(t), $"{place}: furniture.json에 없는 꾸밈 {t}");
+                    Assert.IsTrue(cfg.FurnitureModels.ContainsKey(t), $"{place}: 3D 모델 표에 없는 꾸밈 {t}");
+                }
+            }
+        }
+
+        [Test]
         public void WithLook_OverridesOnlyWhatTheLookSets()
         {
             var baseCfg = new Main3DConfig.ModularConfig();

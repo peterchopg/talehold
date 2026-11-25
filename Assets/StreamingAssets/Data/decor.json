@@ -22,6 +22,140 @@
       "sacks",
       "crate"
     ],
-    "wallEvery": 3
+    "wallEvery": 3,
+    "maxDetour": 1,
+    "maxShare": 0.2
+  },
+  {
+    "place": "tavern",
+    "near": [
+      {
+        "furniture": "bar_counter",
+        "type": "keg_stack"
+      },
+      {
+        "furniture": "bar_counter",
+        "type": "barrel"
+      }
+    ],
+    "corner": [
+      "keg_stack",
+      "barrel",
+      "crate"
+    ],
+    "wall": [
+      "barrel",
+      "candle_stand",
+      "keg_stack",
+      "sacks"
+    ],
+    "wallEvery": 3,
+    "maxDetour": 1,
+    "maxShare": 0.2
+  },
+  {
+    "place": "quarters",
+    "near": [
+      {
+        "furniture": "bedroll",
+        "type": "chest"
+      }
+    ],
+    "corner": [
+      "candle_stand",
+      "crate"
+    ],
+    "wall": [
+      "chest",
+      "candle_stand"
+    ],
+    "wallEvery": 4,
+    "maxDetour": 1,
+    "maxShare": 0.2
+  },
+  {
+    "place": "infirmary",
+    "near": [
+      {
+        "furniture": "cot",
+        "type": "washbasin"
+      }
+    ],
+    "corner": [
+      "herb_shelf",
+      "crate"
+    ],
+    "wall": [
+      "herb_shelf",
+      "bucket"
+    ],
+    "wallEvery": 3,
+    "maxDetour": 1,
+    "maxShare": 0.2
+  },
+  {
+    "place": "smithy",
+    "near": [
+      {
+        "furniture": "anvil",
+        "type": "quench_trough"
+      },
+      {
+        "furniture": "forge",
+        "type": "coal_pile"
+      }
+    ],
+    "corner": [
+      "woodpile",
+      "crate",
+      "barrel"
+    ],
+    "wall": [
+      "barrel",
+      "crate",
+      "coal_pile"
+    ],
+    "wallEvery": 3,
+    "maxDetour": 1,
+    "maxShare": 0.2
+  },
+  {
+    "place": "storehouse",
+    "near": [],
+    "corner": [
+      "crate_stack",
+      "sacks"
+    ],
+    "wall": [
+      "crate_stack",
+      "sacks",
+      "barrel",
+      "crate"
+    ],
+    "wallEvery": 2,
+    "maxDetour": 1,
+    "maxShare": 0.2
+  },
+  {
+    "place": "keep",
+    "near": [
+      {
+        "furniture": "war_table",
+        "type": "candle_stand"
+      }
+    ],
+    "corner": [
+      "weapon_rack",
+      "barrel",
+      "crate_stack"
+    ],
+    "wall": [
+      "weapon_rack",
+      "crate",
+      "barrel"
+    ],
+    "wallEvery": 3,
+    "maxDetour": 1,
+    "maxShare": 0.2
   }
 ]

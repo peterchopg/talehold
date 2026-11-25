@@ -11,6 +11,13 @@ namespace Talehold.Data
         public List<string> Corner { get; set; } = new List<string>();
         public List<string> Wall { get; set; } = new List<string>();
         public int WallEvery { get; set; } = 3;
+        /// <summary>
+        /// 길 지키기 (15.3, 2026-11-25): 꾸밈 하나를 놓아 문에서 어떤 자리 칸까지의 걸음 수가 이만큼보다 더 늘면 놓지 않는다.
+        /// 음수면 검사하지 않는다.
+        /// </summary>
+        public int MaxDetour { get; set; } = -1;
+        /// <summary>밀도 상한: 이 건물 방 칸 중 꾸밈이 차지할 수 있는 몫(0~1). 0 이하면 상한 없음.</summary>
+        public float MaxShare { get; set; }
     }
 
     public sealed class DecorNearDef
@@ -65,12 +72,30 @@ namespace Talehold.Data
                 foreach (var o in Dirs4) taken.Add(new Tile(d[0] + o[0], d[1] + o[1]));
             }
 
+            // 길 지키기 기준: 꾸밈 전 문에서 자리 칸(앉거나 서서 일하는 칸, 침상처럼 가구 칸이 자리인 것 포함)까지 걸음 수
+            var seatTiles = new List<Tile>();
+            foreach (var f in list)
+            {
+                var ft = Find(types, f.Type);
+                if (ft == null) continue;
+                foreach (var s in ft.Seats)
+                    if (s.Offset != null && s.Offset.Length >= 2) seatTiles.Add(new Tile(f.Pos[0] + s.Offset[0], f.Pos[1] + s.Offset[1]));
+            }
+            var baseSteps = rule.MaxDetour >= 0 ? Steps(def, blocked) : null;
+            int floorCount = 0;
+            for (int y = def.Rect[1]; y < def.Rect[1] + def.Rect[3]; y++)
+                for (int x = def.Rect[0]; x < def.Rect[0] + def.Rect[2]; x++)
+                    if (IsFloor(def, new Tile(x, y))) floorCount++;
+            int cap = rule.MaxShare > 0f ? (int)Math.Floor(floorCount * rule.MaxShare) : int.MaxValue;
+
             bool Free(Tile t) => IsFloor(def, t) && !taken.Contains(t);
             bool TryPlace(string type, Tile t)
             {
                 if (Find(types, type) == null) return false;
+                if (result.Count >= cap) return false; // 밀도 상한
                 blocked.Add(t);
-                if (!AllRoomsReachable(def, blocked)) { blocked.Remove(t); return false; }
+                if (!AllRoomsReachable(def, blocked) || (baseSteps != null && !SeatsStayClose(def, blocked, seatTiles, baseSteps, rule.MaxDetour)))
+                { blocked.Remove(t); return false; }
                 taken.Add(t);
                 result.Add(new FurniturePlacementDef { Type = type, Pos = new[] { t.X, t.Y }, Place = def.Place });
                 return true;
@@ -142,6 +167,46 @@ namespace Talehold.Data
                     var t = new Tile(x, y);
                     if (IsFloor(def, t) && !blocked.Contains(t) && !seen.Contains(t)) return false;
                 }
+            return true;
+        }
+
+        /// <summary>문 칸에서 4방향으로 걸어 각 방·문 칸까지 걸음 수(막힌 칸은 지나지 않는다).</summary>
+        public static Dictionary<Tile, int> Steps(BuildingDef def, ICollection<Tile> blocked)
+        {
+            var dist = new Dictionary<Tile, int>();
+            var queue = new Queue<Tile>();
+            foreach (var d in def.Doors)
+            {
+                if (d == null || d.Length != 2) continue;
+                var t = new Tile(d[0], d[1]);
+                if (dist.ContainsKey(t)) continue;
+                dist[t] = 0;
+                queue.Enqueue(t);
+            }
+            while (queue.Count > 0)
+            {
+                var c = queue.Dequeue();
+                foreach (var o in Dirs4)
+                {
+                    var n = new Tile(c.X + o[0], c.Y + o[1]);
+                    if (dist.ContainsKey(n) || blocked.Contains(n)) continue;
+                    if (!IsFloor(def, n) && !def.IsDoor(n)) continue;
+                    dist[n] = dist[c] + 1;
+                    queue.Enqueue(n);
+                }
+            }
+            return dist;
+        }
+
+        /// <summary>길 지키기: 꾸밈 전에 닿던 자리 칸이 모두 여전히 닿고, 걸음 수가 maxDetour보다 더 늘지 않는가.</summary>
+        static bool SeatsStayClose(BuildingDef def, ICollection<Tile> blocked, List<Tile> seats, Dictionary<Tile, int> before, int maxDetour)
+        {
+            var now = Steps(def, blocked);
+            foreach (var s in seats)
+            {
+                if (!before.TryGetValue(s, out int b)) continue; // 원래 닿지 않던 칸(건물 밖 자리 등)
+                if (!now.TryGetValue(s, out int a) || a > b + maxDetour) return false;
+            }
             return true;
         }
 

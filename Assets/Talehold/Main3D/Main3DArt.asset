@@ -173,6 +173,42 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 375cae87530886f47aacf4acfe8b0f93, type: 3}
     material: {fileID: 2100000, guid: 6c4b79110dbfa7b43861f52da93fb878, type: 2}
     night: {fileID: 0}
+  - id: keg_stack
+    prefab: {fileID: 919132149155446097, guid: a46e786b44e4f404bb0f0349a503ad58, type: 3}
+    material: {fileID: 2100000, guid: c69acc3b34baa434683738adb245fabd, type: 2}
+    night: {fileID: 0}
+  - id: chest
+    prefab: {fileID: 919132149155446097, guid: 563728c12c67f2d4bb44ed256e5da9f0, type: 3}
+    material: {fileID: 2100000, guid: 89a4b7b132c990143850ca804eab44eb, type: 2}
+    night: {fileID: 0}
+  - id: candle_stand
+    prefab: {fileID: 919132149155446097, guid: 27127ef1dbe9c144295eaea2b33e261a, type: 3}
+    material: {fileID: 2100000, guid: c4dd0c67a7dee554eb815c0052482e9e, type: 2}
+    night: {fileID: 0}
+  - id: herb_shelf
+    prefab: {fileID: 919132149155446097, guid: 96c83f8f87064b84c9a55283a8b73864, type: 3}
+    material: {fileID: 2100000, guid: 4fece6fc44f35684e95465bae8634142, type: 2}
+    night: {fileID: 0}
+  - id: washbasin
+    prefab: {fileID: 919132149155446097, guid: 52847fe80346a14429ba2ec854d2b1e9, type: 3}
+    material: {fileID: 2100000, guid: debcf7e8a26b4ad4e82b5109496e33f2, type: 2}
+    night: {fileID: 0}
+  - id: quench_trough
+    prefab: {fileID: 919132149155446097, guid: 0aff8ed163543844eb756a93deaf78ed, type: 3}
+    material: {fileID: 2100000, guid: ee868735331e00846971fd5aecc37c9a, type: 2}
+    night: {fileID: 0}
+  - id: coal_pile
+    prefab: {fileID: 919132149155446097, guid: b064d450c10f72b4b87cfccc0a3f1bd7, type: 3}
+    material: {fileID: 2100000, guid: 8cd5d82ccac71ef44bfa213dd25fe3a5, type: 2}
+    night: {fileID: 0}
+  - id: crate_stack
+    prefab: {fileID: 919132149155446097, guid: 4e830f44010756248a5160fb9a2626f6, type: 3}
+    material: {fileID: 2100000, guid: 5e26d595bb8a2274696386baebe81879, type: 2}
+    night: {fileID: 0}
+  - id: war_table
+    prefab: {fileID: 919132149155446097, guid: 9a353efa57d28c340b53dec32d0bc03f, type: 3}
+    material: {fileID: 2100000, guid: dbc42f7b771bea34eaf72cb3fcd2e588, type: 2}
+    night: {fileID: 0}
   - id: dummy
     prefab: {fileID: 919132149155446097, guid: ddf7f9a238d60ab46b7dc7d2f6d9e97b, type: 3}
     material: {fileID: 2100000, guid: e1e8692c170f9c8448a55e680846af19, type: 2}

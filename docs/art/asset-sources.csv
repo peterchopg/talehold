@@ -326,3 +326,23 @@ Assets/Art3D/Trial2/Props/piece_banner/piece_banner.fbx,VARCO 3D 이미지→3D,
 Assets/Art3D/Trial2/Props/piece_sign_smithy/piece_sign_smithy.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/mod_piece_sign_smithy.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/piece_sign_infirmary/piece_sign_infirmary.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/mod_piece_sign_infirmary.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/piece_sign_storehouse/piece_sign_storehouse.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/mod_piece_sign_storehouse.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/modular/int_keg_stack.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 실내 소품 술통 세 개 2+1 더미,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/int_chest.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 실내 소품 쇠 테 두른 작은 궤짝,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/int_candle_stand.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 실내 소품 쇠 촛대(초 셋),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/int_herb_shelf.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 실내 소품 약초 다발·유리병·약단지 선반,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/int_washbasin.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 실내 소품 나무 받침대 위 놋 대야·물주전자·흰 천,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/int_quench_trough.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 실내 소품 대장간 담금용 물 통과 집게,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/int_coal_pile.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 실내 소품 나무 테두리 석탄 더미와 삽,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/int_crate_stack.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 실내 소품 나무 상자 셋 더미와 곡식 자루,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/int_war_table.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 실내 소품 지도 펼친 지휘 탁자,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/int_armor_stand.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 실내 소품 나무 갑옷 걸이의 사슬 갑옷·투구·방패,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/keg_stack/keg_stack.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/int_keg_stack.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/chest/chest.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/int_chest.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/candle_stand/candle_stand.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/int_candle_stand.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/herb_shelf/herb_shelf.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/int_herb_shelf.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/washbasin/washbasin.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/int_washbasin.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/quench_trough/quench_trough.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/int_quench_trough.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/coal_pile/coal_pile.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/int_coal_pile.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/crate_stack/crate_stack.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/int_crate_stack.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/war_table/war_table.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/int_war_table.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/armor_stand/armor_stand.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/int_armor_stand.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 400 · 형태 실패(걸이·투구 빠지고 조끼가 뜸, 두 번 같음) → 쓰지 않고 파일 지움 · Private · 11 Q11

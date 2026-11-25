@@ -89,7 +89,9 @@
   "movement": {
     "lifeSpeedBase": 0.6,
     "lifeSpeedPerAgi": 0.03,
-    "diagonalStepLength": 1.4
+    "diagonalStepLength": 1.4,
+    "detourSearchLimit": 400,
+    "blockedGiveUpTicks": 15
   },
   "ai": {
     "targets": { "helpRadius": 8, "helpAffinityWeight": 0.5, "outburstRadius": 4, "outburstBasisAffinity": -20, "outburstBasisMemories": ["Insulted", "Fought", "Abandoned"] },
