@@ -35,7 +35,7 @@ namespace Talehold.Tools.Editor
             "Props/piece_sign_tavern", "Props/piece_sign_infirmary", "Props/piece_sign_smithy", "Props/piece_sign_storehouse", "Props/piece_sign_workshop", "Props/piece_sign_armory", "Props/piece_banner",
             // 실내 꾸밈(09 9.0.6, View 전용)
             "Props/stool", "Props/sacks", "Props/cauldron", "Props/vegcrate",
-            "Props/keg_stack", "Props/chest", "Props/candle_stand", "Props/herb_shelf", "Props/washbasin", "Props/quench_trough", "Props/coal_pile", "Props/crate_stack", "Props/war_table",
+            "Props/keg_stack", "Props/chest", "Props/candle_stand", "Props/herb_shelf", "Props/washbasin", "Props/quench_trough", "Props/coal_pile", "Props/crate_stack", "Props/war_table", "Props/archery_target", "Props/produce_cart",
             "Props/dummy", "Props/bedroll", "Props/cot", "Props/table", "Props/bar_counter", "Props/stove", "Props/shelf", "Props/forge", "Props/stall", "Props/altar", "Props/workbench", "Props/weapon_rack",
             "Nature/pine", "Nature/oak", "Nature/maple", "Nature/maple_b", "Nature/rock", "Nature/grass_tuft",
         };
@@ -129,7 +129,11 @@ namespace Talehold.Tools.Editor
             }
             art.residents = residents.ToArray();
             art.residentController = BuildMain3DController();
-            art.groundLayers = new[] { "grass", "darkgrass", "dirt", "soil" }
+            // 땅 층(Main3DPlan.GroundNames 순). 마당 땅(모래·돌길)은 칠한 질감(Ground/{이름}.png)으로 처음 한 번 만든다.
+            foreach (var n in Main3DPlan.GroundNames)
+                if (AssetDatabase.LoadAssetAtPath<TerrainLayer>($"{T2Gen}/Layer_{n}.terrainlayer") == null)
+                    GroundLayer(n, new[] { "#b8a27a", "#a8916b" }, n.Length * 7, 4.0f);
+            art.groundLayers = Main3DPlan.GroundNames
                 .Select(n => AssetDatabase.LoadAssetAtPath<TerrainLayer>($"{T2Gen}/Layer_{n}.terrainlayer")).ToArray();
             art.terrainMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{T2Gen}/TerrainLit.mat");
             art.post = AssetDatabase.LoadAssetAtPath<VolumeProfile>($"{T2Gen}/Trial2Post.asset");

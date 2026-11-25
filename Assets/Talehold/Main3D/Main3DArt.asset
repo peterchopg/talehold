@@ -209,6 +209,14 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 9a353efa57d28c340b53dec32d0bc03f, type: 3}
     material: {fileID: 2100000, guid: dbc42f7b771bea34eaf72cb3fcd2e588, type: 2}
     night: {fileID: 0}
+  - id: archery_target
+    prefab: {fileID: 919132149155446097, guid: 689a62c1f729bef4dab34759ed20930b, type: 3}
+    material: {fileID: 2100000, guid: c1d634d7a364b754b8b278f6755f1ba6, type: 2}
+    night: {fileID: 0}
+  - id: produce_cart
+    prefab: {fileID: 919132149155446097, guid: 649da7a591821ac4ba55be8daa484214, type: 3}
+    material: {fileID: 2100000, guid: b805f970c696a0f41b5c54f793ecf478, type: 2}
+    night: {fileID: 0}
   - id: dummy
     prefab: {fileID: 919132149155446097, guid: ddf7f9a238d60ab46b7dc7d2f6d9e97b, type: 3}
     material: {fileID: 2100000, guid: e1e8692c170f9c8448a55e680846af19, type: 2}
@@ -336,6 +344,8 @@ MonoBehaviour:
   - {fileID: 8574412962073106934, guid: 3cd7f3aed2999be49b8d3195ea99db48, type: 2}
   - {fileID: 8574412962073106934, guid: 18c72f64207dc114ba8da2dfd4008c2a, type: 2}
   - {fileID: 8574412962073106934, guid: c51a9718198c5734caed1f68ac1468d4, type: 2}
+  - {fileID: 8574412962073106934, guid: 5a7c45b1470991f4ca6da6d7d150ea19, type: 2}
+  - {fileID: 8574412962073106934, guid: b090e54b021636045be2b93e07abd639, type: 2}
   terrainMaterial: {fileID: 2100000, guid: 7b02277cb69fe8849ac1c760c9d98c08, type: 2}
   post: {fileID: 11400000, guid: 6425e4793aba3014ebc97dc442cd07d8, type: 2}
   selection: {fileID: 2100000, guid: 19895acaed8f0e343b700afbfb38c6fc, type: 2}
