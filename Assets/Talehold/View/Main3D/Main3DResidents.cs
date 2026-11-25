@@ -24,11 +24,15 @@ namespace Talehold.View.Main3D
             public Vector3 Facing = Vector3.back;
             public string Clip;
             public float Height;
+            /// <summary>손에 든 물건(20.3)과 그 동작.</summary>
+            public GameObject Held;
+            public string HeldMotion;
         }
 
         readonly List<Figure> _figures = new List<Figure>();
         GameData _data;
         Main3DConfig _cfg;
+        Main3DArt _art;
         Main3DCamera _cam;
         long _lastTick = long.MinValue;
         Transform _ring;
@@ -37,7 +41,7 @@ namespace Talehold.View.Main3D
 
         public void Build(World world, GameData data, Main3DArt art, Main3DConfig cfg, Main3DCamera cam)
         {
-            _data = data; _cfg = cfg; _cam = cam;
+            _data = data; _cfg = cfg; _cam = cam; _art = art;
             foreach (var c in world.Characters.All.OrderBy(c => c.Id.Value))
             {
                 string modelId = Main3DPlan.ModelOf(c.ArchetypeId, c.RaceId, id => art.Resident(id) != null, cfg.Species, cfg.defaultModel);
@@ -124,6 +128,15 @@ namespace Talehold.View.Main3D
                     if (!f.Animator.HasState(0, hash)) { clip = _cfg.defaultClip; hash = Animator.StringToHash(clip); }
                     if (clip != f.Clip) f.Animator.CrossFadeInFixedTime(hash, f.Clip == null ? 0f : 0.2f);
                     f.Clip = clip;
+                }
+                // 손에 든 물건(20.3): 동작이 바뀔 때만 바꿔 단다
+                var held = battle == null ? _cfg.HeldOf(motion) : null;
+                string heldMotion = held?.motion;
+                if (heldMotion != f.HeldMotion)
+                {
+                    if (f.Held != null) Destroy(f.Held);
+                    f.Held = held != null ? HeldItems.Attach(f.Animator, _art, held) : null;
+                    f.HeldMotion = heldMotion;
                 }
                 if (selected == c.Id) { _ring.gameObject.SetActive(true); _ring.position = feet + new Vector3(0, 0.02f, 0); }
             }

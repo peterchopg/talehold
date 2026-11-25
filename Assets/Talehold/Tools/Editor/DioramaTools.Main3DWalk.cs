@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Talehold.View.Main3D;
@@ -194,10 +194,18 @@ namespace Talehold.Tools.Editor
             var rt = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             cam.targetTexture = rt;
             var read = new Texture2D(size, size, TextureFormat.RGB24, false);
+            // -frameHeld: 클립마다 손 소품 동작 이름(20.3, 쉼표로 클립과 같은 순서, 빈 칸이면 없음)
+            var heldNames = (Arg("-frameHeld") ?? "").Split(',');
+            var cfgHeld = Main3DConfig.Load();
+            int clipIndex = -1;
+            GameObject heldGo = null;
             foreach (var name in (Arg("-frameClips") ?? "idle,walk").Split(','))
             {
+                clipIndex++;
                 var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{M3Motions}/{name}.anim");
                 if (clip == null) { Debug.LogWarning("[Main3D] 프레임: 클립 없음 " + name); continue; }
+                if (heldGo != null) Object.DestroyImmediate(heldGo);
+                heldGo = clipIndex < heldNames.Length ? HeldItems.Attach(anim, art, cfgHeld.HeldOf(heldNames[clipIndex])) : null;
                 string dir = Path.Combine(outDir, name.Replace('/', '_'));
                 Directory.CreateDirectory(dir);
                 var set = AnimationUtility.GetAnimationClipSettings(clip);

@@ -299,6 +299,23 @@ namespace Talehold.Tests.EditMode
         }
 
         [Test]
+        public void HeldItems_KnownMotionsAndGrips()
+        {
+            var cfg = Main3DConfig.Parse(File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Data", "view3d.json")));
+            Assert.Greater(cfg.heldItems.Length, 5);
+            foreach (var h in cfg.heldItems)
+            {
+                Assert.IsTrue(cfg.Clips.ContainsKey(h.motion), "동작 표에 없는 동작: " + h.motion);
+                CollectionAssert.Contains(new[] { "right", "left", "both", "shoulder" }, h.grip, h.motion);
+                Assert.Greater(h.height, 0f, h.motion);
+                Assert.AreSame(h, cfg.HeldOf(h.motion));
+            }
+            Assert.IsNull(cfg.HeldOf("idle"), "서 있을 때는 빈손");
+            Assert.AreEqual(UnityEngine.HumanBodyBones.LeftHand, HeldItems.BoneOf("left"));
+            Assert.AreEqual(UnityEngine.HumanBodyBones.Chest, HeldItems.BoneOf("both"));
+        }
+
+        [Test]
         public void CornerTowers_FourCornersRiseAboveParapet()
         {
             var keep = new BuildingDef { Place = "keep", Rect = new[] { 27, 25, 11, 11 }, Doors = new List<int[]> { new[] { 32, 35 } } };

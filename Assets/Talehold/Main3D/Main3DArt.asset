@@ -229,6 +229,58 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 00e622ae1ffb0dd419cb75cf40f9c34c, type: 3}
     material: {fileID: 2100000, guid: 870ee45d88d164845ac4ae03cac4f876, type: 2}
     night: {fileID: 0}
+  - id: hand_mug
+    prefab: {fileID: 919132149155446097, guid: b6d48a4a27391184ab3ac4fab281aa0b, type: 3}
+    material: {fileID: 2100000, guid: 66b4f70450b52994daf4e2135b00a61d, type: 2}
+    night: {fileID: 0}
+  - id: hand_bowl
+    prefab: {fileID: 919132149155446097, guid: 319eed2021279834c9229676e5dd1b83, type: 3}
+    material: {fileID: 2100000, guid: 096f51dab5565444aa763787c3acd980, type: 2}
+    night: {fileID: 0}
+  - id: hand_sword
+    prefab: {fileID: 919132149155446097, guid: eba27be282a1c3441a73e403f943c2fb, type: 3}
+    material: {fileID: 2100000, guid: b8cf94149d4e7084799d1eff988911fd, type: 2}
+    night: {fileID: 0}
+  - id: hand_hammer
+    prefab: {fileID: 919132149155446097, guid: c5da0be4ffcbf2d499d8e3e6ad5062d9, type: 3}
+    material: {fileID: 2100000, guid: ea0dfbe2246f3fd42a5daa076f9853b9, type: 2}
+    night: {fileID: 0}
+  - id: hand_saw
+    prefab: {fileID: 919132149155446097, guid: 40bdcd89ab470984c93962c1992e2785, type: 3}
+    material: {fileID: 2100000, guid: adc8922f13f232242a752615049a7f72, type: 2}
+    night: {fileID: 0}
+  - id: hand_ladle
+    prefab: {fileID: 919132149155446097, guid: 0a172a478c77ea7438c1cc7c97820ebc, type: 3}
+    material: {fileID: 2100000, guid: 59b7d166ec9a2424bb90363b2dbcf0ff, type: 2}
+    night: {fileID: 0}
+  - id: hand_basket
+    prefab: {fileID: 919132149155446097, guid: a0c47adf840bc5f479341b5bd4d34b24, type: 3}
+    material: {fileID: 2100000, guid: dc026acb96532984eba7d4b6e046c8e7, type: 2}
+    night: {fileID: 0}
+  - id: hand_planks
+    prefab: {fileID: 919132149155446097, guid: 25264582a82dc414598d0cdb71f848d8, type: 3}
+    material: {fileID: 2100000, guid: b13ff80155fc51a45863c587038893b5, type: 2}
+    night: {fileID: 0}
+  - id: hand_bandage
+    prefab: {fileID: 919132149155446097, guid: 2e4aeb08084be9b4ab01850f2f46e043, type: 3}
+    material: {fileID: 2100000, guid: 4b3bd213ee879ea42b9e4dd1c2913a66, type: 2}
+    night: {fileID: 0}
+  - id: hand_sack
+    prefab: {fileID: 919132149155446097, guid: e8f16c00e500374418b4e2f2d26b2e5c, type: 3}
+    material: {fileID: 2100000, guid: e1ce950f767fd634ebaf03af264b621b, type: 2}
+    night: {fileID: 0}
+  - id: weapon_rack_empty
+    prefab: {fileID: 919132149155446097, guid: 5887c35d98430924bbc9f2cc953e52f7, type: 3}
+    material: {fileID: 2100000, guid: 83ab8072ea32eaf41a8c3ea016931682, type: 2}
+    night: {fileID: 0}
+  - id: table_empty
+    prefab: {fileID: 919132149155446097, guid: a4926c34b50d32e4fb20c7e81d85ba63, type: 3}
+    material: {fileID: 2100000, guid: cf014b6fad6fe094293a791a432ef8e7, type: 2}
+    night: {fileID: 0}
+  - id: bar_counter_empty
+    prefab: {fileID: 919132149155446097, guid: 42b847599a383674ea18a855a8ffd8ad, type: 3}
+    material: {fileID: 2100000, guid: a26f119745243a341ad6ecdf00457874, type: 2}
+    night: {fileID: 0}
   - id: dummy
     prefab: {fileID: 919132149155446097, guid: ddf7f9a238d60ab46b7dc7d2f6d9e97b, type: 3}
     material: {fileID: 2100000, guid: e1e8692c170f9c8448a55e680846af19, type: 2}
