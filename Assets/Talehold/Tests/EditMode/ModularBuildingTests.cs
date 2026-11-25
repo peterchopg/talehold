@@ -305,12 +305,21 @@ namespace Talehold.Tests.EditMode
             Assert.Greater(cfg.heldItems.Length, 5);
             foreach (var h in cfg.heldItems)
             {
-                Assert.IsTrue(cfg.Clips.ContainsKey(h.motion), "동작 표에 없는 동작: " + h.motion);
-                CollectionAssert.Contains(new[] { "right", "left", "both", "shoulder" }, h.grip, h.motion);
-                Assert.Greater(h.height, 0f, h.motion);
-                Assert.AreSame(h, cfg.HeldOf(h.motion));
+                string key = h.item ?? h.motion;
+                if (h.item != null) Assert.AreSame(h, cfg.HeldOfItem(h.item), "든 도구 규칙(20.3 1b단계)");
+                else
+                {
+                    Assert.IsTrue(cfg.Clips.ContainsKey(h.motion), "동작 표에 없는 동작: " + h.motion);
+                    Assert.AreSame(h, cfg.HeldOf(h.motion));
+                }
+                CollectionAssert.Contains(new[] { "right", "left", "both", "shoulder" }, h.grip, key);
+                Assert.Greater(h.height, 0f, key);
             }
             Assert.IsNull(cfg.HeldOf("idle"), "서 있을 때는 빈손");
+            Assert.IsNull(cfg.HeldOf("practice"), "연습의 검은 동작이 아니라 걸이에서 꺼낸 도구로 든다");
+            var rack = cfg.RackOf("sword");
+            Assert.IsNotNull(rack, "검 걸이 보기");
+            Assert.IsNotNull(cfg.HeldOfItem(rack.item), "걸이 도구는 손에도 붙는다");
             Assert.AreEqual(UnityEngine.HumanBodyBones.LeftHand, HeldItems.BoneOf("left"));
             Assert.AreEqual(UnityEngine.HumanBodyBones.Chest, HeldItems.BoneOf("both"));
         }

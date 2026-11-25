@@ -126,6 +126,7 @@
     "exemptActivities": ["Eating", "Sleeping"],
     "burdenInputMax": 25
   },
+  "tools": { "handleMinutes": 2, "handleMotion": "reach" },
   "seats": { "distanceWeight": 0.5, "relationWeight": 6, "motiveWeight": 8, "habitBonus": 3, "habitUses": 5, "frictionAffinity": -0.5, "friendLabels": ["friend", "best_friend"], "mournDays": 7, "mournPenalty": 3, "mournPenaltyFriend": 10, "socialActivities": ["Eating", "Resting", "Sleeping"] },
   "relations": {
     "decayStartDays": 3,

@@ -190,6 +190,7 @@ namespace Talehold.View.Main3D
                 _map.Rebuild(_runner.World.Map.Def, _runner.Data.Balance.PlaceholderArt, _runner.Data.Balance.World3d);
             }
             _map.UpdateConstruction(_runner.World); // 공사 단계가 바뀔 때만 다시 짓는다(09 9.0.6 공사)
+            _map.UpdateRacks(_runner.World); // 걸이에 남은 도구(20.3 1b단계)
             HandleInput();
             Refresh(false);
         }

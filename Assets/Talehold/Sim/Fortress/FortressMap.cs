@@ -55,6 +55,8 @@ namespace Talehold.Sim.Fortress
         bool[] _inside;
         bool _ownDef;
         readonly IReadOnlyList<FurnitureDef> _furniture;
+        /// <summary>가구 정의 (도구 걸이 찾기, 20.3 1b단계).</summary>
+        public IReadOnlyList<FurnitureDef> FurnitureTypes => _furniture;
         readonly IReadOnlyList<MapScenery.Prop> _trees;
         readonly IReadOnlyList<Tile> _rocks;
         /// <summary>막을 후보 마당 소품 칸(solidKinds, y·x 순). 막기 검사를 통과한 것만 막는다 (15.3).</summary>

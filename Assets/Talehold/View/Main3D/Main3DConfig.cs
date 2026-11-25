@@ -117,6 +117,8 @@ namespace Talehold.View.Main3D
         public sealed class HeldItem
         {
             public string motion, model, grip = "right";
+            /// <summary>든 도구(Character.Tool, 20.3 1b단계)로 고르는 규칙이면 도구 종류. 동작 규칙보다 먼저 본다.</summary>
+            public string item;
             /// <summary>뼈에 맞출 점: center(모델 가운데) · pivot(모델 원점 = VARCO 피벗 바닥, 연장의 손잡이 끝).</summary>
             public string anchor = "center";
             /// <summary>쥐는 점: 모델 자기 좌표 범위 안의 비율(0~1, x·y·z). 있으면 anchor 대신 이 점을 손 뼈에 맞춘다(검 손잡이, 망치 자루 끝).</summary>
@@ -135,6 +137,30 @@ namespace Talehold.View.Main3D
         {
             if (motion == null) return null;
             for (int i = 0; i < heldItems.Length; i++) if (heldItems[i].motion == motion) return heldItems[i];
+            return null;
+        }
+
+        /// <summary>든 도구의 손 소품 규칙(20.3 1b단계). 없으면 null(매 프레임 부름, 할당 없음).</summary>
+        public HeldItem HeldOfItem(string item)
+        {
+            if (item == null) return null;
+            for (int i = 0; i < heldItems.Length; i++) if (heldItems[i].item == item) return heldItems[i];
+            return null;
+        }
+
+        /// <summary>도구 걸이 보기(20.3 1b단계): 도구 종류 → 빈 걸이 모델, 꽂힌 도구 모델·높이, 칸이 퍼지는 폭(걸이 폭 비율), 바닥에서 띄우는 높이.</summary>
+        [Serializable]
+        public sealed class ToolRackLook
+        {
+            public string item, empty, model;
+            public float height = 0.9f, spread = 0.7f, lift = 0.1f;
+        }
+        public ToolRackLook[] toolRacks = new ToolRackLook[0];
+
+        public ToolRackLook RackOf(string item)
+        {
+            if (item == null) return null;
+            for (int i = 0; i < toolRacks.Length; i++) if (toolRacks[i].item == item) return toolRacks[i];
             return null;
         }
 

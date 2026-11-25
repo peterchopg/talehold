@@ -86,6 +86,8 @@ namespace Talehold.Data
         public LogBalance Log { get; set; } = new LogBalance();
         /// <summary>사교적 자리 고르기·단골 자리 (15.3).</summary>
         public SeatsBalance Seats { get; set; } = new SeatsBalance();
+        /// <summary>도구 꺼내기·돌려놓기 (20.3 1b단계).</summary>
+        public ToolsBalance Tools { get; set; } = new ToolsBalance();
         /// <summary>직무 불만과 생활 태업 (04 4.9 생활 명령, 단계 14a).</summary>
         public GrievanceBalance Grievance { get; set; } = new GrievanceBalance();
         /// <summary>치료 (03 3.9, 04 단계 9b).</summary>
@@ -119,6 +121,13 @@ namespace Talehold.Data
         public List<string> ExemptActivities { get; set; } = new List<string>();
         /// <summary>마음의 짐 입력(self.burden)이 1이 되는 크기 (17.2 N1).</summary>
         public float BurdenInputMax { get; set; } = 25f;
+    }
+
+    /// <summary>balance.json의 tools 블록 (20.3 1b단계): 걸이에서 손을 뻗는 시간(분)과 그동안의 View 동작.</summary>
+    public sealed class ToolsBalance
+    {
+        public int HandleMinutes { get; set; } = 2;
+        public string HandleMotion { get; set; } = "reach";
     }
 
     /// <summary>balance.json의 seats 블록 (15.3 사교적 자리 고르기·단골 자리). 기본값은 명세 값.</summary>

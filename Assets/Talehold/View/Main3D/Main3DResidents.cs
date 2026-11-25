@@ -107,6 +107,8 @@ namespace Talehold.View.Main3D
                 var seat = battle == null && c.Action != null && c.Action.Performing ? world.Map?.Seats.Of(c.Id) : null;
                 if (partner != null && partner.Root.gameObject.activeSelf && (partner.Root.position - feet).sqrMagnitude > 1e-4f) f.Facing = partner.Root.position - feet;
                 else if (walking) f.Facing = move;
+                else if (battle == null && c.Action?.Errand != null && c.Action.ErrandUntil >= 0) // 걸이 앞에서 손을 뻗는 동안 걸이를 본다(20.3 1b단계)
+                    f.Facing = World3dPlan.ToWorld(c.Action.Errand.Rack.X, c.Action.Errand.Rack.Y) - feet;
                 else if (seat != null) f.Facing = World3dPlan.ToWorld(seat.Facing.X, seat.Facing.Y);
                 f.Facing.y = 0;
                 if (f.Facing.sqrMagnitude > 1e-6f)
@@ -129,9 +131,9 @@ namespace Talehold.View.Main3D
                     if (clip != f.Clip) f.Animator.CrossFadeInFixedTime(hash, f.Clip == null ? 0f : 0.2f);
                     f.Clip = clip;
                 }
-                // 손에 든 물건(20.3): 동작이 바뀔 때만 바꿔 단다
-                var held = battle == null ? _cfg.HeldOf(motion) : null;
-                string heldMotion = held?.motion;
+                // 손에 든 물건(20.3): 든 도구(1b단계)가 먼저, 없으면 동작 규칙. 바뀔 때만 바꿔 단다
+                var held = battle == null ? (_cfg.HeldOfItem(c.Tool?.Item) ?? _cfg.HeldOf(motion)) : null;
+                string heldMotion = held == null ? null : held.item ?? held.motion;
                 if (heldMotion != f.HeldMotion)
                 {
                     if (f.Held != null) Destroy(f.Held);

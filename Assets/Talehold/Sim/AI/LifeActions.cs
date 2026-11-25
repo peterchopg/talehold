@@ -34,6 +34,13 @@ namespace Talehold.Sim.AI
         /// <summary>상호작용이 끝나는 틱 (interact). 시작 전에는 −1.</summary>
         public long InteractUntil { get; internal set; } = -1;
 
+        /// <summary>걷기 전에 들를 걸이 (20.3 1b단계). 없으면 null.</summary>
+        public ToolErrand Errand { get; internal set; }
+        /// <summary>걸이 앞에서 손을 뻗기를 마치는 틱. 아직 닿지 않았으면 −1.</summary>
+        public long ErrandUntil { get; internal set; } = -1;
+        /// <summary>들른 뒤 걸어갈 칸 (정해 둔 자리). 없으면 그 자리에서 수행.</summary>
+        public Tile? ThenTo { get; internal set; }
+
         public bool Performing => PerformStartTick >= 0;
 
         public ActionState(ActionDef def, long startTick)
@@ -101,6 +108,13 @@ namespace Talehold.Sim.AI
                 var a = c.Action;
                 if (c.Status != CharacterStatus.Active || a == null || a.Completed) continue;
                 var exec = a.Def.Exec;
+
+                // 걸이 들르기 (20.3 1b단계): 도구를 꺼내거나 돌려놓은 뒤 정해 둔 자리로 걷는다
+                if (a.Errand != null)
+                {
+                    if (c.BusyUntilTick <= now) StepErrand(world, c, a, now);
+                    continue;
+                }
 
                 if (a.FarmTask.HasValue && (!world.Farm.CanContinue(world, c, a.FarmTask.Value) ||
                     (!c.Move.Moving && c.Position != a.FarmTask.Value.Stand)))
@@ -245,6 +259,62 @@ namespace Talehold.Sim.AI
             Complete(world, c, a);
         }
 
+        /// <summary>걸이 앞에 닿으면 handleMinutes 동안 손을 뻗고 도구를 옮긴다. 닿지 못했으면 건너뛴다.</summary>
+        void StepErrand(World world, Character c, ActionState a, long now)
+        {
+            if (c.Move.Moving) return;
+            var e = a.Errand;
+            if (c.Position != e.Stand) { ToolRacks.Skip(c, e); NextLeg(world, c, a, _data, e.Kind == ToolErrandKind.Return); return; }
+            if (a.ErrandUntil < 0)
+            {
+                a.ErrandUntil = now + _data.Balance.Tools.HandleMinutes;
+                c.Activity = Activity.Idle;
+                return;
+            }
+            if (now < a.ErrandUntil) return;
+            ToolRacks.Apply(world, c, e);
+            NextLeg(world, c, a, _data, e.Kind == ToolErrandKind.Return);
+        }
+
+        /// <summary>들르기 다음: 돌려놓은 뒤 꺼낼 곳이 있으면 또 들르고(꺼내기를 건너뛴 뒤에는 다시 꺼내러 가지 않는다), 아니면 정해 둔 자리로 걷는다.</summary>
+        static void NextLeg(World world, Character c, ActionState a, GameData data, bool allowFetch)
+        {
+            a.Errand = null;
+            a.ErrandUntil = -1;
+            if (allowFetch && BeginErrand(world, c, a, data, a.ThenTo)) return;
+            var to = a.ThenTo;
+            a.ThenTo = null;
+            if (to.HasValue && to.Value != c.Position && MovementSystem.StartMove(world, c, to.Value)) return;
+            c.Move.Clear();
+        }
+
+        /// <summary>
+        /// 들를 걸이가 있으면 그쪽으로 걷기 시작한다 (20.3 1b단계). 길이 없으면 건너뛰고(돌려놓기는 돌아간 것으로 본다) 다음 들를 곳을 본다.
+        /// 들르기를 시작했으면 참.
+        /// </summary>
+        static bool BeginErrand(World world, Character c, ActionState state, GameData data, Tile? then)
+        {
+            string tool = state.Def.Exec.Tool;
+            string place = tool == null ? null : PlaceOf(world, state.Def.Exec, c, data);
+            var e = ToolRacks.Plan(world, c, tool, place);
+            while (e != null)
+            {
+                bool there = c.Position == e.Stand && !c.Move.Moving;
+                if (there) c.Move.Clear();
+                if (there || MovementSystem.StartMove(world, c, e.Stand))
+                {
+                    state.Errand = e;
+                    state.ErrandUntil = -1;
+                    state.ThenTo = then;
+                    return true;
+                }
+                ToolRacks.Skip(c, e);
+                if (e.Kind != ToolErrandKind.Return) return false;
+                e = ToolRacks.Plan(world, c, tool, place);
+            }
+            return false;
+        }
+
         static void Finish(Character c, ActionState a)
         {
             c.Activity = Activity.Idle;
@@ -317,16 +387,19 @@ namespace Talehold.Sim.AI
             {
                 var task = farmTask.Value;
                 if (world.Map.Seats.ReserveAt(world.Farm.Place, nameof(Activity.Working), task.Stand, c, state) &&
-                    MovementSystem.StartMove(world, c, task.Stand)) return state;
+                    (BeginErrand(world, c, state, data, task.Stand) || MovementSystem.StartMove(world, c, task.Stand))) return state;
                 c.Move.Clear();
                 world.Map.Seats.Release(c.Id);
                 Finish(c, state);
                 return state;
             }
 
-            var target = def.Exec.Kind == ExecKinds.Interact || def.Exec.Kind == ExecKinds.Follow || def.Exec.Kind == ExecKinds.Treat
+            bool targeted = def.Exec.Kind == ExecKinds.Interact || def.Exec.Kind == ExecKinds.Follow || def.Exec.Kind == ExecKinds.Treat;
+            var target = targeted
                 ? (actionTarget.HasValue ? world.Characters.Get(actionTarget.Value)?.Position : null)
                 : Destination(world, c, def.Exec, data, state);
+            // 걸이 들르기 (20.3 1b단계): 대상에게 가는 행동은 든 도구를 그대로 들고 간다
+            if (!targeted && BeginErrand(world, c, state, data, target)) return state;
             if (target.HasValue && target.Value != c.Position && MovementSystem.StartMove(world, c, target.Value)) return state;
             c.Move.Clear(); // 지금 자리에서 수행
             return state;
