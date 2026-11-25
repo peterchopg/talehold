@@ -90,6 +90,8 @@ namespace Talehold.Data
         /// <summary>맵 파일에 직접 적힌 건물·가구(시설 것이 아닌 것).</summary>
         [JsonIgnore] public List<BuildingDef> OwnBuildings { get; set; }
         [JsonIgnore] public List<FurniturePlacementDef> OwnFurniture { get; set; }
+        /// <summary>세우지 않은 울타리 변(입구): (x, y, 방향). Sim이 정하고 View는 그리지 않는다 (15 울타리).</summary>
+        [JsonIgnore] public HashSet<(int x, int y, int dir)> OpenFences { get; set; } = new HashSet<(int x, int y, int dir)>();
         /// <summary>시설 슬롯을 더하기 전 맵 파일의 구역 슬롯 (Zones와 같은 순서).</summary>
         [JsonIgnore] public List<List<int[]>> OwnZoneSlots { get; set; }
 
@@ -110,6 +112,7 @@ namespace Talehold.Data
         public MapDef CloneForRun()
         {
             var m = (MapDef)MemberwiseClone();
+            m.OpenFences = new HashSet<(int x, int y, int dir)>(); // 런마다 따로 (15 울타리)
             m.Buildings = new List<BuildingDef>(Buildings);
             m.Furniture = new List<FurniturePlacementDef>(Furniture);
             if (OwnBuildings != null) m.OwnBuildings = new List<BuildingDef>(OwnBuildings);
@@ -156,16 +159,49 @@ namespace Talehold.Data
         public const int StraightDirections = 4;
 
         readonly bool[] _cells;
+        /// <summary>칸마다 직선 4방향 벽(비트 0 북·1 동·2 남·3 서). 울타리 (15 울타리, 21.5 묶음 1). 없으면 null.</summary>
+        readonly byte[] _walls;
 
         public int Width { get; }
         public int Height { get; }
 
-        public WalkableGrid(int width, int height, bool[] cells)
+        public WalkableGrid(int width, int height, bool[] cells) : this(width, height, cells, null) { }
+
+        WalkableGrid(int width, int height, bool[] cells, byte[] walls)
         {
             if (cells.Length != width * height) throw new ArgumentException("cells 길이가 폭 × 높이와 다릅니다");
             Width = width;
             Height = height;
             _cells = (bool[])cells.Clone();
+            _walls = walls == null ? null : (byte[])walls.Clone();
+        }
+
+        /// <summary>칸 from과 dir(직선 0~3) 이웃 사이에 벽이 있는가.</summary>
+        public bool HasWall(Tile from, int dir) => _walls != null && InBounds(from) && (_walls[Index(from)] & (1 << dir)) != 0;
+
+        public bool HasWalls => _walls != null;
+
+        /// <summary>벽을 더한 새 격자. 벽은 (칸, 직선 방향)이고 양쪽 칸 모두에 적는다.</summary>
+        public WalkableGrid WithWalls(IEnumerable<(Tile tile, int dir)> walls)
+        {
+            var w = _walls == null ? new byte[_cells.Length] : (byte[])_walls.Clone();
+            foreach (var (t, dir) in walls)
+            {
+                if (dir < 0 || dir >= StraightDirections) continue;
+                var d = Directions[dir];
+                var n = new Tile(t.X + d.X, t.Y + d.Y);
+                if (InBounds(t)) w[Index(t)] |= (byte)(1 << dir);
+                if (InBounds(n)) w[Index(n)] |= (byte)(1 << ((dir + 2) % 4));
+            }
+            return new WalkableGrid(Width, Height, _cells, w);
+        }
+
+        /// <summary>이웃 칸으로 한 걸음(직선·대각선) 갈 수 있는가. 이웃이 아니면 false.</summary>
+        public bool CanMove(Tile from, Tile to)
+        {
+            for (int dir = 0; dir < Directions.Count; dir++)
+                if (from.X + Directions[dir].X == to.X && from.Y + Directions[dir].Y == to.Y) return CanStep(from, dir);
+            return false;
         }
 
         /// <summary>base64 비트맵을 푼다. 형식이 틀리면 InvalidDataException.</summary>
@@ -210,16 +246,23 @@ namespace Talehold.Data
             var cells = (bool[])_cells.Clone();
             foreach (var tile in obstacles)
                 if (InBounds(tile)) cells[Index(tile)] = false;
-            return new WalkableGrid(Width, Height, cells);
+            return new WalkableGrid(Width, Height, cells, _walls);
         }
 
-        /// <summary>from에서 dir 방향으로 한 칸 갈 수 있는가. 대각선은 양옆 직선 칸이 둘 다 걸을 수 있어야 한다.</summary>
+        /// <summary>
+        /// from에서 dir 방향으로 한 칸 갈 수 있는가. 대각선은 양옆 직선 칸이 둘 다 걸을 수 있어야 한다.
+        /// 벽(울타리)은 넘지 못한다: 대각선은 지나는 네 변 중 어느 것에도 벽이 없어야 한다.
+        /// </summary>
         public bool CanStep(Tile from, int dir)
         {
             var d = Directions[dir];
             if (!IsWalkable(new Tile(from.X + d.X, from.Y + d.Y))) return false;
-            if (dir < StraightDirections) return true;
-            return IsWalkable(new Tile(from.X + d.X, from.Y)) && IsWalkable(new Tile(from.X, from.Y + d.Y));
+            if (dir < StraightDirections) return !HasWall(from, dir);
+            if (!IsWalkable(new Tile(from.X + d.X, from.Y)) || !IsWalkable(new Tile(from.X, from.Y + d.Y))) return false;
+            if (_walls == null) return true;
+            int h = d.X > 0 ? 1 : 3, v = d.Y > 0 ? 2 : 0; // 가로(동·서)·세로(남·북) 방향
+            return !HasWall(from, h) && !HasWall(from, v) &&
+                   !HasWall(new Tile(from.X + d.X, from.Y), v) && !HasWall(new Tile(from.X, from.Y + d.Y), h);
         }
 
         /// <summary>start에서 걸어서 닿는 칸 표시. start가 막혀 있으면 모두 false.</summary>

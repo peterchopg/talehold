@@ -13,6 +13,11 @@ namespace Talehold.Sim.Fortress
         public int Next { get; private set; }
         public float Progress { get; private set; }
         internal int Waiting { get; set; }
+        /// <summary>이번 이동에서 비킨 횟수 (15 마주쳐 비키기). 새 이동(StartMove)에서 0.</summary>
+        internal int Yields { get; set; }
+        /// <summary>비킨 칸과 그 칸에서 더 기다릴 틱.</summary>
+        internal Tile? PauseAt { get; set; }
+        internal int PauseTicks { get; set; }
 
         public bool Moving => Path != null && Next < Path.Count;
         public Tile? NextTile => Moving ? Path[Next] : (Tile?)null;
@@ -36,6 +41,7 @@ namespace Talehold.Sim.Fortress
 
         internal void Clear()
         {
+            PauseAt = null;
             Path = null;
             Next = 0;
             Progress = 0f;
@@ -111,6 +117,8 @@ namespace Talehold.Sim.Fortress
             var from = move.NextTile ?? c.Position;
             var path = world.Map.Pathfinder.FindPath(from, goal);
             if (path == null) return false;
+            move.Yields = 0;
+            move.PauseAt = null;
 
             if (move.NextTile.HasValue)
             {
@@ -139,35 +147,58 @@ namespace Talehold.Sim.Fortress
             void Add(Tile t) => occupied[t] = occupied.TryGetValue(t, out int count) ? count + 1 : 1;
             void Remove(Tile t) { if (occupied[t] == 1) occupied.Remove(t); else occupied[t]--; }
             Tile? Reserved(Character c) => c.Move.Progress > 0f ? c.Move.NextTile : null;
+            var standing = new Dictionary<Tile, Character>(); // 칸에 선 사람 (마주쳐 비키기, 15)
             foreach (var c in world.Characters.Present())
             {
                 if (c.Status != CharacterStatus.Active) continue;
                 Add(c.Position);
                 if (Reserved(c) is Tile tile) Add(tile);
+                if (!standing.ContainsKey(c.Position)) standing[c.Position] = c;
             }
             foreach (var c in world.Characters.Present())
             {
                 if (c.Status != CharacterStatus.Active || !c.Move.Moving) continue;
                 Remove(c.Position);
                 if (Reserved(c) is Tile reserved) Remove(reserved);
-                Advance(world, c, occupied.ContainsKey);
+                var before = c.Position;
+                Advance(world, c, occupied.ContainsKey, standing);
+                if (before != c.Position && standing.TryGetValue(before, out var s) && s == c) standing.Remove(before);
+                if (!standing.ContainsKey(c.Position)) standing[c.Position] = c;
                 Add(c.Position);
                 if (Reserved(c) is Tile next) Add(next);
             }
         }
 
-        void Advance(World world, Character c, System.Predicate<Tile> occupied)
+        void Advance(World world, Character c, System.Predicate<Tile> occupied, Dictionary<Tile, Character> standing = null)
         {
             var move = c.Move;
             float budget = SpeedOf(c);
+            // 비킨 칸에서 상대가 지나가길 기다린다 (15 마주쳐 비키기)
+            if (move.PauseAt.HasValue && c.Position == move.PauseAt.Value && move.Progress <= 0f)
+            {
+                if (move.PauseTicks-- > 0) return;
+                move.PauseAt = null;
+            }
             while (budget > 0f && move.Moving)
             {
                 var next = move.Path[move.Next];
                 var from = c.Position;
                 bool diagonal = next.X != from.X && next.Y != from.Y;
                 bool Free(Tile t) => world.Map.Grid.IsWalkable(t) && !occupied(t);
-                if (!Free(next) || (diagonal && (!Free(new Tile(next.X, from.Y)) || !Free(new Tile(from.X, next.Y)))))
+                if (!world.Map.Grid.CanMove(from, next) || !Free(next) || (diagonal && (!Free(new Tile(next.X, from.Y)) || !Free(new Tile(from.X, next.Y)))))
                 {
+                    // 마주쳐 비키기 (15): 다음 칸의 사람이 내 칸으로 오고 있으면 옆으로 빠질 칸이 많은 쪽이 비킨다
+                    if (standing != null && standing.TryGetValue(next, out var other) && other != c && other.Move.Moving && other.Move.NextTile == from)
+                    {
+                        int mine = SideRoom(world, from, occupied), theirs = SideRoom(world, next, occupied);
+                        var yielder = mine > theirs ? c : theirs > mine ? other : (world.Rng[RngStream.AI].NextInt(2) == 0 ? c : other);
+                        var stay = yielder == c ? other : c;
+                        if (StepAside(world, yielder, stay, occupied, _b.YieldWaitTicks))
+                        {
+                            if (yielder == c) continue; // 비킨 칸으로 걷는다
+                            return; // 상대가 비켰다: 이번 틱은 기다린다
+                        }
+                    }
                     var detour = world.Map.Pathfinder.FindPath(from, move.Destination.Value, occupied, _b.DetourSearchLimit);
                     if (detour != null && detour.Count > 0)
                     {
@@ -192,6 +223,7 @@ namespace Talehold.Sim.Fortress
                     budget -= remaining;
                     c.Position = next;
                     move.StepDone();
+                    if (move.PauseAt.HasValue && c.Position == move.PauseAt.Value) break; // 비킨 칸에 닿았다: 여기서 기다린다
                 }
                 else
                 {
@@ -206,6 +238,56 @@ namespace Talehold.Sim.Fortress
                 world.Raise(new CharacterArrived(c.Id, c.Position));
             }
         }
+
+        /// <summary>칸 t에서 걸어 들어갈 수 있는 빈 직선 이웃 수(좁은 곳일수록 적다).</summary>
+        static int SideRoom(World world, Tile t, System.Predicate<Tile> occupied)
+        {
+            int n = 0;
+            for (int dir = 0; dir < WalkableGrid.StraightDirections; dir++)
+            {
+                var d = WalkableGrid.Directions[dir];
+                var nb = new Tile(t.X + d.X, t.Y + d.Y);
+                if (world.Map.Grid.CanStep(t, dir) && !occupied(nb)) n++;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// 비키기: 진행 방향의 왼쪽·오른쪽, 없으면 뒤의 빈 칸으로 한 칸 옮긴 뒤 거기서 목적지까지 길을 다시 잡는다.
+        /// 상대가 선 칸·상대가 곧 지날 칸은 피한다. 비킬 칸이 없으면 false.
+        /// </summary>
+        static bool StepAside(World world, Character y, Character stay, System.Predicate<Tile> occupied, int waitTicks)
+        {
+            var move = y.Move;
+            if (!move.Moving || !move.Destination.HasValue || move.Yields >= MaxYields) return false;
+            var at = y.Position;
+            var head = move.NextTile.Value;
+            int hx = System.Math.Sign(head.X - at.X), hy = System.Math.Sign(head.Y - at.Y);
+            var avoid = new HashSet<Tile> { stay.Position };
+            if (stay.Move.Path != null)
+                for (int i = stay.Move.Next; i < stay.Move.Path.Count && i < stay.Move.Next + 3; i++) avoid.Add(stay.Move.Path[i]);
+            // 왼쪽·오른쪽(진행 방향에 수직), 그다음 뒤
+            var options = new[] { new Tile(at.X - hy, at.Y + hx), new Tile(at.X + hy, at.Y - hx), new Tile(at.X - hx, at.Y - hy) };
+            foreach (var side in options)
+            {
+                if (side == at || avoid.Contains(side) || occupied(side) || !world.Map.Grid.CanMove(at, side)) continue;
+                var rest = world.Map.Pathfinder.FindPath(side, move.Destination.Value);
+                if (rest == null) continue;
+                var path = new List<Tile>(rest.Count + 1) { side };
+                path.AddRange(rest);
+                int yields = move.Yields;
+                move.Clear();
+                move.Set(path);
+                move.Yields = yields + 1;
+                move.PauseAt = side;
+                move.PauseTicks = waitTicks;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>한 이동에서 비키는 최대 횟수(막다른 통로에서 끝없이 물러서지 않게).</summary>
+        const int MaxYields = 2;
 
         /// <summary>보간 없이 Sim이 아는 연속 좌표(타일 단위). View는 틱 사이를 이것으로 보간한다.</summary>
         public static (float x, float y) ContinuousPosition(Character c)
