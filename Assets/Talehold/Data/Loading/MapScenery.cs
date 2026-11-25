@@ -84,6 +84,12 @@ namespace Talehold.Data
                 foreach (var p in farm)
                     foreach (var t in Square(SimTile.From(p), b.FieldRadius))
                         if (In(t) && grid.IsWalkable(t) && layout.Inside.Contains(t) && !layout.Path.Contains(t)) layout.Field.Add(t);
+            // 밭 시설 가구(밭고랑)와 그 자리 둘레 한 칸도 밭이다: 울타리가 Sim 밭고랑·농부 자리를 감싼다 (21.5 묶음 2)
+            if (map.Furniture != null)
+                foreach (var f in map.Furniture)
+                    if (f.Place == "farm" && f.Pos != null && f.Pos.Length >= 2)
+                        foreach (var t in Square(SimTile.From(f.Pos), 1))
+                            if (In(t) && grid.IsWalkable(t) && layout.Inside.Contains(t) && !layout.Path.Contains(t)) layout.Field.Add(t);
 
             // 야외 장소 마당: 작업장 첫 점 둘레 사각형(성 안 걸을 칸, 밭 제외). 길 칸도 마당 땅을 깐다.
             foreach (var y in b.Yards ?? new List<YardDef>())

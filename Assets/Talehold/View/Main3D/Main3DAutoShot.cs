@@ -120,6 +120,36 @@ namespace Talehold.View.Main3D
                 yield return new WaitForSecondsRealtime(1.2f);
                 yield return Shot("haul_carry");
             }
+            // 밭 칸 모양과 도구를 든 농부 (21.5 묶음 2)
+            if (runner.World.Farm != null)
+            {
+                Talehold.Sim.Characters.Character farmer = null;
+                for (int k = 0; k < 24 * 60 && farmer == null; k++)
+                {
+                    runner.World.Tick();
+                    foreach (var c in runner.World.Characters.Present())
+                        if (c.Action != null && !c.Action.Completed && c.Action.Performing && c.Action.FarmTask.HasValue) { farmer = c; break; }
+                }
+                Vector3 sum = Vector3.zero; int n = 0;
+                foreach (var kv in runner.World.Farm.Plots)
+                {
+                    var t = runner.World.Farm.PlotTile(runner.World, kv.Key);
+                    sum += World3D.World3dPlan.ToWorld(t.X, t.Y); n++;
+                }
+                if (n > 0)
+                {
+                    cam.Target = sum / n; cam.SetZoom01(0.2f);
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    yield return Shot("farm_plots");
+                }
+                if (farmer != null)
+                {
+                    cam.Target = World3D.World3dPlan.ToWorld(farmer.Position.X, farmer.Position.Y); cam.SetZoom01(0.06f);
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    yield return Shot("farm_work");
+                }
+                Debug.Log("[Main3D] 밭 캡처: 칸 " + n + " · " + (farmer == null ? "일하는 농부 없음" : farmer.Name + " " + farmer.Action.FarmTask.Value.Work));
+            }
             Debug.Log("[Main3D] 나르기 캡처: 더미 " + runner.World.Haul?.Total("farm") + " · " + (carrier == null ? "나르는 주민 없음" : carrier.Name + " " + carrier.Carrying?.Total));
             // 마을 전경(낮): 시설 외관이 한눈에
             foreach (var (name, yaw, zoom) in new[] { ("build_village", 25f, 0.62f), ("build_village2", 205f, 0.62f) })

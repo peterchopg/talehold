@@ -394,3 +394,21 @@ Assets/Art/Portraits/bron_full.png,ChatGPT Image,2026-11-26,docs/art/concepts/tr
 Assets/Art/Portraits/bron_calm.png,전신 원화에서 얼굴 크롭,2026-11-26,Assets/Art/Portraits/bron_full.png,원본 좌상단 x/y/한 변 314/-17/425px · 512×512 원형 알파,전신 원화와 같음
 Assets/Art/Portraits/mira_full.png,ChatGPT Image,2026-11-26,docs/art/concepts/trial2/char_mira.png 기준 · 09 9.0.4 · 니케 입상의 눈과 머리카락 선화 및 명암을 참고한 중세풍 2D 전신 · 적갈색 올림머리와 크림색 머릿수건의 요리사 미라가 빵 바구니를 안고 미소 짓는다,투명 원본,프로젝트 원화 참조 · 11 Q11과 동일
 Assets/Art/Portraits/mira_calm.png,전신 원화에서 얼굴 크롭,2026-11-26,Assets/Art/Portraits/mira_full.png,원본 좌상단 x/y/한 변 316/-11/353px · 512×512 원형 알파,전신 원화와 같음
+docs/art/concepts/main3d/farm/hand_shovel.png,ChatGPT 이미지 (chatgpt.com),2026-11-26,질감 그리기 대화 · 나무 자루 삽,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/hand_shovel/hand_shovel.fbx,VARCO 3D 이미지→3D,2026-11-26,docs/art/concepts/main3d/farm/hand_shovel.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처(추출 전),VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/farm/hand_seedbag.png,ChatGPT 이미지 (chatgpt.com),2026-11-26,질감 그리기 대화 · 삼베 씨앗 주머니,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/hand_seedbag/hand_seedbag.fbx,VARCO 3D 이미지→3D,2026-11-26,docs/art/concepts/main3d/farm/hand_seedbag.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처(추출 전),VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/farm/hand_wateringcan.png,ChatGPT 이미지 (chatgpt.com),2026-11-26,질감 그리기 대화 · 낡은 쇠·나무 물뿌리개,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/hand_wateringcan/hand_wateringcan.fbx,VARCO 3D 이미지→3D,2026-11-26,docs/art/concepts/main3d/farm/hand_wateringcan.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처(추출 전),VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/farm/hand_sickle.png,ChatGPT 이미지 (chatgpt.com),2026-11-26,질감 그리기 대화 · 나무 손잡이 낫,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/hand_sickle/hand_sickle.fbx,VARCO 3D 이미지→3D,2026-11-26,docs/art/concepts/main3d/farm/hand_sickle.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처(추출 전),VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/farm/plot_tilled.png,ChatGPT 이미지 (chatgpt.com),2026-11-26,질감 그리기 대화 · 갈아 놓은 흙 두둑 한 칸,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/plot_tilled/plot_tilled.fbx,VARCO 3D 이미지→3D,2026-11-26,docs/art/concepts/main3d/farm/plot_tilled.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처(추출 전),VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/farm/plot_sprout.png,ChatGPT 이미지 (chatgpt.com),2026-11-26,질감 그리기 대화 · 두둑 위 초록 새싹,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/plot_sprout/plot_sprout.fbx,VARCO 3D 이미지→3D,2026-11-26,docs/art/concepts/main3d/farm/plot_sprout.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처(추출 전),VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/farm/crop_turnip.png,ChatGPT 이미지 (chatgpt.com),2026-11-26,질감 그리기 대화 · 다 자란 순무,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/crop_turnip/crop_turnip.fbx,VARCO 3D 이미지→3D,2026-11-26,docs/art/concepts/main3d/farm/crop_turnip.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처(추출 전),VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/farm/crop_barley.png,ChatGPT 이미지 (chatgpt.com),2026-11-26,질감 그리기 대화 · 다 자란 보리 묶음,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/crop_barley/crop_barley.fbx,VARCO 3D 이미지→3D,2026-11-26,docs/art/concepts/main3d/farm/crop_barley.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처(추출 전),VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/farm/plot_stubble.png,ChatGPT 이미지 (chatgpt.com),2026-11-26,질감 그리기 대화 · 수확 뒤 그루터기 두둑,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/plot_stubble/plot_stubble.fbx,VARCO 3D 이미지→3D,2026-11-26,docs/art/concepts/main3d/farm/plot_stubble.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처(추출 전),VARCO Creator · 코인 200 · Private · 11 Q11

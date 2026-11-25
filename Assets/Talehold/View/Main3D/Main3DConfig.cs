@@ -167,6 +167,22 @@ namespace Talehold.View.Main3D
         }
         public PileLook[] piles = new PileLook[0];
 
+        /// <summary>밭 칸 보기(21.5 묶음 2): 상태별 모델, 작물 → 모델, 높이, 새싹 문턱, 최소 크기, 젖은 흙·시든 작물 색.</summary>
+        [Serializable]
+        public sealed class FarmPlotLook
+        {
+            public string tilled, sprout, stubble;
+            public Pair[] crops = new Pair[0];
+            public float plotHeight = 0.25f, cropHeight = 0.7f, sproutUntil = 0.25f, minScale = 0.35f;
+            public string wetTint, witheredTint;
+            public string CropModel(string crop)
+            {
+                foreach (var p in crops) if (p.key == crop) return p.value;
+                return null;
+            }
+        }
+        public FarmPlotLook farmPlots;
+
         public ToolRackLook RackOf(string item)
         {
             if (item == null) return null;

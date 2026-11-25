@@ -783,6 +783,9 @@
       "key": "tend",
       "value": "Plant"
     },
+    { "key": "sow", "value": "Plant" },
+    { "key": "water", "value": "Serve" },
+    { "key": "harvest", "value": "Plant" },
     {
       "key": "treat",
       "value": "Pray"
@@ -1363,7 +1366,13 @@
   "toolRacks": [
     { "item": "sword", "empty": "weapon_rack_empty", "model": "hand_sword", "height": 0.95, "spread": 0.7, "lift": 0.45 }
   ],
+  "farmPlots": { "tilled": "plot_tilled", "sprout": "plot_sprout", "stubble": "plot_stubble", "crops": [ { "key": "turnip", "value": "crop_turnip" }, { "key": "barley", "value": "crop_barley" } ],
+    "plotHeight": 0.25, "cropHeight": 0.7, "sproutUntil": 0.25, "minScale": 0.35, "wetTint": "6B5A48", "witheredTint": "6E5A3A" },
   "heldItems": [
+    { "motion": "dig", "model": "hand_shovel", "grip": "right", "anchor": "center", "height": 0.75, "offset": [0, 0.05, 0], "euler": [180, 0, 0], "gripAt": [0.5, 0.92, 0.5] },
+    { "motion": "sow", "model": "hand_seedbag", "grip": "left", "anchor": "center", "height": 0.25, "offset": [0, 0.1, 0], "euler": [0, 0, 0] },
+    { "motion": "water", "model": "hand_wateringcan", "grip": "right", "anchor": "center", "height": 0.4, "offset": [0, 0.06, 0], "euler": [0, 0, 30], "gripAt": [0.5, 0.95, 0.5] },
+    { "motion": "harvest", "model": "hand_sickle", "grip": "right", "anchor": "center", "height": 0.45, "offset": [0, 0.05, 0], "euler": [0, 0, 90], "gripAt": [0.5, 0.1, 0.5] },
     {
       "motion": "drink",
       "model": "hand_mug",
