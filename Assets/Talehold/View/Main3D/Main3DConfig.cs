@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -111,6 +111,32 @@ namespace Talehold.View.Main3D
             public float[] stages = { 0.35f, 0.75f };
         }
         public ConstructionLook construction = new ConstructionLook();
+
+        /// <summary>손에 든 물건 하나(20.3): 생활 동작 → 모델, 쥐는 곳(right·left·both·shoulder), 크기(가장 긴 변, 유닛), 뼈 기준 위치(유닛)·회전(도).</summary>
+        [Serializable]
+        public sealed class HeldItem
+        {
+            public string motion, model, grip = "right";
+            /// <summary>뼈에 맞출 점: center(모델 가운데) · pivot(모델 원점 = VARCO 피벗 바닥, 연장의 손잡이 끝).</summary>
+            public string anchor = "center";
+            /// <summary>쥐는 점: 모델 자기 좌표 범위 안의 비율(0~1, x·y·z). 있으면 anchor 대신 이 점을 손 뼈에 맞춘다(검 손잡이, 망치 자루 끝).</summary>
+            public float[] gripAt;
+            public bool HasGrip => gripAt != null && gripAt.Length >= 3;
+            public float height = 0.3f;
+            public float[] offset = { 0f, 0f, 0f };
+            public float[] euler = { 0f, 0f, 0f };
+            public Vector3 Offset => offset != null && offset.Length >= 3 ? new Vector3(offset[0], offset[1], offset[2]) : Vector3.zero;
+            public Vector3 Euler => euler != null && euler.Length >= 3 ? new Vector3(euler[0], euler[1], euler[2]) : Vector3.zero;
+        }
+        public HeldItem[] heldItems = new HeldItem[0];
+
+        /// <summary>동작의 손 소품 규칙. 없으면 null(매 프레임 부름, 할당 없음).</summary>
+        public HeldItem HeldOf(string motion)
+        {
+            if (motion == null) return null;
+            for (int i = 0; i < heldItems.Length; i++) if (heldItems[i].motion == motion) return heldItems[i];
+            return null;
+        }
 
         /// <summary>조립 건물 재질 한 가지(09 9.0.6 시설별 양식): 원안 폴더 질감 + 색조(RGB 0~1).</summary>
         [Serializable]

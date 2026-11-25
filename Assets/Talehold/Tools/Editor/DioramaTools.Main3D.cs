@@ -36,6 +36,7 @@ namespace Talehold.Tools.Editor
             // 실내 꾸밈(09 9.0.6, View 전용)
             "Props/stool", "Props/sacks", "Props/cauldron", "Props/vegcrate",
             "Props/keg_stack", "Props/chest", "Props/candle_stand", "Props/herb_shelf", "Props/washbasin", "Props/quench_trough", "Props/coal_pile", "Props/crate_stack", "Props/war_table", "Props/archery_target", "Props/produce_cart", "Props/piece_scaffold", "Props/material_pile", "Props/plot_sign",
+            "Props/hand_mug", "Props/hand_bowl", "Props/hand_sword", "Props/hand_hammer", "Props/hand_saw", "Props/hand_ladle", "Props/hand_basket", "Props/hand_planks", "Props/hand_bandage", "Props/hand_sack", "Props/weapon_rack_empty", "Props/table_empty", "Props/bar_counter_empty",
             "Props/dummy", "Props/bedroll", "Props/cot", "Props/table", "Props/bar_counter", "Props/stove", "Props/shelf", "Props/forge", "Props/stall", "Props/altar", "Props/workbench", "Props/weapon_rack",
             "Nature/pine", "Nature/oak", "Nature/maple", "Nature/maple_b", "Nature/rock", "Nature/grass_tuft",
         };

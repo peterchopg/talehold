@@ -362,6 +362,32 @@ docs/art/concepts/main3d/modular/con_plot_sign.png,ChatGPT 이미지 (chatgpt.co
 Assets/Art3D/Trial2/Props/piece_scaffold/piece_scaffold.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/con_scaffold.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/material_pile/material_pile.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/con_material_pile.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art3D/Trial2/Props/plot_sign/plot_sign.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/con_plot_sign.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+docs/art/concepts/main3d/carry/hand_mug.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 쇠 테 두른 나무 맥주잔,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/hand_bowl.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 스튜 담긴 나무 그릇과 숟가락,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/hand_sword.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 쇠 장검(세로),없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/hand_hammer.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 대장장이 쇠망치,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/hand_saw.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 목수 톱,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/hand_ladle.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 긴 나무 국자,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/hand_basket.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 양배추·당근 든 짚 바구니,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/hand_planks.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 밧줄로 묶은 판재 다섯 장,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/hand_bandage.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 감긴 붕대 두루마리,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/furn_weapon_rack_empty.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 빈 무기 걸이,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/furn_table_empty.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 빈 탁자,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/furn_bar_counter_empty.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 빈 술집 카운터,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/carry/hand_sack.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 곡식 자루 하나,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/hand_mug/hand_mug.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/hand_mug.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/hand_bowl/hand_bowl.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/hand_bowl.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/hand_sword/hand_sword.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/hand_sword.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/hand_hammer/hand_hammer.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/hand_hammer.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/hand_saw/hand_saw.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/hand_saw.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/hand_ladle/hand_ladle.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/hand_ladle.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/hand_basket/hand_basket.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/hand_basket.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/hand_planks/hand_planks.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/hand_planks.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/hand_bandage/hand_bandage.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/hand_bandage.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 400 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/hand_sack/hand_sack.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/hand_sack.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/weapon_rack_empty/weapon_rack_empty.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/furn_weapon_rack_empty.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/table_empty/table_empty.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/furn_table_empty.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/bar_counter_empty/bar_counter_empty.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/carry/furn_bar_counter_empty.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
 Assets/Art/Portraits/garon_full.png,ChatGPT Image,2026-11-26,docs/art/concepts/trial2/char_garon.png 기준 · 09 9.0.4 · 니케 입상의 눈과 머리카락 선화 및 명암을 참고한 중세풍 2D 전신 · 상투와 엄니가 있는 올리브색 오크 농부 가론이 어깨의 수건을 쥐고 순무를 든다,투명 원본,프로젝트 원화 참조 · 11 Q11과 동일
 Assets/Art/Portraits/garon_calm.png,전신 원화에서 얼굴 크롭,2026-11-26,Assets/Art/Portraits/garon_full.png,원본 좌상단 x/y/한 변 341/-10/353px · 512×512 원형 알파,전신 원화와 같음
 Assets/Art/Portraits/bron_full.png,ChatGPT Image,2026-11-26,docs/art/concepts/trial2/char_bron.png 기준 · 09 9.0.4 · 니케 입상의 눈과 머리카락 선화 및 명암을 참고한 중세풍 2D 전신 · 구리빛 세 갈래 수염의 드워프 브론이 가죽 앞치마를 두르고 한 손에 망치를 내린다,투명 원본,프로젝트 원화 참조 · 11 Q11과 동일

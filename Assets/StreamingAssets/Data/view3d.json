@@ -470,11 +470,11 @@
     },
     {
       "key": "table",
-      "value": "table"
+      "value": "table_empty"
     },
     {
       "key": "bar_counter",
-      "value": "bar_counter"
+      "value": "bar_counter_empty"
     },
     {
       "key": "stove",
@@ -1356,5 +1356,239 @@
       0.35,
       0.75
     ]
-  }
+  },
+  "heldItems": [
+    {
+      "motion": "drink",
+      "model": "hand_mug",
+      "grip": "left",
+      "anchor": "center",
+      "height": 0.2,
+      "offset": [
+        0,
+        0.06,
+        0
+      ],
+      "euler": [
+        0,
+        0,
+        180
+      ],
+      "gripAt": [
+        0.95,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "motion": "serve",
+      "model": "hand_mug",
+      "grip": "left",
+      "anchor": "center",
+      "height": 0.2,
+      "offset": [
+        0,
+        0.06,
+        0
+      ],
+      "euler": [
+        0,
+        0,
+        180
+      ],
+      "gripAt": [
+        0.95,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "motion": "eat",
+      "model": "hand_bowl",
+      "grip": "right",
+      "anchor": "center",
+      "height": 0.22,
+      "offset": [
+        0,
+        0.07,
+        0.03
+      ],
+      "euler": [
+        0,
+        0,
+        180
+      ],
+      "gripAt": [
+        0.5,
+        0.3,
+        0.5
+      ]
+    },
+    {
+      "motion": "practice",
+      "model": "hand_sword",
+      "grip": "right",
+      "anchor": "center",
+      "height": 0.95,
+      "offset": [
+        0,
+        0.05,
+        0
+      ],
+      "euler": [
+        -90,
+        0,
+        0
+      ],
+      "gripAt": [
+        0.5,
+        0.9,
+        0.5
+      ]
+    },
+    {
+      "motion": "attack",
+      "model": "hand_sword",
+      "grip": "right",
+      "anchor": "center",
+      "height": 0.95,
+      "offset": [
+        0,
+        0.05,
+        0
+      ],
+      "euler": [
+        -90,
+        0,
+        0
+      ],
+      "gripAt": [
+        0.5,
+        0.9,
+        0.5
+      ]
+    },
+    {
+      "motion": "strike",
+      "model": "hand_hammer",
+      "grip": "right",
+      "anchor": "center",
+      "height": 0.38,
+      "offset": [
+        0,
+        0.05,
+        0
+      ],
+      "euler": [
+        90,
+        0,
+        0
+      ],
+      "gripAt": [
+        0.5,
+        0.1,
+        0.5
+      ]
+    },
+    {
+      "motion": "build",
+      "model": "hand_hammer",
+      "grip": "right",
+      "anchor": "center",
+      "height": 0.38,
+      "offset": [
+        0,
+        0.05,
+        0
+      ],
+      "euler": [
+        90,
+        0,
+        0
+      ],
+      "gripAt": [
+        0.5,
+        0.1,
+        0.5
+      ]
+    },
+    {
+      "motion": "saw",
+      "model": "hand_saw",
+      "grip": "right",
+      "anchor": "center",
+      "height": 0.5,
+      "offset": [
+        0,
+        0.05,
+        0
+      ],
+      "euler": [
+        90,
+        0,
+        45
+      ],
+      "gripAt": [
+        0.9,
+        0.85,
+        0.5
+      ]
+    },
+    {
+      "motion": "stir",
+      "model": "hand_ladle",
+      "grip": "right",
+      "anchor": "center",
+      "height": 0.5,
+      "offset": [
+        0,
+        0.05,
+        0
+      ],
+      "euler": [
+        90,
+        0,
+        45
+      ],
+      "gripAt": [
+        0.9,
+        0.9,
+        0.5
+      ]
+    },
+    {
+      "motion": "carry",
+      "model": "hand_sack",
+      "grip": "both",
+      "anchor": "center",
+      "height": 0.42,
+      "offset": [
+        0,
+        0.0,
+        -0.32
+      ],
+      "euler": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "motion": "treat",
+      "model": "hand_bandage",
+      "grip": "right",
+      "anchor": "center",
+      "height": 0.14,
+      "offset": [
+        0,
+        0.06,
+        0.03
+      ],
+      "euler": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
 }
