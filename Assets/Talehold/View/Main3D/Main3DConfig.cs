@@ -119,6 +119,9 @@ namespace Talehold.View.Main3D
             public string motion, model, grip = "right";
             /// <summary>뼈에 맞출 점: center(모델 가운데) · pivot(모델 원점 = VARCO 피벗 바닥, 연장의 손잡이 끝).</summary>
             public string anchor = "center";
+            /// <summary>쥐는 점: 모델 자기 좌표 범위 안의 비율(0~1, x·y·z). 있으면 anchor 대신 이 점을 손 뼈에 맞춘다(검 손잡이, 망치 자루 끝).</summary>
+            public float[] gripAt;
+            public bool HasGrip => gripAt != null && gripAt.Length >= 3;
             public float height = 0.3f;
             public float[] offset = { 0f, 0f, 0f };
             public float[] euler = { 0f, 0f, 0f };

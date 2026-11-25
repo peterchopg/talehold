@@ -190,7 +190,10 @@ namespace Talehold.Tools.Editor
             var data = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
             if (art.rendererIndex >= 0) data.SetRenderer(art.rendererIndex);
             var rot = Quaternion.Euler(18, 215, 0); // 앞(+Z)에서 오른쪽으로 비낀 3/4
-            cam.transform.SetPositionAndRotation(new Vector3(0, h * 0.5f, 0) - rot * Vector3.forward * (h * 2.2f), rot);
+            // -frameFocus: 볼 높이(키 비율), -frameDist: 거리 배수(작을수록 가까이) — 손 소품 확인용
+            float focus = float.TryParse(Arg("-frameFocus"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var fy) ? fy : 0.5f;
+            float distK = float.TryParse(Arg("-frameDist"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var fd) ? fd : 2.2f;
+            cam.transform.SetPositionAndRotation(new Vector3(0, h * focus, 0) - rot * Vector3.forward * (h * distK), rot);
             var rt = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             cam.targetTexture = rt;
             var read = new Texture2D(size, size, TextureFormat.RGB24, false);
@@ -206,7 +209,8 @@ namespace Talehold.Tools.Editor
                 if (clip == null) { Debug.LogWarning("[Main3D] 프레임: 클립 없음 " + name); continue; }
                 if (heldGo != null) Object.DestroyImmediate(heldGo);
                 heldGo = clipIndex < heldNames.Length ? HeldItems.Attach(anim, art, cfgHeld.HeldOf(heldNames[clipIndex])) : null;
-                string dir = Path.Combine(outDir, name.Replace('/', '_'));
+                string heldTag = clipIndex < heldNames.Length && !string.IsNullOrEmpty(heldNames[clipIndex]) ? "_" + heldNames[clipIndex] : "";
+                string dir = Path.Combine(outDir, name.Replace('/', '_') + heldTag);
                 Directory.CreateDirectory(dir);
                 var set = AnimationUtility.GetAnimationClipSettings(clip);
                 // 초당 12장으로 실제 속도대로, 길면 앞 count장(기본 72 = 6초)까지. 멈춘 자세(hold)는 한 장.

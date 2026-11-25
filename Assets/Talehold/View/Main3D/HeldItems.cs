@@ -41,13 +41,28 @@ namespace Talehold.View.Main3D
                     r.sharedMaterials = mats;
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
+            // 쥐는 점(모델 자기 좌표): 회전 없이 세운 상태의 범위에서 비율로 고른다
+            Vector3 gripLocal = Vector3.zero;
+            if (rule.HasGrip)
+            {
+                go.transform.rotation = Quaternion.identity;
+                go.transform.localScale = Vector3.one;
+                var mb = Bounds(go);
+                var p = new Vector3(Mathf.Lerp(mb.min.x, mb.max.x, rule.gripAt[0]), Mathf.Lerp(mb.min.y, mb.max.y, rule.gripAt[1]), Mathf.Lerp(mb.min.z, mb.max.z, rule.gripAt[2]));
+                gripLocal = go.transform.InverseTransformPoint(p);
+            }
             go.transform.localRotation = Quaternion.Euler(rule.Euler);
             go.transform.localScale = Vector3.one;
             var b = Bounds(go);
             float k = rule.height / Mathf.Max(0.0001f, Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)));
             go.transform.localScale = Vector3.one * k;
             float s = Mathf.Max(0.0001f, bone.lossyScale.x);
-            // 모델 가운데(center) 또는 원점(pivot: 연장의 손잡이 끝)을 뼈 + 보정 위치에 둔다
+            // 쥐는 점(gripAt)이 있으면 그 점을, 없으면 모델 가운데(center) 또는 원점(pivot)을 뼈 + 보정 위치에 둔다
+            if (rule.HasGrip)
+            {
+                go.transform.localPosition = rule.Offset / s - go.transform.localRotation * (gripLocal * k);
+                return go;
+            }
             if (rule.anchor != "pivot")
             {
                 b = Bounds(go);
