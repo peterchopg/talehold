@@ -356,3 +356,9 @@ Assets/Art3D/Trial2/Motions/mx_serve.anim,Mixamo (mixamo.com),2026-11-25,Bartend
 Assets/Art3D/Trial2/Motions/mx_drink_stand.anim,Mixamo (mixamo.com),2026-11-25,Drinking · Without Skin · 30fps,ImportVarcoMotions로 Humanoid 클립만 추출(제자리 굽기),Adobe Mixamo 이용약관 (11 Q11)
 Assets/Art3D/Trial2/Motions/mx_sword_practice.anim,Mixamo (mixamo.com),2026-11-25,Stable Sword Outward Slash · Without Skin · 30fps,ImportVarcoMotions로 Humanoid 클립만 추출(제자리 굽기),Adobe Mixamo 이용약관 (11 Q11)
 Assets/Art3D/Trial2/Motions/mx_carry.anim,Mixamo (mixamo.com),2026-11-25,Box Walk Arc · Without Skin · 30fps,ImportVarcoMotions로 Humanoid 클립만 추출(제자리 굽기),Adobe Mixamo 이용약관 (11 Q11)
+docs/art/concepts/main3d/modular/con_scaffold.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 나무 비계 한 칸,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/con_material_pile.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 공사 자재 더미,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+docs/art/concepts/main3d/modular/con_plot_sign.png,ChatGPT 이미지 (chatgpt.com),2026-11-25,질감 그리기 대화 · 빈 부지 표지,없음 (원본),OpenAI 이용약관 확인 필요 (11 Q11)
+Assets/Art3D/Trial2/Props/piece_scaffold/piece_scaffold.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/con_scaffold.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/material_pile/material_pile.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/con_material_pile.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11
+Assets/Art3D/Trial2/Props/plot_sign/plot_sign.fbx,VARCO 3D 이미지→3D,2026-11-25,docs/art/concepts/main3d/modular/con_plot_sign.png,폴리곤 3000·텍스처 1K·피벗 바닥 · 내장 텍스처 추출 · 축 변환 굽기,VARCO Creator · 코인 200 · Private · 11 Q11

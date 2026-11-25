@@ -217,6 +217,18 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 649da7a591821ac4ba55be8daa484214, type: 3}
     material: {fileID: 2100000, guid: b805f970c696a0f41b5c54f793ecf478, type: 2}
     night: {fileID: 0}
+  - id: piece_scaffold
+    prefab: {fileID: 919132149155446097, guid: 15f8cab5a8681a24fb9aaf39968d6a6a, type: 3}
+    material: {fileID: 2100000, guid: 7bed481a03354e34087ec8a4154a15e4, type: 2}
+    night: {fileID: 0}
+  - id: material_pile
+    prefab: {fileID: 919132149155446097, guid: 31a0f13b4ea721e4d82bb5024565bddd, type: 3}
+    material: {fileID: 2100000, guid: 17efa4887fabf964e9a8d403a2d16e51, type: 2}
+    night: {fileID: 0}
+  - id: plot_sign
+    prefab: {fileID: 919132149155446097, guid: 00e622ae1ffb0dd419cb75cf40f9c34c, type: 3}
+    material: {fileID: 2100000, guid: 870ee45d88d164845ac4ae03cac4f876, type: 2}
+    night: {fileID: 0}
   - id: dummy
     prefab: {fileID: 919132149155446097, guid: ddf7f9a238d60ab46b7dc7d2f6d9e97b, type: 3}
     material: {fileID: 2100000, guid: e1e8692c170f9c8448a55e680846af19, type: 2}

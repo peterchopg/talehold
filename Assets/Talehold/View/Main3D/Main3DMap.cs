@@ -69,8 +69,84 @@ namespace Talehold.View.Main3D
             Rebuild(map, art, w3);
         }
 
+        // ───────── 공사 표시 (09 9.0.6 공사) ─────────
+
+        Transform _construction;
+        int _constructionKey = int.MinValue;
+
+        /// <summary>
+        /// 공사 층: 공사 줄의 현장마다 비계·자재 더미·손수레, 새로 짓는 조립 건물은 진행 단계만큼(기단·허리 벽 → 위 벽 → 지붕),
+        /// 빈 부지에는 표지. 단계가 바뀔 때만 다시 짓는다(매 프레임 부름, 할당 없음).
+        /// </summary>
+        public void UpdateConstruction(Talehold.Sim.Core.World world)
+        {
+            if (world?.Map == null || _cfg == null) return;
+            var fac = world.Map.Facilities;
+            int key = 17;
+            for (int i = 0; i < fac.Queue.Count; i++)
+            {
+                var s = fac.Queue[i];
+                float p = s.RequiredMinutes > 0 ? s.WorkMinutes / s.RequiredMinutes : 1f;
+                key = key * 31 + s.Def.Id.GetHashCode() * 7 + s.TargetLevel * 3 + Main3DPlan.ConstructionStage(p, _cfg.construction.stages);
+            }
+            for (int i = 0; i < fac.All.Count; i++) key = key * 31 + fac.All[i].Level;
+            if (key == _constructionKey && _construction != null) return;
+            _constructionKey = key;
+            BuildConstruction(world);
+        }
+
+        void BuildConstruction(Talehold.Sim.Core.World world)
+        {
+            if (_construction != null) Main3DPlan.Kill(_construction.gameObject);
+            _construction = new GameObject("Construction").transform;
+            _construction.SetParent(transform, false);
+            var c = _cfg.construction;
+            var map = world.Map;
+            foreach (var site in map.Facilities.Queue)
+            {
+                var entry = map.Facilities.Find(site.Def.Id);
+                if (entry == null) continue;
+                var target = site.Def.Level(site.TargetLevel)?.Building;
+                int[] rect = MapComposer.ShiftRect(target != null && target.Valid ? target.Rect : site.Def.Plot, site.PlacementOffset ?? entry.Offset);
+                float progress = site.RequiredMinutes > 0 ? site.WorkMinutes / site.RequiredMinutes : 1f;
+                int stage = Main3DPlan.ConstructionStage(progress, c.stages);
+                // 새로 짓는 건물(레벨 0): 조립 건물이 단계만큼 드러난다
+                if (entry.Level == 0 && target != null && target.Valid && _cfg.IsModular(site.Def.Id))
+                {
+                    var def = MapComposer.Translate(target, site.Def.Id, site.PlacementOffset ?? entry.Offset);
+                    var built = ModularBuilding.Build(_construction, def, _cfg.modular, _cfg.LookOf(site.Def.Id), _art, new List<SimTile>(),
+                        (parent, id, pos, yaw, height) => Place(parent, id, pos, yaw, height), _cfg.wainscotThickness);
+                    built.Upper.gameObject.SetActive(stage >= 1);
+                    if (stage == 1)
+                        foreach (Transform child in built.Upper)
+                            if (IsRoofPart(child.name)) child.gameObject.SetActive(false);
+                }
+                // 비계: 목표 범위 둘레(바깥 쪽으로 반 칸)
+                if (_art.Find(c.scaffold) != null)
+                    foreach (var (t, yaw) in Main3DPlan.ScaffoldSpots(rect, c.scaffoldEvery))
+                    {
+                        var outward = Quaternion.Euler(0, yaw, 0) * Vector3.back * 0.62f;
+                        Place(_construction, c.scaffold, new Vector3(t.X, 0, -t.Y) + outward, yaw, c.scaffoldHeight);
+                    }
+            }
+            // 자재 더미·손수레·빈 부지 표지: 2D와 같은 자리 규칙(SiteMarks)
+            var look = new World3dPixel2dConstruction { Pile = "pile", Barrow = "barrow", Sign = "sign" };
+            var marks = World3D.SiteMarks.From(world, look);
+            foreach (var (t, kind) in marks.Props)
+            {
+                string model = kind == "pile" ? c.pile : kind == "barrow" ? c.barrow : c.sign;
+                float h = kind == "pile" ? c.pileHeight : kind == "barrow" ? c.barrowHeight : c.signHeight;
+                if (_art.Find(model) != null) Place(_construction, model, new Vector3(t.X, 0, -t.Y), Hash(t.X, t.Y, 5) * 360f, h);
+            }
+        }
+
+        /// <summary>조립 건물 위 묶음 중 지붕 부분(1단계에서는 숨긴다).</summary>
+        static bool IsRoofPart(string name) =>
+            name == "Roof" || name == "RoofAnnex" || name == "RoofTrim" || name == "FlatRoof" || name == "Parapet" || name == "Towers";
+
         public void Rebuild(MapDef map, PlaceholderArtBalance art, World3dBalance w3)
         {
+            _constructionKey = int.MinValue; // 맵을 다시 그리면 공사 층도 다시
             if (_dynamic != null) { _cam.NightSwaps.RemoveAll(s => s.r == null || s.r.transform.IsChildOf(_dynamic)); Main3DPlan.Kill(_dynamic.gameObject); }
             _dynamic = new GameObject("Facilities").transform; _dynamic.SetParent(transform, false);
             _places.Clear();
