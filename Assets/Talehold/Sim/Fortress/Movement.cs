@@ -165,14 +165,14 @@ namespace Talehold.Sim.Fortress
                 bool Free(Tile t) => world.Map.Grid.IsWalkable(t) && !occupied(t);
                 if (!Free(next) || (diagonal && (!Free(new Tile(next.X, from.Y)) || !Free(new Tile(from.X, next.Y)))))
                 {
-                    var detour = world.Map.Pathfinder.FindPath(from, move.Destination.Value, occupied);
+                    var detour = world.Map.Pathfinder.FindPath(from, move.Destination.Value, occupied, _b.DetourSearchLimit);
                     if (detour != null && detour.Count > 0)
                     {
                         move.Clear();
                         move.Set(detour);
                         continue;
                     }
-                    if (++move.Waiting >= 15)
+                    if (++move.Waiting >= _b.BlockedGiveUpTicks)
                     {
                         move.Clear();
                         if (c.Action != null && !c.Action.Performing) c.Action.Completed = true;

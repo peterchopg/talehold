@@ -420,6 +420,11 @@
       "place": "canteen",
       "rugUnder": "table",
       "rugMargin": 1.3
+    },
+    {
+      "place": "tavern",
+      "rugUnder": "table",
+      "rugMargin": 1.3
     }
   ],
   "decorHeights": [
@@ -518,6 +523,42 @@
     {
       "key": "woodpile",
       "value": "woodpile"
+    },
+    {
+      "key": "keg_stack",
+      "value": "keg_stack"
+    },
+    {
+      "key": "chest",
+      "value": "chest"
+    },
+    {
+      "key": "candle_stand",
+      "value": "candle_stand"
+    },
+    {
+      "key": "herb_shelf",
+      "value": "herb_shelf"
+    },
+    {
+      "key": "washbasin",
+      "value": "washbasin"
+    },
+    {
+      "key": "quench_trough",
+      "value": "quench_trough"
+    },
+    {
+      "key": "coal_pile",
+      "value": "coal_pile"
+    },
+    {
+      "key": "crate_stack",
+      "value": "crate_stack"
+    },
+    {
+      "key": "war_table",
+      "value": "war_table"
     }
   ],
   "furnitureScale": 1.0,
@@ -612,6 +653,42 @@
     {
       "key": "woodpile",
       "value": 0.6
+    },
+    {
+      "key": "keg_stack",
+      "value": 1.0
+    },
+    {
+      "key": "chest",
+      "value": 0.5
+    },
+    {
+      "key": "candle_stand",
+      "value": 1.3
+    },
+    {
+      "key": "herb_shelf",
+      "value": 1.2
+    },
+    {
+      "key": "washbasin",
+      "value": 0.9
+    },
+    {
+      "key": "quench_trough",
+      "value": 0.6
+    },
+    {
+      "key": "coal_pile",
+      "value": 0.5
+    },
+    {
+      "key": "crate_stack",
+      "value": 1.2
+    },
+    {
+      "key": "war_table",
+      "value": 0.85
     }
   ],
   "interiorWallHeight": 0.55,

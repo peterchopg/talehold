@@ -846,6 +846,10 @@ namespace Talehold.Data
 
         /// <summary>대각선 한 칸의 길이(직선 한 칸 = 1).</summary>
         public float DiagonalStepLength { get; set; } = 1.4f;
+        /// <summary>사람에 막혀 우회 길을 찾을 때 펼칠 칸 수 상한(15.3). 넘으면 우회를 포기하고 기다린다. 0이면 상한 없음.</summary>
+        public int DetourSearchLimit { get; set; }
+        /// <summary>막혀 기다린 틱이 이만큼이면 이동을 그만두고 행동을 다시 고른다(15.3).</summary>
+        public int BlockedGiveUpTicks { get; set; } = 15;
     }
 
     public sealed class GenerationBalance
