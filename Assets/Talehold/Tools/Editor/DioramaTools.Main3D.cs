@@ -32,6 +32,7 @@ namespace Talehold.Tools.Editor
             // 가구(09 9.0.12, furniture.json 종류와 같은 이름). 없으면 빌드가 경고하고 가구는 look 상자로 남는다
             // 조립 건물 부품(09 9.0.6 조립 건물 시험)
             "Props/piece_door", "Props/piece_door_frame", "Props/piece_door_leaf", "Props/piece_window", "Props/piece_chimney", "Props/piece_sign", "Props/piece_lantern",
+            "Props/piece_sign_tavern", "Props/piece_sign_infirmary", "Props/piece_sign_smithy", "Props/piece_sign_storehouse", "Props/piece_sign_workshop", "Props/piece_sign_armory", "Props/piece_banner",
             // 실내 꾸밈(09 9.0.6, View 전용)
             "Props/stool", "Props/sacks", "Props/cauldron", "Props/vegcrate",
             "Props/dummy", "Props/bedroll", "Props/cot", "Props/table", "Props/bar_counter", "Props/stove", "Props/shelf", "Props/forge", "Props/stall", "Props/altar", "Props/workbench", "Props/weapon_rack",
@@ -153,6 +154,8 @@ namespace Talehold.Tools.Editor
                 var mat = InteriorMat("Mod_" + m.id, m.texture, new Color(0.6f, 0.55f, 0.5f));
                 var t = m.tint != null && m.tint.Length >= 3 ? new Color(m.tint[0], m.tint[1], m.tint[2]) : Color.white;
                 if (mat.GetTexture("_BaseMap") != null) mat.SetColor("_BaseColor", t);
+                float s = m.uvScale > 0f ? m.uvScale : 1f;
+                mat.SetTextureScale("_BaseMap", new Vector2(s, s));
                 EditorUtility.SetDirty(mat);
                 return new Main3DArt.NamedMaterial { id = m.id, material = mat };
             }).ToArray();

@@ -407,6 +407,27 @@ namespace Talehold.View.Main3D
             return b.Mesh("Towers");
         }
 
+        /// <summary>
+        /// 깃발 자리(09 9.0.6, 성채): 첫 바깥 문이 있는 변의 두 모퉁이 칸과 그 문이 보는 방향.
+        /// 문이 없으면 남쪽 두 모퉁이.
+        /// </summary>
+        public static List<(Tile tile, float yaw)> BannerCorners(BuildingDef def)
+        {
+            var list = new List<(Tile, float)>();
+            if (def == null || !def.Valid) return list;
+            int x0 = def.Rect[0], y0 = def.Rect[1], x1 = x0 + def.Rect[2] - 1, y1 = y0 + def.Rect[3] - 1;
+            var doors = OuterDoors(def);
+            float yaw = doors.Count > 0 ? doors[0].yaw : 0f;
+            switch ((int)yaw)
+            {
+                case 180: list.Add((new Tile(x0, y0), yaw)); list.Add((new Tile(x1, y0), yaw)); break;
+                case 270: list.Add((new Tile(x1, y0), yaw)); list.Add((new Tile(x1, y1), yaw)); break;
+                case 90: list.Add((new Tile(x0, y0), yaw)); list.Add((new Tile(x0, y1), yaw)); break;
+                default: list.Add((new Tile(x0, y1), yaw)); list.Add((new Tile(x1, y1), yaw)); break;
+            }
+            return list;
+        }
+
         /// <summary>솟은 돌 칸: 덩어리 둘레 칸 중 모서리, 그리고 변을 따라 every 칸마다.</summary>
         public static List<(int x, int y)> MerlonTiles(RectInt block, int every)
         {
@@ -542,7 +563,13 @@ namespace Talehold.View.Main3D
             }
 
             if (flat && look.cornerTowers) // 모퉁이 탑은 위 묶음: 열린 실내를 가리지 않게 함께 숨는다
-                Add(upper, "Towers", CornerTowerMesh(def, c.wallHeight + c.parapetHeight + c.towerExtra, c.towerSize, c.merlonHeight), matHigh, true);
+            {
+                float towerTop = c.wallHeight + c.parapetHeight + c.towerExtra;
+                Add(upper, "Towers", CornerTowerMesh(def, towerTop, c.towerSize, c.merlonHeight), matHigh, true);
+                if (!string.IsNullOrEmpty(look.banner))
+                    foreach (var (t, yaw) in BannerCorners(def))
+                        place(upper, look.banner, new Vector3(t.X, towerTop, -t.Y), yaw, c.bannerHeight);
+            }
 
             string door = look?.door ?? "piece_door", window = look?.window ?? "piece_window";
             bool split = !string.IsNullOrEmpty(look?.doorFrame) && !string.IsNullOrEmpty(look?.doorLeaf);

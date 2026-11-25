@@ -82,6 +82,8 @@ namespace Talehold.View.Main3D
             public int merlonEvery = 2;
             /// <summary>모퉁이 탑(평지붕 + cornerTowers): 한 변 길이, 난간 위로 더 솟는 높이(유닛).</summary>
             public float towerSize = 1.7f, towerExtra = 1.4f;
+            /// <summary>모퉁이 탑 위 깃발 높이(유닛).</summary>
+            public float bannerHeight = 2.4f;
 
             /// <summary>시설 양식의 치수 덮어쓰기를 얹은 복사본(0이면 기본값 그대로).</summary>
             public ModularConfig WithLook(BuildingLook look)
@@ -104,6 +106,8 @@ namespace Talehold.View.Main3D
             public string id;
             public string texture;
             public float[] tint = { 1f, 1f, 1f };
+            /// <summary>질감 반복 배율(1 = 1유닛에 한 장, 0.5 = 2유닛에 한 장). 0이면 1.</summary>
+            public float uvScale = 1f;
         }
         public ModularMaterial[] modularMaterials = new ModularMaterial[0];
 
@@ -127,6 +131,8 @@ namespace Talehold.View.Main3D
             public bool noWindows, noTimber;
             /// <summary>평지붕 건물의 네 모퉁이에 탑을 세운다(성채).</summary>
             public bool cornerTowers;
+            /// <summary>모퉁이 탑 중 문 쪽 두 탑 꼭대기에 세울 깃발 부품. 비우면 없음.</summary>
+            public string banner;
             public bool FlatRoof => roofShape == "flat";
         }
         public BuildingLook[] buildingLooks = new BuildingLook[0];

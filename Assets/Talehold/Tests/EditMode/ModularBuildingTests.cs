@@ -184,7 +184,9 @@ namespace Talehold.Tests.EditMode
                 Assert.IsTrue(File.Exists("docs/art/concepts/main3d/" + m.texture), "원안 질감 없음: " + m.texture);
                 Assert.AreEqual(3, m.tint.Length);
             }
-            Assert.AreEqual(1, cfg.buildingLooks.Count(l => !string.IsNullOrEmpty(l.sign)), "간판은 자기 간판이 있는 시설만(지금은 식당)");
+            foreach (var l in cfg.buildingLooks.Where(l => !string.IsNullOrEmpty(l.sign)))
+                Assert.IsTrue(l.sign == "piece_sign_" + l.place || (l.place == "canteen" && l.sign == "piece_sign"),
+                    $"{l.place}: 간판은 그 시설 것만(남의 간판을 빌리면 거짓 정보) — {l.sign}");
         }
 
         [Test]
@@ -241,6 +243,15 @@ namespace Talehold.Tests.EditMode
             var (_, high, _) = ModularBuilding.DoorSurroundMesh(def, (x, y) => 2.9f, (x, y) => 2.1f, 0.1f, 0.55f, 0.32f, 0.46f, 0.16f);
             Assert.AreEqual(18f, high.bounds.center.x, 1e-3, "서쪽 벽 줄 위");
             Assert.AreEqual(1.68f, high.bounds.size.z, 1e-3, "벽을 따라 z로 뻗는다");
+        }
+
+        [Test]
+        public void BannerCorners_OnTheDoorSide()
+        {
+            var keep = new BuildingDef { Place = "keep", Rect = new[] { 27, 25, 11, 11 }, Doors = new List<int[]> { new[] { 32, 35 } } };
+            var c = ModularBuilding.BannerCorners(keep);
+            CollectionAssert.AreEquivalent(new[] { new Tile(27, 35), new Tile(37, 35) }, c.Select(x => x.tile).ToArray(), "남쪽 문 → 남쪽 두 모퉁이");
+            Assert.IsTrue(c.All(x => x.yaw == 0f));
         }
 
         [Test]

@@ -100,7 +100,8 @@
     "merlonHeight": 0.4,
     "merlonEvery": 2,
     "towerSize": 1.7,
-    "towerExtra": 1.4
+    "towerExtra": 1.4,
+    "bannerHeight": 3.4
   },
   "modularMaterials": [
     {
@@ -114,12 +115,13 @@
     },
     {
       "id": "stone_grey",
-      "texture": "modular/mod_tex_stone.png",
+      "texture": "modular/mod_tex_wall_stone.png",
       "tint": [
+        0.82,
         0.8,
-        0.8,
-        0.84
-      ]
+        0.8
+      ],
+      "uvScale": 0.5
     },
     {
       "id": "plaster",
@@ -150,12 +152,13 @@
     },
     {
       "id": "stone_light",
-      "texture": "modular/mod_tex_stone.png",
+      "texture": "modular/mod_tex_wall_stone.png",
       "tint": [
-        1.35,
-        1.3,
-        1.24
-      ]
+        1.05,
+        1.03,
+        1.0
+      ],
+      "uvScale": 0.5
     },
     {
       "id": "planks",
@@ -195,11 +198,11 @@
     },
     {
       "id": "roof_slate",
-      "texture": "modular/mod_tex_roof.png",
+      "texture": "modular/mod_tex_roof_slate.png",
       "tint": [
-        0.5,
-        0.56,
-        0.66
+        1,
+        1,
+        1
       ]
     },
     {
@@ -209,6 +212,24 @@
         0.42,
         0.38,
         0.38
+      ]
+    },
+    {
+      "id": "roof_slate_dark",
+      "texture": "modular/mod_tex_roof_slate.png",
+      "tint": [
+        0.7,
+        0.7,
+        0.74
+      ]
+    },
+    {
+      "id": "roof_thatch",
+      "texture": "modular/mod_tex_roof_thatch.png",
+      "tint": [
+        0.86,
+        0.78,
+        0.64
       ]
     }
   ],
@@ -239,8 +260,9 @@
       "lantern": "piece_lantern",
       "wallLow": "stone",
       "wallHigh": "plaster_ochre",
-      "roof": "roof_dark",
-      "timber": "timber"
+      "roof": "roof_thatch",
+      "timber": "timber",
+      "sign": "piece_sign_tavern"
     },
     {
       "place": "quarters",
@@ -266,7 +288,8 @@
       "wallLow": "stone",
       "wallHigh": "plaster_cool",
       "roof": "roof_slate",
-      "timber": "timber"
+      "timber": "timber",
+      "sign": "piece_sign_infirmary"
     },
     {
       "place": "smithy",
@@ -279,9 +302,10 @@
       "chimneyOver": "forge",
       "wallLow": "stone_grey",
       "wallHigh": "stone_grey",
-      "roof": "roof_dark",
+      "roof": "roof_slate_dark",
       "timber": "timber",
-      "noTimber": true
+      "noTimber": true,
+      "sign": "piece_sign_smithy"
     },
     {
       "place": "storehouse",
@@ -294,7 +318,8 @@
       "wallHigh": "planks",
       "roof": "roof_brown",
       "timber": "timber",
-      "noWindows": true
+      "noWindows": true,
+      "sign": "piece_sign_storehouse"
     },
     {
       "place": "keep",
@@ -306,12 +331,13 @@
       "lantern": "piece_lantern",
       "wallLow": "stone_light",
       "wallHigh": "stone_light",
-      "timber": "planks",
+      "timber": "stone_grey",
       "foundation": "stone",
       "roofShape": "flat",
       "wallHeight": 4.2,
       "noTimber": true,
-      "cornerTowers": true
+      "cornerTowers": true,
+      "banner": "piece_banner"
     },
     {
       "place": "workshop",
@@ -322,8 +348,9 @@
       "window": "piece_window",
       "wallLow": "stone",
       "wallHigh": "planks",
-      "roof": "roof_brown",
-      "timber": "timber"
+      "roof": "roof_thatch",
+      "timber": "timber",
+      "sign": "piece_sign_workshop"
     },
     {
       "place": "barracks",
@@ -346,10 +373,11 @@
       "window": "piece_window",
       "wallLow": "stone_grey",
       "wallHigh": "stone_grey",
-      "roof": "roof_slate",
+      "roof": "roof_slate_dark",
       "timber": "timber",
       "noTimber": true,
-      "noWindows": true
+      "noWindows": true,
+      "sign": "piece_sign_armory"
     },
     {
       "place": "shrine",

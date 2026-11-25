@@ -129,6 +129,34 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: a10afa7e34302e642930d6bff5702c5e, type: 3}
     material: {fileID: 2100000, guid: 5cac080d82e2346498f74d2e56f6c9c8, type: 2}
     night: {fileID: 0}
+  - id: piece_sign_tavern
+    prefab: {fileID: 919132149155446097, guid: 06039dc81f2637f4c92d8c0a4a1857b4, type: 3}
+    material: {fileID: 2100000, guid: 6974eb19b4cc0414985b61723378dd25, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign_infirmary
+    prefab: {fileID: 919132149155446097, guid: 912ccab40e0804d4582dcf4b56c40339, type: 3}
+    material: {fileID: 2100000, guid: 3353f0f25c35f43438529194f94cc9d7, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign_smithy
+    prefab: {fileID: 919132149155446097, guid: 6e8da0869da6d334aae079833a576b1b, type: 3}
+    material: {fileID: 2100000, guid: 333f5536ddc481b4ca09943df6c057b6, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign_storehouse
+    prefab: {fileID: 919132149155446097, guid: 7ffc1c5016056cd4cbbb6b4f2cdce469, type: 3}
+    material: {fileID: 2100000, guid: 35886c396f80cc942b3ea59d3707f5ad, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign_workshop
+    prefab: {fileID: 919132149155446097, guid: 739af23e97b811642b1ddce7278948ef, type: 3}
+    material: {fileID: 2100000, guid: 25481700a9640ac4793545d69d8bd249, type: 2}
+    night: {fileID: 0}
+  - id: piece_sign_armory
+    prefab: {fileID: 919132149155446097, guid: d2d7788ee4f5acc46b85c83fa1a94686, type: 3}
+    material: {fileID: 2100000, guid: 6bfbc251cc9641e4ca26f20974a2ecc4, type: 2}
+    night: {fileID: 0}
+  - id: piece_banner
+    prefab: {fileID: 919132149155446097, guid: 66ec60db4fd73424caa3f3fa45833639, type: 3}
+    material: {fileID: 2100000, guid: eae7368456cc40847a2a57913d9078ce, type: 2}
+    night: {fileID: 0}
   - id: stool
     prefab: {fileID: 919132149155446097, guid: fa0104c30a97f08458b5d4fe26ef82d3, type: 3}
     material: {fileID: 2100000, guid: 774b47d5a44047741ba4425215dba0a0, type: 2}
@@ -307,4 +335,8 @@ MonoBehaviour:
     material: {fileID: 2100000, guid: a12da2668a98cbe4589af397e66f8fae, type: 2}
   - id: roof_dark
     material: {fileID: 2100000, guid: 9b19cba11fabcff4393018edcad49c51, type: 2}
+  - id: roof_slate_dark
+    material: {fileID: 2100000, guid: ccb08dfc0aa16fb48bfa87e447ec6b4e, type: 2}
+  - id: roof_thatch
+    material: {fileID: 2100000, guid: 18776a1ba6d0f2045910c87c78f9ac16, type: 2}
   rendererIndex: 2
