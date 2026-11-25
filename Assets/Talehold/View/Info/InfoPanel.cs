@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Core;
+using Talehold.View.Art;
 using Talehold.View.Ui;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -34,6 +35,7 @@ namespace Talehold.View.Info
         // 판 배치 (기준 해상도 픽셀, 07 7.8 W6 UI 3차)
         const float Width = 760f, Top = 84f, Bottom = 20f, Pad = 16f, HeaderHeight = 52f, TabHeight = 36f, TabWidth = 150f, Gap = 6f;
         const float BarLabelWidth = 190f, BarWidth = 300f, BarHeight = 26f, ReasonIndent = 22f, CauseIndent = 44f;
+        const float IllustrationWidth = 340f;
 
         SimRunner _runner;
         GameData _data;
@@ -190,7 +192,7 @@ namespace Talehold.View.Info
         {
             if (_root == null || _runner?.World == null) return;
             var info = Refresh();
-            string panelSig = info == null ? null : info.Id.Value + "|" + info.Header + "|" + Current + "|" + Mathf.RoundToInt(_root.rect.height);
+            string panelSig = info == null ? null : info.Id.Value + "|" + info.Header + "|" + Current + "|" + Mathf.RoundToInt(_root.rect.height) + "|" + Mathf.RoundToInt(_root.rect.width);
             if (panelSig != _panelSig)
             {
                 RemovePanel();
@@ -233,11 +235,15 @@ namespace Talehold.View.Info
         {
             var s = _data.Strings;
             float height = Mathf.Max(300f, _root.rect.height - Top - Bottom);
-            _panel = UiKit.Panel(_root, "Info").Place(new Vector2(0.5f, 1f), new Vector2(0, -Top), new Vector2(Width, height));
+            var resident = _runner.World.Characters.Get(info.Id);
+            var illustration = ArtRegistry.Current.Find(new ArtKey(ArtKind.Portrait, resident.ArchetypeId, "full"));
+            float width = Mathf.Min(_root.rect.width - 2 * Pad, Width + (illustration != null ? IllustrationWidth : 0f));
+            float artWidth = illustration != null ? Mathf.Min(IllustrationWidth, width * 0.3f) : 0f;
+            _panel = UiKit.Panel(_root, "Info").Place(new Vector2(0.5f, 1f), new Vector2(0, -Top), new Vector2(width, height));
             var inner = UiKit.Inner(_panel);
             var head = UiKit.Header(inner, info.Header, "i", "hud_info");
             var title = head.Find("Title").GetComponent<Text>();
-            title.rectTransform.sizeDelta = new Vector2(Width - 170f, 34f);
+            title.rectTransform.sizeDelta = new Vector2(width - 170f, 34f);
             title.horizontalOverflow = HorizontalWrapMode.Wrap;
             title.resizeTextForBestFit = true;
             title.resizeTextMinSize = 13;
@@ -258,12 +264,22 @@ namespace Talehold.View.Info
 
             // 굴리는 본문
             float bodyTop = HeaderHeight + Gap + TabHeight + Gap;
+            if (illustration != null)
+            {
+                var art = UiKit.Image(inner, "Resident Illustration", illustration, Color.white, false);
+                art.preserveAspect = true;
+                art.raycastTarget = false;
+                art.rectTransform.anchorMin = Vector2.zero;
+                art.rectTransform.anchorMax = Vector2.up;
+                art.rectTransform.offsetMin = new Vector2(Pad, Pad);
+                art.rectTransform.offsetMax = new Vector2(artWidth, -bodyTop);
+            }
             var viewport = UiKit.Image(inner, "Viewport", UiTheme.PanelPlain, new Color(0.36f, 0.27f, 0.18f, 0.06f)).rectTransform;
             viewport.GetComponent<Image>().raycastTarget = true; // 휠·끌기를 받는다
             viewport.gameObject.AddComponent<RectMask2D>();
             viewport.anchorMin = Vector2.zero;
             viewport.anchorMax = Vector2.one;
-            viewport.offsetMin = new Vector2(Pad, Pad);
+            viewport.offsetMin = new Vector2(Pad + artWidth, Pad);
             viewport.offsetMax = new Vector2(-Pad, -bodyTop);
 
             _content = UiKit.Rect("Content", viewport);
