@@ -5,7 +5,7 @@
     "baseSkills": { "farming": 3, "melee": 2 },
     "defaultJob": "farmer", "defaultGear": { "weapon": "pitchfork" },
     "traitPool": { "kind": 3, "glutton": 2, "drunkard": 2 }, "bannedTraits": ["brave"],
-    "valueBias": { "bond": 2, "survival": 1 },
+    "valueBias": { "bond": 2, "survival": 1, "honor": 1 },
     "portrait": "garon", "spriteRig": "large"
   },
   {
@@ -95,7 +95,7 @@
     "baseSkills": { "melee": 2, "craft": 1 },
     "defaultJob": "laborer", "defaultGear": { "weapon": "axe" },
     "traitPool": { "glutton": 2, "rebel": 2, "lazy": 1 },
-    "valueBias": { "freedom": 2, "survival": 1 },
+    "valueBias": { "freedom": 2, "survival": 1, "honor": 1 },
     "portrait": "gruk", "spriteRig": "large"
   },
   {
@@ -106,5 +106,71 @@
     "traitPool": { "cold": 2, "open_minded": 1, "teetotaler": 1 },
     "valueBias": { "survival": 2 },
     "portrait": "ella", "spriteRig": "standard"
+  },
+  {
+    "id": "ian",
+    "name": "이안",
+    "race": "half_elf",
+    "age": "young",
+    "gender": "male",
+    "coreTrait": "open_minded",
+    "baseStats": {
+      "str": 9,
+      "agi": 10,
+      "int": 12,
+      "wil": 10,
+      "cha": 10,
+      "dex": 9
+    },
+    "baseSkills": {
+      "magic": 3,
+      "healing": 1
+    },
+    "defaultJob": "soldier",
+    "defaultGear": {
+      "weapon": "staff"
+    },
+    "traitPool": {
+      "kind": 2,
+      "loyal": 1
+    },
+    "valueBias": {
+      "freedom": 2
+    },
+    "portrait": "ian",
+    "spriteRig": "standard"
+  },
+  {
+    "id": "naru",
+    "name": "나루",
+    "race": "troll",
+    "age": "adult",
+    "gender": "female",
+    "coreTrait": "kind",
+    "baseStats": {
+      "str": 10,
+      "agi": 10,
+      "int": 10,
+      "wil": 10,
+      "cha": 9,
+      "dex": 11
+    },
+    "baseSkills": {
+      "healing": 3,
+      "farming": 2
+    },
+    "defaultJob": "gatherer",
+    "defaultGear": {
+      "weapon": "unarmed"
+    },
+    "traitPool": {
+      "open_minded": 2,
+      "loyal": 1
+    },
+    "valueBias": {
+      "freedom": 3
+    },
+    "portrait": "naru",
+    "spriteRig": "standard"
   }
 ]
