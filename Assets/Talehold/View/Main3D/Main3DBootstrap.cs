@@ -40,6 +40,8 @@ namespace Talehold.View.Main3D
         PortraitPanel _portraits;
         InfoPanel _info;
         PhasePanel _phase;
+        BattleStagePanel _stage;
+        BattleProto.BattleProtoController _battleProto;
         DeploymentPanel _deploy;
         DecisionPanel _decisions;
         Jobs.JobBoardPanel _jobs;
@@ -159,6 +161,9 @@ namespace Talehold.View.Main3D
             _deploy.Mount((RectTransform)_hud.Canvas.transform);
             _hud.OnWar = _deploy.Toggle;
             _phase.Mount((RectTransform)_hud.Canvas.transform);
+            _stage = Make<BattleStagePanel>("BattleStage"); _stage.Build(_runner); // 교전 씬 (06 6.15)
+            _battleProto = Make<BattleProto.BattleProtoController>("BattleProto"); // 전투 화면 프로토타입 (F6)
+            _battleProto.Build(_runner, Art, _cfg, _cam, _residents, _hud.Canvas);
             _bubbles.Blockers = _hud.Blockers;
 
             foreach (var go in new[] { _map2d.gameObject, _markers.gameObject, _bubbles.gameObject }) go.SetActive(false);

@@ -182,6 +182,8 @@ namespace Talehold.Data
         public FearBalance Fear { get; set; } = new FearBalance();
         public DamageBalance Damage { get; set; } = new DamageBalance();
         public HpBalance Hp { get; set; } = new HpBalance();
+        /// <summary>교전 씬과 판정 연출 (06 6.15).</summary>
+        public BattleStageBalance Stage { get; set; } = new BattleStageBalance();
     }
 
     /// <summary>명중률 (06 6.6 "공격과 피해").</summary>
@@ -269,6 +271,46 @@ namespace Talehold.Data
         public float Momentum { get; set; } = 0.5f;
         /// <summary>동요·공황 직전·붕괴가 시작하는 공포.</summary>
         public float[] Stages { get; set; } = { 40f, 70f, 90f };
+    }
+
+    /// <summary>교전 씬과 판정 연출 (06 6.15). 결과는 Sim이 Combat 스트림으로 먼저 정하고 View는 보여 주기만 한다.</summary>
+    public sealed class BattleStageBalance
+    {
+        /// <summary>false면 판정을 만들지 않는다(골든 시드 비교용).</summary>
+        public bool Enabled { get; set; } = true;
+        /// <summary>전투 한 번에 생기는 판정 상한.</summary>
+        public int MaxPerBattle { get; set; } = 3;
+        /// <summary>판정 사이 최소 간격(전투 초).</summary>
+        public float CooldownSeconds { get; set; } = 15f;
+        public CourageCheckBalance Courage { get; set; } = new CourageCheckBalance();
+    }
+
+    /// <summary>용기 판정 (06 6.15 "1차 판정"): 겁먹은 주민 옆에서 친구가 쓰러질 때 d20.</summary>
+    public sealed class CourageCheckBalance
+    {
+        public int Dice { get; set; } = 20;
+        public int Dc { get; set; } = 11;
+        /// <summary>이 공포 단계 이상일 때만 판정한다 (0 = 단계 무관).</summary>
+        public int MinFearStage { get; set; } = 0;
+        /// <summary>이 공포 이상일 때만 판정한다. 침착한 사람에게는 용기가 필요 없다.</summary>
+        public float MinFear { get; set; } = 20f;
+        /// <summary>같은 분대(구역) 전우가 쓰러져도 판정한다(관계 보정치 없음).</summary>
+        public bool SquadTriggers { get; set; } = true;
+        /// <summary>판정하는 사람 → 쓰러진 사람 관계 라벨 → 보정치. 같은 분대가 아니면 여기 있는 라벨일 때만 판정한다.</summary>
+        public Dictionary<string, int> LabelBonus { get; set; } = new Dictionary<string, int>();
+        /// <summary>특성 보정치 = round((1 − fearGainMultiplier) × 이 값).</summary>
+        public float TraitFearScale { get; set; } = 6f;
+        public int WilBase { get; set; } = 10;
+        public int WilDivisor { get; set; } = 2;
+        /// <summary>공포 보정치 = −floor(공포 / 이 값).</summary>
+        public float FearDivisor { get; set; } = 25f;
+        /// <summary>쓰러진 사람에 대한 기억 종류 → 보정치.</summary>
+        public Dictionary<string, int> MemoryBonus { get; set; } = new Dictionary<string, int>();
+        /// <summary>동기 종류 → 보정치. 대상이 있는 동기는 대상이 쓰러진 사람일 때만.</summary>
+        public Dictionary<string, int> MotiveBonus { get; set; } = new Dictionary<string, int>();
+        public float SuccessFearDrop { get; set; } = 40f;
+        public float FailFear { get; set; } = 15f;
+        public float CritFailFear { get; set; } = 30f;
     }
 
     /// <summary>치료와 부상 경과 (03 3.9, 04 4.6 단계 9b, 2026-11-24).</summary>

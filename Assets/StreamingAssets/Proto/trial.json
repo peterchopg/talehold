@@ -1,0 +1,897 @@
+{
+  "arenaLength": 40.0,
+  "arenaDepth": 6.0,
+  "stepSeconds": 0.05,
+  "timeLimit": 150.0,
+  "engageDistance": 7.0,
+  "defenseFactor": 0.5,
+  "damageSpread": 0.1,
+  "baseAccuracy": 0.92,
+  "flyerTakenFromRanged": 1.3,
+  "levelStat": 0.08,
+  "enemyLevelScale": 0.08,
+  "hpScale": 1.7,
+  "enemySquadsBase": 1,
+  "enemySquadsDivisor": 2,
+  "moraleStart": 60.0,
+  "moralePerFriend": 10.0,
+  "weatherInterval": 10.0,
+  "weatherChangeChance": 0.45,
+  "eventInterval": 8.0,
+  "eventChance": 0.4,
+  "traitCheckInterval": 1.0,
+  "lightningStrikesMin": 2,
+  "lightningStrikesMax": 3,
+  "lightningRodWeight": 4.0,
+  "metalWeight": 1.5,
+  "flyerLightningWeight": 1.6,
+  "rodChargeChance": 0.55,
+  "lightningDamage": 32.0,
+  "sinkholeRadius": 2.6,
+  "sinkholeFallChance": 0.55,
+  "heavyFallMultiplier": 1.5,
+  "madnessChance": 0.5,
+  "cowardFleeOnMadness": 0.6,
+  "confuseChance": 0.12,
+  "supplyHeal": 0.25,
+  "siegeTrapChance": 0.45,
+  "siegeMax": 2,
+  "cowardFleeChance": 0.12,
+  "cowardHpThreshold": 0.4,
+  "friendFleeMultiplier": 0.7,
+  "bardFleeMultiplier": 0.5,
+  "berserkHpThreshold": 0.35,
+  "berserkAtk": 0.8,
+  "gamblerJackpot": 0.25,
+  "gamblerBackfire": 0.08,
+  "stormKinAtk": 0.25,
+  "startGold": 300,
+  "winGold": 160,
+  "winGoldPerLevel": 40,
+  "loseGold": 60,
+  "xpKill": 12,
+  "xpSurvive": 20,
+  "xpWin": 30,
+  "xpPerLevel": 60,
+  "recruitCost": 120,
+  "fortressUpgradeCost": 200,
+  "maxFortressLevel": 5,
+  "fortressHpPerLevel": 0.05,
+  "overcomeChance": 0.25,
+  "gainRodChance": 0.3,
+  "gainCowardChance": 0.2,
+  "squadSize": 4,
+  "squadsByLevel": [
+    2,
+    3,
+    3,
+    4,
+    4
+  ],
+  "classes": [
+    {
+      "id": "tank",
+      "name": "방패병",
+      "row": "front",
+      "hp": 230.0,
+      "atk": 11.0,
+      "def": 10.0,
+      "range": 1.2,
+      "speed": 1.2,
+      "cooldown": 1.2,
+      "targeting": "nearest",
+      "ability": "taunt",
+      "abilityCooldown": 0.0,
+      "abilityPower": 4.0,
+      "metal": true,
+      "heavy": true,
+      "model": "gruk",
+      "affinity": {
+        "str": 1.0,
+        "wil": 1.0,
+        "melee": 2.0,
+        "job:knight": 4.0,
+        "job:soldier": 3.0,
+        "trait:brave": 3.0
+      }
+    },
+    {
+      "id": "warrior",
+      "name": "전사",
+      "row": "front",
+      "hp": 150.0,
+      "atk": 21.0,
+      "def": 5.0,
+      "range": 1.2,
+      "speed": 1.6,
+      "cooldown": 0.9,
+      "targeting": "nearest",
+      "ability": "cleave",
+      "abilityCooldown": 0.0,
+      "abilityPower": 0.35,
+      "metal": false,
+      "heavy": false,
+      "model": "garon",
+      "affinity": {
+        "str": 2.0,
+        "melee": 3.0,
+        "job:soldier": 4.0,
+        "trait:berserker": 4.0
+      }
+    },
+    {
+      "id": "ranged",
+      "name": "궁수·마법사",
+      "row": "back",
+      "hp": 95.0,
+      "atk": 16.0,
+      "def": 2.0,
+      "range": 8.0,
+      "speed": 1.4,
+      "cooldown": 1.1,
+      "targeting": "nearest",
+      "ability": "volley",
+      "abilityCooldown": 3.3,
+      "abilityPower": 1.6,
+      "metal": false,
+      "heavy": false,
+      "model": "riel",
+      "affinity": {
+        "agi": 1.0,
+        "int": 1.0,
+        "ranged": 4.0,
+        "magic": 3.0,
+        "job:scout": 3.0
+      }
+    },
+    {
+      "id": "healer",
+      "name": "사제",
+      "row": "back",
+      "hp": 90.0,
+      "atk": 7.0,
+      "def": 2.0,
+      "range": 7.0,
+      "speed": 1.3,
+      "cooldown": 1.5,
+      "targeting": "weakest",
+      "ability": "heal",
+      "abilityCooldown": 1.6,
+      "abilityPower": 16.0,
+      "metal": false,
+      "heavy": false,
+      "model": "mira",
+      "affinity": {
+        "wil": 1.0,
+        "healing": 5.0,
+        "job:healer": 6.0,
+        "trait:kind": 2.0
+      }
+    },
+    {
+      "id": "flyer",
+      "name": "그리핀 기수",
+      "row": "air",
+      "hp": 120.0,
+      "atk": 17.0,
+      "def": 3.0,
+      "range": 1.3,
+      "speed": 3.4,
+      "cooldown": 0.9,
+      "targeting": "backline",
+      "ability": "dive",
+      "abilityCooldown": 0.0,
+      "abilityPower": 1.6,
+      "metal": false,
+      "heavy": false,
+      "model": "pia",
+      "affinity": {
+        "agi": 2.0,
+        "dex": 1.0,
+        "job:scout": 2.0,
+        "trait:open_minded": 1.0
+      }
+    },
+    {
+      "id": "summoner",
+      "name": "네크로맨서",
+      "row": "back",
+      "hp": 85.0,
+      "atk": 9.0,
+      "def": 2.0,
+      "range": 7.0,
+      "speed": 1.2,
+      "cooldown": 1.6,
+      "targeting": "nearest",
+      "ability": "summon",
+      "abilityCooldown": 8.0,
+      "abilityPower": 3.0,
+      "metal": false,
+      "heavy": false,
+      "model": "oswald",
+      "affinity": {
+        "int": 2.0,
+        "magic": 4.0,
+        "trait:cynic": 3.0,
+        "trait:war_trauma": 2.0
+      }
+    },
+    {
+      "id": "bard",
+      "name": "음유시인",
+      "row": "back",
+      "hp": 100.0,
+      "atk": 8.0,
+      "def": 3.0,
+      "range": 6.0,
+      "speed": 1.4,
+      "cooldown": 1.3,
+      "targeting": "nearest",
+      "ability": "hymn",
+      "abilityCooldown": 10.0,
+      "abilityPower": 10.0,
+      "metal": false,
+      "heavy": false,
+      "model": "hanel",
+      "affinity": {
+        "cha": 3.0,
+        "command": 2.0,
+        "job:innkeeper": 5.0,
+        "trait:drunkard": 1.0
+      }
+    },
+    {
+      "id": "rogue",
+      "name": "암살자",
+      "row": "front",
+      "hp": 105.0,
+      "atk": 19.0,
+      "def": 3.0,
+      "range": 1.1,
+      "speed": 2.6,
+      "cooldown": 0.8,
+      "targeting": "backline",
+      "ability": "ambush",
+      "abilityCooldown": 0.0,
+      "abilityPower": 2.5,
+      "metal": false,
+      "heavy": false,
+      "model": "ella",
+      "affinity": {
+        "agi": 2.0,
+        "dex": 2.0,
+        "job:gatherer": 3.0,
+        "trait:rebel": 2.0,
+        "trait:sharp_tongue": 2.0
+      }
+    },
+    {
+      "id": "engineer",
+      "name": "공병·연금술사",
+      "row": "back",
+      "hp": 105.0,
+      "atk": 10.0,
+      "def": 4.0,
+      "range": 7.0,
+      "speed": 1.3,
+      "cooldown": 1.4,
+      "targeting": "cluster",
+      "ability": "bomb",
+      "abilityCooldown": 3.0,
+      "abilityPower": 18.0,
+      "metal": false,
+      "heavy": false,
+      "model": "bron",
+      "affinity": {
+        "dex": 1.0,
+        "int": 1.0,
+        "craft": 4.0,
+        "job:smith": 5.0,
+        "job:carpenter": 4.0,
+        "job:laborer": 3.0
+      }
+    },
+    {
+      "id": "paladin",
+      "name": "성기사",
+      "row": "front",
+      "hp": 190.0,
+      "atk": 15.0,
+      "def": 8.0,
+      "range": 1.2,
+      "speed": 1.3,
+      "cooldown": 1.1,
+      "targeting": "nearest",
+      "ability": "aegis",
+      "abilityCooldown": 9.0,
+      "abilityPower": 20.0,
+      "metal": true,
+      "heavy": true,
+      "model": "albert",
+      "affinity": {
+        "wil": 2.0,
+        "cha": 1.0,
+        "melee": 1.0,
+        "healing": 1.0,
+        "trait:honorable": 4.0,
+        "trait:loyal": 3.0
+      }
+    },
+    {
+      "id": "druid",
+      "name": "드루이드",
+      "row": "back",
+      "hp": 100.0,
+      "atk": 9.0,
+      "def": 3.0,
+      "range": 7.0,
+      "speed": 1.3,
+      "cooldown": 1.4,
+      "targeting": "cluster",
+      "ability": "entangle",
+      "abilityCooldown": 9.0,
+      "abilityPower": 2.5,
+      "metal": false,
+      "heavy": false,
+      "model": "thor",
+      "affinity": {
+        "wil": 1.0,
+        "farming": 4.0,
+        "job:farmer": 5.0,
+        "trait:humble": 2.0
+      }
+    },
+    {
+      "id": "lancer",
+      "name": "창기병·드래곤 나이트",
+      "row": "front",
+      "hp": 160.0,
+      "atk": 18.0,
+      "def": 6.0,
+      "range": 1.6,
+      "speed": 2.0,
+      "cooldown": 1.0,
+      "targeting": "nearest",
+      "ability": "charge",
+      "abilityCooldown": 11.0,
+      "abilityPower": 2.2,
+      "metal": true,
+      "heavy": false,
+      "model": "cedric",
+      "affinity": {
+        "str": 1.0,
+        "agi": 1.0,
+        "command": 2.0,
+        "job:knight": 4.0,
+        "trait:proud": 2.0
+      }
+    }
+  ],
+  "traits": [
+    {
+      "id": "rod",
+      "name": "피뢰침 체질",
+      "description": "낙뢰 표적이 될 확률 ×4. 맞으면 감전되거나 오히려 충전된다."
+    },
+    {
+      "id": "coward",
+      "name": "겁쟁이",
+      "description": "체력이 낮거나 분대원이 쓰러지면 도주 판정. 친구가 곁에 있으면 덜 도망친다."
+    },
+    {
+      "id": "berserk",
+      "name": "광폭화",
+      "description": "체력이 낮아지면 공격력이 크게 오르고 방어가 무너진다. 광기 파동에 반드시 반응."
+    },
+    {
+      "id": "gambler",
+      "name": "과적재 도박",
+      "description": "능력이 가끔 대박(×2.5) 나거나 자기에게 터진다."
+    },
+    {
+      "id": "brave",
+      "name": "용맹",
+      "description": "도주·혼란에 걸리지 않고 곁의 아군 사기를 올린다."
+    },
+    {
+      "id": "stormkin",
+      "name": "폭풍 친화",
+      "description": "폭우·강풍 속에서 공격력 +25%."
+    },
+    {
+      "id": "lucky",
+      "name": "행운아",
+      "description": "나쁜 이벤트 결과를 한 번 다시 굴린다."
+    }
+  ],
+  "traitMap": {
+    "coward": "coward",
+    "brave": "brave",
+    "overcomer": "brave",
+    "berserker": "berserk",
+    "drunkard": "gambler",
+    "war_trauma": "coward"
+  },
+  "extraTraitChance": {
+    "rod": 0.2,
+    "gambler": 0.12,
+    "stormkin": 0.15,
+    "lucky": 0.12
+  },
+  "weathers": [
+    {
+      "id": "clear",
+      "name": "맑음",
+      "weight": 3.0,
+      "rangedAccuracy": 0.0,
+      "rangeMultiplier": 1.0,
+      "flyerSpeed": 1.0,
+      "healMultiplier": 1.0,
+      "bombFizzle": 0.0,
+      "rogueCrit": 0.0,
+      "fleeMultiplier": 1.0,
+      "line": "weather_clear"
+    },
+    {
+      "id": "rain",
+      "name": "폭우",
+      "weight": 2.0,
+      "rangedAccuracy": -0.12,
+      "rangeMultiplier": 1.0,
+      "flyerSpeed": 1.0,
+      "healMultiplier": 1.0,
+      "bombFizzle": 0.4,
+      "rogueCrit": 0.0,
+      "fleeMultiplier": 1.0,
+      "line": "weather_rain"
+    },
+    {
+      "id": "wind",
+      "name": "강풍",
+      "weight": 1.5,
+      "rangedAccuracy": -0.18,
+      "rangeMultiplier": 1.0,
+      "flyerSpeed": 0.6,
+      "healMultiplier": 1.0,
+      "bombFizzle": 0.0,
+      "rogueCrit": 0.0,
+      "fleeMultiplier": 1.0,
+      "line": "weather_wind"
+    },
+    {
+      "id": "fog",
+      "name": "짙은 안개",
+      "weight": 1.5,
+      "rangedAccuracy": -0.1,
+      "rangeMultiplier": 0.7,
+      "flyerSpeed": 1.0,
+      "healMultiplier": 1.0,
+      "bombFizzle": 0.0,
+      "rogueCrit": 0.25,
+      "fleeMultiplier": 1.5,
+      "line": "weather_fog"
+    }
+  ],
+  "events": [
+    {
+      "id": "lightning",
+      "name": "낙뢰 폭풍",
+      "weatherWeight": {
+        "clear": 0.3,
+        "rain": 2.5,
+        "wind": 1.2,
+        "fog": 0.6
+      }
+    },
+    {
+      "id": "sinkhole",
+      "name": "지반 침하",
+      "weatherWeight": {
+        "clear": 1.0,
+        "rain": 1.8,
+        "wind": 0.8,
+        "fog": 1.0
+      }
+    },
+    {
+      "id": "pulse",
+      "name": "보급/광기 파동",
+      "weatherWeight": {
+        "clear": 1.3,
+        "rain": 0.8,
+        "wind": 1.0,
+        "fog": 1.6
+      }
+    },
+    {
+      "id": "siege",
+      "name": "공성 돌격",
+      "weatherWeight": {
+        "clear": 1.0,
+        "rain": 0.7,
+        "wind": 1.0,
+        "fog": 1.4
+      }
+    },
+    {
+      "id": "gust",
+      "name": "돌풍",
+      "weatherWeight": {
+        "clear": 0.2,
+        "rain": 0.5,
+        "wind": 3.0,
+        "fog": 0.2
+      }
+    }
+  ],
+  "enemies": [
+    {
+      "name": "트롤 방패꾼",
+      "class": "tank"
+    },
+    {
+      "name": "오크 전사",
+      "class": "warrior"
+    },
+    {
+      "name": "고블린 궁수",
+      "class": "ranged"
+    },
+    {
+      "name": "오크 주술사",
+      "class": "healer"
+    },
+    {
+      "name": "하피",
+      "class": "flyer"
+    },
+    {
+      "name": "해골 술사",
+      "class": "summoner"
+    },
+    {
+      "name": "북잡이",
+      "class": "bard"
+    },
+    {
+      "name": "고블린 자객",
+      "class": "rogue"
+    },
+    {
+      "name": "폭탄광",
+      "class": "engineer"
+    },
+    {
+      "name": "타락 기사",
+      "class": "paladin"
+    },
+    {
+      "name": "늪 주술사",
+      "class": "druid"
+    },
+    {
+      "name": "늑대 기수",
+      "class": "lancer"
+    }
+  ],
+  "defenses": [
+    {
+      "id": "wall",
+      "name": "성벽 보강",
+      "description": "전열 아군 체력 +20%",
+      "cost": 120
+    },
+    {
+      "id": "ballista",
+      "name": "노포",
+      "description": "6초마다 체력이 가장 많은 적에게 35 피해",
+      "cost": 150
+    },
+    {
+      "id": "tower",
+      "name": "망루",
+      "description": "원거리 사거리 +2m, 명중 +10%",
+      "cost": 110
+    },
+    {
+      "id": "shrine",
+      "name": "제단",
+      "description": "아군 전원 초당 체력 2 회복",
+      "cost": 140
+    },
+    {
+      "id": "traps",
+      "name": "함정 지대",
+      "description": "아군 진영 앞을 처음 밟는 적에게 25 피해·2초 묶임",
+      "cost": 100
+    }
+  ],
+  "lines": [
+    {
+      "trigger": "start",
+      "only": null,
+      "lines": [
+        "가자!",
+        "시험의 장이다. 물러서지 마라!",
+        "요새를 위하여!"
+      ]
+    },
+    {
+      "trigger": "start",
+      "only": "tank",
+      "lines": [
+        "내 뒤에 서!",
+        "방패 올려!"
+      ]
+    },
+    {
+      "trigger": "start",
+      "only": "bard",
+      "lines": [
+        "자, 박자 맞춰서!"
+      ]
+    },
+    {
+      "trigger": "start",
+      "only": "coward",
+      "lines": [
+        "저, 정말 싸워야 해…?"
+      ]
+    },
+    {
+      "trigger": "kill",
+      "only": null,
+      "lines": [
+        "하나 쓰러뜨렸다!",
+        "다음!",
+        "{1}, 끝이다."
+      ]
+    },
+    {
+      "trigger": "kill",
+      "only": "rogue",
+      "lines": [
+        "그림자에서 왔지."
+      ]
+    },
+    {
+      "trigger": "kill",
+      "only": "berserk",
+      "lines": [
+        "더! 더 와라!"
+      ]
+    },
+    {
+      "trigger": "allyDown",
+      "only": null,
+      "lines": [
+        "{1}!",
+        "안 돼, {1}!",
+        "{1}의 원수를 갚겠다!"
+      ]
+    },
+    {
+      "trigger": "lowHp",
+      "only": null,
+      "lines": [
+        "윽… 아직이야.",
+        "버틸 수 있어…"
+      ]
+    },
+    {
+      "trigger": "flee",
+      "only": "coward",
+      "lines": [
+        "난 못 해! 도망칠래!",
+        "살려 줘!"
+      ]
+    },
+    {
+      "trigger": "rally",
+      "only": null,
+      "lines": [
+        "돌아왔어… 같이 싸울게.",
+        "미안, 다시 싸울게!"
+      ]
+    },
+    {
+      "trigger": "rage",
+      "only": "berserk",
+      "lines": [
+        "으아아아! 다 부숴 버리겠다!",
+        "피, 피를 보자!"
+      ]
+    },
+    {
+      "trigger": "heal",
+      "only": "healer",
+      "lines": [
+        "버텨요, {1}!",
+        "빛이여, {1}를 지켜 주소서."
+      ]
+    },
+    {
+      "trigger": "summon",
+      "only": "summoner",
+      "lines": [
+        "일어나라, 망자여.",
+        "뼈의 군단이여!"
+      ]
+    },
+    {
+      "trigger": "hymn",
+      "only": "bard",
+      "lines": [
+        "노래가 끝나기 전엔 안 쓰러져!",
+        "♪ 요새의 노래를!"
+      ]
+    },
+    {
+      "trigger": "bomb",
+      "only": "engineer",
+      "lines": [
+        "불붙인다, 피해!",
+        "이번 건 좀 셀걸!"
+      ]
+    },
+    {
+      "trigger": "jackpot",
+      "only": "gambler",
+      "lines": [
+        "대박이다!",
+        "봤냐, 이게 도박이야!"
+      ]
+    },
+    {
+      "trigger": "backfire",
+      "only": "gambler",
+      "lines": [
+        "으악, 이게 왜 나한테…!",
+        "망했다…!"
+      ]
+    },
+    {
+      "trigger": "charge",
+      "only": "lancer",
+      "lines": [
+        "돌격!",
+        "길을 열어라!"
+      ]
+    },
+    {
+      "trigger": "dive",
+      "only": "flyer",
+      "lines": [
+        "하늘에서 간다!",
+        "후열을 노려라!"
+      ]
+    },
+    {
+      "trigger": "entangle",
+      "only": "druid",
+      "lines": [
+        "땅이여, 붙잡아라.",
+        "뿌리가 너희를 묶는다."
+      ]
+    },
+    {
+      "trigger": "aegis",
+      "only": "paladin",
+      "lines": [
+        "빛의 가호를!",
+        "아직 쓰러질 때가 아니다."
+      ]
+    },
+    {
+      "trigger": "struck",
+      "only": null,
+      "lines": [
+        "끄악! 번개가…!",
+        "몸이 저려…!"
+      ]
+    },
+    {
+      "trigger": "charged",
+      "only": "rod",
+      "lines": [
+        "번개가… 내 안에서 끓는다!",
+        "하하, 힘이 넘쳐!"
+      ]
+    },
+    {
+      "trigger": "fall",
+      "only": null,
+      "lines": [
+        "땅이 꺼진다!",
+        "으아악, 발밑이!"
+      ]
+    },
+    {
+      "trigger": "confused",
+      "only": null,
+      "lines": [
+        "어, 여긴 어디지…?",
+        "누가 적이야?!"
+      ]
+    },
+    {
+      "trigger": "supply",
+      "only": null,
+      "lines": [
+        "보급이다! 살았다!",
+        "물자가 왔다!"
+      ]
+    },
+    {
+      "trigger": "madness",
+      "only": null,
+      "lines": [
+        "머리가… 이상해…",
+        "무슨 소리가 들려…"
+      ]
+    },
+    {
+      "trigger": "siege",
+      "only": null,
+      "lines": [
+        "공성추다! 막아!",
+        "뒤에서 더 온다!"
+      ]
+    },
+    {
+      "trigger": "gust",
+      "only": "flyer",
+      "lines": [
+        "바람이… 날개가 안 버텨!"
+      ]
+    },
+    {
+      "trigger": "weather_rain",
+      "only": null,
+      "lines": [
+        "비다. 활시위가 젖겠군.",
+        "빗소리에 발소리가 묻힌다."
+      ]
+    },
+    {
+      "trigger": "weather_wind",
+      "only": null,
+      "lines": [
+        "바람이 거세다. 화살이 흔들려.",
+        "날개 단 놈들, 조심해!"
+      ]
+    },
+    {
+      "trigger": "weather_fog",
+      "only": null,
+      "lines": [
+        "안개… 아무것도 안 보여.",
+        "그림자 조심해."
+      ]
+    },
+    {
+      "trigger": "weather_clear",
+      "only": null,
+      "lines": [
+        "하늘이 갰다!",
+        "잘 보인다, 겨눠!"
+      ]
+    },
+    {
+      "trigger": "victory",
+      "only": null,
+      "lines": [
+        "이겼다!",
+        "시험을 통과했다!"
+      ]
+    },
+    {
+      "trigger": "defeat",
+      "only": null,
+      "lines": [
+        "물러나라… 다음엔 꼭.",
+        "여기까지인가…"
+      ]
+    }
+  ]
+}

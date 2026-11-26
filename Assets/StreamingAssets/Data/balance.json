@@ -84,7 +84,29 @@
     "enemy": { "stat": 10, "ladderPlaceSeconds": 6, "climbSeconds": 3, "wallEngageRange": 4, "wallDescendSeconds": 4, "insideEngageRange": 4, "gateDamage": 2, "keepDamage": 2 },
     "hit": { "climbing": 0.30, "base": 0.70, "perSkill": 0.04, "perAgi": 0.01, "agitated": 0.10, "cover": 0.20, "min": 0.10, "max": 0.95 },
     "damage": { "perSkill": 0.03, "statBase": 10, "min": 1 },
-    "hp": { "base": 40, "perStr": 3, "perWil": 1 }
+    "hp": { "base": 40, "perStr": 3, "perWil": 1 },
+    "stage": {
+      "enabled": true,
+      "maxPerBattle": 3,
+      "cooldownSeconds": 15,
+      "courage": {
+        "dice": 20,
+        "dc": 11,
+        "minFearStage": 0,
+        "minFear": 20,
+        "squadTriggers": true,
+        "labelBonus": { "friend": 2, "best_friend": 4 },
+        "traitFearScale": 6,
+        "wilBase": 10,
+        "wilDivisor": 2,
+        "fearDivisor": 25,
+        "memoryBonus": { "SavedBy": 3, "Saved": 1, "FoughtTogether": 1 },
+        "motiveBonus": { "worry": 3, "shame": 2, "grudge": -3 },
+        "successFearDrop": 40,
+        "failFear": 15,
+        "critFailFear": 30
+      }
+    }
   },
   "movement": {
     "lifeSpeedBase": 0.6,
