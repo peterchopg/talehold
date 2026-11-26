@@ -65,6 +65,13 @@ namespace Talehold.View.Info
             Draw();
         }
 
+        /// <summary>정해진 탭으로 연다. 카드·고민 한 줄의 [왜?]는 개요 탭(07 7.3).</summary>
+        public void Show(CharacterId id, Tab tab)
+        {
+            Current = tab;
+            Show(id);
+        }
+
         public void Show(CharacterId id)
         {
             if (!Open.HasValue) _wasPaused = _runner.Paused;
@@ -174,8 +181,9 @@ namespace Talehold.View.Info
                         string text = (open ? "▼ " : "▶ ") + s.Get("info.life.line", line.Day.ToString(), line.Text) + (line.Star ? "  " + s.Get("info.life.star") : "");
                         lines.Add(new Line { Kind = LineKind.LifeRow, Text = text, Star = line.Star, Open = open, Entry = line.Entry.Value });
                         if (!open) continue;
-                        if (line.Causes.Count == 0) Add(LineKind.Cause, s.Get("info.cause.none"));
+                        if (line.Causes.Count == 0) Add(LineKind.Cause, line.Root ?? s.Get("info.cause.none")); // 뿌리 사실 (07 7.8)
                         foreach (var cause in line.Causes) Add(LineKind.Cause, cause.Text);
+                        foreach (var effect in line.Effects) Add(LineKind.Cause, effect); // 남긴 것 (07 7.8)
                     }
                     break;
             }

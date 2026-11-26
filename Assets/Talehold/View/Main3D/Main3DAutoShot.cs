@@ -50,6 +50,12 @@ namespace Talehold.View.Main3D
             cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_default");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotWhy") >= 0)
+            {
+                yield return WhyShots(boot);
+                Application.Quit();
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotMaterial") >= 0)
             {
                 yield return MaterialShots(boot, cam);
@@ -412,6 +418,33 @@ namespace Talehold.View.Main3D
                 }
                 Debug.Log("[Main3D] 자재 캡처: " + (porter == null ? "나르는 주민 없음" : porter.Name) + " · 받은 자재 " + site?.MaterialDelivered + "/" + site?.MaterialNeeded);
             }
+        }
+            /// <summary>
+        /// "왜?" 캡처 (07 7.8 뿌리 사실·남긴 것, `-main3dShotWhy`): 시작 사연을 펼친 인생 기록, 고민 한 줄 [왜?]가 여는 개요 탭,
+        /// 막힌 강화의 이유가 보이는 시설 카드(대장간 강화로 자재를 쓴 뒤의 의무실).
+        /// </summary>
+        IEnumerator WhyShots(Main3DBootstrap boot)
+        {
+            var world = boot.Runner.World;
+            var fact = System.Linq.Enumerable.FirstOrDefault(world.Log.Permanent, e => e.SubType == "Backstory");
+            if (fact != null)
+            {
+                boot.Info.ShowFact(fact.Actors[0], fact.Id.Value);
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Shot("why_backstory");
+                boot.Info.Current = Talehold.View.Info.InfoPanel.Tab.Relations;
+                boot.Info.Close();
+                boot.Info.Show(fact.Actors[0], Talehold.View.Info.InfoPanel.Tab.Overview);
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Shot("why_overview");
+                boot.Info.Close();
+            }
+            world.Enqueue(new Talehold.Sim.Fortress.OrderUpgradeCommand("smithy")); // 자재를 써서 의무실 강화가 막히게 한다
+            world.Tick();
+            boot.Hud.SelectFacility("infirmary");
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("why_blocked_upgrade");
+            boot.Hud.SelectFacility(null);
         }
     }
 }

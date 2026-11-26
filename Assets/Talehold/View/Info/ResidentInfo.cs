@@ -28,6 +28,10 @@ namespace Talehold.View.Info
         public bool Star;
         public string Text;
         public List<CauseLine> Causes = new List<CauseLine>();
+        /// <summary>원인이 없는 사실이면 어떤 뿌리인지 한 줄 (07 7.8 뿌리 사실, 12.7).</summary>
+        public string Root;
+        /// <summary>이 사실이 남긴 것: 장부 값 변화, 이 사실을 원인으로 든 뒤의 사실 (07 7.8 남긴 것).</summary>
+        public List<string> Effects = new List<string>();
     }
 
     /// <summary>관계 한 줄.</summary>
@@ -105,6 +109,7 @@ namespace Talehold.View.Info
                 var def = data.MoodFactors.Find(d => d.Id == f.DefId);
                 string line = s.Get("info.mood_factor", def?.Name ?? f.DefId, Signed(f.Value));
                 if (f.Source.IsValid) line += " " + s.Get("info.source", FactText(world, data, f.Source));
+                else if (s.Has("mood.why." + f.DefId)) line += " " + s.Get("info.source", s.Get("mood.why." + f.DefId)); // 사실이 아닌 조건 요인의 이유 (07 7.8)
                 info.MoodFactors.Add(line);
             }
 
@@ -143,6 +148,7 @@ namespace Talehold.View.Info
             BuildRelations(info, world, data, c);
 
             info.LifeTitle = s.Get("info.life.title", c.Name);
+            var children = Children(world);
             foreach (var e in world.Log.Permanent.Where(e => e.Actors.Contains(id) && (allLife || e.Importance >= b.LifeImportance))
                          .OrderBy(e => e.Tick).ThenBy(e => e.Id.Value))
             {
@@ -156,6 +162,8 @@ namespace Talehold.View.Info
                 };
                 foreach (var cause in e.Causes)
                     line.Causes.Add(new CauseLine { Entry = cause.Entry, Kind = cause.Kind, Share = cause.Share, Text = CauseText(world, data, cause) });
+                if (e.Causes.Count == 0) line.Root = RootText(s, e);
+                line.Effects.AddRange(Effects(world, data, e, children));
                 info.Life.Add(line);
             }
             return info;
@@ -217,6 +225,73 @@ namespace Talehold.View.Info
                 into.Add(s.Get("info.contributor.up", FactText(world, data, entry), FactTime(world, s, entry), Percent(share)));
             foreach (var (entry, share) in track.Ledger.TopContributors(n, -1, now))
                 into.Add(s.Get("info.contributor.down", FactText(world, data, entry), FactTime(world, s, entry), Percent(share)));
+        }
+
+        /// <summary>뿌리 사실의 종류 문구: info.root.{SubType} → info.root.{LogType} → null (07 7.8 뿌리 사실).</summary>
+        public static string RootText(Strings s, LogEntry e)
+        {
+            string bySub = "info.root." + e.SubType, byType = "info.root." + e.Type;
+            return s.Has(bySub) ? s.Get(bySub) : s.Has(byType) ? s.Get(byType) : null;
+        }
+
+        /// <summary>원인 사실 → 그 사실을 원인으로 든 사실들 (영구·임시 모두, 늦은 순).</summary>
+        static Dictionary<long, List<LogEntry>> Children(World world)
+        {
+            var map = new Dictionary<long, List<LogEntry>>();
+            foreach (var e in world.Log.Permanent.Concat(world.Log.Volatile))
+                foreach (var cause in e.Causes)
+                {
+                    if (!map.TryGetValue(cause.Entry.Value, out var list)) map[cause.Entry.Value] = list = new List<LogEntry>();
+                    list.Add(e);
+                }
+            return map;
+        }
+
+        /// <summary>
+        /// 사실이 남긴 것 (07 7.8 남긴 것): ① 장부 값 변화(행위자 사이 관계 세 축, 각자의 충성·스트레스, ID 순)
+        /// ② 이 사실을 원인으로 든 뒤의 사실(늦은 순). 합쳐 whyEffects개까지.
+        /// </summary>
+        public static List<string> Effects(World world, GameData data, LogEntry e, Dictionary<long, List<LogEntry>> children = null)
+        {
+            var s = data.Strings;
+            int max = data.Balance.Info.WhyEffects;
+            var lines = new List<string>();
+            var actors = e.Actors.Distinct().OrderBy(a => a.Value).ToList();
+            void Value(Talehold.Sim.Log.TrackedValue track, string text)
+            {
+                if (track == null || lines.Count >= max) return;
+                float delta = 0f;
+                bool found = false;
+                foreach (var item in track.Ledger.Items)
+                    if (item.Entry == e.Id) { delta += item.Delta; found = true; }
+                if (found && Math.Abs(delta) >= 0.05f) lines.Add(s.Get("info.effect.value", text, delta.ToString("+0.#;-0.#")));
+            }
+            foreach (var from in actors)
+                foreach (var to in actors)
+                {
+                    if (from == to) continue;
+                    var r = world.Relations.Get(from, to);
+                    if (r == null) continue;
+                    string pair = s.Get("info.effect.pair", world.Characters.Get(from)?.Name ?? "?", world.Characters.Get(to)?.Name ?? "?");
+                    foreach (var axis in new[] { RelationAxisIds.Affinity, RelationAxisIds.Trust, RelationAxisIds.Respect })
+                        Value(r.Axis(axis), pair + " " + s.Get("relation." + axis));
+                }
+            foreach (var id in actors)
+            {
+                var who = world.Characters.Get(id);
+                if (who == null) continue;
+                Value(who.LoyaltyTrack, who.Name + " " + s.Get("info.effect.loyalty"));
+                Value(who.StressTrack, who.Name + " " + s.Get("info.effect.stress"));
+            }
+            if (children == null) children = Children(world);
+            if (children.TryGetValue(e.Id.Value, out var later))
+                foreach (var child in later.OrderByDescending(x => x.Tick).ThenByDescending(x => x.Id.Value))
+                {
+                    if (lines.Count >= max) break;
+                    var link = child.Causes.First(x => x.Entry == e.Id);
+                    lines.Add(s.Get("info.effect.fact", s.Get("cause." + link.Kind), s.Get(child.TextKey, child.TextArgs), TimeText(s, child.Tick)));
+                }
+            return lines;
         }
 
         static string CauseText(World world, GameData data, CauseLink cause)

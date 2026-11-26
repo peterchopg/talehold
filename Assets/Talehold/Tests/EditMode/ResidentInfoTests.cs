@@ -68,7 +68,8 @@ namespace Talehold.Tests
             var openRow = opened.First(l => l.Kind == InfoPanel.LineKind.LifeRow);
             Assert.IsTrue(openRow.Open);
             StringAssert.StartsWith("▼ ", openRow.Text);
-            Assert.AreEqual(System.Math.Max(1, first.Causes.Count), opened.Count(l => l.Kind == InfoPanel.LineKind.Cause), "펼치면 원인(없으면 '없음' 한 줄)");
+            Assert.AreEqual(System.Math.Max(1, first.Causes.Count) + first.Effects.Count, opened.Count(l => l.Kind == InfoPanel.LineKind.Cause),
+                "펼치면 원인(없으면 뿌리 한 줄) + 남긴 것 (07 7.8)");
 
             Assert.AreEqual(InfoPanel.Signature(InfoPanel.Tab.Life, life), InfoPanel.Signature(InfoPanel.Tab.Life, InfoPanel.Lines(info, InfoPanel.Tab.Life, true, none, _data.Strings)));
             Assert.AreNotEqual(InfoPanel.Signature(InfoPanel.Tab.Life, life), InfoPanel.Signature(InfoPanel.Tab.Life, opened), "펼치면 다시 짓는다");

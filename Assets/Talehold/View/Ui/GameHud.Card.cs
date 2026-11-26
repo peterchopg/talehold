@@ -79,7 +79,7 @@ namespace Talehold.View.Ui
             UiKit.Image(_eConcern, "Stripe", UiTheme.Bar, UiTheme.Bad).rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(4, 40));
             _eConcernText = UiKit.Text(_eConcern, "Text", 14, UiTheme.Ink);
             _eConcernText.rectTransform.Fill(12, 2, 62, 2);
-            UiKit.Button(_eConcern, "Why", () => { if (_markers.Selected.HasValue) _info.Show(_markers.Selected.Value); }, out var why, 13)
+            UiKit.Button(_eConcern, "Why", () => { if (_markers.Selected.HasValue) _info.Show(_markers.Selected.Value, Info.InfoPanel.Tab.Overview); }, out var why, 13)
                 .GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(46, 26));
             why.text = s.Get("hud.card.why");
 

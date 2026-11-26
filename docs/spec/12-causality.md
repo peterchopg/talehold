@@ -176,7 +176,7 @@ TopContributors(ledger, n, sign):
 
 ### 경로 A. 성주의 명령 (Command)
 - 플레이어 입력이 Command로 Sim에 들어오면 `LogType.Command` 사실을 만든다. 수락된 Command만 남긴다.
-- 원인 없음. **인과 사슬의 뿌리**다.
+- 원인 없음. **인과 사슬의 뿌리**다. 정보창은 뿌리 사실을 "원인 없음"이 아니라 어떤 뿌리인지(성주의 결정·시작 사연·때가 되어 일어난 일)와 그 사실이 남긴 것으로 보여 준다(07 7.8 인생 기록).
 - 중요도는 Command 종류마다 정한다(`Command.LogImportance`, 07 7.11). 0이면 사실로 남기지 않는다: 확인(`Acknowledge`)처럼 진행만 넘기는 것, 디버그 Command(8.10). 디버그 Command를 하나라도 수락한 런은 `RunState.DebugUsed`가 켜진다.
 - Command 처리기 안에서 그 Command가 원인인 변화를 만들 때는 처리 중에 명령 사실을 먼저 만들어 ID를 받는다(같은 Command의 사실은 하나만 생긴다).
 - 단, 사건 팝업에 대한 선택이면 그 사건 사실을 `Trigger`로 붙인다. ("식량 부족 보고"에 대한 "고용 직무만 배급" 결정)
