@@ -196,7 +196,7 @@ void Update() {
 |------|------------------|
 | 능력치 | `str` 근력 · `agi` 민첩 · `int` 지능 · `wil` 의지 · `cha` 매력 · `dex` 손재주 |
 | 기술 | `melee` 근접전 · `ranged` 사격 · `magic` 마법 · `farming` 농업 · `craft` 제작 · `cooking` 요리 · `healing` 치유 · `command` 지휘 |
-| 종족 | `human` 인간 · `elf` 엘프 · `orc` 오크 · `dwarf` 드워프 |
+| 종족 | `human` 인간 · `elf` 엘프 · `orc` 오크 · `dwarf` 드워프 · `half_elf` 하프엘프 · `troll` 트롤 |
 | 나이대 | `child` 아이 · `young` 청년 · `adult` 장년 · `elder` 노인 |
 | 성별 | `male` 남성 · `female` 여성 · `unspecified` 미지정 |
 | 잠재력 | `normal` 보통 · `gifted` 뛰어남 · `exceptional` 비범 |
