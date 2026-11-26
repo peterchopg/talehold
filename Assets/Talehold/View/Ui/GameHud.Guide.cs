@@ -63,6 +63,16 @@ namespace Talehold.View.Ui
         Text _guideSpeaker, _guideText, _foodSlipText, _followText;
         long _guideDismissed = -1, _guideShown = -1;
         long _foodToday;
+        string _notice;
+        float _noticeUntil;
+
+        /// <summary>가운데 셋째 칸에 잠깐 띄우는 알림 (07 7.3 성 밖 주민).</summary>
+        public void Notice(string text)
+        {
+            _notice = text;
+            _noticeUntil = Time.unscaledTime + _data.Balance.Hud.NoticeSeconds;
+            Refresh();
+        }
 
         void BuildGuide(RectTransform root)
         {
@@ -110,18 +120,18 @@ namespace Talehold.View.Ui
             if (showSlip) _foodSlipText.text = why;
 
             bool showNote = note != null && note.FactId != _guideDismissed && !busy;
-            float y = -TopBarHeight - 8 - (showSlip ? FoodSlipH + 6 : 0);
-            _guideNote.anchoredPosition = new Vector2(0, y); // 식량 쪽지 아래
-            if (showNote) y -= _guideNote.sizeDelta.y + 6;
+            // 칸 고정 (07 7.13): 식량 쪽지 칸 → 부관 쪽지 칸 → 따라가기·알림 칸. 앞 칸이 비어도 당기지 않는다.
+            float y = -TopBarHeight - 8 - (FoodSlipH + 6);
+            _guideNote.anchoredPosition = new Vector2(0, y);
+            y -= _guideNote.sizeDelta.y + 6;
 
             var sel = _markers.Selected;
             bool following = sel.HasValue && IsFollowing?.Invoke(sel.Value) == true && !busy;
-            _followSlip.gameObject.SetActive(following);
-            if (following)
-            {
-                _followSlip.anchoredPosition = new Vector2(0, y);
-                _followText.text = _data.Strings.Get("hud.follow.slip", world.Characters.Get(sel.Value)?.Name ?? "?");
-            }
+            bool notice = _notice != null && Time.unscaledTime < _noticeUntil;
+            _followSlip.gameObject.SetActive(following || notice);
+            _followSlip.anchoredPosition = new Vector2(0, y);
+            if (notice) _followText.text = _notice;
+            else if (following) _followText.text = _data.Strings.Get("hud.follow.slip", world.Characters.Get(sel.Value)?.Name ?? "?");
             _guideNote.gameObject.SetActive(showNote);
             if (showNote)
             {

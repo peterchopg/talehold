@@ -851,6 +851,8 @@ namespace Talehold.Data
         public int ToastShown { get; set; } = 2;
         /// <summary>소식 쪽지가 떠 있는 초(실제 시간).</summary>
         public float ToastSeconds { get; set; } = 7f;
+        /// <summary>가운데 알림 쪽지(성 밖 주민 등)를 띄우는 초 (07 7.3).</summary>
+        public float NoticeSeconds { get; set; } = 4f;
     }
 
     public sealed class LogBalance
