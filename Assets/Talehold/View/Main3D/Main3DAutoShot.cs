@@ -448,6 +448,28 @@ namespace Talehold.View.Main3D
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Shot("why_blocked_upgrade");
             boot.Hud.SelectFacility(null);
+            // 자재 쪽지 (07 7.3): 채집꾼을 모두 농부로
+            foreach (var c in System.Linq.Enumerable.ToList(System.Linq.Enumerable.Where(world.Characters.Present(), c => c.JobId == "gatherer")))
+                world.Enqueue(new Talehold.Sim.Economy.AssignJobCommand(c.Id, "farmer"));
+            world.Tick();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("material_slip");
+            // 효과 없는 단계의 쓰임 (07 시설 카드 효과 줄)
+            boot.Hud.SelectFacility("training_ground");
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("fac_furniture");
+            boot.Hud.SelectFacility(null);
+            // 창이 붙드는 멈춤 (07): 직무 보드를 연 채 4배속을 고른다
+            boot.JobsBoard.Toggle();
+            boot.Runner.SpeedIndex = 2; boot.Runner.Paused = false;
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("held_pause");
+            boot.JobsBoard.Toggle();
+            boot.Runner.Paused = true;
+            // 완공 알림 (07): 대장간 공사가 끝날 때까지 돌린다
+            for (int k = 0; k < 4 * 24 * 60 && world.Map.Facilities.Queue.Count > 0; k++) world.Tick();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("built_notice");
             // 따라가기 쪽지 (07 7.3 카메라)
             var someone = System.Linq.Enumerable.First(world.Characters.Present());
             boot.FollowForShot(someone.Id);
