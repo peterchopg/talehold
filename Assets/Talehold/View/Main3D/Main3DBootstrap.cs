@@ -198,6 +198,7 @@ namespace Talehold.View.Main3D
             _map.UpdateRacks(_runner.World); // 걸이에 남은 도구(20.3 1b단계)
             _map.UpdatePiles(_runner.World); // 수확 더미(20.4 2단계)
             _map.UpdateFarm(_runner.World); // 밭 칸 모양(21.5 묶음 2)
+            _map.UpdateStock(_runner.World); // 재고 그릇(21.5 묶음 3)
             HandleInput();
             Refresh(false);
         }

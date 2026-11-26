@@ -183,6 +183,45 @@ namespace Talehold.View.Main3D
         }
         public FarmPlotLook farmPlots;
 
+        /// <summary>
+        /// 재고 그릇 보기(21.5 묶음 3): 품목 재고를 장소의 그릇 소품(빈 모델 ↔ 찬 모델)으로 보인다.
+        /// 그릇은 작업 지점에서 가까운 순으로 세우고, i번째 그릇은 재고 − i × perHolder로 단계를 고른다.
+        /// </summary>
+        [Serializable]
+        public sealed class StockStep
+        {
+            public int min;
+            public string model;
+            /// <summary>그릇 높이에 곱하는 배율(자루 하나처럼 작은 빈 모델).</summary>
+            public float heightScale = 1f;
+        }
+        [Serializable]
+        public sealed class StockHolder
+        {
+            public string kind;
+            public StockStep[] steps = new StockStep[0];
+        }
+        [Serializable]
+        public sealed class StockLook
+        {
+            public string item, place;
+            public int perHolder = 10, radius = 3;
+            public StockHolder[] holders = new StockHolder[0];
+            public StockHolder HolderOf(string kind)
+            {
+                foreach (var h in holders) if (h.kind == kind) return h;
+                return null;
+            }
+            /// <summary>index번째 그릇이 보일 단계(min 오름차순, 0번 = 빈 모델).</summary>
+            public static int StepIndex(StockStep[] steps, int stock, int index, int perHolder)
+            {
+                int share = stock - index * perHolder, best = 0;
+                for (int i = 0; i < steps.Length; i++) if (steps[i].min <= share) best = i;
+                return best;
+            }
+        }
+        public StockLook[] stockLooks = new StockLook[0];
+
         public ToolRackLook RackOf(string item)
         {
             if (item == null) return null;

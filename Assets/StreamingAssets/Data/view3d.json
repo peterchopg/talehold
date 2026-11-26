@@ -1363,6 +1363,14 @@
   "piles": [
     { "facility": "farm", "models": ["sacks", "vegcrate", "sacks", "vegcrate", "sacks", "vegcrate"], "height": 0.55, "spread": 0.8 }
   ],
+  "stockLooks": [
+    { "item": "food", "place": "market", "perHolder": 10, "radius": 3, "holders": [
+      { "kind": "vegcrate", "steps": [ { "min": 0, "model": "crate", "heightScale": 0.9 }, { "min": 1, "model": "vegcrate" } ] },
+      { "kind": "produce_cart", "steps": [ { "min": 0, "model": "cart", "heightScale": 0.7 }, { "min": 1, "model": "produce_cart" } ] },
+      { "kind": "sack", "steps": [ { "min": 0, "model": "hand_sack", "heightScale": 0.55 }, { "min": 1, "model": "sacks" } ] } ] },
+    { "item": "drink", "place": "tavern", "perHolder": 1, "holders": [
+      { "kind": "bar_counter", "steps": [ { "min": 0, "model": "bar_counter_empty" }, { "min": 1, "model": "bar_counter", "heightScale": 1.3 } ] } ] }
+  ],
   "toolRacks": [
     { "item": "sword", "empty": "weapon_rack_empty", "model": "hand_sword", "height": 0.95, "spread": 0.7, "lift": 0.45 }
   ],
@@ -1573,7 +1581,7 @@
     },
     {
       "item": "food",
-      "model": "hand_sack",
+      "model": "hand_basket",
       "grip": "both",
       "anchor": "center",
       "height": 0.42,

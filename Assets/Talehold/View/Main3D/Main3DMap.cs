@@ -153,6 +153,8 @@ namespace Talehold.View.Main3D
             _places.Clear();
             _interiors.Clear();
             _racks.Clear();
+            _stock.Clear();
+            _stockShown.Clear();
             _facadeObjects.Clear();
             _modular.Clear();
             Doors.Clear();
@@ -484,7 +486,11 @@ namespace Talehold.View.Main3D
                 if (p.Kind == "crop" && _cfg.farmPlots != null) continue; // 밭은 Sim 밭 칸 보기만 그린다(고정 작물 장식 없음, 21.5 묶음 2)
                 // 세우지 않은 울타리 변은 입구라 그리지 않는다 (15 울타리). 고정 키 순서는 그대로 둔다.
                 if (map.OpenFences != null && map.OpenFences.Contains((Mathf.RoundToInt(p.X), Mathf.RoundToInt(p.Y), p.Dir)) && _wallKinds.Contains(p.Kind)) continue;
-                AttachFixed(map, Place(root, id, pos, yaw, height, rule.shadows), key, p.Kind, "바깥", id,
+                var stock = StockOfProp(map, p.Kind, tile);
+                var go = stock.look != null
+                    ? PlaceStock(root, stock.look, stock.holder, StockPlace(map, stock.look.place), tile, pos, yaw, height, rule.shadows)
+                    : Place(root, id, pos, yaw, height, rule.shadows);
+                AttachFixed(map, go, key, p.Kind, "바깥", id,
                     tile, pos, height, map.Grid.InBounds);
             }
         }
@@ -569,7 +575,10 @@ namespace Talehold.View.Main3D
                     continue;
                 }
                 float height = _cfg.FurnitureHeight(f.Type, size[1]);
-                var go = id != null && _art.Find(id) != null
+                var stockLook = StockOfFurniture(f.Type, f.Place);
+                var go = stockLook != null
+                    ? PlaceStock(parent, stockLook, stockLook.HolderOf(f.Type), StockPlace(map, f.Place), tile, pos, yaw, height, true)
+                    : id != null && _art.Find(id) != null
                     ? Place(parent, id, pos, yaw, height)
                     : PlaceBox(parent, f.Type, pos, yaw + _cfg.ModelYawFix(id ?? f.Type),
                         new[] { size[0], height, size[2] }, def.Look?.Color);
@@ -735,6 +744,105 @@ namespace Talehold.View.Main3D
                     // 칸 안 3×2 자리에 차례로(두 번째 줄은 조금 뒤)
                     float ox = ((i % 3) - 1) * 0.5f * look.spread, oz = (i / 3 == 0 ? 0.18f : -0.18f) * look.spread;
                     Place(root, look.models[i], new Vector3(t.X + ox, 0, -t.Y + oz), Hash(t.X + i, t.Y, 9) * 360f, look.height);
+                }
+            }
+        }
+
+        // ───────── 재고 그릇 (21.5 묶음 3) ─────────
+
+        sealed class StockView
+        {
+            public Main3DConfig.StockLook Look;
+            public Main3DConfig.StockHolder Holder;
+            public SimTile Tile;
+            public float Order;
+            public GameObject[] Steps;
+            public int Shown = -1;
+        }
+        readonly List<StockView> _stock = new List<StockView>();
+        readonly Dictionary<Main3DConfig.StockLook, int> _stockShown = new Dictionary<Main3DConfig.StockLook, int>();
+
+        /// <summary>장소의 기준 칸(첫 작업 지점). 없으면 null.</summary>
+        static SimTile? StockPlace(MapDef map, string place)
+        {
+            if (place == null || map.Workplaces == null || !map.Workplaces.TryGetValue(place, out var pts) || pts.Count == 0) return null;
+            return SimTile.From(pts[0]);
+        }
+
+        /// <summary>바깥 꾸밈 소품이 어느 재고 그릇인지: 종류가 맞고 장소 작업 지점 둘레 radius 칸 안.</summary>
+        (Main3DConfig.StockLook look, Main3DConfig.StockHolder holder) StockOfProp(MapDef map, string kind, SimTile tile)
+        {
+            if (_cfg.stockLooks == null) return (null, null);
+            foreach (var look in _cfg.stockLooks)
+            {
+                var holder = look.HolderOf(kind);
+                if (holder == null || !(StockPlace(map, look.place) is SimTile c)) continue;
+                if (Mathf.Abs(tile.X - c.X) <= look.radius && Mathf.Abs(tile.Y - c.Y) <= look.radius) return (look, holder);
+            }
+            return (null, null);
+        }
+
+        /// <summary>시설 가구가 어느 재고 그릇인지: 종류와 가구의 장소가 맞음.</summary>
+        Main3DConfig.StockLook StockOfFurniture(string type, string place)
+        {
+            if (_cfg.stockLooks == null || place == null) return null;
+            foreach (var look in _cfg.stockLooks) if (look.place == place && look.HolderOf(type) != null) return look;
+            return null;
+        }
+
+        /// <summary>그릇 한 개: 단계 모델을 모두 같은 자리에 놓고 하나만 켠다(배치 편집은 묶음을 옮긴다).</summary>
+        GameObject PlaceStock(Transform parent, Main3DConfig.StockLook look, Main3DConfig.StockHolder holder, SimTile? center,
+            SimTile tile, Vector3 pos, float yaw, float height, bool shadows)
+        {
+            var box = new GameObject("Stock_" + holder.kind).transform;
+            box.SetParent(parent, false);
+            box.position = pos;
+            var steps = new GameObject[holder.steps.Length];
+            for (int i = 0; i < steps.Length; i++)
+            {
+                var step = holder.steps[i];
+                var go = Place(parent, step.model, pos, yaw, height * (step.heightScale > 0 ? step.heightScale : 1f), shadows);
+                if (go == null) continue;
+                go.transform.SetParent(box, true);
+                go.SetActive(i == 0);
+                steps[i] = go;
+            }
+            float order = 0f;
+            if (center is SimTile c) order = (tile.X - c.X) * (tile.X - c.X) + (tile.Y - c.Y) * (tile.Y - c.Y);
+            _stock.Add(new StockView { Look = look, Holder = holder, Tile = tile, Order = order, Steps = steps });
+            _stockShown.Remove(look);
+            return box.gameObject;
+        }
+
+        readonly Dictionary<string, int> _stockPreview = new Dictionary<string, int>();
+
+        /// <summary>캡처 도구 전용: 품목 재고를 이 값으로 보이게 한다(null이면 Sim 값으로 돌아감). Sim은 바꾸지 않는다.</summary>
+        public void PreviewStock(string item, int? amount)
+        {
+            if (amount.HasValue) _stockPreview[item] = amount.Value; else _stockPreview.Remove(item);
+            _stockShown.Clear();
+        }
+
+        /// <summary>품목 재고(시장 위탁 수량)만큼 가까운 그릇부터 찬 모델로 바꾼다. 재고가 바뀔 때만 다시 고른다.</summary>
+        public void UpdateStock(Talehold.Sim.Core.World world)
+        {
+            var market = world?.Economy?.Market;
+            if (market == null || _stock.Count == 0 || _cfg.stockLooks == null) return;
+            foreach (var look in _cfg.stockLooks)
+            {
+                int stock = _stockPreview.TryGetValue(look.item, out var forced) ? forced : market.Stock(look.item);
+                if (_stockShown.TryGetValue(look, out var shown) && shown == stock) continue;
+                _stockShown[look] = stock;
+                var mine = new List<StockView>();
+                foreach (var v in _stock) if (v.Look == look) mine.Add(v);
+                mine.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : a.Tile.Y != b.Tile.Y ? a.Tile.Y.CompareTo(b.Tile.Y) : a.Tile.X.CompareTo(b.Tile.X));
+                for (int i = 0; i < mine.Count; i++)
+                {
+                    var v = mine[i];
+                    int step = Main3DConfig.StockLook.StepIndex(v.Holder.steps, stock, i, look.perHolder);
+                    if (step == v.Shown) continue;
+                    v.Shown = step;
+                    for (int k = 0; k < v.Steps.Length; k++) if (v.Steps[k] != null) v.Steps[k].SetActive(k == step);
                 }
             }
         }
