@@ -426,6 +426,7 @@ namespace Talehold.View.Main3D
         IEnumerator WhyShots(Main3DBootstrap boot)
         {
             var world = boot.Runner.World;
+            yield return Shot("guide_note"); // 부관 쪽지·식량 쪽지 (07 7.13, 7.3)
             var fact = System.Linq.Enumerable.FirstOrDefault(world.Log.Permanent, e => e.SubType == "Backstory");
             if (fact != null)
             {
