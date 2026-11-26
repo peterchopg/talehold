@@ -414,6 +414,14 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 2eba6fcd062770a4fbe917db0cfd00a0, type: 3}
     material: {fileID: 2100000, guid: b8a3e91c29e3c5a42a07d4b5c1d9cf4c, type: 2}
     night: {fileID: 0}
+  - id: naru
+    prefab: {fileID: 919132149155446097, guid: a347f6e27e56418ab5157b3dc2904209, type: 3}
+    material: {fileID: 2100000, guid: c15a916e149043c48f4b806e7524fa43, type: 2}
+    night: {fileID: 0}
+  - id: ian
+    prefab: {fileID: 919132149155446097, guid: d8f3b23fec6040cfb048286a744f6db7, type: 3}
+    material: {fileID: 2100000, guid: f124ff0cc6d34ffc8862ea43c37aa1a4, type: 2}
+    night: {fileID: 0}
   - id: hanel
     prefab: {fileID: 919132149155446097, guid: 268f3d87e3faa19459379c49c36a38e3, type: 3}
     material: {fileID: 2100000, guid: 7795435660df923469737fcc1122ca51, type: 2}
