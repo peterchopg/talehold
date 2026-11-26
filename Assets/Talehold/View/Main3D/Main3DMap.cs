@@ -64,7 +64,7 @@ namespace Talehold.View.Main3D
             var layout = MapScenery.Analyze(map, art);
             _static = new GameObject("Static").transform; _static.SetParent(transform, false);
             if (baked != null) baked.gameObject.SetActive(true);
-            else CreateTerrain(map, layout, look, cfg, _static, null);
+            _terrain = baked != null ? baked : CreateTerrain(map, layout, look, cfg, _static, null);
             BuildForest(map);
             BuildWalls(map, layout);
             Rebuild(map, art, w3);
@@ -686,6 +686,7 @@ namespace Talehold.View.Main3D
             var farm = world?.Farm;
             if (look == null || farm == null) return;
             if (_farmRoot == null) { _farmRoot = new GameObject("FarmPlots").transform; _farmRoot.SetParent(transform, false); }
+            if (look.style == "terrain") { UpdateFarmPaint(world, look, farm); return; }
             foreach (var kv in farm.Plots)
             {
                 var plot = kv.Value;
@@ -736,6 +737,147 @@ namespace Talehold.View.Main3D
                         var block = new MaterialPropertyBlock();
                         block.SetColor(BaseColorId, tint.Value);
                         foreach (var r in tinted.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(block);
+                    }
+                }
+                _plotShown[tile] = (key, go);
+            }
+        }
+
+        Terrain _terrain;
+        TerrainData _paintData;
+        float[,,] _paintBase;
+        string[] _layerNames;
+
+        /// <summary>
+        /// 지형 칠하기 준비(style terrain): 구운 지형 자산을 건드리지 않게 사본을 쓰고, paintLayers를 기존 층 질감 × 색으로 만들어 덧붙인다.
+        /// </summary>
+        bool PreparePaint(Main3DConfig.FarmPlotLook look)
+        {
+            if (_paintData != null) return true;
+            if (_terrain == null || _terrain.terrainData == null) return false;
+            var td = Instantiate(_terrain.terrainData);
+            var layers = td.terrainLayers.ToList();
+            var names = Main3DPlan.GroundNames.Take(layers.Count).ToList();
+            foreach (var pl in look.paintLayers)
+            {
+                int from = names.IndexOf(pl.from);
+                if (from < 0) continue;
+                var src = layers[from];
+                var tint = Hex(pl.tint) ?? Color.white;
+                var layer = new TerrainLayer
+                {
+                    name = "Plot_" + pl.name, diffuseTexture = TintedCopy(src.diffuseTexture, tint), normalMapTexture = src.normalMapTexture,
+                    normalScale = src.normalScale, tileSize = src.tileSize, tileOffset = src.tileOffset, smoothness = 0f, metallic = 0f, // 알파 = 매끈함: 0이어야 하늘을 비추지 않는다
+                };
+                layers.Add(layer);
+                names.Add(pl.name);
+            }
+            td.terrainLayers = layers.ToArray();
+            _terrain.terrainData = td;
+            _paintData = td;
+            _layerNames = names.ToArray();
+            _paintBase = td.GetAlphamaps(0, 0, td.alphamapWidth, td.alphamapHeight);
+            return true;
+        }
+
+        /// <summary>질감 사본 × 색(GPU로 읽어 오므로 원본이 읽기 불가여도 된다).</summary>
+        static Texture2D TintedCopy(Texture2D src, Color tint)
+        {
+            if (src == null) return null;
+            if (src.isReadable) // 읽을 수 있으면 그대로 곱한다(그래픽 장치로 읽어 오면 빨강·파랑이 뒤바뀐 적이 있다)
+            {
+                var copy = new Texture2D(src.width, src.height, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
+                var sp = src.GetPixels();
+                for (int i = 0; i < sp.Length; i++) sp[i] = new Color(sp[i].r * tint.r, sp[i].g * tint.g, sp[i].b * tint.b, 0f);
+                copy.SetPixels(sp);
+                copy.Apply(true);
+                return copy;
+            }
+            var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(src, rt);
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
+            tex.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0);
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            var px = tex.GetPixels();
+            for (int i = 0; i < px.Length; i++) px[i] = new Color(px[i].r * tint.r, px[i].g * tint.g, px[i].b * tint.b, 0f);
+            tex.SetPixels(px);
+            tex.Apply(true);
+            return tex;
+        }
+
+        /// <summary>밭 칸 하나의 지형을 칠한다. mix가 null이면 원래 칠로 되돌린다. 칸에 꼭 맞게(가장자리 흐림 없음).</summary>
+        void PaintPlot(SimTile tile, string[] mix)
+        {
+            var td = _paintData;
+            int res = td.alphamapResolution, L = td.alphamapLayers, m = _cfg.forestMargin;
+            float size = td.size.x;
+            int x0 = Mathf.FloorToInt((tile.X + m) / size * res), x1 = Mathf.CeilToInt((tile.X + m + 1) / size * res);
+            int z0 = Mathf.FloorToInt((1 - (tile.Y + m + 1) / size) * res), z1 = Mathf.CeilToInt((1 - (tile.Y + m) / size) * res);
+            x0 = Mathf.Clamp(x0, 0, res); x1 = Mathf.Clamp(x1, 0, res); z0 = Mathf.Clamp(z0, 0, res); z1 = Mathf.Clamp(z1, 0, res);
+            if (x1 <= x0 || z1 <= z0) return;
+            var w = new float[L];
+            if (mix != null)
+                foreach (var part in mix)
+                {
+                    var kv = part.Split(':');
+                    int i = System.Array.IndexOf(_layerNames, kv[0]);
+                    if (i >= 0 && i < L) w[i] += kv.Length > 1 && float.TryParse(kv[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var f) ? f : 1f;
+                }
+            float sum = w.Sum();
+            var a = new float[z1 - z0, x1 - x0, L];
+            for (int z = z0; z < z1; z++)
+                for (int x = x0; x < x1; x++)
+                    for (int l = 0; l < L; l++)
+                        a[z - z0, x - x0, l] = mix == null || sum <= 0 ? (l < _paintBase.GetLength(2) ? _paintBase[z, x, l] : 0f) : w[l] / sum;
+            td.SetAlphamaps(x0, z0, a);
+        }
+
+        /// <summary>
+        /// 땅 칠하기(21 밭 칸 보기, style terrain): 밭 칸 자리의 지형을 상태별로 원래 땅 질감으로 다시 칠하고(칸에 꼭 맞게),
+        /// 작물만 심는다(붙은 흙은 다 묻는다). 새싹·그루터기는 그 칸 모델을 깊이 묻어 싹·짚 끝만 낸다.
+        /// </summary>
+        void UpdateFarmPaint(Talehold.Sim.Core.World world, Main3DConfig.FarmPlotLook look, Talehold.Sim.Economy.FarmSystem farm)
+        {
+            bool paint = PreparePaint(look);
+            foreach (var kv in farm.Plots)
+            {
+                var plot = kv.Value;
+                var tile = farm.PlotTile(world, kv.Key);
+                var soilState = plot.Soil;
+                bool planted = soilState == Talehold.Sim.Economy.FarmSoil.Planted;
+                bool withered = soilState == Talehold.Sim.Economy.FarmSoil.Withered;
+                bool fallow = !planted && !withered && soilState != Talehold.Sim.Economy.FarmSoil.Tilled && soilState != Talehold.Sim.Economy.FarmSoil.Stubble;
+                float growth = planted ? farm.GrowthFraction(world, plot) : 0f;
+                bool sprout = planted && growth < look.sproutUntil;
+                bool stubble = soilState == Talehold.Sim.Economy.FarmSoil.Stubble;
+                // 새싹·그루터기: 그 칸 모델을 깊이 묻어 싹·짚 끝만 낸다. 자란 작물: 작물 모델에 붙은 흙만 묻는다.
+                string crop = sprout ? look.sprout : stubble ? look.stubble : planted || withered ? look.CropModel(plot.Crop) : null;
+                bool tip = sprout || stubble;
+                float height = tip ? look.plotHeight
+                    : crop != null ? look.cropHeight * Mathf.Lerp(look.minScale, 1f, Mathf.InverseLerp(look.sproutUntil, 1f, growth)) : 0f;
+                string key = "g|" + (fallow ? "-" : "f") + "|" + crop + "|" + Mathf.RoundToInt(height * 20f) + "|"
+                    + (plot.Moisture > 0 ? "w" : "-") + "|" + soilState;
+                if (_plotShown.TryGetValue(tile, out var shown) && shown.key == key) continue;
+                if (shown.go != null) Main3DPlan.Kill(shown.go);
+                GameObject go = null;
+                var at = new Vector3(tile.X, 0, -tile.Y);
+                if (paint)
+                {
+                    string state = fallow ? null : withered ? "withered" : stubble ? "stubble" : plot.Moisture > 0 ? "wet" : sprout ? "sprout" : planted ? "planted" : "tilled";
+                    PaintPlot(tile, state == null ? null : look.PaintOf(state) ?? look.PaintOf("tilled"));
+                }
+                if (crop != null && _art.Find(crop) != null)
+                {
+                    go = Place(_farmRoot, crop, at, Hash(tile.X, tile.Y, 21) * 360f, height);
+                    if (go != null) go.transform.position += Vector3.down * (height * (tip ? look.tipSink : look.cropSinkGround));
+                    if (go != null && withered && Hex(look.witheredTint) is Color wc)
+                    {
+                        var block = new MaterialPropertyBlock();
+                        block.SetColor(BaseColorId, wc);
+                        foreach (var rr in go.GetComponentsInChildren<Renderer>()) rr.SetPropertyBlock(block);
                     }
                 }
                 _plotShown[tile] = (key, go);
