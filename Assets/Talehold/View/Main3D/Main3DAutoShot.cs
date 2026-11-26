@@ -61,6 +61,34 @@ namespace Talehold.View.Main3D
                 cam.Target = sum / n; cam.SetZoom01(0.28f);
                 yield return new WaitForSecondsRealtime(0.8f);
                 yield return Shot("build_place_" + place);
+                // 재고 그릇(21.5 묶음 3): 시장 식량 재고 0 → 5 → 15 → 30 (보기만 바꾼다)
+                if (place == "market")
+                {
+                    foreach (var amount in new[] { 0, 5, 15, 30 })
+                    {
+                        boot.MapView.PreviewStock("food", amount);
+                        boot.MapView.UpdateStock(runner.World);
+                        yield return new WaitForSecondsRealtime(0.4f);
+                        yield return Shot("stock_market_" + amount);
+                    }
+                    boot.MapView.PreviewStock("food", null);
+                }
+            }
+            // 술 재고: 선술집 카운터 빈 모습 ↔ 잔·술통
+            var tavernAt = boot.FacilityCenter("tavern");
+            if (tavernAt.HasValue)
+            {
+                boot.Hud.SelectFacility("tavern");
+                cam.Target = tavernAt.Value; cam.SetZoom01(0.2f);
+                foreach (var amount in new[] { 0, 5 })
+                {
+                    boot.MapView.PreviewStock("drink", amount);
+                    boot.MapView.UpdateStock(runner.World);
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Shot("stock_tavern_" + amount);
+                }
+                boot.MapView.PreviewStock("drink", null);
+                boot.Hud.SelectFacility(null);
             }
             // 도구 꺼내기·돌려놓기(20.3 1b단계): 걸이 앞에서 검을 꺼내는 주민 → 검을 들고 걷기 → 연습
             Talehold.Sim.Characters.Character holder = null;
