@@ -117,7 +117,7 @@
 | 훈련소 `training_ground` | core | command | 허수아비 5 | 8 | 10 |
 | 의무실 `infirmary` | core | command | 치유사 1, 치료대 1 | 치유사 2, 치료대 2 | 치유사 3, 치료대 3 |
 | 창고 `storehouse` | core | command | 재고 상한 ×1 | ×1.5 | ×2 |
-| 시장 `market` | core | demand | 노점 1 | 노점 3 | 노점 6 |
+| 시장 `market` | core | demand | 노점 1 | 노점 3 | 노점 6 (장터 설계: 13.6 장터 — 좌판 주인·저녁 장·가격판·상인 마차, 2026-11-27) |
 | 선술집 `tavern` | core | both | 주인 1, 손님 8 (홀만) | 손님 8 + 저장고 | 주인 2, 손님 12 |
 | 병영 `barracks` | optional | command | 병사 침상 6, 배치 슬롯 +2 (성채 앞 예비대) | — | — |
 | 무기고 `armory` | optional | command | 출전 시 자동 지급 (창·가죽 각 6) | — | — |
