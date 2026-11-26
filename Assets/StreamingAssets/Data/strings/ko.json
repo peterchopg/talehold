@@ -621,6 +621,7 @@
   "info.cause": "[{0}] {1} ({2}) {3}%",
   "info.cause.none": "기록된 원인 없음",
   "hud.guide.ok": "알겠소",
+  "hud.follow.slip": "{0:을/를} 따라가는 중 · F나 화면 끌기로 풀기",
   "hud.food.why.none": "{0:이/가} 없어 식량이 줄고 있다",
   "hud.food.why.short": "먹는 양이 거두는 양보다 많다 · {0} {1}명 · 주민 {2}명",
   "hud.food.why.tip": "누르면 직무 보드가 열린다",

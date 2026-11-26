@@ -59,8 +59,8 @@ namespace Talehold.View.Ui
     public sealed partial class GameHud
     {
         const float FoodSlipW = 420f, FoodSlipH = 40f;
-        RectTransform _guideNote, _foodSlip;
-        Text _guideSpeaker, _guideText, _foodSlipText;
+        RectTransform _guideNote, _foodSlip, _followSlip;
+        Text _guideSpeaker, _guideText, _foodSlipText, _followText;
         long _guideDismissed = -1, _guideShown = -1;
         long _foodToday;
 
@@ -90,6 +90,12 @@ namespace Talehold.View.Ui
             _foodSlipText.color = UiTheme.Ink;
             HudTip.On(slip.image, () => s.Get("hud.food.why.tip"));
             _foodSlip.gameObject.SetActive(false);
+
+            // 따라가기 쪽지 (07 7.3 카메라): 고정이 켜진 줄과 푸는 법
+            _followSlip = UiKit.Panel(root, "Follow Slip").Place(new Vector2(0.5f, 1), Vector2.zero, new Vector2(FoodSlipW, FoodSlipH));
+            _followText = UiKit.Text(UiKit.Inner(_followSlip), "Text", 13, UiTheme.Ink, TextAnchor.MiddleCenter);
+            _followText.rectTransform.Fill(12, 2, 12, 2);
+            _followSlip.gameObject.SetActive(false);
         }
 
         void RefreshGuide(World world)
@@ -104,7 +110,18 @@ namespace Talehold.View.Ui
             if (showSlip) _foodSlipText.text = why;
 
             bool showNote = note != null && note.FactId != _guideDismissed && !busy;
-            _guideNote.anchoredPosition = new Vector2(0, -TopBarHeight - 8 - (showSlip ? FoodSlipH + 6 : 0)); // 식량 쪽지 아래
+            float y = -TopBarHeight - 8 - (showSlip ? FoodSlipH + 6 : 0);
+            _guideNote.anchoredPosition = new Vector2(0, y); // 식량 쪽지 아래
+            if (showNote) y -= _guideNote.sizeDelta.y + 6;
+
+            var sel = _markers.Selected;
+            bool following = sel.HasValue && IsFollowing?.Invoke(sel.Value) == true && !busy;
+            _followSlip.gameObject.SetActive(following);
+            if (following)
+            {
+                _followSlip.anchoredPosition = new Vector2(0, y);
+                _followText.text = _data.Strings.Get("hud.follow.slip", world.Characters.Get(sel.Value)?.Name ?? "?");
+            }
             _guideNote.gameObject.SetActive(showNote);
             if (showNote)
             {

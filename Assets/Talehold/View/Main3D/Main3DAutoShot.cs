@@ -52,7 +52,7 @@ namespace Talehold.View.Main3D
             yield return Shot("build_default");
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotWhy") >= 0)
             {
-                yield return WhyShots(boot);
+                yield return WhyShots(boot, cam);
                 Application.Quit();
                 yield break;
             }
@@ -423,7 +423,7 @@ namespace Talehold.View.Main3D
         /// "왜?" 캡처 (07 7.8 뿌리 사실·남긴 것, `-main3dShotWhy`): 시작 사연을 펼친 인생 기록, 고민 한 줄 [왜?]가 여는 개요 탭,
         /// 막힌 강화의 이유가 보이는 시설 카드(대장간 강화로 자재를 쓴 뒤의 의무실).
         /// </summary>
-        IEnumerator WhyShots(Main3DBootstrap boot)
+        IEnumerator WhyShots(Main3DBootstrap boot, Main3DCamera cam)
         {
             var world = boot.Runner.World;
             yield return Shot("guide_note"); // 부관 쪽지·식량 쪽지 (07 7.13, 7.3)
@@ -442,10 +442,27 @@ namespace Talehold.View.Main3D
             }
             world.Enqueue(new Talehold.Sim.Fortress.OrderUpgradeCommand("smithy")); // 자재를 써서 의무실 강화가 막히게 한다
             world.Tick();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("order_focus"); // 공사 주문 뒤 부지로 (07 7.3)
             boot.Hud.SelectFacility("infirmary");
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Shot("why_blocked_upgrade");
             boot.Hud.SelectFacility(null);
+            // 따라가기 쪽지 (07 7.3 카메라)
+            var someone = System.Linq.Enumerable.First(world.Characters.Present());
+            boot.FollowForShot(someone.Id);
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("follow_slip");
+            boot.FollowForShot(null);
+            // 멀리·밤 (09 9.0.2 거리·밤)
+            cam.Target = new Vector3(31.5f, 0, -31.5f); cam.SetZoom01(1f);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("cam_far");
+            int toNight = ((21 * 60) - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
+            for (int k = 0; k < toNight; k++) world.Tick();
+            cam.SetZoom01(cam.DefaultZoom01);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("cam_night");
         }
     }
 }

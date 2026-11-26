@@ -17,6 +17,8 @@ namespace Talehold.View.Main3D
             public float fov = 30, pitchNear = 32, pitchDefault = 40, pitchFar = 52;
             public float distNear = 9, distDefault = 24, distFar = 60;
             public float zoomStep = 0.12f, zoomLerp = 10f, rotateSpeed = 90f, panSpeed = 0.9f;
+            /// <summary>밤 해 세기와 밤 환경광 배율 (09 9.0.2 밤).</summary>
+            public float nightSun = 0.55f, nightAmbient = 1.35f;
         }
 
         /// <summary>맵 소품 종류 → 모델 후보(좌표 해시로 고름), 높이, 그림자, 울타리처럼 방향을 따를지.</summary>

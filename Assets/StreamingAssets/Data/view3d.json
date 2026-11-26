@@ -1102,11 +1102,13 @@
     "pitchFar": 52,
     "distNear": 9,
     "distDefault": 24,
-    "distFar": 60,
+    "distFar": 80,
     "zoomStep": 0.12,
     "zoomLerp": 10,
     "rotateSpeed": 90,
-    "panSpeed": 0.9
+    "panSpeed": 0.9,
+    "nightSun": 0.55,
+    "nightAmbient": 1.35
   },
   "pickRadius": 40,
   "ringInner": 0.38,
