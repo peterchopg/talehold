@@ -206,7 +206,14 @@ namespace Talehold.View.Ui
 
         void FaceClicked(int index)
         {
-            if (index < _faceIds.Count) _portraits.Click(_faceIds[index]);
+            if (index >= _faceIds.Count) return;
+            var c = _runner.World.Characters.Get(_faceIds[index]);
+            if (c != null && c.Status == Talehold.Sim.Characters.CharacterStatus.Away)
+            {
+                Notice(_data.Strings.Get("hud.away.notice", c.Name)); // 성 밖: 카메라가 갈 곳이 없다 (07 7.3)
+                return;
+            }
+            _portraits.Click(_faceIds[index]);
         }
 
         void RefreshFaces(World world)

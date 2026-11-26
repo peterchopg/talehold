@@ -171,7 +171,7 @@ namespace Talehold.View.Ui
 
             // 경고 한 줄
             string warn = world.DamagedFacilities.Contains(entry.Def.Id) ? s.Get("hud.fac.warn.damaged")
-                : row?.Building != null ? s.Get("hud.fac.warn.building", row.Building.Value.ToString(), row.Progress.ToString())
+                : row?.Building != null ? s.Get("hud.fac.warn.building", row.Building.Value.ToString(), row.Progress.ToString()) + StallWhy(world, entry.Def.Id)
                 : row?.Blocked != null && row.NextCost != null ? s.Get(row.Blocked) // 막힌 강화·짓기의 이유: 회색 단추 바로 위 (07 시설 카드)
                 : jobs.Count > 0 && workers.Count == 0 && entry.Level > 0 ? s.Get("hud.fac.warn.no_workers")
                 : entry.TurnedAwayCount > 0 ? s.Get("hud.fac.warn.turned_away", entry.TurnedAwayCount.ToString())
@@ -200,6 +200,30 @@ namespace Talehold.View.Ui
             _fFoot.text = output == null || effects == s.Get("hud.fac.no_effects") ? "" : effects;
             _fCard.sizeDelta = new Vector2(CardW, CardH - shift);
         }
+
+        /// <summary>
+        /// 공사가 멈춘 이유 한 토막 (07 시설 카드 경고 한 줄): 차례 기다림 · 건설 직무 없음 · 자재 덜 닿음. 없으면 "".
+        /// 건설 직무는 jobs.json builds로 고른다(직무 ID로 분기하지 않는다).
+        /// </summary>
+        public static string StallWhy(World world, GameData data, string facility)
+        {
+            var queue = world.Map?.Facilities?.Queue;
+            if (queue == null || queue.Count == 0) return "";
+            var s = data.Strings;
+            int index = -1;
+            for (int i = 0; i < queue.Count; i++) if (queue[i].Def.Id == facility) { index = i; break; }
+            if (index < 0) return "";
+            if (index > 0) return " · " + s.Get("hud.fac.why.queued", index.ToString());
+            var site = queue[0];
+            bool builders = world.Characters.Present().Any(c => c.Status == Talehold.Sim.Characters.CharacterStatus.Active
+                && data.Jobs.Any(j => j.Builds && j.Id == c.JobId));
+            if (!builders) return " · " + s.Get("hud.fac.why.no_builders", string.Join("·", data.Jobs.Where(j => j.Builds).Select(j => j.Name)));
+            if (site.MaterialNeeded > site.MaterialDelivered)
+                return " · " + s.Get("hud.fac.why.material", site.MaterialDelivered.ToString(), site.MaterialNeeded.ToString());
+            return "";
+        }
+
+        string StallWhy(World world, string facility) => StallWhy(world, _data, facility);
 
         /// <summary>장소 → 3D 건물 칸 사각형(부트스트랩이 디오라마에서 넘긴다). 지금 안에 있는 사람 수를 센다.</summary>
         public System.Func<string, RectInt?> FacilityArea;
