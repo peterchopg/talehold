@@ -34,6 +34,7 @@ namespace Talehold.View.Ui
             _alertsRoot = UiKit.Rect("Alerts", root).Place(new Vector2(0, 1), new Vector2(12, -TopBarHeight - 10), new Vector2(AlertSize, 3 * (AlertSize + AlertGap)));
             _alertNews = Alert("News", "hud_news", "!", UiTheme.IconMood, ToggleFeed, () => s.Get("hud.alert.news", _toasts.Unread(_feedIds).ToString()));
             _alertInbox = Alert("Inbox", "hud_inbox", "!", UiTheme.Hex("7E62A8"), () => _decisions.ToggleInbox(), () => s.Get("hud.alert.inbox", _runner.World.Decisions.Items.Count.ToString()));
+            _alertNews.badge.transform.parent.GetComponent<Image>().color = UiTheme.NavyLight; // 안 읽은 소식은 급하지 않다 (07 3차 플레이 시험)
             _alertCrisis = Alert("Crisis", null, "!", UiTheme.IconWave, NextCrisis, () => s.Get("hud.alert.crisis", _portraits.Rows.Count(r => r.Warnings != PortraitWarnings.None).ToString()));
 
             for (int i = 0; i < _data.Balance.Hud.ToastShown; i++)

@@ -24,7 +24,7 @@ namespace Talehold.View.Fortress
         GameData _data;
         RectTransform _root, _panel;
         string _sig;
-        bool _open, _pausedByBoard;
+        bool _open;
         string _error;
         string _placementId;
         bool _placementBuild;
@@ -60,8 +60,7 @@ namespace Talehold.View.Fortress
         void Open()
         {
             _open = true;
-            _pausedByBoard = !_runner.Paused;
-            _runner.Paused = true;
+            _runner.Hold("facilities", true);
             _error = null;
             Refresh();
         }
@@ -70,8 +69,7 @@ namespace Talehold.View.Fortress
         {
             ClearPlacement();
             _open = false;
-            if (_pausedByBoard) _runner.Paused = false;
-            _pausedByBoard = false;
+            _runner.Hold("facilities", false);
             Refresh();
         }
 

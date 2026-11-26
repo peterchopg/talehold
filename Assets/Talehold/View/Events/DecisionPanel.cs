@@ -54,6 +54,9 @@ namespace Talehold.View.Events
         int? _open;
         readonly HashSet<int> _answered = new HashSet<int>(); // 고른 뒤 Sim이 처리하기 전까지 다시 열지 않는다
 
+        /// <summary>결정 창이나 알림함이 떠 있다 (HUD 쪽지를 숨긴다, 07 7.13).</summary>
+        public bool Showing => _inboxOpen || _open.HasValue;
+
         /// <summary>알림함 목록을 열고 닫는다 (HUD 명령 메뉴).</summary>
         public void ToggleInbox()
         {

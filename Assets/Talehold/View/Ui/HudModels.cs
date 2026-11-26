@@ -29,6 +29,26 @@ namespace Talehold.View.Ui
         public static string Format(long delta) => delta > 0 ? "+" + delta : delta < 0 ? "−" + (-delta) : "±0";
     }
 
+    /// <summary>
+    /// 최근 하루(24시간) 변화 (07 7.3 식량이 줄어드는 이유). 한 시간마다 값을 재 두고, 하루치가 모이기 전에는 null.
+    /// 0시 기준 오늘 변화는 수확 전 아침 끼니만으로 음수가 되어 쪽지를 고르는 데 쓰지 않는다(3차 플레이 시험).
+    /// </summary>
+    public sealed class RollingChange
+    {
+        readonly Queue<(long tick, long value)> _samples = new Queue<(long, long)>();
+        long _lastHour = long.MinValue;
+
+        public long? Update(long tick, long value)
+        {
+            if (_samples.Count > 0 && tick < _lastHour * SimClock.MinutesPerHour) { _samples.Clear(); _lastHour = long.MinValue; } // 불러오기로 시간이 되돌아감
+            long hour = tick / SimClock.MinutesPerHour;
+            if (hour != _lastHour) { _lastHour = hour; _samples.Enqueue((tick, value)); }
+            while (_samples.Count > 1 && tick - _samples.Peek().tick > SimClock.MinutesPerDay) _samples.Dequeue();
+            var first = _samples.Peek();
+            return tick - first.tick >= SimClock.MinutesPerDay - SimClock.MinutesPerHour ? value - first.value : (long?)null;
+        }
+    }
+
     /// <summary>최근 소식의 종류 아이콘 (07 7.3 W6 UI 2차).</summary>
     public enum FeedCategory { Relation, Event, Battle, Economy, Hero, State }
 

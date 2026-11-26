@@ -30,7 +30,6 @@ namespace Talehold.View.Jobs
         RectTransform _root, _panel;
         string _sig;
         bool _open;
-        bool _pausedByBoard;
         CharacterId? _selected;
         string _error;
         readonly List<AssignJobCommand> _sent = new List<AssignJobCommand>();
@@ -59,8 +58,7 @@ namespace Talehold.View.Jobs
         void Open()
         {
             _open = true;
-            _pausedByBoard = !_runner.Paused; // 열면 시간이 멈춘다 (7.5)
-            _runner.Paused = true;
+            _runner.Hold("jobs", true); // 열면 시간이 멈춘다 (7.5)
             _error = null;
             Refresh();
         }
@@ -69,8 +67,7 @@ namespace Talehold.View.Jobs
         {
             _open = false;
             _selected = null;
-            if (_pausedByBoard) _runner.Paused = false;
-            _pausedByBoard = false;
+            _runner.Hold("jobs", false);
             Refresh();
         }
 

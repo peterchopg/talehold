@@ -14,7 +14,6 @@ namespace Talehold.View.Main3D
         Main3DMap _map;
         Main3DCamera _cam;
         SimRunner _runner;
-        bool _wasPaused;
         PlacementHandle[] _handles = System.Array.Empty<PlacementHandle>();
         PlacementHandle _selected, _hover;
         bool _dragging;
@@ -37,15 +36,14 @@ namespace Talehold.View.Main3D
             Active = !Active;
             if (Active)
             {
-                _wasPaused = _runner.Paused;
-                _runner.Paused = true;
+                _runner.Hold("placement", true);
                 _handles = FindObjectsByType<PlacementHandle>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 foreach (var p in _map.InteriorPlaces) _map.SetOpen(p, true);
                 _message = "가구나 장식을 클릭해 고르고 끌어 옮기세요.";
             }
             else
             {
-                _runner.Paused = _wasPaused;
+                _runner.Hold("placement", false);
                 foreach (var p in _map.InteriorPlaces) _map.SetOpen(p, false);
                 _selected = null; _dragging = false;
                 if (_box != null) _box.enabled = false;

@@ -262,7 +262,9 @@
     "loyaltyBands": [20, 40, 60, 80],
     "toastShown": 2,
     "toastSeconds": 7,
-    "noticeSeconds": 4
+    "noticeSeconds": 4,
+    "materialLow": 25,
+    "noticeSubTypes": ["FacilityBuilt", "FacilityMoved"]
   },
   "portraits": {
     "angerHours": 6,

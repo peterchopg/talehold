@@ -853,6 +853,12 @@ namespace Talehold.Data
         public float ToastSeconds { get; set; } = 7f;
         /// <summary>가운데 알림 쪽지(성 밖 주민 등)를 띄우는 초 (07 7.3).</summary>
         public float NoticeSeconds { get; set; } = 4f;
+
+        /// <summary>자재가 이 아래이고 자재 직무가 비면 자재 쪽지 (07 7.3).</summary>
+        public int MaterialLow { get; set; } = 25;
+
+        /// <summary>알림 칸에 띄우는 기록 종류 (07 완공 알림).</summary>
+        public List<string> NoticeSubTypes { get; set; } = new List<string>(); // JSON 목록은 기본값에 덧붙으므로 비워 둔다
     }
 
     public sealed class LogBalance

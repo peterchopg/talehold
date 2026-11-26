@@ -387,8 +387,9 @@ namespace Talehold.View.Ui
             {
                 int food = eco.Stockpile.Food + eco.Market.Stock(ItemIds.Food);
                 int material = eco.Stockpile.Material + eco.Market.Stock(ItemIds.Material);
-                _foodToday = _foodChange.Update(day, food);
-                SetValue(_food, _foodDelta, food, _foodToday);
+                _foodDay = _foodRolling.Update(world.Clock.Tick, food); // 쪽지는 최근 24시간 (07 7.3)
+                _materialNow = material;
+                SetValue(_food, _foodDelta, food, _foodChange.Update(day, food));
                 SetValue(_material, _materialDelta, material, _materialChange.Update(day, material));
                 SetValue(_silver, _silverDelta, eco.Treasury.Balance, _silverChange.Update(day, eco.Treasury.Balance));
             }
@@ -918,8 +919,7 @@ namespace Talehold.View.Ui
                 int index = i;
                 var b = UiKit.Button(inner, "Speed " + i, () =>
                 {
-                    if (_info.Open.HasValue || _jobs.IsOpen || (_facilities?.IsOpen ?? false)) return;
-                    if (index < 0) _runner.Paused = !_runner.Paused;
+                    if (index < 0) _runner.Paused = !_runner.Paused; // 창이 붙든 동안에도 고른다 (07 창이 붙드는 멈춤)
                     else { _runner.SpeedIndex = index; _runner.Paused = false; }
                     Refresh();
                 }, out var label, 22);
@@ -955,7 +955,7 @@ namespace Talehold.View.Ui
                 b.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-right, 2), new Vector2(w, 30));
                 label.text = index < 0 ? "Ⅱ" : s.Get("hud.speed", multipliers[index].ToString());
                 string tip = index < 0 ? s.Get("hud.speed.pause_tip") : s.Get("hud.speed.tip", multipliers[index].ToString(), (index + 1).ToString());
-                HudTip.On(b, () => tip);
+                HudTip.On(b, () => index < 0 && _runner.Held && !_runner.Paused ? s.Get("hud.speed.held_tip", _runner.SpeedMultiplier.ToString()) : tip);
                 _speedButtons.Add((b, b.GetComponent<Image>(), index));
             }
             _waveSlip = UiKit.Panel(root, "Wave Slip").Place(new Vector2(1, 1), new Vector2(-10, -TopBarHeight - 8), new Vector2(290, 84));
@@ -968,7 +968,6 @@ namespace Talehold.View.Ui
 
         void SpeedClicked(int index)
         {
-            if (_info.Open.HasValue || _jobs.IsOpen || (_facilities?.IsOpen ?? false)) return;
             if (index < 0) _runner.Paused = !_runner.Paused;
             else { _runner.SpeedIndex = index; _runner.Paused = false; }
             Refresh();
@@ -979,8 +978,9 @@ namespace Talehold.View.Ui
             foreach (var (button, image, index) in _speedButtons)
             {
                 bool current = index < 0 ? _runner.Paused : !_runner.Paused && _runner.SpeedIndex == index;
-                image.color = current ? UiTheme.Gold : Estate ? UiTheme.NavyLight : UiTheme.ParchmentDark;
-                if (Estate) button.GetComponentInChildren<Text>().color = current ? UiTheme.Ink : UiTheme.BarInk;
+                bool held = index < 0 && !_runner.Paused && _runner.Held; // 창이 붙든 멈춤은 옅게
+                image.color = current ? UiTheme.Gold : held ? UiTheme.GoldLight : Estate ? UiTheme.NavyLight : UiTheme.ParchmentDark;
+                if (Estate) button.GetComponentInChildren<Text>().color = current || held ? UiTheme.Ink : UiTheme.BarInk;
             }
             var s = _data.Strings;
             var phase = world.Run.Phase;

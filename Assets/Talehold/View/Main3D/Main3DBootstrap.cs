@@ -72,6 +72,8 @@ namespace Talehold.View.Main3D
         public Ui.GameHud Hud => _hud;
         /// <summary>주민 정보창 (07 7.8). 도구의 스냅샷이 연다.</summary>
         public InfoPanel Info => _info;
+        /// <summary>직무 보드 (확인 캡처용).</summary>
+        public Jobs.JobBoardPanel JobsBoard => _jobs;
 
         void Start() => Build();
 
@@ -210,7 +212,7 @@ namespace Talehold.View.Main3D
         /// <summary>그리기만. 에디터 도구가 틱을 직접 돌린 뒤 부른다.</summary>
         public void Refresh(bool everything)
         {
-            float alpha = _runner.Paused ? 1f : _runner.TickAlpha;
+            float alpha = _runner.Stopped ? 1f : _runner.TickAlpha;
             _markers.Refresh(_runner.World, alpha); // 숨김: 선택·이름 상태만 갱신
             _residents.Refresh(_runner.World, alpha, _markers.Selected);
             if (_following.HasValue)
@@ -231,7 +233,7 @@ namespace Talehold.View.Main3D
         {
             if (!_built) return;
             UpdateOpenBuildings();
-            _map.UpdateDoors(_residents.AnyNear, Time.unscaledDeltaTime * (_runner.Paused ? 0f : 1f)); // 문 여닫기 (09 9.0.6)
+            _map.UpdateDoors(_residents.AnyNear, Time.unscaledDeltaTime * (_runner.Stopped ? 0f : 1f)); // 문 여닫기 (09 9.0.6)
             _cam.Apply();
             _overlay.Refresh(_cam, _markers.Selected);
         }
@@ -383,7 +385,7 @@ namespace Talehold.View.Main3D
             if (keyboard != null)
             {
                 if (keyboard.escapeKey.wasPressedThisFrame) { _hud.SelectScenery(null); _hud.SelectFacility(null); }
-                if (!_info.Open.HasValue && !_jobs.IsOpen && !_facilities.IsOpen && !_deploy.IsOpen) // 07 7.8·7.5·7.9: 창이 열리면 시간 조작 막기
+                if (!_deploy.IsOpen) // 관리 창이 붙든 동안에도 시간 조작은 듣는다 (07 창이 붙드는 멈춤). 배치 창은 전투 쪽 규칙
                 {
                     if (keyboard.spaceKey.wasPressedThisFrame) _runner.Paused = !_runner.Paused;
                     if (keyboard.digit1Key.wasPressedThisFrame) _runner.SpeedIndex = 0;

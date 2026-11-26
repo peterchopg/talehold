@@ -40,7 +40,22 @@ namespace Talehold.View
 
         public GameData Data { get; private set; }
         public World World { get; private set; }
+        /// <summary>플레이어의 일시정지(Space·Ⅱ)와 Sim 자동 일시정지.</summary>
         public bool Paused { get; set; }
+
+        readonly System.Collections.Generic.HashSet<string> _holds = new System.Collections.Generic.HashSet<string>();
+
+        /// <summary>창이 열린 동안 시간을 붙든다. 창마다 제 이름으로 붙들고 놓는다 (07 창이 붙드는 멈춤).</summary>
+        public void Hold(string who, bool on)
+        {
+            if (on) _holds.Add(who);
+            else _holds.Remove(who);
+        }
+
+        public bool Held => _holds.Count > 0;
+
+        /// <summary>지금 시간이 멈췄나: 플레이어 일시정지 또는 창의 붙들기.</summary>
+        public bool Stopped => Paused || Held;
 
         public int SpeedIndex
         {
@@ -147,7 +162,7 @@ namespace Talehold.View
 
         void Update()
         {
-            if (Paused || World == null) return;
+            if (Stopped || World == null) return;
 
             _accumulator += Time.unscaledDeltaTime * SpeedMultiplier;
             _playSeconds += Time.unscaledDeltaTime;

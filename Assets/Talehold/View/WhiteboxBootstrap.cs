@@ -292,11 +292,11 @@ namespace Talehold.View
         {
             if (_camera != null) LabelScale.Set(_camera.orthographicSize, _referenceZoom); // 맵 위 글자 배율 (09 9.8 W6)
             if (_pixel == null) _map.ScaleLabels(); // 3D에서는 2D 맵이 숨어 있다
-            _markers.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
-            _residents3d?.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha, _markers.Selected);
+            _markers.Refresh(_runner.World, _runner.Stopped ? 1f : _runner.TickAlpha);
+            _residents3d?.Refresh(_runner.World, _runner.Stopped ? 1f : _runner.TickAlpha, _markers.Selected);
             FollowCharacter();
             if (_map2d != null && _pixel != null) _map2d.SetCutawayTarget(_pixel.Target);
-            if (_pixel == null || _pixel.Flat) _enemies.Refresh(_runner.World, _runner.Paused ? 1f : _runner.TickAlpha);
+            if (_pixel == null || _pixel.Flat) _enemies.Refresh(_runner.World, _runner.Stopped ? 1f : _runner.TickAlpha);
             if (_overlay3d != null) _overlay3d.Refresh(_markers.Selected);
             else _bubbles.Refresh();
             if (everything) _hud?.Refresh();

@@ -143,7 +143,7 @@ namespace Talehold.View.Ui
             // 생산 사슬: 이 시설이 일터인 직무의 산출. 없으면 효과.
             var jobs = _data.Jobs.Where(j => j.Workplace == entry.Def.Id).OrderBy(j => j.Id, System.StringComparer.Ordinal).ToList();
             var output = jobs.Select(j => j.Output).FirstOrDefault(o => o != null);
-            string effects = EffectsText(entry.Def.Level(entry.Level));
+            string effects = EffectsText(entry.Def, entry.Level);
             _fChain.text = output == null ? effects
                 : output.Input != null ? s.Get("hud.fac.chain", Item(output.Input), Item(output.Item), output.PerHour.ToString("0.#", CultureInfo.InvariantCulture))
                 : s.Get("hud.fac.chain_free", Item(output.Item), output.PerHour.ToString("0.#", CultureInfo.InvariantCulture));
@@ -225,15 +225,39 @@ namespace Talehold.View.Ui
 
         string StallWhy(World world, string facility) => StallWhy(world, _data, facility);
 
+        /// <summary>
+        /// 효과가 없는 단계의 쓰임: 앉는 자리가 있는 가구 수와 다음 단계의 수 ("허수아비 5→8개"). 없으면 null (07 시설 카드 효과 줄).
+        /// </summary>
+        public static string FurnitureText(GameData data, FacilityDef def, int levelNo)
+        {
+            var now = def.Level(levelNo);
+            if (now == null) return null;
+            var next = def.Level(levelNo + 1);
+            var order = new List<string>();
+            foreach (var f in now.Furniture.Concat(next?.Furniture ?? Enumerable.Empty<FacilityFurnitureDef>()))
+                if (!order.Contains(f.Type) && (data.Furniture.Find(d => d.Id == f.Type)?.Seats.Count ?? 0) > 0) order.Add(f.Type);
+            if (order.Count == 0) return null;
+            var s = data.Strings;
+            var parts = new List<string>();
+            foreach (var type in order)
+            {
+                string name = data.Furniture.Find(d => d.Id == type)?.Name ?? type;
+                int a = now.Furniture.Count(f => f.Type == type), b = next?.Furniture.Count(f => f.Type == type) ?? a;
+                parts.Add(b != a ? s.Get("hud.fac.furniture.next", name, a.ToString(), b.ToString()) : s.Get("hud.fac.furniture.item", name, a.ToString()));
+            }
+            return string.Join(" · ", parts);
+        }
+
         /// <summary>장소 → 3D 건물 칸 사각형(부트스트랩이 디오라마에서 넘긴다). 지금 안에 있는 사람 수를 센다.</summary>
         public System.Func<string, RectInt?> FacilityArea;
 
         string Item(string id) => _data.Strings.Has("item." + id) ? _data.Strings.Get("item." + id) : id;
 
-        string EffectsText(FacilityLevelDef level)
+        string EffectsText(FacilityDef def, int levelNo)
         {
             var s = _data.Strings;
-            if (level == null || level.Effects.Count == 0) return s.Get("hud.fac.no_effects");
+            var level = def.Level(levelNo);
+            if (level == null || level.Effects.Count == 0) return FurnitureText(_data, def, levelNo) ?? s.Get("hud.fac.no_effects");
             var parts = new List<string>();
             foreach (var kv in level.Effects.OrderBy(k => k.Key, System.StringComparer.Ordinal))
             {

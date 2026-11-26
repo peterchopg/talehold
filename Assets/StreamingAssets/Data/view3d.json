@@ -1107,8 +1107,8 @@
     "zoomLerp": 10,
     "rotateSpeed": 90,
     "panSpeed": 0.9,
-    "nightSun": 0.55,
-    "nightAmbient": 1.35
+    "nightSun": 0.7,
+    "nightAmbient": 1.6
   },
   "pickRadius": 40,
   "ringInner": 0.38,
