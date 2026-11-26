@@ -50,6 +50,12 @@ namespace Talehold.View.Main3D
             cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_default");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotHeld") >= 0)
+            {
+                yield return HeldShots(boot, cam);
+                Application.Quit();
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotWhy") >= 0)
             {
                 yield return WhyShots(boot, cam);
@@ -423,6 +429,47 @@ namespace Talehold.View.Main3D
         /// "왜?" 캡처 (07 7.8 뿌리 사실·남긴 것, `-main3dShotWhy`): 시작 사연을 펼친 인생 기록, 고민 한 줄 [왜?]가 여는 개요 탭,
         /// 막힌 강화의 이유가 보이는 시설 카드(대장간 강화로 자재를 쓴 뒤의 의무실).
         /// </summary>
+        /// <summary>
+        /// 손 도구 근접 캡처 (09-resident-motion-3d 이동과 농사, `-main3dShotHeld`): 넷을 농부로 두고 틱을 돌리다
+        /// 밭 작업 도구(dig·sow·water·harvest)를 든 주민을 처음 보면 가까이 두 방향에서 몇 장 찍는다.
+        /// </summary>
+        IEnumerator HeldShots(Main3DBootstrap boot, Main3DCamera cam)
+        {
+            var runner = boot.Runner;
+            var world = runner.World;
+            runner.Paused = true;
+            var people = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderBy(
+                System.Linq.Enumerable.Where(world.Characters.Present(), c => c.Status == Talehold.Sim.Characters.CharacterStatus.Active), c => c.Id.Value), 4));
+            foreach (var c in people) world.Enqueue(new Talehold.Sim.Economy.AssignJobCommand(c.Id, "farmer"));
+            var want = new System.Collections.Generic.List<string> { "dig", "sow", "water", "harvest" };
+            for (int k = 0; k < 6 * 24 * 60 && want.Count > 0; k++)
+            {
+                world.Tick();
+                if (k % 5 != 0) continue;
+                yield return null;
+                foreach (var c in people)
+                {
+                    string held = boot.Residents.HeldOf(c.Id);
+                    if (held == null || !want.Contains(held)) continue;
+                    var at = boot.Residents.PositionOf(c.Id);
+                    if (!at.HasValue) continue;
+                    want.Remove(held);
+                    cam.Target = at.Value + Vector3.up * 0.8f; cam.SetZoom01(0f);
+                    for (int yaw = 0; yaw < 2; yaw++)
+                    {
+                        cam.Yaw = 25 + yaw * 140;
+                        for (int f = 0; f < 3; f++)
+                        {
+                            yield return new WaitForSecondsRealtime(0.45f);
+                            Debug.Log($"[HeldShot] {held} {yaw}{f}: " + boot.Residents.HeldDebug(c.Id));
+                            yield return Shot($"held_{held}_{yaw}{f}");
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+
         IEnumerator WhyShots(Main3DBootstrap boot, Main3DCamera cam)
         {
             var world = boot.Runner.World;

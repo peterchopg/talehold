@@ -135,6 +135,21 @@ namespace Talehold.View.Main3D
             public float[] euler = { 0f, 0f, 0f };
             public Vector3 Offset => offset != null && offset.Length >= 3 ? new Vector3(offset[0], offset[1], offset[2]) : Vector3.zero;
             public Vector3 Euler => euler != null && euler.Length >= 3 ? new Vector3(euler[0], euler[1], euler[2]) : Vector3.zero;
+            /// <summary>
+            /// 양손 연장(삽 자루): 있으면 매 프레임 동작 뒤에 쥐는 점을 grip 손에 두고 axis(모델 축, 쥐는 점 → 날 끝)가
+            /// 이 손(left·right)을 지나게 돌린다. face(모델 축)는 주민 앞쪽을 본다. euler는 이때 쓰지 않는다.
+            /// </summary>
+            public string aimAt;
+            /// <summary>한 손 연장(물뿌리개): 있으면 axis를 주민 기준 이 방향(x 오른쪽·y 위·z 앞)으로 돌린다. aimAt보다 뒤.</summary>
+            public float[] aimDir;
+            public bool AimsAtHand => !string.IsNullOrEmpty(aimAt);
+            public bool Aims => AimsAtHand || (aimDir != null && aimDir.Length >= 3);
+            /// <summary>두 손을 잇는 방향이 몸 옆쪽과 이만큼(코사인) 이상 나란하면 겨누지 않고 한 손 자세(euler)로 든다. 자루가 몸통을 가로지르지 않게.</summary>
+            public float aimMaxSide = 0.8f;
+            public float[] axis = { 0f, -1f, 0f };
+            public float[] face = { 0f, 0f, 1f };
+            public Vector3 Axis => axis != null && axis.Length >= 3 ? new Vector3(axis[0], axis[1], axis[2]) : Vector3.down;
+            public Vector3 Face => face != null && face.Length >= 3 ? new Vector3(face[0], face[1], face[2]) : Vector3.forward;
         }
         public HeldItem[] heldItems = new HeldItem[0];
 
