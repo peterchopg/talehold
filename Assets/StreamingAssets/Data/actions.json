@@ -89,7 +89,7 @@
     "memoryBonus": { "Insulted": -10 }
   },
   {
-    "id": "L8_Help", "motion": "reach", "category": "life", "target": "resident", "base": 40, "minCommitMinutes": 30, "labelKey": "action.help",
+    "id": "L8_Help", "motion": "console", "category": "life", "target": "resident", "base": 40, "minCommitMinutes": 30, "labelKey": "action.help",
     "targetSelector": "help",
     "exec": { "kind": "interact", "activity": "Socializing", "interaction": "help" },
     "gate": ["count('needsHelp') >= 1"],

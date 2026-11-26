@@ -788,7 +788,7 @@
     { "key": "harvest", "value": "Plant" },
     {
       "key": "treat",
-      "value": "Pray"
+      "value": "Treat"
     },
     {
       "key": "tend_baked",
@@ -798,6 +798,7 @@
       "key": "reach",
       "value": "PickUp"
     },
+    { "key": "console", "value": "Console" },
     {
       "key": "pray",
       "value": "Pray"
@@ -848,7 +849,7 @@
     },
     {
       "key": "punch",
-      "value": "Hammer"
+      "value": "Punch"
     },
     {
       "key": "talk",
@@ -1068,7 +1069,10 @@
       "file": "mx_carry",
       "source": "Mixamo Box Walk Arc(상자 들고 걷기, 제자리)",
       "loop": true
-    }
+    },
+    { "state": "Punch", "file": "mx_punch", "source": "Mixamo Punch Combo(네 번 주먹)", "loop": true },
+    { "state": "Treat", "file": "mx_treat", "source": "Mixamo Kneeling Inspecting(무릎 꿇고 손으로 살피기)", "loop": true },
+    { "state": "Console", "file": "mx_console", "source": "Mixamo Patting(등 토닥이기) 0.9~1.85초", "loop": true, "start": 0.9, "end": 1.85, "pingPong": true, "yaw": 60.0 }
   ],
   "modelYaw": 180,
   "species": [
