@@ -2,6 +2,15 @@ using UnityEngine;
 
 namespace Talehold.View.Main3D
 {
+    /// <summary>양손 연장의 쥐는 점(모델 자기 좌표). 겨누기가 매 프레임 쓴다.</summary>
+    public sealed class HeldGrip : MonoBehaviour
+    {
+        public Vector3 Local;
+        /// <summary>겨누지 않을 때 돌아갈 한 손 자세(손 뼈 기준).</summary>
+        public Vector3 RestPosition;
+        public Quaternion RestRotation;
+    }
+
     /// <summary>
     /// 손에 든 물건 (20.3 보기): 생활 동작 → 손 소품 모델을 Humanoid 뼈(오른손·왼손·가슴)에 붙인다.
     /// 보기만 한다. 무엇을 드는지는 동작(Sim 행동에서 나온 것)이 정한다.
@@ -61,6 +70,13 @@ namespace Talehold.View.Main3D
             if (rule.HasGrip)
             {
                 go.transform.localPosition = rule.Offset / s - go.transform.localRotation * (gripLocal * k);
+                if (rule.Aims)
+                {
+                    var g = go.AddComponent<HeldGrip>();
+                    g.Local = gripLocal;
+                    g.RestPosition = go.transform.localPosition;
+                    g.RestRotation = go.transform.localRotation;
+                }
                 return go;
             }
             if (rule.anchor != "pivot")
@@ -70,6 +86,48 @@ namespace Talehold.View.Main3D
             }
             go.transform.localPosition += rule.Offset / s;
             return go;
+        }
+
+        /// <summary>
+        /// 양손 연장 겨누기(09-resident-motion-3d 밭 갈기): 동작이 끝난 손 자리에서, 쥐는 점을 grip 손에 두고
+        /// 모델 축(rule.axis)이 다른 손(rule.aimAt)을 지나게 돌린다. 매 프레임 동작 평가 뒤(LateUpdate)에 부른다.
+        /// </summary>
+        public static void Aim(GameObject held, Animator animator, Main3DConfig.HeldItem rule)
+        {
+            if (held == null || animator == null || rule == null || !rule.Aims) return;
+            var grip = held.GetComponent<HeldGrip>();
+            var hand = Bone(animator, BoneOf(rule.grip));
+            if (grip == null || hand == null) return;
+            // 주민 기준 축: 앞 = 몸을 담은 루트의 +Z(몸 모델은 modelYaw만큼 돌아 있다)
+            var basis = animator.transform.parent != null ? animator.transform.parent : animator.transform;
+            var front = animator.transform.parent != null ? basis.forward : -basis.forward;
+            Vector3 dir;
+            if (rule.AimsAtHand)
+            {
+                var other = Bone(animator, BoneOf(rule.aimAt));
+                if (other == null) return;
+                dir = other.position - hand.position;
+                var side = Vector3.Cross(Vector3.up, front);
+                if (dir.sqrMagnitude > 1e-6f && Mathf.Abs(Vector3.Dot(dir.normalized, side.normalized)) >= rule.aimMaxSide)
+                {
+                    held.transform.localPosition = grip.RestPosition; // 두 손이 양옆: 한 손으로 든다
+                    held.transform.localRotation = grip.RestRotation;
+                    return;
+                }
+            }
+            else dir = Quaternion.LookRotation(front, Vector3.up) * new Vector3(rule.aimDir[0], rule.aimDir[1], rule.aimDir[2]);
+            if (dir.sqrMagnitude < 1e-6f) return;
+            held.transform.rotation = AimRotation(dir, front, rule.Axis, rule.Face);
+            held.transform.position = hand.position + held.transform.rotation * Vector3.Scale(rule.Offset, Vector3.one)
+                - held.transform.rotation * Vector3.Scale(grip.Local, held.transform.lossyScale);
+        }
+
+        /// <summary>모델 축 axis를 세계 방향 dir로, 모델 축 face를 되도록 세계 방향 forward로 돌리는 회전.</summary>
+        public static Quaternion AimRotation(Vector3 dir, Vector3 forward, Vector3 axis, Vector3 face)
+        {
+            var world = Quaternion.LookRotation(dir.normalized, Vector3.ProjectOnPlane(forward, dir).sqrMagnitude > 1e-6f ? forward : Vector3.up);
+            var model = Quaternion.LookRotation(axis.normalized, face);
+            return world * Quaternion.Inverse(model);
         }
 
         /// <summary>

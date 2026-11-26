@@ -27,6 +27,7 @@ namespace Talehold.View.Main3D
             /// <summary>손에 든 물건(20.3)과 그 동작.</summary>
             public GameObject Held;
             public string HeldMotion;
+            public Main3DConfig.HeldItem HeldRule;
         }
 
         readonly List<Figure> _figures = new List<Figure>();
@@ -140,9 +141,17 @@ namespace Talehold.View.Main3D
                     if (f.Held != null) Destroy(f.Held);
                     f.Held = held != null ? HeldItems.Attach(f.Animator, _art, held) : null;
                     f.HeldMotion = heldMotion;
+                    f.HeldRule = held;
                 }
                 if (selected == c.Id) { _ring.gameObject.SetActive(true); _ring.position = feet + new Vector3(0, 0.02f, 0); }
             }
+        }
+
+        /// <summary>양손 연장은 동작이 손을 옮긴 뒤 다른 손을 지나게 돌린다 (09-resident-motion-3d 밭 갈기).</summary>
+        void LateUpdate()
+        {
+            foreach (var f in _figures)
+                if (f.Held != null && f.HeldRule != null && f.HeldRule.Aims) HeldItems.Aim(f.Held, f.Animator, f.HeldRule);
         }
 
         /// <summary>바라보는 방향을 부드럽게 돌리지 않고 바로 맞춘다(확인 캡처용: 배치 모드에는 프레임 시간이 없다).</summary>
@@ -202,6 +211,22 @@ namespace Talehold.View.Main3D
 
         /// <summary>그 주민이 지금 재생 중인 클립 상태 이름(확인 캡처용).</summary>
         public string ClipOf(CharacterId id) => FigureOf(id)?.Clip;
+
+        /// <summary>그 주민이 손에 든 물건 규칙 이름(동작 또는 품목, 확인 캡처용).</summary>
+        public string HeldOf(CharacterId id) => FigureOf(id)?.HeldMotion;
+
+        /// <summary>손 도구 상태 한 줄(확인 캡처 로그용).</summary>
+        public string HeldDebug(CharacterId id)
+        {
+            var f = FigureOf(id);
+            if (f?.Held == null) return "없음";
+            var r = HeldItems.Bone(f.Animator, HumanBodyBones.RightHand).position;
+            var l = HeldItems.Bone(f.Animator, HumanBodyBones.LeftHand).position;
+            var rs = f.Held.GetComponentsInChildren<Renderer>();
+            var b = rs.Length > 0 ? rs[0].bounds : new Bounds();
+            foreach (var x in rs) b.Encapsulate(x.bounds);
+            return $"{f.Held.name} 규칙 {f.HeldRule?.model}/{f.HeldMotion} 클립 {f.Clip} 오른손 {r} 왼손 {l} 도구 위치 {f.Held.transform.position} 범위 {b.center}±{b.extents} 활성 {f.Held.activeInHierarchy}";
+        }
 
         Figure FigureOf(CharacterId id) => _figures.FirstOrDefault(f => f.Character.Id == id);
 
