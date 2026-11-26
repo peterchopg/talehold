@@ -65,6 +65,8 @@ namespace Talehold.Data
         public int SuppressFactors { get; set; } = 2;
         public int WhyContributors { get; set; } = 3;
         public int LifeImportance { get; set; } = 3;
+        /// <summary>인생 기록 줄을 펼쳤을 때 "남긴 것"(값 변화·이어진 사실) 최대 줄 수 (07 7.8 인생 기록).</summary>
+        public int WhyEffects { get; set; } = 4;
     }
 
     /// <summary>초상화 목록 (07 7.3 구현 규칙, 03 3.9 감정 표시).</summary>

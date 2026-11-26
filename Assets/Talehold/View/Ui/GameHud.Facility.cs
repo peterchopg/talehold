@@ -172,6 +172,7 @@ namespace Talehold.View.Ui
             // 경고 한 줄
             string warn = world.DamagedFacilities.Contains(entry.Def.Id) ? s.Get("hud.fac.warn.damaged")
                 : row?.Building != null ? s.Get("hud.fac.warn.building", row.Building.Value.ToString(), row.Progress.ToString())
+                : row?.Blocked != null && row.NextCost != null ? s.Get(row.Blocked) // 막힌 강화·짓기의 이유: 회색 단추 바로 위 (07 시설 카드)
                 : jobs.Count > 0 && workers.Count == 0 && entry.Level > 0 ? s.Get("hud.fac.warn.no_workers")
                 : entry.TurnedAwayCount > 0 ? s.Get("hud.fac.warn.turned_away", entry.TurnedAwayCount.ToString())
                 : null;

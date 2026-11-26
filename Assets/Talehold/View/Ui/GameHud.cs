@@ -769,7 +769,7 @@ namespace Talehold.View.Ui
             Section(inner, s.Get("hud.card.now"), new Vector2(458, -118));
             _cardAction = UiKit.Text(inner, "Action", 18, UiTheme.Ink);
             _cardAction.rectTransform.Place(new Vector2(0, 1), new Vector2(460, -150), new Vector2(220, 30));
-            UiKit.Button(inner, "Why", () => { if (_markers.Selected.HasValue) _info.Show(_markers.Selected.Value); }, out var why, 16)
+            UiKit.Button(inner, "Why", () => { if (_markers.Selected.HasValue) _info.Show(_markers.Selected.Value, Info.InfoPanel.Tab.Overview); }, out var why, 16)
                 .GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(688, -150), new Vector2(70, 30));
             why.text = s.Get("hud.card.why");
             for (int i = 0; i < 4; i++)
