@@ -112,7 +112,7 @@
     "name": "이안",
     "race": "half_elf",
     "age": "young",
-    "gender": "male",
+    "gender": "female",
     "coreTrait": "open_minded",
     "baseStats": {
       "str": 9,
@@ -145,7 +145,7 @@
     "name": "나루",
     "race": "troll",
     "age": "adult",
-    "gender": "female",
+    "gender": "male",
     "coreTrait": "kind",
     "baseStats": {
       "str": 10,
