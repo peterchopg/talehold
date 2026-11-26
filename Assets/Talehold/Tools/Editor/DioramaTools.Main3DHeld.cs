@@ -132,11 +132,13 @@ namespace Talehold.Tools.Editor
                     var hips = HeldItems.Bone(anim, HumanBodyBones.Hips).position;
                     log.AppendLine($"   {clip.name} t{HeldTimes[ti]:F2} 엉덩이 앞뒤 {hips.z:F2} 좌우 {hips.x:F2}");
                     root.position = new Vector3(-hips.x, 0, -hips.z);
-                    var target = new Vector3(0, h * 0.5f, 0);
+                    // -heldClose: 오른손을 가까이(쥐는 자리 보기)
+                    bool close = Arg("-heldClose") != null;
+                    var target = close ? HeldItems.Bone(anim, HumanBodyBones.RightHand).position : new Vector3(0, h * 0.5f, 0);
                     for (int yi = 0; yi < HeldYaws.Length; yi++)
                     {
                         var rot = Quaternion.Euler(12f, HeldYaws[yi], 0);
-                        cam.transform.SetPositionAndRotation(target + rot * new Vector3(0, 0, -h * 2.1f), rot);
+                        cam.transform.SetPositionAndRotation(target + rot * new Vector3(0, 0, close ? -1.4f : -h * 2.1f), rot);
                         cam.Render();
                         RenderTexture.active = rt;
                         int x = (yi * HeldTimes.Length + ti) * HeldW, y = (models.Length - 1 - row) * HeldH;
@@ -161,6 +163,43 @@ namespace Talehold.Tools.Editor
         static void RenderAxes(string path, Main3DArt art, Main3DConfig cfg, AnimatorController ctrl, Camera cam, RenderTexture rt,
             string[] models, AnimationClip clip, AnimatorState state, Main3DConfig.HeldItem rule, float[][] axes, System.Text.StringBuilder log) =>
             RenderRows(path, art, cfg, ctrl, cam, rt, models, Enumerable.Repeat(clip, models.Length).ToArray(), state, rule, log, axes);
+
+        /// <summary>
+        /// 손 축 재기: 서 있기(Idle) 자세에서 오른손 뼈의 자체 축으로 본 손가락 방향(아래팔 → 손)과 몸 앞쪽.
+        ///   Unity.exe -batchmode -projectPath . -executeMethod Talehold.Tools.Editor.DioramaTools.HandAxesMain3D -quit
+        /// </summary>
+        public static void HandAxesMain3D()
+        {
+            var art = AssetDatabase.LoadAssetAtPath<Main3DArt>(M3Dir + "/Main3DArt.asset");
+            var cfg = Main3DConfig.Load();
+            var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(M3Dir + "/Resident.controller");
+            var clip = ctrl.layers[0].stateMachine.states.Select(s => s.state).First(s => s.name == cfg.defaultClip).motion as AnimationClip;
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("[Main3D] 오른손 축 (손 뼈 자체 좌표)");
+            foreach (var m in art.residents)
+            {
+                var root = new GameObject("Probe").transform;
+                var body = (GameObject)Object.Instantiate(m.prefab, root);
+                var anim = body.GetComponent<Animator>();
+                anim.runtimeAnimatorController = ctrl;
+                body.transform.localRotation = Quaternion.Euler(0, cfg.modelYaw, 0);
+                var graph = PlayableGraph.Create("probe");
+                var output = AnimationPlayableOutput.Create(graph, "out", anim);
+                var play = AnimationClipPlayable.Create(graph, clip);
+                output.SetSourcePlayable(play);
+                play.SetTime(clip.length * 0.3f);
+                graph.Evaluate(); graph.Evaluate(); graph.Destroy();
+                var hand = HeldItems.Bone(anim, HumanBodyBones.RightHand);
+                var fore = HeldItems.Bone(anim, HumanBodyBones.RightLowerArm);
+                var finger = hand.InverseTransformDirection((hand.position - fore.position).normalized);
+                var front = hand.InverseTransformDirection(root.forward);
+                var side = hand.InverseTransformDirection(-root.right);
+                sb.AppendLine($"{m.id}: 손가락 {finger.x:F2},{finger.y:F2},{finger.z:F2} · 앞 {front.x:F2},{front.y:F2},{front.z:F2} · 몸 바깥(오른쪽) {side.x:F2},{side.y:F2},{side.z:F2} · 손 길이 {(hand.position - fore.position).magnitude * 0.0f:F2}");
+                Object.DestroyImmediate(root.gameObject);
+            }
+            Debug.Log(sb.ToString());
+            File.WriteAllText("Temp/hand_axes.txt", sb.ToString());
+        }
 
         /// <summary>
         /// 새 동작만 더하기: -motionsIn 폴더에서 동작을 뽑고(ImportVarcoMotions), 주민 컨트롤러에 없는 상태만 덧붙인다.
