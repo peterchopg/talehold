@@ -166,24 +166,24 @@ namespace Talehold.Tests
         public void FirstImpression_RaceAttitudeAndCompat()
         {
             var w = new World(1UL, 0, RunPhase.Life, _data.Balance.Log);
+            var observer = Person(w, "orc");
+            var openOrc = Person(w, "orc", "open_minded");
+            var bigotOrc = Person(w, "orc", "bigoted");
             var elf = Person(w, "elf");
-            var openElf = Person(w, "elf", "open_minded");
-            var bigotElf = Person(w, "elf", "bigoted");
-            var orc = Person(w, "orc");
             var kind = Person(w, "human", "kind");
             var coward = Person(w, "human", "coward");
             var sys = new RelationSystem(_data);
 
-            Assert.AreEqual(-20f, sys.RaceAttitude(elf, orc));
-            Assert.AreEqual(-10f, sys.RaceAttitude(openElf, orc), "개방적 ×0.5");
-            Assert.AreEqual(-30f, sys.RaceAttitude(bigotElf, orc), "편협 ×1.5");
-            Assert.AreEqual(0f, sys.RaceAttitude(elf, openElf), "같은 종족은 0");
+            Assert.AreEqual(-1f, sys.RaceAttitude(observer, elf));
+            Assert.AreEqual(-0.5f, sys.RaceAttitude(openOrc, elf), "개방적 ×0.5");
+            Assert.AreEqual(-1.5f, sys.RaceAttitude(bigotOrc, elf), "편협 ×1.5");
+            Assert.AreEqual(0f, sys.RaceAttitude(observer, openOrc), "같은 종족은 0");
             Assert.AreEqual(sys.TraitCompat(kind, coward), sys.TraitCompat(coward, kind), "궁합은 대칭 (검증기가 데이터를 확인)");
             Assert.AreEqual(5f, sys.TraitCompat(kind, coward));
 
             sys.CreateFirstImpressions(w);
-            var r = w.Relations.Get(elf.Id, orc.Id);
-            Assert.That(r.Affinity.Value, Is.InRange(-20f - 10f, -20f + 10f), "종족 태도 + 매력(10 → 0) ± 노이즈 10");
+            var r = w.Relations.Get(observer.Id, elf.Id);
+            Assert.That(r.Affinity.Value, Is.InRange(-1f - 10f, -1f + 10f), "종족 태도 + 매력(10 → 0) ± 노이즈 10");
             Assert.AreEqual(10f, r.Trust.Value);
             Assert.IsEmpty(r.Affinity.Ledger.Items, "첫인상은 초기값이라 장부에 적지 않는다");
             Assert.AreEqual(6 * 5, w.Relations.Count, "모든 방향 쌍");
