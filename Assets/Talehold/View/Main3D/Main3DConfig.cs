@@ -201,6 +201,26 @@ namespace Talehold.View.Main3D
             public string tilled, sprout, stubble;
             public Pair[] crops = new Pair[0];
             public float plotHeight = 0.25f, cropHeight = 0.7f, sproutUntil = 0.25f, minScale = 0.35f;
+            /// <summary>땅에 심기(21 밭 칸 보기): 흙 블록은 높이의 plotSink만큼, 작물 모델은 붙은 흙 부분 cropSink만큼 땅에 묻는다.</summary>
+            public float plotSink, cropSink;
+            /// <summary>
+            /// 그리는 방식: block(흙 블록 모델을 놓는다) · terrain(밭 칸 자리의 지형을 상태별로 칠하고 작물만 심는다, 21 밭 칸 보기).
+            /// terrain: 작물에 붙은 흙을 다 묻는 cropSinkGround, 새싹·그루터기 칸 모델을 묻어 끝만 내는 tipSink.
+            /// </summary>
+            public string style = "block";
+            public float cropSinkGround = 0.25f, tipSink = 0.8f;
+            /// <summary>
+            /// style terrain: 밭 칸 자리의 지형을 상태별로 다시 칠한다(원래 땅 질감을 쓰므로 화풍이 같다).
+            /// paintLayers = 실행 중에 기존 층(from) 질감에 색(tint)을 곱해 만드는 새 층, paint = 상태 → "층:비중" 목록.
+            /// 상태 이름: tilled · wet · sprout · planted · stubble · withered (묵은 땅은 원래 칠).
+            /// </summary>
+            public PaintLayer[] paintLayers = new PaintLayer[0];
+            public PaintState[] paint = new PaintState[0];
+            public string[] PaintOf(string state)
+            {
+                foreach (var p in paint) if (p.state == state) return p.mix;
+                return null;
+            }
             public string wetTint, witheredTint;
             public string CropModel(string crop)
             {
@@ -209,6 +229,8 @@ namespace Talehold.View.Main3D
             }
         }
         public FarmPlotLook farmPlots;
+        [Serializable] public sealed class PaintLayer { public string name, from, tint; }
+        [Serializable] public sealed class PaintState { public string state; public string[] mix = new string[0]; }
 
         /// <summary>
         /// 재고 그릇 보기(21.5 묶음 3): 품목 재고를 장소의 그릇 소품(빈 모델 ↔ 찬 모델)으로 보인다.
