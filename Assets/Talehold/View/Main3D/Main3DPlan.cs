@@ -31,6 +31,21 @@ namespace Talehold.View.Main3D
             return DarkGrass;
         }
 
+        /// <summary>
+        /// 누운 몸 맞추기(09-resident-motion-3d L4_Sleep): 루트 기준 머리·발 위치에서, 몸 축(발 → 머리)이 headDir을 보게 하는
+        /// 루트 방향(도)과 루트 기준 몸 중심(수평). 축이 너무 짧으면 방향이 NaN.
+        /// </summary>
+        public static (float yaw, Vector3 center) BedFit(Vector3 headLocal, Vector3 feetLocal, Vector3 headDir)
+        {
+            var axis = headLocal - feetLocal;
+            axis.y = 0;
+            var center = (headLocal + feetLocal) * 0.5f;
+            center.y = 0;
+            if (axis.sqrMagnitude < 1e-4f) return (float.NaN, center);
+            float yaw = Mathf.Atan2(headDir.x, headDir.z) * Mathf.Rad2Deg - Mathf.Atan2(axis.x, axis.z) * Mathf.Rad2Deg;
+            return (yaw, center);
+        }
+
         /// <summary>공사 진행(0~1)이 넘은 문턱 수 = 드러난 단계(0 기단·허리 벽, 1 위 벽, 2 지붕). 09 9.0.6 공사.</summary>
         public static int ConstructionStage(float progress, float[] stages)
         {
