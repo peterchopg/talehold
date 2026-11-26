@@ -50,6 +50,12 @@ namespace Talehold.View.Main3D
             cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_default");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotTrain") >= 0)
+            {
+                yield return TrainShots(boot, cam);
+                Application.Quit();
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotHeld") >= 0)
             {
                 yield return HeldShots(boot, cam);
@@ -468,6 +474,44 @@ namespace Talehold.View.Main3D
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// 훈련장 검 연습 캡처 (09-resident-motion-3d L2_Train, `-main3dShotTrain`): 틱을 돌리다 SwordCombo를 재생하는 주민을
+        /// 처음 보면 가까이 여덟 장(0.3초 간격) 찍는다.
+        /// </summary>
+        IEnumerator TrainShots(Main3DBootstrap boot, Main3DCamera cam)
+        {
+            var runner = boot.Runner;
+            var world = runner.World;
+            runner.Paused = true;
+            for (int k = 0; k < 3 * 24 * 60; k++)
+            {
+                world.Tick();
+                if (k % 5 != 0) continue;
+                yield return null;
+                bool late = k > 24 * 60; // 하루가 지나도 칼 든 사람이 없으면 빈손이라도 찍는다
+                if (k % 600 == 0)
+                    foreach (var c in world.Characters.Present())
+                        if (boot.Residents.ClipOf(c.Id) == "SwordCombo")
+                            Debug.Log($"[TrainShot] {world.Clock.Day}일 {world.Clock.Hour}시 {c.Name} 직무 {c.JobId} 도구 {c.Tool?.Item ?? "없음"} 손 {boot.Residents.HeldOf(c.Id) ?? "없음"}");
+                foreach (var c in world.Characters.Present())
+                {
+                    if (boot.Residents.ClipOf(c.Id) != "SwordCombo") continue;
+                    if (boot.Residents.HeldOf(c.Id) != "sword" && !late) continue;
+                    var at = boot.Residents.PositionOf(c.Id);
+                    if (!at.HasValue) continue;
+                    cam.Target = at.Value + Vector3.up * 0.8f; cam.SetZoom01(0f); cam.Yaw = 25;
+                    Debug.Log($"[TrainShot] {c.Name} 손 {boot.Residents.HeldOf(c.Id)}");
+                    for (int f = 0; f < 8; f++)
+                    {
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        yield return Shot($"train_{f}");
+                    }
+                    yield break;
+                }
+            }
+            Debug.Log("[TrainShot] 검 연습하는 주민을 찾지 못했다");
         }
 
         IEnumerator WhyShots(Main3DBootstrap boot, Main3DCamera cam)

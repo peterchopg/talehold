@@ -845,7 +845,7 @@
     },
     {
       "key": "practice",
-      "value": "SwordPractice"
+      "value": "SwordCombo"
     },
     {
       "key": "punch",
@@ -1063,6 +1063,14 @@
       "file": "mx_sword_practice",
       "source": "Mixamo Stable Sword Outward Slash",
       "loop": true
+    },
+    {
+      "state": "SwordCombo",
+      "file": "mx_sword_combo",
+      "source": "Mixamo One Hand Sword Combo",
+      "loop": true,
+      "start": 0,
+      "end": 2.5
     },
     {
       "state": "Carry",
@@ -1459,21 +1467,13 @@
       "grip": "right",
       "anchor": "center",
       "height": 0.95,
-      "offset": [
-        0,
-        0.05,
-        0
-      ],
-      "euler": [
-        -90,
-        0,
-        0
-      ],
-      "gripAt": [
-        0.5,
-        0.9,
-        0.5
-      ]
+      "offset": [0, 0, 0],
+      "euler": [-90, 0, 0],
+      "gripAt": [0.5, 0.9, 0.5],
+      "fist": true,
+      "palm": 0.07,
+      "axis": [0, -1, 0],
+      "face": [0, 0, 1]
     },
     {
       "motion": "attack",

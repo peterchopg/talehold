@@ -415,3 +415,4 @@ Assets/Art3D/Trial2/Props/plot_stubble/plot_stubble.fbx,VARCO 3D 이미지→3D,
 Assets/Art3D/Trial2/Motions/mx_punch.anim,Mixamo (mixamo.com),2026-11-26,Punch Combo · Without Skin · 30fps,ImportVarcoMotions로 Humanoid 클립만 추출(제자리 굽기),Adobe Mixamo 이용약관 (11 Q11)
 Assets/Art3D/Trial2/Motions/mx_treat.anim,Mixamo (mixamo.com),2026-11-26,Kneeling Inspecting · Without Skin · 30fps,ImportVarcoMotions로 Humanoid 클립만 추출(제자리 굽기),Adobe Mixamo 이용약관 (11 Q11)
 Assets/Art3D/Trial2/Motions/mx_console.anim,Mixamo (mixamo.com),2026-11-26,Patting · Without Skin · 30fps,ImportVarcoMotions로 0.9~1.85초 왕복·방향 60° 추출,Adobe Mixamo 이용약관 (11 Q11)
+Assets/Art3D/Trial2/Motions/mx_sword_combo.anim,Mixamo (mixamo.com),2026-11-26,One Hand Sword Combo · Without Skin · 30fps,AddMain3DMotions(ImportVarcoMotions)로 Humanoid 클립만 추출(제자리 굽기) · 훈련 practice 전용 · 후보 셋(One Hand Sword Combo·Stable Sword Inward Slash·Sword And Shield Slash Combo)을 비교해 사용자가 고름,Adobe Mixamo 이용약관 (11 Q11)

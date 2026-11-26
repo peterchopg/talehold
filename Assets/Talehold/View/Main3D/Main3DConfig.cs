@@ -143,6 +143,12 @@ namespace Talehold.View.Main3D
             /// <summary>한 손 연장(물뿌리개): 있으면 axis를 주민 기준 이 방향(x 오른쪽·y 위·z 앞)으로 돌린다. aimAt보다 뒤.</summary>
             public float[] aimDir;
             public bool AimsAtHand => !string.IsNullOrEmpty(aimAt);
+            /// <summary>
+            /// 주먹 쥐기(검): 사람형 기준 자세에서 잰 엄지·손가락 방향으로, axis(쥐는 점 → 날 끝)를 손가락과 직각인 엄지 쪽으로,
+            /// face를 손가락 쪽으로 돌리고 쥐는 점을 손목에서 손가락 쪽으로 palm(유닛)만큼 옮긴다. euler는 쓰지 않는다.
+            /// </summary>
+            public bool fist;
+            public float palm = 0.07f;
             public bool Aims => AimsAtHand || (aimDir != null && aimDir.Length >= 3);
             /// <summary>두 손을 잇는 방향이 몸 옆쪽과 이만큼(코사인) 이상 나란하면 겨누지 않고 한 손 자세(euler)로 든다. 자루가 몸통을 가로지르지 않게.</summary>
             public float aimMaxSide = 0.8f;
