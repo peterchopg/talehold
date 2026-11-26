@@ -201,6 +201,8 @@ namespace Talehold.View.Main3D
             public string tilled, sprout, stubble;
             public Pair[] crops = new Pair[0];
             public float plotHeight = 0.25f, cropHeight = 0.7f, sproutUntil = 0.25f, minScale = 0.35f;
+            /// <summary>땅에 심기(21 밭 칸 보기): 흙 블록은 높이의 plotSink만큼, 작물 모델은 붙은 흙 부분 cropSink만큼 땅에 묻는다.</summary>
+            public float plotSink, cropSink;
             public string wetTint, witheredTint;
             public string CropModel(string crop)
             {

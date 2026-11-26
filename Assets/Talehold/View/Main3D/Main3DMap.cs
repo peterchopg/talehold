@@ -719,11 +719,14 @@ namespace Talehold.View.Main3D
                     var at = new Vector3(tile.X, 0, -tile.Y);
                     bool crop = model != look.tilled && model != look.sprout && model != look.stubble;
                     go = Place(_farmRoot, model, at, Hash(tile.X, tile.Y, 21) * 360f, height);
+                    // 땅에 심기(21): 흙 블록은 고랑 윗면만, 작물은 붙은 흙만 묻힌다
+                    float plotDepth = look.plotHeight * look.plotSink;
+                    if (go != null) go.transform.position += Vector3.down * (crop ? height * look.cropSink : plotDepth);
                     // 작물 모델에는 흙 블록이 붙어 있어 키우면 흙도 작아진다: 간 흙을 밑에 깐다
                     GameObject soil = null;
                     if (go != null && crop && _art.Find(look.tilled) != null)
                     {
-                        soil = Place(_farmRoot, look.tilled, at, 0f, look.plotHeight);
+                        soil = Place(_farmRoot, look.tilled, at + Vector3.down * plotDepth, 0f, look.plotHeight);
                         if (soil != null) soil.transform.SetParent(go.transform, true);
                     }
                     // 색: 젖은 흙은 흙(밑에 깐 흙, 없으면 칸 모델)에만, 시든 작물은 작물에
