@@ -130,7 +130,7 @@ void Update() {
 | # | 단계 | 내용 |
 |---|------|------|
 | 1 | Command 적용 | 큐에 들어온 순서대로. 검증 실패는 거절 사유 기록 |
-| 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보. 00:00에 시설 수요 성장 판정(16.7), 동기 강도 감쇠(04 4.15), 빌린 돈 기한 검사(13.7). 18:00 급여 지급(장면 `payday`는 그 사실을 따라가는 연출, 13.8) |
+| 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보. 00:00에 시설 수요 성장 판정(16.7), 동기 강도 감쇠(04 4.15), 빌린 돈 기한 검사(13.7). 16:00 좌판 주인 정하기(13.6 장터, 2026-11-27). 18:00 급여 지급(장면 `payday`는 그 사실을 따라가는 연출, 13.8) |
 | 3 | 상태 감쇠 | 욕구·피로·체력 회복·기분 요인 만료·스트레스 (03 3.9) |
 | 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소, **장면 진행**(모임·차례·끝나면 효과, 05 5.7), 끝난 행동의 결과 처리(생산, 상호작용 결과 — 빌려주기·갚기 포함, 치료), 단골 자리 사용 횟수(15.3), 끝에 **사건으로 생기는 시설**(16.5 묘지)과 시설 완공과 맵 바꾸기(16.9) |
 | 5 | 의사결정 | 결정 시점이 된 캐릭터만(04 4.2), `CharacterId` 순 |
@@ -210,7 +210,7 @@ void Update() {
 | 재화 | `silver` 은화 · `food` 식량 · `material` 자재 · `meal` 식사 · `drink` 술 · `gear` 장비 |
 | 무기 | `unarmed` 맨손 · `pitchfork` 쇠스랑 · `kitchen_knife` 부엌칼 · `axe` 도끼 · `sword` 검 · `spear` 창 · `bow` 활 · `crossbow` 석궁 · `staff` 지팡이 |
 | 방어구·장신구 | `no_armor` · `leather` 가죽 · `chain` 사슬 · `plate` 판금 · `charm` 부적 · `ring` 반지 · `keepsake` 기념품 |
-| 행동 | `L1_FarmTill` · `L1_FarmPlant` · `L1_FarmWater` · `L1_FarmHarvest`(농부의 밭 작업, 13.5.1) · `L1_Work` · `L2_Train` · `L3_Eat` · `L4_Sleep` · `L5_Rest` · `L6_Drink` · `L7_Socialize` · `L8_Help` · `L9_GetTreatment` · `L10_Treat` · `L11_Wander` · `L12_Pray` · `L13_Visit` · `L14_Practice` · `L15_Mourn` · `X1_Binge` · `X2_Withdraw` · `X3_Outburst` · `X4_Desert` · `X5_Vent` · `B1_Hold` · `B2_Engage` · `B3_Ability` · `B4_Rescue` · `B5_TreatAlly` · `B6_Retreat` · `B7_Flee` · `B8_Charge` · `B9_Freeze` · `B10_MoveZone` · `M1_Muster` · `M2_Evacuate` |
+| 행동 | `L1_FarmTill` · `L1_FarmPlant` · `L1_FarmWater` · `L1_FarmHarvest`(농부의 밭 작업, 13.5.1) · `L1_Work` · `L2_Train` · `L3_Eat` · `L4_Sleep` · `L5_Rest` · `L6_Drink` · `L7_Socialize` · `L8_Help` · `L9_GetTreatment` · `L10_Treat` · `L11_Wander` · `L12_Pray` · `L13_Visit` · `L14_Practice` · `L15_Mourn` · `L16_Haul` · `L17_Vend` · `L18_Shop`(13.6 장터, 2026-11-27) · `X1_Binge` · `X2_Withdraw` · `X3_Outburst` · `X4_Desert` · `X5_Vent` · `B1_Hold` · `B2_Engage` · `B3_Ability` · `B4_Rescue` · `B5_TreatAlly` · `B6_Retreat` · `B7_Flee` · `B8_Charge` · `B9_Freeze` · `B10_MoveZone` · `M1_Muster` · `M2_Evacuate` |
 | 상호작용 | `chat` 잡담 · `deep_talk` 깊은 대화 · `compliment` 칭찬 · `comfort` 위로 · `teach` 가르침 · `drinking` 술자리 · `argue` 언쟁 · `insult` 모욕 · `brawl` 주먹다짐 · `reconcile` 화해 · `joke` 농담 · `gift` 선물 |
 | 기억 타입 | `SavedBy` · `Saved` · `FoughtTogether` · `Abandoned` · `WitnessedDeath` · `FriendDied` · `Taught` · `LearnedFrom` · `Insulted` · `Fought` · `Reconciled` · `Comforted` · `GiftReceived` · `Punished` · `WishGranted` · `WishDenied` |
 | 관계 라벨 | `best_friend` 절친 · `friend` 친구 · `rival` 라이벌 · `awkward` 서먹함 · `hostile` 적대 · `nemesis` 원수 · 특수: `mentor` 사제 · `comrade` 전우 · `benefactor` 은인 |

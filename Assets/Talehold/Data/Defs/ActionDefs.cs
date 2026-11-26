@@ -83,7 +83,7 @@ namespace Talehold.Data
     /// <summary>Sim의 Activity 열거형 이름과 같다(테스트가 일치를 확인한다).</summary>
     public static class ActivityIds
     {
-        public static readonly IReadOnlyList<string> All = new[] { "Idle", "Working", "Training", "Eating", "Resting", "Socializing", "Sleeping", "Battle" };
+        public static readonly IReadOnlyList<string> All = new[] { "Idle", "Working", "Training", "Eating", "Resting", "Socializing", "Sleeping", "Battle", "Vending", "Shopping" };
     }
 
     public sealed class ExecDef
@@ -110,6 +110,12 @@ namespace Talehold.Data
         public bool JobBeds { get; set; }
         /// <summary>수행하려면 손에 들 도구(가구 holds의 item). 시작할 때 남은 걸이에 들러 꺼낸다 (20.3 1b단계).</summary>
         public string Tool { get; set; }
+        /// <summary>오늘 좌판 주인이면 자기 노점의 이 활동 자리로 간다 (13.6 장터 단계 15, L17 좌판 서기).</summary>
+        public bool OwnStall { get; set; }
+        /// <summary>완료할 때 가공 직무의 재료를 stalls.shopInputHours시간치 산다 (13.6 장보기 단계 15, L18 재료 장보기).</summary>
+        public bool BuyInput { get; set; }
+        /// <summary>쓸 식사 방법이 날식량이고 이 장소에 이 활동의 빈 자리가 있으면 place 대신 그곳에서 먹는다 (13.6 장보기 단계 15).</summary>
+        public string RawMealPlace { get; set; }
     }
 
     public static class ExecConsumes

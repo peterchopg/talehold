@@ -311,6 +311,8 @@ namespace Talehold.Data.Dsl
                 .Path("self.zone", DslKind.String)
                 .Path("self.abilityReady", DslKind.Bool)
                 .Path("self.moveOrder", DslKind.Bool)
+                .Path("self.stallOwner", DslKind.Bool) // 오늘 좌판 주인 + 저녁 장 시간 (13.6 장터)
+                .Path("self.needsInput", DslKind.Bool) // 재료 장보기가 필요하고 가능 (13.6 장보기)
                 .Path("ally.inSight", DslKind.Bool)
                 .Path("ally.danger", DslKind.Number)
                 .Path("policy.{policy}", DslKind.String)

@@ -112,6 +112,9 @@ namespace Talehold.Sim.Run
                 sb.Append("low ").Append(econ.TreasuryLowActive).Append(' ').Append(econ.TreasuryLowFact.Value).Append('\n');
                 foreach (var r in econ.Arrears)
                     sb.Append("arrears ").Append(r.Who.Value).Append(' ').Append(r.Amount).Append(' ').Append(r.SinceDay).Append(' ').Append(r.StartFact.Value).Append('\n');
+                sb.Append("stalls ").Append(econ.Stalls.ChosenTick);
+                foreach (var o in econ.Stalls.Owners) sb.Append(' ').Append(o.Furniture).Append(':').Append(o.Owner.Value).Append('x').Append(o.Stock).Append('@').Append(o.Fact.Value);
+                sb.Append('\n');
                 foreach (var l in econ.Market.Lots)
                     sb.Append("lot ").Append(l.Id.Value).Append(' ').Append(l.Item).Append(' ').Append(l.Owner.Value).Append(' ')
                       .Append(l.Quantity).Append(' ').Append(l.DepositTick).Append('\n');

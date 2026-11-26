@@ -41,7 +41,7 @@
   },
   {
     "id": "L3_Eat", "motion": "eat", "category": "life", "base": 65, "minCommitMinutes": 30, "labelKey": "action.eat",
-    "exec": { "kind": "timed", "place": "canteen", "activity": "Eating", "durationMinutes": 30, "restore": { "hunger": 40 }, "consume": "meal" },
+    "exec": { "kind": "timed", "place": "canteen", "activity": "Eating", "durationMinutes": 30, "restore": { "hunger": 40 }, "consume": "meal", "rawMealPlace": "market" },
     "gate": ["canEat(self)"],
     "considerations": [
       { "input": "self.need.hunger", "curve": "linear" },
@@ -162,6 +162,23 @@
     "id": "L16_Haul", "motion": "reach", "category": "life", "base": 20, "labelKey": "action.haul",
     "exec": { "kind": "haul", "activity": "Working" },
     "considerations": [{"input":"self.fatigue","curve":"inverse"}]
+  },
+  {
+    "id": "L17_Vend", "motion": "idle", "category": "life", "base": 50, "minCommitMinutes": 30, "labelKey": "action.vend",
+    "exec": { "kind": "stay", "place": "market", "activity": "Vending", "ownStall": true },
+    "gate": ["self.stallOwner", "schedule.slot == 'free'", "facilityOpen('market')"],
+    "considerations": [
+      { "input": "schedule.free", "curve": "linear" },
+      { "input": "self.fatigue", "curve": "inverse" }
+    ]
+  },
+  {
+    "id": "L18_Shop", "motion": "reach", "category": "life", "base": 70, "minCommitMinutes": 10, "labelKey": "action.shop", "shirkExempt": true,
+    "exec": { "kind": "timed", "place": "market", "activity": "Shopping", "durationMinutes": 10, "buyInput": true },
+    "gate": ["self.needsInput", "facilityOpen('market')"],
+    "considerations": [
+      { "input": "schedule.work", "curve": "linear" }
+    ]
   },
   {
     "id": "X1_Binge", "motion": "sway", "category": "breakdown", "base": 40, "minCommitMinutes": 180, "logImportance": 4, "labelKey": "action.binge",

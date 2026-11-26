@@ -49,6 +49,7 @@ namespace Talehold.Tests
             var order = world.Log.Record(world.Clock.Tick, LogType.Command, "AssignJob", 2, new[] { c.Id });
             c.LoyaltyTrack.Change(order.Id, loyalty - c.Loyalty, world.Clock.Tick);
             JobAssignment.Change(world, _data, c, "cook", order.Id);
+            c.InputCredit = 100f; // 재료는 넉넉하다: 근무 시작 장보기(13.6 L18)와 섞지 않는다
             while (world.Clock.Hour != hour) world.Clock.Advance();
             return (world, c, order);
         }

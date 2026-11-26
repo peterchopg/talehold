@@ -68,6 +68,12 @@ namespace Talehold.View.Main3D
                 Application.Quit();
                 yield break;
             }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotMarket") >= 0)
+            {
+                yield return MarketShots(boot, cam);
+                Application.Quit();
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotMaterial") >= 0)
             {
                 yield return MaterialShots(boot, cam);
@@ -480,6 +486,49 @@ namespace Talehold.View.Main3D
         /// 훈련장 검 연습 캡처 (09-resident-motion-3d L2_Train, `-main3dShotTrain`): 틱을 돌리다 SwordCombo를 재생하는 주민을
         /// 처음 보면 가까이 여덟 장(0.3초 간격) 찍는다.
         /// </summary>
+        /// <summary>
+        /// 장터 1 캡처 (13.6 장터 단계 15, `-main3dShotMarket`): 좌판 주인이 자기 노점 상인 자리에 선 저녁과,
+        /// 요리사·날식량 손님이 노점 손님 자리에 선 모습을 찾아 찍는다(멈춘 채 틱을 직접 돌린다).
+        /// </summary>
+        IEnumerator MarketShots(Main3DBootstrap boot, Main3DCamera cam)
+        {
+            var runner = boot.Runner;
+            var world = runner.World;
+            runner.Paused = true;
+            bool vend = false, shop = false;
+            for (int k = 0; k < 4 * 24 * 60 && !(vend && shop); k++)
+            {
+                world.Tick();
+                if (k % 5 != 0) continue;
+                yield return null;
+                foreach (var c in world.Characters.Present())
+                {
+                    bool v = !vend && c.Activity == Sim.Characters.Activity.Vending;
+                    bool s = !shop && c.Activity == Sim.Characters.Activity.Shopping;
+                    if (!v && !s) continue;
+                    var at = boot.Residents.PositionOf(c.Id);
+                    if (!at.HasValue) continue;
+                    for (int f = 0; f < 4; f++) yield return null; // 자리에 붙은 자세가 그려지게
+                    string name = v ? "stall_vend" : "stall_shop";
+                    Debug.Log($"[MarketShot] {world.Clock.Day}일 {world.Clock.Hour}:{world.Clock.Minute:00} {c.Name} {c.JobId} {c.Activity} 행동 {c.Action?.Def.Id}");
+                    cam.Target = at.Value + Vector3.up * 0.6f; cam.Yaw = 25; cam.SetZoom01(0.08f);
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    yield return Shot(name + "_close");
+                    cam.Yaw = 205; // 반대쪽(노점 뒤 상인 자리가 차양에 가리지 않게)
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    yield return Shot(name + "_back");
+                    cam.Yaw = 25;
+                    cam.SetZoom01(0.3f);
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Shot(name + "_wide");
+                    if (v) vend = true; else shop = true;
+                    break;
+                }
+            }
+            if (!vend) Debug.Log("[MarketShot] 좌판에 선 주인을 찾지 못했다");
+            if (!shop) Debug.Log("[MarketShot] 노점 손님을 찾지 못했다");
+        }
+
         IEnumerator TrainShots(Main3DBootstrap boot, Main3DCamera cam)
         {
             var runner = boot.Runner;

@@ -545,7 +545,7 @@ namespace Talehold.Data
                     if (p.Pos == null || p.Pos.Length != 2) { errors.Add(new DataError(msrc, $"{at}: pos는 [x, y]")); continue; }
                     foreach (var s in def.Seats.Where(s => s.Offset != null && s.Offset.Length == 2))
                     {
-                        var t = new Tile(p.Pos[0] + s.Offset[0], p.Pos[1] + s.Offset[1]);
+                        var t = s.TileAt(p.Pos, p.Flip);
                         string st = $"{at} 자리 ({t.X},{t.Y})";
                         if (!map.Grid.IsWalkable(t)) errors.Add(new DataError(msrc, $"{st}: 걸을 수 없는 칸입니다"));
                         else if (reach != null && !reach[map.Grid.Index(t)]) errors.Add(new DataError(msrc, $"{st}: 시작점에서 가는 길이 없습니다"));
@@ -1107,6 +1107,16 @@ namespace Talehold.Data
                 if (!moods.Contains(id)) errors.Add(new DataError(src, $"{what}: 기분 요인 '{id}'가 moodFactors.json에 없습니다"));
             }
             if (e.PayHour < 0 || e.PayHour > 23) errors.Add(new DataError(src, "payHour는 0~23이어야 합니다"));
+            // 장터 1 (13.6 장터 단계 15)
+            var st = e.Stalls;
+            if (st.ChooseHour < 0 || st.ChooseHour > 23 || st.EveningFrom < 0 || st.EveningTo > 24 || st.EveningFrom >= st.EveningTo)
+                errors.Add(new DataError(src, "stalls: chooseHour 0~23, 0 ≤ eveningFrom < eveningTo ≤ 24이어야 합니다"));
+            if (st.ShopInputHours <= 0) errors.Add(new DataError(src, "stalls.shopInputHours는 0보다 커야 합니다"));
+            if (st.Items.Count == 0) errors.Add(new DataError(src, "stalls.items가 비어 있습니다"));
+            foreach (var item in st.Items)
+                if (!e.Prices.ContainsKey(item)) errors.Add(new DataError(src, $"stalls.items: '{item}'의 가격이 prices에 없습니다"));
+            if (data.Facilities.Count > 0 && !data.Facilities.Values.Any(l => l.Any(f => f.Id == st.Place)))
+                errors.Add(new DataError(src, $"stalls.place: 시설 '{st.Place}'가 facilities.json에 없습니다"));
             if (e.FoodSurplusStartMultiple <= 0 || e.FoodSurplusDiscountMax < 0 || e.FoodSurplusDiscountMax >= 1)
                 errors.Add(new DataError(src, "foodSurplusStartMultiple > 0, 0 ≤ foodSurplusDiscountMax < 1이어야 합니다"));
             for (int i = 0; i < e.MealMethods.Count; i++)

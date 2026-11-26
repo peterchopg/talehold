@@ -592,7 +592,9 @@ namespace Talehold.View.Main3D
                 var origin = f.AutomaticTile ?? tile;
                 var pos = new Vector3(origin.X, 0, -origin.Y);
                 BuildingDef room = null;
-                float yaw = Main3DPlan.FurnitureYaw(def.Seats.Count > 0 ? def.Seats[0].Offset : null);
+                var first = def.Seats.Count > 0 ? def.Seats[0].Offset : null;
+                if (first != null && f.Flip) first = new[] { first[0], -first[1] }; // 뒤집은 노점 (13.6 장보기)
+                float yaw = Main3DPlan.FurnitureYaw(first);
                 if (def.Seats.Count == 0 && place != null) // 꾸밈 가구: 벽에 붙이고 벽을 등진다 (09 9.0.6)
                 {
                     foreach (var bd in map.Buildings) if (bd.Place == place) { room = bd; break; }

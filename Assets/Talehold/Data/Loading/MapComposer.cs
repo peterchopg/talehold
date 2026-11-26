@@ -37,7 +37,7 @@ namespace Talehold.Data
                     for (int i = 0; i < level.Furniture.Count; i++)
                     {
                         var p = level.Furniture[i];
-                        furniture.Add(new FurniturePlacementDef { Type = p.Type, Pos = Shift(p.Pos, offset), Place = f.Id, Source = $"facility:{f.Id}:{levelNo}:{i}" });
+                        furniture.Add(new FurniturePlacementDef { Type = p.Type, Pos = Shift(p.Pos, offset), Place = f.Id, Flip = p.Flip, Source = $"facility:{f.Id}:{levelNo}:{i}" });
                     }
                     if (offset != default && map.OwnWorkplaces.TryGetValue(f.Id, out var workplace))
                         map.Workplaces[f.Id] = workplace.ConvertAll(pos => Shift(pos, offset));

@@ -153,7 +153,7 @@
     "startingTemplatePairs": 2
   },
   "interactions": {
-    "interruptibleActivities": ["Idle", "Resting", "Socializing"],
+    "interruptibleActivities": ["Idle", "Resting", "Socializing", "Vending", "Shopping"],
     "socialRestore": 10,
     "socialRestoreByLabel": { "best_friend": 20, "friend": 15, "awkward": 6, "hostile": 4, "nemesis": 4 },
     "dailyPairCap": 6,
@@ -224,7 +224,7 @@
     "jobDefault": "8C7A62",
     "cameraStartZoom": 6.5,
     "hair": ["3B2A20", "6B4423", "A0522D", "D9B26F", "1F1F2A", "8A8A8A", "B5462F", "E8D9A8"],
-    "activityIcons": { "Working": "일|8C6B45|act_work", "Training": "훈|7C8A99|hud_wave", "Eating": "밥|C08B3E|hud_food", "Resting": "쉼|4F8C8C|act_rest", "Socializing": "♪|5B7DB1|act_note", "Sleeping": "Z|5B5B8C|act_sleep" },
+    "activityIcons": { "Working": "일|8C6B45|act_work", "Training": "훈|7C8A99|hud_wave", "Eating": "밥|C08B3E|hud_food", "Resting": "쉼|4F8C8C|act_rest", "Socializing": "♪|5B7DB1|act_note", "Sleeping": "Z|5B5B8C|act_sleep", "Vending": "판|B08A55|act_work", "Shopping": "장|C08B3E|hud_food" },
     "interactionEmotes": { "chat": "♪|5B7DB1|talk_dots", "deep_talk": "…|7E62A8|talk_pair", "compliment": "★|D9A03C|feed_hero", "comfort": "♥|D95C7A|feed_relation", "reconcile": "♥|D95C7A|feed_relation", "passive_teach": "!|4F8C8C|talk_book", "argue": "!|D08A3C|talk_bolt", "insult": "!|C8463D|talk_anger", "brawl": "!|B6413A|talk_burst", "friction": "…|8C7A62|talk_bolt", "help": "♥|D95C7A|feed_relation", "outburst": "!|C8463D|talk_anger", "apologize": "♥|D95C7A|feed_relation" },
     "emoteSeconds": 2.5,
     "props": {
