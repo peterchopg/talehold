@@ -36,6 +36,7 @@
     {"id": "talk", "sheet": "social", "front": {"row": 0, "col": 0}, "back": {"row": 1, "col": 0}, "frames": 2, "fps": 3, "loop": true, "holds": "none", "fallback": "idle"},
     {"id": "shout", "sheet": "social", "front": {"row": 0, "col": 2}, "back": {"row": 1, "col": 2}, "frames": 2, "fps": 4, "loop": true, "holds": "none", "fallback": "talk"},
     {"id": "punch", "sheet": "social", "front": {"row": 0, "col": 4}, "back": {"row": 1, "col": 4}, "frames": 2, "fps": 5, "loop": true, "holds": "none", "fallback": "shout"},
+    {"id": "console", "like": "reach", "holds": "none", "fallback": "reach"},
     {"id": "reach", "sheet": "social", "front": {"row": 0, "col": 6}, "frames": 2, "fps": 2, "loop": true, "holds": "none", "fallback": "talk"},
     {"id": "cheer", "sheet": "social", "front": {"row": 1, "col": 6}, "frames": 2, "fps": 3, "loop": true, "holds": "none", "fallback": "idle"},
     {"id": "mourn", "sheet": "social", "front": {"row": 2, "col": 0}, "frames": 2, "fps": 1, "loop": true, "holds": "none", "fallback": "idle"},

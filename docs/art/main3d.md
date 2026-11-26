@@ -274,3 +274,9 @@
 - 우클릭 이동·키보드 조작, 식량 판 클릭, 문 여닫기 타이밍은 사람 손으로 아직 확인하지 않았다(캡처로만 확인).
 - HUD 정식 아트(판·아이콘 스프라이트, 번들 글꼴)는 07 7.12와 함께.
 - EditMode 실패 3(Pixel2d 2·PlaceholderArt 1)은 2D 비교 경로의 오래된 실패다.
+
+## 2026-11-26 상호작용 동작 (21 묶음 4)
+
+- Mixamo(X Bot, Without Skin, 30fps)에서 후보 여섯 개를 받아 미라 기준 동작 프레임으로 비교했다(동작표 `motions/index.html` 마지막 세 줄).
+- 주먹다짐 `punch` → Punch Combo(망치질 대신). 치료 `treat` → Kneeling Inspecting(기도 대신, 손에 붕대). 위로·돕기·화해·사과 `console` → Patting의 토닥이는 구간(0.9~1.85초 왕복), 몸을 60° 돌려 손이 상대 쪽으로 간다.
+- 안 씀: Cross Punch(한 번 크게 휘둘러 반복이 끊김), Administering Cpr(허리를 깊이 숙여 침상 곁과 안 맞음), Petting(손이 낮게 앞으로 나가 쓰다듬기로 보임).

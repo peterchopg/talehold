@@ -25,7 +25,7 @@
   },
   {
     "calmsOnSuccess": true, "targetSpeaksOnFailure": true,
-    "id": "comfort", "motion": "reach", "targetMotion": "mourn", "name": "위로", "importance": 2, "durationMinutes": 30, "cooldownHours": 6,
+    "id": "comfort", "motion": "console", "targetMotion": "mourn", "name": "위로", "importance": 2, "durationMinutes": 30, "cooldownHours": 6,
     "condition": "target.stress >= 50",
     "tendency": { "base": 8, "traitMultipliers": { "kind": 2, "cold": 0.3 } },
     "successChance": 0.65,
@@ -62,7 +62,7 @@
   },
   {
     "calmsOnSuccess": true,
-    "id": "help", "motion": "reach", "targetMotion": "mourn", "name": "돕기", "importance": 2, "durationMinutes": 30, "cooldownHours": 12, "selectable": false,
+    "id": "help", "motion": "console", "targetMotion": "mourn", "name": "돕기", "importance": 2, "durationMinutes": 30, "cooldownHours": 12, "selectable": false,
     "success": [ { "who": "target", "stress": -8 }, { "who": "targetToSelf", "axis": "trust", "delta": 6 }, { "who": "targetToSelf", "axis": "affinity", "delta": 4 }, { "who": "target", "memory": "Comforted" } ]
   },
   {
@@ -83,7 +83,7 @@
   },
   {
     "calmsOnSuccess": true, "repairsOnSuccess": true, "targetSpeaksOnFailure": true,
-    "id": "reconcile", "motion": "reach", "targetMotion": "reach", "name": "화해", "importance": 3, "durationMinutes": 30, "cooldownHours": 6,
+    "id": "reconcile", "motion": "console", "targetMotion": "console", "name": "화해", "importance": 3, "durationMinutes": 30, "cooldownHours": 6,
     "condition": "(relation(self, target).affinity <= -20 || motive(self, 'grudge', target) > 0) && (memory(self, 'FoughtTogether', target) || memory(self, 'SavedBy', target) || memory(self, 'Comforted', target) || hoursWorkedNear(self, target) >= 16)",
     "tendency": { "base": 6, "traitMultipliers": { "kind": 1.5, "humble": 1.5, "proud": 0.6, "cold": 0.6 } },
     "successChance": 0.5,
@@ -94,7 +94,7 @@
   },
   {
     "calmsOnSuccess": true, "repairsOnSuccess": true, "offenseRequiredHours": 48, "targetSpeaksOnFailure": true,
-    "id": "apologize", "motion": "reach", "targetMotion": "idle", "name": "사과", "importance": 3, "durationMinutes": 15, "cooldownHours": 24,
+    "id": "apologize", "motion": "console", "targetMotion": "idle", "name": "사과", "importance": 3, "durationMinutes": 15, "cooldownHours": 24,
     "condition": "motive(target, 'grudge', self) > 0 || relation(target, self).affinity <= -20",
     "tendency": { "base": 1, "traitMultipliers": { "kind": 4, "humble": 4, "cold": 0.3, "proud": 0.2, "sharp_tongue": 0.5 } },
     "successChance": 0.55,
