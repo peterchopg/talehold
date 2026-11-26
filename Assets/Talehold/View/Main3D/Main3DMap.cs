@@ -505,6 +505,7 @@ namespace Talehold.View.Main3D
                 float yaw = rule.alongDir ? (p.Dir % 2 == 0 ? 0f : 90f) : Hash(p.X, p.Y, 11) * 360f;
                 var tile = TileAt(new Vector3(p.X, 0, -p.Y));
                 var pos = new Vector3(p.X, 0, -p.Y);
+                if (_wallKinds.Contains(p.Kind)) pos += EdgeOffset(p.Dir); // 울타리는 칸 사이 변 위 (15 울타리)
                 float height = rule.height * Mathf.Max(0.6f, p.Scale);
                 string key = FixedKey("outdoor", p.Kind, tile, default, counts);
                 if (p.Kind == "crop" && _cfg.farmPlots != null) continue; // 밭은 Sim 밭 칸 보기만 그린다(고정 작물 장식 없음, 21.5 묶음 2)
@@ -520,6 +521,22 @@ namespace Talehold.View.Main3D
         }
 
         static SimTile TileAt(Vector3 pos) => new SimTile(Mathf.RoundToInt(pos.x), Mathf.RoundToInt(-pos.z));
+
+        /// <summary>
+        /// 칸 가운데 → 그 칸의 변(북·동·남·서, MapScenery 방향 순서) 가운데까지의 3D 거리. 반 칸.
+        /// Sim y는 3D −z라 북(y−1)은 +z다.
+        /// </summary>
+        public static Vector3 EdgeOffset(int dir)
+        {
+            switch (dir)
+            {
+                case 0: return new Vector3(0, 0, 0.5f);
+                case 1: return new Vector3(0.5f, 0, 0);
+                case 2: return new Vector3(0, 0, -0.5f);
+                case 3: return new Vector3(-0.5f, 0, 0);
+                default: return Vector3.zero;
+            }
+        }
 
         static string FixedKey(string role, string type, SimTile tile, SimTile offset, Dictionary<string, int> counts)
         {
