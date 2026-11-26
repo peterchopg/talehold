@@ -485,6 +485,16 @@ namespace Talehold.View.Main3D
             cam.SetZoom01(cam.DefaultZoom01);
             yield return new WaitForSecondsRealtime(1.2f);
             yield return Shot("cam_night");
+            // 밭 울타리 (15 울타리): 다음 날 10시, 농부가 밭에 있을 때 가까이
+            int toMorning = ((10 * 60) - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
+            for (int k = 0; k < toMorning; k++) world.Tick();
+            cam.Target = new Vector3(13.5f, 0, -12.5f); cam.SetZoom01(0.25f);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("farm_fence");
+            cam.SetZoom01(0f);
+            cam.Target = new Vector3(8f, 0, -12.5f);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("farm_fence_near");
         }
     }
 }
