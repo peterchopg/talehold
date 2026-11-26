@@ -17,22 +17,29 @@ namespace Talehold.Tools.Editor
     /// 동작의 네 순간 × 두 방향을 크게 찍어 동작마다 한 장으로 모은다. 빌드 없이 규칙 숫자를 고치며 본다.
     ///   Unity.exe -batchmode -projectPath . -executeMethod Talehold.Tools.Editor.DioramaTools.HeldCheckMain3D -heldOut &lt;폴더&gt; -quit
     /// 선택: -heldMotions dig,sow,water,harvest · -heldModels garon,ella,albert
+    /// 동작 후보 비교: -heldClips 이름,이름 (컨트롤러 상태 · Trial2 공유 클립 · Motions/{이름}.anim) → 첫 모델로 줄마다 클립을 바꾸고
+    /// 도구는 -heldMotions 첫 규칙(동작 또는 품목 이름). 결과 held_clips.png
     /// </summary>
     public static partial class DioramaTools
     {
-        static readonly float[] HeldTimes = { 0.1f, 0.35f, 0.6f, 0.85f };
-        static readonly float[] HeldYaws = { 200f, 290f };
+        static float[] HeldTimes = { 0.1f, 0.35f, 0.6f, 0.85f };
+        static float[] HeldYaws = { 200f, 290f };
         const int HeldW = 240, HeldH = 300;
 
         [MenuItem("Talehold/Main3D/손 도구 점검")]
         public static void HeldCheckMain3D()
         {
             string outDir = Arg("-heldOut") ?? "Temp/HeldCheck";
+            // -heldTimes 0.1,0.3 · -heldYaws 200: 찍을 순간(클립 길이 비율)과 방향
+            HeldTimes = (Arg("-heldTimes") ?? "0.1,0.35,0.6,0.85").Split(',').Select(float.Parse).ToArray();
+            HeldYaws = (Arg("-heldYaws") ?? "200,290").Split(',').Select(float.Parse).ToArray();
             var motions = (Arg("-heldMotions") ?? "dig,sow,water,harvest").Split(',');
             var models = (Arg("-heldModels") ?? "garon,ella,albert").Split(',');
             // -heldAxis "1,0,0;-1,0,0": 첫 모델로 줄마다 축 후보를 바꿔 본다(규칙의 aimDir가 있을 때)
             var axes = Arg("-heldAxis")?.Split(';').Select(a => a.Split(',').Select(float.Parse).ToArray()).ToArray();
             if (axes != null) models = Enumerable.Repeat(models[0], axes.Length).ToArray();
+            // -heldEuler "x,y,z;x,y,z": 첫 모델·첫 클립으로 줄마다 한 손 회전 후보(euler)를 바꿔 본다
+            var eulers = Arg("-heldEuler")?.Split(';').Select(a => a.Split(',').Select(float.Parse).ToArray()).ToArray();
             Directory.CreateDirectory(outDir);
             EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             var art = AssetDatabase.LoadAssetAtPath<Main3DArt>(M3Dir + "/Main3DArt.asset");
@@ -48,6 +55,23 @@ namespace Talehold.Tools.Editor
             cam.aspect = (float)HeldW / HeldH;
             var log = new System.Text.StringBuilder("[Main3D] 손 도구 점검\n");
 
+            var clipNames = Arg("-heldClips")?.Split(',');
+            if (clipNames != null)
+            {
+                PrepareTrial2Animations();
+                var rule0 = cfg.HeldOf(motions[0]) ?? cfg.HeldOfItem(motions[0]);
+                var picked = clipNames.Select(n =>
+                    ctrl.layers[0].stateMachine.states.Select(s => s.state).FirstOrDefault(s => s.name == n)?.motion as AnimationClip
+                    ?? T2Clip(n) ?? AssetDatabase.LoadAssetAtPath<AnimationClip>($"{M3Motions}/{n}.anim")
+                    ?? (n.EndsWith(".fbx") ? AssetDatabase.LoadAllAssetsAtPath(n).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__")) : null)).ToArray();
+                for (int i = 0; i < clipNames.Length; i++) log.AppendLine($"줄 {i + 1}: {clipNames[i]} → {(picked[i] != null ? picked[i].name + $" {picked[i].length:F2}초 사람형 {picked[i].humanMotion}" : "없음")}");
+                if (eulers != null)
+                    RenderRows(Path.Combine(outDir, "held_euler.png"), art, cfg, ctrl, cam, rt, Enumerable.Repeat(models[0], eulers.Length).ToArray(),
+                        Enumerable.Repeat(picked[0], eulers.Length).ToArray(), null, rule0, log, null, eulers);
+                else
+                    RenderRows(Path.Combine(outDir, "held_clips.png"), art, cfg, ctrl, cam, rt, Enumerable.Repeat(models[0], picked.Length).ToArray(), picked, null, rule0, log);
+                motions = new string[0];
+            }
             foreach (var motion in motions)
             {
                 string stateName = Main3DPlan.Lookup(cfg.Clips, motion, cfg.defaultClip);
@@ -55,67 +79,115 @@ namespace Talehold.Tools.Editor
                 var clip = state?.motion as AnimationClip;
                 var rule = cfg.HeldOf(motion);
                 log.AppendLine($"{motion}: 상태 {stateName} 클립 {(clip != null ? clip.name : "없음")} 도구 {(rule != null ? rule.model + "@" + rule.grip : "없음")}");
-                var sheet = new Texture2D(HeldW * HeldTimes.Length * HeldYaws.Length, HeldH * models.Length, TextureFormat.RGB24, false);
-                for (int row = 0; row < models.Length; row++)
-                {
-                    var model = art.Resident(models[row]);
-                    if (model == null || clip == null) continue;
-                    var root = new GameObject("Held_" + models[row]).transform;
-                    var body = (GameObject)Object.Instantiate(model.prefab, root);
-                    if (model.material != null)
-                        foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(_ => model.material).ToArray();
-                    var anim = body.GetComponent<Animator>() ?? body.AddComponent<Animator>();
-                    anim.applyRootMotion = false;
-                    anim.runtimeAnimatorController = ctrl;
-                    body.transform.localRotation = Quaternion.Euler(0, cfg.modelYaw, 0);
-                    float h = cfg.HeightOf(models[row]);
-                    var b = RenderBounds(body);
-                    body.transform.localScale = Vector3.one * (h / Mathf.Max(0.01f, b.size.y));
-                    b = RenderBounds(body);
-                    body.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
-                    if (axes != null && rule != null) rule.axis = axes[row];
-                    var held = rule != null ? HeldItems.Attach(anim, art, rule) : null;
-                    for (int ti = 0; ti < HeldTimes.Length; ti++)
-                    {
-                        var graph = PlayableGraph.Create("held");
-                        var output = AnimationPlayableOutput.Create(graph, "out", anim);
-                        var play = AnimationClipPlayable.Create(graph, clip);
-                        output.SetSourcePlayable(play);
-                        float t = state.speed == 0f ? state.cycleOffset : HeldTimes[ti];
-                        play.SetTime(clip.length * t);
-                        graph.Evaluate();
-                        graph.Evaluate(); // 에디터에서 첫 평가는 자세가 안 먹을 때가 있다
-                        graph.Destroy();
-                        HeldItems.Aim(held, anim, rule);
-                        var target = new Vector3(0, h * 0.5f, 0);
-                        for (int yi = 0; yi < HeldYaws.Length; yi++)
-                        {
-                            var rot = Quaternion.Euler(12f, HeldYaws[yi], 0);
-                            cam.transform.SetPositionAndRotation(target + rot * new Vector3(0, 0, -h * 2.1f), rot);
-                            cam.Render();
-                            RenderTexture.active = rt;
-                            int x = (yi * HeldTimes.Length + ti) * HeldW, y = (models.Length - 1 - row) * HeldH;
-                            sheet.ReadPixels(new Rect(0, 0, HeldW, HeldH), x, y);
-                            RenderTexture.active = null;
-                        }
-                        if (ti == 1 && held != null)
-                        {
-                            var hand = HeldItems.Bone(anim, HumanBodyBones.LeftHand).position;
-                            var right = HeldItems.Bone(anim, HumanBodyBones.RightHand).position;
-                            var hb = RenderBounds(held);
-                            log.AppendLine($"   {models[row]} t{HeldTimes[ti]:F2}: 도구 가운데-오른손 {(hb.center - right).magnitude:F2} 왼손-오른손 {(hand - right).magnitude:F2} 도구 크기 {hb.size.magnitude:F2}");
-                        }
-                    }
-                    Object.DestroyImmediate(root.gameObject);
-                }
-                sheet.Apply();
-                File.WriteAllBytes(Path.Combine(outDir, "held_" + motion + ".png"), sheet.EncodeToPNG());
-                Object.DestroyImmediate(sheet);
+                if (axes != null && rule != null) { RenderAxes(Path.Combine(outDir, "held_" + motion + ".png"), art, cfg, ctrl, cam, rt, models, clip, state, rule, axes, log); continue; }
+                RenderRows(Path.Combine(outDir, "held_" + motion + ".png"), art, cfg, ctrl, cam, rt, models, Enumerable.Repeat(clip, models.Length).ToArray(), state, rule, log);
             }
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
             Debug.Log(log.ToString());
             File.WriteAllText(Path.Combine(outDir, "held_check.txt"), log.ToString());
+        }
+
+        /// <summary>줄마다 (모델, 클립)을 네 순간 × 두 방향으로 찍어 한 장에 모은다. axes가 있으면 줄마다 규칙 축을 바꾼다.</summary>
+        static void RenderRows(string path, Main3DArt art, Main3DConfig cfg, AnimatorController ctrl, Camera cam, RenderTexture rt,
+            string[] models, AnimationClip[] clips, AnimatorState state, Main3DConfig.HeldItem rule, System.Text.StringBuilder log, float[][] axes = null, float[][] eulers = null)
+        {
+            var sheet = new Texture2D(HeldW * HeldTimes.Length * HeldYaws.Length, HeldH * models.Length, TextureFormat.RGB24, false);
+            for (int row = 0; row < models.Length; row++)
+            {
+                var model = art.Resident(models[row]);
+                var clip = clips[row];
+                if (model == null || clip == null) continue;
+                var root = new GameObject("Held_" + models[row]).transform;
+                var body = (GameObject)Object.Instantiate(model.prefab, root);
+                if (model.material != null)
+                    foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(_ => model.material).ToArray();
+                var anim = body.GetComponent<Animator>() ?? body.AddComponent<Animator>();
+                foreach (var smr in body.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.forceMatrixRecalculationPerRender = true; // 에디터 연속 렌더에서 스킨이 낡은 자세로 남지 않게
+                anim.applyRootMotion = false;
+                anim.runtimeAnimatorController = ctrl;
+                body.transform.localRotation = Quaternion.Euler(0, cfg.modelYaw, 0);
+                float h = cfg.HeightOf(models[row]);
+                var b = RenderBounds(body);
+                body.transform.localScale = Vector3.one * (h / Mathf.Max(0.01f, b.size.y));
+                b = RenderBounds(body);
+                body.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
+                if (axes != null) rule.axis = axes[row];
+                if (eulers != null) rule.euler = eulers[row];
+                var held = rule != null ? HeldItems.Attach(anim, art, rule) : null;
+                for (int ti = 0; ti < HeldTimes.Length; ti++)
+                {
+                    var graph = PlayableGraph.Create("held");
+                    var output = AnimationPlayableOutput.Create(graph, "out", anim);
+                    var play = AnimationClipPlayable.Create(graph, clip);
+                    output.SetSourcePlayable(play);
+                    float t = state != null && state.speed == 0f ? state.cycleOffset : HeldTimes[ti];
+                    play.SetTime(clip.length * t);
+                    graph.Evaluate();
+                    graph.Evaluate(); // 에디터에서 첫 평가는 자세가 안 먹을 때가 있다
+                    graph.Destroy();
+                    HeldItems.Aim(held, anim, rule);
+                    // 걸어 나가는 동작(루트 이동)은 엉덩이를 가운데로 당겨 화면 안에 둔다
+                    root.position = Vector3.zero;
+                    var hips = HeldItems.Bone(anim, HumanBodyBones.Hips).position;
+                    log.AppendLine($"   {clip.name} t{HeldTimes[ti]:F2} 엉덩이 앞뒤 {hips.z:F2} 좌우 {hips.x:F2}");
+                    root.position = new Vector3(-hips.x, 0, -hips.z);
+                    var target = new Vector3(0, h * 0.5f, 0);
+                    for (int yi = 0; yi < HeldYaws.Length; yi++)
+                    {
+                        var rot = Quaternion.Euler(12f, HeldYaws[yi], 0);
+                        cam.transform.SetPositionAndRotation(target + rot * new Vector3(0, 0, -h * 2.1f), rot);
+                        cam.Render();
+                        RenderTexture.active = rt;
+                        int x = (yi * HeldTimes.Length + ti) * HeldW, y = (models.Length - 1 - row) * HeldH;
+                        sheet.ReadPixels(new Rect(0, 0, HeldW, HeldH), x, y);
+                        RenderTexture.active = null;
+                    }
+                    if (ti == 1 && held != null)
+                    {
+                        var hand = HeldItems.Bone(anim, HumanBodyBones.LeftHand).position;
+                        var right = HeldItems.Bone(anim, HumanBodyBones.RightHand).position;
+                        var hb = RenderBounds(held);
+                        log.AppendLine($"   {models[row]} t{HeldTimes[ti]:F2}: 도구 가운데-오른손 {(hb.center - right).magnitude:F2} 왼손-오른손 {(hand - right).magnitude:F2} 도구 크기 {hb.size.magnitude:F2}");
+                    }
+                }
+                Object.DestroyImmediate(root.gameObject);
+            }
+            sheet.Apply();
+            File.WriteAllBytes(path, sheet.EncodeToPNG());
+            Object.DestroyImmediate(sheet);
+        }
+
+        static void RenderAxes(string path, Main3DArt art, Main3DConfig cfg, AnimatorController ctrl, Camera cam, RenderTexture rt,
+            string[] models, AnimationClip clip, AnimatorState state, Main3DConfig.HeldItem rule, float[][] axes, System.Text.StringBuilder log) =>
+            RenderRows(path, art, cfg, ctrl, cam, rt, models, Enumerable.Repeat(clip, models.Length).ToArray(), state, rule, log, axes);
+
+        /// <summary>
+        /// 새 동작만 더하기: -motionsIn 폴더에서 동작을 뽑고(ImportVarcoMotions), 주민 컨트롤러에 없는 상태만 덧붙인다.
+        /// 장면 만들기(BuildMain3D)와 달리 컨트롤러를 지우지 않아 GUID·장면이 그대로다.
+        ///   Unity.exe -batchmode -projectPath . -executeMethod Talehold.Tools.Editor.DioramaTools.AddMain3DMotions -motionsIn &lt;폴더&gt; -quit
+        /// </summary>
+        [MenuItem("Talehold/Main3D/새 동작만 더하기")]
+        public static void AddMain3DMotions()
+        {
+            if (Arg("-motionsIn") != null) ImportVarcoMotions();
+            var cfg = Main3DConfig.Load();
+            var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(M3Dir + "/Resident.controller");
+            var sm = ctrl.layers[0].stateMachine;
+            foreach (var m in cfg.motionClips)
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{M3Motions}/{m.file}.anim");
+                if (clip == null) { Debug.LogWarning($"[Main3D] 동작 없음: {m.state}({m.file})"); continue; }
+                var have = sm.states.Select(s => s.state).FirstOrDefault(s => s.name == m.state);
+                if (have != null) { have.motion = clip; continue; } // 다시 뽑은 클립은 새 GUID라 다시 가리킨다
+                var st = sm.AddState(m.state);
+                st.motion = clip;
+                st.speed = m.hold >= 0 ? 0f : m.speed;
+                if (m.hold >= 0) st.cycleOffset = m.hold;
+                Debug.Log($"[Main3D] 상태 더함: {m.state} ← {m.file}");
+            }
+            EditorUtility.SetDirty(ctrl);
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>세계 범위. 스킨 메시는 구워서 꼭짓점으로 잰다(에디터 배치모드의 스킨 범위 상자는 실제보다 크다).</summary>
