@@ -5,17 +5,17 @@
     "considerations": [{"input":"schedule.work","curve":"linear"},{"input":"self.fatigue","curve":"inverse"}]
   },
   {
-    "id": "L1_FarmPlant", "motion": "tend", "category": "life", "base": 58, "labelKey": "action.farm.plant",
+    "id": "L1_FarmPlant", "motion": "sow", "category": "life", "base": 58, "labelKey": "action.farm.plant",
     "exec": { "kind": "timed", "place": "workplace", "activity": "Working", "durationMinutes": 12, "farmTask": "Plant" },
     "considerations": [{"input":"schedule.work","curve":"linear"},{"input":"self.fatigue","curve":"inverse"}]
   },
   {
-    "id": "L1_FarmWater", "motion": "serve", "category": "life", "base": 67, "labelKey": "action.farm.water",
+    "id": "L1_FarmWater", "motion": "water", "category": "life", "base": 67, "labelKey": "action.farm.water",
     "exec": { "kind": "timed", "place": "workplace", "activity": "Working", "durationMinutes": 12, "farmTask": "Water" },
     "considerations": [{"input":"schedule.work","curve":"linear"},{"input":"self.fatigue","curve":"inverse"}]
   },
   {
-    "id": "L1_FarmHarvest", "motion": "tend", "category": "life", "base": 69, "labelKey": "action.farm.harvest",
+    "id": "L1_FarmHarvest", "motion": "harvest", "category": "life", "base": 69, "labelKey": "action.farm.harvest",
     "exec": { "kind": "timed", "place": "workplace", "activity": "Working", "durationMinutes": 20, "farmTask": "Harvest" },
     "considerations": [{"input":"schedule.work","curve":"linear"},{"input":"self.fatigue","curve":"inverse"}]
   },

@@ -94,6 +94,8 @@ namespace Talehold.Sim.Economy
         internal bool IsFarmer(Character c) => _data.Job(c.JobId ?? JobKinds.None)?.Workplace == Place;
         bool IsPlotSeat(Seat s) => s.Serves(Place, ActivityId) && (_data.FurnitureType(s.Furniture)?.Plot ?? false);
         Tile Offset(World w) => w.Map.Facilities.Find(Place).Offset;
+        /// <summary>밭 키의 지금 지도 칸(시설 이동 반영). 보기용 (21.5 묶음 2).</summary>
+        public Tile PlotTile(World w, Tile key) { var o = Offset(w); return new Tile(key.X + o.X, key.Y + o.Y); }
         /// <summary>밭 키: 자리가 바라보는 칸(밭고랑)을 시설 기준 좌표로. 시설이 옮겨도 밭이 이어진다.</summary>
         static Tile Key(Seat s, Tile offset) =>
             new Tile(s.Tile.X + s.Facing.X - offset.X, s.Tile.Y + s.Facing.Y - offset.Y);

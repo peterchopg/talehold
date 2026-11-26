@@ -481,6 +481,7 @@ namespace Talehold.View.Main3D
                 var pos = new Vector3(p.X, 0, -p.Y);
                 float height = rule.height * Mathf.Max(0.6f, p.Scale);
                 string key = FixedKey("outdoor", p.Kind, tile, default, counts);
+                if (p.Kind == "crop" && _cfg.farmPlots != null) continue; // 밭은 Sim 밭 칸 보기만 그린다(고정 작물 장식 없음, 21.5 묶음 2)
                 // 세우지 않은 울타리 변은 입구라 그리지 않는다 (15 울타리). 고정 키 순서는 그대로 둔다.
                 if (map.OpenFences != null && map.OpenFences.Contains((Mathf.RoundToInt(p.X), Mathf.RoundToInt(p.Y), p.Dir)) && _wallKinds.Contains(p.Kind)) continue;
                 AttachFixed(map, Place(root, id, pos, yaw, height, rule.shadows), key, p.Kind, "바깥", id,
@@ -529,6 +530,7 @@ namespace Talehold.View.Main3D
                 FurnitureDef def = null;
                 foreach (var d in FurnitureDefs) if (d.Id == f.Type) { def = d; break; }
                 if (def == null) continue;
+                if (def.Plot && _cfg.farmPlots != null) continue; // 밭고랑은 밭 칸 보기가 그린다 (21.5 묶음 2)
                 var tile = new SimTile(f.Pos[0], f.Pos[1]);
                 string place = null;
                 foreach (var (p, area) in _places)
@@ -619,6 +621,86 @@ namespace Talehold.View.Main3D
                     r.Items.Add(go);
                 }
             }
+        }
+
+        // ───────── 밭 칸 (21.5 묶음 2) ─────────
+
+        Transform _farmRoot;
+        readonly Dictionary<SimTile, (string key, GameObject go)> _plotShown = new Dictionary<SimTile, (string, GameObject)>();
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+        /// <summary>밭 칸마다 Sim 상태(흙·작물·자람·물기)에 맞는 모델을 놓는다. 상태 키가 바뀐 칸만 다시 놓는다.</summary>
+        public void UpdateFarm(Talehold.Sim.Core.World world)
+        {
+            var look = _cfg?.farmPlots;
+            var farm = world?.Farm;
+            if (look == null || farm == null) return;
+            if (_farmRoot == null) { _farmRoot = new GameObject("FarmPlots").transform; _farmRoot.SetParent(transform, false); }
+            foreach (var kv in farm.Plots)
+            {
+                var plot = kv.Value;
+                var tile = farm.PlotTile(world, kv.Key);
+                float growth = plot.Soil == Talehold.Sim.Economy.FarmSoil.Planted ? farm.GrowthFraction(world, plot) : 0f;
+                string model; float height; Color? tint = null;
+                switch (plot.Soil)
+                {
+                    case Talehold.Sim.Economy.FarmSoil.Tilled: model = look.tilled; height = look.plotHeight; break;
+                    case Talehold.Sim.Economy.FarmSoil.Planted:
+                        if (growth < look.sproutUntil) { model = look.sprout; height = look.plotHeight; }
+                        else
+                        {
+                            model = look.CropModel(plot.Crop) ?? look.sprout;
+                            float t = Mathf.InverseLerp(look.sproutUntil, 1f, growth);
+                            height = look.cropHeight * Mathf.Lerp(look.minScale, 1f, t);
+                        }
+                        if (plot.Moisture > 0) tint = Hex(look.wetTint);
+                        break;
+                    case Talehold.Sim.Economy.FarmSoil.Withered: model = look.CropModel(plot.Crop) ?? look.stubble; height = look.cropHeight * look.minScale; tint = Hex(look.witheredTint); break;
+                    case Talehold.Sim.Economy.FarmSoil.Stubble: model = look.stubble; height = look.plotHeight; break;
+                    default: model = null; height = 0f; break; // 묵은 땅: 아무것도 없다
+                }
+                // 키: 모델·크기 단계(10%)·색 — 바뀔 때만 다시 놓는다
+                string key = model + "|" + Mathf.RoundToInt(height * 10f) + "|" + (tint.HasValue ? ColorUtility.ToHtmlStringRGB(tint.Value) : "-");
+                if (_plotShown.TryGetValue(tile, out var shown) && shown.key == key) continue;
+                if (shown.go != null) Main3DPlan.Kill(shown.go);
+                GameObject go = null;
+                if (model != null && _art.Find(model) != null)
+                {
+                    var at = new Vector3(tile.X, 0, -tile.Y);
+                    bool crop = model != look.tilled && model != look.sprout && model != look.stubble;
+                    go = Place(_farmRoot, model, at, Hash(tile.X, tile.Y, 21) * 360f, height);
+                    // 작물 모델에는 흙 블록이 붙어 있어 키우면 흙도 작아진다: 간 흙을 밑에 깐다
+                    GameObject soil = null;
+                    if (go != null && crop && _art.Find(look.tilled) != null)
+                    {
+                        soil = Place(_farmRoot, look.tilled, at, 0f, look.plotHeight);
+                        if (soil != null) soil.transform.SetParent(go.transform, true);
+                    }
+                    // 색: 젖은 흙은 흙(밑에 깐 흙, 없으면 칸 모델)에만, 시든 작물은 작물에
+                    var tinted = plot.Soil == Talehold.Sim.Economy.FarmSoil.Withered ? go : soil ?? (crop ? null : go);
+                    if (tinted != null && tint.HasValue)
+                    {
+                        var block = new MaterialPropertyBlock();
+                        block.SetColor(BaseColorId, tint.Value);
+                        foreach (var r in tinted.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(block);
+                    }
+                }
+                _plotShown[tile] = (key, go);
+            }
+        }
+
+        static Color? Hex(string hex) => hex != null && ColorUtility.TryParseHtmlString("#" + hex, out var c) ? c : (Color?)null;
+
+        /// <summary>밭 칸(밭고랑 가구 칸)인가: 밭 칸 보기가 그리므로 고정 작물 장식·밭고랑 모델을 그리지 않는다.</summary>
+        bool IsPlotTile(MapDef map, SimTile t)
+        {
+            if (_cfg?.farmPlots == null) return false;
+            foreach (var f in map.Furniture)
+            {
+                if (f.Pos == null || f.Pos.Length < 2 || f.Pos[0] != t.X || f.Pos[1] != t.Y) continue;
+                foreach (var d in FurnitureDefs) if (d.Id == f.Type && d.Plot) return true;
+            }
+            return false;
         }
 
         // ───────── 산출 더미 (20.4 2단계) ─────────

@@ -281,6 +281,42 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 42b847599a383674ea18a855a8ffd8ad, type: 3}
     material: {fileID: 2100000, guid: a26f119745243a341ad6ecdf00457874, type: 2}
     night: {fileID: 0}
+  - id: hand_shovel
+    prefab: {fileID: 919132149155446097, guid: 97d59d39cbad38e4d90ec1b112b53d97, type: 3}
+    material: {fileID: 2100000, guid: 6587a0aaa2b4e6645ad4116ac67e17ef, type: 2}
+    night: {fileID: 0}
+  - id: hand_seedbag
+    prefab: {fileID: 919132149155446097, guid: 2e78b99b99329854aa9015ea49f1c1c5, type: 3}
+    material: {fileID: 2100000, guid: 999052195e7c5624eb4a760f5ad2c5f0, type: 2}
+    night: {fileID: 0}
+  - id: hand_wateringcan
+    prefab: {fileID: 919132149155446097, guid: 4b087fe8e66bff64eabcc31e12a24b3b, type: 3}
+    material: {fileID: 2100000, guid: 44c2a3aeac1dbea4ba30a9baf96ba806, type: 2}
+    night: {fileID: 0}
+  - id: hand_sickle
+    prefab: {fileID: 919132149155446097, guid: b391cc9739e85d24c980050ce0b3e388, type: 3}
+    material: {fileID: 2100000, guid: 95a00b21ee5198042b29d55591ccdda7, type: 2}
+    night: {fileID: 0}
+  - id: plot_tilled
+    prefab: {fileID: 919132149155446097, guid: 73b30244ca5fe2f4594b32120c240122, type: 3}
+    material: {fileID: 2100000, guid: 0151a5a30ee1405409c209f42e240e8c, type: 2}
+    night: {fileID: 0}
+  - id: plot_sprout
+    prefab: {fileID: 919132149155446097, guid: ea6675ad1a378314a9ab3a2897a900c2, type: 3}
+    material: {fileID: 2100000, guid: ea23ca4d801fda449bb39f395ea8a514, type: 2}
+    night: {fileID: 0}
+  - id: plot_stubble
+    prefab: {fileID: 919132149155446097, guid: 2c02ae232616daa428078e00de5896ce, type: 3}
+    material: {fileID: 2100000, guid: 7e406407ef061394a9df1a1c6dac9dea, type: 2}
+    night: {fileID: 0}
+  - id: crop_turnip
+    prefab: {fileID: 919132149155446097, guid: f336af40e6d5a934398e02f000be53f3, type: 3}
+    material: {fileID: 2100000, guid: 1417ea70dbcc3a14a8df93ee912fe5fe, type: 2}
+    night: {fileID: 0}
+  - id: crop_barley
+    prefab: {fileID: 919132149155446097, guid: 96663dbdf1866c945b35f3fc7d801459, type: 3}
+    material: {fileID: 2100000, guid: 9865629a79969dc45ac1541f762aba83, type: 2}
+    night: {fileID: 0}
   - id: dummy
     prefab: {fileID: 919132149155446097, guid: ddf7f9a238d60ab46b7dc7d2f6d9e97b, type: 3}
     material: {fileID: 2100000, guid: e1e8692c170f9c8448a55e680846af19, type: 2}
