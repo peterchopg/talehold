@@ -46,7 +46,9 @@ namespace Talehold.Tests
             var result = DataLoader.LoadAll(RealDataDir);
             Assert.IsTrue(result.IsValid, ErrorsOf(result));
             Assert.AreEqual(270f, result.Data.Balance.SecondsPerGameDay);
-            Assert.AreEqual(12, result.Data.Archetypes.Count);
+            Assert.AreEqual(14, result.Data.Archetypes.Count);
+            CollectionAssert.AreEquivalent(result.Data.Races.Select(r => r.Id),
+                result.Data.Archetypes.Select(a => a.Race).Distinct());
         }
 
         [Test]
