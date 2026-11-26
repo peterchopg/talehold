@@ -54,6 +54,7 @@ namespace Talehold.Tests
             }
 
             var site = w.Map.Facilities.Pending("smithy");
+            site.MaterialDelivered = site.MaterialNeeded; // 자재는 다 닿았다고 둔다 (20.4 3단계는 MaterialHaulTests)
             site.WorkMinutes = site.RequiredMinutes;
             var laborer = w.Characters.Present().OrderBy(c => c.Id.Value).First();
             laborer.JobId = "laborer";
@@ -89,6 +90,7 @@ namespace Talehold.Tests
             var w = NewWorld();
             Assert.IsTrue(Send(w, new OrderBuildCommand("shrine")).Accepted);
             var site = w.Map.Facilities.Pending("shrine");
+            site.MaterialDelivered = site.MaterialNeeded; // 자재는 다 닿았다고 둔다 (20.4 3단계는 MaterialHaulTests)
             foreach (var x in w.Characters.Present()) { x.Activity = Activity.Idle; x.Move.Clear(); }
             var c = w.Characters.Present().OrderBy(x => x.Id.Value).First();
             c.JobId = "laborer";
@@ -235,6 +237,7 @@ namespace Talehold.Tests
 
         static void Complete(World w, FacilityLevels.Construction site)
         {
+            site.MaterialDelivered = site.MaterialNeeded; // 자재는 다 닿았다고 둔다 (20.4 3단계는 MaterialHaulTests)
             site.WorkMinutes = site.RequiredMinutes;
             var builder = w.Characters.Present().First();
             builder.JobId = "laborer";

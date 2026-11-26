@@ -109,6 +109,8 @@ namespace Talehold.Data
         public PileDef Pile { get; set; }
         /// <summary>나른 짐을 내려놓는 칸 (20.4 2단계). 없으면 null.</summary>
         public int[] Dropoff { get; set; }
+        /// <summary>창고 칸 (20.4 3단계): 공사 자재를 꺼내는 칸. 없으면 null.</summary>
+        public int[] Store { get; set; }
         /// <summary>선행 조건 "시설:레벨".</summary>
         public List<string> Requires { get; set; } = new List<string>();
     }

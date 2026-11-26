@@ -89,6 +89,7 @@ namespace Talehold.View.Main3D
                 var s = fac.Queue[i];
                 float p = s.RequiredMinutes > 0 ? s.WorkMinutes / s.RequiredMinutes : 1f;
                 key = key * 31 + s.Def.Id.GetHashCode() * 7 + s.TargetLevel * 3 + Main3DPlan.ConstructionStage(p, _cfg.construction.stages);
+                key = key * 31 + PileBundles(s); // 받은 자재 (20.4 3단계)
             }
             for (int i = 0; i < fac.All.Count; i++) key = key * 31 + fac.All[i].Level;
             if (key == _constructionKey && _construction != null) return;
@@ -133,12 +134,35 @@ namespace Talehold.View.Main3D
             // 자재 더미·손수레·빈 부지 표지: 2D와 같은 자리 규칙(SiteMarks)
             var look = new World3dPixel2dConstruction { Pile = "pile", Barrow = "barrow", Sign = "sign" };
             var marks = World3D.SiteMarks.From(world, look);
+            var siteAt = new Dictionary<SimTile, Talehold.Sim.Fortress.FacilityLevels.Construction>();
+            foreach (var s in map.Facilities.Queue)
+            {
+                var spots = Talehold.Sim.Fortress.ConstructionSite.Spots(map, s);
+                if (spots.Count > 0) siteAt[spots[spots.Count - 1]] = s;
+            }
             foreach (var (t, kind) in marks.Props)
             {
+                // 현장 자재 더미: 받은 자재 비율만큼 판재 묶음, 다 받으면 더미 하나 (20.4 3단계)
+                if (kind == "pile" && siteAt.TryGetValue(t, out var pileSite) && pileSite.MaterialNeeded > 0)
+                {
+                    int n = PileBundles(pileSite);
+                    if (n > c.bundles) { if (_art.Find(c.pile) != null) Place(_construction, c.pile, new Vector3(t.X, 0, -t.Y), Hash(t.X, t.Y, 5) * 360f, c.pileHeight); continue; }
+                    for (int i = 0; i < n && _art.Find(c.bundle) != null; i++)
+                        Place(_construction, c.bundle, new Vector3(t.X + (i - (n - 1) * 0.5f) * 0.3f, 0, -t.Y + (i % 2 == 0 ? 0.1f : -0.1f)), 90f + i * 7f, c.bundleHeight);
+                    continue;
+                }
                 string model = kind == "pile" ? c.pile : kind == "barrow" ? c.barrow : c.sign;
                 float h = kind == "pile" ? c.pileHeight : kind == "barrow" ? c.barrowHeight : c.signHeight;
                 if (_art.Find(model) != null) Place(_construction, model, new Vector3(t.X, 0, -t.Y), Hash(t.X, t.Y, 5) * 360f, h);
             }
+        }
+
+        /// <summary>현장 자재 더미에 놓을 판재 묶음 수: 받은 비율 × bundles(올림), 다 받으면 bundles + 1(더미 모델).</summary>
+        int PileBundles(Talehold.Sim.Fortress.FacilityLevels.Construction s)
+        {
+            if (s.MaterialNeeded <= 0) return 0;
+            if (s.MaterialDelivered >= s.MaterialNeeded) return _cfg.construction.bundles + 1;
+            return Mathf.CeilToInt(s.MaterialDelivered / (float)s.MaterialNeeded * _cfg.construction.bundles);
         }
 
         /// <summary>조립 건물 위 묶음 중 지붕 부분(1단계에서는 숨긴다).</summary>

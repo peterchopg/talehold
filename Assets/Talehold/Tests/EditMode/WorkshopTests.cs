@@ -59,6 +59,7 @@ namespace Talehold.Tests
             var w = NewWorld();
             Assert.IsTrue(Send(w, new OrderUpgradeCommand("smithy")).Accepted);
             var site = w.Map.Facilities.Pending("smithy");
+            site.MaterialDelivered = site.MaterialNeeded; // 자재는 다 닿았다고 둔다 (20.4 3단계는 MaterialHaulTests)
 
             var people = w.Characters.Present().OrderBy(c => c.Id.Value).ToList();
             foreach (var c in people) { c.Activity = Activity.Idle; c.Move.Clear(); }

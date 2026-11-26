@@ -127,7 +127,7 @@
     "exemptActivities": ["Eating", "Sleeping"],
     "burdenInputMax": 25
   },
-  "haul": { "carryAmount": 24, "carrySpeed": 0.8, "pileWeight": 20, "needFood": 15, "farmerBonus": 20, "carryingBonus": 60, "distanceWeight": 0.3, "distanceCapTiles": 40, "hauledImportance": 1, "carryMotion": "carry" },
+  "haul": { "carryAmount": 24, "carrySpeed": 0.8, "pileWeight": 20, "needFood": 15, "farmerBonus": 20, "carryingBonus": 60, "distanceWeight": 0.3, "distanceCapTiles": 40, "hauledImportance": 1, "carryMotion": "carry", "materialCarry": 10, "siteNeed": 20, "builderBonus": 20 },
   "tools": { "handleMinutes": 2, "handleMotion": "reach" },
   "seats": { "distanceWeight": 0.5, "relationWeight": 6, "motiveWeight": 8, "habitBonus": 3, "habitUses": 5, "frictionAffinity": -0.5, "friendLabels": ["friend", "best_friend"], "mournDays": 7, "mournPenalty": 3, "mournPenaltyFriend": 10, "socialActivities": ["Eating", "Resting", "Sleeping"] },
   "relations": {

@@ -129,11 +129,17 @@ namespace Talehold.Sim.AI
                     var (haul, haulFactors) = world.Haul.Plan(world, c);
                     if (!haul.HasValue) continue;
                     var hf = new List<ScoreFactor>(haulFactors);
-                    if (workSlot && world.Farm?.IsFarmer(c) == true) { hf.AddRange(WorkFactors()); workCandidate = true; }
+                    bool haulIsJob = world.Farm?.IsFarmer(c) == true
+                        || (world.Haul.IsBuilder(c) && (haul.Value.From != null && haul.Value.From == HaulSystem.StoreOf(world)?.facility || c.Carrying?.Item == ItemIds.Material)); // 인부의 자재 나르기 (20.4 3단계)
+                    if (workSlot && haulIsJob) { hf.AddRange(WorkFactors()); workCandidate = true; }
                     scores.Add(_scorer.Score(def, c, inputs, ai, def == current, hf));
                     continue;
                 }
                 if (world.Farm?.IsFarmer(c) == true && def.Exec.Place == ExecPlaces.Workplace && def.Exec.Activity == nameof(Activity.Working))
+                    continue;
+                // 공사가 자재를 기다리면 인부는 현장 일 대신 나르기만 본다 (20.4 3단계)
+                if (def.Exec.Place == ExecPlaces.Workplace && def.Exec.Activity == nameof(Activity.Working) && world.Haul?.IsBuilder(c) == true
+                    && world.Map?.Facilities.Queue.Count > 0 && world.Map.Facilities.Queue[0].WaitingMaterial && HaulSystem.MaterialToFetch(world, c) > 0)
                     continue;
                 if (LifeActionSystem.SeatBlocked(world, c, def, _data))
                 {

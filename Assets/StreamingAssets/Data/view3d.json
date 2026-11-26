@@ -1584,6 +1584,15 @@
       ]
     },
     {
+      "item": "material",
+      "model": "hand_planks",
+      "grip": "both",
+      "anchor": "center",
+      "height": 0.9,
+      "offset": [0, 0.05, -0.3],
+      "euler": [0, 90, 0]
+    },
+    {
       "item": "food",
       "model": "hand_basket",
       "grip": "both",

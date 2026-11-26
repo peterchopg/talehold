@@ -50,6 +50,12 @@ namespace Talehold.View.Main3D
             cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_default");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotMaterial") >= 0)
+            {
+                yield return MaterialShots(boot, cam);
+                Application.Quit();
+                yield break;
+            }
             // 야외 시설(09 9.0.12 가구): 훈련소·시장·밭의 가구 가운데를 낮에 가까이(멈춘 채)
             runner.Paused = true;
             foreach (var place in new[] { "training_ground", "market", "farm" })
@@ -354,6 +360,58 @@ namespace Talehold.View.Main3D
             yield return Shot("build_night");
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit();
+        }
+            /// <summary>
+        /// 공사 자재 나르기 캡처 (20.4 3단계, `-main3dShotMaterial`): 시작 창고 자재로 대장간 강화를 주문하고 인부 둘을 둔 뒤,
+        /// 판재를 든 주민·현장 자재 더미(반·가득)를 찍는다. 다른 캡처 장면을 바꾸지 않게 따로 돈다.
+        /// </summary>
+        IEnumerator MaterialShots(Main3DBootstrap boot, Main3DCamera cam)
+        {
+            var runner = boot.Runner;
+            // 공사 자재 나르기 (20.4 3단계): 대장간 강화를 주문하고 인부 둘을 둔 뒤, 낮에 판재를 든 주민과 현장 자재 더미
+            var world = runner.World;
+            runner.Paused = true;
+            var smithy = world.Map.Facilities.Find("smithy");
+            if (smithy != null && world.Map.Facilities.Queue.Count == 0)
+            {
+                foreach (var c in System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderByDescending(world.Characters.Present(), x => x.Id.Value), 2))
+                    world.Enqueue(new Talehold.Sim.Economy.AssignJobCommand(c.Id, "laborer"));
+                world.Enqueue(new Talehold.Sim.Fortress.OrderUpgradeCommand("smithy"));
+                world.Tick();
+                Debug.Log("[Main3D] 자재 캡처 주문: " + (System.Linq.Enumerable.LastOrDefault(world.Commands.History).Result.ErrorKey ?? "수락")
+                    + " · 단계 " + world.Run.Phase + " · 창고 자재 " + world.Economy.Stockpile.Material);
+                Talehold.Sim.Characters.Character porter = null;
+                for (int k = 0; k < 24 * 60 && porter == null; k++)
+                {
+                    world.Tick();
+                    foreach (var c in world.Characters.Present())
+                        if (c.Carrying?.Item == Talehold.Data.ItemIds.Material && c.Move.Moving) { porter = c; break; }
+                }
+                if (porter != null)
+                {
+                    for (int k = 0; k < 20 && porter.Carrying != null; k++) world.Tick(); // 창고를 나와 현장으로 걷는 길
+                    cam.Target = World3D.World3dPlan.ToWorld(porter.Position.X, porter.Position.Y); cam.SetZoom01(0.08f); cam.Yaw = 115;
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    yield return Shot("haul_material");
+                    Debug.Log("[Main3D] 자재 짐 캡처 때: " + porter.Name + " 짐 " + (porter.Carrying?.Item ?? "없음") + " " + porter.Carrying?.Total + " · 칸 " + porter.Position);
+                }
+                var site = world.Map.Facilities.Queue.Count > 0 ? world.Map.Facilities.Queue[0] : null;
+                var drop = Talehold.Sim.Economy.HaulSystem.SiteDropOf(world);
+                for (int k = 0; k < 24 * 60 && site != null && site.MaterialDelivered < site.MaterialNeeded / 2; k++) world.Tick();
+                if (drop.HasValue)
+                {
+                    cam.Target = World3D.World3dPlan.ToWorld(drop.Value.tile.X, drop.Value.tile.Y); cam.SetZoom01(0.16f);
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    yield return Shot("site_material_half");
+                }
+                for (int k = 0; k < 2 * 24 * 60 && site != null && site.MaterialDelivered < site.MaterialNeeded && System.Linq.Enumerable.Contains(world.Map.Facilities.Queue, site); k++) world.Tick();
+                if (drop.HasValue && System.Linq.Enumerable.Contains(world.Map.Facilities.Queue, site))
+                {
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    yield return Shot("site_material_full");
+                }
+                Debug.Log("[Main3D] 자재 캡처: " + (porter == null ? "나르는 주민 없음" : porter.Name) + " · 받은 자재 " + site?.MaterialDelivered + "/" + site?.MaterialNeeded);
+            }
         }
     }
 }
