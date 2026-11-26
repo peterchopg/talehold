@@ -89,12 +89,12 @@ namespace Talehold.View.Main3D
             Sun.transform.rotation = Quaternion.Euler(elev, azim, 0);
             float warm = day ? Mathf.Clamp01(1f - Mathf.Abs(hour - 12.5f) / 6.5f) : 0f;
             Sun.color = day ? Color.Lerp(new Color(1f, 0.62f, 0.38f), new Color(1f, 0.9f, 0.76f), warm) : new Color(0.45f, 0.55f, 0.85f);
-            Sun.intensity = day ? Mathf.Lerp(0.8f, 1.3f, warm) : 0.35f;
-            var sky = day ? Color.Lerp(new Color(0.52f, 0.5f, 0.58f), new Color(0.58f, 0.66f, 0.76f), warm) : new Color(0.24f, 0.29f, 0.44f);
+            Sun.intensity = day ? Mathf.Lerp(0.8f, 1.3f, warm) : _c.nightSun; // 밤에도 윤곽이 읽히게 (09 9.0.2 밤)
+            var sky = day ? Color.Lerp(new Color(0.52f, 0.5f, 0.58f), new Color(0.58f, 0.66f, 0.76f), warm) : new Color(0.24f, 0.29f, 0.44f) * _c.nightAmbient;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = sky;
             RenderSettings.ambientEquatorColor = Color.Lerp(sky, new Color(0.62f, 0.52f, 0.4f), 0.45f) * 0.9f;
-            RenderSettings.ambientGroundColor = new Color(0.3f, 0.24f, 0.18f) * (day ? 1f : 0.5f);
+            RenderSettings.ambientGroundColor = new Color(0.3f, 0.24f, 0.18f) * (day ? 1f : 0.5f * _c.nightAmbient);
             Camera.backgroundColor = day ? new Color(0.22f, 0.27f, 0.18f) : new Color(0.08f, 0.1f, 0.12f);
             bool lamps = Main3DPlan.LampsOn(hour);
             if (_lampState == lamps) return;

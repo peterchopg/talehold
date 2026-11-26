@@ -51,6 +51,9 @@ namespace Talehold.View.Main3D
         Main3DResidents _residents;
         Main3DOverlay _overlay;
         CharacterId? _following;
+        /// <summary>이미 본 공사 주문 사실 (07 7.3 공사 주문 뒤 부지로). 새로 생긴 공사로만 카메라를 옮긴다.</summary>
+        readonly HashSet<long> _seenOrders = new HashSet<long>();
+        World _ordersOf;
         MeshFilter _facilityFrame, _hoverFrame;
         Transform _hoverRing;
         RectInt? _hoverArea;
@@ -195,6 +198,7 @@ namespace Talehold.View.Main3D
                 _map.Rebuild(_runner.World.Map.Def, _runner.Data.Balance.PlaceholderArt, _runner.Data.Balance.World3d);
             }
             _map.UpdateConstruction(_runner.World); // 공사 단계가 바뀔 때만 다시 짓는다(09 9.0.6 공사)
+            FocusNewConstruction(_runner.World);
             _map.UpdateRacks(_runner.World); // 걸이에 남은 도구(20.3 1b단계)
             _map.UpdatePiles(_runner.World); // 수확 더미(20.4 2단계)
             _map.UpdateFarm(_runner.World); // 밭 칸 모양(21.5 묶음 2)
@@ -309,6 +313,28 @@ namespace Talehold.View.Main3D
             _hoverFrame.gameObject.SetActive(area.HasValue);
         }
 
+        /// <summary>
+        /// 공사 주문 뒤 부지로 (07 7.3): 대기열에 새 공사가 생기면 카메라를 그 대상 칸 가운데로 옮기고 시설을 고른다.
+        /// 세계가 바뀌면(불러오기) 그때 있던 공사는 본 것으로 친다.
+        /// </summary>
+        void FocusNewConstruction(World world)
+        {
+            var queue = world?.Map?.Facilities?.Queue;
+            if (queue == null) return;
+            bool fresh = _ordersOf != world;
+            if (fresh) { _ordersOf = world; _seenOrders.Clear(); }
+            foreach (var site in queue)
+            {
+                if (!_seenOrders.Add(site.OrderFact.Value) || fresh) continue;
+                var entry = world.Map.Facilities.Find(site.Def.Id);
+                var rect = entry == null ? null : Talehold.Sim.Fortress.ConstructionSite.TargetRect(site, entry);
+                if (rect == null || rect.Length < 4) continue;
+                _following = null;
+                _cam.Target = World3D.World3dPlan.ToWorld(rect[0] + rect[2] / 2, rect[1] + rect[3] / 2);
+                _hud.SelectFacility(site.Def.Id);
+            }
+        }
+
         /// <summary>시설 건물 바닥 가운데(월드). 자동 캡처가 카메라를 옮길 때 쓴다.</summary>
         public Vector3? FacilityCenter(string place)
         {
@@ -324,6 +350,14 @@ namespace Talehold.View.Main3D
             if (_facilityFrame.sharedMesh != null) Destroy(_facilityFrame.sharedMesh);
             _facilityFrame.sharedMesh = Main3DPlan.FrameMesh(area.Value, area.Value.width * area.Value.height <= 1 ? _cfg.frameWidth * 0.6f : _cfg.frameWidth);
             _facilityFrame.transform.localPosition = new Vector3(0, 0.04f, 0);
+        }
+
+        /// <summary>자동 캡처용: 주민을 골라 시점 고정(null이면 풀기).</summary>
+        public void FollowForShot(CharacterId? id)
+        {
+            _markers.Selected = id;
+            _following = id;
+            _hud?.Refresh(true);
         }
 
         void ToggleFollow(CharacterId id)
