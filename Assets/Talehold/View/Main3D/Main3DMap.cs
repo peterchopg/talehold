@@ -60,6 +60,7 @@ namespace Talehold.View.Main3D
         public void Build(MapDef map, PlaceholderArtBalance art, World3dBalance w3, Main3DArt look, Main3DConfig cfg, Main3DCamera cam, Terrain baked = null)
         {
             _art = look; _cfg = cfg; _cam = cam;
+            _wallKinds = new HashSet<string>(art?.Props?.WallKinds ?? new List<string>()); // 울타리 종류 (15 울타리)
             var layout = MapScenery.Analyze(map, art);
             _static = new GameObject("Static").transform; _static.SetParent(transform, false);
             if (baked != null) baked.gameObject.SetActive(true);
@@ -463,6 +464,8 @@ namespace Talehold.View.Main3D
 
         // ───────── 소품 ─────────
 
+        HashSet<string> _wallKinds = new HashSet<string>();
+
         void PlaceProps(MapDef map, MapScenery.Layout layout)
         {
             var root = Group(_dynamic, "Props");
@@ -478,6 +481,8 @@ namespace Talehold.View.Main3D
                 var pos = new Vector3(p.X, 0, -p.Y);
                 float height = rule.height * Mathf.Max(0.6f, p.Scale);
                 string key = FixedKey("outdoor", p.Kind, tile, default, counts);
+                // 세우지 않은 울타리 변은 입구라 그리지 않는다 (15 울타리). 고정 키 순서는 그대로 둔다.
+                if (map.OpenFences != null && map.OpenFences.Contains((Mathf.RoundToInt(p.X), Mathf.RoundToInt(p.Y), p.Dir)) && _wallKinds.Contains(p.Kind)) continue;
                 AttachFixed(map, Place(root, id, pos, yaw, height, rule.shadows), key, p.Kind, "바깥", id,
                     tile, pos, height, map.Grid.InBounds);
             }

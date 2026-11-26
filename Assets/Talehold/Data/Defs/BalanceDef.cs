@@ -806,6 +806,8 @@ namespace Talehold.Data
         public Dictionary<string, List<string>> Near { get; set; } = new Dictionary<string, List<string>>();
         /// <summary>Sim이 막는 마당 소품 종류 (15.3 걸을 수 있는 곳과 막힌 곳). 막기 검사를 통과한 칸만.</summary>
         public List<string> SolidKinds { get; set; } = new List<string>();
+        /// <summary>칸 사이 벽이 되는 소품 종류(울타리). 소품의 Dir 변에 벽을 세운다 (15 울타리).</summary>
+        public List<string> WallKinds { get; set; } = new List<string>();
         /// <summary>지붕에 굴뚝이 있는 장소 ID.</summary>
         public List<string> Chimneys { get; set; } = new List<string>();
         public string Leaf { get; set; } = "5E8C3E";
@@ -889,6 +891,8 @@ namespace Talehold.Data
         public int DetourSearchLimit { get; set; }
         /// <summary>막혀 기다린 틱이 이만큼이면 이동을 그만두고 행동을 다시 고른다(15.3).</summary>
         public int BlockedGiveUpTicks { get; set; } = 15;
+        /// <summary>마주쳐 비킨 사람이 비킨 칸에서 기다리는 틱 (15 마주쳐 비키기).</summary>
+        public int YieldWaitTicks { get; set; } = 3;
     }
 
     public sealed class GenerationBalance

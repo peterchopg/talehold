@@ -61,6 +61,8 @@ namespace Talehold.Sim.Fortress
         readonly IReadOnlyList<Tile> _rocks;
         /// <summary>막을 후보 마당 소품 칸(solidKinds, y·x 순). 막기 검사를 통과한 것만 막는다 (15.3).</summary>
         readonly IReadOnlyList<Tile> _solidProps;
+        /// <summary>울타리 변 (15 울타리): (칸, 직선 방향), 칸 순.</summary>
+        readonly IReadOnlyList<(Tile tile, int dir)> _fenceWalls;
         /// <summary>지금 막고 있는 마당 소품 칸.</summary>
         public IReadOnlyCollection<Tile> SolidProps => _solidPropsOn;
         readonly HashSet<Tile> _solidPropsOn = new HashSet<Tile>();
@@ -83,6 +85,11 @@ namespace Talehold.Sim.Fortress
                 layout.Props.Where(p => solidKinds.Contains(p.Kind))
                     .Select(p => new Tile((int)System.Math.Round(p.X), (int)System.Math.Round(p.Y)))
                     .Distinct().OrderBy(t => t.Y).ThenBy(t => t.X).ToArray();
+            var wallKinds = scenery?.Props?.WallKinds;
+            _fenceWalls = layout == null || wallKinds == null || wallKinds.Count == 0 ? (IReadOnlyList<(Tile, int)>)System.Array.Empty<(Tile, int)>() :
+                layout.Props.Where(p => wallKinds.Contains(p.Kind) && p.Dir >= 0 && p.Dir < WalkableGrid.StraightDirections)
+                    .Select(p => (new Tile((int)System.Math.Round(p.X), (int)System.Math.Round(p.Y)), p.Dir))
+                    .Distinct().OrderBy(w => w.Item1.Y).ThenBy(w => w.Item1.X).ThenBy(w => w.Item2).ToArray();
             _rocks = def.RockTiles.Select(Tile.From).ToArray();
             RebuildNavigation();
             Seats = new SeatMap(Def, furniture);
@@ -111,6 +118,7 @@ namespace Talehold.Sim.Fortress
             BlockSolidProps();
             Grid = _solidTiles.Count == 0 && _construction.Count == 0 ? Def.Grid :
                 Def.Grid.WithObstacles(_solidTiles.Concat(_construction));
+            Grid = RaiseFences(Grid);
             Pathfinder = new Pathfinder(Grid);
         }
 
@@ -153,6 +161,28 @@ namespace Talehold.Sim.Fortress
                 _solidPropsOn.Add(t);
                 _solidTiles.Add(t);
             }
+        }
+
+        /// <summary>
+        /// 울타리 변을 칸 순으로 벽으로 세운다(15 울타리). 세우면 성 안 시작 칸에서 닿는 칸 수가 줄어드는 변은 세우지 않고
+        /// 입구로 남긴다(Def.OpenFences, View가 그리지 않는다).
+        /// </summary>
+        WalkableGrid RaiseFences(WalkableGrid grid)
+        {
+            Def.OpenFences ??= new HashSet<(int x, int y, int dir)>();
+            Def.OpenFences.Clear();
+            if (_fenceWalls == null || _fenceWalls.Count == 0) return grid;
+            var start = NearestWalkableOn(grid, Spawn);
+            if (!start.HasValue) return grid;
+            int reach = Count(grid.Reachable(start.Value, null));
+            foreach (var w in _fenceWalls)
+            {
+                var trial = grid.WithWalls(new[] { w });
+                int n = Count(trial.Reachable(start.Value, null));
+                if (n < reach) { Def.OpenFences.Add((w.tile.X, w.tile.Y, w.dir)); continue; } // 막으면 다른 칸이 끊긴다: 입구
+                grid = trial;
+            }
+            return grid;
         }
 
         static int Count(bool[] cells)

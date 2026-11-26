@@ -92,10 +92,13 @@ namespace Talehold.Tests
             world.Characters.Add(right);
             Assert.IsTrue(MovementSystem.StartMove(world, left, right.Position));
             Assert.IsTrue(MovementSystem.StartMove(world, right, left.Position));
-            for (int i = 0; i < 16; i++) world.Tick();
-            Assert.AreEqual(T(1, 0), left.Position);
-            Assert.AreEqual(T(2, 0), right.Position);
-            Assert.IsFalse(left.Move.Moving || right.Move.Moving);
+            // 막다른 1칸 통로: 비켜도(최대 2번, 15 마주쳐 비키기) 서로를 통과하지 못하고 결국 멈춘다
+            for (int i = 0; i < 80; i++)
+            {
+                world.Tick();
+                Assert.Less(left.Position.X, right.Position.X, $"틱 {i}: 서로를 통과하지 않는다");
+            }
+            Assert.IsFalse(left.Move.Moving || right.Move.Moving, "끝없이 물러서지 않고 멈춘다");
         }
 
         [Test]
