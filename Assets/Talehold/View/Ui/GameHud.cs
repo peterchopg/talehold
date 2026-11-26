@@ -133,7 +133,7 @@ namespace Talehold.View.Ui
             if (Estate) BuildResourceCard(root); else BuildSceneryPanel(root); // 장원 2층: 자원도 같은 틀의 카드(07 7.3)
             BuildTime(root);
             BuildToast(root);
-            if (Estate) { BuildAlerts(root); AttachTopBarTips(); BuildFoodPanel(root); } // 식량 판(07 7.3 Main3D, 3층)
+            if (Estate) { BuildAlerts(root); AttachTopBarTips(); BuildFoodPanel(root); BuildGuide(root); } // 식량 판(07 7.3 Main3D, 3층), 부관·식량 쪽지(07 7.13)
             _info?.Mount(root); // 정보창도 HUD 판 (07 7.8 W6 UI 3차)
             _jobs?.Mount(root); // 직무 보드도 HUD 판 (07 7.5 W6 UI 3차)
             _facilities?.Mount(root); // 시설 보드 (16.11 단계 9a)
@@ -194,6 +194,7 @@ namespace Talehold.View.Ui
             RefreshTopBar(world);
             RefreshFoodPanel(world);
             RefreshFeed();
+            if (Estate) RefreshGuide(world);
             if (Estate) { RefreshFaces(world); RefreshAlerts(world); } else RefreshResidents(world);
             RefreshCommands(world);
             if (Estate) { RefreshEstateCard(world); RefreshFacilityCard(world); } else RefreshCard(world, force);
@@ -386,7 +387,8 @@ namespace Talehold.View.Ui
             {
                 int food = eco.Stockpile.Food + eco.Market.Stock(ItemIds.Food);
                 int material = eco.Stockpile.Material + eco.Market.Stock(ItemIds.Material);
-                SetValue(_food, _foodDelta, food, _foodChange.Update(day, food));
+                _foodToday = _foodChange.Update(day, food);
+                SetValue(_food, _foodDelta, food, _foodToday);
                 SetValue(_material, _materialDelta, material, _materialChange.Update(day, material));
                 SetValue(_silver, _silverDelta, eco.Treasury.Balance, _silverChange.Update(day, eco.Treasury.Balance));
             }
