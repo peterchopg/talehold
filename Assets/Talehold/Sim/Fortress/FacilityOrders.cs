@@ -132,6 +132,8 @@ namespace Talehold.Sim.Fortress
             int minutes = w.Options.TestWorkTicks > 0 ? w.Options.TestWorkTicks : cost.Work * SimClock.MinutesPerHour;
             var offset = anchor.HasValue ? ConstructionSite.OffsetFor(entry.Def.Level(target).Building, anchor.Value) : (Tile?)null;
             facilities.Enqueue(entry.Def, target, minutes, fact.Id, offset);
+            // 자재는 창고에서 사람이 현장으로 나른다 (20.4 3단계). 창고 칸이 없으면 예전처럼 곧장 진행.
+            if (cost.Material > 0 && Economy.HaulSystem.StoreOf(w).HasValue) facilities.Queue[facilities.Queue.Count - 1].MaterialNeeded = cost.Material;
             FacilityChange.Apply(w, data); // 공사 칸을 막고 건설 직무 주민을 현장으로 (단계 9b)
             return CommandResult.Ok();
         }
@@ -177,7 +179,8 @@ namespace Talehold.Sim.Fortress
                 if (c.Status == CharacterStatus.Active && c.Activity == Activity.Working && c.JobId != null && _builderJobs.Contains(c.JobId)
                     && ConstructionSite.AtSite(site, c.Position, facilities.Find(site.Def.Id))) workers++; // 현장에서 일하는 사람만 (단계 9b)
             if (workers == 0) return;
-            site.WorkMinutes += workers * facilities.EffectProduct(FacilityEffects.BuildSpeed); // 목공소 (16.5 단계 8b)
+            // 받은 자재 비율만큼만 쌓인다 (20.4 3단계)
+            site.WorkMinutes = Math.Min(site.WorkCap, site.WorkMinutes + workers * facilities.EffectProduct(FacilityEffects.BuildSpeed)); // 목공소 (16.5 단계 8b)
             if (site.WorkMinutes < site.RequiredMinutes) return;
 
             Complete(world, site);

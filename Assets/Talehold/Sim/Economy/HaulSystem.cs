@@ -76,6 +76,47 @@ namespace Talehold.Sim.Economy
             return null;
         }
 
+        /// <summary>지금 레벨에 창고 칸(store)이 있는 첫 시설과 그 칸 (20.4 3단계).</summary>
+        public static (string facility, Tile tile)? StoreOf(World w)
+        {
+            if (w.Map?.Facilities == null) return null;
+            foreach (var e in w.Map.Facilities.All)
+            {
+                var d = e.Level > 0 ? e.Def.Level(e.Level)?.Store : null;
+                if (d != null && d.Length >= 2) return (e.Def.Id, new Tile(d[0] + e.Offset.X, d[1] + e.Offset.Y));
+            }
+            return null;
+        }
+
+        /// <summary>맨 앞 공사와 그 현장 자재 칸(현장 칸의 마지막). 자재를 기다리지 않는 공사면 null.</summary>
+        public static (FacilityLevels.Construction site, Tile tile)? SiteDropOf(World w)
+        {
+            var queue = w.Map?.Facilities?.Queue;
+            if (queue == null || queue.Count == 0 || queue[0].MaterialNeeded <= 0) return null;
+            var spots = ConstructionSite.Spots(w.Map, queue[0]);
+            if (spots.Count == 0) return null;
+            return (queue[0], spots[spots.Count - 1]);
+        }
+
+        /// <summary>맨 앞 공사에 아직 아무도 가져오지 않는 자재(필요 − 받음 − 들고 오는 중).</summary>
+        public static int MaterialToFetch(World w, Character exclude = null)
+        {
+            var site = SiteDropOf(w);
+            if (!site.HasValue) return 0;
+            // 들고 오는 중인 자재와, 창고로 집으러 가는 중인 사람의 몫(한 번에 드는 양)을 뺀다 — 여럿이 같은 자재를 가지러 몰리지 않게
+            var store = StoreOf(w);
+            int carry = w.Haul?._b.MaterialCarry ?? 0;
+            int carried = 0;
+            foreach (var c in w.Characters.All)
+            {
+                if (c.Status != CharacterStatus.Active || c == exclude) continue;
+                if (c.Carrying?.Item == ItemIds.Material) carried += c.Carrying.Total;
+                else if (c.Action != null && !c.Action.Completed && c.Action.HaulPhase == 0 && c.Action.Haul is HaulTask h
+                         && store.HasValue && h.From == store.Value.facility) carried += carry;
+            }
+            return Math.Max(0, site.Value.site.MaterialNeeded - site.Value.site.MaterialDelivered - carried);
+        }
+
         public bool Full(World w, string facility)
         {
             var p = PileOf(w, facility);
@@ -97,8 +138,18 @@ namespace Talehold.Sim.Economy
         /// </summary>
         public (HaulTask? task, List<ScoreFactor> factors) Plan(World w, Character c)
         {
+            if (c.Carrying?.Item == ItemIds.Material)
+            {
+                // 자재 짐: 맨 앞 공사 현장으로, 공사가 없으면 창고로 돌려놓는다 (20.4 3단계)
+                var mf = new List<ScoreFactor> { new ScoreFactor(FactorKind.Consideration, "haul.cause.carrying", _b.CarryingBonus, c.Carrying.Item) };
+                var to = SiteDropOf(w);
+                if (to.HasValue) return (new HaulTask(null, c.Position, to.Value.site.Def.Id, to.Value.tile), mf);
+                var back = StoreOf(w);
+                return back.HasValue ? (new HaulTask(null, c.Position, back.Value.facility, back.Value.tile), mf) : (null, null);
+            }
             var drop = DropoffOf(w);
-            if (!drop.HasValue) return (null, null);
+            var (materialTask, materialFactors, materialScore) = PlanMaterial(w, c);
+            if (!drop.HasValue) return materialTask.HasValue ? (materialTask, materialFactors) : (null, null);
             if (c.Carrying != null)
             {
                 var f = new List<ScoreFactor> { new ScoreFactor(FactorKind.Consideration, "haul.cause.carrying", _b.CarryingBonus, c.Carrying.Item) };
@@ -108,9 +159,9 @@ namespace Talehold.Sim.Economy
             int food = w.Economy.Stockpile.Food + w.Economy.Market.Stock(ItemIds.Food);
             bool lowFood = food < Math.Max(1, residents * _data.Economy.MealsPerDay);
             bool farmer = w.Farm?.IsFarmer(c) == true;
-            HaulTask? best = null;
-            List<ScoreFactor> bestFactors = null;
-            float bestScore = float.MinValue;
+            HaulTask? best = materialTask;
+            List<ScoreFactor> bestFactors = materialFactors;
+            float bestScore = materialTask.HasValue ? materialScore : float.MinValue;
             foreach (var (facility, lots) in Piles)
             {
                 int total = lots.Sum(l => l.Quantity);
@@ -136,9 +187,48 @@ namespace Talehold.Sim.Economy
             return (best, bestFactors);
         }
 
-        /// <summary>더미의 오래된 덩이부터 최대 carryAmount를 집어 손에 든다. 집은 양(0이면 빈 더미).</summary>
+        /// <summary>공사 자재 나르기 후보: 창고 칸 → 맨 앞 공사 현장 자재 칸. 점수 = 남은 비율 × siteNeed + 건설 직무 + 거리.</summary>
+        (HaulTask? task, List<ScoreFactor> factors, float score) PlanMaterial(World w, Character c)
+        {
+            int fetch = MaterialToFetch(w, c);
+            var store = StoreOf(w);
+            var site = SiteDropOf(w);
+            if (fetch <= 0 || !store.HasValue || !site.HasValue) return (null, null, 0f);
+            int steps = Math.Abs(store.Value.tile.X - c.Position.X) + Math.Abs(store.Value.tile.Y - c.Position.Y);
+            float need = fetch / (float)Math.Max(1, site.Value.site.MaterialNeeded) * _b.SiteNeed;
+            float dist = -Math.Min(_b.DistanceCapTiles, Math.Max(0, steps)) * _b.DistanceWeight;
+            var factors = new List<ScoreFactor>
+            {
+                new ScoreFactor(FactorKind.Consideration, "haul.cause.site", need, site.Value.site.Def.Id),
+                new ScoreFactor(FactorKind.Consideration, "haul.cause.distance", dist, store.Value.tile.ToString()),
+            };
+            float score = need + dist;
+            if (IsBuilder(c)) { factors.Add(new ScoreFactor(FactorKind.Consideration, "haul.cause.builder", _b.BuilderBonus, c.JobId)); score += _b.BuilderBonus; }
+            return (new HaulTask(store.Value.facility, store.Value.tile, site.Value.site.Def.Id, site.Value.tile), factors, score);
+        }
+
+        /// <summary>건설 직무(jobs.json builds)인가.</summary>
+        public bool IsBuilder(Character c)
+        {
+            if (c.JobId == null) return false;
+            foreach (var j in _data.Jobs) if (j.Id == c.JobId) return j.Builds;
+            return false;
+        }
+
+        /// <summary>더미의 오래된 덩이부터 최대 carryAmount를 집어 손에 든다(창고 칸이면 공사 자재). 집은 양(0이면 빈 더미).</summary>
         public int Take(World w, Character c, string facility)
         {
+            var store = StoreOf(w);
+            if (store.HasValue && store.Value.facility == facility)
+            {
+                int amount = Math.Min(_b.MaterialCarry, MaterialToFetch(w, c));
+                var site = SiteDropOf(w);
+                if (amount <= 0 || !site.HasValue || c.Carrying != null) return 0;
+                var load = new Cargo(ItemIds.Material);
+                load.Lots.Add(new PileLot(Market.Fortress, amount, site.Value.site.OrderFact, w.Clock.Tick));
+                c.Carrying = load;
+                return amount;
+            }
             if (!_piles.TryGetValue(facility, out var list) || list.Count == 0) return 0;
             var cargo = c.Carrying ?? new Cargo(ItemIds.Food);
             int want = _b.CarryAmount - cargo.Total, taken = 0;
@@ -164,11 +254,31 @@ namespace Talehold.Sim.Economy
             var cargo = c.Carrying;
             c.Carrying = null;
             if (cargo == null || cargo.Total <= 0) return;
+            if (cargo.Item == ItemIds.Material) { DeliverMaterial(w, c, cargo); return; }
             foreach (var lot in cargo.Lots) w.Economy.Market.Deposit(w, lot.Owner, cargo.Item, lot.Quantity);
             var causes = cargo.Lots.Where(l => l.Fact.Value != 0).Select(l => l.Fact).Distinct()
                 .Select(f => new CauseCandidate(f, CauseKind.Trigger, 1f)).ToList();
             w.Log.Record(w.Clock.Tick, LogType.Economy, "Hauled", _b.HauledImportance, new[] { c.Id }, causes,
                 textKey: "log.haul.Hauled", textArgs: new[] { c.Name, cargo.Total.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+        }
+
+        /// <summary>자재 짐: 현장 자재 칸에 섰으면 맨 앞 공사가 받고(남으면 창고로), 아니면 창고 자재로 돌려놓는다 (20.4 3단계).</summary>
+        void DeliverMaterial(World w, Character c, Cargo cargo)
+        {
+            int total = cargo.Total;
+            var site = SiteDropOf(w);
+            int give = 0;
+            if (site.HasValue && c.Position == site.Value.tile)
+            {
+                var s = site.Value.site;
+                give = Math.Min(total, s.MaterialNeeded - s.MaterialDelivered);
+                s.MaterialDelivered += give;
+            }
+            if (total > give) w.Economy.Stockpile.Material += total - give;
+            if (give <= 0) return;
+            w.Log.Record(w.Clock.Tick, LogType.Economy, "Hauled", _b.HauledImportance, new[] { c.Id },
+                new[] { new CauseCandidate(site.Value.site.OrderFact, CauseKind.Trigger, 1f) },
+                textKey: "log.haul.HauledMaterial", textArgs: new[] { c.Name, give.ToString(System.Globalization.CultureInfo.InvariantCulture) });
         }
     }
 }

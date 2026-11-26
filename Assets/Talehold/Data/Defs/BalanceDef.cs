@@ -137,6 +137,10 @@ namespace Talehold.Data
         public float DistanceWeight { get; set; } = 0.3f;
         public float DistanceCapTiles { get; set; } = 40f;
         public int HauledImportance { get; set; } = 1;
+        /// <summary>공사 자재 나르기 (20.4 3단계): 한 번에 드는 자재, 남은 자재 비율 점수, 건설 직무 가산.</summary>
+        public int MaterialCarry { get; set; } = 10;
+        public float SiteNeed { get; set; } = 20f;
+        public float BuilderBonus { get; set; } = 20f;
         /// <summary>짐을 든 걸음의 View 동작.</summary>
         public string CarryMotion { get; set; } = "carry";
     }

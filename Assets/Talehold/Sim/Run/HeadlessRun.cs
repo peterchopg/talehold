@@ -143,6 +143,34 @@ namespace Talehold.Sim.Run
         }
     }
 
+    /// <summary>
+    /// 공사 봇 (08 8.9, 20.4 3단계 측정용): 기본 봇에 더해 둘째 날 06:00에 대장간 강화를 주문하고, 무직(없으면 ID가 가장 큰 비농부·비병사) 한 명을 인부로 둔다.
+    /// 시설·직무 ID는 봇의 운영 방침이다.
+    /// </summary>
+    public sealed class BuilderBot : IBot
+    {
+        const string Target = "smithy", Laborer = "laborer";
+        readonly BasicBot _basic;
+        bool _ordered;
+        public string Name => "builder";
+        public BuilderBot(GameData data) { _basic = new BasicBot(data); }
+
+        public void BeforeTick(World world)
+        {
+            _basic.BeforeTick(world);
+            if (_ordered || world.Run.Phase != RunPhase.Life || world.Clock.Day < 2 || world.Clock.MinuteOfDay != 6 * SimClock.MinutesPerHour + 1) return;
+            _ordered = true;
+            var people = world.Characters.Present().Where(c => c.Status == CharacterStatus.Active).ToList();
+            if (!people.Any(c => c.JobId == Laborer))
+            {
+                var pick = people.Where(c => c.JobId == null || c.JobId == "none").OrderBy(c => c.Id.Value).FirstOrDefault()
+                    ?? people.Where(c => c.JobId != "farmer" && c.JobId != "soldier" && c.JobId != "knight").OrderByDescending(c => c.Id.Value).FirstOrDefault();
+                if (pick != null) world.Enqueue(new Economy.AssignJobCommand(pick.Id, Laborer));
+            }
+            world.Enqueue(new Fortress.OrderUpgradeCommand(Target));
+        }
+    }
+
     public static class Bots
     {
         public static IBot Create(string name, GameData data)
@@ -151,7 +179,8 @@ namespace Talehold.Sim.Run
             {
                 case "idle": return new IdleBot();
                 case "basic": return new BasicBot(data);
-                default: throw new ArgumentException($"알 수 없는 봇 '{name}' (idle, basic)", nameof(name));
+                case "builder": return new BuilderBot(data);
+                default: throw new ArgumentException($"알 수 없는 봇 '{name}' (idle, basic, builder)", nameof(name));
             }
         }
     }
@@ -195,6 +224,11 @@ namespace Talehold.Sim.Run
         public int Shirks;
         /// <summary>치료·상처로 죽음·덧남 (04 단계 9b).</summary>
         public int Treatments, WoundDeaths, WoundFestering;
+        /// <summary>공사 (20.4 3단계): 완공 수, 주문 → 완공 시간 합(시간), 맨 앞 공사가 자재를 기다린 분.</summary>
+        public int BuildsDone;
+        public double BuildHours;
+        public long MaterialWaitMinutes;
+        public double BuildHoursAverage => BuildsDone == 0 ? 0 : BuildHours / BuildsDone;
         /// <summary>스트레스 예산 실측 (18.4 단계 2): 기분 요인별 켜진 분(주민·분), 평균 기분, 하루 스트레스의 기분 몫·사건 몫(오름·내림).</summary>
         public SortedDictionary<string, long> MoodFactorMinutes = new SortedDictionary<string, long>(StringComparer.Ordinal);
         public long ResidentMinutes;
@@ -307,6 +341,12 @@ namespace Talehold.Sim.Run
                     if (e.SubType == Characters.MotiveSystem.ResolvedKind) m.MotivesResolved++;
                     if (e.SubType == "Shirked") m.Shirks++;
                     if (e.SubType == "Treated") m.Treatments++;
+                    if (e.SubType == "FacilityBuilt" && e.Causes.Count > 0)
+                    {
+                        var order = world.Log.Get(e.Causes[0].Entry);
+                        m.BuildsDone++;
+                        if (order != null) m.BuildHours += (e.Tick - order.Tick) / (double)SimClock.MinutesPerHour;
+                    }
                     if (e.SubType == "DiedOfWounds") m.WoundDeaths++;
                     if (e.SubType == "WoundFestering") m.WoundFestering++;
                     if (e.Type == LogType.StateChange && e.SubType.StartsWith("Injury", StringComparison.Ordinal)) m.Injuries++;
@@ -348,6 +388,8 @@ namespace Talehold.Sim.Run
                     m.Refusals += battle.Refusals.Count;
                 }
                 if (world.Clock.Tick == lastClock) continue; // 생활 지표는 시계가 움직인 틱에만
+                var queue = world.Map?.Facilities?.Queue;
+                if (queue != null && queue.Count > 0 && queue[0].WaitingMaterial) m.MaterialWaitMinutes++;
                 lastClock = world.Clock.Tick;
 
                 if (world.Clock.Minute == 0 && world.Metrics.ComputedTick == world.Clock.Tick)
@@ -519,6 +561,9 @@ namespace Talehold.Sim.Run
                 Row($"동기 {k} (런 합)", r => r.MotivesByType.TryGetValue(k, out var v) ? v : 0);
             Row("생활 태업 (04 4.9)", r => r.Shirks);
             Row("치료 (04 단계 9b)", r => r.Treatments);
+            Row("공사 완공 (20.4 3단계)", r => r.BuildsDone);
+            Row("주문 → 완공 시간", r => r.BuildHoursAverage);
+            Row("자재 기다린 분", r => r.MaterialWaitMinutes);
             Row("상처로 죽음", r => r.WoundDeaths);
             Row("상처가 덧남 (미치료 중상의 날)", r => r.WoundFestering);
             Row("평균 기분 (18.4 스트레스 예산)", r => r.MoodAverage);

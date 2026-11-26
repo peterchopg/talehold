@@ -84,7 +84,9 @@ namespace Talehold.Sim.Run
             if (world.Map != null) // 공사 줄 (16.6 단계 5)
                 foreach (var q in world.Map.Facilities.Queue)
                 {
-                    sb.Append("construction ").Append(q.Def.Id).Append(' ').Append(q.TargetLevel).Append(' ').Append(q.WorkMinutes.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)).Append('\n');
+                    sb.Append("construction ").Append(q.Def.Id).Append(' ').Append(q.TargetLevel).Append(' ').Append(q.WorkMinutes.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+                    if (q.MaterialNeeded > 0) sb.Append(" material ").Append(q.MaterialDelivered).Append('/').Append(q.MaterialNeeded); // 받은 자재 (20.4 3단계)
+                    sb.Append('\n');
                     if (q.PlacementOffset.HasValue)
                         sb.Append(q.IsMove ? "construction-relocating " : "construction-location ").Append(q.Def.Id).Append(' ').Append(q.PlacementOffset.Value).Append('\n');
                 }

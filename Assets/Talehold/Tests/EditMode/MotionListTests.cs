@@ -75,6 +75,7 @@ namespace Talehold.Tests
             Assert.AreEqual("build", ResidentMotion.State(w, c, _data, false).Action, "현장에서는 공사 동작");
 
             var other = new Talehold.Sim.Fortress.FacilityConstructionSystem(_data);
+            w.Map.Facilities.Queue[0].MaterialDelivered = w.Map.Facilities.Queue[0].MaterialNeeded; // 자재는 다 닿았다고 둔다 (20.4 3단계)
             w.Map.Facilities.Queue[0].WorkMinutes = w.Map.Facilities.Queue[0].RequiredMinutes;
             c.Activity = Activity.Working;
             c.Position = ConstructionSite.SpotFor(w.Map, c.Id).Value;

@@ -109,6 +109,10 @@ namespace Talehold.View.Main3D
             public int scaffoldEvery = 2;
             /// <summary>새로 짓는 건물이 드러나는 진행 문턱(0~1): [위 벽, 지붕]. 그 전은 기단·허리 아래 벽만.</summary>
             public float[] stages = { 0.35f, 0.75f };
+            /// <summary>현장 자재 더미(20.4 3단계): 받은 자재 비율만큼 판재 묶음을 놓고(높이 bundleHeight), 다 받으면 pile 모델 하나.</summary>
+            public string bundle = "hand_planks";
+            public int bundles = 3;
+            public float bundleHeight = 0.22f;
         }
         public ConstructionLook construction = new ConstructionLook();
 

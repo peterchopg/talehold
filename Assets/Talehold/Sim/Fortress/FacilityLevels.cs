@@ -46,6 +46,14 @@ namespace Talehold.Sim.Fortress
             public Tile? PlacementOffset { get; }
             public int[] SourceRect { get; }
             public bool IsMove => SourceRect != null;
+            /// <summary>현장에 닿아야 하는 자재(선불로 뺀 양, 20.4 3단계). 0이면 자재를 기다리지 않는다.</summary>
+            public int MaterialNeeded { get; internal set; }
+            /// <summary>현장에 닿은 자재.</summary>
+            public int MaterialDelivered { get; internal set; }
+            /// <summary>받은 자재 비율만큼의 작업분 상한.</summary>
+            public float WorkCap => MaterialNeeded <= 0 ? RequiredMinutes : RequiredMinutes * System.Math.Min(1f, MaterialDelivered / (float)MaterialNeeded);
+            /// <summary>작업분이 상한에 닿아 자재를 기다린다.</summary>
+            public bool WaitingMaterial => MaterialNeeded > MaterialDelivered && WorkMinutes >= WorkCap;
 
             internal Construction(FacilityDef def, int targetLevel, int requiredMinutes, EntryId orderFact,
                 Tile? placementOffset, int[] sourceRect)
