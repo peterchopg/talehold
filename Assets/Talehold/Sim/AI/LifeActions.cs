@@ -387,6 +387,7 @@ namespace Talehold.Sim.AI
                 c.Needs[i] = Math.Min(Character.NeedMax, c.Needs[i] + pair.Value);
             }
             if (consumed && a.Def.Exec.StressRelief > 0f) Relieve(world, c, a.Def.Exec);
+            if (a.Def.Exec.BuyInput && world.Economy != null) ProductionSystem.ShopInput(world, _data, c); // 재료 장보기 (13.6)
             if (a.Def.Exec.MotiveRelief.Count > 0 && a.Target.HasValue) EaseMotives(world, c, a);
             c.Activity = Activity.Idle;
             a.Completed = true;
@@ -484,6 +485,13 @@ namespace Talehold.Sim.AI
             }
             if (place == null) return null;
             if (place == ConstructionSite.Place) return ConstructionSite.SpotFor(map, c.Id);
+            if (exec.OwnStall) // 좌판 서기 (13.6 장터): 오늘 맡은 노점의 상인 자리
+            {
+                int? stall = world.Economy?.Stalls.StallOf(c.Id);
+                var own = stall.HasValue ? map.Seats.ReserveOn(stall.Value, place, exec.Activity, c, state) : null;
+                if (state != null) state.Seat = own == null ? null : new SeatChoice(own, Array.Empty<ScoreFactor>());
+                return own?.Tile;
+            }
             // 이 장소·활동에 자리가 있으면 가장 가까운 빈 자리를 쥐고 그 칸으로 (15.3)
             if (map.Seats.Covers(place, exec.Activity))
             {
@@ -517,6 +525,10 @@ namespace Talehold.Sim.AI
                     && map.Seats.Covers(beds, exec.Activity) && map.Seats.AnyFree(beds, exec.Activity, c.Id))
                     return beds;
             }
+            if (exec.RawMealPlace != null && world?.Economy != null && world.Map != null
+                && world.Economy.MealMethodFor(world, c) == MealMethods.Raw
+                && world.Map.Seats.Covers(exec.RawMealPlace, exec.Activity) && world.Map.Seats.AnyFree(exec.RawMealPlace, exec.Activity, c.Id))
+                return exec.RawMealPlace; // 날식량은 노점에서 사서 먹는다 (13.6 장보기). 자리가 없으면 원래 장소
             return place;
         }
 
@@ -526,6 +538,11 @@ namespace Talehold.Sim.AI
             var seats = world.Map?.Seats;
             if (seats == null || def.Exec == null) return false;
             string place = PlaceOf(world, def.Exec, c, data);
+            if (def.Exec.OwnStall) // 자기 노점 상인 자리만 본다 (13.6 장터)
+            {
+                int? stall = world.Economy?.Stalls.StallOf(c.Id);
+                return place == null || !stall.HasValue || seats.FreeOn(stall.Value, place, def.Exec.Activity, c.Id) == null;
+            }
             return place != null && seats.Covers(place, def.Exec.Activity) && !seats.AnyFree(place, def.Exec.Activity, c.Id);
         }
 

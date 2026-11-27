@@ -82,6 +82,8 @@ namespace Talehold.Data
     {
         public string Type { get; set; }
         public int[] Pos { get; set; }
+        /// <summary>참이면 자리의 앞뒤를 뒤집는다 (Lv3 남쪽 줄 노점, 13.6 장보기).</summary>
+        public bool Flip { get; set; }
     }
 
     /// <summary>시설 레벨의 산출 더미 (20.4 2단계).</summary>

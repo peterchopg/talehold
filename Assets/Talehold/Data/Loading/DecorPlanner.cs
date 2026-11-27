@@ -64,7 +64,7 @@ namespace Talehold.Data
                     {
                         if (s.Offset == null || s.Offset.Length < 2) continue;
                         if (s.Offset[0] == 0 && s.Offset[1] == 0) seatOnTile = true;
-                        taken.Add(new Tile(t.X + s.Offset[0], t.Y + s.Offset[1]));
+                        taken.Add(s.TileAt(f.Pos, f.Flip));
                     }
                 if (!seatOnTile) blocked.Add(t);
             }
@@ -81,7 +81,7 @@ namespace Talehold.Data
                 var ft = Find(types, f.Type);
                 if (ft == null) continue;
                 foreach (var s in ft.Seats)
-                    if (s.Offset != null && s.Offset.Length >= 2) seatTiles.Add(new Tile(f.Pos[0] + s.Offset[0], f.Pos[1] + s.Offset[1]));
+                    if (s.Offset != null && s.Offset.Length >= 2) seatTiles.Add(s.TileAt(f.Pos, f.Flip));
             }
             var baseSteps = rule.MaxDetour >= 0 ? Steps(def, blocked) : null;
             int floorCount = 0;

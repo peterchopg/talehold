@@ -31,7 +31,7 @@ namespace Talehold.Sim.Characters
     /// <summary>부상 정도 (03 3.9). 순서가 곧 심각도.</summary>
     public enum InjuryLevel { None = 0, Light = 1, Severe = 2, Dying = 3 }
 
-    public enum Activity { Idle, Working, Training, Eating, Resting, Socializing, Sleeping, Battle }
+    public enum Activity { Idle, Working, Training, Eating, Resting, Socializing, Sleeping, Battle, Vending, Shopping }
 
     /// <summary>능력치 6개 묶음. 순서는 08 8.6 정식 ID 표(str, agi, int, wil, cha, dex).</summary>
     public sealed class StatBlock

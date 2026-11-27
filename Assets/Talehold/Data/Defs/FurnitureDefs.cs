@@ -27,6 +27,14 @@ namespace Talehold.Data
         /// <summary>가구 칸 기준 [dx, dy].</summary>
         public int[] Offset { get; set; } = { 0, 0 };
         public string Facing { get; set; } = "S";
+        /// <summary>있으면 이 자리는 가구 activities 대신 이 활동만 받는다 (노점: 상인 Vending, 손님 Shopping·Eating, 13.6 장보기).</summary>
+        public List<string> Activities { get; set; }
+
+        /// <summary>가구 칸 pos에 놓인 이 자리의 칸. flip이면 앞뒤(y)를 뒤집는다.</summary>
+        public Tile TileAt(int[] pos, bool flip = false) => new Tile(pos[0] + Offset[0], pos[1] + (flip ? -Offset[1] : Offset[1]));
+
+        /// <summary>이 자리가 바라보는 방향. flip이면 N↔S.</summary>
+        public string FacingWhen(bool flip) => !flip ? Facing : Facing == "N" ? "S" : Facing == "S" ? "N" : Facing;
     }
 
     /// <summary>View 전용: 자리 표시용 상자.</summary>
@@ -122,6 +130,8 @@ namespace Talehold.Data
         public int[] Pos { get; set; }
         /// <summary>장소 ID (맵 workplaces 키).</summary>
         public string Place { get; set; }
+        /// <summary>참이면 자리 오프셋의 앞뒤(y)와 방향 N↔S를 뒤집는다 (Lv3 남쪽 줄 노점, 13.6 장보기).</summary>
+        public bool Flip { get; set; }
         /// <summary>
         /// 출처 (09 9.0.12): 시설·지도 가구 또는 자동 꾸밈의 고정 키. 합성 때 붙인다.
         /// </summary>

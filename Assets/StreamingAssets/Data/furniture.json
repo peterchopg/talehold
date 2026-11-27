@@ -273,8 +273,13 @@
   {
     "id": "stall",
     "name": "노점",
-    "activities": [],
-    "seats": [],
+    "activities": ["Vending", "Shopping", "Eating"],
+    "seats": [
+      { "offset": [0, 1], "facing": "N", "activities": ["Shopping", "Eating"] },
+      { "offset": [-1, 1], "facing": "N", "activities": ["Shopping", "Eating"] },
+      { "offset": [1, 1], "facing": "N", "activities": ["Shopping", "Eating"] },
+      { "offset": [0, -1], "facing": "S", "activities": ["Vending"] }
+    ],
     "look": {
       "size": [
         1.0,

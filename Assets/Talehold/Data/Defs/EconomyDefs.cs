@@ -129,6 +129,24 @@ namespace Talehold.Data
         public JobChangeDef JobChange { get; set; } = new JobChangeDef();
         /// <summary>빈털터리 사실 (13.11 Broke): 배고픔이 이 값 미만인데 먹을 방법이 없으면 하루 1회.</summary>
         public BrokeDef Broke { get; set; } = new BrokeDef();
+        /// <summary>장터 1 (13.6 장터 단계 15): 좌판 주인·저녁 장·재료 장보기.</summary>
+        public StallsDef Stalls { get; set; } = new StallsDef();
+    }
+
+    /// <summary>economy.json stalls (13.6 장터 단계 15).</summary>
+    public sealed class StallsDef
+    {
+        /// <summary>노점이 있는 장소(시설) ID.</summary>
+        public string Place { get; set; } = "market";
+        /// <summary>노점에서 파는 품목: 좌판 주인 순위에 세는 재고. 식사·술은 그 가게에서 판다.</summary>
+        public List<string> Items { get; set; } = new List<string>();
+        /// <summary>좌판 주인을 정하는 시각.</summary>
+        public int ChooseHour { get; set; } = 16;
+        /// <summary>저녁 장 [eveningFrom, eveningTo) 시: 좌판 주인이 상인 자리에 서는 시간.</summary>
+        public int EveningFrom { get; set; } = 16;
+        public int EveningTo { get; set; } = 21;
+        /// <summary>재료 장보기 한 번에 사는 양(시간치).</summary>
+        public float ShopInputHours { get; set; } = 3f;
     }
 
     /// <summary>빈털터리 판정 (13.11).</summary>

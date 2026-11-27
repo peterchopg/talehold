@@ -150,15 +150,7 @@ namespace Talehold.Sim.Economy
             {
                 // 필요한 재료 = units × 재료 비율 − 이미 사 둔 몫. 모자란 만큼 자기 지갑으로 산다.
                 float need = units * o.InputPerOutput - c.InputCredit;
-                if (need > 0f)
-                {
-                    // 생활비는 남긴다 (13.5): 지갑 − 하루 생활비 × inputReserveDays 몫으로만 산다.
-                    int reserve = (int)Math.Ceiling(_p.InputReserveDays * _mealsPerDay * econ.Price(world, ItemIds.Meal));
-                    int price = Math.Max(1, econ.Price(world, o.Input));
-                    int affordable = Math.Max(0, (c.Wallet.Balance - reserve) / price);
-                    int want = Math.Min((int)Math.Ceiling(need - 1e-4f), affordable);
-                    if (want > 0) c.InputCredit += econ.Buy(world, c.Wallet, o.Input, want).Quantity;
-                }
+                if (need > 0f) BuyInput(world, c, o, need, _p.InputReserveDays, _mealsPerDay);
                 units = Math.Min(units, (int)Math.Floor(c.InputCredit / o.InputPerOutput + 1e-4f));
                 c.InputCredit -= units * o.InputPerOutput;
             }
@@ -167,6 +159,61 @@ namespace Talehold.Sim.Economy
             c.ProductionProgress -= units;
             econ.Market.Deposit(world, c.Id, o.Item, units);
             world.Raise(new ProductionDeposited(c.Id, job.Workplace, o.Item, c.Position));
+        }
+
+        /// <summary>생활비를 남기고(13.5: 지갑 − 하루 생활비 × reserveDays) 살 수 있는 재료 수.</summary>
+        static int AffordableInput(World world, Character c, JobOutputDef o, float reserveDays, int mealsPerDay)
+        {
+            var econ = world.Economy;
+            int reserve = (int)Math.Ceiling(reserveDays * mealsPerDay * econ.Price(world, ItemIds.Meal));
+            int price = Math.Max(1, econ.Price(world, o.Input));
+            return Math.Max(0, (c.Wallet.Balance - reserve) / price);
+        }
+
+        /// <summary>재료를 need만큼(올림, 생활비 남김) 자기 지갑으로 사서 재료 몫에 더한다. 산 수를 돌려준다.</summary>
+        static int BuyInput(World world, Character c, JobOutputDef o, float need, float reserveDays, int mealsPerDay)
+        {
+            int want = Math.Min((int)Math.Ceiling(need - 1e-4f), AffordableInput(world, c, o, reserveDays, mealsPerDay));
+            if (want <= 0) return 0;
+            int bought = world.Economy.Buy(world, c.Wallet, o.Input, want).Quantity;
+            c.InputCredit += bought;
+            return bought;
+        }
+
+        /// <summary>가공 직무의 재료(13.6 장보기). 재료가 없는 직무면 null.</summary>
+        static JobOutputDef InputJob(GameData data, Character c)
+        {
+            var o = data.Job(c.JobId ?? JobKinds.None)?.Output;
+            return o?.Input == null ? null : o;
+        }
+
+        /// <summary>
+        /// gate self.needsInput (13.6 장보기 단계 15): 재료 몫이 한 시간치보다 적고, 산출이 재고 상한 전이고,
+        /// 시장에 재료가 있고, 생활비를 남기고 1개 이상 살 수 있다.
+        /// </summary>
+        public static bool NeedsInput(World world, GameData data, Character c)
+        {
+            var o = InputJob(data, c);
+            var econ = world.Economy;
+            if (o == null || econ == null) return false;
+            if (c.InputCredit >= o.PerHour * o.InputPerOutput) return false;
+            if (o.StockCap > 0 && econ.Market.Stock(o.Item) >= o.StockCap) return false;
+            if (econ.Market.Stock(o.Input) <= 0) return false;
+            return AffordableInput(world, c, o, data.Economy.Production.InputReserveDays, data.Economy.MealsPerDay) >= 1;
+        }
+
+        /// <summary>
+        /// 재료 장보기 완료 (L18, 13.6 장보기): stalls.shopInputHours시간치 산출(재고 상한까지 남은 자리만큼)에 드는 재료에서
+        /// 재료 몫을 뺀 만큼 산다. 산출 확정 때의 구매처럼 팔 자리가 없는 몫은 사지 않는다. 산 수.
+        /// </summary>
+        public static int ShopInput(World world, GameData data, Character c)
+        {
+            var o = InputJob(data, c);
+            if (o == null || world.Economy == null) return 0;
+            float units = o.PerHour * data.Economy.Stalls.ShopInputHours;
+            if (o.StockCap > 0) units = Math.Min(units, Math.Max(0, o.StockCap - world.Economy.Market.Stock(o.Item)));
+            float need = units * o.InputPerOutput - c.InputCredit;
+            return need > 0f ? BuyInput(world, c, o, need, data.Economy.Production.InputReserveDays, data.Economy.MealsPerDay) : 0;
         }
 
         static float Clamp(float v, float min, float max) => v < min ? min : v > max ? max : v;
