@@ -54,7 +54,7 @@ namespace Talehold.View.BattleProto
 
             _siege = new GameObject("SiegeScreen").AddComponent<Trial.SiegeScreen>(); // 방법 B: 4방향 쿼터뷰 웨이브 방어 (F10)
             _siege.transform.SetParent(transform, false);
-            _siege.Build(runner, figures, cam, residents, hudCanvas, _trial.Config);
+            _siege.Build(runner, figures, cam, residents, hudCanvas, _trial.Config, art.rendererIndex);
 
             _dateTool = new GameObject("DebugDateTool").AddComponent<DebugDateTool>(); // 임시 디버그: 날짜·웨이브로 건너뛰기 (` 또는 F11)
             _dateTool.transform.SetParent(transform, false);

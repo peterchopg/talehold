@@ -18,7 +18,7 @@ namespace Talehold.View.BattleProto.Trial
     /// 규칙은 SiegeSim(샌드박스)이 정하고, 이 화면은 읽어 그리기만 한다. 열려 있는 동안 Talehold 시간은 멈추고 주민 인물은 숨긴다.
     /// 수치: StreamingAssets/Proto/siege.json (직업·특성·날씨·재앙·대사는 trial.json).
     /// </summary>
-    public sealed class SiegeScreen : MonoBehaviour
+    public sealed partial class SiegeScreen : MonoBehaviour
     {
         static readonly Color AllyBar = new Color(0.45f, 0.8f, 0.4f), EnemyBar = new Color(0.9f, 0.32f, 0.28f);
         static readonly Color WallBar = new Color(0.85f, 0.7f, 0.4f), KeepBar = new Color(0.55f, 0.65f, 0.95f), BarricadeBar = new Color(0.7f, 0.5f, 0.3f), WarnBar = new Color(1f, 0.55f, 0.2f);
@@ -58,8 +58,9 @@ namespace Talehold.View.BattleProto.Trial
         public bool Open { get; private set; }
         public bool InWave => _sim != null && !_sim.Over;
 
-        public void Build(SimRunner runner, BattleFigures figures, Main3DCamera cam, Main3DResidents residents, Canvas hudCanvas, TrialConfig sharedConfig)
+        public void Build(SimRunner runner, BattleFigures figures, Main3DCamera cam, Main3DResidents residents, Canvas hudCanvas, TrialConfig sharedConfig, int rendererIndex = -1)
         {
+            _rendererIndex = rendererIndex;
             _runner = runner;
             _data = runner.Data;
             _figures = figures;
@@ -298,6 +299,7 @@ namespace Talehold.View.BattleProto.Trial
 
         void EndWave()
         {
+            EndFronts();
             _sim = null;
             ClearFigures();
             foreach (var f in _fxObjects) if (f.t != null) Destroy(f.t.gameObject);
@@ -346,13 +348,15 @@ namespace Talehold.View.BattleProto.Trial
             for (int i = 0; i < _sim.Sectors.Count; i++)
             {
                 var sec = _sim.Sectors[i];
-                Btn(_root, "Focus" + i, sec.Name + " 보기", new Vector2(0f, 1f), new Vector2(20f, fy), new Vector2(170f, 38f), () => Focus(sec), 15);
+                int k = i;
+                Btn(_root, "Focus" + i, $"{i + 1} {sec.Name} 자세히", new Vector2(0f, 1f), new Vector2(20f, fy), new Vector2(190f, 38f), () => OpenDetail(k), 15);
                 fy -= 44f;
             }
-            Btn(_root, "FocusKeep", "성채 보기", new Vector2(0f, 1f), new Vector2(20f, fy), new Vector2(170f, 38f), () => FocusKeep(0.6f), 15);
+            Btn(_root, "FocusKeep", "전황판 · 성채 보기", new Vector2(0f, 1f), new Vector2(20f, fy), new Vector2(190f, 38f), () => { CloseDetail(); FocusKeep(0.6f); }, 15);
 
             var cardsPanel = UiKit.Panel(_root, "Cards");
-            cardsPanel.Place(new Vector2(1f, 1f), new Vector2(-20f, -90f), new Vector2(460f, 700f));
+            cardsPanel.Place(new Vector2(1f, 1f), new Vector2(-20f, -90f), new Vector2(460f, 560f));
+            _cardsPanel = cardsPanel;
             var ci = UiKit.Inner(cardsPanel);
             var ct = UiKit.Text(ci, "Title", 19, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
             ct.text = "판정 기록 — 날씨 + 특성 + 확률";
@@ -361,9 +365,11 @@ namespace Talehold.View.BattleProto.Trial
             _cards.Fill(10, 10, 10, 44);
 
             var logPanel = UiKit.Panel(_root, "Log");
-            logPanel.Place(new Vector2(0f, 0f), new Vector2(20f, 20f), new Vector2(700f, 220f));
+            logPanel.Place(new Vector2(0f, 0f), new Vector2(20f, 20f), new Vector2(520f, 318f));
+            _logPanel = logPanel;
             _logText = UiKit.Text(UiKit.Inner(logPanel), "Text", 15, UiTheme.Ink, TextAnchor.LowerLeft);
             _logText.rectTransform.Fill(14, 10, 14, 10);
+            BuildFronts();
         }
 
         void Update()
@@ -395,6 +401,7 @@ namespace Talehold.View.BattleProto.Trial
             DrawBubbles();
             DrawCards();
             DrawTop();
+            UpdateFronts();
             if (_sim.Over && _result == null) StartCoroutine(ShowResult());
         }
 
@@ -587,7 +594,7 @@ namespace Talehold.View.BattleProto.Trial
                     continue;
                 }
                 if (!_figs.TryGetValue(kv.Key.Unit.Id, out var f)) continue;
-                var screen = _cam.Camera.WorldToScreenPoint(f.Root.position + Vector3.up * (f.Height + 1.0f));
+                var screen = ActiveCamera.WorldToScreenPoint(f.Root.position + Vector3.up * (f.Height + 1.0f));
                 bool inside = RectTransformUtility.ScreenPointToLocalPointInRectangle(_bubbles, new Vector2(screen.x, screen.y), null, out var local);
                 kv.Value.gameObject.SetActive(inside && screen.z > 0f);
                 kv.Value.anchoredPosition = local + new Vector2(0f, 22f);
@@ -660,6 +667,9 @@ namespace Talehold.View.BattleProto.Trial
         {
             _result = UiKit.Rect("ResultHolder", _root);
             yield return new WaitForSecondsRealtime(1.5f);
+            CloseDetail();
+            if (_overview != null) _overview.gameObject.SetActive(false);
+            foreach (var v in _fronts) if (v.Cam != null) v.Cam.enabled = false;
             var sim = _sim;
             int wave = sim.Wave;
             var walls = string.Join(" · ", sim.Sectors.Select(s => s.Breached ? s.Name + " 붕괴" : $"{s.Name} {Mathf.RoundToInt(s.WallHp)}"));
