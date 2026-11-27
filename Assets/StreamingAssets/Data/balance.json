@@ -208,7 +208,7 @@
     "wallHeight": 0.5, "towerHeight": 1.5, "buildingHeight": 0.95, "roofHeight": 0.65, "buildingReach": 2, "plazaRadius": 2, "fieldRadius": 2,
     "yards": [
       { "place": "training_ground", "ground": "sand", "halfWidth": 5, "halfHeight": 3, "fence": true },
-      { "place": "market", "ground": "cobble", "halfWidth": 4, "halfHeight": 2, "fence": false }
+      { "place": "market", "ground": "cobble", "halfWidth": 5, "halfHeight": 5, "fence": false }
     ],
     "grass": "7EA35C", "grassOutside": "5E7A4A", "path": "B99C6E", "stone": "A39D90", "paving": "B8B1A2", "field": "8C6B45", "wall": "D9CBB0",
     "roofDefault": "9A5B3E", "enemy": "7E2B27",
@@ -230,10 +230,9 @@
     "props": {
       "wallKinds": ["fence"],
       "solidKinds": ["barrel", "crate", "sack", "table", "anvil", "fountain", "vegcrate", "produce_cart", "archery_target"],
-      "margin": 6, "treeOutside": 0.3, "treeInside": 0.06, "treeClear": 2, "treeScaleMin": 0.85, "treeScaleMax": 1.2,
+      "margin": 6, "treeOutside": 0.3, "treeInside": 0.02, "treeClear": 2, "treeScaleMin": 0.85, "treeScaleMax": 1.2,
       "cropsPerTile": 2, "nearRadius": 2,
       "near": {
-        "market": ["vegcrate", "produce_cart", "sack", "barrel"],
         "training_ground": ["archery_target", "archery_target", "barrel"],
         "gather_site": ["crate", "sack"]
       },
