@@ -229,6 +229,14 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 00e622ae1ffb0dd419cb75cf40f9c34c, type: 3}
     material: {fileID: 2100000, guid: 870ee45d88d164845ac4ae03cac4f876, type: 2}
     night: {fileID: 0}
+  - id: stall_empty
+    prefab: {fileID: 919132149155446097, guid: b7639a551e5f92f4281e05936b957b9f, type: 3}
+    material: {fileID: 2100000, guid: 741b6a57d640ffa43b691e5088e4c018, type: 2}
+    night: {fileID: 0}
+  - id: breadbasket
+    prefab: {fileID: 919132149155446097, guid: 74d436653f9d8d34a8bf93a24bb6f3fa, type: 3}
+    material: {fileID: 2100000, guid: 8d1cbd83d69d3b2479f3b8401ef901d6, type: 2}
+    night: {fileID: 0}
   - id: hand_mug
     prefab: {fileID: 919132149155446097, guid: b6d48a4a27391184ab3ac4fab281aa0b, type: 3}
     material: {fileID: 2100000, guid: 66b4f70450b52994daf4e2135b00a61d, type: 2}

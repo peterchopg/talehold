@@ -75,8 +75,8 @@ namespace Talehold.Tests
                     Assert.IsFalse(vendor[0].Serves(Place, nameof(Activity.Shopping)), "상인 자리에서는 사지 않는다");
                     foreach (var cs in customers)
                     {
-                        Assert.Less((vendor[0].Tile.Y - body.Y) * (cs.Tile.Y - body.Y), 0, "상인과 손님은 노점 앞뒤에 마주 선다");
-                        Assert.AreEqual(System.Math.Sign(body.Y - cs.Tile.Y), cs.Facing.Y, "손님은 노점을 본다");
+                        Assert.Less((vendor[0].Tile.X - body.X) * (cs.Tile.X - body.X), 0, "상인과 손님은 노점 양옆에 마주 선다(단계 16: 차양에 가리지 않게)");
+                        Assert.AreEqual(System.Math.Sign(body.X - cs.Tile.X), cs.Facing.X, "손님은 노점을 본다");
                         Assert.IsTrue(cs.Serves(Place, nameof(Activity.Eating)), "날식량은 손님 자리에서 먹는다");
                     }
                     foreach (var s in vendor.Concat(customers))
@@ -85,10 +85,13 @@ namespace Talehold.Tests
                         Assert.IsNotNull(w.Map.Pathfinder.FindPath(from, s.Tile), $"Lv{level} 자리 {s.Tile}에 갈 수 있다");
                         Assert.IsTrue(taken.Add(s.Tile), $"Lv{level} 자리 {s.Tile}가 겹치지 않는다");
                     }
-                    if (level == 3 && w.Map.Def.Furniture[stall].Flip)
-                        Assert.Less(customers[0].Tile.Y, body.Y, "남쪽 줄(뒤집은) 노점의 손님은 광장 가운데(북쪽)에 선다");
                 }
-                if (level == 3) Assert.AreEqual(3, stalls.Count(i => w.Map.Def.Furniture[i].Flip), "Lv3 남쪽 줄 3개를 뒤집는다");
+                var merchant = w.Economy.Stalls.MerchantSpot(w);
+                Assert.IsTrue(merchant.HasValue, $"Lv{level} 상인 마차 자리");
+                Assert.IsTrue(w.Map.Grid.IsWalkable(merchant.Value), "마차 자리는 걸을 수 있다");
+                Assert.IsNotNull(w.Map.Pathfinder.FindPath(from, merchant.Value), "마차 자리에 갈 수 있다");
+                Assert.IsFalse(taken.Contains(merchant.Value), "마차 자리는 노점 자리와 겹치지 않는다");
+                Assert.AreEqual(1, w.Map.Def.Furniture.Count(f => f.Type == "price_board" && f.Place == Place), $"Lv{level} 가격판 1개");
             }
         }
 

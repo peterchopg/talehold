@@ -132,6 +132,7 @@ namespace Talehold.View.Main3D
             _overlay = new GameObject("Overlay 3D").AddComponent<Main3DOverlay>();
             _overlay.transform.SetParent(transform, false);
             _overlay.Build(world, _residents, _bubbles.Board, _cfg);
+            _overlay.PriceBoardAt = () => _map.PriceBoardAnchor; // 가격판 글자판 (13.6 장터 단계 16)
 
             _feed = Make<FeedPanel>("Feed"); _feed.Build(world, data, _markers, _cam.Camera);
             _portraits = Make<PortraitPanel>("Portraits"); _portraits.Build(world, data, _markers, _cam.Camera);
@@ -202,6 +203,7 @@ namespace Talehold.View.Main3D
             _map.UpdateConstruction(_runner.World); // 공사 단계가 바뀔 때만 다시 짓는다(09 9.0.6 공사)
             FocusNewConstruction(_runner.World);
             _map.UpdateRacks(_runner.World); // 걸이에 남은 도구(20.3 1b단계)
+            _map.UpdateStalls(_runner.World); // 좌판 위 물건(13.6 장터 단계 16)
             _map.UpdatePiles(_runner.World); // 수확 더미(20.4 2단계)
             _map.UpdateFarm(_runner.World); // 밭 칸 모양(21.5 묶음 2)
             _map.UpdateStock(_runner.World); // 재고 그릇(21.5 묶음 3)

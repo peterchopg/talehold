@@ -32,6 +32,47 @@ namespace Talehold.View.Main3D
         }
 
         /// <summary>
+        /// 좌판 위 물건 (13.6 장터 단계 16): 품목별 재고에서 칸마다 놓을 소품. 단계 낮은 것부터 품목을 번갈아 채운다
+        /// (식량 40·자재 3이면 양배추·판자·빵 바구니). 칸이 다 차면 멈춘다. 재고가 없으면 빈 좌판.
+        /// </summary>
+        public static List<(int slot, string model, float height)> StallGoods(Main3DConfig.StallGoodsLook look, IReadOnlyDictionary<string, int> stock)
+        {
+            var list = new List<(int, string, float)>();
+            if (look?.items == null || look.slots == null) return list;
+            int maxSteps = 0;
+            foreach (var it in look.items) maxSteps = Mathf.Max(maxSteps, it.steps.Length);
+            for (int level = 0; level < maxSteps; level++)
+                foreach (var it in look.items)
+                {
+                    if (list.Count >= look.slots.Length) return list;
+                    if (level >= it.steps.Length) continue;
+                    var step = it.steps[level];
+                    int have = stock != null && stock.TryGetValue(it.item, out var n) ? n : 0;
+                    if (have >= step.min && step.min > 0) list.Add((list.Count, step.model, step.height));
+                }
+            return list;
+        }
+
+        /// <summary>
+        /// 가격판 글자 (13.6 장터 단계 16): 제목 "오늘 식량 N닢", 본문 기본가 대비 "▲ ×1.5 모자람" / "▼ ×0.5 넘침" / "제값".
+        /// hover면 "재고 S / 목표 T"를 더한다.
+        /// </summary>
+        public static (string title, string body) PriceBoardText(string itemName, int price, int basePrice, int stock, int target, bool hover)
+        {
+            string title = $"오늘 {itemName} {price}닢";
+            string body;
+            if (basePrice <= 0 || price == basePrice) body = "제값";
+            else
+            {
+                float ratio = price / (float)basePrice;
+                string r = ratio.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                body = price > basePrice ? $"▲ ×{r} 모자람" : $"▼ ×{r} 넘침";
+            }
+            if (hover) body += $"\n재고 {stock} / 목표 {target}";
+            return (title, body);
+        }
+
+        /// <summary>
         /// 누운 몸 맞추기(09-resident-motion-3d L4_Sleep): 루트 기준 머리·발 위치에서, 몸 축(발 → 머리)이 headDir을 보게 하는
         /// 루트 방향(도)과 루트 기준 몸 중심(수평). 축이 너무 짧으면 방향이 NaN.
         /// </summary>

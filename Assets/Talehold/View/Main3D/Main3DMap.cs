@@ -571,8 +571,10 @@ namespace Talehold.View.Main3D
         void PlaceFurniture(MapDef map)
         {
             var outdoor = Group(_dynamic, "Furniture");
+            int furnitureIndex = -1;
             foreach (var f in map.Furniture)
             {
+                furnitureIndex++; // Sim 자리의 FurnitureIndex와 같은 맵 가구 순서 (13.6 좌판 주인)
                 if (f.Pos == null || f.Pos.Length < 2) continue;
                 FurnitureDef def = null;
                 foreach (var d in FurnitureDefs) if (d.Id == f.Type) { def = d; break; }
@@ -618,6 +620,16 @@ namespace Talehold.View.Main3D
                     continue;
                 }
                 float height = _cfg.FurnitureHeight(f.Type, size[1]);
+                // 좌판(13.6 장터 단계 16): 빈 노점 모델에 그 노점 좌판 주인의 물건을 얹는다(UpdateStalls)
+                var goods = _cfg.stallGoods;
+                if (goods != null && goods.furniture == f.Type && goods.emptyModel != null && _art.Find(goods.emptyModel) != null)
+                {
+                    var stallGo = Place(parent, goods.emptyModel, pos, yaw, height);
+                    AddHandle(stallGo, f.Source, f.Type, f.Place, goods.emptyModel, tile, height);
+                    _stalls.Add(new StallView { FurnitureIndex = furnitureIndex, Root = stallGo.transform, Yaw = yaw, Pos = pos });
+                    continue;
+                }
+                if (_cfg.priceBoard != null && _cfg.priceBoard.furniture == f.Type) _priceBoardAt = pos;
                 var stockLook = StockOfFurniture(f.Type, f.Place);
                 var go = stockLook != null
                     ? PlaceStock(parent, stockLook, stockLook.HolderOf(f.Type), StockPlace(map, f.Place), tile, pos, yaw, height, true)
@@ -629,6 +641,59 @@ namespace Talehold.View.Main3D
                     AttachFixed(map, go, f.Source, f.Type, f.Place, id, origin, pos, height,
                         t => room != null && DecorPlanner.IsFloor(room, t), tile);
                 else AddHandle(go, f.Source, f.Type, f.Place, id ?? f.Type, tile, height);
+            }
+        }
+
+        // ───────── 좌판·가격판 (13.6 장터 단계 16) ─────────
+
+        sealed class StallView
+        {
+            public int FurnitureIndex;
+            public Transform Root;
+            public float Yaw;
+            public Vector3 Pos;
+            public string Shown;
+            public readonly List<GameObject> Items = new List<GameObject>();
+        }
+        readonly List<StallView> _stalls = new List<StallView>();
+        Vector3? _priceBoardAt;
+        int? _stallPreview;
+
+        /// <summary>가격판 글자판을 띄울 세계 위치(가격판 가구 위 lift). 가격판이 없으면 null.</summary>
+        public Vector3? PriceBoardAnchor => _priceBoardAt.HasValue && _cfg.priceBoard != null ? _priceBoardAt.Value + Vector3.up * _cfg.priceBoard.lift : (Vector3?)null;
+
+        /// <summary>캡처 도구 전용: 모든 좌판이 품목마다 이 재고를 가진 것처럼 보이게 한다(null이면 Sim). Sim은 바꾸지 않는다.</summary>
+        public void PreviewStalls(int? amount) { _stallPreview = amount; foreach (var s in _stalls) s.Shown = null; }
+
+        /// <summary>노점마다 오늘 좌판 주인이 맡긴 노점 품목 재고에 맞춰 판매대 소품을 놓는다. 바뀐 노점만 다시 놓는다.</summary>
+        public void UpdateStalls(Talehold.Sim.Core.World world)
+        {
+            var look = _cfg?.stallGoods;
+            var econ = world?.Economy;
+            if (look == null || econ == null || _stalls.Count == 0) return;
+            foreach (var s in _stalls)
+            {
+                var stock = new Dictionary<string, int>();
+                Talehold.Sim.Core.CharacterId? owner = null;
+                foreach (var o in econ.Stalls.Owners) if (o.Furniture == s.FurnitureIndex) owner = o.Owner;
+                foreach (var it in look.items)
+                    stock[it.item] = _stallPreview ?? (owner.HasValue ? econ.Market.StockOf(owner.Value, it.item) : 0);
+                var goods = Main3DPlan.StallGoods(look, stock);
+                string key = string.Join(",", goods.ConvertAll(g => g.model));
+                if (key == s.Shown || s.Root == null) continue;
+                s.Shown = key;
+                foreach (var go in s.Items) if (go != null) Main3DPlan.Kill(go);
+                s.Items.Clear();
+                var rot = Quaternion.Euler(0, s.Yaw, 0);
+                foreach (var (slot, model, height) in goods)
+                {
+                    var local = new Vector3(look.slots[slot], 0f, look.depth);
+                    var p = s.Pos + rot * local + Vector3.up * look.counterHeight;
+                    var go = Place(s.Root.parent, model, p, s.Yaw, height);
+                    if (go == null) continue;
+                    go.transform.SetParent(s.Root, true);
+                    s.Items.Add(go);
+                }
             }
         }
 

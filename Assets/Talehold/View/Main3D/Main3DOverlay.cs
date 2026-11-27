@@ -34,6 +34,10 @@ namespace Talehold.View.Main3D
         /// <summary>마우스를 올린 주민(07 7.3 마우스 올림 강조): 이름표를 띄운다.</summary>
         public CharacterId? Hovered;
 
+        /// <summary>가격판 글자판을 띄울 세계 위치 (13.6 장터 단계 16). 없으면 null.</summary>
+        public System.Func<Vector3?> PriceBoardAt;
+        Slot _price;
+
         /// <summary>머리 위 경고를 띄울 주민(07 7.3 Main3D 1층: 초상화 목록의 경고와 같은 규칙).</summary>
         public System.Func<IEnumerable<CharacterId>> Warned;
 
@@ -46,6 +50,32 @@ namespace Talehold.View.Main3D
             gameObject.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             _name = MakeSlot("Name", 15, 0);
             _hoverName = MakeSlot("HoverName", 14, 0);
+            _price = MakeSlot("PriceBoard", 14, 13);
+        }
+
+        /// <summary>가격판 (13.6 장터 단계 16): 오늘 값·기본가 대비 배율, 마우스를 올리면 재고/목표. 카메라가 멀면 숨긴다.</summary>
+        void RefreshPriceBoard(Main3DCamera cam, List<Rect> taken)
+        {
+            var look = _config?.priceBoard;
+            var econ = _world.Economy;
+            var at = PriceBoardAt?.Invoke();
+            bool show = look != null && econ != null && at.HasValue && cam.Zoom01 <= look.showZoom && _world.Run.Phase == RunPhase.Life;
+            Vector3 sp = show ? cam.ToScreen(at.Value) : Vector3.zero;
+            if (!show || sp.z <= 0f) { _price.Root.gameObject.SetActive(false); return; }
+            const float w = 150f, h = 50f, hh = 68f;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            bool hover = mouse != null && new Rect(sp.x - w / 2, sp.y, w, hh).Contains(mouse.position.ReadValue());
+            int price = econ.Price(_world, look.item);
+            int basePrice = econ.Def.Prices.TryGetValue(look.item, out var bp) ? bp : price;
+            string name = look.item == Talehold.Data.ItemIds.Food ? "식량" : look.item;
+            var (title, body) = Main3DPlan.PriceBoardText(name, price, basePrice, econ.Market.Stock(look.item), econ.FoodTarget(_world), hover);
+            float height = hover ? hh : h;
+            _price.Root.sizeDelta = new Vector2(w, height);
+            _price.Root.anchoredPosition = new Vector2(sp.x, sp.y);
+            _price.Title.text = title;
+            _price.Body.text = body;
+            _price.Root.gameObject.SetActive(true);
+            taken.Add(new Rect(sp.x - w / 2, sp.y, w, height));
         }
 
         Slot MakeSlot(string name, int titleSize, int bodySize)
@@ -169,6 +199,7 @@ namespace Talehold.View.Main3D
             for (int i = used; i < _slots.Count; i++) _slots[i].Root.gameObject.SetActive(false);
 
             bool showInjuries = _world.Run.Phase == RunPhase.Life;
+            RefreshPriceBoard(cam, taken);
             RefreshInjuries(cam, selected, taken, showInjuries);
 
             // 고른 주민과 말풍선이 있는 주민의 경고는 기존대로 감춘다.

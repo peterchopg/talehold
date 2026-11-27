@@ -501,6 +501,31 @@ namespace Talehold.View.Main3D
             var runner = boot.Runner;
             var world = runner.World;
             runner.Paused = true;
+            // 낮 장터(단계 16): 가격판 글자판과 좌판 물건 단계 미리보기(0·12·40)
+            Vector3 sum = Vector3.zero; int n = 0; // 시장 가구 가운데(마당 시설이라 건물 영역이 없다)
+            foreach (var f in world.Map.Def.Furniture)
+                if (f.Place == "market" && f.Pos != null && f.Pos.Length >= 2) { sum += World3D.World3dPlan.ToWorld(f.Pos[0], f.Pos[1]); n++; }
+            if (n > 0)
+            {
+                cam.Target = sum / n; cam.Yaw = 25; cam.SetZoom01(0.22f);
+                yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("market_day");
+                foreach (var amount in new[] { 0, 12, 40 })
+                {
+                    boot.MapView.PreviewStalls(amount);
+                    boot.MapView.UpdateStalls(world);
+                    cam.SetZoom01(0.1f);
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Shot("stall_goods_" + amount);
+                    foreach (var f in world.Map.Def.Furniture) // 첫 노점을 가까이
+                        if (f.Type == "stall" && f.Pos != null) { cam.Target = World3D.World3dPlan.ToWorld(f.Pos[0], f.Pos[1]) + Vector3.up * 0.8f; break; }
+                    cam.Yaw = 60; cam.SetZoom01(0f);
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Shot("stall_goods_front_" + amount);
+                    cam.Yaw = 25; cam.Target = sum / n;
+                }
+                boot.MapView.PreviewStalls(null);
+            }
             bool vend = false, shop = false;
             for (int k = 0; k < 4 * 24 * 60 && !(vend && shop); k++)
             {

@@ -275,10 +275,10 @@
     "name": "노점",
     "activities": ["Vending", "Shopping", "Eating"],
     "seats": [
-      { "offset": [0, 1], "facing": "N", "activities": ["Shopping", "Eating"] },
-      { "offset": [-1, 1], "facing": "N", "activities": ["Shopping", "Eating"] },
-      { "offset": [1, 1], "facing": "N", "activities": ["Shopping", "Eating"] },
-      { "offset": [0, -1], "facing": "S", "activities": ["Vending"] }
+      { "offset": [1, 0], "facing": "W", "activities": ["Shopping", "Eating"] },
+      { "offset": [1, -1], "facing": "W", "activities": ["Shopping", "Eating"] },
+      { "offset": [1, 1], "facing": "W", "activities": ["Shopping", "Eating"] },
+      { "offset": [-1, 0], "facing": "E", "activities": ["Vending"] }
     ],
     "look": {
       "size": [
@@ -288,6 +288,20 @@
       ],
       "color": "B08A55",
       "model": "bar_counter"
+    }
+  },
+  {
+    "id": "price_board",
+    "name": "가격판",
+    "activities": [],
+    "seats": [],
+    "look": {
+      "size": [
+        0.6,
+        1.6,
+        0.3
+      ],
+      "color": "8C6B45"
     }
   },
   {
