@@ -50,6 +50,12 @@ namespace Talehold.View.Main3D
             cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_default");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotSleep") >= 0)
+            {
+                yield return SleepShots(boot, cam);
+                Application.Quit();
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotTrain") >= 0)
             {
                 yield return TrainShots(boot, cam);
@@ -586,6 +592,42 @@ namespace Talehold.View.Main3D
                 }
             }
             Debug.Log("[TrainShot] 검 연습하는 주민을 찾지 못했다");
+        }
+
+        /// <summary>
+        /// 잠자기 캡처 (09-resident-motion-3d L4_Sleep, `-main3dShotSleep`): 새벽 1시까지 돌리고 실내를 모두 연 뒤,
+        /// Sleep 계열 동작을 재생하는 주민을 가까이 두 방향에서 찍는다(최대 넷).
+        /// </summary>
+        IEnumerator SleepShots(Main3DBootstrap boot, Main3DCamera cam)
+        {
+            var runner = boot.Runner;
+            var world = runner.World;
+            runner.Paused = true;
+            int toNight = ((25 * 60) - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
+            for (int k = 0; k < toNight; k++) world.Tick();
+            for (int k = 0; k < 3; k++) { world.Tick(); yield return null; } // 보간이 직전 위치에서 걷기로 남지 않게 한 틱씩
+            foreach (var p in boot.MapView.InteriorPlaces) boot.MapView.SetOpen(p, true);
+            yield return new WaitForSecondsRealtime(1f);
+            int n = 0;
+            foreach (var c in world.Characters.Present())
+            {
+                string clip = boot.Residents.ClipOf(c.Id);
+                if (clip == null || !clip.StartsWith("Sleep")) continue;
+                var at = boot.Residents.PositionOf(c.Id);
+                if (!at.HasValue) continue;
+                Debug.Log($"[SleepShot] {c.Name} 클립 {clip} 위치 {at.Value} 엉덩이 높이 {boot.Residents.HipsY(c.Id):F2}");
+                cam.Target = at.Value; cam.SetZoom01(0f);
+                for (int yaw = 0; yaw < 2; yaw++)
+                {
+                    cam.Yaw = 25 + yaw * 90;
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    yield return Shot($"sleep_{n}_{yaw}");
+                }
+                if (++n >= 4) break;
+            }
+            if (n == 0)
+                foreach (var c in world.Characters.Present())
+                    Debug.Log($"[SleepShot] 못 찾음: {world.Clock.Day}일 {world.Clock.Hour}시 {c.Name} 클립 {boot.Residents.ClipOf(c.Id)} 행동 {c.Action?.Def?.Id}");
         }
 
         IEnumerator WhyShots(Main3DBootstrap boot, Main3DCamera cam)
