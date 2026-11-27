@@ -27,6 +27,7 @@ namespace Talehold.View.BattleProto
         FieldBattle _field;
         Trial.TrialScreen _trial;
         Trial.SiegeScreen _siege;
+        DebugDateTool _dateTool;
         Text _label;
         float _labelUntil;
 
@@ -54,6 +55,10 @@ namespace Talehold.View.BattleProto
             _siege = new GameObject("SiegeScreen").AddComponent<Trial.SiegeScreen>(); // 방법 B: 4방향 쿼터뷰 웨이브 방어 (F10)
             _siege.transform.SetParent(transform, false);
             _siege.Build(runner, figures, cam, residents, hudCanvas, _trial.Config);
+
+            _dateTool = new GameObject("DebugDateTool").AddComponent<DebugDateTool>(); // 임시 디버그: 날짜·웨이브로 건너뛰기 (` 또는 F11)
+            _dateTool.transform.SetParent(transform, false);
+            _dateTool.Build(runner);
 
             var go = new GameObject("BattleProto Label", typeof(RectTransform));
             go.transform.SetParent(transform, false);

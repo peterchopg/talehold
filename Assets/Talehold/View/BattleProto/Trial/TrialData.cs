@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Talehold.View.BattleProto.Trial
 {
@@ -94,6 +95,63 @@ namespace Talehold.View.BattleProto.Trial
         public List<string> Lines { get; set; } = new List<string>();
     }
 
+    /// <summary>분대 전략(전투 전 선택). 상성: Beats에 적힌 전략을 상대로 이긴다.</summary>
+    public sealed class TrialStrategyDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        /// <summary>이 전략에 상성 우위인 상대 전략 ID.</summary>
+        public string Beats { get; set; }
+        /// <summary>공격 보정(+0.2 = +20%). RangedAtk는 원거리(사거리 2.5m 초과)에만 더한다.</summary>
+        public float Atk { get; set; }
+        public float RangedAtk { get; set; }
+        /// <summary>받는 피해 배율.</summary>
+        public float Taken { get; set; } = 1f;
+        public float Speed { get; set; } = 1f;
+        public float Heal { get; set; } = 1f;
+        /// <summary>원거리 사거리 +m.</summary>
+        public float Range { get; set; }
+        public float Morale { get; set; }
+        /// <summary>시작 6초 은신.</summary>
+        public bool Stealth { get; set; }
+        /// <summary>돌발 사건 룰렛에서 '방어' 칸 가중치 +.</summary>
+        public float WheelSuccess { get; set; }
+        /// <summary>적이 고를 때: 분대에 이 직업이 한 명 있을 때마다 가중치 +1.</summary>
+        public List<string> Prefer { get; set; } = new List<string>();
+    }
+
+    /// <summary>
+    /// 돌발 사건(전투 중 창). Bad/Good 효과: hurt(피해, 최대 체력 비율) · stun(기절 초) · weaken(공격 −) · rage(공격 +) · mend(회복) · rally(사기) · spawn(적 증원 수).
+    /// Bad는 우리에게 불리하게, Good은 우리에게 유리하게 쓴다. Counters: "class:id" · "trait:id"(인원수만큼, 최대 3) · "defense:id" · "weather:id" · "strategy:id" · "bond:friends" → 방어 가중치(음수면 실패 쪽).
+    /// </summary>
+    public sealed class TrialIncidentDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public Dictionary<string, float> WeatherWeight { get; set; } = new Dictionary<string, float>();
+        public string Bad { get; set; }
+        public float BadPower { get; set; }
+        public float BadSeconds { get; set; }
+        public string BadText { get; set; }
+        public string Good { get; set; }
+        public float GoodPower { get; set; }
+        public float GoodSeconds { get; set; }
+        public string GoodText { get; set; }
+        public Dictionary<string, float> Counters { get; set; } = new Dictionary<string, float>();
+    }
+
+    /// <summary>룰렛 칸. BadScale·GoodScale: 사건의 나쁜·좋은 효과를 몇 배로 적용하나.</summary>
+    public sealed class TrialOutcomeDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public float Weight { get; set; }
+        public float BadScale { get; set; }
+        public float GoodScale { get; set; }
+    }
+
     public sealed class TrialConfig
     {
         // 전장
@@ -174,6 +232,19 @@ namespace Talehold.View.BattleProto.Trial
         public float GainRodChance { get; set; } = 0.3f;
         public float GainCowardChance { get; set; } = 0.2f;
         public int SquadSize { get; set; } = 4;
+
+        // 전략·돌발 사건 (전투 전 전략 선택, 선전포고, 전투 중 룰렛)
+        public float CounterAtk { get; set; } = 0.15f;
+        public float CounteredAtk { get; set; } = -0.1f;
+        public float CounterWheel { get; set; } = 1f;
+        public bool IncidentsEnabled { get; set; } = true;
+        public float IncidentFirst { get; set; } = 12f;
+        public float IncidentInterval { get; set; } = 14f;
+        public float IncidentChance { get; set; } = 0.55f;
+        public int IncidentMax { get; set; } = 3;
+        /// <summary>방어 가중치 v(양수) → 방어 +v, 대성공 +v×이 값. 음수면 실패 +|v|, 대실패 +|v|×이 값.</summary>
+        public float WheelEdgeShare { get; set; } = 0.5f;
+        public float GamblerWheel { get; set; } = 1f;
         /// <summary>요새 레벨(1부터) → 분대 수.</summary>
         public List<int> SquadsByLevel { get; set; } = new List<int>();
 
@@ -188,10 +259,26 @@ namespace Talehold.View.BattleProto.Trial
         public List<TrialEnemyDef> Enemies { get; set; } = new List<TrialEnemyDef>();
         public List<TrialDefenseDef> Defenses { get; set; } = new List<TrialDefenseDef>();
         public List<TrialLineDef> Lines { get; set; } = new List<TrialLineDef>();
+        public List<TrialStrategyDef> Strategies { get; set; } = new List<TrialStrategyDef>();
+        public List<TrialIncidentDef> Incidents { get; set; } = new List<TrialIncidentDef>();
+        public List<TrialOutcomeDef> Outcomes { get; set; } = new List<TrialOutcomeDef>();
 
         public TrialClassDef Class(string id) => Classes.Find(c => c.Id == id);
         public TrialWeatherDef Weather(string id) => Weathers.Find(w => w.Id == id);
         public string TraitName(string id) => Traits.Find(t => t.Id == id)?.Name ?? id;
+        public TrialStrategyDef Strategy(string id) => Strategies.Find(t => t.Id == id);
+
+        /// <summary>예전 trial.json에 새 목록(전략·돌발 사건·룰렛·대사)이 없으면 기본값으로 채운다.</summary>
+        public TrialConfig EnsureDefaults()
+        {
+            var d = CreateDefault();
+            if (Strategies.Count == 0) Strategies.AddRange(d.Strategies);
+            if (Incidents.Count == 0) Incidents.AddRange(d.Incidents);
+            if (Outcomes.Count == 0) Outcomes.AddRange(d.Outcomes);
+            foreach (var trig in d.Lines.Select(l => l.Trigger).Distinct().ToList())
+                if (!Lines.Any(l => l.Trigger == trig)) Lines.AddRange(d.Lines.Where(l => l.Trigger == trig));
+            return this;
+        }
 
         static Dictionary<string, float> A(params object[] kv)
         {
@@ -316,6 +403,72 @@ namespace Talehold.View.BattleProto.Trial
                 L("weather_clear", null, "하늘이 갰다!", "잘 보인다, 겨눠!"),
                 L("victory", null, "이겼다!", "시험을 통과했다!"),
                 L("defeat", null, "물러나라… 다음엔 꼭.", "여기까지인가…"),
+                // 선전포고와 전투 전 대화 ({0} 말하는 사람, {1} 상대)
+                L("declare", null, "나는 {0}. 너희 요새는 오늘 무너진다!", "항복하라, {1}. 아니면 시체로 남을 것이다.", "이 땅은 우리 것이다. 칼을 뽑아라!", "겁쟁이들의 요새여, 문을 열어라!"),
+                L("declare", "paladin", "빛은 이미 너희를 버렸다, {1}.", "타락한 맹세의 무게를 느껴 보아라."),
+                L("declare", "summoner", "죽음은 끝이 아니지. 너희도 곧 알게 될 것이다.", "오늘 밤, 내 군단이 늘어나겠군."),
+                L("declare", "lancer", "늑대들이 굶주렸다. 길을 비켜라!", "한 번의 돌격으로 끝내 주마."),
+                L("declare", "tank", "내 방패를 넘을 수 있다면 넘어 봐라!"),
+                L("reply", null, "{1}, 요새의 문은 열리지 않는다!", "오늘 쓰러지는 건 너희다.", "말이 많군. 칼로 대답하지."),
+                L("reply", "coward", "그, 그래도 우린 안 물러나… 아마도.", "누, 누가 무섭대?!"),
+                L("reply", "brave", "물러설 곳은 없다. 그러니 앞으로 간다!", "{1}, 네 이름은 오늘로 끝이다."),
+                L("reply", "bard", "좋아, 오늘의 노래 제목은 '{1}의 몰락'이다!"),
+                L("reply", "gambler", "내 전 재산을 우리 승리에 걸지!"),
+                L("reply", "berserk", "말은 됐고, 피나 보자!"),
+                L("strategy_assault", null, "정면으로 밀어붙인다! 돌격!", "망설이지 마라, 앞으로!"),
+                L("strategy_shield", null, "방패를 맞대라. 한 발짝도 내주지 마!", "대열을 지켜라, 버티면 이긴다!"),
+                L("strategy_flank", null, "놈들 옆구리로 돈다. 소리 내지 마.", "그림자처럼 움직여."),
+                L("strategy_volley", null, "활과 지팡이를 앞으로! 일제 사격 준비!", "내가 신호하면 쏴라!"),
+                L("strategy_hold", null, "서두르지 마라. 오래 버티는 쪽이 이긴다.", "숨 고르고, 서로를 지켜."),
+                L("enemy_countered", null, "뭐?! 우리 진형을 읽었나!", "젠장, 대열을 바꿔라!"),
+                L("enemy_counter", null, "흐흐, 그럴 줄 알았지.", "뻔한 수다!"),
+                L("banter", null, "{1}, 끝나면 한잔하자.", "{1}, 등 뒤는 맡길게.", "{1}, 이번엔 내가 더 많이 쓰러뜨린다."),
+                L("banter_reply", null, "약속이다, {1}.", "너나 조심해, {1}.", "흥, 두고 보자고."),
+                L("pre_coward", "coward", "저, 정말 이 싸움 해야 돼…?", "다, 다리가 떨려…"),
+                L("pre_reassure", null, "{1}, 내 옆에만 있어.", "괜찮아, {1}. 같이 살아서 돌아가자."),
+                // 돌발 사건 룰렛 결과
+                L("incident_great", null, "역으로 당해 봐라!", "기회다, 몰아쳐!"),
+                L("incident_good", null, "막아냈다!", "휴, 운이 좋았어!"),
+                L("incident_bad", null, "크윽… 당했다!", "이럴 수가!"),
+                L("incident_disaster", null, "최악이야…!", "모두 흩어져!"),
+                L("reroll", "lucky", "잠깐, 한 번 더!", "행운의 여신이여, 한 번만 더!"),
+            });
+            c.Strategies.AddRange(new[]
+            {
+                new TrialStrategyDef { Id = "assault", Name = "정면 돌격", Description = "공격 +20% · 이동 +25% · 받는 피해 +10%. 일제 사격에 강하고 방진에 약하다.", Beats = "volley", Atk = 0.2f, Taken = 1.1f, Speed = 1.25f, Prefer = new List<string> { "warrior", "lancer" } },
+                new TrialStrategyDef { Id = "shield", Name = "방진", Description = "받는 피해 −25% · 이동 −25% · 공격 −5%. 정면 돌격에 강하고 우회 기습에 약하다.", Beats = "assault", Atk = -0.05f, Taken = 0.75f, Speed = 0.75f, Prefer = new List<string> { "tank", "paladin" } },
+                new TrialStrategyDef { Id = "flank", Name = "우회 기습", Description = "시작 6초 은신 · 공격 +10% · 이동 +10%. 방진에 강하고 일제 사격에 약하다.", Beats = "shield", Atk = 0.1f, Speed = 1.1f, Stealth = true, Prefer = new List<string> { "rogue", "flyer" } },
+                new TrialStrategyDef { Id = "volley", Name = "일제 사격", Description = "원거리 공격 +25% · 사거리 +1.5m · 근접 공격 −10%. 우회 기습에 강하고 정면 돌격에 약하다.", Beats = "flank", Atk = -0.1f, RangedAtk = 0.35f, Range = 1.5f, Prefer = new List<string> { "ranged", "engineer" } },
+                new TrialStrategyDef { Id = "hold", Name = "지구전", Description = "회복 +40% · 사기 +15 · 돌발 사건 방어 확률 상승. 상성 없음.", Heal = 1.4f, Morale = 15f, WheelSuccess = 1.5f, Prefer = new List<string> { "healer", "druid", "bard" } },
+            });
+            c.Outcomes.AddRange(new[]
+            {
+                new TrialOutcomeDef { Id = "great", Name = "대성공", Weight = 1f, BadScale = 0f, GoodScale = 1f },
+                new TrialOutcomeDef { Id = "success", Name = "방어 성공", Weight = 3f, BadScale = 0f, GoodScale = 0f },
+                new TrialOutcomeDef { Id = "partial", Name = "일부 피해", Weight = 2f, BadScale = 0.5f, GoodScale = 0f },
+                new TrialOutcomeDef { Id = "fail", Name = "실패", Weight = 3f, BadScale = 1f, GoodScale = 0f },
+                new TrialOutcomeDef { Id = "disaster", Name = "대실패", Weight = 1f, BadScale = 1.6f, GoodScale = 0f },
+            });
+            c.Incidents.AddRange(new[]
+            {
+                new TrialIncidentDef { Id = "arrows", Name = "매복 화살비", Description = "숲에서 화살이 비처럼 쏟아진다!", WeatherWeight = A("clear", 1.4, "rain", 0.8, "wind", 0.6, "fog", 1.2),
+                    Bad = "hurt", BadPower = 0.22f, BadText = "화살비에 분대가 꿰뚫렸다", Good = "hurt", GoodPower = 0.12f, GoodText = "방패로 받아내고 숲으로 반격 사격",
+                    Counters = A("class:tank", 1.5, "class:paladin", 1.5, "defense:tower", 1, "strategy:shield", 2, "strategy:assault", -1, "weather:wind", 1, "weather:fog", -1) },
+                new TrialIncidentDef { Id = "reinforce", Name = "적 증원", Description = "북소리와 함께 적 증원이 언덕을 넘어온다!", WeatherWeight = A("clear", 1, "rain", 0.8, "wind", 1, "fog", 1.5),
+                    Bad = "spawn", BadPower = 3f, BadText = "적 증원이 합류했다", Good = "hurt", GoodPower = 0.15f, GoodText = "증원이 함정 지대에 걸려 흩어졌다",
+                    Counters = A("class:engineer", 2, "defense:traps", 2, "defense:ballista", 1, "class:flyer", 1, "strategy:flank", 1, "weather:fog", -1) },
+                new TrialIncidentDef { Id = "desertion", Name = "탈영 조짐", Description = "겁에 질린 병사들이 자꾸 뒤를 돌아본다…", WeatherWeight = A("clear", 0.8, "rain", 1.3, "wind", 1, "fog", 1.6),
+                    Bad = "rally", BadPower = 25f, BadText = "사기가 꺾이고 겁쟁이들이 흔들린다", Good = "rally", GoodPower = 15f, GoodSeconds = 15f, GoodText = "서로를 다잡아 오히려 사기가 올랐다",
+                    Counters = A("class:bard", 2.5, "trait:brave", 1.5, "trait:coward", -1, "bond:friends", 1, "strategy:hold", 1) },
+                new TrialIncidentDef { Id = "miasma", Name = "독 안개", Description = "늪에서 보랏빛 독기가 피어오른다.", WeatherWeight = A("clear", 0.7, "rain", 1.2, "wind", 0.5, "fog", 2),
+                    Bad = "weaken", BadPower = 0.3f, BadSeconds = 12f, BadText = "독기에 팔다리가 무거워졌다", Good = "mend", GoodPower = 0.2f, GoodText = "해독 주문이 오히려 상처까지 아물게 했다",
+                    Counters = A("class:healer", 2, "class:druid", 2, "weather:wind", 2, "weather:fog", -1, "strategy:hold", 1) },
+                new TrialIncidentDef { Id = "fire", Name = "화공", Description = "적이 기름 항아리를 던져 불을 질렀다!", WeatherWeight = A("clear", 1.3, "rain", 0.5, "wind", 1.6, "fog", 0.7),
+                    Bad = "hurt", BadPower = 0.3f, BadText = "불길이 대열을 휩쓸었다", Good = "hurt", GoodPower = 0.15f, GoodText = "바람이 바뀌어 불길이 적에게 번졌다",
+                    Counters = A("weather:rain", 3, "weather:wind", -1.5, "class:druid", 1, "class:engineer", 1, "strategy:flank", 1, "strategy:shield", -1) },
+                new TrialIncidentDef { Id = "champion", Name = "적 용사의 일기토", Description = "적 용사가 앞으로 나와 결투를 청한다!", WeatherWeight = A("clear", 1.2, "rain", 1, "wind", 1, "fog", 0.8),
+                    Bad = "rage", BadPower = 0.35f, BadSeconds = 15f, BadText = "결투에 져서 적의 기세가 하늘을 찌른다", Good = "stun", GoodPower = 2.5f, GoodText = "우리 용사가 이겨 적이 얼어붙었다",
+                    Counters = A("class:warrior", 1.5, "class:lancer", 1.5, "class:paladin", 1, "trait:berserk", 1, "trait:brave", 1, "strategy:assault", 1.5, "trait:coward", -0.5) },
             });
             return c;
         }

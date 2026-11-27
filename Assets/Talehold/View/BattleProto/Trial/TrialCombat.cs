@@ -44,6 +44,8 @@ namespace Talehold.View.BattleProto.Trial
         public float HomeX, HomeZ;
         public string SiegeTarget;
         public float FrenzyUntil;
+        // 돌발 사건 효과 (A)
+        public float BuffAtk, BuffUntil;
 
         public bool Alive => !Down && !Fled;
         public float HpRatio => MaxHp <= 0f ? 0f : Hp / MaxHp;
@@ -156,6 +158,10 @@ namespace Talehold.View.BattleProto.Trial
         protected virtual float TakenMultiplier(TrialUnit u) => 1f;
         /// <summary>광폭 웨이브 공격 보너스 (B).</summary>
         protected virtual float FrenzyBonus => 0f;
+        /// <summary>전략·돌발 사건 공격 보정 (A).</summary>
+        protected virtual float AtkBonus(TrialUnit u) => 0f;
+        protected virtual float SpeedMultiplier(TrialUnit u) => 1f;
+        protected virtual float HealMultiplier(TrialUnit u) => 1f;
 
         /// <summary>유닛을 만든다. statHp·statAtk는 육성(능력치)에서 온 배율.</summary>
         protected TrialUnit CreateUnit(int side, int squad, TrialClassDef def, string name, int level, string variant, IEnumerable<string> traits,
@@ -617,7 +623,7 @@ namespace Talehold.View.BattleProto.Trial
         {
             if (!t.Alive) return;
             float before = t.Hp;
-            t.Hp = Math.Min(t.MaxHp, t.Hp + amount);
+            t.Hp = Math.Min(t.MaxHp, t.Hp + amount * HealMultiplier(t));
             if (t.Hp - before >= 1f) Pop(t, "+" + Math.Ceiling(t.Hp - before), "heal");
         }
 
@@ -883,7 +889,8 @@ namespace Talehold.View.BattleProto.Trial
             if (Time < u.ChargedUntil) m += 0.6f;
             if (u.Has("stormkin") && (Weather == "rain" || Weather == "wind")) m += Cfg.StormKinAtk;
             if (Time < u.FrenzyUntil) m += FrenzyBonus;
-            return m;
+            m += AtkBonus(u);
+            return Math.Max(0.2f, m);
         }
 
         protected float AttackSpeed(TrialUnit u) => Units.Any(b => b.Side == u.Side && b != u && b.Alive && b.Class.Ability == "hymn" && Dist(b, u) <= 6f) ? 1.2f : 1f;
@@ -892,6 +899,7 @@ namespace Talehold.View.BattleProto.Trial
         {
             float s = u.Speed;
             if (u.Class.Row == "air") s *= W().FlyerSpeed;
+            s *= SpeedMultiplier(u);
             if (Time < u.RootUntil) s = 0f;
             return s;
         }

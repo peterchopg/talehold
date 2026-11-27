@@ -11,13 +11,16 @@ namespace Talehold.View.BattleProto.Trial
         public float AnchorX;
         public float LaneZ;
         public bool Engaged;
+        /// <summary>전투 전에 고른 전략 ID (A). 상대는 Opponent 분대.</summary>
+        public string Strategy;
+        public int Opponent = -1;
         public float LastDownTime = -9f;
     }
 
     /// <summary>
     /// 방법 A "시험의 장": 분대가 대열을 지어 행군하다 적 분대와 붙으면 각자 직업 AI로 싸운다(공통 규칙은 TrialCombat).
     /// </summary>
-    public sealed class TrialSim : TrialCombat
+    public sealed partial class TrialSim : TrialCombat
     {
         public readonly List<TrialSquad> Squads = new List<TrialSquad>();
         float _ballistaTimer;
@@ -100,6 +103,7 @@ namespace Talehold.View.BattleProto.Trial
             var w = StartWeather();
             AddLog($"시험의 장 개막 · 시험 {TrialLevel}단계 · 날씨 {w.Name}");
             foreach (var u in Units.Where(u => u.Side == 0).OrderBy(_ => _flavor.NextUInt()).Take(3)) Say(u, "start");
+            PlanTactics();
         }
 
         (float, float) FormationOffset(TrialUnit u, int index, int count)
@@ -113,6 +117,12 @@ namespace Talehold.View.BattleProto.Trial
         public void Step()
         {
             if (Over) return;
+            if (!Committed) Commit();
+            if (PendingIncident != null)
+            {
+                if (!AutoResolveIncidents) return; // 화면이 룰렛을 돌릴 때까지 전투는 멈춘다
+                AutoResolve();
+            }
             float dt = Cfg.StepSeconds;
             BeginStep(dt);
             Fortress(dt);
@@ -121,6 +131,7 @@ namespace Talehold.View.BattleProto.Trial
                 if (u.Alive) Act(u, dt);
             EndStep();
             CheckEnd();
+            if (!Over) IncidentTimer(dt);
         }
 
         void Fortress(float dt)

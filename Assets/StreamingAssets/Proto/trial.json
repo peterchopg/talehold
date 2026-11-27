@@ -61,6 +61,16 @@
   "gainRodChance": 0.3,
   "gainCowardChance": 0.2,
   "squadSize": 4,
+  "counterAtk": 0.15,
+  "counteredAtk": -0.1,
+  "counterWheel": 1.0,
+  "incidentsEnabled": true,
+  "incidentFirst": 12.0,
+  "incidentInterval": 14.0,
+  "incidentChance": 0.55,
+  "incidentMax": 3,
+  "wheelEdgeShare": 0.5,
+  "gamblerWheel": 1.0,
   "squadsByLevel": [
     2,
     3,
@@ -892,6 +902,522 @@
         "물러나라… 다음엔 꼭.",
         "여기까지인가…"
       ]
+    },
+    {
+      "trigger": "declare",
+      "only": null,
+      "lines": [
+        "나는 {0}. 너희 요새는 오늘 무너진다!",
+        "항복하라, {1}. 아니면 시체로 남을 것이다.",
+        "이 땅은 우리 것이다. 칼을 뽑아라!",
+        "겁쟁이들의 요새여, 문을 열어라!"
+      ]
+    },
+    {
+      "trigger": "declare",
+      "only": "paladin",
+      "lines": [
+        "빛은 이미 너희를 버렸다, {1}.",
+        "타락한 맹세의 무게를 느껴 보아라."
+      ]
+    },
+    {
+      "trigger": "declare",
+      "only": "summoner",
+      "lines": [
+        "죽음은 끝이 아니지. 너희도 곧 알게 될 것이다.",
+        "오늘 밤, 내 군단이 늘어나겠군."
+      ]
+    },
+    {
+      "trigger": "declare",
+      "only": "lancer",
+      "lines": [
+        "늑대들이 굶주렸다. 길을 비켜라!",
+        "한 번의 돌격으로 끝내 주마."
+      ]
+    },
+    {
+      "trigger": "declare",
+      "only": "tank",
+      "lines": [
+        "내 방패를 넘을 수 있다면 넘어 봐라!"
+      ]
+    },
+    {
+      "trigger": "reply",
+      "only": null,
+      "lines": [
+        "{1}, 요새의 문은 열리지 않는다!",
+        "오늘 쓰러지는 건 너희다.",
+        "말이 많군. 칼로 대답하지."
+      ]
+    },
+    {
+      "trigger": "reply",
+      "only": "coward",
+      "lines": [
+        "그, 그래도 우린 안 물러나… 아마도.",
+        "누, 누가 무섭대?!"
+      ]
+    },
+    {
+      "trigger": "reply",
+      "only": "brave",
+      "lines": [
+        "물러설 곳은 없다. 그러니 앞으로 간다!",
+        "{1}, 네 이름은 오늘로 끝이다."
+      ]
+    },
+    {
+      "trigger": "reply",
+      "only": "bard",
+      "lines": [
+        "좋아, 오늘의 노래 제목은 '{1}의 몰락'이다!"
+      ]
+    },
+    {
+      "trigger": "reply",
+      "only": "gambler",
+      "lines": [
+        "내 전 재산을 우리 승리에 걸지!"
+      ]
+    },
+    {
+      "trigger": "reply",
+      "only": "berserk",
+      "lines": [
+        "말은 됐고, 피나 보자!"
+      ]
+    },
+    {
+      "trigger": "strategy_assault",
+      "only": null,
+      "lines": [
+        "정면으로 밀어붙인다! 돌격!",
+        "망설이지 마라, 앞으로!"
+      ]
+    },
+    {
+      "trigger": "strategy_shield",
+      "only": null,
+      "lines": [
+        "방패를 맞대라. 한 발짝도 내주지 마!",
+        "대열을 지켜라, 버티면 이긴다!"
+      ]
+    },
+    {
+      "trigger": "strategy_flank",
+      "only": null,
+      "lines": [
+        "놈들 옆구리로 돈다. 소리 내지 마.",
+        "그림자처럼 움직여."
+      ]
+    },
+    {
+      "trigger": "strategy_volley",
+      "only": null,
+      "lines": [
+        "활과 지팡이를 앞으로! 일제 사격 준비!",
+        "내가 신호하면 쏴라!"
+      ]
+    },
+    {
+      "trigger": "strategy_hold",
+      "only": null,
+      "lines": [
+        "서두르지 마라. 오래 버티는 쪽이 이긴다.",
+        "숨 고르고, 서로를 지켜."
+      ]
+    },
+    {
+      "trigger": "enemy_countered",
+      "only": null,
+      "lines": [
+        "뭐?! 우리 진형을 읽었나!",
+        "젠장, 대열을 바꿔라!"
+      ]
+    },
+    {
+      "trigger": "enemy_counter",
+      "only": null,
+      "lines": [
+        "흐흐, 그럴 줄 알았지.",
+        "뻔한 수다!"
+      ]
+    },
+    {
+      "trigger": "banter",
+      "only": null,
+      "lines": [
+        "{1}, 끝나면 한잔하자.",
+        "{1}, 등 뒤는 맡길게.",
+        "{1}, 이번엔 내가 더 많이 쓰러뜨린다."
+      ]
+    },
+    {
+      "trigger": "banter_reply",
+      "only": null,
+      "lines": [
+        "약속이다, {1}.",
+        "너나 조심해, {1}.",
+        "흥, 두고 보자고."
+      ]
+    },
+    {
+      "trigger": "pre_coward",
+      "only": "coward",
+      "lines": [
+        "저, 정말 이 싸움 해야 돼…?",
+        "다, 다리가 떨려…"
+      ]
+    },
+    {
+      "trigger": "pre_reassure",
+      "only": null,
+      "lines": [
+        "{1}, 내 옆에만 있어.",
+        "괜찮아, {1}. 같이 살아서 돌아가자."
+      ]
+    },
+    {
+      "trigger": "incident_great",
+      "only": null,
+      "lines": [
+        "역으로 당해 봐라!",
+        "기회다, 몰아쳐!"
+      ]
+    },
+    {
+      "trigger": "incident_good",
+      "only": null,
+      "lines": [
+        "막아냈다!",
+        "휴, 운이 좋았어!"
+      ]
+    },
+    {
+      "trigger": "incident_bad",
+      "only": null,
+      "lines": [
+        "크윽… 당했다!",
+        "이럴 수가!"
+      ]
+    },
+    {
+      "trigger": "incident_disaster",
+      "only": null,
+      "lines": [
+        "최악이야…!",
+        "모두 흩어져!"
+      ]
+    },
+    {
+      "trigger": "reroll",
+      "only": "lucky",
+      "lines": [
+        "잠깐, 한 번 더!",
+        "행운의 여신이여, 한 번만 더!"
+      ]
+    }
+  ],
+  "strategies": [
+    {
+      "id": "assault",
+      "name": "정면 돌격",
+      "description": "공격 +20% · 이동 +25% · 받는 피해 +10%. 일제 사격에 강하고 방진에 약하다.",
+      "beats": "volley",
+      "atk": 0.2,
+      "rangedAtk": 0.0,
+      "taken": 1.1,
+      "speed": 1.25,
+      "heal": 1.0,
+      "range": 0.0,
+      "morale": 0.0,
+      "stealth": false,
+      "wheelSuccess": 0.0,
+      "prefer": [
+        "warrior",
+        "lancer"
+      ]
+    },
+    {
+      "id": "shield",
+      "name": "방진",
+      "description": "받는 피해 −25% · 이동 −25% · 공격 −5%. 정면 돌격에 강하고 우회 기습에 약하다.",
+      "beats": "assault",
+      "atk": -0.05,
+      "rangedAtk": 0.0,
+      "taken": 0.75,
+      "speed": 0.75,
+      "heal": 1.0,
+      "range": 0.0,
+      "morale": 0.0,
+      "stealth": false,
+      "wheelSuccess": 0.0,
+      "prefer": [
+        "tank",
+        "paladin"
+      ]
+    },
+    {
+      "id": "flank",
+      "name": "우회 기습",
+      "description": "시작 6초 은신 · 공격 +10% · 이동 +10%. 방진에 강하고 일제 사격에 약하다.",
+      "beats": "shield",
+      "atk": 0.1,
+      "rangedAtk": 0.0,
+      "taken": 1.0,
+      "speed": 1.1,
+      "heal": 1.0,
+      "range": 0.0,
+      "morale": 0.0,
+      "stealth": true,
+      "wheelSuccess": 0.0,
+      "prefer": [
+        "rogue",
+        "flyer"
+      ]
+    },
+    {
+      "id": "volley",
+      "name": "일제 사격",
+      "description": "원거리 공격 +25% · 사거리 +1.5m · 근접 공격 −10%. 우회 기습에 강하고 정면 돌격에 약하다.",
+      "beats": "flank",
+      "atk": -0.1,
+      "rangedAtk": 0.35,
+      "taken": 1.0,
+      "speed": 1.0,
+      "heal": 1.0,
+      "range": 1.5,
+      "morale": 0.0,
+      "stealth": false,
+      "wheelSuccess": 0.0,
+      "prefer": [
+        "ranged",
+        "engineer"
+      ]
+    },
+    {
+      "id": "hold",
+      "name": "지구전",
+      "description": "회복 +40% · 사기 +15 · 돌발 사건 방어 확률 상승. 상성 없음.",
+      "beats": null,
+      "atk": 0.0,
+      "rangedAtk": 0.0,
+      "taken": 1.0,
+      "speed": 1.0,
+      "heal": 1.4,
+      "range": 0.0,
+      "morale": 15.0,
+      "stealth": false,
+      "wheelSuccess": 1.5,
+      "prefer": [
+        "healer",
+        "druid",
+        "bard"
+      ]
+    }
+  ],
+  "incidents": [
+    {
+      "id": "arrows",
+      "name": "매복 화살비",
+      "description": "숲에서 화살이 비처럼 쏟아진다!",
+      "weatherWeight": {
+        "clear": 1.4,
+        "rain": 0.8,
+        "wind": 0.6,
+        "fog": 1.2
+      },
+      "bad": "hurt",
+      "badPower": 0.22,
+      "badSeconds": 0.0,
+      "badText": "화살비에 분대가 꿰뚫렸다",
+      "good": "hurt",
+      "goodPower": 0.12,
+      "goodSeconds": 0.0,
+      "goodText": "방패로 받아내고 숲으로 반격 사격",
+      "counters": {
+        "class:tank": 1.5,
+        "class:paladin": 1.5,
+        "defense:tower": 1.0,
+        "strategy:shield": 2.0,
+        "strategy:assault": -1.0,
+        "weather:wind": 1.0,
+        "weather:fog": -1.0
+      }
+    },
+    {
+      "id": "reinforce",
+      "name": "적 증원",
+      "description": "북소리와 함께 적 증원이 언덕을 넘어온다!",
+      "weatherWeight": {
+        "clear": 1.0,
+        "rain": 0.8,
+        "wind": 1.0,
+        "fog": 1.5
+      },
+      "bad": "spawn",
+      "badPower": 3.0,
+      "badSeconds": 0.0,
+      "badText": "적 증원이 합류했다",
+      "good": "hurt",
+      "goodPower": 0.15,
+      "goodSeconds": 0.0,
+      "goodText": "증원이 함정 지대에 걸려 흩어졌다",
+      "counters": {
+        "class:engineer": 2.0,
+        "defense:traps": 2.0,
+        "defense:ballista": 1.0,
+        "class:flyer": 1.0,
+        "strategy:flank": 1.0,
+        "weather:fog": -1.0
+      }
+    },
+    {
+      "id": "desertion",
+      "name": "탈영 조짐",
+      "description": "겁에 질린 병사들이 자꾸 뒤를 돌아본다…",
+      "weatherWeight": {
+        "clear": 0.8,
+        "rain": 1.3,
+        "wind": 1.0,
+        "fog": 1.6
+      },
+      "bad": "rally",
+      "badPower": 25.0,
+      "badSeconds": 0.0,
+      "badText": "사기가 꺾이고 겁쟁이들이 흔들린다",
+      "good": "rally",
+      "goodPower": 15.0,
+      "goodSeconds": 15.0,
+      "goodText": "서로를 다잡아 오히려 사기가 올랐다",
+      "counters": {
+        "class:bard": 2.5,
+        "trait:brave": 1.5,
+        "trait:coward": -1.0,
+        "bond:friends": 1.0,
+        "strategy:hold": 1.0
+      }
+    },
+    {
+      "id": "miasma",
+      "name": "독 안개",
+      "description": "늪에서 보랏빛 독기가 피어오른다.",
+      "weatherWeight": {
+        "clear": 0.7,
+        "rain": 1.2,
+        "wind": 0.5,
+        "fog": 2.0
+      },
+      "bad": "weaken",
+      "badPower": 0.3,
+      "badSeconds": 12.0,
+      "badText": "독기에 팔다리가 무거워졌다",
+      "good": "mend",
+      "goodPower": 0.2,
+      "goodSeconds": 0.0,
+      "goodText": "해독 주문이 오히려 상처까지 아물게 했다",
+      "counters": {
+        "class:healer": 2.0,
+        "class:druid": 2.0,
+        "weather:wind": 2.0,
+        "weather:fog": -1.0,
+        "strategy:hold": 1.0
+      }
+    },
+    {
+      "id": "fire",
+      "name": "화공",
+      "description": "적이 기름 항아리를 던져 불을 질렀다!",
+      "weatherWeight": {
+        "clear": 1.3,
+        "rain": 0.5,
+        "wind": 1.6,
+        "fog": 0.7
+      },
+      "bad": "hurt",
+      "badPower": 0.3,
+      "badSeconds": 0.0,
+      "badText": "불길이 대열을 휩쓸었다",
+      "good": "hurt",
+      "goodPower": 0.15,
+      "goodSeconds": 0.0,
+      "goodText": "바람이 바뀌어 불길이 적에게 번졌다",
+      "counters": {
+        "weather:rain": 3.0,
+        "weather:wind": -1.5,
+        "class:druid": 1.0,
+        "class:engineer": 1.0,
+        "strategy:flank": 1.0,
+        "strategy:shield": -1.0
+      }
+    },
+    {
+      "id": "champion",
+      "name": "적 용사의 일기토",
+      "description": "적 용사가 앞으로 나와 결투를 청한다!",
+      "weatherWeight": {
+        "clear": 1.2,
+        "rain": 1.0,
+        "wind": 1.0,
+        "fog": 0.8
+      },
+      "bad": "rage",
+      "badPower": 0.35,
+      "badSeconds": 15.0,
+      "badText": "결투에 져서 적의 기세가 하늘을 찌른다",
+      "good": "stun",
+      "goodPower": 2.5,
+      "goodSeconds": 0.0,
+      "goodText": "우리 용사가 이겨 적이 얼어붙었다",
+      "counters": {
+        "class:warrior": 1.5,
+        "class:lancer": 1.5,
+        "class:paladin": 1.0,
+        "trait:berserk": 1.0,
+        "trait:brave": 1.0,
+        "strategy:assault": 1.5,
+        "trait:coward": -0.5
+      }
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "great",
+      "name": "대성공",
+      "weight": 1.0,
+      "badScale": 0.0,
+      "goodScale": 1.0
+    },
+    {
+      "id": "success",
+      "name": "방어 성공",
+      "weight": 3.0,
+      "badScale": 0.0,
+      "goodScale": 0.0
+    },
+    {
+      "id": "partial",
+      "name": "일부 피해",
+      "weight": 2.0,
+      "badScale": 0.5,
+      "goodScale": 0.0
+    },
+    {
+      "id": "fail",
+      "name": "실패",
+      "weight": 3.0,
+      "badScale": 1.0,
+      "goodScale": 0.0
+    },
+    {
+      "id": "disaster",
+      "name": "대실패",
+      "weight": 1.0,
+      "badScale": 1.6,
+      "goodScale": 0.0
     }
   ]
 }

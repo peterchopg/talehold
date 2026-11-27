@@ -16,7 +16,7 @@ namespace Talehold.View.BattleProto.Trial
     /// 규칙은 TrialSim(샌드박스)이 정하고, 이 화면은 읽어 그리기만 한다. 열려 있는 동안 Talehold 시간은 멈춘다.
     /// 수치는 StreamingAssets/Proto/trial.json (없으면 기본값).
     /// </summary>
-    public sealed class TrialScreen : MonoBehaviour
+    public sealed partial class TrialScreen : MonoBehaviour
     {
         static readonly Vector3 StageOrigin = new Vector3(-8000f, 0f, 0f);
         const float CamDistance = 23f, CamPitch = 11f, CamFov = 30f;
@@ -39,7 +39,7 @@ namespace Talehold.View.BattleProto.Trial
         Transform _stage, _units, _fxRoot;
         BattleOverlay _overlay;
         bool _wasPaused, _hudWasOn;
-        float _accumulator, _camX;
+        float _accumulator, _camX, _camDist;
         int _speed = 1;
         bool _paused;
 
@@ -128,7 +128,7 @@ namespace Talehold.View.BattleProto.Trial
             string path = Path.Combine(Application.streamingAssetsPath, "Proto", "trial.json");
             try
             {
-                if (File.Exists(path)) return JsonData.LoadFile<TrialConfig>(path);
+                if (File.Exists(path)) return JsonData.LoadFile<TrialConfig>(path).EnsureDefaults();
             }
             catch (System.Exception e)
             {
@@ -270,6 +270,7 @@ namespace Talehold.View.BattleProto.Trial
             UiKit.Clear(_root);
             _sim = _state.CreateBattle();
             BeginBattleView();
+            StartTactics();
             yield return Fade(false, null);
         }
 
@@ -344,6 +345,7 @@ namespace Talehold.View.BattleProto.Trial
 
         void EndBattleView()
         {
+            EndTactics();
             _sim = null;
             ClearFigures();
             foreach (var f in _fxObjects) if (f.t != null) Destroy(f.t.gameObject);
@@ -393,6 +395,7 @@ namespace Talehold.View.BattleProto.Trial
             }
             Btn(_battleUi, "Pause", "Ⅱ", new Vector2(0.5f, 1f), new Vector2(bx, -40f), new Vector2(56f, 44f), () => _paused = !_paused, 18);
             Btn(_battleUi, "ForceWeather", "날씨 바꾸기", new Vector2(0f, 1f), new Vector2(20f, -40f), new Vector2(180f, 44f), () => _sim?.RollWeather(true), 16);
+            Btn(_battleUi, "ForceIncident", "돌발 사건", new Vector2(0f, 1f), new Vector2(20f, -144f), new Vector2(180f, 44f), () => _sim?.StartIncident(null), 16);
             Btn(_battleUi, "ForceEvent", "재앙 일으키기", new Vector2(0f, 1f), new Vector2(20f, -92f), new Vector2(180f, 44f), () => _sim?.RollEvent(_cfg.Events[Mathf.FloorToInt(Time.unscaledTime * 7f) % _cfg.Events.Count].Id), 16);
 
             var cardsPanel = UiKit.Panel(_battleUi, "Cards");
@@ -415,9 +418,12 @@ namespace Talehold.View.BattleProto.Trial
             if (!Open) return;
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame && _sim == null && _result == null) Close();
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && _phase == Phase.Prelude) EndPrelude();
             if (_sim == null) return;
 
-            if (!_sim.Over && !_paused)
+            bool hold = UpdateTactics();
+            if (hold) _accumulator = 0f;
+            else if (!_sim.Over && !_paused)
             {
                 _accumulator += Time.unscaledDeltaTime * _speed;
                 int steps = 0;
@@ -425,10 +431,10 @@ namespace Talehold.View.BattleProto.Trial
                 {
                     _sim.Step();
                     _accumulator -= _cfg.StepSeconds;
-                    if (_sim.Over) break;
+                    if (_sim.Over || _sim.PendingIncident != null) break;
                 }
             }
-            float alpha = _paused || _sim.Over ? 1f : Mathf.Clamp01(_accumulator / _cfg.StepSeconds);
+            float alpha = _paused || _sim.Over || hold ? 1f : Mathf.Clamp01(_accumulator / _cfg.StepSeconds);
             DrawUnits(alpha);
             DrawFx();
             DrawWeather();
@@ -468,7 +474,9 @@ namespace Talehold.View.BattleProto.Trial
                 else if (walking) facing = new Vector3(dx, 0f, dz);
                 if (facing.sqrMagnitude > 1e-6f)
                     f.Root.rotation = Quaternion.Slerp(f.Root.rotation, Quaternion.LookRotation(facing.normalized, Vector3.up), 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
-                string motion = u.Down ? "fall"
+                string motion = u.Id == _talkingId ? "shout"
+                    : Cinematic ? "guard"
+                    : u.Down ? "fall"
                     : t < u.StunUntil ? "hurt"
                     : t - u.LastAttackTime < 0.4f ? "attack"
                     : u.Fleeing ? "run"
@@ -693,11 +701,14 @@ namespace Talehold.View.BattleProto.Trial
             int n = 0;
             foreach (var u in _sim.Units) if (u.Alive) { sum += u.X; n++; }
             float goal = StageOrigin.x + (n > 0 ? sum / n : 20f);
-            goal = Mathf.Clamp(goal, StageOrigin.x + 9f, StageOrigin.x + 31f);
-            _camX = Mathf.Lerp(_camX, goal, 1f - Mathf.Exp(-1.5f * Time.unscaledDeltaTime));
+            if (_focusX.HasValue) goal = _focusX.Value; // 대화 중에는 말하는 사람을 비춘다
+            goal = Mathf.Clamp(goal, StageOrigin.x + 7f, StageOrigin.x + 33f);
+            float dist = _focusX.HasValue ? 13f : _phase == Phase.Strategy ? 26f : CamDistance;
+            _camX = Mathf.Lerp(_camX, goal, 1f - Mathf.Exp(-(_focusX.HasValue ? 4f : 1.5f) * Time.unscaledDeltaTime));
+            _camDist = Mathf.Lerp(_camDist <= 0f ? CamDistance : _camDist, dist, 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime));
             var rot = Quaternion.Euler(CamPitch, 0f, 0f);
-            var look = new Vector3(_camX, 1.2f, StageOrigin.z);
-            _camera.transform.SetPositionAndRotation(look - rot * Vector3.forward * CamDistance, rot);
+            var look = new Vector3(_camX, _focusX.HasValue ? 1.4f : 1.2f, StageOrigin.z);
+            _camera.transform.SetPositionAndRotation(look - rot * Vector3.forward * _camDist, rot);
         }
 
         // ───────────────────────── 정산 ─────────────────────────
@@ -743,6 +754,7 @@ namespace Talehold.View.BattleProto.Trial
             UiKit.Clear(_root);
             _sim = _state.CreateBattle();
             BeginBattleView();
+            StartTactics();
             yield return Fade(false, null);
         }
 
