@@ -493,6 +493,10 @@
       "value": "stall"
     },
     {
+      "key": "price_board",
+      "value": "plot_sign"
+    },
+    {
       "key": "altar",
       "value": "altar"
     },
@@ -569,6 +573,10 @@
     {
       "key": "stall",
       "value": 2.2
+    },
+    {
+      "key": "price_board",
+      "value": 1.5
     },
     {
       "key": "dummy",
@@ -1357,6 +1365,14 @@
     {
       "key": "piece_door_frame",
       "value": 90
+    },
+    {
+      "key": "stall",
+      "value": -90
+    },
+    {
+      "key": "stall_empty",
+      "value": -90
     }
   ],
   "construction": {
@@ -1385,6 +1401,11 @@
     { "item": "drink", "place": "tavern", "perHolder": 1, "holders": [
       { "kind": "bar_counter", "steps": [ { "min": 0, "model": "bar_counter_empty" }, { "min": 1, "model": "bar_counter", "heightScale": 1.3 } ] } ] }
   ],
+  "stallGoods": { "furniture": "stall", "emptyModel": "stall_empty", "counterHeight": 0.85, "slots": [-0.5, 0, 0.5], "depth": 0,
+    "items": [
+      { "item": "food", "steps": [ { "min": 1, "model": "cabbage", "height": 0.3 }, { "min": 10, "model": "breadbasket", "height": 0.34 }, { "min": 30, "model": "hand_sack", "height": 0.38 } ] },
+      { "item": "material", "steps": [ { "min": 1, "model": "hand_planks", "height": 0.22 }, { "min": 10, "model": "hand_planks", "height": 0.32 } ] } ] },
+  "priceBoard": { "furniture": "price_board", "item": "food", "lift": 1.7, "showZoom": 0.65 },
   "toolRacks": [
     { "item": "sword", "empty": "weapon_rack_empty", "model": "hand_sword", "height": 0.95, "spread": 0.7, "lift": 0.45 }
   ],

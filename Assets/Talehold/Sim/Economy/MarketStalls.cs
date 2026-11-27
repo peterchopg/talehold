@@ -104,6 +104,15 @@ namespace Talehold.Sim.Economy
             return m >= _def.EveningFrom * 60 && m < _def.EveningTo * 60;
         }
 
+        /// <summary>상인 마차 자리 (13.6 장터 단계 16): 지금 레벨의 merchant 칸(시설 이동 반영). 없으면 null.</summary>
+        public Tile? MerchantSpot(World world)
+        {
+            var e = world.Map?.Facilities?.Find(_def.Place);
+            var m = e == null || e.Level <= 0 ? null : e.Def.Level(e.Level)?.Merchant;
+            if (m == null || m.Length < 2) return null;
+            return new Tile(m[0] + e.Offset.X, m[1] + e.Offset.Y);
+        }
+
         /// <summary>gate self.stallOwner: 오늘 좌판 주인이고 지금 저녁 장.</summary>
         public bool Vending(World world, CharacterId who) => Evening(world) && StallOf(who).HasValue;
     }

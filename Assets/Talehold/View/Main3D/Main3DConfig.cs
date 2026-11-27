@@ -271,6 +271,40 @@ namespace Talehold.View.Main3D
         }
         public StockLook[] stockLooks = new StockLook[0];
 
+        /// <summary>좌판 위 물건 (13.6 장터 단계 16): 빈 노점 모델 위 판매대 칸에 품목 단계별 소품.</summary>
+        [Serializable]
+        public sealed class StallGoodsStep
+        {
+            public int min;
+            public string model;
+            public float height = 0.25f;
+        }
+        [Serializable]
+        public sealed class StallGoodsItem
+        {
+            public string item;
+            public StallGoodsStep[] steps = new StallGoodsStep[0];
+        }
+        [Serializable]
+        public sealed class StallGoodsLook
+        {
+            public string furniture, emptyModel;
+            /// <summary>판매대 윗면 높이(유닛)와 판매대 폭 방향 칸 위치(노점 오른쪽 축, 유닛), 앞뒤 위치.</summary>
+            public float counterHeight = 0.9f, depth;
+            public float[] slots = new float[0];
+            public StallGoodsItem[] items = new StallGoodsItem[0];
+        }
+        public StallGoodsLook stallGoods;
+
+        /// <summary>가격판 (13.6 장터 단계 16): 가구 위 lift 높이에 글자판, 카메라 줌이 showZoom을 넘으면 숨김.</summary>
+        [Serializable]
+        public sealed class PriceBoardLook
+        {
+            public string furniture, item = "food";
+            public float lift = 1.7f, showZoom = 0.65f;
+        }
+        public PriceBoardLook priceBoard;
+
         public ToolRackLook RackOf(string item)
         {
             if (item == null) return null;
