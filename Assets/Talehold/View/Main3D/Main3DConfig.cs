@@ -229,6 +229,27 @@ namespace Talehold.View.Main3D
             }
         }
         public FarmPlotLook farmPlots;
+        /// <summary>
+        /// 잠자기(09-resident-motion-3d L4_Sleep): 침구 자리(beds)에 누울 때 sleepPoses 가운데 주민·밤마다 하나를 고르고,
+        /// 몸을 침구 길이 방향·가운데에 맞춘다. sleepPoses[0]은 lie 동작의 기본 클립이다.
+        /// </summary>
+        public string[] sleepPoses = new string[0];
+        public string[] beds = new string[0];
+        /// <summary>누운 몸통(엉덩이·가슴·머리 뼈) 가운데 가장 낮은 뼈의 높이. 체형이 다른 동작(KayKit)이 떠 보이지 않게 맞춘다.</summary>
+        public float bedRest = 0.15f;
+
+        /// <summary>그 밤의 자세: 주민 ID와 밤 번호(정오에 바뀐다)의 해시. 보기만 고르므로 Sim 무작위 스트림을 쓰지 않는다.</summary>
+        public string SleepPose(int characterId, long tick)
+        {
+            if (sleepPoses == null || sleepPoses.Length == 0) return null;
+            long night = (tick + 12 * 60) / (24 * 60);
+            unchecked
+            {
+                uint h = (uint)characterId * 2654435761u ^ (uint)night * 40503u;
+                h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+                return sleepPoses[(int)(h % (uint)sleepPoses.Length)];
+            }
+        }
         [Serializable] public sealed class PaintLayer { public string name, from, tint; }
         [Serializable] public sealed class PaintState { public string state; public string[] mix = new string[0]; }
 

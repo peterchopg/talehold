@@ -137,7 +137,9 @@ namespace Talehold.Tools.Editor
                     var target = close ? HeldItems.Bone(anim, HumanBodyBones.RightHand).position : new Vector3(0, h * 0.5f, 0);
                     for (int yi = 0; yi < HeldYaws.Length; yi++)
                     {
-                        var rot = Quaternion.Euler(12f, HeldYaws[yi], 0);
+                        bool top = Arg("-heldTop") != null; // 누운 자세: 위에서 엉덩이를 내려다본다
+                        if (top) target = HeldItems.Bone(anim, HumanBodyBones.Hips).position;
+                        var rot = Quaternion.Euler(top ? 65f : 12f, HeldYaws[yi], 0);
                         cam.transform.SetPositionAndRotation(target + rot * new Vector3(0, 0, close ? -1.4f : -h * 2.1f), rot);
                         cam.Render();
                         RenderTexture.active = rt;
@@ -211,6 +213,24 @@ namespace Talehold.Tools.Editor
         {
             if (Arg("-motionsIn") != null) ImportVarcoMotions();
             var cfg = Main3DConfig.Load();
+            // source가 "KayKit 이름"이고 .anim이 없으면 Trial2 공유 클립(사람형)에서 뽑는다
+            foreach (var m in cfg.motionClips)
+            {
+                string outPath = $"{M3Motions}/{m.file}.anim";
+                if (m.source == null || !m.source.StartsWith("KayKit ") || AssetDatabase.LoadAssetAtPath<AnimationClip>(outPath) != null) continue;
+                PrepareTrial2Animations();
+                var src = T2Clip(m.source.Substring("KayKit ".Length));
+                if (src == null) { Debug.LogWarning("[Main3D] KayKit 클립 없음: " + m.source); continue; }
+                var copy = Object.Instantiate(src);
+                copy.name = m.file;
+                var set = AnimationUtility.GetAnimationClipSettings(copy);
+                set.loopTime = m.loop; set.loopBlend = m.loop;
+                set.loopBlendOrientation = true; set.loopBlendPositionY = true; set.loopBlendPositionXZ = true;
+                set.keepOriginalOrientation = true; set.keepOriginalPositionY = true; set.keepOriginalPositionXZ = true;
+                AnimationUtility.SetAnimationClipSettings(copy, set);
+                AssetDatabase.CreateAsset(copy, outPath);
+                Debug.Log($"[Main3D] 동작 {m.file} ← {m.source}");
+            }
             var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(M3Dir + "/Resident.controller");
             var sm = ctrl.layers[0].stateMachine;
             foreach (var m in cfg.motionClips)
