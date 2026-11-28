@@ -56,7 +56,7 @@ namespace Talehold.Tests
             var w = NewWorld();
             var market = w.Map.Facilities.Find(Place);
             var demand = new FacilityDemandSystem(_data);
-            int[] expected = { 1, 3, 6 };
+            int[] expected = { 3, 6, 8 }; // 넓은 광장 장터 (13.6 단계 16b)
             for (int level = 1; level <= 3; level++)
             {
                 for (int day = 0; day < 40 && market.Level < level; day++) { Trade(w, (int)market.Def.Demand.Grow[level - 2]); demand.Run(w); }
@@ -71,7 +71,7 @@ namespace Talehold.Tests
                     var vendor = SeatsOn(w, stall, nameof(Activity.Vending)).ToList();
                     var customers = SeatsOn(w, stall, nameof(Activity.Shopping)).ToList();
                     Assert.AreEqual(1, vendor.Count, $"Lv{level} 노점 {body} 상인 자리 1");
-                    Assert.AreEqual(3, customers.Count, $"Lv{level} 노점 {body} 손님 자리 3");
+                    Assert.AreEqual(2, customers.Count, $"Lv{level} 노점 {body} 손님 자리 2");
                     Assert.IsFalse(vendor[0].Serves(Place, nameof(Activity.Shopping)), "상인 자리에서는 사지 않는다");
                     foreach (var cs in customers)
                     {
@@ -96,13 +96,25 @@ namespace Talehold.Tests
         }
 
         [Test]
-        public void OwnersAreChosenAtFourPmByConsignedStockThenIdLivelihoodOnly()
+        public void LordCanOrderTheMarketBiggerAndThePlazaKeepsTheStartAndAislesOpen()
         {
             var w = NewWorld();
             var market = w.Map.Facilities.Find(Place);
-            var demand = new FacilityDemandSystem(_data);
-            for (int day = 0; day < 40 && market.Level < 2; day++) { Trade(w, (int)market.Def.Demand.Grow[0]); demand.Run(w); }
-            Assert.AreEqual(2, market.Level, "노점 3개");
+            Assert.AreEqual(FacilityGrowths.Both, market.Def.Growth, "거래로 자라고 성주도 앞당긴다");
+            Assert.Greater(market.Def.Level(2).Cost.Silver, 0, "강화 비용이 있다");
+            Assert.IsNull(FacilityOrders.Check(w, Place, false), "성주 강화 주문이 받아들여진다");
+            var start = Tile.From(w.Map.Def.Spawn);
+            Assert.IsTrue(w.Map.Grid.IsWalkable(start), "성 앞 시작점은 노점에 막히지 않는다");
+            var plot = market.Def.Plot;
+            foreach (var f in w.Map.Def.Furniture.Where(f => f.Place == Place))
+                Assert.IsTrue(f.Pos[0] >= plot[0] && f.Pos[0] < plot[0] + plot[2] && f.Pos[1] >= plot[1] && f.Pos[1] < plot[1] + plot[3], $"{f.Type} {f.Pos[0]},{f.Pos[1]}는 광장 안");
+        }
+
+        [Test]
+        public void OwnersAreChosenAtFourPmByConsignedStockThenIdLivelihoodOnly()
+        {
+            var w = NewWorld();
+            Assert.AreEqual(3, w.Economy.Stalls.Stalls(w).Count, "Lv1 노점 3개 (13.6 단계 16b)");
             foreach (var item in w.Economy.Market.Lots.Select(l => l.Item).Distinct().ToList())
                 w.Economy.Market.Remove(item, int.MaxValue); // 맡긴 물건을 비우고 새로 맡긴다
 
@@ -169,7 +181,7 @@ namespace Talehold.Tests
                 foreach (var c in w.Characters.Present())
                 {
                     if (c.Activity != Activity.Vending) continue;
-                    Assert.IsTrue(w.Economy.Stalls.Vending(w, c.Id) || w.Clock.MinuteOfDay < def.EveningTo * 60 + 30, $"{c.Name}: 좌판 주인이고 저녁 장일 때만 선다(최소 30분 머묾)");
+                    Assert.IsTrue(w.Economy.Stalls.Vending(w, c.Id), $"{c.Name}: 좌판 주인이고 저녁 장일 때만 선다(장이 끝나면 접는다) — {w.Clock.Day}일 {w.Clock.Hour}:{w.Clock.Minute:00}, 좌판 {w.Economy.Stalls.StallOf(c.Id)?.ToString() ?? "없음"}, 정한 틱 {w.Economy.Stalls.ChosenTick}, 행동 시작 {c.Action?.StartTick}");
                     Assert.IsTrue(w.Economy.Stalls.StallOf(c.Id).HasValue, "좌판 주인");
                     Assert.AreNotEqual("innkeeper", c.JobId, "가게 직무는 좌판에 서지 않는다");
                     Assert.AreNotEqual("cook", c.JobId);
@@ -193,6 +205,7 @@ namespace Talehold.Tests
             cook.JobId = "cook";
             cook.InputCredit = 0f;
             w.Economy.Mint(cook.Wallet, 200);
+            w.Economy.Market.Deposit(w, Market.Fortress, ItemIds.Food, 300); // 노점까지 걷는 사이 식량이 바닥나지 않게
             var job = _data.Job("cook").Output;
             Assert.IsTrue(ProductionSystem.NeedsInput(w, _data, cook) || w.Economy.Market.Stock(job.Input) == 0, "재료 몫이 없으면 장보기 대상");
 

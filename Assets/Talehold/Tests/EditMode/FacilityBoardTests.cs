@@ -41,7 +41,7 @@ namespace Talehold.Tests
             Assert.AreEqual(ConstructionSite.PlacementError, workshop.Blocked);
             Assert.IsTrue(workshop.SiteObstructed);
             Assert.AreEqual("err.requires", rows.First(r => r.Def.Id == "armory").Blocked, "무기고는 대장간 Lv2가 먼저");
-            Assert.IsNull(rows.First(r => r.Def.Id == "market").Build, "시장은 수요로만 자란다");
+            Assert.IsNotNull(rows.First(r => r.Def.Id == "market").Build, "시장은 거래로 자라고 성주도 앞당긴다 (13.6 단계 16b)");
             var smithy = rows.First(r => r.Def.Id == "smithy");
             Assert.IsFalse(smithy.SiteObstructed);
             Assert.AreEqual(false, smithy.Build, "지어진 시설은 강화");

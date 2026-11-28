@@ -136,6 +136,14 @@ namespace Talehold.Sim.AI
                     StepInteract(world, c, a, now);
                     continue;
                 }
+                // 저녁 장이 끝나면(또는 좌판을 잃으면) 좌판을 접는다: 늦게 도착해 장 뒤까지 서 있지 않는다 (13.6 장터)
+                if (exec.OwnStall && (world.Economy == null || !world.Economy.Stalls.Vending(world, c.Id)))
+                {
+                    c.Move.Clear();
+                    world.Map?.Seats.Release(c.Id);
+                    Finish(c, a);
+                    continue;
+                }
                 // 남의 상호작용에 묶인 동안은 하던 행동이 멈춘다 (05 5.3 구현 규칙).
                 if (c.BusyUntilTick > now) continue;
                 if (exec.Kind == ExecKinds.Follow)
