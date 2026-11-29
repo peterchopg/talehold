@@ -77,6 +77,8 @@ namespace Talehold.Tests
             Assert.AreEqual(50f, a.Motives.Find("worry", b.Id).Intensity, 0.01f, "친구가 무너지기 직전이면 걱정이 커진다");
             world.Log.Record(world.Clock.Tick, LogType.Threshold, "LoyaltyBelow30", 3, new[] { b.Id });
             Assert.AreEqual(65f, a.Motives.Find("worry", b.Id).Intensity, 0.01f, "친구의 마음이 요새를 떠나면 걱정한다 (탈영 전 징후)");
+            world.Log.Record(world.Clock.Tick, LogType.Decision, "X2_Withdraw", 4, new[] { b.Id });
+            Assert.AreEqual(80f, a.Motives.Find("worry", b.Id).Intensity, 0.01f, "친구가 틀어박히면 걱정한다");
         }
 
         [Test]

@@ -71,20 +71,21 @@ namespace Talehold.Sim.Social
                 if (world.Interactions.Today(a.Id, b.Id) >= _data.Balance.Interactions.DailyPairCap) continue;
 
                 var (chat, teach, friction) = Chances(world, a, b);
+                var placed = Placement(a, b); // 같은 곳에 둔 성주의 명령 (12.7 경로 A, 18.5 실측: 원인 없음 100%)
                 double r = rng.NextDouble();
                 if (r < chat)
                 {
-                    _interactions.ApplyOutcome(world, a, b, _chat, success: true);
+                    _interactions.ApplyOutcome(world, a, b, _chat, success: true, trigger: placed);
                 }
                 else if (r < chat + teach)
                 {
                     var (teacher, learner) = TeachPair(a, b);
-                    _interactions.ApplyOutcome(world, teacher, learner, _teach, success: true);
+                    _interactions.ApplyOutcome(world, teacher, learner, _teach, success: true, trigger: placed);
                 }
                 else if (r < chat + teach + friction)
                 {
                     var self = FrictionStarter(world, a, b);
-                    _interactions.ApplyOutcome(world, self, self == a ? b : a, _friction, success: true);
+                    _interactions.ApplyOutcome(world, self, self == a ? b : a, _friction, success: true, trigger: placed);
                 }
             }
 
@@ -170,6 +171,13 @@ namespace Talehold.Sim.Social
         }
 
         /// <summary>둘의 직무 기술이 같고 수준 차이가 teachSkillGap 이상이면 (높은 쪽, 낮은 쪽).</summary>
+        /// <summary>두 사람을 같은 작업장에 둔 명령: 둘의 직무 배치 사실 가운데 나중 것. 없으면 null (05 5.4, 2026-11-30).</summary>
+        static EntryId? Placement(Character a, Character b)
+        {
+            var x = a.JobChangeFact.Value >= b.JobChangeFact.Value ? a.JobChangeFact : b.JobChangeFact;
+            return x.IsValid ? x : (EntryId?)null;
+        }
+
         /// <summary>
         /// 함께 일하는 쌍의 잡담·가르침·마찰 확률 (05 5.4, 2026-11-30): 표의 기준 × 관계·앙금 보정.
         /// 조건이 안 맞는 결과는 0(그 몫은 '없음'). 합이 1을 넘으면 비례로 줄인다.

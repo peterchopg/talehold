@@ -133,7 +133,7 @@
   },
   {
     "id": "L13_Visit", "motion": "idle", "category": "life", "target": "resident", "targetSelector": "motive", "base": 30, "minCommitMinutes": 20, "labelKey": "action.visit",
-    "exec": { "kind": "follow", "activity": "Idle", "durationMinutes": 40 },
+    "exec": { "kind": "follow", "activity": "Idle", "durationMinutes": 40, "finishInteraction": "comfort" },
     "considerations": [
       { "input": "target.score", "curve": "linear" },
       { "input": "schedule.free", "curve": "linear" },

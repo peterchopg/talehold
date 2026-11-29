@@ -2,7 +2,7 @@
   "id": "demo",
   "map": "first_winter",
   "days": 20,
-  "seed": 28,
+  "seed": 7,
   "waves": [
     { "id": "w1", "day": 7, "hour": 10, "size": "small", "budget": 4, "directions": 1,
       "variants": [

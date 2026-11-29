@@ -261,7 +261,7 @@ READ_RULES = [
     (r"count\('healers'", lambda m: ["skill.healing"]),
     (r"count\('(enemiesInReach|enemiesNearZone)'", lambda m: ["battle.other"]),
     (r"\.skill\.\w+\.interest", lambda m: ["interest"]),
-    (r"\.skill\.(\w+)\b(?!\.)", lambda m: ["skill." + m[1]]),
+    (r"\.skill\.(\w+)\b(?!\.)", lambda m: (["job"] + ["skill." + s for s in SKILL]) if m[1] == "job" else ["skill." + m[1]]),
     (r"\.need\.(\w+)", lambda m: ["need." + m[1]]),
     (r"\.stat\.(\w+)", lambda m: ["stat." + m[1]]),
     (r"\bfortress\.(cohesion|mood|support|tension)", lambda m: ["fortress." + m[1]]),
@@ -472,6 +472,9 @@ for a in ACTIONS:
         if ex.get("kind") == "treat":
             effects.append("→ 치료하기(코드 규칙 '치료 마침')")
             writes.add("→TREAT_DONE")
+        if ex.get("finishInteraction"):
+            effects.append(f"마치며 상호작용 '{INTER_NAME.get(ex['finishInteraction'])}'(조건·쿨다운이 맞을 때)")
+            writes.add("→" + ex["finishInteraction"])
         if ex.get("kind") == "desert":
             effects.append("성문까지 걸어가 요새를 떠남(Deserted) → 코드 규칙 '탈영의 반응'")
             writes |= {"→C:desert"}
@@ -1158,7 +1161,7 @@ for e in EVENTS:
         continue
     out = set()
     for b in e["branches"]:
-        out |= {k for k in b["writes"] if not k.startswith("→") and k != fact_key(e["id"])}
+        out |= {k for k in b["writes"] if not k.startswith("→")}
     goes = [k for k in out if any(t["id"] != e["id"] for t in gate_readers.get(k, []) + prob_readers.get(k, []))]
     leads = any(k.startswith("→") for b in e["branches"] for k in b["writes"])
     if not goes and not leads:

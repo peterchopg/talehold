@@ -94,6 +94,27 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void PassiveOutcomes_PointToThePlacementCommand()
+        {
+            // 원인 = 같은 곳에 둔 직무 배치 명령 (05 5.4, 2026-11-30)
+            var (w, p, sys, _) = Workers(2);
+            var order = w.Log.Record(w.Clock.Tick, LogType.Command, "AssignJob", 3, new[] { p[1].Id });
+            Talehold.Sim.Economy.JobAssignment.Change(w, _data, p[1], p[1].JobId, order.Id);
+            p[1].Activity = Activity.Working; // 배치 뒤 다시 일하는 중
+            var pb = _data.Balance.Passive;
+            float chat = pb.ChatChance;
+            pb.ChatChance = 1f;
+            try
+            {
+                w.Interactions.ResetDay();
+                sys.Tick(w);
+            }
+            finally { pb.ChatChance = chat; }
+            var talk = Interactions(w).Last(e => e.SubType == InteractionIds.Chat);
+            Assert.IsTrue(talk.Causes.Any(c => c.Entry == order.Id), "함께 일하다 생긴 잡담의 원인은 그 배치 명령");
+        }
+
+        [Test]
         public void WorkingTogether_BuildsTrustEverySixHours()
         {
             WithoutPassiveRolls(() =>
