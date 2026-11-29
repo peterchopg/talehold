@@ -65,6 +65,19 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void FriendStarvingOrBreaking_GrowsWorry()
+        {
+            // 문턱 사실을 잇는다 (04 4.15, 18.5 사전·점검 '끝나는 사건', 2026-11-30)
+            var (world, a, b) = Two();
+            world.Relations.Get(a.Id, b.Id).Label = "friend";
+            world.Log.Record(world.Clock.Tick, LogType.Threshold, "Broke", 3, new[] { b.Id });
+            Assert.AreEqual(30f, a.Motives.Find("worry", b.Id)?.Intensity ?? 0f, 0.01f, "친구가 굶으면 걱정한다");
+            Assert.IsNull(b.Motives.Find("worry", a.Id), "굶는 사람이 상대를 걱정하지는 않는다");
+            world.Log.Record(world.Clock.Tick, LogType.Threshold, "Stress90", 3, new[] { b.Id });
+            Assert.AreEqual(50f, a.Motives.Find("worry", b.Id).Intensity, 0.01f, "친구가 무너지기 직전이면 걱정이 커진다");
+        }
+
+        [Test]
         public void FriendInjured_Worry_ResolvesOnRecovery_OrTurnsIntoGriefOnDeath()
         {
             var (world, a, b) = Two();

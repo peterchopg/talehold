@@ -81,6 +81,18 @@
         "who": "friendsOfActor",
         "subjectOf": "actor",
         "intensity": 25
+      },
+      {
+        "fact": "Stress90",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 20
+      },
+      {
+        "fact": "Broke",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 30
       }
     ],
     "resolve": {
