@@ -105,6 +105,12 @@
         "who": "friendsOfActor",
         "subjectOf": "actor",
         "intensity": 15
+      },
+      {
+        "fact": "X2_Withdraw",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 15
       }
     ],
     "resolve": {

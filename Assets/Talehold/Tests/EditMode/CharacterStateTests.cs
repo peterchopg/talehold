@@ -330,6 +330,22 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void RelationMood_RivalSpursAndEnemyWeighs()
+        {
+            // 맞수·적대 라벨이 기분을 연다 (03 3.9, 2026-11-30)
+            var (world, p) = Group(3);
+            world.Relations.Get(p[0].Id, p[1].Id).Label = "rival";
+            world.Relations.Get(p[0].Id, p[2].Id).Label = "nemesis";
+            world.Tick();
+            Assert.IsTrue(p[0].MoodFactors.Has("has_rival"));
+            Assert.IsTrue(p[0].MoodFactors.Has("has_enemy"));
+            Assert.IsFalse(p[1].MoodFactors.Has("has_enemy"), "자기→상대 방향만 센다");
+            world.Relations.Get(p[0].Id, p[2].Id).Label = null;
+            world.Tick();
+            Assert.IsFalse(p[0].MoodFactors.Has("has_enemy"), "관계가 풀리면 뗀다");
+        }
+
+        [Test]
         public void RelationMood_NoFriendsOnlyFromDayFour()
         {
             var (world, p) = Group(2);

@@ -256,7 +256,12 @@ namespace Talehold.Sim.AI
                 return;
             }
             if (d > near + 2f && !c.Move.Moving) MovementSystem.StartMove(world, c, target.Position); // 따라간다
-            if (now - a.PerformStartTick >= a.Def.Exec.DurationMinutes) Complete(world, c, a);
+            if (now - a.PerformStartTick < a.Def.Exec.DurationMinutes) return;
+            // 마치며 건네는 말 (L13 찾아가기 → 위로, 2026-11-30): 지금 그 상호작용의 조건·쿨다운이 맞을 때만. 원인 = 찾아가기 결정.
+            var finish = a.Def.Exec.FinishInteraction != null ? _data.Interaction(a.Def.Exec.FinishInteraction) : null;
+            if (finish != null && _interactions.IsAvailable(world, target) && _interactions.TendencyWeight(world, c, target, finish) > 0f)
+                _interactions.InteractAs(world, c, target, finish, a.DecisionFact.Value != 0 ? a.DecisionFact : (EntryId?)null);
+            Complete(world, c, a);
         }
 
         /// <summary>

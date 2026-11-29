@@ -98,6 +98,8 @@ namespace Talehold.Data
         public Dictionary<string, float> MotiveRelief { get; set; } = new Dictionary<string, float>();
         /// <summary>interact에서 종류 추첨 없이 할 상호작용 ID (04 4.6 단계 9a, 05 5.3 정해진 상호작용).</summary>
         public string Interaction { get; set; }
+        /// <summary>follow를 마칠 때 대상과 할 상호작용 ID (L13 찾아가기 → 위로, 2026-11-30). 조건·쿨다운이 맞을 때만.</summary>
+        public string FinishInteraction { get; set; }
         public string Place { get; set; } = ExecPlaces.Here;
         public string Activity { get; set; } = "Idle";
         public int DurationMinutes { get; set; }

@@ -61,6 +61,33 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Visit_EndsWithComfortWhenTheFriendIsStruggling()
+        {
+            // 찾아가기를 마치며 위로 (04 4.6 L13, 2026-11-30)
+            var (world, a, b, _) = Two();
+            world.Relations.Get(a.Id, b.Id).Label = "friend";
+            var hard = world.Log.Record(world.Clock.Tick, LogType.Outcome, "Test", 1, new[] { b.Id }).Id;
+            b.StressTrack.Change(hard, 70f - b.Stress, world.Clock.Tick);
+            var visit = _data.Actions.First(x => x.Id == "L13_Visit");
+            var keep = visit.MinCommitMinutes;
+            visit.MinCommitMinutes = 120; // 마치는 순간만 본다: 중간에 다른 행동으로 바뀌지 않게
+            try
+            {
+                Talehold.Sim.AI.LifeActionSystem.Start(world, a, visit, _data, b.Id);
+                for (int i = 0; i < 3 * SimClock.MinutesPerHour && a.Action?.Def == visit && !a.Action.Completed; i++)
+                {
+                    for (int n = 0; n < a.Needs.Length; n++) { a.Needs[n] = Character.NeedMax; b.Needs[n] = Character.NeedMax; }
+                    b.Action = null; b.Move.Clear(); // 대상은 제자리에서 기다린다
+                    world.Tick();
+                }
+            }
+            finally { visit.MinCommitMinutes = keep; }
+            var comfort = world.Log.Permanent.Concat(world.Log.Volatile)
+                .FirstOrDefault(e => e.Type == LogType.Interaction && e.SubType == "comfort" && e.Actors[0] == a.Id && e.Actors[1] == b.Id);
+            Assert.IsNotNull(comfort, "곁에 머물던 친구가 마치며 위로를 건넨다");
+        }
+
+        [Test]
         public void Shame_PracticesAloneInFreeTime()
         {
             var (world, a, b, started) = Two();

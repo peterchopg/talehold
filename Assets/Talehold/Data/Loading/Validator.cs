@@ -1393,6 +1393,8 @@ namespace Talehold.Data
             if (a.Target != null && a.TargetSelector == null) errors.Add(new DataError(src, $"{at}: 대상이 있는 행동의 실행은 targetSelector가 있어야 합니다 (04 4.8)"));
             if (e.Kind == ExecKinds.Interact && (a.Target == null || a.TargetSelector == null))
                 errors.Add(new DataError(src, $"{at}: interact는 대상과 targetSelector가 필요합니다"));
+            if (e.FinishInteraction != null && (e.Kind != ExecKinds.Follow || data.Interaction(e.FinishInteraction) == null))
+                errors.Add(new DataError(src, $"{at}: finishInteraction '{e.FinishInteraction}'은 follow 실행이어야 하고 interactions.json에 있어야 합니다"));
             if (e.Interaction != null && (e.Kind != ExecKinds.Interact || data.Interaction(e.Interaction) == null))
                 errors.Add(new DataError(src, $"{at}: interaction '{e.Interaction}'은 interact 실행이어야 하고 interactions.json에 있어야 합니다"));
 

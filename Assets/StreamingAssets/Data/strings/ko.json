@@ -658,6 +658,8 @@
   "mood.why.has_friends": "친구가 둘 이상 있다",
   "mood.why.has_best_friend": "절친이 있다",
   "mood.why.no_friends": "친구가 아직 없다",
+  "mood.why.has_rival": "겨룰 맞수가 있다",
+  "mood.why.has_enemy": "같은 요새에 미운 사람이 있다",
   "info.effect.pair": "{0} → {1}",
   "info.effect.loyalty": "충성",
   "info.effect.stress": "스트레스",
