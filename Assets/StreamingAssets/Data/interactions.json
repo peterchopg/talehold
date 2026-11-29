@@ -42,7 +42,7 @@
     "success": [ { "who": "both", "axis": "respect", "delta": 4 }, { "who": "both", "axis": "affinity", "delta": -1 } ],
     "failure": [ { "who": "both", "axis": "affinity", "delta": -6 }, { "who": "both", "moodFactor": "argued" } ],
     "escalate": {
-      "to": "brawl", "chance": 0.2, "previousFailureHours": 24, "traitMultipliers": { "berserker": 2 },
+      "to": "brawl", "chance": 0.2, "previousFailureHours": 24, "traitMultipliers": { "berserker": 2 }, "motiveMultipliers": { "grudge": 1 },
       "condition": "relation(self, target).affinity <= -30 || relation(target, self).affinity <= -30 || (self.stress >= 70 && relation(self, target).affinity <= -10) || (target.stress >= 70 && relation(target, self).affinity <= -10)"
     }
   },
@@ -70,7 +70,7 @@
     "topicTextKey": "dialogue.topic.outburst",
     "id": "outburst", "motion": "shout", "targetMotion": "refuse", "name": "폭발", "importance": 3, "emotion": "anger", "durationMinutes": 10, "cooldownHours": 2, "selectable": false,
     "success": [ { "who": "self", "stress": -15 }, { "who": "targetToSelf", "axis": "affinity", "delta": -10 }, { "who": "target", "stress": 4 }, { "who": "target", "memory": "Insulted" } ],
-    "escalate": { "to": "brawl", "chance": 0.15, "onSuccess": true, "traitMultipliers": { "berserker": 2 } }
+    "escalate": { "to": "brawl", "chance": 0.15, "onSuccess": true, "traitMultipliers": { "berserker": 2 }, "motiveMultipliers": { "grudge": 1 } }
   },
   {
     "id": "passive_teach", "name": "가르침", "importance": 2, "durationMinutes": 1, "cooldownHours": 0, "selectable": false,

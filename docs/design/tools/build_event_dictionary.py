@@ -592,6 +592,9 @@ for x in INTERACTIONS:
         if esc.get("traitMultipliers"):
             c += " × 성격 " + mults(esc["traitMultipliers"], TRAIT) + "(양쪽)"
             rp |= {"trait." + t for t in esc["traitMultipliers"]}
+        if esc.get("motiveMultipliers"):
+            c += " × 앙금 " + " · ".join(f"(1 + {v:g} × {MOT[k]} 강도/100)" for k, v in esc["motiveMultipliers"].items()) + "(둘 중 큰 쪽)"
+            rp |= {"motive." + k for k in esc["motiveMultipliers"]}
         cond = []
         if esc.get("previousFailureHours"):
             cond.append(f"같은 쌍이 {esc['previousFailureHours']}시간 안에 이미 실패")
@@ -602,7 +605,8 @@ for x in INTERACTIONS:
         if cond:
             c += "\n문: " + " 그리고 ".join(cond)
         branches.append(br(f"번짐 → {INTER_NAME.get(esc['to'])}", c, [f"→ 상호작용 '{INTER_NAME.get(esc['to'])}'"], {"→" + esc["to"]}))
-        flags.add("번짐 확률 고정(성격만)")
+        if not esc.get("motiveMultipliers"):
+            flags.add("번짐 확률 고정(성격만)")
     gate = []
     if x.get("selectable", True):
         gate.append("사교 행동(L7) 중, 상대가 말 걸 수 있는 상태")

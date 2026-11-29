@@ -141,6 +141,23 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Escalation_GrowsWithGrudge()
+        {
+            // 번질 확률은 둘 사이 앙금에 따라 커진다 (05 5.3, 2026-11-30)
+            var w = NewRun.Create(_data, 11, "first_winter", RunPhase.Life);
+            var p = w.Characters.All.OrderBy(c => c.Id.Value).Take(2).ToArray();
+            foreach (var c in p) c.Traits.Remove("berserker");
+            var sys = new InteractionSystem(_data);
+            var esc = Kind("argue").Escalate;
+            float calm = sys.EscalateChance(p[0], p[1], esc);
+            Assert.AreEqual(esc.Chance, calm, 1e-5, "앙금도 광전사도 없으면 기본 확률");
+            for (int i = 0; i < 4; i++) sys.ApplyOutcome(w, p[1], p[0], Kind("insult"), true); // 모욕당한 p[0]의 앙금 30 × 4 → 최대 100
+            Assert.AreEqual(100f, p[0].Motives.Find("grudge", p[1].Id).Intensity, 0.01f);
+            Assert.AreEqual(esc.Chance * 2f, sys.EscalateChance(p[0], p[1], esc), 1e-4, "앙금 100이면 두 배");
+            Assert.AreEqual(esc.Chance * 2f, sys.EscalateChance(p[1], p[0], esc), 1e-4, "어느 쪽에서 시작해도 같다");
+        }
+
+        [Test]
         public void Success_FormulaAndClamp()
         {
             var (w, p, sys) = Group(2);
