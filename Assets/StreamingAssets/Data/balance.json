@@ -351,7 +351,7 @@
     "stressedAt": 60
   },
   "passive": {
-    "chatChance": 0.3,
+    "chatChance": 0.3, "chatAffinityWeight": 0.5, "teachRespectWeight": 0.5, "frictionGrudgeWeight": 1,
     "teachChance": 0.1,
     "teachSkillGap": 3,
     "frictionChance": 0.1,

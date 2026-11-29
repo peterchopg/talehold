@@ -72,6 +72,28 @@ namespace Talehold.Tests
             w.Log.Volatile.Concat(w.Log.Permanent).Count(e => e.SubType == PassiveInteractionSystem.WorkedTogetherTrust);
 
         [Test]
+        public void Chances_FollowRelationsNotFixedOdds()
+        {
+            // 원인이 이끄는 확률 (05 5.4, 2026-11-30)
+            var (w, p, sys, _) = Workers(2);
+            var b = _data.Balance.Passive;
+            var (chat0, teach0, friction0) = sys.Chances(w, p[0], p[1]);
+            Assert.AreEqual(b.ChatChance, chat0, 1e-5, "관계가 없으면 기준 확률");
+            Assert.AreEqual(0f, teach0, "기술 차이가 없으면 가르침 없음");
+            Assert.AreEqual(0f, friction0, "근거가 없으면 마찰 없음");
+
+            w.Relations.Get(p[0].Id, p[1].Id).Affinity.SetInitial(60f);
+            w.Relations.Get(p[1].Id, p[0].Id).Affinity.SetInitial(60f);
+            Assert.Greater(sys.Chances(w, p[0], p[1]).chat, chat0, "사이가 좋으면 더 말을 나눈다");
+
+            w.Relations.Get(p[0].Id, p[1].Id).Affinity.SetInitial(-40f);
+            w.Relations.Get(p[1].Id, p[0].Id).Affinity.SetInitial(-40f);
+            var bad = sys.Chances(w, p[0], p[1]);
+            Assert.Less(bad.chat, chat0, "사이가 나쁘면 덜 나눈다");
+            Assert.AreEqual(b.FrictionChance, bad.friction, 1e-5, "앙금이 없으면 마찰은 기준 확률");
+        }
+
+        [Test]
         public void WorkingTogether_BuildsTrustEverySixHours()
         {
             WithoutPassiveRolls(() =>
@@ -278,6 +300,11 @@ namespace Talehold.Tests
         {
             var (w, p, sys, _) = Workers(2);
             int hours = 0, chats = 0;
+            var pb = _data.Balance.Passive;
+            float weight = pb.ChatAffinityWeight;
+            pb.ChatAffinityWeight = 0f; // 기준 확률만 본다 (관계 보정은 Chances_FollowRelationsNotFixedOdds)
+            try
+            {
             for (int i = 0; i < 400; i++)
             {
                 int before = Interactions(w).Count(e => e.SubType == InteractionIds.Chat);
@@ -286,6 +313,8 @@ namespace Talehold.Tests
                 hours++;
                 if (Interactions(w).Count(e => e.SubType == InteractionIds.Chat) > before) chats++;
             }
+            }
+            finally { pb.ChatAffinityWeight = weight; }
             float rate = chats / (float)hours;
             Assert.AreEqual(_data.Balance.Passive.ChatChance, rate, 0.08f, "잡담 확률");
             Assert.AreEqual(Character.NeedMax, p[0].Need(NeedIds.Social), 1e-3, "잡담마다 사교 회복");
