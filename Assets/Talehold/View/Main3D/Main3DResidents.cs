@@ -41,6 +41,8 @@ namespace Talehold.View.Main3D
         Transform _ring;
 
         public IEnumerable<CharacterId> Ids => _figures.Select(f => f.Character.Id);
+        /// <summary>전투 중 그 유닛이 방금 공격했나 (전투 프로토타입이 채운다). 없으면 공격 동작 없음.</summary>
+        public System.Func<Talehold.Sim.Combat.UnitKey, bool> Attacking;
 
         public void Build(World world, GameData data, Main3DArt art, Main3DConfig cfg, Main3DCamera cam)
         {
@@ -118,7 +120,9 @@ namespace Talehold.View.Main3D
                     f.Root.rotation = Quaternion.Slerp(f.Root.rotation, Quaternion.LookRotation(f.Facing.normalized, Vector3.up), 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
 
                 string motion;
-                if (battle != null) motion = walking ? "walk" : "idle";
+                if (battle != null) motion = unit != null
+                    ? BattleProto.BattleMotion.Choose(battle, unit, walking, Attacking != null && Attacking(unit.Key)) // 공격·쓰러짐·도주 (전투 프로토타입)
+                    : walking ? "walk" : "idle";
                 else
                 {
                     var state = ResidentMotion.State(world, c, _data, walking);

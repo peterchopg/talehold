@@ -211,6 +211,8 @@ namespace Talehold.Sim.Combat
 
         /// <summary>구원 성공 기록 (06 6.11 기억 생성): 구원자, 대상, Heroic.</summary>
         public List<(CharacterId rescuer, CharacterId rescued, bool heroic)> Rescues { get; } = new List<(CharacterId, CharacterId, bool)>();
+        /// <summary>교전 씬 판정 (06 6.15). 생긴 순서. View는 새 항목이 생기면 교전 씬을 연다.</summary>
+        public List<BattleMoment> Moments { get; } = new List<BattleMoment>();
         /// <summary>주민이 쓰러진 기록: 쓰러진 주민, 목격자, 그때 근처에서 도주 중이던 주민.</summary>
         public List<(CharacterId down, List<CharacterId> witnesses, List<CharacterId> fleers)> ResidentDowns { get; } = new List<(CharacterId, List<CharacterId>, List<CharacterId>)>();
 
@@ -422,6 +424,7 @@ namespace Talehold.Sim.Combat
             Register(BattleStage.Attacks, new BattleAttacks());
             Register(BattleStage.Damage, new BattleDamage());
             Register(BattleStage.Fear, new BattleFear());
+            Register(BattleStage.Fear, new BattleMoments()); // 교전 씬 판정 (06 6.15): 공포가 갱신된 뒤
             Register(BattleStage.EndCheck, new BattleEnd());
         }
 

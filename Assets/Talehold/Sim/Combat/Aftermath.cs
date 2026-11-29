@@ -46,6 +46,7 @@ namespace Talehold.Sim.Combat
 
             // 2. 기억: 구원·쓰러짐 목격·버려짐 (06 6.11 구현 규칙)
             Memories(world, battle, data, dyingFacts);
+            BattleMoments.Record(world, battle, dyingFacts); // 교전 씬 판정 사실 (06 6.15)
 
             // 3. 함께 싸움: 끝까지 남은 분대원끼리 신뢰
             foreach (var squad in battle.Squads.OrderBy(s => s.Zone, StringComparer.Ordinal))
