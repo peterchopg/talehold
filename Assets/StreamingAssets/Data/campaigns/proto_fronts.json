@@ -1,0 +1,16 @@
+{
+  "id": "proto_fronts",
+  "map": "first_winter",
+  "days": 3,
+  "seed": 11,
+  "waves": [
+    { "id": "w1", "day": 1, "hour": 9, "size": "large", "budget": 7, "directions": 4,
+      "variants": [
+        { "weight": 1, "units": { "raider": 3, "archer": 1 }, "approaches": ["north", "south", "west", "east"] }
+      ] },
+    { "id": "w2", "day": 2, "hour": 10, "size": "large", "budget": 10, "directions": 4,
+      "variants": [
+        { "weight": 1, "units": { "raider": 3, "archer": 1 }, "approaches": ["north", "south", "west", "east"] }
+      ] }
+  ]
+}
