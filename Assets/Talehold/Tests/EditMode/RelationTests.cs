@@ -131,14 +131,22 @@ namespace Talehold.Tests
         [Test]
         public void Trust_ElvesGainSlowly()
         {
-            var (w, _, ab, ba) = Pair("elf", "human");
-            var f = Fact(w);
-            ab.AddTrust(f.Id, 10f, 0);
-            ba.AddTrust(f.Id, 10f, 0);
-            Assert.AreEqual(17f, ab.Trust.Value, 1e-4, "엘프는 신뢰 증가 ×0.7");
-            Assert.AreEqual(20f, ba.Trust.Value, 1e-4);
-            ab.AddTrust(f.Id, -10f, 0);
-            Assert.AreEqual(7f, ab.Trust.Value, 1e-4, "줄어드는 변화에는 곱하지 않는다");
+            // 03 3.5에서 엘프 기본 배수가 빠졌다(2026-11-27). 배수를 쓰는 길은 데이터로 남아 있어 잠시 준다.
+            var elf = _data.Races.Find(r => r.Id == "elf");
+            float before = elf.TrustGainMultiplier;
+            elf.TrustGainMultiplier = 0.7f;
+            try
+            {
+                var (w, _, ab, ba) = Pair("elf", "human");
+                var f = Fact(w);
+                ab.AddTrust(f.Id, 10f, 0);
+                ba.AddTrust(f.Id, 10f, 0);
+                Assert.AreEqual(17f, ab.Trust.Value, 1e-4, "신뢰 증가 배수 ×0.7");
+                Assert.AreEqual(20f, ba.Trust.Value, 1e-4);
+                ab.AddTrust(f.Id, -10f, 0);
+                Assert.AreEqual(7f, ab.Trust.Value, 1e-4, "줄어드는 변화에는 곱하지 않는다");
+            }
+            finally { elf.TrustGainMultiplier = before; }
         }
 
         [Test]

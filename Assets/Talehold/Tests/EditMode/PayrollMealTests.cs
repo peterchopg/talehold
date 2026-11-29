@@ -83,14 +83,19 @@ namespace Talehold.Tests
             var c = world.Characters.All[0];
             foreach (var o in world.Characters.All.Skip(1)) o.Status = CharacterStatus.Away;
             c.Needs[0] = 40f;
-            var eat = _data.Actions.Single(a => a.Id == "L3_Eat");
-            Talehold.Sim.AI.LifeActionSystem.Start(world, c, eat, _data);
-            // 시장이 비어 있고(첫날 아침) 아무도 팔지 않으니 굶는다.
+            // 은화·자기 식량을 먼저 없앤다. 그러지 않으면 날식량을 사러 노점(13.6 rawMealPlace)으로 가고,
+            // 멀리 걷는 동안 최소 유지 시간이 지나 다른 행동으로 바뀐다(시작 주민 구성에 따라 달라진다).
             Silver.Burn(c.Wallet, c.Wallet.Balance);
             while (world.Economy.Market.TakeOwn(c.Id, ItemIds.Food)) { } // 시작 재고를 맡은 농부라도 자기 몫이 없게 (13.7 자기 식량)
             c.InputCredit = 0f;
+            var canteen = world.Map.Def.Buildings.First(b => b.Place == "canteen");
+            c.Position = new Tile(canteen.Rect[0] + canteen.Rect[2] / 2, canteen.Rect[1] + canteen.Rect[3] / 2);
+            var eat = _data.Actions.Single(a => a.Id == "L3_Eat");
+            Talehold.Sim.AI.LifeActionSystem.Start(world, c, eat, _data);
             int guard = 0;
-            while (!c.Action.Completed && guard++ < 400) world.Tick();
+            var meal = c.Action; // 끝나는 틱에 다음 행동이 바로 골라지므로 시작한 식사 행동을 잡아 둔다
+            while (!meal.Completed && guard++ < 400) world.Tick();
+            Assert.IsTrue(meal.Completed, "식사 행동이 끝난다");
             Assert.Less(c.Need(NeedIds.Hunger), 40f, "굶으면 배고픔 회복이 없다");
             Assert.IsTrue(c.MoodFactors.Has("missed_meal"));
         }

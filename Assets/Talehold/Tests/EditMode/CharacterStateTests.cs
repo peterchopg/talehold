@@ -171,11 +171,19 @@ namespace Talehold.Tests
         [Test]
         public void MoodFactor_OrcFeelsStronger()
         {
-            var (world, c, system) = Setup("orc");
-            c.Needs[0] = 5f;
-            world.Tick();
-            Assert.AreEqual(-14, c.Mood, "굶주림 −12 × 1.2 = −14.4 → −14");
-            Assert.AreEqual(1.2f, system.MoodMultiplier(c), 0.0001);
+            // 03 3.5에서 오크 기본 배수가 빠졌다(2026-11-27). 배수를 쓰는 길은 데이터로 남아 있어 잠시 준다.
+            var orc = _data.Races.Find(r => r.Id == "orc");
+            float before = orc.MoodFactorMultiplier;
+            orc.MoodFactorMultiplier = 1.2f;
+            try
+            {
+                var (world, c, system) = Setup("orc");
+                c.Needs[0] = 5f;
+                world.Tick();
+                Assert.AreEqual(-14, c.Mood, "굶주림 −12 × 1.2 = −14.4 → −14");
+                Assert.AreEqual(1.2f, system.MoodMultiplier(c), 0.0001);
+            }
+            finally { orc.MoodFactorMultiplier = before; }
         }
 
         [Test]

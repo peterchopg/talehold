@@ -128,10 +128,13 @@ namespace Talehold.Tests
             int Held() => w.Characters.All.Where(c => c.Carrying != null).Sum(c => c.Carrying.Total);
             int startMarket = MarketFood(w);
             int hauledFacts = 0;
+            // 정원은 수확을 시작할 때만 본다(20.4). 정원 직전에 농부마다 한 번씩 수확 중일 수 있다.
+            int farmers = w.Characters.All.Count(c => c.JobId == "farmer");
+            int limit = HaulSystem.PileOf(w, "farm").Value.def.Capacity - 1 + farmers * _data.Economy.Crops.Max(c => c.Yield);
             for (int i = 0; i < 6 * 24 * 60; i++)
             {
                 w.Tick();
-                Assert.LessOrEqual(w.Haul.Total("farm"), HaulSystem.PileOf(w, "farm").Value.def.Capacity + 30, "더미는 정원 근처에서 멈춘다");
+                Assert.LessOrEqual(w.Haul.Total("farm"), limit, "더미는 정원 근처에서 멈춘다");
             }
             hauledFacts = w.Log.Permanent.Concat(w.Log.Volatile).Count(e => e.SubType == "Hauled");
             Assert.IsTrue(w.Log.Permanent.Concat(w.Log.Volatile).Any(e => e.SubType == "FarmHarvest"), "엿새 안에 수확한다");

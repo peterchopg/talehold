@@ -492,9 +492,14 @@ namespace Talehold.Tests
         {
             // 저장은 시드와 명령을 다시 돌려 복원하므로 부상을 직접 넣지 않고 실제 런에서 관찰이 생길 때까지 돌린다.
             // 정해 둔 날수에 기대면 다른 시스템 변경으로 첫 관찰이 늦어질 때 이 테스트가 깨진다.
-            var world = NewRun.Create(_data, 1UL, "first_winter", RunPhase.Life);
+            // 시작 주민 구성이 바뀌면 한 시드의 첫 부상이 늦어질 수 있어 몇 시드를 차례로 본다.
+            World world = null;
             int limit = 30 * SimClock.MinutesPerDay;
-            for (int i = 0; i < limit && !world.Interactions.InjuryObservations.Any(); i++) world.Tick();
+            for (ulong seed = 1; seed <= 4 && (world == null || !world.Interactions.InjuryObservations.Any()); seed++)
+            {
+                world = NewRun.Create(_data, seed, "first_winter", RunPhase.Life);
+                for (int i = 0; i < limit && !world.Interactions.InjuryObservations.Any(); i++) world.Tick();
+            }
             for (int i = 0; i < SimClock.MinutesPerDay; i++) world.Tick();
             var observations = world.Interactions.InjuryObservations.ToArray();
             Assert.IsNotEmpty(observations, "실제 런의 상호작용에서 30일 안에 부상을 관찰한다");
