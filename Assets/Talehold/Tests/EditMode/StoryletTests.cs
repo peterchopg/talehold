@@ -92,7 +92,9 @@ namespace Talehold.Tests
             Assert.IsTrue(mourning.Causes.Any(c => c.Entry == death.Id && c.Kind == CauseKind.Trigger), "계기 사실이 원인");
             Assert.AreEqual($"{cs[1].Name}{Talehold.Data.Text.Josa.Pick(cs[1].Name, "은/는")} {cs[0].Name}의 죽음을 애도했다.",
                 _data.Strings.Get(mourning.TextKey, mourning.TextArgs));
-            Assert.IsTrue(cs[1].MoodFactors.Items.Any(f => f.DefId == "event.mourning" && f.Source == mourning.Id));
+            // 기분은 애도가 아니라 "친구가 죽음" 기분 요인이 맡는다 (03 3.9, 2026-11-30): 원인 = 죽음 사실
+            Assert.IsFalse(cs[1].MoodFactors.Items.Any(f => f.DefId == "event.mourning"), "같은 슬픔을 두 번 세지 않는다");
+            Assert.IsTrue(cs[1].MoodFactors.Items.Any(f => f.DefId == _data.Balance.Memory.FriendDiedMoodFactor && f.Source == death.Id));
         }
 
         static List<string> Sequence(ulong seed, int days)

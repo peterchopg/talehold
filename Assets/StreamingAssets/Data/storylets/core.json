@@ -31,7 +31,7 @@
     "roles": [
       { "name": "mourner", "filter": "memory(self, 'FriendDied', fact.actor)" }
     ],
-    "effects": [ "mourner.stress += 5", "mourner.mood -= 10 (2d)" ],
+    "effects": [ "mourner.stress += 5" ],
     "log": { "importance": 3 }
   },
   {

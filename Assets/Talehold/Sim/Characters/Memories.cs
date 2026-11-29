@@ -95,16 +95,24 @@ namespace Talehold.Sim.Characters
             }
         }
 
-        /// <summary>죽은 주민의 친구들에게 FriendDied (원인 = 사망 사실).</summary>
+        /// <summary>
+        /// 죽은 주민의 친구들에게 FriendDied 기억과 "친구가 죽음" 기분 요인 (03 3.9, 원인 = 사망 사실).
+        /// 기분 요인은 죽은 사람마다 따로 쌓인다(stackKey = 죽은 사람 ID).
+        /// </summary>
         public static void FriendDied(World world, GameData data, Character dead, EntryId deathFact)
         {
             var b = data.Balance.Memory;
             var def = data.Memory("FriendDied");
             if (def == null) return;
+            var mood = b.FriendDiedMoodFactor == null ? null : data.MoodFactors.Find(f => f.Id == b.FriendDiedMoodFactor);
             foreach (var c in world.Characters.All.Where(c => c.Status == CharacterStatus.Active && c != dead).OrderBy(c => c.Id.Value))
             {
                 var label = world.Relations.Get(c.Id, dead.Id)?.Label;
-                if (label != null && b.FriendLabels.Contains(label)) c.Memories.Add(world, def, dead.Id, deathFact, b);
+                if (label == null || !b.FriendLabels.Contains(label)) continue;
+                c.Memories.Add(world, def, dead.Id, deathFact, b);
+                if (mood == null) continue;
+                float race = data.Races.Find(r => r.Id == c.RaceId)?.MoodFactorMultiplier ?? 1f;
+                c.MoodFactors.Add(mood, world.Clock.Tick, race, dead.Id.Value, deathFact);
             }
         }
     }

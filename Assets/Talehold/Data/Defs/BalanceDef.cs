@@ -183,6 +183,8 @@ namespace Talehold.Data
         public List<string> FriendLabels { get; set; } = new List<string>();
         /// <summary>한 결정에 더하는 기억 가산 최대 개수 (04 4.8).</summary>
         public int MaxBonuses { get; set; } = 2;
+        /// <summary>친구가 죽었을 때 FriendDied 기억과 함께 붙이는 기분 요인 ID (03 3.9, 2026-11-30). 없으면 붙이지 않는다.</summary>
+        public string FriendDiedMoodFactor { get; set; }
     }
 
     /// <summary>전투 시뮬레이션 (06 6.6 구현 규칙).</summary>

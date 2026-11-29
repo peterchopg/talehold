@@ -11,7 +11,7 @@
   { "id": "good_meal", "name": "제대로 된 식사", "value": 3, "durationHours": 6 },
   { "id": "rough_meal", "name": "거친 끼니", "value": -3, "durationHours": 6 },
   { "id": "missed_meal", "name": "끼니를 거름", "value": -6, "durationHours": 6 },
-  { "id": "loved_work", "name": "좋아하는 일을 함", "value": 8 },
+  { "id": "loved_work", "name": "좋아하는 일을 함", "value": 8, "workInterest": "passion" },
   { "id": "disliked_work", "name": "하기 싫은 일", "value": -5 },
   { "id": "has_friend", "name": "마음 맞는 사람이 있음", "value": 3, "relationLabels": ["friend", "best_friend"], "countAtLeast": 1, "countAtMost": 1 },
   { "id": "has_friends", "name": "곁에 친구들이 있음", "value": 5, "relationLabels": ["friend", "best_friend"], "countAtLeast": 2 },

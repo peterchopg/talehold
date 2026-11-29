@@ -640,6 +640,7 @@
   "info.root.Command": "성주의 결정 — 이야기의 시작점",
   "info.root.Phase": "때가 되어 일어난 일",
   "info.effect.value": "· {0} {1}",
+  "mood.why.loved_work": "열정 있는 일을 하고 있다",
   "mood.why.hunger_low": "배가 고프다",
   "mood.why.hunger_critical": "오래 먹지 못했다",
   "mood.why.sleep_low": "잠이 모자라다",

@@ -113,6 +113,25 @@ namespace Talehold.Tests
             Assert.IsTrue(grief.IsCore);
             Assert.AreEqual("Death", w.Log.Get(grief.CauseEntry).SubType);
             Assert.IsFalse(ids[1].Memories.Has("FriendDied"), "친구가 아니면 없다");
+            // 친구가 죽음 기분 요인 (03 3.9, 2026-11-30): 원인 = 죽음 사실, 친구가 아니면 없다
+            var sorrow = ids[2].MoodFactors.Items.Single(f => f.DefId == B.FriendDiedMoodFactor);
+            Assert.AreEqual("Death", w.Log.Get(sorrow.Source).SubType);
+            Assert.Less(sorrow.Value, 0);
+            Assert.IsFalse(ids[1].MoodFactors.Has(B.FriendDiedMoodFactor));
+        }
+
+        [Test]
+        public void FriendDiedMoodStacksPerDeadFriend()
+        {
+            var w = NewWorld();
+            var ids = w.Characters.All.OrderBy(c => c.Id.Value).Take(3).ToList();
+            w.Relations.Get(ids[2].Id, ids[0].Id).Label = "friend";
+            w.Relations.Get(ids[2].Id, ids[1].Id).Label = "best_friend";
+            Aftermath.Kill(w, _data, ids[0], "Death");
+            Aftermath.Kill(w, _data, ids[1], "Death");
+            Assert.AreEqual(2, ids[2].MoodFactors.Count(B.FriendDiedMoodFactor), "죽은 친구마다 따로 쌓인다");
+            var mourning = _data.Storylets.Find(s => s.Id == "mourning");
+            Assert.IsFalse(mourning.Effects.Any(e => e.Contains(".mood")), "애도는 기분을 두 번 세지 않는다");
         }
 
         [Test]
