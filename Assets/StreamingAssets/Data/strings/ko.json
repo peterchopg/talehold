@@ -665,6 +665,7 @@
   "info.time": "{0}일 {1}",
 
   "log.scout.depart": "{0:이/가} 정찰을 나갔다.",
+  "log.desert.Deserted": "{0:이/가} 성문을 빠져나가 요새를 떠났다.",
   "log.scout.report": "{0:이/가} 정찰에서 돌아와 보고했다.",
   "scout.certainty.high": "높음",
   "scout.certainty.medium": "보통",

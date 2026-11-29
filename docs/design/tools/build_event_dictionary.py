@@ -162,7 +162,7 @@ FACT_NAMES = {"Shirked": "태업", "Broke": "빈털터리", "WageArrearsStarted"
               "WoundFestering": "상처가 덧남", "Recovered": "나음", "Treated": "치료받음", "WorkedTogetherTrust": "함께 일하며 믿게 됨",
               "SeatTaken": "단골 자리 빼앗김", "ObservedInjury": "부상을 알아챔", "HeroicMoment": "영웅의 순간",
               "Rescue": "구원", "WaveDefended": "웨이브 막음", "WaveFallen": "웨이브 함락", "FoughtTogether": "함께 싸움",
-              "Backstory": "시작 사연", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
+              "Backstory": "시작 사연", "Deserted": "탈영해 떠남", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
               "brawl": "주먹다짐", "argue": "언쟁"}
 
 
@@ -468,6 +468,10 @@ for a in ACTIONS:
         if ex.get("kind") == "treat":
             effects.append("→ 치료하기(코드 규칙 '치료 마침')")
             writes.add("→TREAT_DONE")
+        if ex.get("kind") == "desert":
+            effects.append("성문까지 걸어가 요새를 떠남(Deserted) → 코드 규칙 '탈영의 반응'")
+            writes |= {"→C:desert"}
+            rg.add("place")
         if ex.get("kind") == "haul":
             effects.append("짐을 날라 시설에 넣음")
             writes |= {"fortress.food", "fortress.material"}
@@ -1001,6 +1005,14 @@ CODE_RULES = [
          reads_gate={"job"}, reads_prob={"loyalty", "value.order", "trait.rebel", "trait.loyal", "trait.cynic", "stress"}, source="AI/Grievance"),
     dict(id="C:hero", name="영웅의 순간", kind="코드 규칙", cat="전투 여파", trigger="구원·혼자 남은 방어(전투)", roles="그 주민", gate=["전투가 정한 조건(전투 담당)"], prob="판정 없음",
          branches=[br("순간", "늘", ["'영웅의 순간' 사실 → 명성 +, 수치 풀림, 영웅 탄생 결정"], {"fact.HeroicMoment"})], reads_gate={"battle.other"}, source="Characters/Heroes"),
+    dict(id="C:desert", name="탈영의 반응", kind="코드 규칙", cat="성주", trigger="탈영자가 성문에 닿을 때", roles="떠난 사람 → 남은 사람",
+         gate=["성문 칸(또는 한 칸 안)에 닿음"], prob="판정 없음 (관계 라벨이 갈래를 정한다)",
+         branches=[br("떠남", "늘", [f"상태 Deserted, '탈영' 사실(중요도 {B['desertion']['importance']}, 원인 = 탈영 결정)"], {"fact.Deserted"}),
+                   br("친구의 반응", "떠난 사람을 " + "·".join(LABEL[l] for l in B["desertion"]["friendLabels"]) + "(으)로 여김",
+                      [f"기분 '{MOOD[B['desertion']['friendMoodFactor']]}'(떠난 사람마다 쌓임)", "슬픔 동기(동기 줄)"], {"moodFactor." + B["desertion"]["friendMoodFactor"]}),
+                   br("적의 반응", "떠난 사람을 " + "·".join(LABEL[l] for l in B["desertion"]["enemyLabels"]) + "(으)로 여김",
+                      [f"기분 '{MOOD[B['desertion']['enemyMoodFactor']]}'"], {"moodFactor." + B["desertion"]["enemyMoodFactor"]})],
+         reads_gate={"place"}, reads_prob={"label." + l for l in B["desertion"]["friendLabels"] + B["desertion"]["enemyLabels"]}, source="Sim/AI/Desertion"),
     dict(id="C:production", name="생산", kind="흐름", cat="일", trigger="근무 중 매분", roles="일하는 사람", gate=["직무 작업장에서 일하는 중"],
          prob=f"효율 = {E['production']['skillFactorBase']} + 직무 기술 × {E['production']['skillFactorPerLevel']} + 기분 ÷ {E['production']['moodDivisor']} ({E['production']['efficiencyMin']}~{E['production']['efficiencyMax']})"
               " × 능력치 계수(직무의 statFactor) × 계절(" + " · ".join(f"{x['fromDay']}~{x['toDay']}일 ×{x['factor']}" for x in E["production"]["seasons"]) + ") × 적응 × 사이 나쁜 동료",

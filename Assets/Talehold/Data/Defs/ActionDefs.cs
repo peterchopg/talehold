@@ -51,8 +51,10 @@ namespace Talehold.Data
         public const string Treat = "treat";
         /// <summary>더미에서 짐을 집어 내려놓는 곳으로 나른다 (L16, 20.4 2단계). 시간은 걸음이 정한다.</summary>
         public const string Haul = "haul";
+        /// <summary>성문(성문 구역의 fallback 칸)까지 걸어가 요새를 떠난다 (X4 탈영, 04 단계 9c). 시간은 걸음이 정한다.</summary>
+        public const string Desert = "desert";
 
-        public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander, Interact, Follow, Treat, Haul };
+        public static readonly IReadOnlyList<string> All = new[] { Stay, Timed, Wander, Interact, Follow, Treat, Haul, Desert };
     }
 
     /// <summary>전투 행동의 실행 종류 (04 4.7 구현 규칙). 행동 ID가 아니라 이 값으로 실행을 나눈다.</summary>
@@ -250,6 +252,8 @@ namespace Talehold.Data
         public float Momentum { get; set; } = 8f;
         /// <summary>노이즈는 ±이 값의 균등분포 (AI 스트림).</summary>
         public float NoiseAmplitude { get; set; } = 3f;
+        /// <summary>입력 self.arrears = 밀린 급여 일수 / 이 값, 최대 1 (04 4.4).</summary>
+        public float ArrearsInputDays { get; set; } = 7f;
         /// <summary>1·2위 차이가 이 값 미만이면 점수 비례로 고른다.</summary>
         public float NearTieMargin { get; set; } = 5f;
         public int ReevaluateMinutes { get; set; } = 30;

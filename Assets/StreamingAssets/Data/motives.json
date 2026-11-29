@@ -128,6 +128,12 @@
         "who": "friendsOfActor",
         "subjectOf": "actor",
         "intensity": 60
+      },
+      {
+        "fact": "Deserted",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 40
       }
     ],
     "relief": {

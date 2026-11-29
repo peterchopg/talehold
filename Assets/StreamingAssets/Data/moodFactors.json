@@ -29,5 +29,7 @@
   { "id": "insulted", "name": "모욕당함", "value": -8, "durationHours": 24 },
   { "id": "decision_liked", "name": "성주의 결정이 마음에 듦", "value": 5, "durationHours": 72 },
   { "id": "decision_disliked", "name": "성주의 결정이 못마땅함", "value": -5, "durationHours": 72 },
-  { "id": "friend_died", "name": "친구가 죽음", "value": -25, "durationHours": 240, "emotion": "sorrow", "stackable": true, "maxStacks": 5 }
+  { "id": "friend_died", "name": "친구가 죽음", "value": -25, "durationHours": 240, "emotion": "sorrow", "stackable": true, "maxStacks": 5 },
+  { "id": "friend_deserted", "name": "친구가 떠남", "value": -10, "durationHours": 120, "emotion": "sorrow", "stackable": true, "maxStacks": 3 },
+  { "id": "rival_gone", "name": "눈엣가시가 사라짐", "value": 5, "durationHours": 72 }
 ]

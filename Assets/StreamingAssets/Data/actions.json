@@ -211,7 +211,8 @@
     "memoryBonus": { "Insulted": 10 }
   },
   {
-    "id": "X4_Desert", "motion": "idle", "category": "breakdown", "base": 45, "logImportance": 4, "labelKey": "action.desert",
+    "id": "X4_Desert", "motion": "idle", "moveMotion": "run", "category": "breakdown", "base": 45, "logImportance": 4, "labelKey": "action.desert",
+    "exec": { "kind": "desert", "activity": "Idle" },
     "gate": ["self.stress >= 90", "self.loyalty < 30", "phase != 'Battle'", "self.grievance >= 8 || self.arrears >= 1"],
     "considerations": [
       { "input": "self.stress", "curve": "logistic", "mid": 0.9, "steepness": 15 },
