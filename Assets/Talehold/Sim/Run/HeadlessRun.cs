@@ -309,7 +309,9 @@ namespace Talehold.Sim.Run
         public static World Create(GameData data, ulong seed, string mapId = DefaultMap) =>
             NewRun.Create(data, seed, mapId, RunPhase.Life);
 
-        public static RunMetrics Run(GameData data, ulong seed, int days, IBot bot, string mapId = DefaultMap, string campaignId = null)
+        /// <param name="onFact">사실이 기록될 때마다 불린다(사건 실측, 18.5). 상태를 바꾸지 않는다.</param>
+        public static RunMetrics Run(GameData data, ulong seed, int days, IBot bot, string mapId = DefaultMap, string campaignId = null,
+            Action<LogEntry> onFact = null)
         {
             var world = NewRun.Create(data, seed, mapId, RunPhase.Life, campaignId);
             var m = new RunMetrics { Seed = seed, Days = days, Bot = bot.Name, Residents = world.Characters.All.Count, Campaign = campaignId ?? "-" };
@@ -318,6 +320,7 @@ namespace Talehold.Sim.Run
             {
                 foreach (var e in batch.OfType<FactRecorded>().Select(f => f.Entry))
                 {
+                    onFact?.Invoke(e);
                     Increment(m.FactsByType, e.Type.ToString());
                     if (e.Importance >= 3) m.ImportantFacts++;
                     if (e.Type == LogType.Storylet && e.Importance >= 3) m.StoryletEvents++;

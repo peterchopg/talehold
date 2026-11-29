@@ -1,0 +1,2190 @@
+{
+ "meta": {
+  "meta": 1,
+  "seeds": 12,
+  "days": 30,
+  "bot": "basic",
+  "campaign": "first_winter"
+ },
+ "events": {
+  "B10_MoveZone": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "B1_Hold": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "B2_Engage": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "B3_Ability": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "B4_Rescue": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "B5_TreatAlly": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "B6_Retreat": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "B7_Flee": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "B8_Charge": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "B9_Freeze": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:backstory": {
+   "keys": [
+    "Backstory"
+   ],
+   "n": 24,
+   "perRun": 2.0,
+   "noCause": 1.0,
+   "top": [],
+   "example": [
+    "[1일 6시] 미라와 리엘은 오래된 맞수다."
+   ]
+  },
+  "C:battle": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:battle_after": {
+   "keys": [
+    "FoughtTogether",
+    "InjuryDying",
+    "InjurySevere",
+    "Rescue",
+    "WaveDefended",
+    "WaveFallen"
+   ],
+   "n": 159,
+   "perRun": 13.25,
+   "noCause": 1.0,
+   "top": [],
+   "example": [
+    "[7일 10시] 미라가 중상을 입었다."
+   ]
+  },
+  "C:broke": {
+   "keys": [
+    "Broke"
+   ],
+   "n": 67,
+   "perRun": 5.58,
+   "noCause": 0.94,
+   "top": [
+    [
+     "직무 배치",
+     4
+    ]
+   ],
+   "example": [
+    "[2일 15시] 나루는 주머니가 비어 끼니를 해결할 길이 없다.",
+    "[1일 6시] 성주가 직무를 배치했다."
+   ]
+  },
+  "C:build": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:burden": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:collab": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:company": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:death": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:decay": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:desert": {
+   "keys": [
+    "Deserted"
+   ],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:fatigue": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:fortress": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:grievance": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:hero": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:impression": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:injury": {
+   "keys": [
+    "Death",
+    "DiedOfWounds",
+    "Recovered",
+    "WoundFestering"
+   ],
+   "n": 102,
+   "perRun": 8.5,
+   "noCause": 0.7,
+   "top": [
+    [
+     "중상",
+     16
+    ],
+    [
+     "빈사",
+     15
+    ],
+    [
+     "치료받음",
+     8
+    ]
+   ],
+   "example": [
+    "[9일 14시] 브론이 상처를 이기지 못하고 숨을 거두었다.",
+    "[8일 13시] 피아가 브론의 상처를 치료했다.",
+    "[7일 10시] 브론이 중상을 입었다."
+   ]
+  },
+  "C:market": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:meal": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:memdecay": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:mood": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:move": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:needs": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:obedience": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:observe": {
+   "keys": [
+    "ObservedInjury"
+   ],
+   "n": 208,
+   "perRun": 17.33,
+   "noCause": 0.58,
+   "top": [
+    [
+     "부상을 알아챔",
+     87
+    ]
+   ],
+   "example": [
+    "[26일 7시] 그룩이 알버트가 크게 다친 것을 알아차렸다.",
+    "[19일 7시] 그룩이 알버트가 회복한 모습을 확인했다.",
+    "[17일 19시] 그룩이 알버트가 가볍게 다친 것을 알아차렸다.",
+    "[15일 20시] 그룩이 알버트가 회복한 모습을 확인했다.",
+    "[14일 19시] 그룩이 알버트가 가볍게 다친 것을 알아차렸다.",
+    "[11일 7시] 그룩이 알버트가 회복한 모습을 확인했다."
+   ]
+  },
+  "C:passive": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:payroll": {
+   "keys": [
+    "WageArrearsStarted"
+   ],
+   "n": 16,
+   "perRun": 1.33,
+   "noCause": 0.0,
+   "top": [
+    [
+     "TreasuryLow",
+     16
+    ]
+   ],
+   "example": [
+    "[25일 18시] 그룩에게 줄 급여가 밀리기 시작했다.",
+    "[25일 18시] 금고가 바닥을 보이기 시작했다."
+   ]
+  },
+  "C:production": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:seat": {
+   "keys": [
+    "SeatTaken"
+   ],
+   "n": 1139,
+   "perRun": 94.92,
+   "noCause": 1.0,
+   "top": [],
+   "example": [
+    "[3일 12시] 알버트의 단골 자리에 피아이(가) 앉아 있다."
+   ]
+  },
+  "C:shirk": {
+   "keys": [
+    "Shirked"
+   ],
+   "n": 105,
+   "perRun": 8.75,
+   "noCause": 0.94,
+   "top": [
+    [
+     "직무 배치",
+     6
+    ]
+   ],
+   "example": [
+    "[19일 16시] 미라가 맡은 일을 내팽개쳤다 (내 일이 아님, 잘하던 일에서 떼임).",
+    "[17일 6시] 성주가 직무를 배치했다."
+   ]
+  },
+  "C:stress": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:tax": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "C:worktrust": {
+   "keys": [
+    "WorkedTogetherTrust"
+   ],
+   "n": 1210,
+   "perRun": 100.83,
+   "noCause": 1.0,
+   "top": [],
+   "example": [
+    "[1일 15시] 세드릭와 알버트는 함께 일하며 서로를 조금 더 믿게 됐다."
+   ]
+  },
+  "CMD:AssignBed": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "CMD:AssignJob": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "CMD:ChooseDecision": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "CMD:Exile": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "CMD:MerchantTrade": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "CMD:OrderBuild": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "CMD:OrderCraft": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "CMD:SaveDeployment": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "CMD:SetFarmPreference": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "CMD:SetPolicy": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "CMD:SetTraining": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "CMD:SetTrainingPartner": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "FM:HeroicMoment": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "FM:Rescue": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "FM:WaveDefended": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "FM:WaveFallen": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L10_Treat": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L11_Wander": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L12_Pray": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L13_Visit": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L14_Practice": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L15_Mourn": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L16_Haul": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L17_Vend": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L18_Shop": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L1_FarmHarvest": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L1_FarmPlant": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L1_FarmTill": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L1_FarmWater": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L1_Work": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L2_Train": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L3_Eat": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L4_Sleep": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L5_Rest": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L6_Drink": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L7_Socialize": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L8_Help": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "L9_GetTreatment": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "LB:awkward": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "LB:best_friend": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "LB:friend": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "LB:hostile": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "LB:nemesis": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "LB:rival": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:grief:감쇠": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:grief:덜어짐<Comforted": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:grief<Death": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 5,
+   "perRun": 0.42,
+   "noCause": 0.0,
+   "top": [
+    [
+     "죽음",
+     5
+    ]
+   ],
+   "example": [
+    "[16일 18시] 나루는 브론의 죽음을 깊이 슬퍼했다.",
+    "[16일 18시] 브론이 끝내 숨을 거두었다.",
+    "[16일 11시] 브론이 쓰러져 생사를 오간다."
+   ]
+  },
+  "M:grief<Deserted": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:grudge:감쇠": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:grudge:풀림": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:grudge<Abandoned": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:grudge<Shirked": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 3,
+   "perRun": 0.25,
+   "noCause": 0.0,
+   "top": [
+    [
+     "태업",
+     3
+    ]
+   ],
+   "example": [
+    "[21일 15시] 엘라는 가론에게 앙금을 품었다.",
+    "[21일 15시] 가론이 맡은 일을 내팽개쳤다 (그냥 하기 싫음)."
+   ]
+  },
+  "M:grudge<brawl": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 6,
+   "perRun": 0.5,
+   "noCause": 0.0,
+   "top": [
+    [
+     "주먹다짐",
+     6
+    ]
+   ],
+   "example": [
+    "[26일 18시] 하넬은 그룩에게 앙금을 품었다.",
+    "[26일 18시] 하넬과 그룩이 주먹다짐을 벌였다.",
+    "[26일 18시] 하넬이 쌓인 화를 그룩에게 터뜨렸다.",
+    "[26일 18시] 하넬이 참았던 화를 터뜨렸다.",
+    "[26일 11시] 그룩이 쌓인 화를 하넬에게 터뜨렸다.",
+    "[26일 11시] 그룩이 참았던 화를 터뜨렸다."
+   ]
+  },
+  "M:grudge<insult": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 7,
+   "perRun": 0.58,
+   "noCause": 0.0,
+   "top": [
+    [
+     "모욕",
+     7
+    ]
+   ],
+   "example": [
+    "[6일 7시] 세드릭은 알버트에게 앙금을 품었다.",
+    "[6일 7시] 알버트가 세드릭을 모욕했다.",
+    "[6일 7시] 알버트에게는 독설가 특성이 있다."
+   ]
+  },
+  "M:grudge<outburst": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 1,
+   "perRun": 0.08,
+   "noCause": 0.0,
+   "top": [
+    [
+     "폭발",
+     1
+    ]
+   ],
+   "example": [
+    "[26일 18시] 그룩은 하넬에게 앙금을 품었다.",
+    "[26일 18시] 하넬이 쌓인 화를 그룩에게 터뜨렸다.",
+    "[26일 18시] 하넬이 참았던 화를 터뜨렸다.",
+    "[26일 11시] 그룩이 쌓인 화를 하넬에게 터뜨렸다.",
+    "[26일 11시] 그룩이 참았던 화를 터뜨렸다.",
+    "[25일 15시] 웨이브를 막아냈다. 적 6명을 쓰러뜨렸고, 아군 0명이 쓰러졌다."
+   ]
+  },
+  "M:shame:감쇠": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:shame:풀림": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:shame<Punished": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 1,
+   "perRun": 0.08,
+   "noCause": 0.0,
+   "top": [
+    [
+     "결정 고르기",
+     1
+    ]
+   ],
+   "example": [
+    "[13일 6시] 브론은 수치심에 고개를 들지 못했다.",
+    "[13일 6시] 성주가 주먹다짐을 벌인 브론을 처벌했다.",
+    "[13일 6시] 브론이 벌인 주먹다짐을 두고 처벌을 묻는 목소리가 나왔다.",
+    "[13일 6시] 브론과 세드릭이 주먹다짐을 벌였다.",
+    "[13일 6시] 브론이 쌓인 화를 세드릭에게 터뜨렸다.",
+    "[13일 6시] 브론이 참았던 화를 터뜨렸다."
+   ]
+  },
+  "M:shame<outburst": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 4,
+   "perRun": 0.33,
+   "noCause": 0.0,
+   "top": [
+    [
+     "폭발",
+     4
+    ]
+   ],
+   "example": [
+    "[26일 20시] 하넬은 수치심에 고개를 들지 못했다.",
+    "[26일 20시] 하넬이 쌓인 화를 그룩에게 터뜨렸다.",
+    "[26일 20시] 하넬이 참았던 화를 터뜨렸다.",
+    "[23일 20시] 하넬과 그룩이 화해했다.",
+    "[23일 7시] 그룩이 쌓인 화를 하넬에게 터뜨렸다.",
+    "[23일 7시] 그룩이 참았던 화를 터뜨렸다."
+   ]
+  },
+  "M:worry:감쇠": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:worry:풀림": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:worry<Broke": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 1,
+   "perRun": 0.08,
+   "noCause": 0.0,
+   "top": [
+    [
+     "빈털터리",
+     1
+    ]
+   ],
+   "example": [
+    "[8일 11시] 나루는 브론이 걱정됐다.",
+    "[8일 11시] 브론은 주머니가 비어 끼니를 해결할 길이 없다."
+   ]
+  },
+  "M:worry<InjuryDying": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 21,
+   "perRun": 1.75,
+   "noCause": 0.0,
+   "top": [
+    [
+     "빈사",
+     21
+    ]
+   ],
+   "example": [
+    "[16일 11시] 리엘은 이안이 걱정됐다.",
+    "[16일 11시] 이안이 쓰러져 생사를 오간다."
+   ]
+  },
+  "M:worry<InjuryLight": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 1,
+   "perRun": 0.08,
+   "noCause": 0.0,
+   "top": [
+    [
+     "경상",
+     1
+    ]
+   ],
+   "example": [
+    "[25일 15시] 세드릭은 토르가 걱정됐다.",
+    "[25일 15시] 토르가 가벼운 부상을 입었다."
+   ]
+  },
+  "M:worry<InjurySevere": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 4,
+   "perRun": 0.33,
+   "noCause": 0.0,
+   "top": [
+    [
+     "중상",
+     4
+    ]
+   ],
+   "example": [
+    "[16일 11시] 이안은 토르가 걱정됐다.",
+    "[16일 11시] 토르가 중상을 입었다."
+   ]
+  },
+  "M:worry<Stress70": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:worry<Stress90": {
+   "keys": [
+    "MotiveFormed"
+   ],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "M:worry>grief": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:has_best_friend": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:has_friend": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:has_friends": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:hunger_critical": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:hunger_low": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:loved_work": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:no_friends": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:recreation_critical": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:recreation_low": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:sleep_critical": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:sleep_low": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:social_critical": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "MF:social_low": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "TH:Loyalty20": {
+   "keys": [
+    "LoyaltyBelow20"
+   ],
+   "n": 6,
+   "perRun": 0.5,
+   "noCause": 0.17,
+   "top": [
+    [
+     "태업",
+     8
+    ]
+   ],
+   "example": [
+    "[25일 8시] 그룩이 성주에게 반감을 품었다.",
+    "[25일 8시] 그룩이 맡은 일을 내팽개쳤다 (그냥 하기 싫음)."
+   ]
+  },
+  "TH:Loyalty30": {
+   "keys": [
+    "LoyaltyBelow30"
+   ],
+   "n": 8,
+   "perRun": 0.67,
+   "noCause": 0.0,
+   "top": [
+    [
+     "태업",
+     18
+    ],
+    [
+     "결정 고르기",
+     2
+    ],
+    [
+     "DecisionExpired",
+     1
+    ],
+    [
+     "급여 밀리기 시작",
+     1
+    ]
+   ],
+   "example": [
+    "[30일 4시] 세드릭이 성주를 믿지 않기 시작했다.",
+    "[27일 19시] 성주가 하넬의 주먹다짐을 불문에 부쳤다.",
+    "[26일 18시] 하넬이 벌인 주먹다짐을 두고 처벌을 묻는 목소리가 나왔다.",
+    "[26일 18시] 하넬과 그룩이 주먹다짐을 벌였다.",
+    "[26일 18시] 하넬이 쌓인 화를 그룩에게 터뜨렸다.",
+    "[26일 18시] 하넬이 참았던 화를 터뜨렸다."
+   ]
+  },
+  "TH:Stress70": {
+   "keys": [
+    "Stress70"
+   ],
+   "n": 71,
+   "perRun": 5.92,
+   "noCause": 0.06,
+   "top": [
+    [
+     "웨이브 막음",
+     46
+    ],
+    [
+     "언쟁",
+     33
+    ],
+    [
+     "모욕",
+     9
+    ],
+    [
+     "폭발",
+     9
+    ],
+    [
+     "사과",
+     7
+    ]
+   ],
+   "example": [
+    "[30일 9시] 그룩은 한계에 가까워지고 있다.",
+    "[30일 9시] 하넬이 쌓인 화를 그룩에게 터뜨렸다.",
+    "[30일 9시] 하넬이 참았던 화를 터뜨렸다.",
+    "[23일 20시] 하넬과 그룩이 화해했다.",
+    "[23일 7시] 그룩이 쌓인 화를 하넬에게 터뜨렸다.",
+    "[23일 7시] 그룩이 참았던 화를 터뜨렸다."
+   ]
+  },
+  "TH:Stress90": {
+   "keys": [
+    "Stress90"
+   ],
+   "n": 76,
+   "perRun": 6.33,
+   "noCause": 0.09,
+   "top": [
+    [
+     "웨이브 막음",
+     45
+    ],
+    [
+     "언쟁",
+     34
+    ],
+    [
+     "악몽",
+     8
+    ],
+    [
+     "사과",
+     7
+    ],
+    [
+     "폭발",
+     7
+    ]
+   ],
+   "example": [
+    "[15일 21시] 브론은 무너지기 직전이다.",
+    "[13일 6시] 성주가 주먹다짐을 벌인 브론을 처벌했다.",
+    "[13일 6시] 브론이 벌인 주먹다짐을 두고 처벌을 묻는 목소리가 나왔다.",
+    "[13일 6시] 브론과 세드릭이 주먹다짐을 벌였다.",
+    "[13일 6시] 브론이 쌓인 화를 세드릭에게 터뜨렸다.",
+    "[13일 6시] 브론이 참았던 화를 터뜨렸다."
+   ]
+  },
+  "TR:cynicism": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "TR:healing": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "TR:overcome": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "TR:trauma": {
+   "keys": [],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "TREAT_DONE": {
+   "keys": [
+    "Treated"
+   ],
+   "n": 68,
+   "perRun": 5.67,
+   "noCause": 0.0,
+   "top": [
+    [
+     "경상",
+     46
+    ],
+    [
+     "중상",
+     14
+    ],
+    [
+     "빈사",
+     8
+    ]
+   ],
+   "example": [
+    "[28일 8시] 리엘이 하넬의 상처를 치료했다.",
+    "[28일 2시] 하넬이 가벼운 부상을 입었다.",
+    "[28일 2시] 그룩과 하넬이 주먹다짐을 벌였다.",
+    "[28일 2시] 그룩이 쌓인 화를 하넬에게 터뜨렸다.",
+    "[28일 2시] 그룩이 참았던 화를 터뜨렸다.",
+    "[23일 18시] 그룩에게 줄 급여가 밀리기 시작했다."
+   ]
+  },
+  "X1_Binge": {
+   "keys": [
+    "X1_Binge"
+   ],
+   "n": 209,
+   "perRun": 17.42,
+   "noCause": 0.03,
+   "top": [
+    [
+     "모욕",
+     79
+    ],
+    [
+     "웨이브 막음",
+     62
+    ],
+    [
+     "악몽",
+     45
+    ],
+    [
+     "언쟁",
+     43
+    ],
+    [
+     "죽음",
+     22
+    ]
+   ],
+   "example": [
+    "[23일 15시] 미라가 폭음에 빠졌다.",
+    "[16일 21시] 성주가 미라의 휴식 청을 거절했다.",
+    "[16일 21시] 미라가 지쳐 쉬게 해 달라고 청했다.",
+    "[13일 21시] 미라와 이안이 언쟁을 벌였다.",
+    "[13일 21시] 미라와 이안의 가치관 차이가 3였다."
+   ]
+  },
+  "X2_Withdraw": {
+   "keys": [
+    "X2_Withdraw"
+   ],
+   "n": 338,
+   "perRun": 28.17,
+   "noCause": 0.03,
+   "top": [
+    [
+     "웨이브 막음",
+     306
+    ],
+    [
+     "언쟁",
+     78
+    ],
+    [
+     "죽음",
+     43
+    ],
+    [
+     "악몽",
+     26
+    ],
+    [
+     "사과",
+     10
+    ]
+   ],
+   "example": [
+    "[18일 7시] 미라가 사람들을 피해 틀어박혔다.",
+    "[16일 21시] 성주가 미라의 휴식 청을 거절했다.",
+    "[16일 21시] 미라가 지쳐 쉬게 해 달라고 청했다.",
+    "[13일 21시] 미라와 이안이 언쟁을 벌였다.",
+    "[13일 21시] 미라와 이안의 가치관 차이가 3였다."
+   ]
+  },
+  "X3_Outburst": {
+   "keys": [
+    "X3_Outburst"
+   ],
+   "n": 79,
+   "perRun": 6.58,
+   "noCause": 0.14,
+   "top": [
+    [
+     "웨이브 막음",
+     51
+    ],
+    [
+     "급여 밀리기 시작",
+     13
+    ],
+    [
+     "결정 고르기",
+     10
+    ],
+    [
+     "화해",
+     7
+    ],
+    [
+     "폭발",
+     6
+    ]
+   ],
+   "example": [
+    "[14일 5시] 브론이 참았던 화를 터뜨렸다.",
+    "[13일 6시] 성주가 주먹다짐을 벌인 브론을 처벌했다.",
+    "[13일 6시] 브론이 벌인 주먹다짐을 두고 처벌을 묻는 목소리가 나왔다.",
+    "[13일 6시] 브론과 세드릭이 주먹다짐을 벌였다.",
+    "[13일 6시] 브론이 쌓인 화를 세드릭에게 터뜨렸다.",
+    "[13일 6시] 브론이 참았던 화를 터뜨렸다."
+   ]
+  },
+  "X4_Desert": {
+   "keys": [
+    "X4_Desert"
+   ],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "X5_Vent": {
+   "keys": [
+    "X5_Vent"
+   ],
+   "n": 125,
+   "perRun": 10.42,
+   "noCause": 0.1,
+   "top": [
+    [
+     "웨이브 막음",
+     65
+    ],
+    [
+     "언쟁",
+     35
+    ],
+    [
+     "악몽",
+     13
+    ],
+    [
+     "죽음",
+     11
+    ],
+    [
+     "급여 밀리기 시작",
+     8
+    ]
+   ],
+   "example": [
+    "[17일 18시] 미라가 참다못해 혼자 화풀이를 시작했다.",
+    "[16일 21시] 성주가 미라의 휴식 청을 거절했다.",
+    "[16일 21시] 미라가 지쳐 쉬게 해 달라고 청했다.",
+    "[13일 21시] 미라와 이안이 언쟁을 벌였다.",
+    "[13일 21시] 미라와 이안의 가치관 차이가 3였다."
+   ]
+  },
+  "apologize": {
+   "keys": [
+    "apologize"
+   ],
+   "n": 22,
+   "perRun": 1.83,
+   "noCause": 0.0,
+   "top": [
+    [
+     "언쟁",
+     13
+    ],
+    [
+     "모욕",
+     8
+    ],
+    [
+     "주먹다짐",
+     1
+    ]
+   ],
+   "example": [
+    "[28일 19시] 하넬이 그룩에게 사과했지만 그룩은 받아 주지 않았다.",
+    "[28일 2시] 그룩과 하넬이 주먹다짐을 벌였다.",
+    "[28일 2시] 그룩이 쌓인 화를 하넬에게 터뜨렸다.",
+    "[28일 2시] 그룩이 참았던 화를 터뜨렸다.",
+    "[23일 18시] 그룩에게 줄 급여가 밀리기 시작했다.",
+    "[23일 18시] 금고가 바닥을 보이기 시작했다."
+   ]
+  },
+  "argue": {
+   "keys": [
+    "argue"
+   ],
+   "n": 572,
+   "perRun": 47.67,
+   "noCause": 0.0,
+   "top": [
+    [
+     "SocialContext",
+     571
+    ],
+    [
+     "위로",
+     1
+    ]
+   ],
+   "example": [
+    "[9일 7시] 이안과 알버트가 언쟁을 벌였다.",
+    "[9일 7시] 이안이 알버트를 위로하려 했지만 거절당했다.",
+    "[9일 7시] 알버트의 스트레스는 71이었다."
+   ]
+  },
+  "brawl": {
+   "keys": [
+    "brawl"
+   ],
+   "n": 15,
+   "perRun": 1.25,
+   "noCause": 0.0,
+   "top": [
+    [
+     "폭발",
+     13
+    ],
+    [
+     "언쟁",
+     4
+    ]
+   ],
+   "example": [
+    "[14일 5시] 브론과 세드릭이 주먹다짐을 벌였다.",
+    "[14일 5시] 브론이 쌓인 화를 세드릭에게 터뜨렸다.",
+    "[14일 5시] 브론이 참았던 화를 터뜨렸다.",
+    "[13일 6시] 성주가 주먹다짐을 벌인 브론을 처벌했다.",
+    "[13일 6시] 브론이 벌인 주먹다짐을 두고 처벌을 묻는 목소리가 나왔다.",
+    "[13일 6시] 브론과 세드릭이 주먹다짐을 벌였다."
+   ]
+  },
+  "brawl_punishment": {
+   "keys": [
+    "brawl_punishment"
+   ],
+   "n": 7,
+   "perRun": 0.58,
+   "noCause": 0.0,
+   "top": [
+    [
+     "주먹다짐",
+     7
+    ]
+   ],
+   "example": [
+    "[26일 18시] 하넬이 벌인 주먹다짐을 두고 처벌을 묻는 목소리가 나왔다.",
+    "[26일 18시] 하넬과 그룩이 주먹다짐을 벌였다.",
+    "[26일 18시] 하넬이 쌓인 화를 그룩에게 터뜨렸다.",
+    "[26일 18시] 하넬이 참았던 화를 터뜨렸다.",
+    "[26일 11시] 그룩이 쌓인 화를 하넬에게 터뜨렸다.",
+    "[26일 11시] 그룩이 참았던 화를 터뜨렸다."
+   ]
+  },
+  "chat": {
+   "keys": [
+    "chat"
+   ],
+   "n": 3539,
+   "perRun": 294.92,
+   "noCause": 1.0,
+   "top": [],
+   "example": [
+    "[1일 7시] 세드릭과 피아가 잡담을 나눴다."
+   ]
+  },
+  "comfort": {
+   "keys": [
+    "comfort"
+   ],
+   "n": 203,
+   "perRun": 16.92,
+   "noCause": 0.0,
+   "top": [
+    [
+     "웨이브 막음",
+     131
+    ],
+    [
+     "언쟁",
+     97
+    ],
+    [
+     "모욕",
+     16
+    ],
+    [
+     "죽음",
+     11
+    ],
+    [
+     "악몽",
+     9
+    ]
+   ],
+   "example": [
+    "[10일 20시] 가론이 브론을 위로하려 했지만 거절당했다.",
+    "[9일 8시] 오스왈드가 쌓인 화를 브론에게 터뜨렸다.",
+    "[9일 8시] 오스왈드가 참았던 화를 터뜨렸다.",
+    "[7일 22시] 오스왈드는 밤새 악몽에 시달렸다.",
+    "[7일 12시] 웨이브를 막아냈다. 적 3명을 쓰러뜨렸고, 아군 0명이 쓰러졌다."
+   ]
+  },
+  "compliment": {
+   "keys": [
+    "compliment"
+   ],
+   "n": 93,
+   "perRun": 7.75,
+   "noCause": 0.16,
+   "top": [
+    [
+     "언쟁",
+     80
+    ],
+    [
+     "가르침",
+     18
+    ],
+    [
+     "시작 사연",
+     14
+    ],
+    [
+     "SocialContext",
+     1
+    ]
+   ],
+   "example": [
+    "[13일 19시] 그룩의 칭찬이 세드릭에게는 아첨으로 들렸다.",
+    "[13일 19시] 그룩과 세드릭이 언쟁 끝에 서로를 이해했다.",
+    "[13일 19시] 그룩와 세드릭의 가치관 차이가 3였다."
+   ]
+  },
+  "deep_talk": {
+   "keys": [
+    "deep_talk"
+   ],
+   "n": 246,
+   "perRun": 20.5,
+   "noCause": 0.27,
+   "top": [
+    [
+     "깊은 대화",
+     177
+    ],
+    [
+     "시작 사연",
+     27
+    ],
+    [
+     "칭찬",
+     17
+    ],
+    [
+     "잡담",
+     14
+    ],
+    [
+     "SocialContext",
+     8
+    ]
+   ],
+   "example": [
+    "[29일 20시] 토르와 이안이 속 깊은 이야기를 나눴다.",
+    "[26일 7시] 이안과 토르가 속 깊은 이야기를 나눴다.",
+    "[20일 7시] 이안과 토르가 속 깊은 이야기를 나눴다.",
+    "[19일 7시] 이안과 토르가 속 깊은 이야기를 나눴다.",
+    "[16일 7시] 이안과 토르가 속 깊은 이야기를 나눴다.",
+    "[15일 7시] 이안과 토르가 속 깊은 이야기를 나눴다."
+   ]
+  },
+  "feast_proposal": {
+   "keys": [
+    "feast_proposal"
+   ],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "found_calling": {
+   "keys": [
+    "found_calling"
+   ],
+   "n": 7,
+   "perRun": 0.58,
+   "noCause": 1.0,
+   "top": [],
+   "example": [
+    "[3일 3시] 오스왈드가 밭일에 재미를 붙이기 시작했다."
+   ]
+  },
+  "friction": {
+   "keys": [
+    "friction"
+   ],
+   "n": 26,
+   "perRun": 2.17,
+   "noCause": 1.0,
+   "top": [],
+   "example": [
+    "[1일 10시] 리엘과 알버트가 일하다 신경전을 벌였다."
+   ]
+  },
+  "friendship_toast": {
+   "keys": [
+    "friendship_toast"
+   ],
+   "n": 42,
+   "perRun": 3.5,
+   "noCause": 0.31,
+   "top": [
+    [
+     "깊은 대화",
+     39
+    ],
+    [
+     "조용한 친절",
+     2
+    ],
+    [
+     "시작 사연",
+     1
+    ]
+   ],
+   "example": [
+    "[27일 4시] 토르와 이안이 저녁에 술잔을 나누며 우정을 확인했다.",
+    "[26일 7시] 이안과 토르가 속 깊은 이야기를 나눴다.",
+    "[20일 7시] 이안과 토르가 속 깊은 이야기를 나눴다.",
+    "[19일 7시] 이안과 토르가 속 깊은 이야기를 나눴다.",
+    "[16일 7시] 이안과 토르가 속 깊은 이야기를 나눴다.",
+    "[15일 7시] 이안과 토르가 속 깊은 이야기를 나눴다."
+   ]
+  },
+  "grudge_flare": {
+   "keys": [
+    "grudge_flare"
+   ],
+   "n": 7,
+   "perRun": 0.58,
+   "noCause": 0.0,
+   "top": [
+    [
+     "모욕",
+     6
+    ],
+    [
+     "웨이브 막음",
+     3
+    ],
+    [
+     "시작 사연",
+     1
+    ],
+    [
+     "주먹다짐",
+     1
+    ],
+    [
+     "폭발",
+     1
+    ]
+   ],
+   "example": [
+    "[13일 18시] 브론과 세드릭 사이에 날 선 말이 오갔다.",
+    "[13일 6시] 브론과 세드릭이 주먹다짐을 벌였다.",
+    "[13일 6시] 브론이 쌓인 화를 세드릭에게 터뜨렸다.",
+    "[13일 6시] 브론이 참았던 화를 터뜨렸다.",
+    "[7일 10시] 웨이브를 막아냈다. 적 4명을 쓰러뜨렸고, 아군 1명이 쓰러졌다."
+   ]
+  },
+  "heart_to_heart": {
+   "keys": [
+    "heart_to_heart"
+   ],
+   "n": 25,
+   "perRun": 2.08,
+   "noCause": 0.04,
+   "top": [
+    [
+     "웨이브 막음",
+     11
+    ],
+    [
+     "언쟁",
+     7
+    ],
+    [
+     "시작 사연",
+     6
+    ],
+    [
+     "구원",
+     5
+    ],
+    [
+     "잡담",
+     4
+    ]
+   ],
+   "example": [
+    "[10일 8시] 오스왈드가 알버트에게 속마음을 털어놓았다.",
+    "[7일 20시] 미라와 오스왈드 사이에 날 선 말이 오갔다.",
+    "[2일 11시] 오스왈드가 미라를 모욕했다.",
+    "[2일 11시] 오스왈드에게는 독설가 특성이 있다."
+   ]
+  },
+  "help": {
+   "keys": [
+    "help"
+   ],
+   "n": 38,
+   "perRun": 3.17,
+   "noCause": 1.0,
+   "top": [],
+   "example": [
+    "[7일 12시] 피아가 다친 브론을 돌봐 주었다."
+   ]
+  },
+  "hero_birth": {
+   "keys": [
+    "hero_birth"
+   ],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "insult": {
+   "keys": [
+    "insult"
+   ],
+   "n": 34,
+   "perRun": 2.83,
+   "noCause": 0.0,
+   "top": [
+    [
+     "SocialContext",
+     32
+    ],
+    [
+     "시작 사연",
+     2
+    ]
+   ],
+   "example": [
+    "[4일 20시] 미라가 리엘을 모욕했다.",
+    "[1일 6시] 미라와 리엘은 오래된 맞수다."
+   ]
+  },
+  "insult_brooding": {
+   "keys": [
+    "insult_brooding"
+   ],
+   "n": 33,
+   "perRun": 2.75,
+   "noCause": 0.0,
+   "top": [
+    [
+     "모욕",
+     47
+    ]
+   ],
+   "example": [
+    "[4일 20시] 리엘은 미라에게 들은 말을 곱씹었다.",
+    "[4일 20시] 미라가 리엘을 모욕했다.",
+    "[1일 6시] 미라와 리엘은 오래된 맞수다."
+   ]
+  },
+  "lord_arrival": {
+   "keys": [
+    "lord_arrival"
+   ],
+   "n": 12,
+   "perRun": 1.0,
+   "noCause": 1.0,
+   "top": [],
+   "example": [
+    "[1일 9시] 새 영주가 부임했다. 피아가 주민들을 대표해 맞이했다."
+   ]
+  },
+  "mourning": {
+   "keys": [
+    "mourning"
+   ],
+   "n": 3,
+   "perRun": 0.25,
+   "noCause": 0.0,
+   "top": [
+    [
+     "죽음",
+     3
+    ]
+   ],
+   "example": [
+    "[16일 21시] 토르는 이안의 죽음을 애도했다.",
+    "[16일 21시] 이안이 끝내 숨을 거두었다.",
+    "[16일 11시] 이안이 쓰러져 생사를 오간다."
+   ]
+  },
+  "nightmare": {
+   "keys": [
+    "nightmare"
+   ],
+   "n": 22,
+   "perRun": 1.83,
+   "noCause": 0.0,
+   "top": [
+    [
+     "웨이브 막음",
+     20
+    ],
+    [
+     "죽음",
+     7
+    ],
+    [
+     "언쟁",
+     4
+    ],
+    [
+     "결정 고르기",
+     1
+    ],
+    [
+     "사과",
+     1
+    ]
+   ],
+   "example": [
+    "[13일 15시] 브론은 밤새 악몽에 시달렸다.",
+    "[13일 6시] 성주가 주먹다짐을 벌인 브론을 처벌했다.",
+    "[13일 6시] 브론이 벌인 주먹다짐을 두고 처벌을 묻는 목소리가 나왔다.",
+    "[13일 6시] 브론과 세드릭이 주먹다짐을 벌였다.",
+    "[13일 6시] 브론이 쌓인 화를 세드릭에게 터뜨렸다.",
+    "[13일 6시] 브론이 참았던 화를 터뜨렸다."
+   ]
+  },
+  "outburst": {
+   "keys": [
+    "outburst"
+   ],
+   "n": 41,
+   "perRun": 3.42,
+   "noCause": 0.0,
+   "top": [
+    [
+     "분노 폭발",
+     41
+    ]
+   ],
+   "example": [
+    "[14일 5시] 브론이 쌓인 화를 세드릭에게 터뜨렸다.",
+    "[14일 5시] 브론이 참았던 화를 터뜨렸다.",
+    "[13일 6시] 성주가 주먹다짐을 벌인 브론을 처벌했다.",
+    "[13일 6시] 브론이 벌인 주먹다짐을 두고 처벌을 묻는 목소리가 나왔다.",
+    "[13일 6시] 브론과 세드릭이 주먹다짐을 벌였다.",
+    "[13일 6시] 브론이 쌓인 화를 세드릭에게 터뜨렸다."
+   ]
+  },
+  "pantry_worry": {
+   "keys": [
+    "pantry_worry"
+   ],
+   "n": 0,
+   "perRun": 0.0,
+   "noCause": null,
+   "top": [],
+   "example": []
+  },
+  "passive_teach": {
+   "keys": [
+    "passive_teach"
+   ],
+   "n": 400,
+   "perRun": 33.33,
+   "noCause": 1.0,
+   "top": [],
+   "example": [
+    "[1일 14시] 세드릭이 일하며 알버트에게 요령을 가르쳤다."
+   ]
+  },
+  "quiet_kindness": {
+   "keys": [
+    "quiet_kindness"
+   ],
+   "n": 15,
+   "perRun": 1.25,
+   "noCause": 0.47,
+   "top": [
+    [
+     "잡담",
+     9
+    ],
+    [
+     "시작 사연",
+     2
+    ],
+    [
+     "깊은 대화",
+     1
+    ]
+   ],
+   "example": [
+    "[7일 6시] 알버트가 굶주린 하넬에게 몰래 먹을 것을 나눠 주었다.",
+    "[1일 6시] 하넬과 알버트는 어릴 적부터 알던 사이다."
+   ]
+  },
+  "reconcile": {
+   "keys": [
+    "reconcile"
+   ],
+   "n": 20,
+   "perRun": 1.67,
+   "noCause": 0.05,
+   "top": [
+    [
+     "함께 싸움",
+     19
+    ],
+    [
+     "시작 사연",
+     7
+    ],
+    [
+     "언쟁",
+     6
+    ],
+    [
+     "모욕",
+     2
+    ],
+    [
+     "SocialContext",
+     1
+    ]
+   ],
+   "example": [
+    "[23일 20시] 하넬과 그룩이 화해했다.",
+    "[23일 7시] 그룩이 쌓인 화를 하넬에게 터뜨렸다.",
+    "[23일 7시] 그룩이 참았던 화를 터뜨렸다.",
+    "[16일 11시] 웨이브를 막아냈다. 적 4명을 쓰러뜨렸고, 아군 0명이 쓰러졌다."
+   ]
+  },
+  "rest_request": {
+   "keys": [
+    "rest_request"
+   ],
+   "n": 1,
+   "perRun": 0.08,
+   "noCause": 0.0,
+   "top": [
+    [
+     "언쟁",
+     2
+    ]
+   ],
+   "example": [
+    "[16일 21시] 미라가 지쳐 쉬게 해 달라고 청했다.",
+    "[13일 21시] 미라와 이안이 언쟁을 벌였다.",
+    "[13일 21시] 미라와 이안의 가치관 차이가 3였다."
+   ]
+  }
+ }
+}

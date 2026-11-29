@@ -11,6 +11,17 @@ namespace Talehold.Tests
     public class MotiveMetricsTests
     {
         [Test]
+        public void OnFact_SeesEveryRecordedFact()
+        {
+            // 사건 실측 (18.5): 러너가 사실마다 콜백을 받는다. 지표의 사실 수와 같다.
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            int seen = 0;
+            var m = HeadlessRun.Run(data, 5UL, 1, Bots.Create("basic", data), HeadlessRun.DefaultMap, "first_winter", e => seen++);
+            Assert.Greater(seen, 0);
+            Assert.AreEqual(m.FactsByType.Values.Sum(), seen);
+        }
+
+        [Test]
         public void MotiveMetrics_CountFactsAndAppearInReports()
         {
             var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
