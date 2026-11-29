@@ -92,8 +92,10 @@ namespace Talehold.Sim.Events.Dsl
                     if ((c.JobId ?? JobKinds.None) != lit.Text) JobAssignment.Change(s.World, s.Data, c, lit.Text, s.Cause);
                     break;
                 case "skill":
-                    var skill = c.Skill(seg[2]);
-                    if (skill == null) { skill = new SkillState(seg[2], 0); c.Skills.Add(skill); }
+                    string skillId = seg[2] == DslVocabulary.JobSkill ? s.Data.Job(c.JobId ?? JobKinds.None)?.Skill : seg[2]; // 지금 직무 기술 (05 5.7)
+                    if (string.IsNullOrEmpty(skillId)) break;
+                    var skill = c.Skill(skillId);
+                    if (skill == null) { skill = new SkillState(skillId, 0); c.Skills.Add(skill); }
                     skill.Interest = lit.Text == "passion" ? InterestLevel.Passion : lit.Text == "interest" ? InterestLevel.Interest : InterestLevel.None;
                     break;
                 default:
