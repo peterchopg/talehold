@@ -27,6 +27,9 @@ namespace Talehold.View.Main3D
             /// <summary>손에 든 물건(20.3)과 그 동작.</summary>
             public GameObject Held;
             public string HeldMotion;
+            public Main3DConfig.HeldItem HeldRule;
+            /// <summary>침구에 누운 동안: 침구 칸 가운데와 머리 방향(베개 쪽). 없으면 null.</summary>
+            public (Vector3 center, Vector3 head)? Bed;
         }
 
         readonly List<Figure> _figures = new List<Figure>();
@@ -124,6 +127,16 @@ namespace Talehold.View.Main3D
                 }
                 string clip = Main3DPlan.Lookup(_cfg.Clips, motion, _cfg.defaultClip);
                 if (seat != null && !walking) clip = Main3DPlan.ChairClip(motion, clip, seat.Furniture, _cfg.SeatModels, _cfg.ChairClips); // 걸상에 앉기
+                // 침구에 누우면 그 밤의 자세를 고르고 몸을 침구에 맞춘다 (09-resident-motion-3d L4_Sleep)
+                f.Bed = null;
+                if (seat != null && !walking && _cfg.sleepPoses.Length > 0 && clip == _cfg.sleepPoses[0] && System.Array.IndexOf(_cfg.beds, seat.Furniture) >= 0)
+                {
+                    string pose = _cfg.SleepPose(c.Id.Value, world.Clock.Tick);
+                    if (pose != null && f.Animator.HasState(0, Animator.StringToHash(pose))) clip = pose;
+                    var head = -World3dPlan.ToWorld(seat.Facing.X, seat.Facing.Y) + World3dPlan.ToWorld(0, 0);
+                    head.y = 0;
+                    if (head.sqrMagnitude > 1e-6f) f.Bed = (World3dPlan.ToWorld(seat.Tile.X, seat.Tile.Y), head.normalized);
+                }
                 if (clip != f.Clip && f.Animator.runtimeAnimatorController != null)
                 {
                     int hash = Animator.StringToHash(clip);
@@ -140,9 +153,51 @@ namespace Talehold.View.Main3D
                     if (f.Held != null) Destroy(f.Held);
                     f.Held = held != null ? HeldItems.Attach(f.Animator, _art, held) : null;
                     f.HeldMotion = heldMotion;
+                    f.HeldRule = held;
                 }
                 if (selected == c.Id) { _ring.gameObject.SetActive(true); _ring.position = feet + new Vector3(0, 0.02f, 0); }
             }
+        }
+
+        /// <summary>양손 연장은 동작이 손을 옮긴 뒤 다른 손을 지나게 돌린다 (09-resident-motion-3d 밭 갈기).</summary>
+        void LateUpdate()
+        {
+            foreach (var f in _figures)
+            {
+                if (f.Bed.HasValue && f.Root.gameObject.activeSelf) FitToBed(f);
+                if (f.Held != null && f.HeldRule != null && f.HeldRule.Aims) HeldItems.Aim(f.Held, f.Animator, f.HeldRule);
+            }
+        }
+
+        /// <summary>
+        /// 누운 몸을 침구에 맞춘다: 머리·두 발 뼈의 루트 기준 위치로 몸 축과 중심을 재어, 축이 침구 머리 방향을 보게 돌리고
+        /// 중심을 침구 칸 가운데에 둔다. 루트 기준으로 재므로 매 프레임 다시 해도 쌓이지 않는다.
+        /// </summary>
+        void FitToBed(Figure f)
+        {
+            var head = HeldItems.Bone(f.Animator, HumanBodyBones.Head);
+            var lf = HeldItems.Bone(f.Animator, HumanBodyBones.LeftFoot);
+            var rf = HeldItems.Bone(f.Animator, HumanBodyBones.RightFoot);
+            if (head == null || lf == null || rf == null) return;
+            var (yaw, center) = Main3DPlan.BedFit(f.Root.InverseTransformPoint(head.position),
+                f.Root.InverseTransformPoint((lf.position + rf.position) * 0.5f), f.Bed.Value.head);
+            if (float.IsNaN(yaw)) return;
+            var rot = Quaternion.Euler(0, yaw, 0);
+            f.Root.rotation = rot;
+            var bed = f.Bed.Value.center;
+            float y = f.Bed.Value.center.y;
+            // 높이: 전환이 끝난 뒤에만, 가장 낮은 몸통 뼈를 침구 바로 위에 (선 자세가 섞인 동안 맞추면 몸이 바닥에 박힌다)
+            if (!f.Animator.IsInTransition(0))
+            {
+                float low = float.MaxValue;
+                foreach (var b in new[] { HumanBodyBones.Hips, HumanBodyBones.Chest, HumanBodyBones.Head })
+                {
+                    var t = HeldItems.Bone(f.Animator, b);
+                    if (t != null) low = Mathf.Min(low, f.Root.InverseTransformPoint(t.position).y);
+                }
+                if (low < float.MaxValue) y += _cfg.bedRest - low;
+            }
+            f.Root.position = new Vector3(bed.x, y, bed.z) - rot * center;
         }
 
         /// <summary>바라보는 방향을 부드럽게 돌리지 않고 바로 맞춘다(확인 캡처용: 배치 모드에는 프레임 시간이 없다).</summary>
@@ -202,6 +257,30 @@ namespace Talehold.View.Main3D
 
         /// <summary>그 주민이 지금 재생 중인 클립 상태 이름(확인 캡처용).</summary>
         public string ClipOf(CharacterId id) => FigureOf(id)?.Clip;
+
+        /// <summary>엉덩이 뼈 높이(확인 캡처용).</summary>
+        public float HipsY(CharacterId id)
+        {
+            var f = FigureOf(id);
+            var h = f != null ? HeldItems.Bone(f.Animator, HumanBodyBones.Hips) : null;
+            return h != null ? h.position.y - f.Root.position.y : float.NaN;
+        }
+
+        /// <summary>그 주민이 손에 든 물건 규칙 이름(동작 또는 품목, 확인 캡처용).</summary>
+        public string HeldOf(CharacterId id) => FigureOf(id)?.HeldMotion;
+
+        /// <summary>손 도구 상태 한 줄(확인 캡처 로그용).</summary>
+        public string HeldDebug(CharacterId id)
+        {
+            var f = FigureOf(id);
+            if (f?.Held == null) return "없음";
+            var r = HeldItems.Bone(f.Animator, HumanBodyBones.RightHand).position;
+            var l = HeldItems.Bone(f.Animator, HumanBodyBones.LeftHand).position;
+            var rs = f.Held.GetComponentsInChildren<Renderer>();
+            var b = rs.Length > 0 ? rs[0].bounds : new Bounds();
+            foreach (var x in rs) b.Encapsulate(x.bounds);
+            return $"{f.Held.name} 규칙 {f.HeldRule?.model}/{f.HeldMotion} 클립 {f.Clip} 오른손 {r} 왼손 {l} 도구 위치 {f.Held.transform.position} 범위 {b.center}±{b.extents} 활성 {f.Held.activeInHierarchy}";
+        }
 
         Figure FigureOf(CharacterId id) => _figures.FirstOrDefault(f => f.Character.Id == id);
 

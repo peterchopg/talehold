@@ -47,14 +47,15 @@ namespace Talehold.Tests
         public void RealMapHasSeatsForLifePlaces()
         {
             var seats = new SeatMap(_data.Map("first_winter"), _data.Furniture);
-            Assert.AreEqual(41, seats.All.Count, "시설 Lv1로 합친 맵 (16.4)");
+            Assert.AreEqual(50, seats.All.Count, "시설 Lv1로 합친 맵 (16.4), 노점마다 상인 1·손님 2 (13.6 장보기)");
+            Assert.AreEqual(3, seats.All.Count(s => s.Serves("market", "Vending")), "시장 Lv1 노점 3개 (13.6 단계 16b)");
             Assert.AreEqual(12, seats.All.Count(s => s.Serves("quarters", "Sleeping")), "침상 12개");
             Assert.AreEqual(8, seats.All.Count(s => s.Serves("canteen", "Eating")), "식당 Lv1 자리 8개 (16.5)");
             Assert.AreEqual(8, seats.All.Count(s => s.Serves("tavern", "Resting")), "선술집 자리 8개");
             Assert.AreEqual(5, seats.All.Count(s => s.Serves("training_ground", "Training")), "허수아비 5개");
             Assert.IsTrue(seats.Covers("farm", "Working") && seats.Covers("smithy", "Working"));
             Assert.IsFalse(seats.Covers("keep", "Working"), "자리 없는 장소는 예전처럼 장소 좌표");
-            CollectionAssert.AreEqual(Enumerable.Range(0, 41), seats.All.Select(s => s.Index), "자리 번호는 맵 순서");
+            CollectionAssert.AreEqual(Enumerable.Range(0, 50), seats.All.Select(s => s.Index), "자리 번호는 맵 순서");
         }
 
         [Test]

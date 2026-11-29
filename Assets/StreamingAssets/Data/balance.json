@@ -153,7 +153,7 @@
     "startingTemplatePairs": 2
   },
   "interactions": {
-    "interruptibleActivities": ["Idle", "Resting", "Socializing"],
+    "interruptibleActivities": ["Idle", "Resting", "Socializing", "Vending", "Shopping"],
     "socialRestore": 10,
     "socialRestoreByLabel": { "best_friend": 20, "friend": 15, "awkward": 6, "hostile": 4, "nemesis": 4 },
     "dailyPairCap": 6,
@@ -199,7 +199,7 @@
                  "construction": { "scaffold": "scaffold", "pile": "material_pile", "barrow": "wheelbarrow", "sign": "plot_sign", "dust": "dust_puff", "dustSeconds": 1.2 },
                  "siteFloors": { "farm": {"sprite": "soil", "inset": 1}, "training_ground": {"sprite": "dirt", "inset": 0}, "market": {"sprite": "cobble", "inset": 0} },
                  "props": { "table": "table", "bar_counter": "bar_counter", "barrel": "barrel", "shelf": "shelf", "stove": "hearth", "bedroll": "bed",
-                            "anvil": "anvil", "dummy": "dummy", "crate": "crate", "wheelbarrow": "wheelbarrow", "stall": "stall", "forge": "forge", "cot": "cot", "crop": "bush", "altar": "altar", "workbench": "workbench", "weapon_rack": "weapon_rack" },
+                            "anvil": "anvil", "dummy": "dummy", "crate": "crate", "wheelbarrow": "wheelbarrow", "stall": "stall", "price_board": "plot_sign", "forge": "forge", "cot": "cot", "crop": "bush", "altar": "altar", "workbench": "workbench", "weapon_rack": "weapon_rack" },
                  "seatProps": { "table": "stool" }, "trees": ["tree_oak", "tree_pine", "tree_oak", "bush"] },
     "residents": { "cellW": 32, "cellH": 48, "columns": 8, "rows": 2, "walkFps": 8, "idleFps": 1.5, "lift": 0.2, "pickRadius": 24, "ring": "F2C94C", "facingHold": 0.3 },
     "bloom": 0.6, "bloomThreshold": 0.9, "vignette": 0.2
@@ -208,7 +208,7 @@
     "wallHeight": 0.5, "towerHeight": 1.5, "buildingHeight": 0.95, "roofHeight": 0.65, "buildingReach": 2, "plazaRadius": 2, "fieldRadius": 2,
     "yards": [
       { "place": "training_ground", "ground": "sand", "halfWidth": 5, "halfHeight": 3, "fence": true },
-      { "place": "market", "ground": "cobble", "halfWidth": 4, "halfHeight": 2, "fence": false }
+      { "place": "market", "ground": "cobble", "halfWidth": 5, "halfHeight": 5, "fence": false }
     ],
     "grass": "7EA35C", "grassOutside": "5E7A4A", "path": "B99C6E", "stone": "A39D90", "paving": "B8B1A2", "field": "8C6B45", "wall": "D9CBB0",
     "roofDefault": "9A5B3E", "enemy": "7E2B27",
@@ -224,16 +224,15 @@
     "jobDefault": "8C7A62",
     "cameraStartZoom": 6.5,
     "hair": ["3B2A20", "6B4423", "A0522D", "D9B26F", "1F1F2A", "8A8A8A", "B5462F", "E8D9A8"],
-    "activityIcons": { "Working": "일|8C6B45|act_work", "Training": "훈|7C8A99|hud_wave", "Eating": "밥|C08B3E|hud_food", "Resting": "쉼|4F8C8C|act_rest", "Socializing": "♪|5B7DB1|act_note", "Sleeping": "Z|5B5B8C|act_sleep" },
+    "activityIcons": { "Working": "일|8C6B45|act_work", "Training": "훈|7C8A99|hud_wave", "Eating": "밥|C08B3E|hud_food", "Resting": "쉼|4F8C8C|act_rest", "Socializing": "♪|5B7DB1|act_note", "Sleeping": "Z|5B5B8C|act_sleep", "Vending": "판|B08A55|act_work", "Shopping": "장|C08B3E|hud_food" },
     "interactionEmotes": { "chat": "♪|5B7DB1|talk_dots", "deep_talk": "…|7E62A8|talk_pair", "compliment": "★|D9A03C|feed_hero", "comfort": "♥|D95C7A|feed_relation", "reconcile": "♥|D95C7A|feed_relation", "passive_teach": "!|4F8C8C|talk_book", "argue": "!|D08A3C|talk_bolt", "insult": "!|C8463D|talk_anger", "brawl": "!|B6413A|talk_burst", "friction": "…|8C7A62|talk_bolt", "help": "♥|D95C7A|feed_relation", "outburst": "!|C8463D|talk_anger", "apologize": "♥|D95C7A|feed_relation" },
     "emoteSeconds": 2.5,
     "props": {
       "wallKinds": ["fence"],
       "solidKinds": ["barrel", "crate", "sack", "table", "anvil", "fountain", "vegcrate", "produce_cart", "archery_target"],
-      "margin": 6, "treeOutside": 0.3, "treeInside": 0.06, "treeClear": 2, "treeScaleMin": 0.85, "treeScaleMax": 1.2,
+      "margin": 6, "treeOutside": 0.3, "treeInside": 0.02, "treeClear": 2, "treeScaleMin": 0.85, "treeScaleMax": 1.2,
       "cropsPerTile": 2, "nearRadius": 2,
       "near": {
-        "market": ["vegcrate", "produce_cart", "sack", "barrel"],
         "training_ground": ["archery_target", "archery_target", "barrel"],
         "gather_site": ["crate", "sack"]
       },
@@ -261,7 +260,10 @@
     "stressBands": [30, 60, 70, 90],
     "loyaltyBands": [20, 40, 60, 80],
     "toastShown": 2,
-    "toastSeconds": 7
+    "toastSeconds": 7,
+    "noticeSeconds": 4,
+    "materialLow": 25,
+    "noticeSubTypes": ["FacilityBuilt", "FacilityMoved"]
   },
   "portraits": {
     "angerHours": 6,

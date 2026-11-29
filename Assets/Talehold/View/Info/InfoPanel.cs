@@ -42,7 +42,6 @@ namespace Talehold.View.Info
         ResidentInfo _info;
         long _builtTick = -1;
         bool _allLife;
-        bool _wasPaused;
         readonly HashSet<int> _expanded = new HashSet<int>();
         RectTransform _root, _panel, _content;
         ScrollRect _scroll;
@@ -74,9 +73,8 @@ namespace Talehold.View.Info
 
         public void Show(CharacterId id)
         {
-            if (!Open.HasValue) _wasPaused = _runner.Paused;
             Open = id;
-            _runner.Paused = true;
+            _runner.Hold("info", true); // 열면 시간이 멈춘다 (7.8)
             _builtTick = -1;
             _expanded.Clear();
             Draw();
@@ -102,7 +100,7 @@ namespace Talehold.View.Info
             if (!Open.HasValue) return;
             Open = null;
             _info = null;
-            _runner.Paused = _wasPaused;
+            _runner.Hold("info", false);
             Draw();
         }
 

@@ -135,6 +135,27 @@ namespace Talehold.View.Main3D
             public float[] euler = { 0f, 0f, 0f };
             public Vector3 Offset => offset != null && offset.Length >= 3 ? new Vector3(offset[0], offset[1], offset[2]) : Vector3.zero;
             public Vector3 Euler => euler != null && euler.Length >= 3 ? new Vector3(euler[0], euler[1], euler[2]) : Vector3.zero;
+            /// <summary>
+            /// 양손 연장(삽 자루): 있으면 매 프레임 동작 뒤에 쥐는 점을 grip 손에 두고 axis(모델 축, 쥐는 점 → 날 끝)가
+            /// 이 손(left·right)을 지나게 돌린다. face(모델 축)는 주민 앞쪽을 본다. euler는 이때 쓰지 않는다.
+            /// </summary>
+            public string aimAt;
+            /// <summary>한 손 연장(물뿌리개): 있으면 axis를 주민 기준 이 방향(x 오른쪽·y 위·z 앞)으로 돌린다. aimAt보다 뒤.</summary>
+            public float[] aimDir;
+            public bool AimsAtHand => !string.IsNullOrEmpty(aimAt);
+            /// <summary>
+            /// 주먹 쥐기(검): 사람형 기준 자세에서 잰 엄지·손가락 방향으로, axis(쥐는 점 → 날 끝)를 손가락과 직각인 엄지 쪽으로,
+            /// face를 손가락 쪽으로 돌리고 쥐는 점을 손목에서 손가락 쪽으로 palm(유닛)만큼 옮긴다. euler는 쓰지 않는다.
+            /// </summary>
+            public bool fist;
+            public float palm = 0.07f;
+            public bool Aims => AimsAtHand || (aimDir != null && aimDir.Length >= 3);
+            /// <summary>두 손을 잇는 방향이 몸 옆쪽과 이만큼(코사인) 이상 나란하면 겨누지 않고 한 손 자세(euler)로 든다. 자루가 몸통을 가로지르지 않게.</summary>
+            public float aimMaxSide = 0.8f;
+            public float[] axis = { 0f, -1f, 0f };
+            public float[] face = { 0f, 0f, 1f };
+            public Vector3 Axis => axis != null && axis.Length >= 3 ? new Vector3(axis[0], axis[1], axis[2]) : Vector3.down;
+            public Vector3 Face => face != null && face.Length >= 3 ? new Vector3(face[0], face[1], face[2]) : Vector3.forward;
         }
         public HeldItem[] heldItems = new HeldItem[0];
 
@@ -180,6 +201,26 @@ namespace Talehold.View.Main3D
             public string tilled, sprout, stubble;
             public Pair[] crops = new Pair[0];
             public float plotHeight = 0.25f, cropHeight = 0.7f, sproutUntil = 0.25f, minScale = 0.35f;
+            /// <summary>땅에 심기(21 밭 칸 보기): 흙 블록은 높이의 plotSink만큼, 작물 모델은 붙은 흙 부분 cropSink만큼 땅에 묻는다.</summary>
+            public float plotSink, cropSink;
+            /// <summary>
+            /// 그리는 방식: block(흙 블록 모델을 놓는다) · terrain(밭 칸 자리의 지형을 상태별로 칠하고 작물만 심는다, 21 밭 칸 보기).
+            /// terrain: 작물에 붙은 흙을 다 묻는 cropSinkGround, 새싹·그루터기 칸 모델을 묻어 끝만 내는 tipSink.
+            /// </summary>
+            public string style = "block";
+            public float cropSinkGround = 0.25f, tipSink = 0.8f;
+            /// <summary>
+            /// style terrain: 밭 칸 자리의 지형을 상태별로 다시 칠한다(원래 땅 질감을 쓰므로 화풍이 같다).
+            /// paintLayers = 실행 중에 기존 층(from) 질감에 색(tint)을 곱해 만드는 새 층, paint = 상태 → "층:비중" 목록.
+            /// 상태 이름: tilled · wet · sprout · planted · stubble · withered (묵은 땅은 원래 칠).
+            /// </summary>
+            public PaintLayer[] paintLayers = new PaintLayer[0];
+            public PaintState[] paint = new PaintState[0];
+            public string[] PaintOf(string state)
+            {
+                foreach (var p in paint) if (p.state == state) return p.mix;
+                return null;
+            }
             public string wetTint, witheredTint;
             public string CropModel(string crop)
             {
@@ -188,6 +229,29 @@ namespace Talehold.View.Main3D
             }
         }
         public FarmPlotLook farmPlots;
+        /// <summary>
+        /// 잠자기(09-resident-motion-3d L4_Sleep): 침구 자리(beds)에 누울 때 sleepPoses 가운데 주민·밤마다 하나를 고르고,
+        /// 몸을 침구 길이 방향·가운데에 맞춘다. sleepPoses[0]은 lie 동작의 기본 클립이다.
+        /// </summary>
+        public string[] sleepPoses = new string[0];
+        public string[] beds = new string[0];
+        /// <summary>누운 몸통(엉덩이·가슴·머리 뼈) 가운데 가장 낮은 뼈의 높이. 체형이 다른 동작(KayKit)이 떠 보이지 않게 맞춘다.</summary>
+        public float bedRest = 0.15f;
+
+        /// <summary>그 밤의 자세: 주민 ID와 밤 번호(정오에 바뀐다)의 해시. 보기만 고르므로 Sim 무작위 스트림을 쓰지 않는다.</summary>
+        public string SleepPose(int characterId, long tick)
+        {
+            if (sleepPoses == null || sleepPoses.Length == 0) return null;
+            long night = (tick + 12 * 60) / (24 * 60);
+            unchecked
+            {
+                uint h = (uint)characterId * 2654435761u ^ (uint)night * 40503u;
+                h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+                return sleepPoses[(int)(h % (uint)sleepPoses.Length)];
+            }
+        }
+        [Serializable] public sealed class PaintLayer { public string name, from, tint; }
+        [Serializable] public sealed class PaintState { public string state; public string[] mix = new string[0]; }
 
         /// <summary>
         /// 재고 그릇 보기(21.5 묶음 3): 품목 재고를 장소의 그릇 소품(빈 모델 ↔ 찬 모델)으로 보인다.
@@ -227,6 +291,40 @@ namespace Talehold.View.Main3D
             }
         }
         public StockLook[] stockLooks = new StockLook[0];
+
+        /// <summary>좌판 위 물건 (13.6 장터 단계 16): 빈 노점 모델 위 판매대 칸에 품목 단계별 소품.</summary>
+        [Serializable]
+        public sealed class StallGoodsStep
+        {
+            public int min;
+            public string model;
+            public float height = 0.25f;
+        }
+        [Serializable]
+        public sealed class StallGoodsItem
+        {
+            public string item;
+            public StallGoodsStep[] steps = new StallGoodsStep[0];
+        }
+        [Serializable]
+        public sealed class StallGoodsLook
+        {
+            public string furniture, emptyModel;
+            /// <summary>판매대 윗면 높이(유닛)와 판매대 폭 방향 칸 위치(노점 오른쪽 축, 유닛), 앞뒤 위치.</summary>
+            public float counterHeight = 0.9f, depth;
+            public float[] slots = new float[0];
+            public StallGoodsItem[] items = new StallGoodsItem[0];
+        }
+        public StallGoodsLook stallGoods;
+
+        /// <summary>가격판 (13.6 장터 단계 16): 가구 위 lift 높이에 글자판, 카메라 줌이 showZoom을 넘으면 숨김.</summary>
+        [Serializable]
+        public sealed class PriceBoardLook
+        {
+            public string furniture, item = "food";
+            public float lift = 1.7f, showZoom = 0.65f;
+        }
+        public PriceBoardLook priceBoard;
 
         public ToolRackLook RackOf(string item)
         {

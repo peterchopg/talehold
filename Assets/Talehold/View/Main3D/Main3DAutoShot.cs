@@ -50,9 +50,33 @@ namespace Talehold.View.Main3D
             cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_default");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotSleep") >= 0)
+            {
+                yield return SleepShots(boot, cam);
+                Application.Quit();
+                yield break;
+            }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotTrain") >= 0)
+            {
+                yield return TrainShots(boot, cam);
+                Application.Quit();
+                yield break;
+            }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotHeld") >= 0)
+            {
+                yield return HeldShots(boot, cam);
+                Application.Quit();
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotWhy") >= 0)
             {
                 yield return WhyShots(boot, cam);
+                Application.Quit();
+                yield break;
+            }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotMarket") >= 0)
+            {
+                yield return MarketShots(boot, cam);
                 Application.Quit();
                 yield break;
             }
@@ -423,6 +447,189 @@ namespace Talehold.View.Main3D
         /// "왜?" 캡처 (07 7.8 뿌리 사실·남긴 것, `-main3dShotWhy`): 시작 사연을 펼친 인생 기록, 고민 한 줄 [왜?]가 여는 개요 탭,
         /// 막힌 강화의 이유가 보이는 시설 카드(대장간 강화로 자재를 쓴 뒤의 의무실).
         /// </summary>
+        /// <summary>
+        /// 손 도구 근접 캡처 (09-resident-motion-3d 이동과 농사, `-main3dShotHeld`): 넷을 농부로 두고 틱을 돌리다
+        /// 밭 작업 도구(dig·sow·water·harvest)를 든 주민을 처음 보면 가까이 두 방향에서 몇 장 찍는다.
+        /// </summary>
+        IEnumerator HeldShots(Main3DBootstrap boot, Main3DCamera cam)
+        {
+            var runner = boot.Runner;
+            var world = runner.World;
+            runner.Paused = true;
+            var people = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderBy(
+                System.Linq.Enumerable.Where(world.Characters.Present(), c => c.Status == Talehold.Sim.Characters.CharacterStatus.Active), c => c.Id.Value), 4));
+            foreach (var c in people) world.Enqueue(new Talehold.Sim.Economy.AssignJobCommand(c.Id, "farmer"));
+            var want = new System.Collections.Generic.List<string> { "dig", "sow", "water", "harvest" };
+            for (int k = 0; k < 6 * 24 * 60 && want.Count > 0; k++)
+            {
+                world.Tick();
+                if (k % 5 != 0) continue;
+                yield return null;
+                foreach (var c in people)
+                {
+                    string held = boot.Residents.HeldOf(c.Id);
+                    if (held == null || !want.Contains(held)) continue;
+                    var at = boot.Residents.PositionOf(c.Id);
+                    if (!at.HasValue) continue;
+                    want.Remove(held);
+                    cam.Target = at.Value + Vector3.up * 0.8f; cam.SetZoom01(0f);
+                    for (int yaw = 0; yaw < 2; yaw++)
+                    {
+                        cam.Yaw = 25 + yaw * 140;
+                        for (int f = 0; f < 3; f++)
+                        {
+                            yield return new WaitForSecondsRealtime(0.45f);
+                            Debug.Log($"[HeldShot] {held} {yaw}{f}: " + boot.Residents.HeldDebug(c.Id));
+                            yield return Shot($"held_{held}_{yaw}{f}");
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 훈련장 검 연습 캡처 (09-resident-motion-3d L2_Train, `-main3dShotTrain`): 틱을 돌리다 SwordCombo를 재생하는 주민을
+        /// 처음 보면 가까이 여덟 장(0.3초 간격) 찍는다.
+        /// </summary>
+        /// <summary>
+        /// 장터 1 캡처 (13.6 장터 단계 15, `-main3dShotMarket`): 좌판 주인이 자기 노점 상인 자리에 선 저녁과,
+        /// 요리사·날식량 손님이 노점 손님 자리에 선 모습을 찾아 찍는다(멈춘 채 틱을 직접 돌린다).
+        /// </summary>
+        IEnumerator MarketShots(Main3DBootstrap boot, Main3DCamera cam)
+        {
+            var runner = boot.Runner;
+            var world = runner.World;
+            runner.Paused = true;
+            // 낮 장터(단계 16): 가격판 글자판과 좌판 물건 단계 미리보기(0·12·40)
+            Vector3 sum = Vector3.zero; int n = 0; // 시장 가구 가운데(마당 시설이라 건물 영역이 없다)
+            foreach (var f in world.Map.Def.Furniture)
+                if (f.Place == "market" && f.Pos != null && f.Pos.Length >= 2) { sum += World3D.World3dPlan.ToWorld(f.Pos[0], f.Pos[1]); n++; }
+            if (n > 0)
+            {
+                cam.Target = sum / n; cam.Yaw = 25; cam.SetZoom01(0.22f);
+                yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("market_day");
+                foreach (var amount in new[] { 0, 12, 40 })
+                {
+                    boot.MapView.PreviewStalls(amount);
+                    boot.MapView.UpdateStalls(world);
+                    cam.SetZoom01(0.1f);
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Shot("stall_goods_" + amount);
+                    foreach (var f in world.Map.Def.Furniture) // 첫 노점을 가까이
+                        if (f.Type == "stall" && f.Pos != null) { cam.Target = World3D.World3dPlan.ToWorld(f.Pos[0], f.Pos[1]) + Vector3.up * 0.8f; break; }
+                    cam.Yaw = 60; cam.SetZoom01(0f);
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Shot("stall_goods_front_" + amount);
+                    cam.Yaw = 25; cam.Target = sum / n;
+                }
+                boot.MapView.PreviewStalls(null);
+            }
+            bool vend = false, shop = false;
+            for (int k = 0; k < 4 * 24 * 60 && !(vend && shop); k++)
+            {
+                world.Tick();
+                if (k % 5 != 0) continue;
+                yield return null;
+                foreach (var c in world.Characters.Present())
+                {
+                    bool v = !vend && c.Activity == Sim.Characters.Activity.Vending;
+                    bool s = !shop && c.Activity == Sim.Characters.Activity.Shopping;
+                    if (!v && !s) continue;
+                    var at = boot.Residents.PositionOf(c.Id);
+                    if (!at.HasValue) continue;
+                    for (int f = 0; f < 4; f++) yield return null; // 자리에 붙은 자세가 그려지게
+                    string name = v ? "stall_vend" : "stall_shop";
+                    Debug.Log($"[MarketShot] {world.Clock.Day}일 {world.Clock.Hour}:{world.Clock.Minute:00} {c.Name} {c.JobId} {c.Activity} 행동 {c.Action?.Def.Id}");
+                    cam.Target = at.Value + Vector3.up * 0.6f; cam.Yaw = 25; cam.SetZoom01(0.08f);
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    yield return Shot(name + "_close");
+                    cam.Yaw = 205; // 반대쪽(노점 뒤 상인 자리가 차양에 가리지 않게)
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    yield return Shot(name + "_back");
+                    cam.Yaw = 25;
+                    cam.SetZoom01(0.3f);
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Shot(name + "_wide");
+                    if (v) vend = true; else shop = true;
+                    break;
+                }
+            }
+            if (!vend) Debug.Log("[MarketShot] 좌판에 선 주인을 찾지 못했다");
+            if (!shop) Debug.Log("[MarketShot] 노점 손님을 찾지 못했다");
+        }
+
+        IEnumerator TrainShots(Main3DBootstrap boot, Main3DCamera cam)
+        {
+            var runner = boot.Runner;
+            var world = runner.World;
+            runner.Paused = true;
+            for (int k = 0; k < 3 * 24 * 60; k++)
+            {
+                world.Tick();
+                if (k % 5 != 0) continue;
+                yield return null;
+                bool late = k > 24 * 60; // 하루가 지나도 칼 든 사람이 없으면 빈손이라도 찍는다
+                if (k % 600 == 0)
+                    foreach (var c in world.Characters.Present())
+                        if (boot.Residents.ClipOf(c.Id) == "SwordCombo")
+                            Debug.Log($"[TrainShot] {world.Clock.Day}일 {world.Clock.Hour}시 {c.Name} 직무 {c.JobId} 도구 {c.Tool?.Item ?? "없음"} 손 {boot.Residents.HeldOf(c.Id) ?? "없음"}");
+                foreach (var c in world.Characters.Present())
+                {
+                    if (boot.Residents.ClipOf(c.Id) != "SwordCombo") continue;
+                    if (boot.Residents.HeldOf(c.Id) != "sword" && !late) continue;
+                    var at = boot.Residents.PositionOf(c.Id);
+                    if (!at.HasValue) continue;
+                    cam.Target = at.Value + Vector3.up * 0.8f; cam.SetZoom01(0f); cam.Yaw = 25;
+                    Debug.Log($"[TrainShot] {c.Name} 손 {boot.Residents.HeldOf(c.Id)}");
+                    for (int f = 0; f < 8; f++)
+                    {
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        yield return Shot($"train_{f}");
+                    }
+                    yield break;
+                }
+            }
+            Debug.Log("[TrainShot] 검 연습하는 주민을 찾지 못했다");
+        }
+
+        /// <summary>
+        /// 잠자기 캡처 (09-resident-motion-3d L4_Sleep, `-main3dShotSleep`): 새벽 1시까지 돌리고 실내를 모두 연 뒤,
+        /// Sleep 계열 동작을 재생하는 주민을 가까이 두 방향에서 찍는다(최대 넷).
+        /// </summary>
+        IEnumerator SleepShots(Main3DBootstrap boot, Main3DCamera cam)
+        {
+            var runner = boot.Runner;
+            var world = runner.World;
+            runner.Paused = true;
+            int toNight = ((25 * 60) - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
+            for (int k = 0; k < toNight; k++) world.Tick();
+            for (int k = 0; k < 3; k++) { world.Tick(); yield return null; } // 보간이 직전 위치에서 걷기로 남지 않게 한 틱씩
+            foreach (var p in boot.MapView.InteriorPlaces) boot.MapView.SetOpen(p, true);
+            yield return new WaitForSecondsRealtime(1f);
+            int n = 0;
+            foreach (var c in world.Characters.Present())
+            {
+                string clip = boot.Residents.ClipOf(c.Id);
+                if (clip == null || !clip.StartsWith("Sleep")) continue;
+                var at = boot.Residents.PositionOf(c.Id);
+                if (!at.HasValue) continue;
+                Debug.Log($"[SleepShot] {c.Name} 클립 {clip} 위치 {at.Value} 엉덩이 높이 {boot.Residents.HipsY(c.Id):F2}");
+                cam.Target = at.Value; cam.SetZoom01(0f);
+                for (int yaw = 0; yaw < 2; yaw++)
+                {
+                    cam.Yaw = 25 + yaw * 90;
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    yield return Shot($"sleep_{n}_{yaw}");
+                }
+                if (++n >= 4) break;
+            }
+            if (n == 0)
+                foreach (var c in world.Characters.Present())
+                    Debug.Log($"[SleepShot] 못 찾음: {world.Clock.Day}일 {world.Clock.Hour}시 {c.Name} 클립 {boot.Residents.ClipOf(c.Id)} 행동 {c.Action?.Def?.Id}");
+        }
+
         IEnumerator WhyShots(Main3DBootstrap boot, Main3DCamera cam)
         {
             var world = boot.Runner.World;
@@ -448,6 +655,28 @@ namespace Talehold.View.Main3D
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Shot("why_blocked_upgrade");
             boot.Hud.SelectFacility(null);
+            // 자재 쪽지 (07 7.3): 채집꾼을 모두 농부로
+            foreach (var c in System.Linq.Enumerable.ToList(System.Linq.Enumerable.Where(world.Characters.Present(), c => c.JobId == "gatherer")))
+                world.Enqueue(new Talehold.Sim.Economy.AssignJobCommand(c.Id, "farmer"));
+            world.Tick();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("material_slip");
+            // 효과 없는 단계의 쓰임 (07 시설 카드 효과 줄)
+            boot.Hud.SelectFacility("training_ground");
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("fac_furniture");
+            boot.Hud.SelectFacility(null);
+            // 창이 붙드는 멈춤 (07): 직무 보드를 연 채 4배속을 고른다
+            boot.JobsBoard.Toggle();
+            boot.Runner.SpeedIndex = 2; boot.Runner.Paused = false;
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("held_pause");
+            boot.JobsBoard.Toggle();
+            boot.Runner.Paused = true;
+            // 완공 알림 (07): 대장간 공사가 끝날 때까지 돌린다
+            for (int k = 0; k < 4 * 24 * 60 && world.Map.Facilities.Queue.Count > 0; k++) world.Tick();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("built_notice");
             // 따라가기 쪽지 (07 7.3 카메라)
             var someone = System.Linq.Enumerable.First(world.Characters.Present());
             boot.FollowForShot(someone.Id);
@@ -463,6 +692,16 @@ namespace Talehold.View.Main3D
             cam.SetZoom01(cam.DefaultZoom01);
             yield return new WaitForSecondsRealtime(1.2f);
             yield return Shot("cam_night");
+            // 밭 울타리 (15 울타리): 다음 날 10시, 농부가 밭에 있을 때 가까이
+            int toMorning = ((10 * 60) - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
+            for (int k = 0; k < toMorning; k++) world.Tick();
+            cam.Target = new Vector3(13.5f, 0, -12.5f); cam.SetZoom01(0.25f);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("farm_fence");
+            cam.SetZoom01(0f);
+            cam.Target = new Vector3(8f, 0, -12.5f);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("farm_fence_near");
         }
     }
 }

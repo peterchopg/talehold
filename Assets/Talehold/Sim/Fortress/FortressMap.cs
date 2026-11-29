@@ -138,7 +138,7 @@ namespace Talehold.Sim.Fortress
                     var t = Tile.From(p.Pos);
                     keep.Add(t);
                     var type = _furniture.FirstOrDefault(f => f.Id == p.Type);
-                    if (type != null) foreach (var s in type.Seats) keep.Add(new Tile(t.X + s.Offset[0], t.Y + s.Offset[1]));
+                    if (type != null) foreach (var s in type.Seats) keep.Add(s.TileAt(p.Pos, p.Flip));
                 }
             foreach (var kv in Def.Workplaces) foreach (var w in kv.Value) keep.Add(Tile.From(w));
             var blocked = new HashSet<Tile>(_solidTiles);

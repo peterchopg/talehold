@@ -42,6 +42,8 @@ namespace Talehold.Sim.Economy
         public int? FirstArrearsDay { get; internal set; }
 
         public EconomyDef Def => _def;
+        /// <summary>좌판 주인과 저녁 장 (13.6 장터 단계 15).</summary>
+        public MarketStalls Stalls { get; }
 
         /// <summary>직무 ID → 직무 종류(고용·생업·없음). 배급 대상(13.9)을 가른다. 없으면 배급 employed 대상이 없다.</summary>
         readonly Func<string, string> _jobKind;
@@ -50,6 +52,7 @@ namespace Talehold.Sim.Economy
         {
             _def = def;
             _jobKind = jobKind;
+            Stalls = new MarketStalls(def.Stalls, jobKind);
             Treasury = new Treasury(0, log);
             TaxRate = def.DefaultTaxRate;
         }
@@ -58,11 +61,14 @@ namespace Talehold.Sim.Economy
         /// 품목 가격 (13.6). 식량만 부족 할증: 목표 = 인구 × 하루 식사 수 × 목표 일수,
         /// 가격 = floor(기본가 × (1 + min(할증 상한, max(0, (목표 − 재고) / 목표)))).
         /// </summary>
+        /// <summary>식량 목표 재고 = 인구 × 하루 식사 수 × 목표 일수 (13.6, 가격판 툴팁).</summary>
+        public int FoodTarget(World world) => Population(world) * _def.MealsPerDay * _def.TargetFoodStockDays;
+
         public int Price(World world, string item)
         {
             int basePrice = _def.Prices[item];
             if (item != ItemIds.Food) return basePrice;
-            int target = Population(world) * _def.MealsPerDay * _def.TargetFoodStockDays;
+            int target = FoodTarget(world);
             if (target <= 0) return basePrice;
             int stock = Market.Stock(ItemIds.Food);
             double shortage = Math.Max(0, (target - stock) / (double)target);
@@ -142,6 +148,14 @@ namespace Talehold.Sim.Economy
             if (option == RationOptions.All) return true;
             if (option == RationOptions.Employed) return _jobKind?.Invoke(c.JobId ?? JobKinds.None) == JobKinds.Employed;
             return false;
+        }
+
+        /// <summary>지금 먹으면 쓸 식사 방법 ID (13.7 순서의 처음 가능한 것). 노점에서 먹을지 고를 때 쓴다 (13.6 장보기).</summary>
+        public string MealMethodFor(World world, Character c)
+        {
+            foreach (var m in _def.MealMethods)
+                if (Possible(world, c, m)) return m.Method;
+            return null;
         }
 
         /// <summary>gate canEat: 굶음이 아닌 방법 중 하나가 지금 가능하다 (13.12).</summary>

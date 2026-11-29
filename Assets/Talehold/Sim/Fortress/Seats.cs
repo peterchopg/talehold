@@ -90,8 +90,9 @@ namespace Talehold.Sim.Fortress
                 if (def == null || p.Pos == null) continue;
                 foreach (var s in def.Seats)
                 {
-                    var tile = new Tile(p.Pos[0] + s.Offset[0], p.Pos[1] + s.Offset[1]);
-                    _seats.Add(new Seat(_seats.Count, p.Place, tile, Facings.Step(s.Facing), def.Id, def.Activities, fi));
+                    // 자리별 활동(노점의 상인·손님 자리)이 있으면 그것, 없으면 가구 활동. flip이면 앞뒤를 뒤집는다 (13.6 장보기)
+                    _seats.Add(new Seat(_seats.Count, p.Place, s.TileAt(p.Pos, p.Flip), Facings.Step(s.FacingWhen(p.Flip)), def.Id,
+                        s.Activities ?? def.Activities, fi));
                 }
             }
         }
@@ -271,6 +272,25 @@ namespace Talehold.Sim.Fortress
         {
             if (a.FurnitureIndex >= 0 && a.FurnitureIndex == b.FurnitureIndex) return true;
             return Math.Max(Math.Abs(a.Tile.X - b.Tile.X), Math.Abs(a.Tile.Y - b.Tile.Y)) <= 1;
+        }
+
+        /// <summary>그 가구(맵 가구 번호)의 이 장소·활동 자리 가운데 비었거나 who가 쥔 첫 자리(번호 순). 없으면 null.</summary>
+        public Seat FreeOn(int furnitureIndex, string place, string activity, CharacterId who)
+        {
+            foreach (var s in _seats)
+                if (s.FurnitureIndex == furnitureIndex && s.Serves(place, activity) && (!s.Occupant.HasValue || s.Occupant.Value == who)) return s;
+            return null;
+        }
+
+        /// <summary>그 가구의 이 장소·활동 자리를 쥔다 (13.6 장터: 좌판 주인은 자기 노점 상인 자리). 없으면 null.</summary>
+        public Seat ReserveOn(int furnitureIndex, string place, string activity, Character c, ActionState holder)
+        {
+            var seat = FreeOn(furnitureIndex, place, activity, c.Id);
+            if (seat == null) return null;
+            Release(c.Id);
+            seat.Occupant = c.Id;
+            seat.Holder = holder;
+            return seat;
         }
 
         internal bool ReserveAt(string place, string activity, Tile tile, Character c, ActionState holder)

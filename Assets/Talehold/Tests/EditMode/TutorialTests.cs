@@ -73,7 +73,7 @@ namespace Talehold.Tests
             var first = Guides(w);
             Assert.AreEqual(1, first.Count);
             Assert.AreEqual("guide_welcome", first[0].SubType);
-            Assert.AreEqual((long)7 * SimClock.MinutesPerHour, first[0].Tick, "1일 07:00");
+            Assert.AreEqual((long)_data.Balance.StartHour * SimClock.MinutesPerHour + 1, first[0].Tick, "시작 직후 첫 틱 (1일 06:01)");
             Assert.AreEqual("adjutant.guide_welcome", first[0].TextKey);
 
             RunUntil(w, 2, 10);

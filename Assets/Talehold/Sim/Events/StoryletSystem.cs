@@ -61,7 +61,24 @@ namespace Talehold.Sim.Events
         {
             readonly StoryletSystem _s;
             public FactStep(StoryletSystem s) => _s = s;
-            public void Tick(World world) => _s.Reactions(world);
+            public void Tick(World world)
+            {
+                _s.AtStart(world);
+                _s.Reactions(world);
+            }
+        }
+
+        /// <summary>
+        /// 시작 시각 이하로 잡힌 예약 사건은 런의 첫 틱에 난다 (07 7.13 1일 06시 환영).
+        /// 시간마다 단계는 정시에만 돌아 시작 시각(정시)을 지난 뒤에는 잡지 못한다.
+        /// </summary>
+        void AtStart(World world)
+        {
+            long start = (long)_data.Balance.StartHour * SimClock.MinutesPerHour;
+            if (world.Clock.Tick != start + 1) return;
+            foreach (var s in _data.Storylets.Where(s => s.Trigger.Type == StoryletTriggers.Scheduled))
+                if ((long)(s.Trigger.Day - 1) * SimClock.MinutesPerDay + s.Trigger.Hour * SimClock.MinutesPerHour <= start)
+                    TryFire(world, s, null);
         }
 
         // ---------- 발생 시점 ----------
@@ -69,9 +86,12 @@ namespace Talehold.Sim.Events
         void Hourly(World world)
         {
             long now = world.Clock.Tick;
+            long start = (long)_data.Balance.StartHour * SimClock.MinutesPerHour; // 런은 이 시각에서 시작해 첫 틱에 +1분이 된다
             foreach (var s in _data.Storylets.Where(s => s.Trigger.Type == StoryletTriggers.Scheduled))
-                if (now == (long)(s.Trigger.Day - 1) * SimClock.MinutesPerDay + s.Trigger.Hour * SimClock.MinutesPerHour)
-                    TryFire(world, s, null);
+            {
+                long at = (long)(s.Trigger.Day - 1) * SimClock.MinutesPerDay + s.Trigger.Hour * SimClock.MinutesPerHour;
+                if (at > start && now == at) TryFire(world, s, null); // 시작 시각 이하는 Reactions가 첫 틱에 (07 7.13)
+            }
 
             var hourly = _data.Storylets.Where(s => s.Trigger.Type == StoryletTriggers.Hourly).ToList();
             if (hourly.Count == 0) return;

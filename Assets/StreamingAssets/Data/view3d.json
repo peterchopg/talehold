@@ -493,6 +493,10 @@
       "value": "stall"
     },
     {
+      "key": "price_board",
+      "value": "plot_sign"
+    },
+    {
       "key": "altar",
       "value": "altar"
     },
@@ -569,6 +573,10 @@
     {
       "key": "stall",
       "value": 2.2
+    },
+    {
+      "key": "price_board",
+      "value": 1.5
     },
     {
       "key": "dummy",
@@ -784,7 +792,7 @@
       "value": "Plant"
     },
     { "key": "sow", "value": "Plant" },
-    { "key": "water", "value": "Serve" },
+    { "key": "water", "value": "Idle" },
     { "key": "harvest", "value": "Plant" },
     {
       "key": "treat",
@@ -845,7 +853,7 @@
     },
     {
       "key": "practice",
-      "value": "SwordPractice"
+      "value": "SwordCombo"
     },
     {
       "key": "punch",
@@ -981,6 +989,12 @@
       "loop": true
     },
     {
+      "state": "SleepBack",
+      "file": "kk_lie_idle",
+      "source": "KayKit Lie_Idle",
+      "loop": true
+    },
+    {
       "state": "Dig",
       "file": "mx_dig",
       "source": "Mixamo Digging(삽질)",
@@ -1065,6 +1079,14 @@
       "loop": true
     },
     {
+      "state": "SwordCombo",
+      "file": "mx_sword_combo",
+      "source": "Mixamo One Hand Sword Combo",
+      "loop": true,
+      "start": 0,
+      "end": 2.5
+    },
+    {
       "state": "Carry",
       "file": "mx_carry",
       "source": "Mixamo Box Walk Arc(상자 들고 걷기, 제자리)",
@@ -1107,8 +1129,8 @@
     "zoomLerp": 10,
     "rotateSpeed": 90,
     "panSpeed": 0.9,
-    "nightSun": 0.55,
-    "nightAmbient": 1.35
+    "nightSun": 0.7,
+    "nightAmbient": 1.6
   },
   "pickRadius": 40,
   "ringInner": 0.38,
@@ -1349,6 +1371,14 @@
     {
       "key": "piece_door_frame",
       "value": 90
+    },
+    {
+      "key": "stall",
+      "value": -90
+    },
+    {
+      "key": "stall_empty",
+      "value": -90
     }
   ],
   "construction": {
@@ -1377,15 +1407,23 @@
     { "item": "drink", "place": "tavern", "perHolder": 1, "holders": [
       { "kind": "bar_counter", "steps": [ { "min": 0, "model": "bar_counter_empty" }, { "min": 1, "model": "bar_counter", "heightScale": 1.3 } ] } ] }
   ],
+  "stallGoods": { "furniture": "stall", "emptyModel": "stall_empty", "counterHeight": 0.85, "slots": [-0.5, 0, 0.5], "depth": 0,
+    "items": [
+      { "item": "food", "steps": [ { "min": 1, "model": "cabbage", "height": 0.3 }, { "min": 10, "model": "breadbasket", "height": 0.34 }, { "min": 30, "model": "hand_sack", "height": 0.38 } ] },
+      { "item": "material", "steps": [ { "min": 1, "model": "hand_planks", "height": 0.22 }, { "min": 10, "model": "hand_planks", "height": 0.32 } ] } ] },
+  "priceBoard": { "furniture": "price_board", "item": "food", "lift": 1.7, "showZoom": 0.65 },
   "toolRacks": [
     { "item": "sword", "empty": "weapon_rack_empty", "model": "hand_sword", "height": 0.95, "spread": 0.7, "lift": 0.45 }
   ],
+  "sleepPoses": ["Sleep", "SleepBack"],
+  "beds": ["bedroll"],
+  "bedRest": 0.15,
   "farmPlots": { "tilled": "plot_tilled", "sprout": "plot_sprout", "stubble": "plot_stubble", "crops": [ { "key": "turnip", "value": "crop_turnip" }, { "key": "barley", "value": "crop_barley" } ],
-    "plotHeight": 0.25, "cropHeight": 0.7, "sproutUntil": 0.25, "minScale": 0.35, "wetTint": "6B5A48", "witheredTint": "6E5A3A" },
+    "plotHeight": 0.25, "cropHeight": 0.7, "sproutUntil": 0.25, "minScale": 0.35, "plotSink": 0.45, "cropSink": 0.15, "style": "terrain", "paintLayers": [ { "name": "tilled", "from": "soil", "tint": "8C7466" }, { "name": "wet", "from": "soil", "tint": "66564F" }, { "name": "dry", "from": "dirt", "tint": "E8D2A8" } ], "paint": [ { "state": "tilled", "mix": ["tilled:1"] }, { "state": "planted", "mix": ["tilled:1"] }, { "state": "sprout", "mix": ["tilled:0.85", "darkgrass:0.15"] }, { "state": "wet", "mix": ["wet:1"] }, { "state": "stubble", "mix": ["dry:1"] }, { "state": "withered", "mix": ["dirt:0.7", "soil:0.3"] } ], "cropSinkGround": 0.22, "wetTint": "6B5A48", "witheredTint": "6E5A3A" },
   "heldItems": [
-    { "motion": "dig", "model": "hand_shovel", "grip": "right", "anchor": "center", "height": 0.75, "offset": [0, 0.05, 0], "euler": [180, 0, 0], "gripAt": [0.5, 0.92, 0.5] },
+    { "motion": "dig", "model": "hand_shovel", "grip": "right", "anchor": "center", "height": 1.2, "offset": [0, 0, 0], "euler": [180, 0, 0], "gripAt": [0.5, 0.92, 0.5], "aimAt": "left", "axis": [0, -1, 0], "face": [0, 0, 1] },
     { "motion": "sow", "model": "hand_seedbag", "grip": "left", "anchor": "center", "height": 0.25, "offset": [0, 0.1, 0], "euler": [0, 0, 0] },
-    { "motion": "water", "model": "hand_wateringcan", "grip": "right", "anchor": "center", "height": 0.4, "offset": [0, 0.06, 0], "euler": [0, 0, 30], "gripAt": [0.5, 0.95, 0.5] },
+    { "motion": "water", "model": "hand_wateringcan", "grip": "right", "anchor": "center", "height": 0.4, "offset": [0, 0, 0], "euler": [0, 0, 30], "gripAt": [0.5, 0.95, 0.5], "aimDir": [0.25, -0.6, 1], "axis": [0, 0, 1], "face": [0, 1, 0] },
     { "motion": "harvest", "model": "hand_sickle", "grip": "right", "anchor": "center", "height": 0.45, "offset": [0, 0.05, 0], "euler": [0, 0, 90], "gripAt": [0.5, 0.1, 0.5] },
     {
       "motion": "drink",
@@ -1459,21 +1497,13 @@
       "grip": "right",
       "anchor": "center",
       "height": 0.95,
-      "offset": [
-        0,
-        0.05,
-        0
-      ],
-      "euler": [
-        -90,
-        0,
-        0
-      ],
-      "gripAt": [
-        0.5,
-        0.9,
-        0.5
-      ]
+      "offset": [0, 0, 0],
+      "euler": [-90, 0, 0],
+      "gripAt": [0.5, 0.9, 0.5],
+      "fist": true,
+      "palm": 0.07,
+      "axis": [0, -1, 0],
+      "face": [0, 0, 1]
     },
     {
       "motion": "attack",

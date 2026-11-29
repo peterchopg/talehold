@@ -38,21 +38,36 @@ namespace Talehold.View.Ui
         }
 
         /// <summary>
-        /// 식량이 오늘 줄고 있으면 이유 한 줄, 아니면 null (07 7.3 식량이 줄어드는 이유).
+        /// 식량이 줄고 있으면 이유 한 줄, 아니면 null (07 7.3 식량이 줄어드는 이유).
+        /// change = 최근 24시간 변화(하루치가 모이기 전이면 null). 0 이상이면 쪽지가 없다.
         /// 식량을 만드는 직무 = output.item이 식량인 직무(직무 ID로 분기하지 않는다).
         /// </summary>
-        public static string FoodWhy(World world, GameData data, long change)
+        public static string FoodWhy(World world, GameData data, long? change)
         {
             if (change >= 0 || world.Run.Phase != RunPhase.Life) return null;
-            var s = data.Strings;
-            var producers = data.Jobs.Where(j => j.Output?.Item == ItemIds.Food).OrderBy(j => j.Id, System.StringComparer.Ordinal).ToList();
+            var producers = Producers(data, ItemIds.Food);
             if (producers.Count == 0) return null;
             var present = world.Characters.Present().ToList();
             int working = present.Count(c => producers.Any(j => j.Id == c.JobId));
             string names = string.Join("·", producers.Select(j => j.Name));
-            return working == 0 ? s.Get("hud.food.why.none", names)
-                : s.Get("hud.food.why.short", names, working.ToString(), present.Count.ToString());
+            if (working == 0) return data.Strings.Get("hud.food.why.none", names);
+            return change.HasValue ? data.Strings.Get("hud.food.why.short", names, working.ToString(), present.Count.ToString()) : null;
         }
+
+        /// <summary>
+        /// 자재를 만드는 직무에 아무도 없고 자재가 balance.hud.materialLow 아래면 이유 한 줄, 아니면 null (07 7.3 자재 쪽지).
+        /// </summary>
+        public static string MaterialWhy(World world, GameData data, int material)
+        {
+            if (world.Run.Phase != RunPhase.Life || material >= data.Balance.Hud.MaterialLow) return null;
+            var producers = Producers(data, ItemIds.Material);
+            if (producers.Count == 0) return null;
+            if (world.Characters.Present().Any(c => producers.Any(j => j.Id == c.JobId))) return null;
+            return data.Strings.Get("hud.material.why.none", string.Join("·", producers.Select(j => j.Name)), material.ToString());
+        }
+
+        static List<JobDef> Producers(GameData data, string item) =>
+            data.Jobs.Where(j => j.Output?.Item == item).OrderBy(j => j.Id, System.StringComparer.Ordinal).ToList();
     }
 
     /// <summary>장원 HUD 시작 안내: 부관 쪽지와 식량 쪽지 (07 7.13, 7.3, 2026-11-26 플레이 시험).</summary>
@@ -62,7 +77,20 @@ namespace Talehold.View.Ui
         RectTransform _guideNote, _foodSlip, _followSlip;
         Text _guideSpeaker, _guideText, _foodSlipText, _followText;
         long _guideDismissed = -1, _guideShown = -1;
-        long _foodToday;
+        long? _foodDay;
+        int _materialNow;
+        readonly RollingChange _foodRolling = new RollingChange();
+        string _notice;
+        float _noticeUntil;
+        long _noticeSeen = -1;
+
+        /// <summary>가운데 셋째 칸에 잠깐 띄우는 알림 (07 7.3 성 밖 주민).</summary>
+        public void Notice(string text)
+        {
+            _notice = text;
+            _noticeUntil = Time.unscaledTime + _data.Balance.Hud.NoticeSeconds;
+            Refresh();
+        }
 
         void BuildGuide(RectTransform root)
         {
@@ -101,33 +129,55 @@ namespace Talehold.View.Ui
         void RefreshGuide(World world)
         {
             if (_guideNote == null) return;
-            bool busy = _info.Open.HasValue || _jobs.IsOpen || (_facilities?.IsOpen ?? false);
+            bool busy = _info.Open.HasValue || _jobs.IsOpen || (_facilities?.IsOpen ?? false) || (_decisions?.Showing ?? false);
+            WatchNotices();
 
             var note = GuideModel.Latest(_feed.Feed.Items, _data);
-            string why = GuideModel.FoodWhy(world, _data, _foodToday);
+            string why = GuideModel.FoodWhy(world, _data, _foodDay) ?? GuideModel.MaterialWhy(world, _data, _materialNow);
             bool showSlip = why != null && !busy && !_foodOpen;
             _foodSlip.gameObject.SetActive(showSlip);
             if (showSlip) _foodSlipText.text = why;
 
             bool showNote = note != null && note.FactId != _guideDismissed && !busy;
-            float y = -TopBarHeight - 8 - (showSlip ? FoodSlipH + 6 : 0);
-            _guideNote.anchoredPosition = new Vector2(0, y); // 식량 쪽지 아래
-            if (showNote) y -= _guideNote.sizeDelta.y + 6;
+            // 칸 고정 (07 7.13): 식량 쪽지 칸 → 부관 쪽지 칸 → 따라가기·알림 칸. 앞 칸이 비어도 당기지 않는다.
+            float y = -TopBarHeight - 8 - (FoodSlipH + 6);
+            _guideNote.anchoredPosition = new Vector2(0, y);
+            y -= _guideNote.sizeDelta.y + 6;
 
             var sel = _markers.Selected;
             bool following = sel.HasValue && IsFollowing?.Invoke(sel.Value) == true && !busy;
-            _followSlip.gameObject.SetActive(following);
-            if (following)
-            {
-                _followSlip.anchoredPosition = new Vector2(0, y);
-                _followText.text = _data.Strings.Get("hud.follow.slip", world.Characters.Get(sel.Value)?.Name ?? "?");
-            }
+            bool notice = _notice != null && Time.unscaledTime < _noticeUntil;
+            _followSlip.gameObject.SetActive(following || notice);
+            _followSlip.anchoredPosition = new Vector2(0, y);
+            if (notice) _followText.text = _notice;
+            else if (following) _followText.text = _data.Strings.Get("hud.follow.slip", world.Characters.Get(sel.Value)?.Name ?? "?");
             _guideNote.gameObject.SetActive(showNote);
             if (showNote)
             {
                 _guideShown = note.FactId;
                 _guideSpeaker.text = note.Speaker;
                 _guideText.text = note.Text;
+            }
+        }
+
+        /// <summary>완공 같은 기록이 새로 들어오면 알림 칸에 띄운다 (07 시설 완공 알림). 처음 본 기록들은 넘긴다.</summary>
+        void WatchNotices()
+        {
+            var kinds = _data.Balance.Hud.NoticeSubTypes;
+            FeedItem latest = null;
+            long max = _noticeSeen;
+            foreach (var item in _feed.Feed.Items)
+            {
+                if (item.LastFactId <= _noticeSeen || !kinds.Contains(item.SubType)) continue;
+                if (item.LastFactId > max) { max = item.LastFactId; latest = item; }
+            }
+            bool first = _noticeSeen < 0;
+            if (max > _noticeSeen) _noticeSeen = max;
+            else if (first) _noticeSeen = 0;
+            if (latest != null && !first)
+            {
+                _notice = latest.Text;
+                _noticeUntil = Time.unscaledTime + _data.Balance.Hud.NoticeSeconds;
             }
         }
 

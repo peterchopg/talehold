@@ -61,7 +61,11 @@ namespace Talehold.Tests
             Assert.AreEqual("err.unknown_facility", Send(w, new OrderUpgradeCommand("moon_tower")).ErrorKey);
             Assert.AreEqual("err.facility_built", Send(w, new OrderBuildCommand("smithy")).ErrorKey);
             Assert.AreEqual("err.facility_missing", Send(w, new OrderUpgradeCommand("workshop")).ErrorKey);
-            Assert.AreEqual("err.demand_only", Send(w, new OrderUpgradeCommand("market")).ErrorKey, "시장은 수요로만 자란다");
+            var market = w.Map.Facilities.Find("market").Def; // 수요로만 자라는 시설은 이제 없어 잠시 바꿔 시험한다 (13.6 단계 16b: 시장 both)
+            string growth = market.Growth;
+            market.Growth = FacilityGrowths.Demand;
+            try { Assert.AreEqual("err.demand_only", FacilityOrders.Check(w, "market", false), "수요로만 자라는 시설은 성주가 강화하지 못한다"); }
+            finally { market.Growth = growth; }
             Assert.AreEqual("err.requires", Send(w, new OrderBuildCommand("armory")).ErrorKey, "무기고는 대장간 Lv2가 먼저");
 
             Assert.IsTrue(Send(w, new OrderUpgradeCommand("smithy")).Accepted);

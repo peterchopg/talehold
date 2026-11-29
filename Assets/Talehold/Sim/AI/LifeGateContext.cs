@@ -71,6 +71,8 @@ namespace Talehold.Sim.AI
                 case "treated": return DslValue.Of(_c.InjuryTreated);
                 case "skill": return DslValue.Of(_c.Skill(path[2])?.Level ?? 0);
                 case "zone": return DslValue.Of("");
+                case "stallOwner": return DslValue.Of(_world.Economy != null && _world.Economy.Stalls.Vending(_world, _c.Id)); // 13.6 장터
+                case "needsInput": return DslValue.Of(Economy.ProductionSystem.NeedsInput(_world, _data, _c)); // 13.6 장보기
                 case "abilityReady":
                 case "moveOrder":
                     return DslValue.Of(false);

@@ -82,6 +82,8 @@ namespace Talehold.Data
     {
         public string Type { get; set; }
         public int[] Pos { get; set; }
+        /// <summary>참이면 자리의 앞뒤를 뒤집는다 (Lv3 남쪽 줄 노점, 13.6 장보기).</summary>
+        public bool Flip { get; set; }
     }
 
     /// <summary>시설 레벨의 산출 더미 (20.4 2단계).</summary>
@@ -111,6 +113,8 @@ namespace Talehold.Data
         public int[] Dropoff { get; set; }
         /// <summary>창고 칸 (20.4 3단계): 공사 자재를 꺼내는 칸. 없으면 null.</summary>
         public int[] Store { get; set; }
+        /// <summary>상인 마차 자리 (13.6 장터 단계 16, 단계 18 상인 방문에서 쓴다). 없으면 null.</summary>
+        public int[] Merchant { get; set; }
         /// <summary>선행 조건 "시설:레벨".</summary>
         public List<string> Requires { get; set; } = new List<string>();
     }
