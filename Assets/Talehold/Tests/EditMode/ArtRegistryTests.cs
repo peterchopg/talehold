@@ -46,6 +46,17 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void EveryResidentHasFaceAndFullPortraits()
+        {
+            var data = DataLoader.LoadAll(System.IO.Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(data.IsValid, string.Join("\n", data.Errors));
+            foreach (var resident in data.Data.Archetypes)
+                foreach (var variant in new[] { "calm", "full" })
+                    Assert.IsNotNull(ArtRegistry.Current.Find(new ArtKey(ArtKind.Portrait, resident.Id, variant)),
+                        $"{resident.Id}/{variant}");
+        }
+
+        [Test]
         public void EveryBaseCharacterHasCompleteLifeSheet()
         {
             var registry = ArtRegistry.Current;

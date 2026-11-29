@@ -24,6 +24,17 @@ namespace Talehold.Sim.Characters
             RerollsLeft = rerolls;
         }
 
+        public static StartingRoster AllResidents(GameData data)
+        {
+            var roster = new StartingRoster(data.Archetypes, 0);
+            var groups = data.Archetypes.GroupBy(a => a.Race)
+                .OrderBy(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal);
+            var rounds = groups.SelectMany(group => group.OrderBy(a => a.Id, StringComparer.Ordinal)
+                .Select((archetype, index) => new { archetype, index })).OrderBy(item => item.index);
+            roster._candidates.AddRange(rounds.Select(item => item.archetype));
+            return roster;
+        }
+
         public static StartingRoster Draw(GameData data, Pcg32 rng)
         {
             var g = data.Balance.Generation;

@@ -76,7 +76,7 @@ namespace Talehold.Sim.Run
             world.AftermathRunner = (w, battle) => Combat.Aftermath.Run(w, battle, data);
 
             var rng = world.Rng[RngStream.Generation];
-            var roster = StartingRoster.Draw(data, rng);
+            var roster = world.Options.PreviewAllResidents ? StartingRoster.AllResidents(data) : StartingRoster.Draw(data, rng);
             var characters = roster.CreateCharacters(new CharacterGenerator(data), world.Ids, rng);
             var spots = world.Map.NearbyWalkable(world.Map.NearestWalkable(world.Map.Spawn) ?? world.Map.Spawn, characters.Count); // 시작 칸에 분수가 있으면 막혀 있다 (15.3)
             for (int i = 0; i < characters.Count; i++)
