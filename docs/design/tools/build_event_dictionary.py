@@ -245,6 +245,7 @@ READ_RULES = [
     (r"motive\(\s*\w+\s*,\s*'(\w+)'", lambda m: ["motive." + m[1]]),
     (r"has\(\s*\w+\s*,\s*'(\w+)'", lambda m: ["trait." + m[1]]),
     (r"hoursWorkedNear", lambda m: ["workedNear"]),
+    (r"daysSince\('(\w+)'\)", lambda m: ["fact." + m[1]]),
     (r"valueGap", lambda m: ["value." + v for v in VALUE]),
     (r"resource\('(\w+)'\)", lambda m: ["fortress." + m[1]]),
     (r"facilityOpen\('(\w+)'\)", lambda m: ["facility." + m[1]]),
@@ -975,7 +976,7 @@ CODE_RULES = [
                    br("중상 미치료 → 덧남", "나머지", [f"'상처가 덧남' 사실, {TR['severeUntreatedDays']}일 버티면 경상"], {"fact.WoundFestering", "injury"}),
                    br("치료된 중상 → 고비 사망", "치유 기술이 정함", ["'상처로 죽음'"], {"fact.DiedOfWounds", "fact.Death"}),
                    br("나음", "회복 시각", ["'나음' 사실"], {"fact.Recovered", "injury"})],
-         reads_gate={"injury"}, reads_prob={"skill.healing"}, source="Combat/Aftermath InjurySystem, balance.treatment", flags={"고정 판정"}),
+         reads_gate={"injury"}, reads_prob={"skill.healing"}, source="Combat/Aftermath InjurySystem, balance.treatment (중상 미치료 30%/일은 사용자 결정 2026-11-24, 점검에서 뺀다)"),
     dict(id="TREAT_DONE", name="치료 마침", kind="코드 규칙", cat="몸", trigger="치료하기(L10)를 마칠 때", roles="치유사 → 환자", gate=["치료 시간을 채움"],
          prob=f"치료 시간 = 기본 시간 × max({TR['timeMin']}, {TR['timeBase']} − 치유 기술 × {TR['timePerSkill']})",
          branches=[br("치료됨", "늘", [f"'치료받음' 사실, 경상은 {TR['lightTreatedDays']}일 뒤 나음, 중상은 {TR['complicationHours']}시간 뒤 고비 판정 한 번", "치유사 기술 경험"],
@@ -1145,6 +1146,8 @@ for e in EVENTS:
         if f == "고정 판정":
             bs = [b for b in e["branches"] if "고정" in b["chance"]] or bs
         CHECKS.append((f, e["id"], f"{e['name']}: " + "; ".join(f"{b['name']} — {b['chance']}" for b in bs)[:300], TIP[f]))
+    if e["trigger"][:1].isdigit():
+        continue  # 정해진 시각의 캠페인 장면(영주 부임 등)은 근거 규칙 밖 (17.8, 2026-11-30)
     if e["kind"] in ("스토리렛", "결정") or (e["kind"] == "행동" and e["cat"] == "마음"):
         if e["reads_gate"] and e["reads_gate"] <= ACCUM | {k for k in STATE if k.startswith("fortress.") or k.startswith("facility.")} | {"wallet", "market.price", "place"}:
             CHECKS.append(("근거 약한 문", e["id"], f"{e['name']}: 문이 누적 수치·자원만 읽는다 ({', '.join(sorted(e['reads_gate']))})", "근거 사실(기억·관계·최근 사건·직무 상태)을 문에 넣는다 (17.2 N1)"))

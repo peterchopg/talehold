@@ -41,7 +41,7 @@
     "roles": [
       { "name": "proposer", "filter": "self.mood >= 20", "priority": "self.mood" }
     ],
-    "conditions": [ "resource('food') >= 20" ],
+    "conditions": [ "resource('food') >= 20", "daysSince('WaveDefended') <= 2 || daysSince('HeroBorn') <= 2", "daysSince('Death') >= 2" ],
     "weight": 2,
     "cooldownDays": 10,
     "decision": {

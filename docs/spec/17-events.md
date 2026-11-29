@@ -129,7 +129,7 @@ Talehold의 재미는 **수많은 상태와 상황이 조건이 되어 사건을
 | `nightmare` | 스트레스 60 + 무작위(N1) | **고침(단계 2)**: `war_trauma`·`FriendDied`·`WitnessedDeath` 기억·부상 중 하나 필수 |
 | `rest_request` | 스트레스 55 + 직무(N1), 가장 잦은 결정 창(weight 6) | **고침(단계 2)**: 녹초(피로 ≥ 70) 또는 직무 불만 ≥ 8 필수, weight 6 → 3. 태업·불평이 먼저인 사다리는 14b와 함께 |
 | `grudge_flare` | 호감 ≤ −10 + 스트레스 30. 앞 사건 확인 없음(N3) | **고침(단계 2)**: 호감 ≤ −20 그리고 상대에게 받은 `Insulted`·`Fought` 기억 |
-| `quiet_kindness`·`pantry_worry`·`feast_proposal` | 관계·사건 근거가 약함 | 관계(호감·같은 일터)·최근 사실(배급 끊김) 조건 추가 |
+| `quiet_kindness`·`pantry_worry`·`feast_proposal` | 관계·사건 근거가 약함 | **고침 (2026-11-30, 18.5 사전·점검 '근거 약한 문')**: 조용한 친절은 주는 쪽→받는 쪽 호감 ≥ 15 또는 걱정, 곳간 걱정은 이틀 안 빈털터리 사실, 잔치는 이틀 안 웨이브 막음·영웅 탄생(이틀 안 죽음이 있으면 없음, N6). 영주 부임은 정해진 캠페인 장면이라 근거 규칙에서 뺀다 |
 | `reconcile` 화해 | 조건 `false`로 막힘 → `Reconciled`가 안 생김, 갈등 사다리에 내려가는 길이 없음(N7) | **고침(2026-11-24)**: 호감 ≤ −20 또는 앙금이 있고, 함께 겪은 위기(`FoughtTogether`·`SavedBy`)·위로받은 기억·같은 일터 16시간 중 하나. 화해하면 앙금이 풀린다 |
 | 막다른 기억 | `Fought`·`Punished`·`WishDenied`·`Taught`·`Reconciled`·`FoughtTogether`(조건에서), `GiftReceived`·`WishGranted`(만드는 곳 없음) | 동기 v1의 `sources`(앙금 ← `Fought`·`Punished`, 불만 ← `WishDenied`)와 사다리 사건이 읽게 한다 |
 | 막다른 특성 | `overcomer`·`cynic`·`war_trauma`를 읽는 사건이 없음 | 사건 갈래 조건으로 (예: `war_trauma` → 악몽 근거, `cynic` → 불평 경향) |
