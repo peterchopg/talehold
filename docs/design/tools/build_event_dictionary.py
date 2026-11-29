@@ -1,0 +1,1301 @@
+# -*- coding: utf-8 -*-
+"""
+이벤트·상태 사전 만들기 (명세 18.5).
+
+게임 데이터(Assets/StreamingAssets/Data)를 읽어 설계 원본 엑셀 docs/design/talehold-events.xlsx에
+네 시트(사전·상태, 사전·조건, 사전·사건, 사전·점검)를 다시 쓴다. 다른 시트는 건드리지 않는다.
+
+- 데이터에 있는 사건(행동·상호작용·스토리렛·결정·동기·기분 요인·특성 변화·관계 라벨·문턱·명성)은 자동으로 읽는다.
+- 데이터에 없는 코드 규칙은 CODE_RULES에 손으로 적는다. 수치는 balance.json·economy.json에서 읽는다.
+  코드 규칙을 바꾸면 이 파일의 그 줄도 고친다.
+
+실행: python docs/design/tools/build_event_dictionary.py   (저장소 뿌리에서)
+"""
+import json
+import re
+import sys
+from collections import OrderedDict, defaultdict
+from pathlib import Path
+
+import openpyxl
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+
+ROOT = Path(__file__).resolve().parents[3]
+DATA = ROOT / "Assets" / "StreamingAssets" / "Data"
+XLSX = ROOT / "docs" / "design" / "talehold-events.xlsx"
+SHEETS = ["사전·상태", "사전·조건", "사전·사건", "사전·점검"]
+
+
+def load(name):
+    with open(DATA / name, encoding="utf-8-sig") as f:
+        return json.load(f)
+
+
+def as_list(d, key=None):
+    if isinstance(d, list):
+        return d
+    if key and key in d:
+        return d[key]
+    return list(d.values())[0]
+
+
+ACTIONS = as_list(load("actions.json"), "actions")
+INTERACTIONS = as_list(load("interactions.json"), "interactions")
+STORYLETS = []
+for p in sorted((DATA / "storylets").glob("*.json")):
+    for s in load("storylets/" + p.name):
+        s["_file"] = p.name
+        STORYLETS.append(s)
+MOTIVES = as_list(load("motives.json"), "motives")
+MOODS = as_list(load("moodFactors.json"), "moodFactors")
+TRAITS = as_list(load("traits.json"), "traits")
+TRAIT_RULES = as_list(load("traitRules.json"), "rules")
+MEMORIES = as_list(load("memories.json"), "memories")
+SKILLS = as_list(load("skills.json"), "skills")
+JOBS = as_list(load("jobs.json"), "jobs")
+POLICIES = as_list(load("policies.json"), "policies")
+B = load("balance.json")
+ECON = load("economy.json")
+STR = load("strings/ko.json")
+
+TRAIT = {t["id"]: t["name"] for t in TRAITS}
+MEM = {m["id"]: m["name"] for m in MEMORIES}
+MOT = {m["id"]: STR.get("motive." + m["id"], m["id"]) for m in MOTIVES}
+MOOD = {m["id"]: m["name"] for m in MOODS}
+SKILL = {s["id"]: s["name"] for s in SKILLS}
+JOB = {j["id"]: j.get("name", j["id"]) for j in JOBS}
+NEED = {n: STR.get("need." + n, n) for n in ["hunger", "sleep", "recreation", "social"]}
+VALUE = {v: STR.get("value." + v, v) for v in ["honor", "survival", "bond", "order", "freedom"]}
+STAT = {"str": "근력", "agi": "민첩", "dex": "손재주", "int": "지능", "wil": "의지", "cha": "매력"}
+LABEL = {l["id"]: STR.get("relation.label." + l["id"], l["id"]) for l in B["relations"]["labels"]}
+AXIS = {"affinity": "호감", "trust": "신뢰", "respect": "존경"}
+FAC = {"training_ground": "훈련장", "quarters": "숙소", "tavern": "선술집", "shrine": "사당", "infirmary": "의무실",
+       "canteen": "식당", "farm": "밭", "smithy": "대장간", "market": "시장", "keep": "성채", "workplace": "작업장"}
+ROLE = {"self": "나", "target": "상대", "host": "주인", "guest": "손님", "elder": "원로", "mourner": "애도하는 사람",
+        "proposer": "제안한 사람", "hero": "영웅 후보", "sufferer": "꿈꾸는 사람", "troubled": "고민하는 사람",
+        "listener": "들어주는 사람", "accuser": "따지는 사람", "accused": "지목된 사람", "worker": "일꾼",
+        "worrier": "걱정하는 사람", "giver": "건네는 사람", "receiver": "받는 사람", "insulter": "모욕한 사람",
+        "victim": "모욕당한 사람", "brawler": "싸운 사람", "ally": "동료", "speaker": "말하는 사람"}
+COUNT = {"talkable": "말 걸 수 있는 사람 수", "needsHelp": f"{B['ai']['targets']['helpRadius']}칸 안 도움이 필요한 사람 수",
+         "patients": "치료받을 사람 수", "healers": "나 말고 치료할 수 있는 사람 수",
+         "residentsNear": "가까이에 있는 사람 수", "enemiesInReach": "닿는 적 수",
+         "injuredAllies": "다친 동료 수", "enemiesNearZone": "구역 가까이 적 수"}
+PROP = {"stress": "스트레스", "mood": "기분", "loyalty": "충성", "fatigue": "피로", "burden": "마음의 짐",
+        "grievance": "직무 불만", "arrears": "밀린 급여", "wallet": "지갑", "fear": "공포", "injury": "부상 정도",
+        "injured": "다침", "treated": "치료받음", "job": "직무", "training": "훈련 방침", "hasPassion": "열정 있는 일",
+        "fame": "명성", "hero": "영웅", "capable": "역량 조건", "momentDays": "영웅의 순간 뒤 일수", "field": "대표 분야",
+        "zone": "배치 구역", "abilityReady": "능력 준비됨", "moveOrder": "이동 명령", "race": "종족", "age": "나이대",
+        "cha": "매력", "danger": "위험", "inSight": "보임", "hpRatio": "체력 비율",
+        "stallOwner": "오늘 좌판 주인(시장에 가장 많이 맡긴 생산자)", "needsInput": "가공 재료가 필요함"}
+
+# ---------------------------------------------------------------- 상태 목록
+
+STATE = OrderedDict()
+
+
+def st(key, layer, name, rng="", origin="변함", screen=""):
+    STATE[key] = dict(layer=layer, name=name, rng=rng, origin=origin, screen=screen)
+
+
+for n, nm in NEED.items():
+    st("need." + n, "몸", f"{nm} 욕구", "0~100 (높을수록 참)", screen="정보창 욕구 막대")
+st("fatigue", "몸", "피로", "0~100", screen="정보창")
+st("injury", "몸", "부상", "없음·경상·중상·빈사", screen="정보창 부상 줄·카드")
+st("mood", "마음", "기분", "−100~100 (기분 요인의 합)", screen="정보창 기분")
+for m in MOODS:
+    st("moodFactor." + m["id"], "기분 요인", m["name"], f"{m['value']:+g}" + (f", {m['durationHours']}시간" if m.get("durationHours") else ""), screen="정보창 기분 요인")
+st("stress", "마음", "스트레스", "0~100", screen="정보창 막대·[왜?]")
+st("burden", "마음", "마음의 짐", "가장 무거운 부정 기분 요인", screen="[왜?]")
+st("loyalty", "마음", "충성", "0~100", screen="정보창 막대·[왜?]")
+for m in MOTIVES:
+    st("motive." + m["id"], "동기", MOT[m["id"]], f"강도 0~{B['motives']['maxIntensity']}, 하루 −{m['decayPerDay']}", screen="정보창 마음에 걸리는 것")
+for k, nm in STAT.items():
+    st("stat." + k, "능력", nm, "1~20", origin="런 시작", screen="정보창")
+for s in SKILLS:
+    st("skill." + s["id"], "능력", f"{s['name']} 기술", "레벨", origin="런 시작·성장", screen="정보창")
+st("interest", "능력", "기술 관심도", "없음·관심·열정", origin="런 시작", screen="정보창")
+for t in TRAITS:
+    st("trait." + t["id"], "성격", t["name"], "있음/없음", origin="특성 변화" if t.get("generated") is False else "런 시작", screen="정보창")
+for k, nm in VALUE.items():
+    st("value." + k, "성격", f"가치관: {nm}", "0~3", origin="런 시작", screen="정보창")
+st("race", "성격", "종족", "", origin="런 시작")
+st("age", "성격", "나이대", "", origin="런 시작")
+st("job", "일", "직무", "jobs.json", screen="직무 보드")
+st("place", "일", "있는 곳·같은 곳", "시설·작업장", screen="화면")
+st("workedNear", "일", "함께 일한 시간", "쌍마다 시간", screen="—")
+st("grievance", "일", "직무 불만", "못하는 일·떼임·녹초 합", screen="정보창 마음에 걸리는 것")
+st("training", "일", "훈련 방침", "기술 또는 없음", screen="—")
+st("schedule", "시간", "일과 칸", "식사·근무·자유·수면", origin="시간")
+st("wallet", "돈", "지갑", "은화", screen="정보창")
+st("arrears", "돈", "밀린 급여", "일수·액수", screen="정보창")
+for a, nm in AXIS.items():
+    st("relation." + a, "관계", nm, "−100~100 (방향 있음)", origin="런 시작·변함", screen="관계 탭")
+for l in B["relations"]["labels"]:
+    st("label." + l["id"], "관계", f"라벨: {LABEL[l['id']]}", "축 범위로 판정", screen="관계 탭")
+st("race.attitude", "관계", "종족 태도(편견)", "종족 기본값 × 특성 배수", origin="런 시작", screen="—")
+for m in MEMORIES:
+    st("memory." + m["id"], "기억", m["name"], f"감정 {m['emotion']:+d}, 강도 {m['strength']}", screen="정보창 기억")
+st("fame", "명성", "명성", f"0~ (알려짐 {B['fame']['known']}·이름남 {B['fame']['renowned']})", screen="정보창")
+st("hero", "명성", "영웅 칭호", "있음/없음", screen="정보창")
+st("fortress.food", "요새", "요새 식량", "개", screen="상단 바")
+st("fortress.material", "요새", "요새 자재", "개", screen="상단 바")
+st("fortress.silver", "요새", "금고 은화", "은화", screen="상단 바")
+for k, nm in {"cohesion": "결속", "mood": "요새 분위기", "support": "지지", "tension": "종족 긴장"}.items():
+    st("fortress." + k, "요새", nm, "0~100", screen="—")
+for f in ["canteen", "quarters", "tavern", "shrine", "infirmary", "training_ground", "market", "workplace"]:
+    st("facility." + f, "요새", f"{FAC[f]} 있음", "있음/없음", screen="시설 판")
+for p in POLICIES:
+    st("policy." + p["id"], "요새", "정책: " + STR.get(p.get("labelKey", ""), p["id"]), "/".join(p["options"]), screen="정책 판")
+st("policy.drinking", "요새", "정책: 음주", "명세만 (13.9)", origin="없음")
+st("market.price", "요새", "시장 값", "economy.json", screen="—")
+st("phase", "시간", "단계", "생활·경보·소집·전투·보고", origin="시간")
+st("day", "시간", "날짜·계절", "1~90", origin="시간")
+st("battle.zone", "전투", "배치 구역·분대", "", screen="배치 화면")
+st("battle.fear", "전투", "공포", "0~100", screen="전투 화면")
+st("battle.hp", "전투", "체력", "", screen="전투 화면")
+st("battle.other", "전투", "전투 상황(적·위험·기세)", "", origin="전투")
+
+
+FACT_NAMES = {"Shirked": "태업", "Broke": "빈털터리", "WageArrearsStarted": "급여 밀리기 시작", "InjuryLight": "경상",
+              "InjurySevere": "중상", "InjuryDying": "빈사", "Death": "죽음", "DiedOfWounds": "상처로 죽음",
+              "WoundFestering": "상처가 덧남", "Recovered": "나음", "Treated": "치료받음", "WorkedTogetherTrust": "함께 일하며 믿게 됨",
+              "SeatTaken": "단골 자리 빼앗김", "ObservedInjury": "부상을 알아챔", "HeroicMoment": "영웅의 순간",
+              "Rescue": "구원", "WaveDefended": "웨이브 막음", "WaveFallen": "웨이브 함락", "FoughtTogether": "함께 싸움",
+              "Backstory": "시작 사연", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
+              "brawl": "주먹다짐", "argue": "언쟁"}
+
+
+def fact_key(fid):
+    return "fact." + fid
+
+
+def ensure_fact(fid, name=None):
+    k = fact_key(fid)
+    if k not in STATE:
+        st(k, "최근 사건", name or FACT_NAMES.get(fid, fid), "사실 (원인 링크)", screen="소식·인생 기록")
+    return k
+
+
+def fact_name(fid):
+    return STATE.get(fact_key(fid), {}).get("name") or FACT_NAMES.get(fid, fid)
+
+
+# ---------------------------------------------------------------- 조건 풀이·읽기
+
+def R(x):
+    return ROLE.get(x, x)
+
+
+SUBS = [
+    (r"relation\(\s*(\w+)\s*,\s*(\w+)\s*\)\.(\w+)", lambda m: f"{R(m[1])}→{R(m[2])} {AXIS.get(m[3], m[3])}"),
+    (r"label\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*==\s*'(\w+)'", lambda m: f"{'내가' if m[1] == 'self' else R(m[1]) + '이'} 보는 {R(m[2])} = {LABEL.get(m[3], m[3])}"),
+    (r"memory\(\s*(\w+)\s*,\s*'(\w+)'\s*(?:,\s*([\w.]+)\s*)?\)",
+     lambda m: f"{R(m[1])}에게 ‘{MEM.get(m[2], m[2])}’ 기억" + (f"({R(m[3])} 관련)" if m[3] else "") + " 있음"),
+    (r"motive\(\s*(\w+)\s*,\s*'(\w+)'\s*(?:,\s*(\w+)\s*)?\)",
+     lambda m: f"{R(m[1])}의 " + (f"{R(m[3])}에 대한 " if m[3] else "") + f"{MOT.get(m[2], m[2])} 강도"),
+    (r"has\(\s*(\w+)\s*,\s*'(\w+)'\s*\)", lambda m: f"{R(m[1])}: {TRAIT.get(m[2], m[2])}"),
+    (r"hoursWorkedNear\(\s*(\w+)\s*,\s*(\w+)\s*\)", lambda m: f"{R(m[1])}·{R(m[2])} 함께 일한 시간"),
+    (r"valueGap\(\s*(\w+)\s*,\s*(\w+)\s*\)", lambda m: f"{R(m[1])}·{R(m[2])} 가치관 차이"),
+    (r"resource\('(\w+)'\)", lambda m: {"food": "요새 식량", "material": "요새 자재", "silver": "금고 은화"}.get(m[1], m[1])),
+    (r"facilityOpen\('(\w+)'\)", lambda m: f"{FAC.get(m[1], m[1])} 있음"),
+    (r"workplaceOpen\(self\.job\)", lambda m: "내 작업장 열림"),
+    (r"canEat\(\w+\)", lambda m: "먹을 방법 있음"),
+    (r"price\('(\w+)'\)", lambda m: {"drink": "술값", "meal": "밥값"}.get(m[1], m[1] + " 값")),
+    (r"count\('(\w+)'(?:\s*,\s*(\d+))?\)", lambda m: COUNT.get(m[1], m[1]).replace("가까이에", f"{m[2]}칸 안에" if m[2] else "가까이에")),
+    (r"daysSince\('(\w+)'\)", lambda m: f"'{m[1]}' 뒤 일수"),
+    (r"\b(\w+)\.skill\.(\w+)\.interest\b", lambda m: f"{R(m[1])}의 {SKILL.get(m[2], m[2])} 관심"),
+    (r"\b(\w+)\.skill\.(\w+)\b", lambda m: f"{R(m[1])}의 {SKILL.get(m[2], m[2])} 기술"),
+    (r"\b(\w+)\.need\.(\w+)\b", lambda m: f"{R(m[1])}의 {NEED.get(m[2], m[2])} 욕구"),
+    (r"\b(\w+)\.stat\.(\w+)\b", lambda m: f"{R(m[1])}의 {STAT.get(m[2], m[2])}"),
+    (r"\bfortress\.(\w+)\b", lambda m: {"cohesion": "요새 결속", "mood": "요새 분위기", "support": "요새 지지", "tension": "종족 긴장", "food": "요새 식량"}.get(m[1], m[1])),
+    (r"\bschedule\.slot\b", lambda m: "일과 칸"),
+    (r"\bpolicy\.(\w+)\b", lambda m: f"정책 {m[1]}"),
+    (r"\bfact\.actor\b", lambda m: "그 사건을 일으킨 사람"),
+    (r"\b(\w+)\.(" + "|".join(PROP) + r")\b", lambda m: f"{R(m[1])}의 {PROP[m[2]]}"),
+    (r"\bphase\b", lambda m: "단계"),
+    (r"'Battle'", lambda m: "전투"),
+    (r"'none'", lambda m: "없음"),
+    (r"'banned'", lambda m: "금지"),
+    (r"'sleep'", lambda m: "수면"),
+    (r"''", lambda m: "없음"),
+    (r"'(\w+)'", lambda m: JOB.get(m[1], LABEL.get(m[1], m[1]))),
+    (r"\btrue\b", lambda m: "언제나"),
+]
+OPS = [("&&", " 그리고 "), ("||", " 또는 "), (">=", "≥"), ("<=", "≤"), ("!=", "≠"), ("==", "="), ("-", "−")]
+
+
+def ko(expr):
+    if expr is None:
+        return ""
+    s = str(expr)
+    for pat, fn in SUBS:
+        s = re.sub(pat, fn, s)
+    s = re.sub(r"!\s*([^\s=][^\s]*(?: [^\s]+)?)", lambda m: m[1] + " 아님", s)
+    s = re.sub(r"\b(self|target|ally)\b", lambda m: R(m[1]), s)
+    for a, b in OPS:
+        s = s.replace(a, b)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+READ_RULES = [
+    (r"relation\([^)]*\)\.(\w+)", lambda m: ["relation." + m[1]]),
+    (r"label\([^)]*\)\s*==\s*'(\w+)'", lambda m: ["label." + m[1]]),
+    (r"memory\(\s*\w+\s*,\s*'(\w+)'", lambda m: ["memory." + m[1]]),
+    (r"motive\(\s*\w+\s*,\s*'(\w+)'", lambda m: ["motive." + m[1]]),
+    (r"has\(\s*\w+\s*,\s*'(\w+)'", lambda m: ["trait." + m[1]]),
+    (r"hoursWorkedNear", lambda m: ["workedNear"]),
+    (r"valueGap", lambda m: ["value." + v for v in VALUE]),
+    (r"resource\('(\w+)'\)", lambda m: ["fortress." + m[1]]),
+    (r"facilityOpen\('(\w+)'\)", lambda m: ["facility." + m[1]]),
+    (r"workplaceOpen", lambda m: ["facility.workplace", "job"]),
+    (r"canEat", lambda m: ["wallet", "fortress.food", "policy.ration"]),
+    (r"price\(", lambda m: ["market.price"]),
+    (r"count\('(talkable|residentsNear)'", lambda m: ["place"]),
+    (r"count\('(needsHelp|patients|injuredAllies)'", lambda m: ["injury", "place"]),
+    (r"count\('healers'", lambda m: ["skill.healing"]),
+    (r"count\('(enemiesInReach|enemiesNearZone)'", lambda m: ["battle.other"]),
+    (r"\.skill\.\w+\.interest", lambda m: ["interest"]),
+    (r"\.skill\.(\w+)\b(?!\.)", lambda m: ["skill." + m[1]]),
+    (r"\.need\.(\w+)", lambda m: ["need." + m[1]]),
+    (r"\.stat\.(\w+)", lambda m: ["stat." + m[1]]),
+    (r"\bfortress\.(cohesion|mood|support|tension)", lambda m: ["fortress." + m[1]]),
+    (r"\bschedule\.", lambda m: ["schedule"]),
+    (r"\bpolicy\.(\w+)", lambda m: ["policy." + m[1]]),
+    (r"\bphase\b", lambda m: ["phase"]),
+    (r"\bday\b", lambda m: ["day"]),
+    (r"\b(?!fortress)\w+\.(stress|mood|loyalty|fatigue|burden|grievance|arrears|wallet|job|training|fame|race|age)\b", lambda m: [m[1]]),
+    (r"\.(injury|injured|treated)\b", lambda m: ["injury"]),
+    (r"\.hasPassion", lambda m: ["interest"]),
+    (r"\.(stallOwner|needsInput)\b", lambda m: ["job", "wallet"]),
+    (r"\.cha\b", lambda m: ["stat.cha"]),
+    (r"\.hero\b", lambda m: ["hero"]),
+    (r"\.capable\b", lambda m: ["stat." + k for k in STAT] + ["skill." + k for k in SKILL]),
+    (r"\.momentDays\b", lambda m: ["fact.HeroicMoment"]),
+    (r"\.field\b", lambda m: ["skill." + k for k in SKILL]),
+    (r"\.(zone|moveOrder)\b", lambda m: ["battle.zone"]),
+    (r"\.fear\b", lambda m: ["battle.fear"]),
+    (r"\.(abilityReady|danger|inSight)\b", lambda m: ["battle.other"]),
+]
+
+
+def reads(expr):
+    out = set()
+    if not expr:
+        return out
+    for pat, fn in READ_RULES:
+        for m in re.finditer(pat, str(expr)):
+            out.update(fn(m))
+    return out
+
+
+INPUT_KEYS = {"schedule": ["schedule"], "self.fatigue": ["fatigue"], "self.stress": ["stress"], "self.loyalty": ["loyalty"],
+              "self.mood": ["mood"], "self.burden": ["burden"], "self.injury": ["injury"], "self.arrears": ["arrears"],
+              "self.fear": ["battle.fear"], "self.hpRatio": ["battle.hp"], "zone.threat": ["battle.other"],
+              "target.danger": ["battle.other"], "battle.momentum": ["battle.other"], "target.injury": ["injury"],
+              "target.need": ["need.hunger", "need.sleep", "need.recreation", "need.social", "injury"], "target.affinity": ["relation.affinity"],
+              "distance": ["place"], "self.interest": ["interest"]}
+INPUT_KO = {"schedule.work": "근무 시간", "schedule.train": "훈련 시간", "schedule.meal": "식사 시간", "schedule.sleep": "수면 시간",
+            "schedule.free": "자유 시간", "self.fatigue": "피로", "self.stress": "스트레스", "self.loyalty": "충성", "self.mood": "기분",
+            "self.burden": "마음의 짐", "self.injury": "내 부상", "self.arrears": "밀린 급여", "self.fear": "공포",
+            "self.hpRatio": "체력 비율", "zone.threat": "구역 위협", "target.danger": "동료 위험", "battle.momentum": "전투 기세",
+            "target.injury": "대상 부상", "target.need": "대상의 어려움", "target.affinity": "대상에 대한 호감",
+            "target.score": "대상 점수", "distance": "거리", "self.interest": "관심도", "self.skill": "기술", "self.motive": "동기"}
+CURVE_KO = {"linear": "클수록↑", "inverse": "작을수록↑", "sqrt": "클수록↑(완만)", "logistic": "문턱 넘으면 급히↑", "range": "범위", "step": "문턱"}
+SELECTOR_KO = {"social": f"말 걸 상대: 호감×{B['interactions']['targetAffinityWeight']}·같은 곳×{B['interactions']['targetSamePlaceWeight']}·가까움×{B['interactions']['targetDistanceWeight']}·말 걸 수 있음×{B['interactions']['targetTalkableWeight']} + 동기 대상",
+               "help": f"{B['ai']['targets']['helpRadius']}칸 안 도움이 필요한 사람(호감 가중 {B['ai']['targets']['helpAffinityWeight']})",
+               "patient": "부상이 무거운 사람 → 가까운 사람 → ID 순",
+               "motive": "동기 대상(걱정·슬픔·앙금의 그 사람)",
+               "outburst": f"{B['ai']['targets']['outburstRadius']}칸 안, 나→상대 호감 ≤ {B['ai']['targets']['outburstBasisAffinity']} 또는 상대에게 받은 '{'·'.join(MEM[m] for m in B['ai']['targets']['outburstBasisMemories'])}' 기억 (없으면 혼자 화풀이)"}
+SELECTOR_READS = {"social": ["relation.affinity", "place", "motive.grudge", "motive.worry"], "help": ["injury", "need.hunger", "relation.affinity", "place"],
+                  "patient": ["injury", "place"], "motive": ["motive.worry", "motive.grief", "motive.grudge"],
+                  "outburst": ["relation.affinity", "memory.Insulted", "memory.Fought", "memory.Abandoned", "place"]}
+
+
+def cons_text(c):
+    nm = INPUT_KO.get(c["input"], c["input"])
+    if c.get("arg"):
+        nm += f"({SKILL.get(c['arg'], MOT.get(c['arg'], c['arg']))})"
+    return f"{nm} {CURVE_KO.get(c.get('curve'), c.get('curve', ''))}"
+
+
+def cons_reads(c, selector=None):
+    i = c["input"]
+    if i.startswith("schedule."):
+        return ["schedule"]
+    if i.startswith("self.need."):
+        return ["need." + i.split(".")[2]]
+    if i == "self.skill":
+        return ["skill." + c.get("arg", "")]
+    if i == "self.motive":
+        return ["motive." + c.get("arg", "")]
+    if i == "target.score":
+        return SELECTOR_READS.get(selector, [])
+    return INPUT_KEYS.get(i, [])
+
+
+# ---------------------------------------------------------------- 사건
+
+EVENTS = []
+
+
+def ev(id, name, kind, cat, trigger, roles, gate, prob, branches, reads_gate=(), reads_prob=(), source="", status="있음",
+       flags=(), note=""):
+    e = dict(id=id, name=name, kind=kind, cat=cat, trigger=trigger, roles=roles, gate=gate, prob=prob, branches=branches,
+             reads_gate=set(reads_gate), reads_prob=set(reads_prob), source=source, status=status, flags=set(flags), note=note)
+    EVENTS.append(e)
+    return e
+
+
+def br(name, chance, effects, writes):
+    return dict(name=name, chance=chance, effects=effects, writes=set(writes))
+
+
+TRAIT_ACTION = defaultdict(dict)
+for t in TRAITS:
+    for a, m in (t.get("actionMultipliers") or {}).items():
+        TRAIT_ACTION[a][t["id"]] = m
+MOTIVE_ACTION = defaultdict(dict)
+MOTIVE_INTER = defaultdict(dict)
+for m in MOTIVES:
+    for a, v in (m.get("actionBonus") or {}).items():
+        MOTIVE_ACTION[a][m["id"]] = v
+    for a, v in (m.get("interactionTendency") or {}).items():
+        MOTIVE_INTER[a][m["id"]] = v
+
+
+def mults(d, names):
+    return " · ".join(f"{names.get(k, k)} ×{v:g}" for k, v in sorted(d.items(), key=lambda kv: -kv[1]))
+
+
+def adds(d, names):
+    return " · ".join(f"{names.get(k, k)} {v:+g}" for k, v in d.items())
+
+
+CAT_OF_ACTION = {"life": "생활", "breakdown": "마음", "battle": "전투"}
+ACT_NAME = {a["id"]: STR.get(a.get("labelKey", ""), a["id"]) for a in ACTIONS}
+INTER_NAME = {x["id"]: x.get("name", x["id"]) for x in INTERACTIONS}
+INTER_NAME.setdefault("passive_teach", "가르침(곁에서)")
+
+ACTIVITY_EFFECT = {
+    "Working": (f"피로 +{B['state']['fatigueWorkPerHour']}/시간, 생산·숙련 경험", ["fatigue", "skill.farming", "fortress.food", "fortress.material", "workedNear"]),
+    "Training": (f"피로 +{B['state']['fatigueWorkPerHour']}/시간, 훈련 기술 경험", ["fatigue", "skill.melee"]),
+    "Sleeping": (f"수면 +{B['state']['sleepRestorePerHour']}/시간, 피로 {B['state']['fatigueSleepPerHour']}/시간, 스트레스 회복 ×{B['state']['stressSleepRecoveryMultiplier']}", ["need.sleep", "fatigue", "stress"]),
+    "Resting": (f"휴식 +{B['state']['recreationRestorePerHour']}/시간, 피로 {B['state']['fatigueRestPerHour']}/시간", ["need.recreation", "fatigue"]),
+    "Eating": ("끼니 방법(식당·배급·자기 식량·날것·굶음)과 그 기분 요인", ["need.hunger", "wallet", "fortress.food", "moodFactor.good_meal", "moodFactor.rough_meal", "moodFactor.missed_meal"]),
+    "Vending": ("좌판에 서서 맡긴 물건을 판다(손님과 곁에 있게 된다)", ["wallet", "need.social"]),
+    "Shopping": ("가공 재료를 사 둔다", ["wallet", "fortress.food"]),
+    "Socializing": ("", []),
+    "Idle": ("", []),
+}
+
+for a in ACTIONS:
+    aid = a["id"]
+    gate = a.get("gate") or []
+    cons = a.get("considerations") or []
+    sel = a.get("targetSelector")
+    tm = TRAIT_ACTION.get(aid, {})
+    mm = MOTIVE_ACTION.get(aid, {})
+    prob = [f"점수 = 기본 {a.get('base')}"]
+    if cons:
+        prob.append("× " + " × ".join(cons_text(c) for c in cons))
+    if tm:
+        prob.append("× 성격 " + mults(tm, TRAIT))
+    if mm:
+        prob.append("+ 동기 " + adds(mm, MOT))
+    if a.get("relationBonus"):
+        prob.append("+ 대상과의 관계 " + adds(a["relationBonus"], AXIS) + " (축/100 × 값)")
+    if a.get("memoryBonus"):
+        prob.append("+ 대상에 대한 기억 " + adds(a["memoryBonus"], MEM))
+    if a.get("valueBonus"):
+        prob.append("+ 가치관 " + adds(a["valueBonus"], VALUE))
+    if a["category"] == "life" and not a.get("shirkExempt") and aid not in ("L1_Work",) and not aid.startswith("L1_"):
+        pass
+    if aid.startswith("L1_"):
+        prob.append("+ 명령 압력 × 복종도 − 직무 불만 × 반발 계수")
+    prob.append(f"→ 모든 후보 중 가장 높은 점수. 1·2위 차 {B['ai']['nearTieMargin']} 미만이면 점수 비례로 둘 중 하나 (노이즈 ±{B['ai']['noiseAmplitude']}, 관성 +{B['ai']['momentum']})")
+    rg = set()
+    for g in gate:
+        rg |= reads(g)
+    rp = set()
+    for c in cons:
+        rp |= set(cons_reads(c, sel))
+    rp |= {"trait." + t for t in tm} | {"motive." + m for m in mm}
+    if a.get("relationBonus"):
+        rp |= {"relation." + k for k in a["relationBonus"]}
+    if a.get("memoryBonus"):
+        rp |= {"memory." + k for k in a["memoryBonus"]}
+    if a.get("valueBonus"):
+        rp |= {"value." + k for k in a["valueBonus"]}
+    if aid.startswith("L1_"):
+        rp |= {"grievance", "loyalty", "trait.rebel", "trait.loyal", "trait.cynic", "value.order"}
+    if sel:
+        rp |= set(SELECTOR_READS.get(sel, []))
+    ex = a.get("exec")
+    if ex and ex.get("place") in FAC:
+        rg.add("facility." + ex["place"])
+    flags = set()
+    effects, writes = [], set()
+    if ex:
+        place = ex.get("place")
+        if place and place not in ("here",):
+            effects.append(f"{FAC.get(place, {'subjectWorkplace': '그 사람의 일터'}.get(place, place))}(으)로 가서")
+        act = ex.get("activity")
+        if act in ACTIVITY_EFFECT:
+            t, w = ACTIVITY_EFFECT[act]
+            if t:
+                effects.append(t)
+            writes |= set(w)
+        for n, v in (ex.get("restore") or {}).items():
+            effects.append(f"{NEED[n]} +{v}")
+            writes.add("need." + n)
+        if ex.get("consume"):
+            effects.append({"meal": "끼니 하나 소비", "drink": "술 한 잔(지갑 −술값)"}.get(ex["consume"], ex["consume"]))
+            writes |= {"wallet", "fortress.food"}
+        if ex.get("stressRelief"):
+            effects.append(f"스트레스 −{ex['stressRelief']}")
+            writes.add("stress")
+        for m, v in (ex.get("motiveRelief") or {}).items():
+            effects.append(f"{MOT[m]} −{v}")
+            writes.add("motive." + m)
+        if ex.get("interaction"):
+            effects.append(f"→ 상호작용 '{INTER_NAME.get(ex['interaction'])}'")
+            writes.add("→" + ex["interaction"])
+        if ex.get("kind") == "interact" and not ex.get("interaction"):
+            effects.append("→ 상호작용 하나를 고른다(상호작용 줄의 시도 경향 비례)")
+            writes |= {"→" + x["id"] for x in INTERACTIONS if x.get("selectable", True)}
+        if ex.get("kind") == "treat":
+            effects.append("→ 치료하기(코드 규칙 '치료 마침')")
+            writes.add("→TREAT_DONE")
+        if ex.get("kind") == "haul":
+            effects.append("짐을 날라 시설에 넣음")
+            writes |= {"fortress.food", "fortress.material"}
+        if ex.get("farmTask"):
+            effects.append({"Till": "밭 갈기", "Plant": "씨 뿌리기", "Water": "물 주기", "Harvest": "거두기 → 식량"}[ex["farmTask"]])
+    elif a.get("battleExec"):
+        effects.append(f"전투 실행 '{a['battleExec']}' (전투 담당)")
+        writes.add("battle.other")
+    else:
+        effects.append("실행 정의 없음 → 후보에서 빠져 절대 일어나지 않는다" + (" (전투 담당 몫)" if a["category"] == "battle" else ""))
+        flags.add("실행 없음")
+    if a.get("logImportance"):
+        effects.append(f"사실을 남김(중요도 {a['logImportance']})")
+        writes.add(ensure_fact(aid, ACT_NAME[aid]))
+    if aid.startswith("L1_"):
+        writes |= {ensure_fact("Shirked", "태업")}
+    trig = "결정 시점(행동 끝·30분 재평가·욕구가 위급으로 떨어짐)" if a["category"] != "battle" else "전투 스텝마다"
+    roles = "나" + (f" → 대상: {SELECTOR_KO.get(sel, sel)}" if sel else "")
+    ev(aid, ACT_NAME[aid], "행동", CAT_OF_ACTION.get(a["category"], a["category"]), trig, roles,
+       [ko(g) for g in gate] or ["(없음)"], "\n".join(prob),
+       [br("고름·실행", "점수 경쟁", effects, writes)], rg, rp, "actions.json", flags=flags)
+
+# 상호작용 -----------------------------------------------------------------
+
+WHO = {"both": "둘 다", "self": "나", "target": "상대", "selfToTarget": "나→상대", "targetToSelf": "상대→나"}
+TRIG_INTER = {"brawl": "언쟁 실패·폭발에서 번짐", "help": "돕기 행동(L8)", "outburst": "폭발 행동(X3)",
+              "passive_teach": "함께 일할 때(코드 규칙 '함께 일하며 생기는 일')", "friction": "함께 일할 때(코드 규칙 '함께 일하며 생기는 일')"}
+
+
+EFFECT_TRAITS = set()
+
+
+def inter_effects(effs):
+    out, w = [], set()
+    for e in effs or []:
+        who = WHO.get(e.get("who"), e.get("who"))
+        tm = f" (성격 {mults(e['traitMultipliers'], TRAIT)})" if e.get("traitMultipliers") else ""
+        EFFECT_TRAITS.update("trait." + t for t in (e.get("traitMultipliers") or {}))
+        if "axis" in e:
+            out.append(f"{who} {AXIS[e['axis']]} {e['delta']:+g}{tm}")
+            w.add("relation." + e["axis"])
+        elif "moodFactor" in e:
+            out.append(f"{who} 기분 '{MOOD.get(e['moodFactor'])}'")
+            w.add("moodFactor." + e["moodFactor"])
+        elif "memory" in e:
+            out.append(f"{who} 기억 '{MEM.get(e['memory'])}'")
+            w.add("memory." + e["memory"])
+        elif "need" in e:
+            out.append(f"{who} {NEED[e['need']]} {e['delta']:+g}")
+            w.add("need." + e["need"])
+        elif "stress" in e:
+            out.append(f"{who} 스트레스 {e['stress']:+g}")
+            w.add("stress")
+        elif "injury" in e:
+            out.append(f"{who} {e.get('chance', 1) * 100:g}%로 {'경상' if e['injury'] == 'Light' else e['injury']} (사람마다 따로, 고정)")
+            w |= {"injury", ensure_fact("InjuryLight", "경상")}
+    return out, w
+
+
+SOC = B["interactions"]
+for x in INTERACTIONS:
+    xid = x["id"]
+    name = INTER_NAME[xid]
+    tend = x.get("tendency")
+    flags = set()
+    rg = reads(x.get("condition"))
+    rp = set()
+    if tend:
+        p = f"시도 경향 = {tend['base']}" + (f" + 사교 결핍 × {tend['socialDeficit']}" if tend.get("socialDeficit") else "")
+        if tend.get("traitMultipliers"):
+            p += " × 성격 " + mults(tend["traitMultipliers"], TRAIT)
+            rp |= {"trait." + t for t in tend["traitMultipliers"]}
+        if MOTIVE_INTER.get(xid):
+            p += " × 동기 " + mults(MOTIVE_INTER[xid], MOT)
+            rp |= {"motive." + m for m in MOTIVE_INTER[xid]}
+        if tend.get("socialDeficit"):
+            rp.add("need.social")
+        p += " → 문을 통과한 상호작용끼리 경향 비례로 하나"
+        if x.get("seekBias"):
+            p += f"\n(찾아가기: 대상 점수에 경향 × {x['seekBias']} 가산)"
+    else:
+        p = f"계기에서 바로 ({TRIG_INTER.get(xid, '')})"
+    sc = x.get("successChance")
+    if sc is None:
+        chance_s, chance_f = "판정 없음(늘 일어남)", None
+    elif x.get("fixedChance"):
+        chance_s, chance_f = f"{sc * 100:g}% 고정", f"{(1 - sc) * 100:g}% 고정"
+        flags.add("고정 판정")
+    else:
+        tt = x.get("targetTraitChance") or {}
+        mod = (f" + (나의 매력 − {SOC['charismaBase']}) × {SOC['successPerCharisma'] * 100:g}%p + 상대→나 호감 × {SOC['successPerAffinity'] * 100:g}%p"
+               f" + 상대 기분 × {SOC['successPerMood'] * 100:g}%p")
+        if tt:
+            mod += " + 받는 쪽 성격 " + " · ".join(f"{TRAIT[k]} {v * 100:+g}%p" for k, v in tt.items())
+            rp |= {"trait." + k for k in tt}
+        chance_s = f"{sc * 100:g}%{mod} ({SOC['successMin'] * 100:g}~{SOC['successMax'] * 100:g}%)"
+        chance_f = "나머지"
+        rp |= {"stat.cha", "relation.affinity", "mood"}
+    branches = []
+    EFFECT_TRAITS.clear()
+    fx, fw = inter_effects(x.get("success"))
+    if x.get("restoresSocialOnSuccess", True):
+        rp |= {"label." + k for k in SOC["socialRestoreByLabel"]}
+        fx.append(f"둘 다 사교 +{SOC['socialRestore']} (관계별: " + " · ".join(f"{LABEL.get(k, k)} {v}" for k, v in SOC["socialRestoreByLabel"].items()) + ")")
+        fw.add("need.social")
+    fw.add(ensure_fact(xid, name))
+    branches.append(br("성공" if chance_f else "일어남", chance_s, fx, fw))
+    if chance_f:
+        fx2, fw2 = inter_effects(x.get("failure"))
+        fw2.add(ensure_fact(xid, name))
+        branches.append(br("실패", chance_f, fx2, fw2))
+    rp |= EFFECT_TRAITS
+    esc = x.get("escalate")
+    if esc:
+        c = f"{'성공' if esc.get('onSuccess') else '실패'} 뒤 {esc['chance'] * 100:g}%"
+        if esc.get("traitMultipliers"):
+            c += " × 성격 " + mults(esc["traitMultipliers"], TRAIT) + "(양쪽)"
+            rp |= {"trait." + t for t in esc["traitMultipliers"]}
+        cond = []
+        if esc.get("previousFailureHours"):
+            cond.append(f"같은 쌍이 {esc['previousFailureHours']}시간 안에 이미 실패")
+            rp.add(ensure_fact(xid, name))
+        if esc.get("condition"):
+            cond.append(ko(esc["condition"]))
+            rp |= reads(esc["condition"])
+        if cond:
+            c += "\n문: " + " 그리고 ".join(cond)
+        branches.append(br(f"번짐 → {INTER_NAME.get(esc['to'])}", c, [f"→ 상호작용 '{INTER_NAME.get(esc['to'])}'"], {"→" + esc["to"]}))
+        flags.add("번짐 확률 고정(성격만)")
+    gate = []
+    if x.get("selectable", True):
+        gate.append("사교 행동(L7) 중, 상대가 말 걸 수 있는 상태")
+    if x.get("condition"):
+        gate.append(ko(x["condition"]))
+    if x.get("cooldownHours"):
+        gate.append(f"같은 쌍 {x['cooldownHours']}시간에 한 번, 하루 쌍 상한 {SOC['dailyPairCap']}")
+    if x.get("offenseRequiredHours"):
+        gate.append(f"내가 상대에게 {x['offenseRequiredHours']}시간 안에 잘못한 사실(모욕·폭발·주먹다짐·언쟁 실패)")
+        rg |= {ensure_fact(f, INTER_NAME[f]) for f in ("insult", "outburst", "brawl", "argue")}
+    trig = "사교 행동(L7)에서 상대를 정할 때" if x.get("selectable", True) else TRIG_INTER.get(xid, "다른 사건에서")
+    ev(xid, name, "상호작용", "관계", trig, "나 → 상대(대상 선택기)", gate or ["(계기만)"], p, branches, rg, rp,
+       "interactions.json", flags=flags)
+
+# 스토리렛·결정 -------------------------------------------------------------
+
+ST_NAME = {"lord_arrival": "영주 부임", "friendship_toast": "우정 축배", "mourning": "애도", "feast_proposal": "잔치 제안",
+           "hero_birth": "영웅 탄생", "nightmare": "악몽", "heart_to_heart": "속 얘기", "grudge_flare": "시비",
+           "found_calling": "천직 발견", "pantry_worry": "곳간 걱정", "quiet_kindness": "조용한 친절",
+           "insult_brooding": "모욕 곱씹음", "brawl_punishment": "주먹다짐 처벌", "rest_request": "휴식 요청"}
+STY = B["storyteller"]
+EFF_RULES = [
+    (r"relation\(\s*(\w+)\s*,\s*(\w+)\s*\)\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"{R(m[1])}→{R(m[2])} {AXIS[m[3]]} {m[4][0]}{m[5]}", ["relation." + m[3]])),
+    (r"(\w+)\.need\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"{R(m[1])} {NEED[m[2]]} {m[3][0]}{m[4]}", ["need." + m[2]])),
+    (r"(\w+)\.skill\.(\w+)\.interest\s*=\s*'(\w+)'", lambda m: (f"{R(m[1])} {SKILL[m[2]]} 관심 → {m[3]}", ["interest"])),
+    (r"(\w+)\.(stress|loyalty|mood|fame)\s*([+-]=)\s*([\d.]+)(?:\s*\((\w+)\))?", lambda m: (f"{R(m[1])} {PROP.get(m[2], m[2])} {m[3][0]}{m[4]}" + (f" ({m[5]})" if m[5] else ""), ["moodFactor.(사건)" if m[2] == "mood" else m[2]] + (["mood"] if m[2] == "mood" else []))),
+    (r"addMemory\(\s*(\w+)\s*,\s*'(\w+)'\s*(?:,\s*(\w+))?\)", lambda m: (f"{R(m[1])} 기억 '{MEM[m[2]]}'" + (f"({R(m[3])})" if m[3] else ""), ["memory." + m[2]])),
+    (r"fortress\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"요새 {m[1]} {m[2][0]}{m[3]}", ["fortress." + m[1]])),
+    (r"makeHero\(\s*(\w+)\s*\)", lambda m: (f"{R(m[1])}에게 영웅 칭호", ["hero"])),
+]
+st("moodFactor.(사건)", "기분 요인", "사건이 붙인 기분(이름 없음)", "값·기간", screen="정보창 기분 요인")
+
+
+def story_effects(effs):
+    out, w = [], set()
+    for e in effs or []:
+        done = False
+        for pat, fn in EFF_RULES:
+            m = re.search(pat, e)
+            if m:
+                t, ks = fn(m)
+                out.append(t)
+                w |= set(ks)
+                done = True
+                break
+        if not done:
+            out.append(e)
+    return out, w
+
+
+for s in STORYLETS:
+    if s.get("tutorial"):
+        continue
+    sid = s["id"]
+    name = ST_NAME.get(sid, sid)
+    t = s["trigger"]
+    rg, rp = set(), set()
+    if t["type"] == "hourly":
+        trig = "정시"
+        p = (f"정시마다 {B['storylets']['hourlyChance'] * 100:g}% × 이야기꾼 배수(조용 {STY['quietDays']}일 ×{STY['quietMultiplier']}, 긴장 {STY['calmAbove']} 넘으면 ×{STY['tenseMultiplier']})로 한 번 뽑기 → "
+             f"문을 통과한 후보끼리 weight {s.get('weight', 1)} 비례"
+             + (f" (웨이브 전날 {STY['eveCategory']} ×{STY['eveMultiplier']})" if s.get("category") == STY["eveCategory"] else "")
+             + (f" (결정 사건: 최근 {STY['decisionSoonDays']}일 안 결정 ×{STY['decisionSoonMultiplier']}, {STY['decisionLateDays']}일 없으면 ×{STY['decisionLateMultiplier']})" if s.get("decision") else ""))
+        rp |= {"phase", "day"}
+    elif t["type"] == "onFact":
+        f = t["fact"]
+        rg.add(ensure_fact(f, INTER_NAME.get(f)))
+        trig = f"사실 '{fact_name(f)}'이 생길 때"
+        p = "계기가 오면 바로 (확률 없음)"
+    else:
+        trig = f"{t.get('day')}일 {t.get('hour')}시"
+        rg.add("day")
+        p = "정해진 시각에 한 번"
+    roles, gate = [], []
+    for r in s.get("roles", []):
+        own = lambda e_: re.sub(r"\bself\b", r["name"], e_) if e_ else e_
+        roles.append(f"{R(r['name'])}: {ko(own(r.get('filter')))}" + (f" (우선: {ko(own(r['priority']))})" if r.get("priority") else ""))
+        rg |= reads(r.get("filter"))
+        rp |= reads(r.get("priority"))
+        gate.append(f"[{R(r['name'])}] {ko(own(r.get('filter')))}")
+    for c in s.get("conditions", []):
+        gate.append(ko(c))
+        rg |= reads(c)
+    if s.get("cooldownDays"):
+        gate.append(f"쿨다운 {s['cooldownDays']}일" + (" (배역마다)" if s.get("cooldownScope") else ""))
+    branches = []
+    fk = ensure_fact(sid, name)
+    if s.get("decision"):
+        d = s["decision"]
+        for ch in d["choices"]:
+            fx, fw = story_effects(ch.get("effects"))
+            vals = adds(ch.get("values", {}), VALUE)
+            fx.append(f"주민마다 가치관 반응: {vals} → '성주의 결정이 마음에 듦/못마땅함' 기분·충성")
+            fw |= {"moodFactor.decision_liked", "moodFactor.decision_disliked", "loyalty", fk}
+            dflt = " (기본, " + str(d.get("expiresInHours")) + "시간 지나면)" if ch["id"] == d.get("defaultChoice") else ""
+            branches.append(br(f"성주 선택: {ch['id']}{dflt}", "성주가 고름", fx, fw))
+        rp |= {"value." + v for v in VALUE}
+        kind = "결정"
+    else:
+        fx, fw = story_effects(s.get("effects"))
+        fw.add(fk)
+        branches.append(br("일어남", "판정 없음", fx, fw))
+        kind = "스토리렛"
+    flags = set()
+    if re.search(r"self\.job\s*==\s*'", json.dumps(s)):
+        flags.add("ID 분기")
+    ev(sid, name, kind, {"relationship": "관계", "personal": "마음", "social": "요새", "campaign": "캠페인", "decision": "성주"}.get(s.get("category"), s.get("category")),
+       trig, "\n".join(roles), gate or ["(없음)"], p, branches, rg, rp, "storylets/" + s["_file"], flags=flags)
+
+# 동기 ---------------------------------------------------------------------
+
+WHO_M = {"target": "당한 사람", "both": "두 사람 모두", "actor": "일으킨 사람", "friendsOfActor": "그 사람의 친구들",
+         "coworkersOfActor": "그 사람과 같은 작업장 동료들"}
+SUBJ_M = {"actor": "일으킨 사람", "other": "상대", "self": "자신"}
+FMIN = B["motives"]["formedFactAt"]
+for m in MOTIVES:
+    mid = m["id"]
+    mk = "motive." + mid
+    for src in m.get("sources", []):
+        if "fact" in src:
+            f = src["fact"]
+            fk = ensure_fact(f, INTER_NAME.get(f, ST_NAME.get(f)))
+            trig = f"사실 '{fact_name(f)}'"
+            who = WHO_M.get(src.get("who"), src.get("who"))
+            rg = {fk}
+            if src.get("who") == "friendsOfActor":
+                rg |= {"label.friend", "label.best_friend"}
+            if src.get("who") == "coworkersOfActor":
+                rg |= {"job", "place"}
+            roles = f"{who} → 대상: {SUBJ_M.get(src.get('subjectOf'), '없음') if m['subject'] == 'resident' else '없음'}"
+        else:
+            f = src["memory"]
+            trig = f"기억 '{MEM[f]}'이 생길 때"
+            rg = {"memory." + f}
+            roles = "기억을 가진 사람 → 대상: 기억의 상대"
+        ev(f"M:{mid}<{f}", f"{MOT[mid]} 생김 ← {MEM[f] if 'memory' in src else fact_name(f)}", "동기", "마음", trig, roles,
+           ["(계기만)"], "판정 없음",
+           [br("생김·커짐", "늘", [f"{MOT[mid]} +{src['intensity']} (같은 대상이면 더함, 최대 {B['motives']['maxIntensity']}, 사람당 {B['motives']['maxPerCharacter']}개)",
+                                   f"강도가 {FMIN}을 처음 넘으면 '동기 생김' 사실"], {mk, ensure_fact("MotiveFormed", "동기 생김")})],
+           rg, set(), "motives.json")
+    res = m.get("resolve") or {}
+    if res:
+        cond, rg = [], set()
+        if "affinityAtLeast" in res:
+            cond.append(f"대상에 대한 호감 ≥ {res['affinityAtLeast']}")
+            rg.add("relation.affinity")
+        for mm in res.get("memories", []):
+            cond.append(f"대상에게 '{MEM[mm]}' 기억")
+            rg.add("memory." + mm)
+        if res.get("subjectHealthy"):
+            cond.append("대상이 다치지 않음")
+            rg.add("injury")
+        if "subjectStressBelow" in res:
+            cond.append(f"대상 스트레스 < {res['subjectStressBelow']}")
+            rg.add("stress")
+        for f in res.get("facts", []):
+            rg.add(ensure_fact(f))
+            cond.append(f"사실 '{fact_name(f)}'")
+        ev(f"M:{mid}:풀림", f"{MOT[mid]} 풀림", "동기", "마음", "정시·사실·기억이 생길 때", "동기를 가진 사람",
+           [" 또는 ".join(cond)], "판정 없음",
+           [br("풀림", "늘", [f"{MOT[mid]} 지움, '동기 풀림' 사실"], {mk, ensure_fact("MotiveResolved", "동기 풀림")})], rg, set(), "motives.json")
+    for esc in m.get("escalate", []):
+        ev(f"M:{mid}>{esc['becomes']}", f"{MOT[mid]} → {MOT[esc['becomes']]}", "동기", "마음", f"사실 '{fact_name(esc['fact'])}'",
+           "대상이 죽은 사람", ["대상이 그 사실의 주인공"], "판정 없음",
+           [br("바뀜", "늘", [f"{MOT[mid]}이 {MOT[esc['becomes']]}(으)로"], {mk, "motive." + esc["becomes"]})],
+           {ensure_fact(esc["fact"])}, set(), "motives.json")
+    for r_, v in (m.get("relief") or {}).items():
+        ev(f"M:{mid}:덜어짐<{r_}", f"{MOT[mid]} 덜어짐 ← {MEM[r_]}", "동기", "마음", f"기억 '{MEM[r_]}'", "동기를 가진 사람", ["(계기만)"], "판정 없음",
+           [br("덜어짐", "늘", [f"{MOT[mid]} −{v}"], {mk})], {"memory." + r_}, set(), "motives.json")
+    ev(f"M:{mid}:감쇠", f"{MOT[mid]} 줄어듦", "흐름", "마음", "매일 00:00", "동기를 가진 사람", ["(없음)"], "판정 없음",
+       [br("줄어듦", "늘", [f"{MOT[mid]} −{m['decayPerDay']}/일, 0이면 사라짐"], {mk})], {mk}, set(), "motives.json")
+
+# 기분 요인 (조건으로 켜지는 것) --------------------------------------------
+
+for f in MOODS:
+    if "need" in f:
+        ev("MF:" + f["id"], f"기분 요인 켜짐: {f['name']}", "흐름", "몸", "매분", "나", [f"{NEED[f['need']]} < {f['below']} (더 낮은 단계가 있으면 그쪽)"],
+           "판정 없음", [br("켜짐", "늘", [f"기분 {f['value']:+g} (종족 배수)", "조건을 벗어나면 꺼짐"], {"moodFactor." + f["id"]})],
+           {"need." + f["need"]}, {"race"}, "moodFactors.json")
+    elif "relationLabels" in f:
+        rng_ = []
+        if f.get("countAtLeast") is not None:
+            rng_.append(f"≥ {f['countAtLeast']}")
+        if f.get("countAtMost") is not None:
+            rng_.append(f"≤ {f['countAtMost']}")
+        ev("MF:" + f["id"], f"기분 요인 켜짐: {f['name']}", "흐름", "관계", "매분", "나",
+           [f"내가 {'·'.join(LABEL[l] for l in f['relationLabels'])}(으)로 여기는 사람 수 {' 그리고 '.join(rng_)}" + (f", {f['fromDay']}일부터" if f.get("fromDay") else "")],
+           "판정 없음", [br("켜짐", "늘", [f"기분 {f['value']:+g}"], {"moodFactor." + f["id"]})],
+           {"label." + l for l in f["relationLabels"]}, set(), "moodFactors.json")
+
+# 특성 변화 ------------------------------------------------------------------
+
+for r in TRAIT_RULES:
+    cond, rg = [], set()
+    for t in r.get("requires", []):
+        cond.append(f"특성 {TRAIT[t]}")
+        rg.add("trait." + t)
+    if r.get("condition"):
+        cond.append(ko(r["condition"]))
+        rg |= reads(r["condition"])
+    if r.get("streak"):
+        cond.append(f"{ko(r['streak']['condition'])}가 {r['streak']['days']}일 이어짐")
+        rg |= reads(r["streak"]["condition"])
+    ev_ = []
+    for e in r.get("evidence", []):
+        parts = []
+        for mm in e.get("memories", []):
+            parts.append(f"'{MEM[mm]}' 기억")
+            rg.add("memory." + mm)
+        if e.get("ledger"):
+            parts.append(f"{PROP.get(e['ledger'], e['ledger'])}을 {'내린' if e.get('sign', 1) < 0 else '올린'} {e.get('causeType', '')} 원인")
+            rg |= {e["ledger"], "fact.(성주 명령)"}
+        extra = []
+        if e.get("causeFlag"):
+            extra.append(f"영웅적({e['causeFlag']}) 표시")
+        if e.get("withinDays"):
+            extra.append(f"{e['withinDays']}일 안")
+        if e.get("subjectAge"):
+            extra.append(f"대상이 {e['subjectAge']}")
+            rg.add("age")
+        ev_.append(" ".join(parts) + f" {e.get('min', 1)}개 이상" + (f" ({', '.join(extra)})" if extra else ""))
+    if ev_:
+        cond.append("증거: " + " 또는 ".join(ev_))
+    out = []
+    w = {ensure_fact("TraitChanged", "특성 변화")}
+    if r.get("remove"):
+        out.append("빠짐: " + ", ".join(TRAIT[t] for t in r["remove"]))
+        w |= {"trait." + t for t in r["remove"]}
+    if r.get("add"):
+        out.append("생김: " + TRAIT[r["add"]])
+        w.add("trait." + r["add"])
+    ev("TR:" + r["id"], "특성 변화: " + (TRAIT.get(r.get("add")) or "치유"), "특성 변화", "마음", "정시 검사", "나", cond, "판정 없음",
+       [br("바뀜", "늘", out, w)], rg, set(), "traitRules.json")
+
+# 관계 라벨·문턱·명성 (balance) ---------------------------------------------
+
+
+def rng_text(v):
+    lo, hi = v
+    if lo is not None and hi is not None:
+        return f"{lo}~{hi}"
+    return f"≥ {lo}" if lo is not None else f"≤ {hi}"
+
+
+for l in B["relations"]["labels"]:
+    cond = [f"{AXIS[a]} {rng_text(l[a])}" for a in AXIS if a in l]
+    rg = {"relation." + a for a in AXIS if a in l}
+    if l.get("requiresCoreMemory"):
+        cond.append("그 사람에 대한 핵심 기억(감정 |≥" + str(B["memory"]["coreEmotion"]) + "|)")
+        rg |= {"memory.Abandoned", "memory.FriendDied", "memory.SavedBy", "memory.WitnessedDeath"}
+    ev("LB:" + l["id"], f"관계 라벨: {LABEL[l['id']]}", "문턱", "관계", "상호작용 끝·매일 00:00", "나 → 그 사람",
+       [" 그리고 ".join(cond) + f" (벗어날 때는 {B['relations']['exitMargin']} 여유)"], "판정 없음 (위에서부터 첫째)",
+       [br("라벨 바뀜", "늘", [f"라벨 = {LABEL[l['id']]}", f"'라벨 바뀜' 사실(중요도 {l['importance']})"], {"label." + l["id"], ensure_fact("LabelChanged", "라벨 바뀜")})],
+       rg, set(), "balance.json relations.labels")
+
+TH = B["log"]["thresholds"]
+for v in TH["stress"]:
+    ev(f"TH:Stress{v}", f"스트레스 {v} 넘음", "문턱", "마음", "매 틱", "나", [f"스트레스가 {v} 이상으로 올라감 (나올 때 {TH['hysteresis']} 여유)"],
+       "판정 없음", [br("사실", "늘", [f"'스트레스 {v}' 사실, 원인 = 스트레스 장부 상위 3"], {ensure_fact(f"Stress{v}", f"스트레스 {v}")})], {"stress"}, set(), "balance.json log.thresholds")
+for v in TH["loyaltyBelow"]:
+    ev(f"TH:Loyalty{v}", f"충성 {v} 밑", "문턱", "성주", "매 틱", "나", [f"충성이 {v} 밑으로 내려감"], "판정 없음",
+       [br("사실", "늘", [f"'충성 {v} 밑' 사실, 원인 = 충성 장부 상위 3"], {ensure_fact(f"LoyaltyBelow{v}", f"충성 {v} 밑")})], {"loyalty"}, set(), "balance.json log.thresholds")
+for s in B["fame"]["sources"]:
+    ev("FM:" + s["fact"], f"명성 ← {fact_name(s['fact'])}", "흐름", "명성", f"사실 '{fact_name(s['fact'])}'", {"survivors": "살아남은 사람", "actors": "주인공", "first": "첫째 주인공"}.get(s["who"], s["who"]),
+       ["(계기만)"], "판정 없음", [br("오름", "늘", [f"명성 +{s['amount']}"], {"fame"})], {ensure_fact(s["fact"])}, set(), "balance.json fame")
+
+# ---------------------------------------------------------------- 코드 규칙 (손 작성, 수치는 데이터에서)
+
+S_, G, TR, PS, E = B["state"], B["grievance"], B["treatment"], B["passive"], ECON
+for f in ["Shirked", "Broke", "WageArrearsStarted", "InjuryLight", "InjurySevere", "InjuryDying", "Death", "DiedOfWounds",
+          "WoundFestering", "Recovered", "Treated", "WorkedTogetherTrust", "SeatTaken", "ObservedInjury", "HeroicMoment",
+          "Rescue", "WaveDefended", "WaveFallen", "FoughtTogether", "Backstory"]:
+    ensure_fact(f, {"Shirked": "태업", "Broke": "빈털터리", "WageArrearsStarted": "급여 밀리기 시작", "InjuryLight": "경상",
+                    "InjurySevere": "중상", "InjuryDying": "빈사", "Death": "죽음", "DiedOfWounds": "상처로 죽음",
+                    "WoundFestering": "상처가 덧남", "Recovered": "나음", "Treated": "치료받음", "WorkedTogetherTrust": "함께 일하며 믿게 됨",
+                    "SeatTaken": "단골 자리 빼앗김", "ObservedInjury": "부상을 알아챔", "HeroicMoment": "영웅의 순간",
+                    "Rescue": "구원", "WaveDefended": "웨이브 막음", "WaveFallen": "웨이브 함락", "FoughtTogether": "함께 싸움",
+                    "Backstory": "시작 사연"}[f])
+ensure_fact("(성주 명령)", "성주 명령 사실")
+
+CODE_RULES = [
+    dict(id="C:needs", name="욕구가 줄어듦", kind="흐름", cat="몸", trigger="매분", roles="나", gate=["깨어 있음(잠든 동안 식사 ×" + str(S_["sleepNeedDecayMultiplier"]["hunger"]) + ")"],
+         prob="판정 없음", branches=[br("줄어듦", "늘", ["시간당 " + " · ".join(f"{NEED[k]} −{v}" for k, v in S_["needDecayPerHour"].items()), "성격 배수: 냉담 사교 ×0.5 · 대식가 식사 ×1.3"],
+                                       {"need.hunger", "need.sleep", "need.recreation", "need.social"})],
+         reads_gate={"schedule"}, reads_prob={"trait.cold", "trait.glutton"}, source="CharacterStateSystem"),
+    dict(id="C:mood", name="기분 = 기분 요인의 합", kind="흐름", cat="마음", trigger="매분", roles="나", gate=["(없음)"], prob="판정 없음",
+         branches=[br("다시 셈", "늘", [f"기분 = 켜진 기분 요인 값의 합 ({S_['moodMin']}~{S_['moodMax']})"], {"mood"})],
+         reads_gate={k for k in STATE if k.startswith("moodFactor.")}, source="CharacterStateSystem"),
+    dict(id="C:stress", name="스트레스가 기분을 따라감", kind="흐름", cat="마음", trigger="매분", roles="나", gate=["(없음)"],
+         prob=f"계수 = {S_['stressCoefficientBase']} − 의지 × {S_['stressCoefficientPerWill']}",
+         branches=[br("기분 < 0", "늘", [f"스트레스 +(−기분) × {S_['stressNegativeMoodRate']} × 계수 /시간"], {"stress"}),
+                   br("기분 ≥ 0", "늘", [f"스트레스 −({S_['stressRecoveryBase']} + 기분 × {S_['stressRecoveryMoodRate']}) /시간, 잠들면 ×{S_['stressSleepRecoveryMultiplier']}"], {"stress"})],
+         reads_gate={"mood"}, reads_prob={"stat.wil", "schedule"}, source="CharacterStateSystem"),
+    dict(id="C:burden", name="마음의 짐", kind="흐름", cat="마음", trigger="필요할 때 계산", roles="나", gate=["(없음)"], prob="판정 없음",
+         branches=[br("셈", "늘", ["가장 무거운 부정 기분 요인의 크기 (붕괴 행동의 근거·[왜?])"], {"burden"})],
+         reads_gate={k for k in STATE if k.startswith("moodFactor.")}, source="AI/Burden"),
+    dict(id="C:fatigue", name="피로", kind="흐름", cat="몸", trigger="매분", roles="나", gate=["(활동에 따라)"], prob="판정 없음",
+         branches=[br("변함", "늘", [f"근무·훈련 +{S_['fatigueWorkPerHour']} · 쉼 {S_['fatigueRestPerHour']} · 잠 {S_['fatigueSleepPerHour']} /시간"], {"fatigue"})],
+         reads_gate={"schedule", "place"}, source="CharacterStateSystem"),
+    dict(id="C:meal", name="끼니 방법", kind="코드 규칙", cat="몸", trigger="먹기(L3)", roles="나",
+         gate=["먹을 방법: " + " → ".join(m["method"] for m in E["mealMethods"])], prob="정해진 순서로 첫째 방법 (배급 정책·지갑·시장 식량·자기 식량)",
+         branches=[br(m["method"], "순서", [f"기분 '{MOOD[m['moodFactor']]}'" if m.get("moodFactor") else "배급(요새 식량)"],
+                      {("moodFactor." + m["moodFactor"]) if m.get("moodFactor") else "fortress.food", "need.hunger"}) for m in E["mealMethods"]],
+         reads_gate={"policy.ration", "wallet", "fortress.food", "market.price", "job"}, source="Economy/EconomyState, economy.json mealMethods"),
+    dict(id="C:broke", name="빈털터리", kind="코드 규칙", cat="돈", trigger="정시", roles="나", gate=["배고픔 그리고 먹을 방법이 하나도 없음, 하루 한 번"],
+         prob="판정 없음", branches=[br("사실", "늘", ["'빈털터리' 사실, 원인 = 밀린 급여 → 없으면 지금 직무 배치 명령"], {"fact.Broke"})],
+         reads_gate={"need.hunger", "wallet", "fortress.food", "policy.ration", "arrears", "job"}, source="Economy/BrokeWatch"),
+    dict(id="C:payroll", name="급여·체불", kind="코드 규칙", cat="돈", trigger=f"매일 {E['payHour']}시", roles="고용 직무 주민",
+         gate=["금고 은화가 오늘 급여보다 모자람"], prob="판정 없음 (금고가 정함)",
+         branches=[br("밀림", "금고 부족", ["'급여 밀리기 시작' 사실", "밀린 일수 단계: " + " · ".join(f"{s['fromDay']}일 '{MOOD[s['moodFactor']]}' 충성 {s['loyaltyPerDay']}/일" for s in E["arrears"])],
+                      {"arrears", "fact.WageArrearsStarted", "loyalty"} | {"moodFactor." + s["moodFactor"] for s in E["arrears"]}),
+                   br("갚음", "금고 회복", [f"기분 '{MOOD[E['arrearsPaidMoodFactor']]}'"], {"arrears", "moodFactor." + E["arrearsPaidMoodFactor"], "wallet"})],
+         reads_gate={"fortress.silver", "job"}, source="Economy/Payroll, economy.json"),
+    dict(id="C:tax", name="소득세·지갑", kind="흐름", cat="돈", trigger="매일", roles="모든 주민", gate=["(없음)"], prob="판정 없음",
+         branches=[br("오감", "늘", ["생업 수입 → 지갑, 세금 → 금고, 생활비 지출"], {"wallet", "fortress.silver"})],
+         reads_gate={"job"}, source="Economy/Market·Payroll"),
+    dict(id="C:grievance", name="직무 불만이 쌓임", kind="흐름", cat="일", trigger="결정 시점마다 계산", roles="나",
+         gate=["직무 있음"], prob="판정 없음",
+         branches=[br("못하는 일", "늘", [f"직무 기술이 필요보다 {G['misfitGap']} 이상 낮음: 레벨당 {G['misfitPerLevel']} (최대 {G['misfitMax']}), 관심 없으면 +{G['noInterest']}, {G['adaptDays']}일 적응"], {"grievance"}),
+                   br("떼임", "늘", [f"숙련({G['uprootSkill']}+) 직무에서 바뀐 뒤 {G['uprootDays']}일: {G['uprootBase']}"], {"grievance"}),
+                   br("녹초", "늘", [f"피로 ≥ {G['overworkFrom']}: 최대 {G['overworkMax']}"], {"grievance"})],
+         reads_gate={"job"}, reads_prob={"skill.farming", "interest", "fatigue"}, source="AI/Grievance, balance.grievance"),
+    dict(id="C:shirk", name="태업", kind="코드 규칙", cat="일", trigger="근무 시간의 결정 시점", roles="나",
+         gate=["근무 시간에 직무 대신 다른 행동을 고름 (직무 점수 − 불만 × 반발 계수가 밀림)"],
+         prob="복종도 O = (기본 + 충성 비율) × 성격(반골 ×0.7·충직 ×1.3·냉소 ×0.8) × (1 + 질서 가치관 × k) × 스트레스 상태\n반발 계수 R = 1/O (" + f"{G['resistMin']}~{G['resistMax']})",
+         branches=[br("태업", "점수가 정함", [f"하루 처음이면 '태업' 사실(원인 = 불만 출처), 충성 −{G['shirkLoyalty']} × R", f"불만 ≥ {G['dislikedFrom']}이면 기분 '{MOOD[G['dislikedMoodFactor']]}'", "같은 작업장 동료에게 앙금(동기 줄)"],
+                      {"fact.Shirked", "loyalty", "moodFactor." + G["dislikedMoodFactor"]})],
+         reads_gate={"grievance", "schedule"}, reads_prob={"loyalty", "trait.rebel", "trait.loyal", "trait.cynic", "value.order", "stress"}, source="AI/DecisionSystem·Grievance"),
+    dict(id="C:passive", name="함께 일하며 생기는 일", kind="코드 규칙", cat="관계", trigger="정시", roles="같은 작업장에서 지금 함께 일하는 쌍(ID 순)",
+         gate=["둘 다 일하는 중, 같은 작업장"], prob="Social 스트림 한 번으로 하나",
+         branches=[br("잡담", f"{PS['chatChance'] * 100:g}% 고정", ["상호작용 '잡담' 결과"], {"→chat"}),
+                   br("가르침", f"{PS['teachChance'] * 100:g}% 고정 (같은 직무 기술 레벨 차 ≥ {PS['teachSkillGap']})", ["상호작용 '가르침(곁에서)' 결과"], {"→passive_teach"}),
+                   br("마찰", f"{PS['frictionChance'] * 100:g}% 고정 (한쪽→상대 호감 ≤ {PS['frictionAffinityAtMost']})", ["상호작용 '마찰' 결과"], {"→friction"}),
+                   br("없음", "나머지", ["함께 일한 시간 +1"], {"workedNear"})],
+         reads_gate={"job", "place"}, reads_prob={"skill.farming", "relation.affinity"}, source="Social/PassiveInteractions", flags={"고정 판정"}),
+    dict(id="C:worktrust", name="함께 일하며 믿게 됨", kind="코드 규칙", cat="관계", trigger=f"함께 일한 {PS['trustEveryHours']}시간마다", roles="같은 작업장의 쌍",
+         gate=[f"나→상대 호감 ≥ {PS['trustMinAffinity']}"], prob="판정 없음",
+         branches=[br("신뢰", "늘", [f"나→상대 신뢰 +{PS['trustDelta']} (성격 " + mults(PS["trustTraitMultipliers"], TRAIT) + ")", "'함께 일하며 믿게 됨' 사실"],
+                      {"relation.trust", "fact.WorkedTogetherTrust"})],
+         reads_gate={"workedNear", "relation.affinity"}, reads_prob={"trait." + t for t in PS["trustTraitMultipliers"]}, source="Social/PassiveInteractions"),
+    dict(id="C:company", name="곁에 있기만 해도", kind="흐름", cat="관계", trigger="매분", roles="나",
+         gate=[f"같은 곳에서 {'·'.join(PS['companyActivities'])} 중인 친구·아는 사이"], prob="판정 없음",
+         branches=[br("사교 참", "늘", [f"친구 1명당 사교 +{PS['companySocialPerFriend']}, 아는 사이(호감 ≥ {PS['companyAcquaintanceMinAffinity']}) +{PS['companySocialPerAcquaintance']}, 최대 +{PS['companySocialMax']} /시간"], {"need.social"})],
+         reads_gate={"place", "label.friend", "label.best_friend", "relation.affinity"}, source="Social/PassiveInteractions"),
+    dict(id="C:collab", name="사이 나쁜 동료와 일함", kind="흐름", cat="일", trigger="생산할 때", roles="작업장",
+         gate=[f"같은 작업장에 서로 호감 ≤ {PS['collaborationBadAffinityAtMost']}인 동료"], prob="판정 없음",
+         branches=[br("느려짐", "늘", [f"생산 ×{PS['collaborationBadFactor']}"], {"fortress.food", "fortress.material"})],
+         reads_gate={"place", "relation.affinity"}, source="Social/PassiveInteractions"),
+    dict(id="C:seat", name="단골 자리 빼앗김", kind="코드 규칙", cat="관계", trigger="자리를 고를 때", roles="나 → 내 단골 자리에 앉은 사람",
+         gate=["내 단골 자리에 남이 앉아 있음, 그 사람이 친구가 아님"], prob="판정 없음",
+         branches=[br("마찰", "늘", ["나→그 사람 호감 감소 (seats.frictionAffinity)", "'단골 자리 빼앗김' 사실"], {"relation.affinity", "fact.SeatTaken"})],
+         reads_gate={"place", "label.friend", "label.best_friend"}, source="Fortress/Seats"),
+    dict(id="C:decay", name="관계가 옅어짐", kind="흐름", cat="관계", trigger="매일 00:00", roles="모든 방향 쌍",
+         gate=[f"{B['relations']['decayStartDays']}일 동안 상호작용 없음, |호감| < {B['relations']['decayExemptAbsAffinity']}"], prob="판정 없음",
+         branches=[br("옅어짐", "늘", [f"호감이 0 쪽으로 {B['relations']['decayPerDay']}/일"], {"relation.affinity"})],
+         reads_gate={"relation.affinity"}, source="Social/Relationships"),
+    dict(id="C:impression", name="첫인상", kind="코드 규칙", cat="관계", trigger="런 시작", roles="모든 방향 쌍", gate=["(없음)"],
+         prob=f"호감 = 종족 태도 × 성격 배수(개방적 ×0.5·편협 ×1.5) + 성격 궁합 + (상대 매력 − {B['relations']['firstImpression']['charismaBase']}) × {B['relations']['firstImpression']['charismaPerPoint']} ± 잡음 {B['relations']['firstImpression']['noise']}",
+         branches=[br("정해짐", "늘", [f"호감(식대로), 신뢰 {B['relations']['firstImpression']['trust']}, 존경 {B['relations']['firstImpression']['respectBase']} + 기술 레벨 × {B['relations']['firstImpression']['respectPerSkillLevel']}"],
+                      {"relation.affinity", "relation.trust", "relation.respect"})],
+         reads_gate=set(), reads_prob={"race.attitude", "trait.open_minded", "trait.bigoted", "stat.cha", "trait.kind", "trait.coward", "trait.proud", "trait.sharp_tongue", "trait.drunkard"}, source="Social/Relationships"),
+    dict(id="C:backstory", name="시작 사연", kind="코드 규칙", cat="관계", trigger="런 시작", roles=f"겹치지 않는 쌍 {B['relations']['startingTemplatePairs']}개(Generation 스트림)",
+         gate=["(없음)"], prob="템플릿 중 무작위", branches=[br(t["id"], "무작위", [f"A→B {adds(t['aToB'], AXIS)} / B→A {adds(t['bToA'], AXIS)}"], {"relation.affinity", "relation.trust", "relation.respect", "fact.Backstory"}) for t in B["relations"]["templates"]],
+         source="Social/Relationships"),
+    dict(id="C:observe", name="부상을 알아챔", kind="코드 규칙", cat="관계", trigger="말을 걸 때·곁에 있을 때", roles="나 → 다친 사람",
+         gate=["상대의 부상 단계가 내가 알던 것과 다름"], prob="판정 없음",
+         branches=[br("알아챔", "늘", ["'부상을 알아챔' 사실 → 안부 대사가 달라짐"], {"fact.ObservedInjury"})], reads_gate={"injury", "place"}, source="Social/Interactions"),
+    dict(id="C:injury", name="부상 경과", kind="코드 규칙", cat="몸", trigger="정시", roles="다친 사람 (Combat 스트림, ID 순)", gate=["부상 있음"],
+         prob=f"빈사: 쓰러진 뒤 치료 시작까지 시한 / 중상 미치료: 매일 {TR['severeUntreatedDailyDeath'] * 100:g}% 사망 판정 / 치료된 중상: 고비 max({TR['severeTreatedDeathMin'] * 100:g}%, {TR['severeTreatedDeathBase'] * 100:g}% − 치유 기술 × {TR['severeTreatedDeathPerSkill'] * 100:g}%p)",
+         branches=[br("빈사 → 죽음", "치료 시작이 시한을 넘김", ["'상처로 죽음'·'죽음' 사실"], {"fact.DiedOfWounds", "fact.Death", "injury"}),
+                   br("중상 미치료 → 죽음", f"{TR['severeUntreatedDailyDeath'] * 100:g}%/일 고정", ["'상처로 죽음' 사실"], {"fact.DiedOfWounds", "fact.Death", "injury"}),
+                   br("중상 미치료 → 덧남", "나머지", [f"'상처가 덧남' 사실, {TR['severeUntreatedDays']}일 버티면 경상"], {"fact.WoundFestering", "injury"}),
+                   br("치료된 중상 → 고비 사망", "치유 기술이 정함", ["'상처로 죽음'"], {"fact.DiedOfWounds", "fact.Death"}),
+                   br("나음", "회복 시각", ["'나음' 사실"], {"fact.Recovered", "injury"})],
+         reads_gate={"injury"}, reads_prob={"skill.healing"}, source="Combat/Aftermath InjurySystem, balance.treatment", flags={"고정 판정"}),
+    dict(id="TREAT_DONE", name="치료 마침", kind="코드 규칙", cat="몸", trigger="치료하기(L10)를 마칠 때", roles="치유사 → 환자", gate=["치료 시간을 채움"],
+         prob=f"치료 시간 = 기본 시간 × max({TR['timeMin']}, {TR['timeBase']} − 치유 기술 × {TR['timePerSkill']})",
+         branches=[br("치료됨", "늘", [f"'치료받음' 사실, 경상은 {TR['lightTreatedDays']}일 뒤 나음, 중상은 {TR['complicationHours']}시간 뒤 고비 판정 한 번", "치유사 기술 경험"],
+                      {"fact.Treated", "injury", "skill.healing"})], reads_gate={"injury"}, reads_prob={"skill.healing"}, source="AI/Treatment"),
+    dict(id="C:death", name="죽음이 남기는 것", kind="코드 규칙", cat="마을의 때", trigger="사실 '죽음'", roles="죽은 사람의 친구들·본 사람들", gate=["친구(라벨) 또는 쓰러짐을 봄"],
+         prob="판정 없음", branches=[br("기억", "늘", ["친구들: 기억 '친구를 잃음'", "본 사람: 기억 '죽음을 목격함'(친구면 감정 더 큼)", "친구들의 걱정 → 슬픔(동기 줄)"],
+                                         {"memory.FriendDied", "memory.WitnessedDeath"})], reads_gate={"fact.Death", "label.friend", "label.best_friend"}, source="Characters/Memories, Combat/Aftermath"),
+    dict(id="C:battle_after", name="전투 여파 (전투 담당)", kind="코드 규칙", cat="전투 여파", trigger="웨이브가 끝날 때", roles="전투에 나선 주민",
+         gate=["전투 결과"], prob="전투가 정함 (전투 담당 몫)",
+         branches=[br("함께 싸움", "끝까지 선 사람들", ["'함께 싸움' 사실, 서로 기억 '함께 싸움'"], {"fact.FoughtTogether", "memory.FoughtTogether"}),
+                   br("구원", "구한 사람·구해진 사람", ["'구원' 사실, 기억 '구원함'·'구원받음', 구해진 쪽 호감·신뢰↑, 영웅의 순간일 수 있음"], {"fact.Rescue", "memory.Saved", "memory.SavedBy", "relation.affinity", "relation.trust", "fact.HeroicMoment"}),
+                   br("버려짐", "쓰러지는 걸 보고 도망친 사람이 있음", ["쓰러진 사람에게 기억 '버려짐'"], {"memory.Abandoned"}),
+                   br("부상", "전투 피해", ["경상·중상·빈사 사실"], {"fact.InjuryLight", "fact.InjurySevere", "fact.InjuryDying", "injury"}),
+                   br("웨이브 결과", "막음/함락", ["'웨이브 막음'·'웨이브 함락' 사실, 약탈·금고·스트레스"], {"fact.WaveDefended", "fact.WaveFallen", "fortress.silver", "stress"})],
+         reads_gate={"battle.zone", "battle.other"}, source="Combat/Aftermath"),
+    dict(id="C:memdecay", name="기억이 옅어짐", kind="흐름", cat="기억", trigger="매일", roles="나", gate=[f"핵심 기억(감정 |≥{B['memory']['coreEmotion']}|)이 아님"], prob="판정 없음",
+         branches=[br("옅어짐", "늘", [f"강도 −{B['memory']['decayPerDay']}/일, 0이면 지움, 최대 {B['memory']['maxMemories']}개"], set())],
+         reads_gate=set(), source="Characters/Memories"),
+    dict(id="C:obedience", name="명령과 복종 (생활)", kind="코드 규칙", cat="성주", trigger="직무 행동 점수", roles="나", gate=["직무 배치 명령이 있음"],
+         prob="명령 압력 × 복종도 O (태업 줄 참고)", branches=[br("따름/밀림", "점수가 정함", ["직무 행동 점수에 더하고 뺌"], {"→L1_Work"})],
+         reads_gate={"job"}, reads_prob={"loyalty", "value.order", "trait.rebel", "trait.loyal", "trait.cynic", "stress"}, source="AI/Grievance"),
+    dict(id="C:hero", name="영웅의 순간", kind="코드 규칙", cat="전투 여파", trigger="구원·혼자 남은 방어(전투)", roles="그 주민", gate=["전투가 정한 조건(전투 담당)"], prob="판정 없음",
+         branches=[br("순간", "늘", ["'영웅의 순간' 사실 → 명성 +, 수치 풀림, 영웅 탄생 결정"], {"fact.HeroicMoment"})], reads_gate={"battle.other"}, source="Characters/Heroes"),
+    dict(id="C:production", name="생산", kind="흐름", cat="일", trigger="근무 중 매분", roles="일하는 사람", gate=["직무 작업장에서 일하는 중"],
+         prob=f"효율 = {E['production']['skillFactorBase']} + 직무 기술 × {E['production']['skillFactorPerLevel']} + 기분 ÷ {E['production']['moodDivisor']} ({E['production']['efficiencyMin']}~{E['production']['efficiencyMax']})"
+              " × 능력치 계수(직무의 statFactor) × 계절(" + " · ".join(f"{x['fromDay']}~{x['toDay']}일 ×{x['factor']}" for x in E["production"]["seasons"]) + ") × 적응 × 사이 나쁜 동료",
+         branches=[br("만듦", "늘", ["식량·자재·술·장비를 만들고 생업 수입·직무 기술 경험"], {"fortress.food", "fortress.material", "wallet", "skill.farming", "skill.cooking", "skill.craft"})],
+         reads_gate={"job", "place"}, reads_prob={"skill.farming", "skill.cooking", "skill.craft", "mood", "stat.str", "day", "relation.affinity"}, source="Economy/ProductionSystem, economy.json production"),
+    dict(id="C:market", name="시장 값", kind="흐름", cat="돈", trigger="매일", roles="시장", gate=["(없음)"], prob="기본가, 식량이 남으면 할인 (13.6)",
+         branches=[br("값", "늘", ["끼니·술·식량 값"], {"market.price"})], reads_gate={"fortress.food"}, source="Economy/Market"),
+    dict(id="C:build", name="공사", kind="코드 규칙", cat="요새", trigger="짓기 명령 뒤", roles="일꾼", gate=["자재가 있음 (없으면 기다림)"], prob="일한 시간",
+         branches=[br("완공", "일 시간을 채움", ["시설이 생기거나 단계가 오름"], {"facility.canteen", "facility.quarters", "facility.tavern", "facility.shrine", "facility.infirmary", "facility.training_ground", "facility.market", "facility.workplace"})],
+         reads_gate={"fortress.material", "fortress.silver"}, source="Fortress/ConstructionSite"),
+    dict(id="C:move", name="걸음", kind="흐름", cat="몸", trigger="이동 중", roles="나", gate=["(없음)"], prob="속도 = 기본 + 민첩 × 계수, 짐을 들면 느림",
+         branches=[br("옮김", "늘", ["있는 곳이 바뀜(오가는 시간이 욕구를 깎는다)"], {"place"})], reads_prob={"stat.agi"}, source="Fortress/Movement"),
+    dict(id="C:fortress", name="요새 지표", kind="흐름", cat="요새", trigger="정시", roles="요새", gate=["(없음)"], prob="판정 없음",
+         branches=[br("셈", "늘", ["결속(친구 쌍 비율)·분위기(평균 기분)·지지(평균 충성)·종족 긴장"], {"fortress.cohesion", "fortress.mood", "fortress.support", "fortress.tension"})],
+         reads_gate={"label.friend", "label.best_friend", "mood", "loyalty", "relation.affinity", "race"}, source="Social/FortressMetrics"),
+    dict(id="C:battle", name="전투 중 (전투 담당)", kind="코드 규칙", cat="전투", trigger="전투 스텝", roles="배치된 주민", gate=["전투 단계, 배치 구역"],
+         prob="체력 = 기본 + 근력·의지 계수, 속도 = 민첩, 명중·피해 = 기술·능력치·무기, 공포 증가 × 성격(겁쟁이 ×1.5·용맹 ×0.6·극복한 자 ×0.7)",
+         branches=[br("싸움", "전투가 정함", ["공포·체력이 바뀌고 쓰러짐·부상·처치"], {"battle.fear", "battle.hp", "battle.other", "injury"})],
+         reads_gate={"phase", "battle.zone"}, reads_prob={"stat.str", "stat.wil", "stat.agi", "skill.melee", "skill.ranged", "skill.magic", "trait.coward", "trait.brave", "trait.overcomer"}, source="Combat/*"),
+]
+for r in CODE_RULES:
+    ev(r["id"], r["name"], r["kind"], r["cat"], r["trigger"], r["roles"], r["gate"], r["prob"], r["branches"],
+       r.get("reads_gate", ()), r.get("reads_prob", ()), r["source"], flags=r.get("flags", ()))
+
+# 성주 손잡이 ------------------------------------------------------------------
+COMMANDS = [
+    ("AssignJob", "직무 배치", "있음", ["직무가 바뀜, 작업장·같은 곳의 동료가 바뀜", "이전 직무가 숙련이면 '떼임' 불만", f"{E['jobChange']['churnDays']}일 안 다시 바꾸면 기분 '{MOOD[E['jobChange']['churnMoodFactor']]}'", f"적응 {E['jobChange']['adaptHours']}시간 생산 ×{E['jobChange']['adaptProductionFactor']}"],
+     {"job", "place", "grievance", "moodFactor." + E["jobChange"]["churnMoodFactor"], "fact.(성주 명령)"}),
+    ("SetPolicy", "정책 (배급)", "있음", ["배급: " + "/".join(POLICIES[0]["options"]) + " → 끼니 방법"], {"policy.ration", "fact.(성주 명령)"}),
+    ("SetFarmPreference", "밭 방침", "있음", ["심을 작물"], {"fortress.food", "fact.(성주 명령)"}),
+    ("OrderBuild", "짓기·강화·옮기기", "있음", ["시설이 생기고 자리·정원이 바뀜"], {"fortress.silver", "fortress.material", "fact.(성주 명령)", "→C:build"}),
+    ("SaveDeployment", "배치 (전투 담당)", "있음", ["분대·구역"], {"battle.zone", "fact.(성주 명령)"}),
+    ("ChooseDecision", "결정 고르기", "있음", ["결정 줄의 선택지 결과"], {"fact.(성주 명령)"}),
+    ("AssignBed", "숙소 배정", "계획", ["같은 숙소 → 잠자리 이야기·마찰 (명세 07 7.11)"], {"place"}),
+    ("SetTraining", "훈련 방침", "계획", ["훈련 기술"], {"training"}),
+    ("SetTrainingPartner", "훈련 짝", "계획", ["함께 훈련 → 친해짐·동경·라이벌"], {"place"}),
+    ("Exile", "추방", "계획", ["인구, 친구의 슬픔·불만"], set()),
+    ("MerchantTrade", "상인 거래", "계획", ["식량·자재·은화"], {"fortress.food", "fortress.material", "fortress.silver"}),
+    ("OrderCraft", "제작 주문", "계획", ["장비"], set()),
+]
+for cid, nm, status, fx, w in COMMANDS:
+    ev("CMD:" + cid, nm, "성주 손잡이", "성주", "성주가 언제든", "성주 → 주민·요새", ["단계: 생활(전투 명령은 전투)"], "성주의 선택",
+       [br("명령", "성주", fx, w)], set(), set(), "Commands (07 7.11)", status=status)
+
+# ---------------------------------------------------------------- 그래프
+
+event_by_id = {e["id"]: e for e in EVENTS}
+writers, gate_readers, prob_readers = defaultdict(list), defaultdict(list), defaultdict(list)
+for e in EVENTS:
+    for b in e["branches"]:
+        for k in b["writes"]:
+            if k.startswith("→"):
+                continue
+            if e not in writers[k]:
+                writers[k].append(e)
+    for k in e["reads_gate"]:
+        gate_readers[k].append(e)
+    for k in e["reads_prob"] - e["reads_gate"]:
+        prob_readers[k].append(e)
+for k in list(writers) + list(gate_readers) + list(prob_readers):
+    if k not in STATE:
+        st(k, "기타", k, "")
+
+
+def label(e):
+    return f"{e['name']} ({e['id']})"
+
+
+def next_events(e, b):
+    out, seen = [], set()
+    for k in sorted(b["writes"]):
+        if k.startswith("→"):
+            t = event_by_id.get(k[1:])
+            if t and t["id"] not in seen:
+                out.append("▶ " + t["name"])
+                seen.add(t["id"])
+    wide = []
+    for k in sorted(b["writes"]):
+        if k.startswith("→"):
+            continue
+        rs = [t for t in gate_readers.get(k, []) if t["id"] != e["id"] and t["kind"] not in ("흐름",)]
+        if len(rs) > 6 or k.startswith("label."):
+            wide.append(f"{STATE[k]['name']} {len(rs)}개" if rs else "")
+            continue
+        for t in rs:
+            if t["id"] not in seen:
+                out.append(t["name"])
+                seen.add(t["id"])
+    wide = [w for w in wide if w]
+    if wide:
+        out.append("[많이 읽힘: " + ", ".join(wide) + " — 사전·상태]")
+    if any(k in ("stress", "mood") or k.startswith("moodFactor.") for k in b["writes"]):
+        out.append("(기분·스트레스를 거쳐: 붕괴 행동·위로·속 얘기·악몽 등)")
+    return out
+
+
+# ---------------------------------------------------------------- 점검
+
+def names(es):
+    return ", ".join(sorted({e["name"] for e in es}))
+
+
+ACCUM = {"stress", "mood", "fatigue", "loyalty", "need.hunger", "need.sleep", "need.recreation", "need.social", "fame", "day", "phase", "schedule"}
+CHECKS = []
+LIVE_KINDS = ("행동", "상호작용", "스토리렛", "결정", "동기", "특성 변화", "문턱", "코드 규칙")
+for k, s_ in STATE.items():
+    w, g, p = writers.get(k, []), gate_readers.get(k, []), prob_readers.get(k, [])
+    if k.startswith("fact.") or k.startswith("moodFactor."):
+        continue
+    if s_["origin"] in ("런 시작", "시간", "전투", "런 시작·성장", "런 시작·변함", "특성 변화"):
+        if not g and not p and not (s_["origin"] == "특성 변화" and not w):
+            CHECKS.append(("효과 없는 상태", k, f"{s_['name']}: 있어도 어떤 사건·흐름도 읽지 않는다", "성격·능력 반응을 사건 갈래·배수로 넣는다"))
+        if s_["origin"] == "특성 변화" and not w:
+            CHECKS.append(("정의만 있음", k, f"{s_['name']}: 생기게 하는 규칙이 없다" + ("" if g or p else ", 읽는 사건도 없다"), "만드는 사건(영구 부상 03 3.9 등)을 붙인다"))
+        continue
+    if not w and (g or p):
+        CHECKS.append(("죽은 조건", k, f"{s_['name']}: 읽는 사건 {len(g) + len(p)}개({names(g + p)[:120]}), 바꾸는 사건 없음", "만드는 사건을 설계하거나 조건을 고친다"))
+    elif not w and not g and not p:
+        CHECKS.append(("정의만 있음", k, f"{s_['name']}: 만드는 곳도 읽는 곳도 없다", "만드는 사건을 붙이거나 정의를 지운다"))
+    elif w and not g and not p:
+        CHECKS.append(("막다른 상태", k, f"{s_['name']}: 바뀌기만 하고 어떤 사건도 읽지 않는다 (만드는 사건: {names(w)[:120]})", "사건의 문·확률에 넣는다"))
+    elif w and not g and s_["layer"] in ("관계", "기억", "동기"):
+        CHECKS.append(("사건을 열지 못함", k, f"{s_['name']}: 확률의 크기만 바꾸고, 이것이 있어서 새로 일어나는 사건은 없다 (확률로 읽는 사건: {names(p)[:120]})", "이 상태를 근거로 하는 사건을 설계한다"))
+for m in MOODS:
+    k = "moodFactor." + m["id"]
+    if not writers.get(k) and "need" not in m and "relationLabels" not in m:
+        CHECKS.append(("정의만 있음", k, f"기분 요인 '{m['name']}': 붙이는 코드·데이터가 없다", "붙이는 사건을 만든다"))
+for e in EVENTS:
+    if e["kind"] not in LIVE_KINDS:
+        continue
+    out = set()
+    for b in e["branches"]:
+        out |= {k for k in b["writes"] if not k.startswith("→") and k != fact_key(e["id"])}
+    goes = [k for k in out if any(t["id"] != e["id"] for t in gate_readers.get(k, []) + prob_readers.get(k, []))]
+    leads = any(k.startswith("→") for b in e["branches"] for k in b["writes"])
+    if not goes and not leads:
+        CHECKS.append(("끝나는 사건", e["id"], f"{e['name']}: 결과({', '.join(sorted(out)) or '사실만'})를 다음 사건이 읽지 않는다", "결과를 동기 sources·onFact 스토리렛·조건으로 잇는다"))
+TIP = {"고정 판정": "판정 확률에 관계·성격·상태·능력치 보정을 넣는다", "실행 없음": "실행(exec)을 정의한다",
+       "번짐 확률 고정(성격만)": "스트레스·호감·앙금 강도로 번짐 확률을 흔든다", "ID 분기": "직무 ID 비교 대신 데이터 필드(관심·기술)로"}
+for e in EVENTS:
+    for f in sorted(e["flags"]):
+        bs = [b for b in e["branches"] if ("번짐" in b["name"]) == (f == "번짐 확률 고정(성격만)")] or e["branches"]
+        if f == "고정 판정":
+            bs = [b for b in e["branches"] if "고정" in b["chance"]] or bs
+        CHECKS.append((f, e["id"], f"{e['name']}: " + "; ".join(f"{b['name']} — {b['chance']}" for b in bs)[:300], TIP[f]))
+    if e["kind"] in ("스토리렛", "결정") or (e["kind"] == "행동" and e["cat"] == "마음"):
+        if e["reads_gate"] and e["reads_gate"] <= ACCUM | {k for k in STATE if k.startswith("fortress.") or k.startswith("facility.")} | {"wallet", "market.price", "place"}:
+            CHECKS.append(("근거 약한 문", e["id"], f"{e['name']}: 문이 누적 수치·자원만 읽는다 ({', '.join(sorted(e['reads_gate']))})", "근거 사실(기억·관계·최근 사건·직무 상태)을 문에 넣는다 (17.2 N1)"))
+VOCAB = OrderedDict([
+    ("행동 문", {"need", "schedule", "job", "training", "interest", "wallet", "stress", "burden", "grievance", "arrears", "loyalty", "battle.fear", "injury", "skill", "battle", "policy", "phase", "facility", "motive", "place", "market.price"}),
+    ("상호작용 조건", {"stress", "mood", "stat.cha", "value", "trait", "relation", "memory", "workedNear", "motive"}),
+    ("스토리렛 조건", {"stat", "fame", "hero", "stress", "loyalty", "mood", "race", "job", "age", "skill", "interest", "need", "fatigue", "grievance", "injury", "day", "phase", "fortress", "relation", "label", "workedNear", "trait", "memory", "motive", "fact"}),
+])
+WANT = [("직무", "job"), ("일하는 장소·같은 곳", "place"), ("능력치", "stat"), ("성격 특성", "trait"), ("가치관", "value"), ("관계", "relation"),
+        ("관계 라벨", "label"), ("기억", "memory"), ("최근 사건", "fact"), ("부상", "injury"), ("피로", "fatigue"), ("지갑·체불", "arrears"),
+        ("전투·배치", "battle"), ("요새 자원", "fortress"), ("시간·날짜", "day")]
+for ctx, have in VOCAB.items():
+    missing = [nm for nm, k in WANT if not any(k == h or k.startswith(h) or h.startswith(k) for h in have)]
+    if missing:
+        CHECKS.append(("물을 수 없는 조건", ctx, f"{ctx}에서 물을 수 없다: {', '.join(missing)}", "조건 어휘(DslVocabulary)를 넓힌다"))
+CHECKS.append(("물을 수 없는 조건", "친구·동료의 상태", "어느 맥락에서도 '내 친구가 지금 다쳤나/스트레스가 높나'를 직접 묻지 못한다. 걱정 동기를 거쳐서만 읽힌다",
+               "friendsOf(self) 같은 집합 조건을 어휘에 더한다"))
+
+# ---------------------------------------------------------------- 쓰기
+
+HEAD_FILL = PatternFill("solid", fgColor="FF3B4A5A")
+HEAD_FONT = Font(bold=True, color="FFFFFFFF")
+WRAP = Alignment(wrap_text=True, vertical="top")
+THIN = Border(bottom=Side(style="thin", color="FFD0D0D0"))
+GROUP = Border(top=Side(style="medium", color="FF8090A0"))
+FILLS = {"있음": "FFE8F5E9", "계획": "FFFFF8E1", "죽은 조건": "FFFFEBEE", "실행 없음": "FFFFEBEE", "막다른 상태": "FFFFF3E0", "끝나는 사건": "FFFFF3E0",
+         "사건을 열지 못함": "FFFFFDE7",
+         "정의만 있음": "FFFFEBEE", "고정 판정": "FFE3F2FD", "근거 약한 문": "FFF3E5F5",
+         "물을 수 없는 조건": "FFFCE4EC", "효과 없는 상태": "FFF5F5F5", "번짐 확률 고정(성격만)": "FFE3F2FD", "ID 분기": "FFF3E5F5"}
+
+
+def sheet(wb, title, headers, widths, rows, fill_col=None, group_col=None):
+    if title in wb.sheetnames:
+        del wb[title]
+    ws = wb.create_sheet(title)
+    ws.append(headers)
+    for c in ws[1]:
+        c.fill, c.font, c.alignment = HEAD_FILL, HEAD_FONT, Alignment(wrap_text=True, vertical="center")
+    prev = None
+    for r in rows:
+        ws.append(["\n".join(v) if isinstance(v, (list, tuple)) else v for v in r])
+        row = ws.max_row
+        for c in ws[row]:
+            c.alignment, c.border = WRAP, THIN
+        if fill_col is not None:
+            f = FILLS.get(r[fill_col])
+            if f:
+                ws.cell(row, fill_col + 1).fill = PatternFill("solid", fgColor=f)
+        if group_col is not None and r[group_col] != prev:
+            for c in ws[row]:
+                c.border = GROUP
+            prev = r[group_col]
+    for i, w in enumerate(widths, 1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+    ws.freeze_panes = "C2"
+    ws.auto_filter.ref = ws.dimensions
+    return ws
+
+
+def build(path=XLSX):
+    wb = openpyxl.load_workbook(path)
+    for s in SHEETS:
+        if s in wb.sheetnames:
+            del wb[s]
+
+    order = ["몸", "마음", "기분 요인", "동기", "능력", "성격", "일", "돈", "관계", "기억", "명성", "최근 사건", "요새", "시간", "전투", "기타"]
+    srows = []
+    for k, s in sorted(STATE.items(), key=lambda kv: (order.index(kv[1]["layer"]) if kv[1]["layer"] in order else 99)):
+        w, g, p = writers.get(k, []), gate_readers.get(k, []), prob_readers.get(k, [])
+        verdict = ""
+        for c in CHECKS:
+            if c[1] == k:
+                verdict = c[0]
+                break
+        srows.append([s["layer"], k, s["name"], s["rng"], s["origin"], names(w), names(g), names(p), s["screen"], verdict])
+    sheet(wb, "사전·상태", ["층", "상태 키", "이름", "범위·값", "처음 정해지는 곳", "바꾸는 사건", "문으로 읽는 사건(이게 없으면 안 일어남)", "확률로 읽는 사건(크기·가중치)", "화면", "판정"],
+          [9, 24, 20, 22, 12, 48, 48, 48, 18, 14], srows, fill_col=9, group_col=0)
+
+    vocab_rows = []
+    terms = defaultdict(set)
+    TERM_PAT = r"relation\([^)]*\)\.\w+|label\([^)]*\)\s*==\s*'\w+'|memory\([^)]*\)|motive\([^)]*\)|has\([^)]*\)|hoursWorkedNear\([^)]*\)|valueGap\([^)]*\)|resource\([^)]*\)|facilityOpen\([^)]*\)|workplaceOpen\([^)]*\)|canEat\([^)]*\)|price\([^)]*\)|count\([^)]*\)|\b\w+\.(?:skill\.\w+\.interest|skill\.\w+|need\.\w+|stat\.\w+|\w+)\b|\bphase\b"
+
+    def collect(expr, who, ctx):
+        if not expr:
+            return
+        for m in re.finditer(TERM_PAT, str(expr)):
+            order_ = []
+
+            def norm(mm):
+                if mm[1] not in order_:
+                    order_.append(mm[1])
+                return ["X", "Y", "Z"][min(order_.index(mm[1]), 2)]
+
+            t = re.sub(r"\b(self|target|host|guest|elder|mourner|proposer|hero|sufferer|troubled|listener|accuser|accused|worker|worrier|giver|receiver|insulter|victim|brawler|ally)\b", norm, m[0])
+            t = re.sub(r"'\w+'", "'…'", t) if not t.startswith(("has", "memory", "motive", "label", "facilityOpen", "resource", "count")) else t
+            if re.fullmatch(r"X\.\w+|\w+\.\w+", t) and t.split(".")[-1] not in PROP and not t.startswith(("schedule", "policy", "fortress", "fact")):
+                continue
+            terms[(ctx, t)].add(who)
+    for a in ACTIONS:
+        for g in a.get("gate") or []:
+            collect(g, ACT_NAME[a["id"]], "행동 문")
+        for c in a.get("considerations") or []:
+            terms[("행동 고려 요소", c["input"] + (f"({c['arg']})" if c.get("arg") else ""))].add(ACT_NAME[a["id"]])
+    for x in INTERACTIONS:
+        collect(x.get("condition"), INTER_NAME[x["id"]], "상호작용 조건")
+        if x.get("escalate", {}).get("condition"):
+            collect(x["escalate"]["condition"], INTER_NAME[x["id"]] + " 번짐", "상호작용 조건")
+    for s in STORYLETS:
+        if s.get("tutorial"):
+            continue
+        for r in s.get("roles", []):
+            collect(r.get("filter"), ST_NAME.get(s["id"], s["id"]), "스토리렛 조건")
+            collect(r.get("priority"), ST_NAME.get(s["id"], s["id"]), "스토리렛 조건")
+        for c in s.get("conditions", []):
+            collect(c, ST_NAME.get(s["id"], s["id"]), "스토리렛 조건")
+    for (ctx, t), whos in sorted(terms.items()):
+        rk = sorted(reads(t.replace("X", "self").replace("Y", "target"))) or sorted(set(cons_reads({"input": t.split("(")[0], "arg": t[t.find("(") + 1:-1] if "(" in t else None})))
+        vocab_rows.append([ctx, t, ko(t.replace("X", "self").replace("Y", "target").replace("Z", "ally")) if ctx != "행동 고려 요소" else INPUT_KO.get(t.split("(")[0], t), ", ".join(rk), len(whos), ", ".join(sorted(whos))])
+    for ctx, have in VOCAB.items():
+        vocab_rows.append([ctx, "(물을 수 있는 것 전체)", "", ", ".join(sorted(have)), "", "어휘: Assets/Talehold/Data/Dsl/DslVocabulary.cs"])
+    sheet(wb, "사전·조건", ["맥락", "조건(원문)", "풀이", "읽는 상태 키", "쓰는 사건 수", "쓰는 사건"], [14, 40, 40, 30, 8, 60], vocab_rows, group_col=0)
+
+    erows = []
+    kind_order = ["성주 손잡이", "행동", "상호작용", "스토리렛", "결정", "동기", "특성 변화", "문턱", "코드 규칙", "흐름"]
+    for e in sorted(EVENTS, key=lambda e: (kind_order.index(e["kind"]) if e["kind"] in kind_order else 99)):
+        for i, b in enumerate(e["branches"]):
+            first = i == 0
+            erows.append([e["id"], e["name"], e["kind"] if first else "", e["cat"] if first else "", e["trigger"] if first else "",
+                          e["roles"] if first else "", e["gate"] if first else "", e["prob"] if first else "",
+                          b["name"], b["chance"], b["effects"], ", ".join(sorted(k for k in b["writes"] if not k.startswith("→"))),
+                          ", ".join(next_events(e, b)), e["status"] if first else "", ", ".join(sorted(e["flags"])) if first else "", e["source"] if first else ""])
+    ws = sheet(wb, "사전·사건", ["ID", "이름", "종류", "범주", "계기(언제 검사)", "배역(누가 → 누구에게)", "문(하나라도 거짓이면 안 일어남)", "확률 식(문을 통과한 뒤)",
+                                  "판정 갈래", "갈래 확률", "결과", "바뀌는 상태 키", "다음 사건(이 결과를 문으로 읽음)", "상태", "점검", "출처"],
+               [16, 20, 10, 8, 18, 28, 40, 48, 16, 30, 44, 30, 40, 7, 14, 20], erows, fill_col=13, group_col=0)
+
+    crow = [[c[0], c[1], c[2], c[3]] for c in sorted(CHECKS, key=lambda c: list(FILLS).index(c[0]) if c[0] in FILLS else 99)]
+    sheet(wb, "사전·점검", ["종류", "대상", "내용", "고칠 방향"], [16, 26, 80, 50], crow, fill_col=0, group_col=0)
+
+    how = wb["읽는 법"]
+    for row in how.iter_rows(min_row=1):
+        if row[0].value == "사전":
+            how.delete_rows(row[0].row)
+            break
+    how.append(["사전", "사전·상태·조건·사건·점검 네 시트는 게임 데이터에서 자동으로 만든다(docs/design/tools/build_event_dictionary.py, 명세 18.5). 손으로 고치지 말고 데이터나 도구를 고친 뒤 다시 돌린다. "
+                        "사건 한 줄 = 계기 → 배역 → 문(근거, 하나라도 거짓이면 안 일어남) → 확률 식 → 판정 갈래 → 결과(상태 키) → 다음 사건. 사전·점검이 막다른 상태·죽은 조건·고정 판정·물을 수 없는 조건을 모은다."])
+    how.cell(how.max_row, 2).alignment = WRAP
+    wb.calculation.fullCalcOnLoad = True
+    wb.save(path)
+    return len(srows), len(vocab_rows), len(erows), len(crow)
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else XLSX
+    if out != XLSX:
+        import shutil
+        shutil.copy(XLSX, out)
+    n = build(out)
+    print(f"상태 {n[0]} · 조건 {n[1]} · 사건 줄 {n[2]} (사건 {len(EVENTS)}) · 점검 {n[3]} → {out}")
