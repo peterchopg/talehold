@@ -775,6 +775,11 @@ for f in MOODS:
         ev("MF:" + f["id"], f"기분 요인 켜짐: {f['name']}", "흐름", "몸", "매분", "나", [f"{NEED[f['need']]} < {f['below']} (더 낮은 단계가 있으면 그쪽)"],
            "판정 없음", [br("켜짐", "늘", [f"기분 {f['value']:+g} (종족 배수)", "조건을 벗어나면 꺼짐"], {"moodFactor." + f["id"]})],
            {"need." + f["need"]}, {"race"}, "moodFactors.json")
+    elif f.get("workInterest"):
+        ev("MF:" + f["id"], f"기분 요인 켜짐: {f['name']}", "흐름", "일", "매분", "나",
+           [f"직무 행동(작업장·Working) 중, 직무 기술 관심도 ≥ {f['workInterest']}"], "판정 없음",
+           [br("켜짐", "늘", [f"기분 {f['value']:+g}", "일을 멈추면 꺼짐"], {"moodFactor." + f["id"]})],
+           {"job", "interest", "place"}, set(), "moodFactors.json workInterest")
     elif "relationLabels" in f:
         rng_ = []
         if f.get("countAtLeast") is not None:
@@ -976,8 +981,9 @@ CODE_RULES = [
          branches=[br("치료됨", "늘", [f"'치료받음' 사실, 경상은 {TR['lightTreatedDays']}일 뒤 나음, 중상은 {TR['complicationHours']}시간 뒤 고비 판정 한 번", "치유사 기술 경험"],
                       {"fact.Treated", "injury", "skill.healing"})], reads_gate={"injury"}, reads_prob={"skill.healing"}, source="AI/Treatment"),
     dict(id="C:death", name="죽음이 남기는 것", kind="코드 규칙", cat="마을의 때", trigger="사실 '죽음'", roles="죽은 사람의 친구들·본 사람들", gate=["친구(라벨) 또는 쓰러짐을 봄"],
-         prob="판정 없음", branches=[br("기억", "늘", ["친구들: 기억 '친구를 잃음'", "본 사람: 기억 '죽음을 목격함'(친구면 감정 더 큼)", "친구들의 걱정 → 슬픔(동기 줄)"],
-                                         {"memory.FriendDied", "memory.WitnessedDeath"})], reads_gate={"fact.Death", "label.friend", "label.best_friend"}, source="Characters/Memories, Combat/Aftermath"),
+         prob="판정 없음", branches=[br("기억·기분", "늘", ["친구들: 기억 '친구를 잃음'", f"친구들: 기분 '{MOOD.get(B['memory'].get('friendDiedMoodFactor'), '-')}' (죽은 사람마다 쌓임, 원인 = 죽음)",
+                                                          "본 사람: 기억 '죽음을 목격함'(친구면 감정 더 큼)", "친구들의 걱정 → 슬픔(동기 줄)"],
+                                         {"memory.FriendDied", "memory.WitnessedDeath"} | ({"moodFactor." + B["memory"]["friendDiedMoodFactor"]} if B["memory"].get("friendDiedMoodFactor") else set()))], reads_gate={"fact.Death", "label.friend", "label.best_friend"}, source="Characters/Memories, Combat/Aftermath"),
     dict(id="C:battle_after", name="전투 여파 (전투 담당)", kind="코드 규칙", cat="전투 여파", trigger="웨이브가 끝날 때", roles="전투에 나선 주민",
          gate=["전투 결과"], prob="전투가 정함 (전투 담당 몫)",
          branches=[br("함께 싸움", "끝까지 선 사람들", ["'함께 싸움' 사실, 서로 기억 '함께 싸움'"], {"fact.FoughtTogether", "memory.FoughtTogether"}),
@@ -1119,7 +1125,7 @@ for k, s_ in STATE.items():
         CHECKS.append(("사건을 열지 못함", k, f"{s_['name']}: 확률의 크기만 바꾸고, 이것이 있어서 새로 일어나는 사건은 없다 (확률로 읽는 사건: {names(p)[:120]})", "이 상태를 근거로 하는 사건을 설계한다"))
 for m in MOODS:
     k = "moodFactor." + m["id"]
-    if not writers.get(k) and "need" not in m and "relationLabels" not in m:
+    if not writers.get(k) and "need" not in m and "relationLabels" not in m and not m.get("workInterest"):
         CHECKS.append(("정의만 있음", k, f"기분 요인 '{m['name']}': 붙이는 코드·데이터가 없다", "붙이는 사건을 만든다"))
 for e in EVENTS:
     if e["kind"] not in LIVE_KINDS:
