@@ -680,6 +680,7 @@
   "log.observed_injury.Dying": "{0:이/가} {1:이/가} 쓰러진 것을 봤다.",
   "log.observed_injury.None": "{0:이/가} {1:이/가} 회복한 모습을 확인했다.",
   "log.injury.Recovered": "{0:이/가} 부상에서 회복했다.",
+  "log.injury.PermanentInjury": "{0:이/가} 끝내 {1} 몸이 되었다.",
   "log.injury.TreatedBy": "{0:이/가} {1}의 상처를 치료했다.",
   "log.injury.WoundFestering": "{0}의 상처가 덧나고 있다. 치료가 급하다.",
   "log.injury.WoundEased": "{0:은/는} 치료 없이 고비를 넘겼다. 상처가 아물기 시작했다.",

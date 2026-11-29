@@ -139,7 +139,8 @@
     "lightTreatedDays": 1,
     "severeUntreatedDailyDeath": 0.3, "severeUntreatedDays": 6,
     "severeTreatedDeathBase": 0.3, "severeTreatedDeathPerSkill": 0.025, "severeTreatedDeathMin": 0.05,
-    "complicationHours": 24
+    "complicationHours": 24,
+    "permanentSevereUntreated": 0.3, "permanentDyingSurvived": 0.25, "permanentStatDropMin": 1, "permanentStatDropMax": 3, "permanentImportance": 4
   },
   "grievance": {
     "misfitGap": 3, "misfitPerLevel": 4, "misfitMax": 12, "noInterest": 3,

@@ -166,7 +166,7 @@ FACT_NAMES = {"Shirked": "태업", "Broke": "빈털터리", "WageArrearsStarted"
               "WoundFestering": "상처가 덧남", "Recovered": "나음", "Treated": "치료받음", "WorkedTogetherTrust": "함께 일하며 믿게 됨",
               "SeatTaken": "단골 자리 빼앗김", "ObservedInjury": "부상을 알아챔", "HeroicMoment": "영웅의 순간",
               "Rescue": "구원", "WaveDefended": "웨이브 막음", "WaveFallen": "웨이브 함락", "FoughtTogether": "함께 싸움",
-              "Backstory": "시작 사연", "Deserted": "탈영해 떠남", "SocialContext": "대화의 계기(앞선 대화·관계)", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
+              "Backstory": "시작 사연", "Deserted": "탈영해 떠남", "PermanentInjury": "영구 부상", "SocialContext": "대화의 계기(앞선 대화·관계)", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
               "brawl": "주먹다짐", "argue": "언쟁"}
 
 
@@ -989,6 +989,9 @@ CODE_RULES = [
                    br("중상 미치료 → 죽음", f"{TR['severeUntreatedDailyDeath'] * 100:g}%/일 고정", ["'상처로 죽음' 사실"], {"fact.DiedOfWounds", "fact.Death", "injury"}),
                    br("중상 미치료 → 덧남", "나머지", [f"'상처가 덧남' 사실, {TR['severeUntreatedDays']}일 버티면 경상"], {"fact.WoundFestering", "injury"}),
                    br("치료된 중상 → 고비 사망", "치유 기술이 정함", ["'상처로 죽음'"], {"fact.DiedOfWounds", "fact.Death"}),
+                   br("영구 부상", f"중상 24시간 미치료 {TR.get('permanentSevereUntreated', 0) * 100:g}% · 빈사에서 살아남 {TR.get('permanentDyingSurvived', 0) * 100:g}%",
+                      ["특성 " + " 또는 ".join(f"'{t['name']}'({STAT[t['permanentInjury']['stat']]} −{TR.get('permanentStatDropMin', 1)}~{TR.get('permanentStatDropMax', 3)})" for t in TRAITS if t.get("permanentInjury")), "'영구 부상' 사실(원인 = 부상)"],
+                      {"fact.PermanentInjury"} | {"trait." + t["id"] for t in TRAITS if t.get("permanentInjury")} | {"stat." + t["permanentInjury"]["stat"] for t in TRAITS if t.get("permanentInjury")}),
                    br("나음", "회복 시각", ["'나음' 사실"], {"fact.Recovered", "injury"})],
          reads_gate={"injury"}, reads_prob={"skill.healing"}, source="Combat/Aftermath InjurySystem, balance.treatment (중상 미치료 30%/일은 사용자 결정 2026-11-24, 점검에서 뺀다)"),
     dict(id="TREAT_DONE", name="치료 마침", kind="코드 규칙", cat="몸", trigger="치료하기(L10)를 마칠 때", roles="치유사 → 환자", gate=["치료 시간을 채움"],

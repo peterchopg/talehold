@@ -382,6 +382,12 @@ namespace Talehold.Data
         public float SevereTreatedDeathPerSkill { get; set; } = 0.025f;
         public float SevereTreatedDeathMin { get; set; } = 0.05f;
         public float ComplicationHours { get; set; } = 24f;
+        /// <summary>영구 부상 (03 3.9): 중상 24시간 미치료 · 빈사에서 살아남 확률, 능력치 감소 범위, 사실 중요도.</summary>
+        public float PermanentSevereUntreated { get; set; }
+        public float PermanentDyingSurvived { get; set; }
+        public int PermanentStatDropMin { get; set; } = 1;
+        public int PermanentStatDropMax { get; set; } = 3;
+        public int PermanentImportance { get; set; } = 4;
     }
 
     /// <summary>전투 여파 (06 6.11 구현 규칙).</summary>
