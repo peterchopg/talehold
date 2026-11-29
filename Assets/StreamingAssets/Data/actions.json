@@ -86,7 +86,7 @@
       { "input": "target.score", "curve": "linear" }
     ],
     "relationBonus": { "affinity": 15, "trust": 5 },
-    "memoryBonus": { "Insulted": -10 }
+    "memoryBonus": { "Insulted": -10, "GiftReceived": 6 }
   },
   {
     "id": "L8_Help", "motion": "console", "category": "life", "target": "resident", "base": 40, "minCommitMinutes": 30, "labelKey": "action.help",

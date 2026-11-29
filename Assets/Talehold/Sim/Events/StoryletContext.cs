@@ -41,6 +41,10 @@ namespace Talehold.Sim.Events
             switch (path[0])
             {
                 case "day": return DslValue.Of(_world.Clock.Day);
+                case "hour": return DslValue.Of(_world.Clock.MinuteOfDay / SimClock.MinutesPerHour); // 지금 시 (05 5.7, 2026-11-30)
+                case "hoursToWave": // 다음 웨이브까지 시간, 없으면 9999 (05 5.7, 2026-11-30)
+                    return DslValue.Of(_world.Run.NextWaveTick.HasValue && _world.Run.NextWaveTick.Value >= _world.Clock.Tick
+                        ? (_world.Run.NextWaveTick.Value - _world.Clock.Tick) / (double)SimClock.MinutesPerHour : 9999);
                 case "phase": return DslValue.Of(_world.Run.Phase.ToString());
                 case "fortress":
                     var m = _world.Metrics;
