@@ -53,6 +53,12 @@ namespace Talehold.Data
         public int? CountAtMost { get; set; }
         /// <summary>관계 조건형 요인이 이 날(1부터)부터 붙는다.</summary>
         public int FromDay { get; set; } = 1;
+
+        /// <summary>
+        /// 일 조건형 요인 (03 3.8, 2026-11-30): 직무 행동(작업장·Working)을 하는 동안 직무 기술의 관심도가
+        /// 이 단계("interest"·"passion") 이상이면 붙는다. 없으면 null.
+        /// </summary>
+        public string WorkInterest { get; set; }
     }
 
     /// <summary>balance.json의 state 블록.</summary>

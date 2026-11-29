@@ -238,11 +238,21 @@ namespace Talehold.Tests
                 var w = NewRun.Create(_data, 92UL, "first_winter", RunPhase.Life);
                 foreach (var c in w.Characters.All) c.MoodFactors.Add(new MoodFactorDef { Id = "test_joy", Value = 40 }, w.Clock.Tick);
                 w.Economy.Stockpile.Food = 50;
-                for (int i = 0; i < 6 * SimClock.MinutesPerHour && w.Decisions.Items.Count == 0; i++) w.Tick();
-                var d = w.Decisions.Items.SingleOrDefault();
+                // 잔치에는 근거가 있어야 한다 (17.8, 2026-11-30): 기쁜 일 없이 기분만 좋으면 열지 않는다
+                for (int i = 0; i < 6 * SimClock.MinutesPerHour; i++) w.Tick();
+                Assert.IsFalse(w.Decisions.Items.Any(x => x.Storylet.Id == "feast_proposal"), "웨이브를 막거나 영웅이 나지 않으면 잔치는 없다");
+                w.Log.Record(w.Clock.Tick, LogType.Battle, "WaveDefended", 4, w.Characters.All.Select(c => c.Id).ToArray());
+                for (int i = 0; i < 6 * SimClock.MinutesPerHour && !w.Decisions.Items.Any(x => x.Storylet.Id == "feast_proposal"); i++) w.Tick();
+                var d = w.Decisions.Items.FirstOrDefault(x => x.Storylet.Id == "feast_proposal");
                 Assert.IsNotNull(d, "축제 제안이 결정을 연다");
                 Assert.AreEqual("feast_proposal", d.Storylet.Id);
                 Assert.AreEqual(Facts(w).Single(e => e.SubType == "feast_proposal").Id, d.Fact);
+                foreach (var id in new[] { "quiet_kindness", "pantry_worry", "feast_proposal" })
+                {
+                    var s = _data.Storylets.First(x => x.Id == id);
+                    string all = string.Join(" ", s.Roles.Select(r => r.Filter).Concat(s.Conditions));
+                    Assert.IsTrue(all.Contains("relation(") || all.Contains("motive(") || all.Contains("daysSince("), id + ": 근거 사실이 문에 있다 (17.2 N1)");
+                }
             }
             finally { _data.Balance.Storylets.HourlyChance = chance; }
         }

@@ -640,6 +640,7 @@
   "info.root.Command": "성주의 결정 — 이야기의 시작점",
   "info.root.Phase": "때가 되어 일어난 일",
   "info.effect.value": "· {0} {1}",
+  "mood.why.loved_work": "열정 있는 일을 하고 있다",
   "mood.why.hunger_low": "배가 고프다",
   "mood.why.hunger_critical": "오래 먹지 못했다",
   "mood.why.sleep_low": "잠이 모자라다",
@@ -664,6 +665,7 @@
   "info.time": "{0}일 {1}",
 
   "log.scout.depart": "{0:이/가} 정찰을 나갔다.",
+  "log.desert.Deserted": "{0:이/가} 성문을 빠져나가 요새를 떠났다.",
   "log.scout.report": "{0:이/가} 정찰에서 돌아와 보고했다.",
   "scout.certainty.high": "높음",
   "scout.certainty.medium": "보통",

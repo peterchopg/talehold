@@ -161,6 +161,14 @@ namespace Talehold.Sim.AI
                     StepHaul(world, c, a, now);
                     continue;
                 }
+                if (exec.Kind == ExecKinds.Desert)
+                {
+                    // 탈영 (04 단계 9c): 성문에 닿으면 떠나고, 걸음을 마쳤는데 닿지 못했으면 아무 일 없이 끝난다
+                    if (c.Move.Moving) continue;
+                    if (Desertion.AtGate(world, c)) Desertion.Leave(world, _data, c, a.DecisionFact);
+                    else Finish(c, a);
+                    continue;
+                }
 
                 if (!a.Performing && !c.Move.Moving)
                 {
@@ -466,6 +474,12 @@ namespace Talehold.Sim.AI
                 var go = state.HaulPhase == 0 ? haul.Value.Pile : haul.Value.Dropoff;
                 if (go != c.Position && MovementSystem.StartMove(world, c, go)) state.HaulMoves = 1;
                 else c.Move.Clear();
+                return state;
+            }
+            if (def.Exec.Kind == ExecKinds.Desert)
+            {
+                var gate = Desertion.GateTile(world);
+                if (!gate.HasValue || (gate.Value != c.Position && !MovementSystem.StartMove(world, c, gate.Value))) Finish(c, state);
                 return state;
             }
             bool targeted = def.Exec.Kind == ExecKinds.Interact || def.Exec.Kind == ExecKinds.Follow || def.Exec.Kind == ExecKinds.Treat;

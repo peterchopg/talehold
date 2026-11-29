@@ -94,6 +94,8 @@ namespace Talehold.Data
         public GrievanceBalance Grievance { get; set; } = new GrievanceBalance();
         /// <summary>치료 (03 3.9, 04 단계 9b).</summary>
         public TreatmentBalance Treatment { get; set; } = new TreatmentBalance();
+        /// <summary>탈영 (03 3.17, 04 단계 9c).</summary>
+        public DesertionBalance Desertion { get; set; } = new DesertionBalance();
         /// <summary>동기 (04 4.15).</summary>
         public MotivesBalance Motives { get; set; } = new MotivesBalance();
     }
@@ -183,6 +185,8 @@ namespace Talehold.Data
         public List<string> FriendLabels { get; set; } = new List<string>();
         /// <summary>한 결정에 더하는 기억 가산 최대 개수 (04 4.8).</summary>
         public int MaxBonuses { get; set; } = 2;
+        /// <summary>친구가 죽었을 때 FriendDied 기억과 함께 붙이는 기분 요인 ID (03 3.9, 2026-11-30). 없으면 붙이지 않는다.</summary>
+        public string FriendDiedMoodFactor { get; set; }
     }
 
     /// <summary>전투 시뮬레이션 (06 6.6 구현 규칙).</summary>
@@ -342,6 +346,19 @@ namespace Talehold.Data
         public float SuccessFearDrop { get; set; } = 40f;
         public float FailFear { get; set; } = 15f;
         public float CritFailFear { get; set; } = 30f;
+    }
+
+    /// <summary>탈영 (03 3.17 탈영의 반응, 04 단계 9c 1단계, 2026-11-30).</summary>
+    public sealed class DesertionBalance
+    {
+        /// <summary>'탈영' 사실의 중요도.</summary>
+        public int Importance { get; set; } = 4;
+        /// <summary>떠난 사람을 이 라벨로 여기던 사람에게 붙이는 기분 요인(떠난 사람마다 쌓임).</summary>
+        public string FriendMoodFactor { get; set; }
+        public List<string> FriendLabels { get; set; } = new List<string>();
+        /// <summary>떠난 사람을 이 라벨로 여기던 사람에게 붙이는 기분 요인.</summary>
+        public string EnemyMoodFactor { get; set; }
+        public List<string> EnemyLabels { get; set; } = new List<string>();
     }
 
     /// <summary>치료와 부상 경과 (03 3.9, 04 4.6 단계 9b, 2026-11-24).</summary>

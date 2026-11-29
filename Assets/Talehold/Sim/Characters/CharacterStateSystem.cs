@@ -20,6 +20,8 @@ namespace Talehold.Sim.Characters
         readonly Dictionary<string, RaceDef> _races;
         readonly Dictionary<string, List<MoodFactorDef>> _needFactors;
         readonly List<MoodFactorDef> _relationFactors;
+        readonly List<MoodFactorDef> _workFactors;
+        readonly Dictionary<string, JobDef> _jobs;
 
         public CharacterStateSystem(GameData data)
         {
@@ -32,6 +34,8 @@ namespace Talehold.Sim.Characters
             foreach (var need in NeedIds.All)
                 _needFactors[need] = data.MoodFactors.Where(f => f.Need == need).OrderBy(f => f.Below).ToList();
             _relationFactors = data.MoodFactors.Where(f => f.RelationLabels != null && f.RelationLabels.Count > 0).ToList();
+            _workFactors = data.MoodFactors.Where(f => !string.IsNullOrEmpty(f.WorkInterest)).ToList();
+            _jobs = data.Jobs.ToDictionary(j => j.Id);
         }
 
         public void Tick(World world)
@@ -107,6 +111,7 @@ namespace Talehold.Sim.Characters
 
             float multiplier = MoodMultiplier(c);
             UpdateRelationFactors(world, c, now, multiplier);
+            UpdateWorkFactors(c, now, multiplier);
             foreach (var need in NeedIds.All)
             {
                 var factors = _needFactors[need];
@@ -122,6 +127,34 @@ namespace Talehold.Sim.Characters
 
             c.Mood = c.MoodFactors.Total(_b.MoodMin, _b.MoodMax);
         }
+
+        /// <summary>
+        /// 일 기분 요인 (03 3.8, 2026-11-30): 직무 행동(실행 장소가 작업장, 활동 Working)을 수행하는 동안
+        /// 직무 기술의 관심도가 요인의 workInterest 이상이면 붙이고, 아니면 뗀다. 나르기·치료는 직무 행동이 아니다.
+        /// </summary>
+        void UpdateWorkFactors(Character c, long now, float multiplier)
+        {
+            if (_workFactors.Count == 0) return;
+            int level = WorkInterestLevel(c);
+            foreach (var f in _workFactors)
+            {
+                bool on = level >= InterestRank(f.WorkInterest);
+                bool has = c.MoodFactors.Has(f.Id);
+                if (on && !has) c.MoodFactors.Add(f, now, multiplier);
+                else if (!on && has) c.MoodFactors.Remove(f.Id);
+            }
+        }
+
+        /// <summary>지금 직무 행동 중이면 직무 기술의 관심도(0 없음·1 관심·2 열정), 아니면 −1.</summary>
+        int WorkInterestLevel(Character c)
+        {
+            var a = c.Action;
+            if (c.Activity != Activity.Working || c.Move.Moving || a == null || a.Completed || a.Def.Exec?.Place != ExecPlaces.Workplace) return -1;
+            if (c.JobId == null || !_jobs.TryGetValue(c.JobId, out var job) || string.IsNullOrEmpty(job.Skill)) return -1;
+            return (int)(c.Skill(job.Skill)?.Interest ?? InterestLevel.None);
+        }
+
+        static int InterestRank(string id) => id == "passion" ? (int)InterestLevel.Passion : id == "interest" ? (int)InterestLevel.Interest : int.MaxValue;
 
         /// <summary>
         /// 관계 기분 요인 (03 3.9, 2026-11-25): 자기→상대 라벨이 요인의 라벨 중 하나인, 지금 요새에 있는 상대 수가

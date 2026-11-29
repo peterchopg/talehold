@@ -86,7 +86,7 @@ namespace Talehold.Sim.AI
         {
             long now = world.Clock.Tick;
             var ai = world.Rng[RngStream.AI];
-            var inputs = new CharacterInputs(c, Schedule, world.Clock.MinuteOfDay, _b, _data);
+            var inputs = new CharacterInputs(c, Schedule, world.Clock.MinuteOfDay, _b, _data, world);
             var gates = new LifeGateContext(world, c, _data, Schedule, _interactions);
             var current = c.Action != null && !c.Action.Completed ? c.Action.Def : null;
 

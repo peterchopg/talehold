@@ -214,6 +214,8 @@ namespace Talehold.Sim.Run
         /// <summary>함락된 웨이브 번호(1부터). 없으면 −1.</summary>
         public int FallWave = -1;
         public int Deaths;
+        /// <summary>탈영 (04 단계 9c).</summary>
+        public int Desertions;
         /// <summary>동기 지표 (04 4.16 단계 13): 문턱(40)을 넘어 사실로 남은 동기와 그중 풀린 것, 종류별.</summary>
         public int MotivesFormed;
         public int MotivesResolved;
@@ -332,6 +334,7 @@ namespace Talehold.Sim.Run
                         case "TraitChanged": m.TraitChanges++; break;
                     }
                     if (e.Type == LogType.Death) m.Deaths++;
+                    if (e.SubType == AI.Desertion.Kind) m.Desertions++;
                     if (e.SubType == Characters.MotiveSystem.FormedKind)
                     {
                         m.MotivesFormed++;
@@ -547,6 +550,7 @@ namespace Talehold.Sim.Run
                 Row("끝난 날", r => r.EndDay);
                 Row("치른 웨이브", r => r.WavesFought);
                 Row("사망", r => r.Deaths);
+                Row("탈영", r => r.Desertions);
                 Row("부상", r => r.Injuries);
                 Row("전투 길이 (초, 평균)", r => r.BattleSecondsAverage);
                 Row("명령 거부", r => r.Refusals);

@@ -54,7 +54,7 @@
     "category": "social",
     "trigger": { "type": "hourly" },
     "roles": [ { "name": "worrier", "filter": "self.loyalty >= 30" } ],
-    "conditions": [ "resource('food') < 30" ],
+    "conditions": [ "resource('food') < 30", "daysSince('Broke') <= 2" ],
     "weight": 1,
     "cooldownDays": 4,
     "effects": [ "worrier.stress += 3" ],
@@ -66,7 +66,7 @@
     "trigger": { "type": "hourly" },
     "roles": [
       { "name": "giver", "filter": "self.mood >= 0" },
-      { "name": "receiver", "filter": "self.need.hunger <= 40", "priority": "relation(giver, self).affinity" }
+      { "name": "receiver", "filter": "self.need.hunger <= 40 && (relation(giver, self).affinity >= 15 || motive(giver, 'worry', self) > 0)", "priority": "relation(giver, self).affinity" }
     ],
     "weight": 2,
     "cooldownDays": 2,

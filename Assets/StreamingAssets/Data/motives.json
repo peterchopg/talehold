@@ -81,6 +81,18 @@
         "who": "friendsOfActor",
         "subjectOf": "actor",
         "intensity": 25
+      },
+      {
+        "fact": "Stress90",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 20
+      },
+      {
+        "fact": "Broke",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 30
       }
     ],
     "resolve": {
@@ -116,6 +128,12 @@
         "who": "friendsOfActor",
         "subjectOf": "actor",
         "intensity": 60
+      },
+      {
+        "fact": "Deserted",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 40
       }
     ],
     "relief": {

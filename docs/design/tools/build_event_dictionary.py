@@ -162,7 +162,7 @@ FACT_NAMES = {"Shirked": "태업", "Broke": "빈털터리", "WageArrearsStarted"
               "WoundFestering": "상처가 덧남", "Recovered": "나음", "Treated": "치료받음", "WorkedTogetherTrust": "함께 일하며 믿게 됨",
               "SeatTaken": "단골 자리 빼앗김", "ObservedInjury": "부상을 알아챔", "HeroicMoment": "영웅의 순간",
               "Rescue": "구원", "WaveDefended": "웨이브 막음", "WaveFallen": "웨이브 함락", "FoughtTogether": "함께 싸움",
-              "Backstory": "시작 사연", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
+              "Backstory": "시작 사연", "Deserted": "탈영해 떠남", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
               "brawl": "주먹다짐", "argue": "언쟁"}
 
 
@@ -245,6 +245,7 @@ READ_RULES = [
     (r"motive\(\s*\w+\s*,\s*'(\w+)'", lambda m: ["motive." + m[1]]),
     (r"has\(\s*\w+\s*,\s*'(\w+)'", lambda m: ["trait." + m[1]]),
     (r"hoursWorkedNear", lambda m: ["workedNear"]),
+    (r"daysSince\('(\w+)'\)", lambda m: ["fact." + m[1]]),
     (r"valueGap", lambda m: ["value." + v for v in VALUE]),
     (r"resource\('(\w+)'\)", lambda m: ["fortress." + m[1]]),
     (r"facilityOpen\('(\w+)'\)", lambda m: ["facility." + m[1]]),
@@ -467,6 +468,10 @@ for a in ACTIONS:
         if ex.get("kind") == "treat":
             effects.append("→ 치료하기(코드 규칙 '치료 마침')")
             writes.add("→TREAT_DONE")
+        if ex.get("kind") == "desert":
+            effects.append("성문까지 걸어가 요새를 떠남(Deserted) → 코드 규칙 '탈영의 반응'")
+            writes |= {"→C:desert"}
+            rg.add("place")
         if ex.get("kind") == "haul":
             effects.append("짐을 날라 시설에 넣음")
             writes |= {"fortress.food", "fortress.material"}
@@ -775,6 +780,11 @@ for f in MOODS:
         ev("MF:" + f["id"], f"기분 요인 켜짐: {f['name']}", "흐름", "몸", "매분", "나", [f"{NEED[f['need']]} < {f['below']} (더 낮은 단계가 있으면 그쪽)"],
            "판정 없음", [br("켜짐", "늘", [f"기분 {f['value']:+g} (종족 배수)", "조건을 벗어나면 꺼짐"], {"moodFactor." + f["id"]})],
            {"need." + f["need"]}, {"race"}, "moodFactors.json")
+    elif f.get("workInterest"):
+        ev("MF:" + f["id"], f"기분 요인 켜짐: {f['name']}", "흐름", "일", "매분", "나",
+           [f"직무 행동(작업장·Working) 중, 직무 기술 관심도 ≥ {f['workInterest']}"], "판정 없음",
+           [br("켜짐", "늘", [f"기분 {f['value']:+g}", "일을 멈추면 꺼짐"], {"moodFactor." + f["id"]})],
+           {"job", "interest", "place"}, set(), "moodFactors.json workInterest")
     elif "relationLabels" in f:
         rng_ = []
         if f.get("countAtLeast") is not None:
@@ -970,14 +980,15 @@ CODE_RULES = [
                    br("중상 미치료 → 덧남", "나머지", [f"'상처가 덧남' 사실, {TR['severeUntreatedDays']}일 버티면 경상"], {"fact.WoundFestering", "injury"}),
                    br("치료된 중상 → 고비 사망", "치유 기술이 정함", ["'상처로 죽음'"], {"fact.DiedOfWounds", "fact.Death"}),
                    br("나음", "회복 시각", ["'나음' 사실"], {"fact.Recovered", "injury"})],
-         reads_gate={"injury"}, reads_prob={"skill.healing"}, source="Combat/Aftermath InjurySystem, balance.treatment", flags={"고정 판정"}),
+         reads_gate={"injury"}, reads_prob={"skill.healing"}, source="Combat/Aftermath InjurySystem, balance.treatment (중상 미치료 30%/일은 사용자 결정 2026-11-24, 점검에서 뺀다)"),
     dict(id="TREAT_DONE", name="치료 마침", kind="코드 규칙", cat="몸", trigger="치료하기(L10)를 마칠 때", roles="치유사 → 환자", gate=["치료 시간을 채움"],
          prob=f"치료 시간 = 기본 시간 × max({TR['timeMin']}, {TR['timeBase']} − 치유 기술 × {TR['timePerSkill']})",
          branches=[br("치료됨", "늘", [f"'치료받음' 사실, 경상은 {TR['lightTreatedDays']}일 뒤 나음, 중상은 {TR['complicationHours']}시간 뒤 고비 판정 한 번", "치유사 기술 경험"],
                       {"fact.Treated", "injury", "skill.healing"})], reads_gate={"injury"}, reads_prob={"skill.healing"}, source="AI/Treatment"),
     dict(id="C:death", name="죽음이 남기는 것", kind="코드 규칙", cat="마을의 때", trigger="사실 '죽음'", roles="죽은 사람의 친구들·본 사람들", gate=["친구(라벨) 또는 쓰러짐을 봄"],
-         prob="판정 없음", branches=[br("기억", "늘", ["친구들: 기억 '친구를 잃음'", "본 사람: 기억 '죽음을 목격함'(친구면 감정 더 큼)", "친구들의 걱정 → 슬픔(동기 줄)"],
-                                         {"memory.FriendDied", "memory.WitnessedDeath"})], reads_gate={"fact.Death", "label.friend", "label.best_friend"}, source="Characters/Memories, Combat/Aftermath"),
+         prob="판정 없음", branches=[br("기억·기분", "늘", ["친구들: 기억 '친구를 잃음'", f"친구들: 기분 '{MOOD.get(B['memory'].get('friendDiedMoodFactor'), '-')}' (죽은 사람마다 쌓임, 원인 = 죽음)",
+                                                          "본 사람: 기억 '죽음을 목격함'(친구면 감정 더 큼)", "친구들의 걱정 → 슬픔(동기 줄)"],
+                                         {"memory.FriendDied", "memory.WitnessedDeath"} | ({"moodFactor." + B["memory"]["friendDiedMoodFactor"]} if B["memory"].get("friendDiedMoodFactor") else set()))], reads_gate={"fact.Death", "label.friend", "label.best_friend"}, source="Characters/Memories, Combat/Aftermath"),
     dict(id="C:battle_after", name="전투 여파 (전투 담당)", kind="코드 규칙", cat="전투 여파", trigger="웨이브가 끝날 때", roles="전투에 나선 주민",
          gate=["전투 결과"], prob="전투가 정함 (전투 담당 몫)",
          branches=[br("함께 싸움", "끝까지 선 사람들", ["'함께 싸움' 사실, 서로 기억 '함께 싸움'"], {"fact.FoughtTogether", "memory.FoughtTogether"}),
@@ -994,6 +1005,14 @@ CODE_RULES = [
          reads_gate={"job"}, reads_prob={"loyalty", "value.order", "trait.rebel", "trait.loyal", "trait.cynic", "stress"}, source="AI/Grievance"),
     dict(id="C:hero", name="영웅의 순간", kind="코드 규칙", cat="전투 여파", trigger="구원·혼자 남은 방어(전투)", roles="그 주민", gate=["전투가 정한 조건(전투 담당)"], prob="판정 없음",
          branches=[br("순간", "늘", ["'영웅의 순간' 사실 → 명성 +, 수치 풀림, 영웅 탄생 결정"], {"fact.HeroicMoment"})], reads_gate={"battle.other"}, source="Characters/Heroes"),
+    dict(id="C:desert", name="탈영의 반응", kind="코드 규칙", cat="성주", trigger="탈영자가 성문에 닿을 때", roles="떠난 사람 → 남은 사람",
+         gate=["성문 칸(또는 한 칸 안)에 닿음"], prob="판정 없음 (관계 라벨이 갈래를 정한다)",
+         branches=[br("떠남", "늘", [f"상태 Deserted, '탈영' 사실(중요도 {B['desertion']['importance']}, 원인 = 탈영 결정)"], {"fact.Deserted"}),
+                   br("친구의 반응", "떠난 사람을 " + "·".join(LABEL[l] for l in B["desertion"]["friendLabels"]) + "(으)로 여김",
+                      [f"기분 '{MOOD[B['desertion']['friendMoodFactor']]}'(떠난 사람마다 쌓임)", "슬픔 동기(동기 줄)"], {"moodFactor." + B["desertion"]["friendMoodFactor"]}),
+                   br("적의 반응", "떠난 사람을 " + "·".join(LABEL[l] for l in B["desertion"]["enemyLabels"]) + "(으)로 여김",
+                      [f"기분 '{MOOD[B['desertion']['enemyMoodFactor']]}'"], {"moodFactor." + B["desertion"]["enemyMoodFactor"]})],
+         reads_gate={"place"}, reads_prob={"label." + l for l in B["desertion"]["friendLabels"] + B["desertion"]["enemyLabels"]}, source="Sim/AI/Desertion"),
     dict(id="C:production", name="생산", kind="흐름", cat="일", trigger="근무 중 매분", roles="일하는 사람", gate=["직무 작업장에서 일하는 중"],
          prob=f"효율 = {E['production']['skillFactorBase']} + 직무 기술 × {E['production']['skillFactorPerLevel']} + 기분 ÷ {E['production']['moodDivisor']} ({E['production']['efficiencyMin']}~{E['production']['efficiencyMax']})"
               " × 능력치 계수(직무의 statFactor) × 계절(" + " · ".join(f"{x['fromDay']}~{x['toDay']}일 ×{x['factor']}" for x in E["production"]["seasons"]) + ") × 적응 × 사이 나쁜 동료",
@@ -1119,7 +1138,7 @@ for k, s_ in STATE.items():
         CHECKS.append(("사건을 열지 못함", k, f"{s_['name']}: 확률의 크기만 바꾸고, 이것이 있어서 새로 일어나는 사건은 없다 (확률로 읽는 사건: {names(p)[:120]})", "이 상태를 근거로 하는 사건을 설계한다"))
 for m in MOODS:
     k = "moodFactor." + m["id"]
-    if not writers.get(k) and "need" not in m and "relationLabels" not in m:
+    if not writers.get(k) and "need" not in m and "relationLabels" not in m and not m.get("workInterest"):
         CHECKS.append(("정의만 있음", k, f"기분 요인 '{m['name']}': 붙이는 코드·데이터가 없다", "붙이는 사건을 만든다"))
 for e in EVENTS:
     if e["kind"] not in LIVE_KINDS:
@@ -1139,6 +1158,8 @@ for e in EVENTS:
         if f == "고정 판정":
             bs = [b for b in e["branches"] if "고정" in b["chance"]] or bs
         CHECKS.append((f, e["id"], f"{e['name']}: " + "; ".join(f"{b['name']} — {b['chance']}" for b in bs)[:300], TIP[f]))
+    if e["trigger"][:1].isdigit():
+        continue  # 정해진 시각의 캠페인 장면(영주 부임 등)은 근거 규칙 밖 (17.8, 2026-11-30)
     if e["kind"] in ("스토리렛", "결정") or (e["kind"] == "행동" and e["cat"] == "마음"):
         if e["reads_gate"] and e["reads_gate"] <= ACCUM | {k for k in STATE if k.startswith("fortress.") or k.startswith("facility.")} | {"wallet", "market.price", "place"}:
             CHECKS.append(("근거 약한 문", e["id"], f"{e['name']}: 문이 누적 수치·자원만 읽는다 ({', '.join(sorted(e['reads_gate']))})", "근거 사실(기억·관계·최근 사건·직무 상태)을 문에 넣는다 (17.2 N1)"))

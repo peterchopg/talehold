@@ -254,6 +254,37 @@ namespace Talehold.Tests
             Assert.AreSame(b, world.Characters.Get(b.Id));
         }
 
+        // ---------- 일 기분 요인 (03 3.8, 2026-11-30) ----------
+
+        [Test]
+        public void LovedWork_OnlyWhileDoingPassionJob()
+        {
+            var (world, c, _) = Setup();
+            var farmer = _data.Jobs.First(j => j.Id == "farmer");
+            c.JobId = farmer.Id;
+            c.Skills.Add(new SkillState(farmer.Skill, 3) { Interest = InterestLevel.Passion });
+            var work = _data.Actions.First(a => a.Id == "L1_Work");
+            var rest = _data.Actions.First(a => a.Id == "L5_Rest");
+            string id = _data.MoodFactors.First(f => f.WorkInterest == "passion").Id;
+
+            c.Action = new Talehold.Sim.AI.ActionState(work, world.Clock.Tick);
+            c.Activity = Activity.Working;
+            world.Tick();
+            Assert.IsTrue(c.MoodFactors.Has(id), "열정 있는 직무를 하는 동안 붙는다");
+
+            c.Action = new Talehold.Sim.AI.ActionState(rest, world.Clock.Tick);
+            c.Activity = Activity.Resting;
+            world.Tick();
+            Assert.IsFalse(c.MoodFactors.Has(id), "일을 멈추면 뗀다");
+
+            c.Skills[0].Interest = InterestLevel.Interest;
+            c.Action = new Talehold.Sim.AI.ActionState(work, world.Clock.Tick);
+            c.Activity = Activity.Working;
+            world.Tick();
+            Assert.IsFalse(c.MoodFactors.Has(id), "관심만으로는 붙지 않는다");
+            Assert.IsTrue(_data.Strings.Has("mood.why." + id), "[왜?] 문구");
+        }
+
         // ---------- 관계 기분 요인 (03 3.9, 2026-11-25) ----------
 
         /// <summary>n명과 서로의 관계(라벨 없음), 상태 시스템만 돌리는 세계.</summary>

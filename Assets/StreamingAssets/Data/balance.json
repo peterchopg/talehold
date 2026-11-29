@@ -119,6 +119,7 @@
   "ai": {
     "targets": { "helpRadius": 8, "helpAffinityWeight": 0.5, "outburstRadius": 4, "outburstBasisAffinity": -20, "outburstBasisMemories": ["Insulted", "Fought", "Abandoned"] },
     "momentum": 8,
+    "arrearsInputDays": 7,
     "noiseAmplitude": 3,
     "nearTieMargin": 5,
     "reevaluateMinutes": 30,
@@ -130,6 +131,7 @@
     "factorReferenceInput": 0.5
   },
   "motives": { "maxPerCharacter": 3, "formedFactAt": 40, "formedImportance": 2, "resolvedImportance": 3, "maxIntensity": 100, "friendLabels": ["friend", "best_friend"] },
+  "desertion": { "importance": 4, "friendMoodFactor": "friend_deserted", "friendLabels": ["friend", "best_friend"], "enemyMoodFactor": "rival_gone", "enemyLabels": ["hostile", "nemesis"] },
   "treatment": {
     "skill": "healing", "place": "infirmary", "approachDistance": 1.5,
     "treatMinutes": { "Light": 60, "Severe": 240, "Dying": 360 },
@@ -307,7 +309,7 @@
   },
   "storyteller": { "waveEnd": 40, "bigFact": 15, "dailyDecay": 8, "calmAbove": 60, "tenseMultiplier": 0.3, "quietDays": 3, "quietMultiplier": 2, "afterWaveDays": 2, "eveCategory": "personal", "eveMultiplier": 2, "decisionSoonDays": 2, "decisionSoonMultiplier": 0.3, "decisionLateDays": 4, "decisionLateMultiplier": 2 },
   "storylets": { "hourlyChance": 0.06, "bindTop": 3, "maxDepth": 3 },
-  "memory": { "coreEmotion": 60, "maxMemories": 30, "decayPerDay": 3, "friendLabels": ["friend", "best_friend"], "maxBonuses": 2 },
+  "memory": { "coreEmotion": 60, "maxMemories": 30, "decayPerDay": 3, "friendLabels": ["friend", "best_friend"], "maxBonuses": 2, "friendDiedMoodFactor": "friend_died" },
   "feed": {
     "minImportance": 2,
     "maxItems": 30,

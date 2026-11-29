@@ -1,6 +1,7 @@
 using System;
 using Talehold.Data;
 using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
 using Talehold.Sim.Log;
 
 namespace Talehold.Sim.AI
@@ -19,15 +20,17 @@ namespace Talehold.Sim.AI
         readonly int _minuteOfDay;
         readonly AiBalance _b;
         readonly GameData _data;
+        readonly World _world;
 
         /// <param name="data">직무 기술(self.interest의 job 인자)을 찾을 때 쓴다. 없으면 job 인자는 지원하지 않는다.</param>
-        public CharacterInputs(Character c, Schedule schedule, int minuteOfDay, AiBalance balance, GameData data = null)
+        public CharacterInputs(Character c, Schedule schedule, int minuteOfDay, AiBalance balance, GameData data = null, World world = null)
         {
             _c = c;
             _schedule = schedule;
             _minuteOfDay = minuteOfDay;
             _b = balance;
             _data = data;
+            _world = world;
         }
 
         public float Get(ConsiderationDef cons)
@@ -46,6 +49,7 @@ namespace Talehold.Sim.AI
                 case "self.mood": return Curves.Clamp01((_c.Mood + 100f) / 200f);
                 case "self.burden": return Curves.Clamp01(Burden.Value(_c) / _data.Balance.Grievance.BurdenInputMax); // 17.2 N1
                 case "self.injury": return Treatment.InjuryInput(_c.Injury); // 04 4.4 (단계 9b)
+                case "self.arrears": return Curves.Clamp01(ArrearsDays() / _b.ArrearsInputDays); // 밀린 급여 일수 / 7 (04 4.4, 13.8)
                 case InputIds.Motive: // 그 동기의 가장 큰 강도 (04 4.15 단계 12)
                     foreach (var m in _c.Motives.Items) if (m.Type == cons.Arg) return Curves.Clamp01(m.Intensity / 100f);
                     return 0f;
@@ -56,6 +60,16 @@ namespace Talehold.Sim.AI
                 default:
                     throw new NotSupportedException($"입력 '{input}'은 아직 제공하지 않습니다 (해당 시스템 구현 때 추가)");
             }
+        }
+
+        /// <summary>가장 오래 밀린 급여의 일수 (13.8). 경제가 없거나 밀리지 않았으면 0.</summary>
+        float ArrearsDays()
+        {
+            var list = _world?.Economy?.Arrears;
+            if (list == null) return 0f;
+            int since = int.MaxValue;
+            foreach (var w in list) if (w.Who == _c.Id && w.Amount > 0 && w.SinceDay < since) since = w.SinceDay;
+            return since == int.MaxValue ? 0f : _world.Clock.Day - since + 1;
         }
 
         /// <summary>입력의 출처 (04 4.11): 스트레스·충성은 장부, 욕구·피로·일과는 Need, 나머지는 None.</summary>
@@ -73,6 +87,12 @@ namespace Talehold.Sim.AI
                 case "self.burden":
                     var (_, index) = Burden.Heaviest(_c);
                     return index < 0 ? SourceRef.None : new SourceRef(SourceType.MoodFactor, owner, index);
+                case "self.arrears": // 밀린 급여 기분 요인 (원인 = 급여가 밀리기 시작한 사실)
+                    if (_data == null) return SourceRef.None;
+                    for (int i = 0; i < _c.MoodFactors.Items.Count; i++)
+                        foreach (var stage in _data.Economy.Arrears)
+                            if (_c.MoodFactors.Items[i].DefId == stage.MoodFactor) return new SourceRef(SourceType.MoodFactor, owner, i);
+                    return SourceRef.None;
             }
             if (cons.Input.StartsWith(NeedPrefix, StringComparison.Ordinal) || cons.Input.StartsWith(SchedulePrefix, StringComparison.Ordinal))
                 return new SourceRef(SourceType.Need, owner, 0);
