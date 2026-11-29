@@ -207,8 +207,12 @@ namespace Talehold.Tests
 
                 sprites.Refresh(world, 0f, null);
 
-                Assert.AreEqual(12, sprites.Count, "12명 모두 3D 그림 생성");
-                foreach (var character in world.Characters.All)
+                // 옛 화이트박스 화면은 2D 도트 시트가 있는 주민만 그린다. 이안·나루는 Main3D 3D 모델만 있다(03 3.5, 2026-11-29).
+                var drawn = world.Characters.All
+                    .Where(c => Talehold.View.Art.ArtRegistry.Current.CharacterSheet(c.ArchetypeId) != null).ToList();
+                Assert.GreaterOrEqual(drawn.Count, 12, "기존 12명은 시트가 있다");
+                Assert.AreEqual(drawn.Count, sprites.Count, "시트가 있는 주민 모두 3D 그림 생성");
+                foreach (var character in drawn)
                 {
                     Assert.IsNotNull(sprites.PositionOf(character.Id), character.ArchetypeId);
                     var root = host.transform.Find($"Resident {character.Id.Value} {character.Name}");

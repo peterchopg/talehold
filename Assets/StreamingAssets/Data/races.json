@@ -2,28 +2,65 @@
   {
     "id": "human",
     "name": "인간",
-    "statModifiers": { "cha": 1 },
-    "attitudes": { "elf": 0, "orc": 0, "dwarf": 0 }
+    "statModifiers": {
+      "int": 1
+    },
+    "attitudes": {}
   },
   {
     "id": "elf",
     "name": "엘프",
-    "statModifiers": { "int": 2, "agi": 2, "str": -2 },
-    "trustGainMultiplier": 0.7,
-    "attitudes": { "human": 0, "orc": -20, "dwarf": -10 }
+    "statModifiers": {
+      "agi": 2,
+      "wil": -2,
+      "dex": 1
+    },
+    "attitudes": {}
   },
   {
     "id": "orc",
     "name": "오크",
-    "statModifiers": { "str": 3, "int": -2, "wil": -1 },
-    "moodFactorMultiplier": 1.2,
-    "attitudes": { "human": 0, "elf": -10, "dwarf": 0 }
+    "statModifiers": {
+      "str": 2,
+      "wil": 2,
+      "int": -2,
+      "cha": -1
+    },
+    "attitudes": {
+      "human": -2,
+      "elf": -1
+    }
   },
   {
     "id": "dwarf",
     "name": "드워프",
-    "statModifiers": { "dex": 2, "wil": 2, "agi": -2 },
-    "negativeMemoryDecayMultiplier": 0.5,
-    "attitudes": { "human": 0, "elf": -15, "orc": 0 }
+    "statModifiers": {
+      "dex": 3,
+      "str": 1,
+      "agi": -2,
+      "cha": -1
+    },
+    "attitudes": {}
+  },
+  {
+    "id": "half_elf",
+    "name": "하프엘프",
+    "statModifiers": {
+      "agi": 1,
+      "int": 1,
+      "wil": -1
+    },
+    "attitudes": {}
+  },
+  {
+    "id": "troll",
+    "name": "트롤",
+    "statModifiers": {
+      "cha": 2,
+      "wil": 2,
+      "dex": -1,
+      "agi": -2
+    },
+    "attitudes": {}
   }
 ]

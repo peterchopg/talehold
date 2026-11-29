@@ -58,7 +58,7 @@ namespace Talehold.Tests
         }
 
         [Test]
-        public void DailyDecayWithDwarfGrudges()
+        public void DailyDecayUsesRaceMultiplier()
         {
             var w = NewWorld();
             var c = w.Characters.All.First();
@@ -73,7 +73,7 @@ namespace Talehold.Tests
             Assert.AreEqual(100f, core.Strength, "핵심 기억은 줄지 않는다");
             for (int i = 0; i < 20; i++) MemoryDecay.Run(w, _data);
             Assert.IsFalse(c.Memories.Items.Contains(good), "0이 되면 지운다");
-            Assert.AreEqual(0.5f, _data.Races.Find(r => r.Id == "dwarf").NegativeMemoryDecayMultiplier, "드워프 원한");
+            Assert.AreEqual(1f, _data.Races.Find(r => r.Id == "dwarf").NegativeMemoryDecayMultiplier, "드워프 기본 감쇠");
         }
 
         [Test]

@@ -165,9 +165,18 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void FullCastPreviewIncludesEveryResidentAndStartsWithAllSixRaces()
+        {
+            var roster = StartingRoster.AllResidents(_data);
+            CollectionAssert.AreEquivalent(_data.Archetypes.Select(a => a.Id), roster.Candidates.Select(a => a.Id));
+            CollectionAssert.AreEquivalent(_data.Races.Select(r => r.Id),
+                roster.Candidates.Take(_data.Races.Count).Select(a => a.Race));
+        }
+
+        [Test]
         public void GaronPreviewSeedDrawsGaronAndGrukFirst()
         {
-            var rng = new Rng(12347UL)[RngStream.Generation];
+            var rng = new Rng(12354UL)[RngStream.Generation];
             var roster = StartingRoster.Draw(_data, rng);
             CollectionAssert.AreEqual(new[] { "garon", "gruk" }, roster.Candidates.Take(2).Select(a => a.Id));
         }
