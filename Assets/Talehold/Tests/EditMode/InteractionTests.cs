@@ -147,7 +147,12 @@ namespace Talehold.Tests
             Assert.AreEqual(0.85f, sys.SuccessChance(w, p[0], p[1], Kind("chat")), 1e-4);
             p[0].Stats[StatId.Cha] = 15;
             Assert.AreEqual(0.95f, sys.SuccessChance(w, p[0], p[1], Kind("chat")), 1e-4, "매력 +5 → +10%p, 95%에서 자름");
-            Assert.AreEqual(0.3f, sys.SuccessChance(w, p[0], p[1], Kind("argue")), 1e-4, "고정 확률은 보정 없음");
+            // 언쟁 해결도 원인이 이끈다 (05 5.3, 2026-11-30): 매력 +5 → +10%p, 받는 쪽 성격
+            float argue = sys.SuccessChance(w, p[0], p[1], Kind("argue"));
+            Assert.Greater(argue, 0.3f + 0.09f, "매력이 높으면 언쟁이 잘 풀린다");
+            p[1].Traits.Add("proud");
+            Assert.AreEqual(argue - 0.1f, sys.SuccessChance(w, p[0], p[1], Kind("argue")), 1e-4, "자존심 센 상대와는 덜 풀린다");
+            Assert.IsFalse(_data.Interactions.Any(x => x.FixedChance), "원인과 무관한 고정 판정이 없다 (18.5)");
         }
 
         // ---------- 진행 ----------

@@ -38,7 +38,7 @@
     "id": "argue", "motion": "shout", "targetMotion": "shout", "name": "언쟁", "importance": 2, "durationMinutes": 20, "cooldownHours": 6,
     "condition": "valueGap(self, target) >= 2 || relation(self, target).affinity <= -10 || has(self, 'sharp_tongue')",
     "tendency": { "base": 3, "traitMultipliers": { "sharp_tongue": 3 } },
-    "successChance": 0.3, "fixedChance": true,
+    "successChance": 0.3, "targetTraitChance": { "kind": 0.1, "humble": 0.1, "proud": -0.1, "sharp_tongue": -0.1 },
     "success": [ { "who": "both", "axis": "respect", "delta": 4 }, { "who": "both", "axis": "affinity", "delta": -1 } ],
     "failure": [ { "who": "both", "axis": "affinity", "delta": -6 }, { "who": "both", "moodFactor": "argued" } ],
     "escalate": {
