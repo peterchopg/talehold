@@ -233,7 +233,7 @@ namespace Talehold.Data.Dsl
             var needs = new HashSet<string>(NeedIds.All);
             var traits = new HashSet<string>(data.Traits.Select(t => t.Id));
             var memories = new HashSet<string>(data.Memories.Select(m => m.Id));
-            var v = new DslVocabulary().Placeholder("skill", skills.Contains).Placeholder("need", needs.Contains)
+            var v = new DslVocabulary().Placeholder("skill", s => skills.Contains(s) || s == JobSkill).Placeholder("need", needs.Contains)
                                        .Placeholder("stat", s => FixedIds.Stats.Contains(s));
             foreach (var n in names)
             {
@@ -277,6 +277,9 @@ namespace Talehold.Data.Dsl
             if (kind != DslKind.Number && kind != DslKind.Unknown) problems.Add($"숫자 식이어야 하는데 {Name(kind)}입니다");
             return problems;
         }
+
+        /// <summary>기술 자리의 "지금 직무 기술" (05 5.7, 2026-11-30): 직무 ID로 분기하지 않고 그 사람의 직무 기술을 가리킨다.</summary>
+        public const string JobSkill = "job";
 
         /// <summary>count 함수의 필터 (04 4.13 gate 어휘).</summary>
         public static readonly IReadOnlyCollection<string> GateCountFilters = new[]

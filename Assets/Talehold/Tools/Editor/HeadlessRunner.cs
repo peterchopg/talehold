@@ -20,16 +20,16 @@ namespace Talehold.Tools
         [MenuItem("Talehold/Headless Run (시드 5 × 10일)")]
         public static void RunFromMenu() => Execute(5, 10, "idle", null, "first_winter");
 
-        /// <summary>배치모드용. 인자: -seeds N · -days D · -bot idle|basic · -campaign ID|none (기본 first_winter) · -out 폴더.</summary>
+        /// <summary>배치모드용. 인자: -seeds N · -days D · -bot idle|basic · -campaign ID|none (기본 first_winter) · -out 폴더 · -facts 1(사실 실측 facts.jsonl, 18.5).</summary>
         public static void Run()
         {
             int seeds = int.TryParse(Arg("-seeds"), out var s) ? s : 20;
             int days = int.TryParse(Arg("-days"), out var d) ? d : 90;
             string campaign = Arg("-campaign") ?? "first_winter"; // 08 8.9 v2
-            Execute(seeds, days, Arg("-bot") ?? "idle", Arg("-out"), campaign == "none" ? null : campaign);
+            Execute(seeds, days, Arg("-bot") ?? "idle", Arg("-out"), campaign == "none" ? null : campaign, Arg("-facts") == "1");
         }
 
-        static void Execute(int seeds, int days, string botName, string outDir, string campaign)
+        static void Execute(int seeds, int days, string botName, string outDir, string campaign, bool facts = false)
         {
             var load = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
             if (!load.IsValid)
@@ -43,9 +43,13 @@ namespace Talehold.Tools
 
             var runs = new List<RunMetrics>();
             var watch = Stopwatch.StartNew();
+            using var factsOut = facts ? new StreamWriter(Path.Combine(outDir, "facts.jsonl"), false, new System.Text.UTF8Encoding(false)) : null;
+            if (factsOut != null) factsOut.WriteLine($"{{\"meta\":1,\"seeds\":{seeds},\"days\":{days},\"bot\":{Json(botName)},\"campaign\":{Json(campaign ?? "-")}}}");
             for (int i = 1; i <= seeds; i++)
             {
-                var m = HeadlessRun.Run(load.Data, (ulong)i, days, Bots.Create(botName, load.Data), HeadlessRun.DefaultMap, campaign);
+                int seed = i;
+                Action<Talehold.Sim.Log.LogEntry> sink = factsOut == null ? null : e => factsOut.WriteLine(FactLine(load.Data, seed, e));
+                var m = HeadlessRun.Run(load.Data, (ulong)i, days, Bots.Create(botName, load.Data), HeadlessRun.DefaultMap, campaign, sink);
                 runs.Add(m);
                 Debug.Log($"[Headless] 시드 {i}/{seeds} 완료 · {m.FinalPhase} {m.EndDay}일 · 함락 웨이브 {m.FallWave} · 해시 {m.StateHash} · {watch.Elapsed.TotalSeconds:0.0}s");
             }
@@ -53,6 +57,33 @@ namespace Talehold.Tools
             File.WriteAllText(Path.Combine(outDir, "runs.csv"), HeadlessRun.Csv(runs));
             File.WriteAllText(Path.Combine(outDir, "summary.md"), HeadlessRun.Summary(runs));
             Debug.Log($"[Headless] {seeds}개 × {days}일 완료 ({watch.Elapsed.TotalSeconds:0.0}s): {Path.GetFullPath(outDir)}");
+        }
+
+        /// <summary>사실 한 줄 (18.5 사건 실측): 시드·ID·시각·종류·중요도·배우·원인(ID, 종류)·문장 키·문장.</summary>
+        static string FactLine(GameData data, int seed, Talehold.Sim.Log.LogEntry e)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("{\"s\":").Append(seed).Append(",\"id\":").Append(e.Id.Value).Append(",\"t\":").Append(e.Tick)
+              .Append(",\"ty\":").Append(Json(e.Type.ToString())).Append(",\"st\":").Append(Json(e.SubType)).Append(",\"imp\":").Append(e.Importance)
+              .Append(",\"a\":[").Append(string.Join(",", e.Actors.Select(a => a.Value))).Append("],\"c\":[")
+              .Append(string.Join(",", e.Causes.Select(c => $"[{c.Entry.Value},{Json(c.Kind.ToString())}]"))).Append("]");
+            string text = e.TextKey == null ? null : data.Strings.Get(e.TextKey, e.TextArgs ?? Array.Empty<string>());
+            if (text != null) sb.Append(",\"tk\":").Append(Json(e.TextKey)).Append(",\"tx\":").Append(Json(text));
+            return sb.Append('}').ToString();
+        }
+
+        static string Json(string s)
+        {
+            if (s == null) return "null";
+            var sb = new System.Text.StringBuilder("\"");
+            foreach (char ch in s)
+            {
+                if (ch == '"' || ch == '\\') sb.Append('\\').Append(ch);
+                else if (ch == '\n') sb.Append("\\n");
+                else if (ch < ' ') sb.Append(' ');
+                else sb.Append(ch);
+            }
+            return sb.Append('"').ToString();
         }
 
         static string Arg(string name)

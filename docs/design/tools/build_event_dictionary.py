@@ -9,22 +9,26 @@
 - 데이터에 없는 코드 규칙은 CODE_RULES에 손으로 적는다. 수치는 balance.json·economy.json에서 읽는다.
   코드 규칙을 바꾸면 이 파일의 그 줄도 고친다.
 
-실행: python docs/design/tools/build_event_dictionary.py   (저장소 뿌리에서)
+실행: python docs/design/tools/build_event_dictionary.py [출력.xlsx] [--facts facts.jsonl]   (저장소 뿌리에서)
+  --facts: 헤드리스 러너(-facts 1)가 쓴 사실 기록. 사건마다 실측을 요약해 docs/design/event-measure.json에 쓰고 시트에 넣는다.
+           주지 않으면 그 요약 파일을 다시 읽는다(18.5 사건 보기와 실측).
 """
 import json
 import re
 import sys
-from collections import OrderedDict, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 from pathlib import Path
 
 import openpyxl
+import openpyxl.worksheet.datavalidation
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA = ROOT / "Assets" / "StreamingAssets" / "Data"
 XLSX = ROOT / "docs" / "design" / "talehold-events.xlsx"
-SHEETS = ["사전·상태", "사전·조건", "사전·사건", "사전·점검"]
+SHEETS = ["사건 보기", "사전·사건", "사전·상태", "사전·조건", "사전·점검", "사전·한 줄", "사전·실측"]
+MEASURE = ROOT / "docs" / "design" / "event-measure.json"
 
 
 def load(name):
@@ -162,7 +166,7 @@ FACT_NAMES = {"Shirked": "태업", "Broke": "빈털터리", "WageArrearsStarted"
               "WoundFestering": "상처가 덧남", "Recovered": "나음", "Treated": "치료받음", "WorkedTogetherTrust": "함께 일하며 믿게 됨",
               "SeatTaken": "단골 자리 빼앗김", "ObservedInjury": "부상을 알아챔", "HeroicMoment": "영웅의 순간",
               "Rescue": "구원", "WaveDefended": "웨이브 막음", "WaveFallen": "웨이브 함락", "FoughtTogether": "함께 싸움",
-              "Backstory": "시작 사연", "Deserted": "탈영해 떠남", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
+              "Backstory": "시작 사연", "Deserted": "탈영해 떠남", "SocialContext": "대화의 계기(앞선 대화·관계)", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
               "brawl": "주먹다짐", "argue": "언쟁"}
 
 
@@ -204,8 +208,8 @@ SUBS = [
     (r"price\('(\w+)'\)", lambda m: {"drink": "술값", "meal": "밥값"}.get(m[1], m[1] + " 값")),
     (r"count\('(\w+)'(?:\s*,\s*(\d+))?\)", lambda m: COUNT.get(m[1], m[1]).replace("가까이에", f"{m[2]}칸 안에" if m[2] else "가까이에")),
     (r"daysSince\('(\w+)'\)", lambda m: f"'{m[1]}' 뒤 일수"),
-    (r"\b(\w+)\.skill\.(\w+)\.interest\b", lambda m: f"{R(m[1])}의 {SKILL.get(m[2], m[2])} 관심"),
-    (r"\b(\w+)\.skill\.(\w+)\b", lambda m: f"{R(m[1])}의 {SKILL.get(m[2], m[2])} 기술"),
+    (r"\b(\w+)\.skill\.(\w+)\.interest\b", lambda m: f"{R(m[1])}의 {SKILL.get(m[2], '직무')} 관심"),
+    (r"\b(\w+)\.skill\.(\w+)\b", lambda m: f"{R(m[1])}의 {SKILL.get(m[2], '직무')} 기술"),
     (r"\b(\w+)\.need\.(\w+)\b", lambda m: f"{R(m[1])}의 {NEED.get(m[2], m[2])} 욕구"),
     (r"\b(\w+)\.stat\.(\w+)\b", lambda m: f"{R(m[1])}의 {STAT.get(m[2], m[2])}"),
     (r"\bfortress\.(\w+)\b", lambda m: {"cohesion": "요새 결속", "mood": "요새 분위기", "support": "요새 지지", "tension": "종족 긴장", "food": "요새 식량"}.get(m[1], m[1])),
@@ -486,8 +490,6 @@ for a in ACTIONS:
     if a.get("logImportance"):
         effects.append(f"사실을 남김(중요도 {a['logImportance']})")
         writes.add(ensure_fact(aid, ACT_NAME[aid]))
-    if aid.startswith("L1_"):
-        writes |= {ensure_fact("Shirked", "태업")}
     trig = "결정 시점(행동 끝·30분 재평가·욕구가 위급으로 떨어짐)" if a["category"] != "battle" else "전투 스텝마다"
     roles = "나" + (f" → 대상: {SELECTOR_KO.get(sel, sel)}" if sel else "")
     ev(aid, ACT_NAME[aid], "행동", CAT_OF_ACTION.get(a["category"], a["category"]), trig, roles,
@@ -590,6 +592,9 @@ for x in INTERACTIONS:
         if esc.get("traitMultipliers"):
             c += " × 성격 " + mults(esc["traitMultipliers"], TRAIT) + "(양쪽)"
             rp |= {"trait." + t for t in esc["traitMultipliers"]}
+        if esc.get("motiveMultipliers"):
+            c += " × 앙금 " + " · ".join(f"(1 + {v:g} × {MOT[k]} 강도/100)" for k, v in esc["motiveMultipliers"].items()) + "(둘 중 큰 쪽)"
+            rp |= {"motive." + k for k in esc["motiveMultipliers"]}
         cond = []
         if esc.get("previousFailureHours"):
             cond.append(f"같은 쌍이 {esc['previousFailureHours']}시간 안에 이미 실패")
@@ -600,7 +605,8 @@ for x in INTERACTIONS:
         if cond:
             c += "\n문: " + " 그리고 ".join(cond)
         branches.append(br(f"번짐 → {INTER_NAME.get(esc['to'])}", c, [f"→ 상호작용 '{INTER_NAME.get(esc['to'])}'"], {"→" + esc["to"]}))
-        flags.add("번짐 확률 고정(성격만)")
+        if not esc.get("motiveMultipliers"):
+            flags.add("번짐 확률 고정(성격만)")
     gate = []
     if x.get("selectable", True):
         gate.append("사교 행동(L7) 중, 상대가 말 걸 수 있는 상태")
@@ -625,7 +631,7 @@ STY = B["storyteller"]
 EFF_RULES = [
     (r"relation\(\s*(\w+)\s*,\s*(\w+)\s*\)\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"{R(m[1])}→{R(m[2])} {AXIS[m[3]]} {m[4][0]}{m[5]}", ["relation." + m[3]])),
     (r"(\w+)\.need\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"{R(m[1])} {NEED[m[2]]} {m[3][0]}{m[4]}", ["need." + m[2]])),
-    (r"(\w+)\.skill\.(\w+)\.interest\s*=\s*'(\w+)'", lambda m: (f"{R(m[1])} {SKILL[m[2]]} 관심 → {m[3]}", ["interest"])),
+    (r"(\w+)\.skill\.(\w+)\.interest\s*=\s*'(\w+)'", lambda m: (f"{R(m[1])} {SKILL.get(m[2], '직무')} 관심 → {m[3]}", ["interest"])),
     (r"(\w+)\.(stress|loyalty|mood|fame)\s*([+-]=)\s*([\d.]+)(?:\s*\((\w+)\))?", lambda m: (f"{R(m[1])} {PROP.get(m[2], m[2])} {m[3][0]}{m[4]}" + (f" ({m[5]})" if m[5] else ""), ["moodFactor.(사건)" if m[2] == "mood" else m[2]] + (["mood"] if m[2] == "mood" else []))),
     (r"addMemory\(\s*(\w+)\s*,\s*'(\w+)'\s*(?:,\s*(\w+))?\)", lambda m: (f"{R(m[1])} 기억 '{MEM[m[2]]}'" + (f"({R(m[3])})" if m[3] else ""), ["memory." + m[2]])),
     (r"fortress\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"요새 {m[1]} {m[2][0]}{m[3]}", ["fortress." + m[1]])),
@@ -1188,7 +1194,7 @@ GROUP = Border(top=Side(style="medium", color="FF8090A0"))
 FILLS = {"있음": "FFE8F5E9", "계획": "FFFFF8E1", "죽은 조건": "FFFFEBEE", "실행 없음": "FFFFEBEE", "막다른 상태": "FFFFF3E0", "끝나는 사건": "FFFFF3E0",
          "사건을 열지 못함": "FFFFFDE7",
          "정의만 있음": "FFFFEBEE", "고정 판정": "FFE3F2FD", "근거 약한 문": "FFF3E5F5",
-         "물을 수 없는 조건": "FFFCE4EC", "효과 없는 상태": "FFF5F5F5", "번짐 확률 고정(성격만)": "FFE3F2FD", "ID 분기": "FFF3E5F5"}
+         "물을 수 없는 조건": "FFFCE4EC", "실측 0": "FFFFEBEE", "효과 없는 상태": "FFF5F5F5", "번짐 확률 고정(성격만)": "FFE3F2FD", "ID 분기": "FFF3E5F5"}
 
 
 def sheet(wb, title, headers, widths, rows, fill_col=None, group_col=None):
@@ -1219,7 +1225,140 @@ def sheet(wb, title, headers, widths, rows, fill_col=None, group_col=None):
     return ws
 
 
-def build(path=XLSX):
+# ---------------------------------------------------------------- 실측 (18.5)
+
+OWN_FACT_KINDS = ("행동", "상호작용", "스토리렛", "결정")
+
+
+def obs_keys(e):
+    """이 사건이 일어났다고 셀 사실 종류. 여러 사건이 함께 쓰는 사실(동기 생김·라벨 바뀜 등)은 빼고 이 사건만의 사실만 센다."""
+    if e["kind"] == "행동":
+        a = next((x for x in ACTIONS if x["id"] == e["id"]), {})
+        # 중요도가 있는 행동만 결정 사실을 남긴다. 전투 행동은 전투 사실(구원 등)로 남아 코드 규칙 줄에서 센다.
+        return {e["id"]} if a.get("logImportance") and a.get("category") != "battle" else set()
+    if e["kind"] in OWN_FACT_KINDS:
+        return {e["id"]}
+    keys = set()
+    for b in e["branches"]:
+        for k in b["writes"]:
+            if k.startswith("fact.") and len(writers.get(k, [])) == 1:
+                keys.add(k[5:])
+    return keys
+
+
+def fact_label(st_):
+    e = event_by_id.get(st_) or event_by_id.get("CMD:" + st_)
+    if e:
+        return e["name"]
+    s = STATE.get("fact." + st_)
+    return s["name"] if s else st_
+
+
+def summarize_facts(path):
+    meta, facts, by_st = None, {}, defaultdict(list)
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            j = json.loads(line)
+            if "meta" in j:
+                meta = j
+                continue
+            facts[(j["s"], j["id"])] = j
+            by_st[j["st"]].append(j)
+    seeds = (meta or {}).get("seeds") or max([j["s"] for j in facts.values()] or [1])
+    depth_memo = {}
+
+    def depth(j):
+        key = (j["s"], j["id"])
+        if key in depth_memo:
+            return depth_memo[key]
+        depth_memo[key] = 0
+        best = 0
+        for c in j["c"]:
+            p = facts.get((j["s"], c[0]))
+            if p:
+                best = max(best, 1 + depth(p))
+        depth_memo[key] = best
+        return best
+
+    def chain(j):
+        out, cur, seen = [], j, set()
+        while cur and len(out) < 6 and (cur["s"], cur["id"]) not in seen:
+            seen.add((cur["s"], cur["id"]))
+            day, hour = cur["t"] // 1440 + 1, cur["t"] % 1440 // 60
+            out.append(f"[{day}일 {hour}시] " + (cur.get("tx") or fact_label(cur["st"])))
+            nxt = None
+            for c in cur["c"]:  # 가장 깊은 원인을 따라간다
+                p = facts.get((cur["s"], c[0]))
+                if p and (nxt is None or depth(p) > depth(nxt)):
+                    nxt = p
+            cur = nxt
+        return out
+
+    def motive_hits(e):
+        # 동기 생김 줄 (M:종류<계기): 그 종류의 '동기 생김' 사실 가운데 이 계기 사실이 원인인 것 (18.5)
+        mid, src = e["id"][2:].split("<", 1)
+        formed = [j for j in by_st.get("MotiveFormed", []) if j.get("tk") == "log.motive.formed." + mid]
+        fact_srcs = {s.get("fact") for m_ in MOTIVES if m_["id"] == mid for s in m_.get("sources", []) if s.get("fact")}
+        def cause_sts(j):
+            return {facts[(j["s"], c[0])]["st"] for c in j["c"] if (j["s"], c[0]) in facts}
+        if src in fact_srcs:
+            return [j for j in formed if src in cause_sts(j)]
+        return [j for j in formed if not (cause_sts(j) & fact_srcs)]  # 기억 계기: 사실 계기가 원인이 아닌 것
+
+    events = {}
+    for e in EVENTS:
+        if e["kind"] == "동기" and re.fullmatch(r"M:\w+<\w+", e["id"]):
+            keys = {"MotiveFormed"}
+            hits = motive_hits(e)
+        else:
+            keys = obs_keys(e)
+            hits = [j for k in sorted(keys) for j in by_st.get(k, [])]
+        top = Counter()
+        for j in hits:
+            for c in j["c"]:
+                p = facts.get((j["s"], c[0]))
+                top[(fact_label(p["st"]) if p else "(기록 밖)") + ("·성주" if c[1] == "Command" else "")] += 1
+        example = max(hits, key=lambda j: (depth(j), -j["s"], -j["id"])) if hits else None
+        events[e["id"]] = {
+            "keys": sorted(keys), "n": len(hits), "perRun": round(len(hits) / seeds, 2),
+            "noCause": round(sum(1 for j in hits if not j["c"]) / len(hits), 2) if hits else None,
+            "top": [[k, v] for k, v in sorted(top.items(), key=lambda kv: (-kv[1], kv[0]))[:5]],
+            "example": chain(example) if example else [],
+        }
+    return {"meta": meta, "events": dict(sorted(events.items()))}
+
+
+def load_measure(facts_path=None):
+    if facts_path:
+        m = summarize_facts(facts_path)
+        MEASURE.write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
+        return m
+    if MEASURE.exists():
+        return json.loads(MEASURE.read_text(encoding="utf-8"))
+    return None
+
+
+def measure_text(m, eid):
+    """사건 하나의 실측 세 칸: 요약, 흔한 직접 원인, 원인 사슬 예시."""
+    if not m:
+        return "실측 없음 (헤드리스 -facts 1 → 도구 --facts)", "", ""
+    x = m["events"].get(eid)
+    if not x:
+        return "실측 없음 (이 사건은 측정 뒤에 생겼다)", "", ""
+    if not x["keys"]:
+        return "셀 수 없다 (이 사건만의 사실을 남기지 않는다: 중요도 없는 행동·전투 행동·다른 사건과 같은 사실)", "", ""
+    head = f"런당 {x['perRun']}번 (모두 {x['n']}번)"
+    if x["keys"] == ["MotiveFormed"]:
+        head += f" · 강도가 {B['motives']['formedFactAt']}을 넘어 '동기 생김' 사실이 된 것만 센다"
+    if x["noCause"] is not None:
+        head += f" · 원인 없는 사실 {round(x['noCause'] * 100)}%"
+    top = " · ".join(f"{k} {v}" for k, v in x["top"]) or "(직접 원인 없음)"
+    return head, top, "\n  ← ".join(x["example"])
+
+
+def build(path=XLSX, measure=None):
     wb = openpyxl.load_workbook(path)
     for s in SHEETS:
         if s in wb.sheetnames:
@@ -1295,15 +1434,107 @@ def build(path=XLSX):
                                   "판정 갈래", "갈래 확률", "결과", "바뀌는 상태 키", "다음 사건(이 결과를 문으로 읽음)", "상태", "점검", "출처"],
                [16, 20, 10, 8, 18, 28, 40, 48, 16, 30, 44, 30, 40, 7, 14, 20], erows, fill_col=13, group_col=0)
 
-    crow = [[c[0], c[1], c[2], c[3]] for c in sorted(CHECKS, key=lambda c: list(FILLS).index(c[0]) if c[0] in FILLS else 99)]
+    checks = list(CHECKS)
+    if measure:
+        mm = measure.get("meta") or {}
+        cond = f"봇 {mm.get('bot')} · 시드 {mm.get('seeds')} · {mm.get('days')}일"
+        for e in EVENTS:
+            x = measure["events"].get(e["id"])
+            if x and x["keys"] and x["n"] == 0 and e["kind"] not in ("흐름", "성주 손잡이", "동기") and e["status"] == "있음":
+                checks.append(("실측 0", e["id"], f"{e['name']}: 측정({cond})에서 한 번도 일어나지 않았다", "문이 너무 좁은지, 계기가 오는지 본다(사건 보기의 앞 사건)"))
+    crow = [[c[0], c[1], c[2], c[3]] for c in sorted(checks, key=lambda c: list(FILLS).index(c[0]) if c[0] in FILLS else 99)]
     sheet(wb, "사전·점검", ["종류", "대상", "내용", "고칠 방향"], [16, 26, 80, 50], crow, fill_col=0, group_col=0)
+
+    # ---- 사전·실측
+    mrows = []
+    mm = (measure or {}).get("meta") or {}
+    cond = f"봇 {mm.get('bot')} · 시드 {mm.get('seeds')} · {mm.get('days')}일 · {mm.get('campaign')}" if measure else ""
+    for e in sorted(EVENTS, key=lambda e: e["id"]):
+        head, top, ex = measure_text(measure, e["id"])
+        x = (measure or {}).get("events", {}).get(e["id"]) or {}
+        mrows.append([e["id"], e["name"], e["kind"], ", ".join(x.get("keys", [])), x.get("perRun"), head, top, ex.replace("\\n", "\n"), cond])
+    sheet(wb, "사전·실측", ["ID", "이름", "종류", "센 사실", "런당 횟수", "요약", "흔한 직접 원인(원인 사실 · 개수)", "원인 사슬 예시(가장 긴 실제 사슬)", "측정 조건"],
+          [16, 22, 10, 18, 9, 30, 44, 80, 26], mrows, group_col=2)
+
+    # ---- 사전·한 줄: 사건 보기가 읽는 표
+    check_of = defaultdict(list)
+    for c in checks:
+        check_of[c[1]].append(c[0])
+
+    def before(e):
+        lines = []
+        for tag, keys in (("문", sorted(e["reads_gate"])), ("확률", sorted(e["reads_prob"] - e["reads_gate"]))):
+            for k in keys:
+                ws_ = [w for w in writers.get(k, []) if w["id"] != e["id"]]
+                main = [w for w in ws_ if w["kind"] != "흐름"] or ws_
+                nm = STATE.get(k, {}).get("name", k)
+                origin = STATE.get(k, {}).get("origin", "")
+                src = ", ".join(sorted({w["name"] + ("(계획)" if w["status"] != "있음" else "") for w in main})[:6]) + (f" 외 {len(main) - 6}" if len(main) > 6 else "")
+                lines.append(f"[{tag}] {nm} ← " + (src or f"({origin}에 정해짐)" if origin != "변함" else src or "(바꾸는 사건 없음 — 죽은 조건)"))
+        return "\n".join(lines)
+
+    orow = []
+    labels = []
+    for e in sorted(EVENTS, key=lambda e: (e["kind"], e["name"])):
+        lab = f"{e['name']} ({e['id']})"
+        labels.append(lab)
+        branches = "\n".join(f"▸ {b['name']} — {b['chance']}\n    " + "; ".join(b["effects"]) for b in e["branches"])
+        nexts = sorted({n for b in e["branches"] for n in next_events(e, b)})
+        head, top, ex = measure_text(measure, e["id"])
+        orow.append([lab, e["id"], e["name"], f"{e['kind']} · {e['cat']} · {e['status']}", e["trigger"], e["roles"],
+                     "\n".join(e["gate"]) if isinstance(e["gate"], list) else e["gate"], e["prob"], branches, before(e), ", ".join(nexts),
+                     ", ".join(sorted(set(check_of.get(e["id"], [])))) or "—", head, top, ex.replace("\\n", "\n"), e["source"]])
+    sheet(wb, "사전·한 줄", ["고르기", "ID", "이름", "종류 · 범주 · 상태", "계기", "배역", "문", "확률 식", "판정 갈래와 결과", "앞 사건(이 사건이 읽는 상태 ← 그 상태를 바꾸는 사건)",
+                            "다음 사건", "점검", "실측", "흔한 직접 원인", "원인 사슬 예시", "출처"],
+          [30, 16, 20, 20, 18, 28, 40, 44, 50, 60, 40, 16, 26, 36, 60, 20], orow)
+
+    # ---- 사건 보기
+    if "사건 보기" in wb.sheetnames:
+        del wb["사건 보기"]
+    v = wb.create_sheet("사건 보기")
+    v["A1"] = "사건 보기 — B3에서 사건을 고르면 아래가 바뀐다 (18.5)"
+    v["A1"].font = Font(bold=True, size=13)
+    v["A3"], v["B3"] = "사건", next((l for l in labels if "(X4_Desert)" in l), labels[0])
+    v["A3"].font = Font(bold=True)
+    v["B3"].fill = PatternFill("solid", fgColor="FFFFF8E1")
+    v["B3"].font = Font(bold=True, size=12)
+    n = len(labels) + 1
+    dv = openpyxl.worksheet.datavalidation.DataValidation(type="list", formula1=f"='사전·한 줄'!$A$2:$A${n}", allow_blank=False)
+    dv.error, dv.errorTitle = "목록에서 사건을 고르세요", "사건 보기"
+    v.add_data_validation(dv)
+    dv.add("B3")
+    fields = [("종류 · 범주 · 상태", "D"), ("계기 (언제 검사하나)", "E"), ("배역 (누가 → 누구에게)", "F"), ("문 (하나라도 거짓이면 안 일어남)", "G"),
+              ("확률 식 (문을 통과한 뒤)", "H"), ("판정 갈래와 결과", "I"), ("앞 사건 (이 사건을 부를 수 있는 것)", "J"), ("다음 사건 (결과를 문으로 읽음)", "K"),
+              ("점검", "L"), ("실측", "M"), ("흔한 직접 원인", "N"), ("실제 원인 사슬 예시", "O"), ("출처", "P")]
+    heights = {"G": 90, "H": 110, "I": 150, "J": 200, "K": 60, "N": 45, "O": 120, "F": 45}
+    for i, (title, col) in enumerate(fields):
+        r = 5 + i
+        v.cell(r, 1, title).font = Font(bold=True)
+        v.cell(r, 1).alignment = WRAP
+        c = v.cell(r, 2, f"=IFERROR(INDEX('사전·한 줄'!${col}:${col},MATCH($B$3,'사전·한 줄'!$A:$A,0))&\"\",\"\")")
+        c.alignment = WRAP
+        v.row_dimensions[r].height = heights.get(col, 30)
+    v.cell(5 + len(fields) + 1, 1, "읽는 법").font = Font(bold=True)
+    v.cell(5 + len(fields) + 1, 2, "앞 사건의 [문] 줄이 이 사건의 근거다. 그 상태를 바꾸는 사건이 먼저 일어나야 이 사건이 열린다. "
+                                    "실측은 헤드리스로 실제로 일어난 기록이고, 원인 사슬은 게임의 [왜?]가 따라가는 것과 같은 원인 링크다. "
+                                    "실측이 0이면 문이 너무 좁거나 계기가 오지 않는다.").alignment = WRAP
+    v.row_dimensions[5 + len(fields) + 1].height = 60
+    v.column_dimensions["A"].width = 26
+    v.column_dimensions["B"].width = 120
+    v.freeze_panes = "A4"
+
+    # 시트 순서: 기존 시트 뒤에 사건 보기, 사전·*
+    for name in SHEETS:
+        if name in wb.sheetnames:
+            wb.move_sheet(name, offset=len(wb.sheetnames) - 1 - wb.sheetnames.index(name))
 
     how = wb["읽는 법"]
     for row in how.iter_rows(min_row=1):
         if row[0].value == "사전":
             how.delete_rows(row[0].row)
             break
-    how.append(["사전", "사전·상태·조건·사건·점검 네 시트는 게임 데이터에서 자동으로 만든다(docs/design/tools/build_event_dictionary.py, 명세 18.5). 손으로 고치지 말고 데이터나 도구를 고친 뒤 다시 돌린다. "
+    how.append(["사전", "사건 보기와 사전·* 시트는 게임 데이터(와 헤드리스 실측 요약 docs/design/event-measure.json)에서 자동으로 만든다(docs/design/tools/build_event_dictionary.py, 명세 18.5). 손으로 고치지 말고 데이터나 도구를 고친 뒤 다시 돌린다. "
+                        "사건 보기 B3에서 사건을 고르면 조건·확률·결과·앞뒤 사건·실측이 나온다. "
                         "사건 한 줄 = 계기 → 배역 → 문(근거, 하나라도 거짓이면 안 일어남) → 확률 식 → 판정 갈래 → 결과(상태 키) → 다음 사건. 사전·점검이 막다른 상태·죽은 조건·고정 판정·물을 수 없는 조건을 모은다."])
     how.cell(how.max_row, 2).alignment = WRAP
     wb.calculation.fullCalcOnLoad = True
@@ -1314,9 +1545,15 @@ def build(path=XLSX):
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else XLSX
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out", nargs="?", default=str(XLSX))
+    ap.add_argument("--facts", default=None)
+    args = ap.parse_args()
+    out = Path(args.out)
     if out != XLSX:
         import shutil
         shutil.copy(XLSX, out)
-    n = build(out)
-    print(f"상태 {n[0]} · 조건 {n[1]} · 사건 줄 {n[2]} (사건 {len(EVENTS)}) · 점검 {n[3]} → {out}")
+    measure = load_measure(args.facts)
+    n = build(out, measure)
+    print(f"상태 {n[0]} · 조건 {n[1]} · 사건 줄 {n[2]} (사건 {len(EVENTS)}) · 점검 {n[3]} · 실측 {'있음' if measure else '없음'} → {out}")

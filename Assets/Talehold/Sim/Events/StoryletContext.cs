@@ -83,7 +83,7 @@ namespace Talehold.Sim.Events
                 case "hero": return DslValue.Of(c.IsHero);
                 case "momentDays": return DslValue.Of(Heroes.MomentDays(_world, _data, c));
                 case "skill":
-                    var skill = c.Skill(path[2]);
+                    var skill = c.Skill(path[2] == DslVocabulary.JobSkill ? _data.Job(c.JobId ?? JobKinds.None)?.Skill : path[2]);
                     if (path.Count == 4)
                         return DslValue.Of(skill == null ? "none" : skill.Interest == InterestLevel.Passion ? "passion" : skill.Interest == InterestLevel.Interest ? "interest" : "none");
                     return DslValue.Of(skill?.Level ?? 0);

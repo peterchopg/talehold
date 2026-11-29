@@ -245,7 +245,7 @@ namespace Talehold.Sim.Social
                     ? LatestBetween(world, self, target, esc.PreviousFailureHours, e => e.Id.Value < fact.entry.Id.Value &&
                         (IsRepair(e) || e.SubType == kind.Id))
                     : null;
-                float chance = esc.Chance * TraitProduct(self, esc.TraitMultipliers) * TraitProduct(target, esc.TraitMultipliers);
+                float chance = EscalateChance(self, target, esc);
                 bool hasPriorFailure = previous != null && previous.SubType == kind.Id && Failed(previous)
                     && now - previous.Tick >= kind.DurationMinutes;
                 if ((esc.PreviousFailureHours <= 0f || hasPriorFailure) && rng.NextDouble() < chance)
@@ -532,6 +532,20 @@ namespace Talehold.Sim.Social
             c.BusyUntilTick = until;
             c.Move.Clear();
             c.Activity = Activity.Socializing;
+        }
+
+        /// <summary>번질 확률 (05 5.3): 기본 × 양쪽 성격 배수 × 둘 사이 동기(앙금) 배수.</summary>
+        public float EscalateChance(Character self, Character target, EscalateDef esc)
+        {
+            float chance = esc.Chance * TraitProduct(self, esc.TraitMultipliers) * TraitProduct(target, esc.TraitMultipliers);
+            float max = _data.Balance.Motives.MaxIntensity;
+            foreach (var kv in esc.MotiveMultipliers)
+            {
+                float a = self.Motives.Find(kv.Key, target.Id)?.Intensity ?? 0f;
+                float b = target.Motives.Find(kv.Key, self.Id)?.Intensity ?? 0f;
+                chance *= 1f + kv.Value * Math.Max(a, b) / Math.Max(1f, max);
+            }
+            return chance;
         }
 
         float TraitProduct(Character c, Dictionary<string, float> multipliers)

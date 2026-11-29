@@ -42,11 +42,11 @@
     "id": "found_calling",
     "category": "personal",
     "trigger": { "type": "hourly" },
-    "roles": [ { "name": "worker", "filter": "self.job == 'farmer' && self.skill.farming.interest == 'none' && self.mood >= 0" } ],
+    "roles": [ { "name": "worker", "filter": "self.job != 'none' && self.skill.job >= 2 && self.skill.job.interest == 'none' && self.mood >= 0" } ],
     "weight": 1,
     "cooldownDays": 90,
     "cooldownScope": "perRole:worker",
-    "effects": [ "worker.skill.farming.interest = 'interest'", "worker.mood += 5 (2d)" ],
+    "effects": [ "worker.skill.job.interest = 'interest'", "worker.mood += 5 (2d)" ],
     "log": { "importance": 3 }
   },
   {

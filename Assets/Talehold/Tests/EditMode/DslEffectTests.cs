@@ -169,6 +169,13 @@ namespace Talehold.Tests
             Apply(s, "learner.skill.craft.interest = 'passion'");
             Assert.AreEqual(InterestLevel.Passion, learner.Skill("craft").Interest);
 
+            // 기술 자리 job = 지금 직무 기술 (05 5.7, 2026-11-30): 직무 ID로 분기하지 않는다
+            string jobSkill = _data.Job(learner.JobId).Skill;
+            Apply(s, "learner.skill.job.interest = 'interest'");
+            Assert.AreEqual(InterestLevel.Interest, learner.Skill(jobSkill).Interest);
+            Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(System.IO.File.ReadAllText(System.IO.Path.Combine(UnityEngine.Application.streamingAssetsPath, "Data", "storylets", "w6.json")), @"\.job == '(?!none)"),
+                "스토리렛이 직무 ID로 분기하지 않는다 (CLAUDE.md 규칙 12)");
+
             Apply(s, "learner.need.social = 150");
             Assert.AreEqual(Character.NeedMax, learner.Need(NeedIds.Social), "0~100으로 자른다");
 

@@ -173,7 +173,7 @@ namespace Talehold.Sim.AI
 
             var def0 = _candidates.First(d => d.Id == chosen.ActionId);
             if (workSlot && workCandidate && !IsWork(def0) && !def0.ShirkExempt && !_data.Balance.Grievance.ExemptActivities.Contains(def0.Exec.Activity))
-                Shirk(world, c, trace, def0, grievances ?? Grievance.Items(world, c, _data));
+                Shirk(world, c, trace, def0, grievances ?? Grievance.Items(world, c, _data), chosen);
             if (def0 == current && Nullable.Equals(chosen.FarmTask, c.Action.FarmTask))
             {
                 c.Action.NextReevalTick = now + _b.ReevaluateMinutes;
@@ -222,7 +222,7 @@ namespace Talehold.Sim.AI
         /// 태업 (04 4.9): 근무 시간에 직무 대신 면제가 아닌 행동을 골랐다. 하루 처음이면 사실(원인 = 불만 출처),
         /// 충성 −shirkLoyalty × R, 불만이 크면 "하기 싫은 일" 기분 요인. 결정 기록에는 늘 거부 표시.
         /// </summary>
-        void Shirk(World world, Character c, DecisionTrace trace, ActionDef chosen, List<GrievanceItem> items)
+        void Shirk(World world, Character c, DecisionTrace trace, ActionDef chosen, List<GrievanceItem> items, ActionScore score)
         {
             trace.Flags |= DecisionFlags.Refusal;
             int day = world.Clock.Day;
@@ -238,6 +238,11 @@ namespace Talehold.Sim.AI
                 if (i.Source.Value != 0 && !causes.Exists(x => x.Entry == i.Source))
                     causes.Add(new Log.CauseCandidate(i.Source, Log.CauseKind.Condition, i.Value, i.Label));
             }
+            // 그 결정 (04 4.9): 직무 대신 고른 행동을 이기게 한 원인. 둘 다 없으면 지금 직무를 배치한 명령 (18.5 실측)
+            foreach (var x in DecisionCauses.Build(world, c, score, chosen))
+                if (!causes.Exists(y => y.Entry == x.Entry)) causes.Add(x);
+            if (causes.Count == 0 && c.JobChangeFact.IsValid)
+                causes.Add(new Log.CauseCandidate(c.JobChangeFact, Log.CauseKind.Condition, 1f));
             var fact = world.Log.Record(now, Log.LogType.Decision, "Shirked", g.ShirkImportance, new[] { c.Id }, causes,
                 textKey: "log.grievance.Shirked", textArgs: new[] { c.Name, reasons.Count > 0 ? string.Join(", ", reasons) : _data.Strings.Get("grievance.none") });
             c.LoyaltyTrack.Change(fact.Id, -g.ShirkLoyalty * Grievance.Resist(c, _data), now);

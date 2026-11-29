@@ -61,6 +61,8 @@ namespace Talehold.Data
         public float Chance { get; set; }
         public string Condition { get; set; }
         public Dictionary<string, float> TraitMultipliers { get; set; } = new Dictionary<string, float>();
+        /// <summary>동기 → 계수 (05 5.3, 2026-11-30): 확률 × (1 + 계수 × 강도/최대 강도). 강도는 두 사람이 서로에게 가진 것 중 큰 값.</summary>
+        public Dictionary<string, float> MotiveMultipliers { get; set; } = new Dictionary<string, float>();
         /// <summary>true면 성공했을 때 번진다(폭발). 기본은 실패했을 때(언쟁).</summary>
         public bool OnSuccess { get; set; }
         public float PreviousFailureHours { get; set; }

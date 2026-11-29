@@ -91,7 +91,7 @@ namespace Talehold.Data.Dsl
             }
             if (s.Count == 4 && s[1] == "skill" && s[3] == "interest")
             {
-                if (!_skills.Contains(s[2])) p.Add($"없는 기술 '{s[2]}'");
+                if (!_skills.Contains(s[2]) && s[2] != DslVocabulary.JobSkill) p.Add($"없는 기술 '{s[2]}'");
                 if (e.Op != DslEffectOp.Set) p.Add("관심도는 =로만 정합니다");
                 if (lit.Kind != DslKind.String || !InterestValues.Contains(lit.Text)) p.Add($"관심도는 {string.Join("·", InterestValues)} 중 하나여야 합니다");
                 return;
