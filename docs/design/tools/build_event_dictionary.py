@@ -166,7 +166,7 @@ FACT_NAMES = {"Shirked": "태업", "Broke": "빈털터리", "WageArrearsStarted"
               "WoundFestering": "상처가 덧남", "Recovered": "나음", "Treated": "치료받음", "WorkedTogetherTrust": "함께 일하며 믿게 됨",
               "SeatTaken": "단골 자리 빼앗김", "ObservedInjury": "부상을 알아챔", "HeroicMoment": "영웅의 순간",
               "Rescue": "구원", "WaveDefended": "웨이브 막음", "WaveFallen": "웨이브 함락", "FoughtTogether": "함께 싸움",
-              "Backstory": "시작 사연", "Deserted": "탈영해 떠남", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
+              "Backstory": "시작 사연", "Deserted": "탈영해 떠남", "SocialContext": "대화의 계기(앞선 대화·관계)", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
               "brawl": "주먹다짐", "argue": "언쟁"}
 
 
