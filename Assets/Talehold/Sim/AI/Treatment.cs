@@ -118,7 +118,11 @@ namespace Talehold.Sim.AI
                 patient.InjuryUntil = Math.Min(patient.InjuryUntil, now + (long)b.LightTreatedDays * SimClock.MinutesPerDay);
             else
             {
-                if (patient.Injury == InjuryLevel.Dying) patient.DownWitnesses.Clear(); // 살아났다
+                if (patient.Injury == InjuryLevel.Dying)
+                {
+                    patient.DownWitnesses.Clear(); // 살아났다
+                    Combat.PermanentInjury.Roll(world, data, patient, b.PermanentDyingSurvived, patient.InjuryFact); // 빈사에서 살아남 (03 3.9)
+                }
                 patient.Injury = InjuryLevel.Severe;
                 patient.InjuryUntil = now + (long)aftermath.SevereDays * SimClock.MinutesPerDay;
                 patient.InjuryCheckAt = now + (long)(b.ComplicationHours * SimClock.MinutesPerHour);

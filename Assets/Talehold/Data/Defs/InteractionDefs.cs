@@ -134,6 +134,12 @@ namespace Talehold.Data
         public int TeachSkillGap { get; set; } = 3;
         public float FrictionChance { get; set; } = 0.1f;
         public float FrictionAffinityAtMost { get; set; } = -10f;
+        /// <summary>원인이 이끄는 확률 (05 5.4, 2026-11-30): 잡담 × (1 + 이 값 × 평균 호감/100).</summary>
+        public float ChatAffinityWeight { get; set; }
+        /// <summary>가르침 × (1 + 이 값 × 배우는 쪽→가르치는 쪽 존경/100).</summary>
+        public float TeachRespectWeight { get; set; }
+        /// <summary>마찰 × (1 + 이 값 × 시작하는 쪽→상대 앙금 강도/100).</summary>
+        public float FrictionGrudgeWeight { get; set; }
         public float CollaborationBadAffinityAtMost { get; set; } = -20f;
         public float CollaborationBadFactor { get; set; } = 0.9f;
         // 함께 일하며 믿게 됨 (05 5.4, 2026-11-25)

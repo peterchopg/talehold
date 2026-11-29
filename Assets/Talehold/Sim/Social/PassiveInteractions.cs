@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
@@ -69,20 +70,21 @@ namespace Talehold.Sim.Social
                     TrustFromWork(world, a, b);
                 if (world.Interactions.Today(a.Id, b.Id) >= _data.Balance.Interactions.DailyPairCap) continue;
 
+                var (chat, teach, friction) = Chances(world, a, b);
                 double r = rng.NextDouble();
-                if (r < _b.ChatChance)
+                if (r < chat)
                 {
                     _interactions.ApplyOutcome(world, a, b, _chat, success: true);
                 }
-                else if (r < _b.ChatChance + _b.TeachChance)
+                else if (r < chat + teach)
                 {
                     var (teacher, learner) = TeachPair(a, b);
-                    if (teacher != null) _interactions.ApplyOutcome(world, teacher, learner, _teach, success: true);
+                    _interactions.ApplyOutcome(world, teacher, learner, _teach, success: true);
                 }
-                else if (r < _b.ChatChance + _b.TeachChance + _b.FrictionChance)
+                else if (r < chat + teach + friction)
                 {
                     var self = FrictionStarter(world, a, b);
-                    if (self != null) _interactions.ApplyOutcome(world, self, self == a ? b : a, _friction, success: true);
+                    _interactions.ApplyOutcome(world, self, self == a ? b : a, _friction, success: true);
                 }
             }
 
@@ -168,6 +170,39 @@ namespace Talehold.Sim.Social
         }
 
         /// <summary>둘의 직무 기술이 같고 수준 차이가 teachSkillGap 이상이면 (높은 쪽, 낮은 쪽).</summary>
+        /// <summary>
+        /// 함께 일하는 쌍의 잡담·가르침·마찰 확률 (05 5.4, 2026-11-30): 표의 기준 × 관계·앙금 보정.
+        /// 조건이 안 맞는 결과는 0(그 몫은 '없음'). 합이 1을 넘으면 비례로 줄인다.
+        /// </summary>
+        public (float chat, float teach, float friction) Chances(World world, Character a, Character b)
+        {
+            var ab = world.Relations.Get(a.Id, b.Id);
+            var ba = world.Relations.Get(b.Id, a.Id);
+            float meanAffinity = ((ab?.Affinity.Value ?? 0f) + (ba?.Affinity.Value ?? 0f)) / 2f;
+            float chat = Math.Max(0f, _b.ChatChance * (1f + _b.ChatAffinityWeight * meanAffinity / 100f));
+
+            float teach = 0f;
+            var (teacher, learner) = TeachPair(a, b);
+            if (teacher != null)
+            {
+                float respect = world.Relations.Get(learner.Id, teacher.Id)?.Respect.Value ?? 0f;
+                teach = Math.Max(0f, _b.TeachChance * (1f + _b.TeachRespectWeight * respect / 100f));
+            }
+
+            float friction = 0f;
+            var self = FrictionStarter(world, a, b);
+            if (self != null)
+            {
+                var other = self == a ? b : a;
+                float grudge = self.Motives.Find("grudge", other.Id)?.Intensity ?? 0f;
+                friction = _b.FrictionChance * (1f + _b.FrictionGrudgeWeight * grudge / Math.Max(1f, _data.Balance.Motives.MaxIntensity));
+            }
+
+            float sum = chat + teach + friction;
+            if (sum > 1f) { chat /= sum; teach /= sum; friction /= sum; }
+            return (chat, teach, friction);
+        }
+
         (Character teacher, Character learner) TeachPair(Character a, Character b)
         {
             string skill = _jobs[a.JobId].Skill;

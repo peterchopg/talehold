@@ -212,6 +212,7 @@ namespace Talehold.Sim.Combat
                         // 치료받지 못한 중상: 매일 사망 판정 (03 3.9)
                         if (rng.Chance(t.SevereUntreatedDailyDeath)) { Aftermath.Kill(world, _data, c, "DiedOfWounds", injuryCause); continue; }
                         c.InjuryChecks++;
+                        if (c.InjuryChecks == 1) PermanentInjury.Roll(world, _data, c, t.PermanentSevereUntreated, c.InjuryFact); // 24시간 미치료 (03 3.9)
                         if (c.InjuryChecks >= t.SevereUntreatedDays)
                         {
                             c.Injury = InjuryLevel.Light; // 버텨 냈다

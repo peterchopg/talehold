@@ -47,6 +47,12 @@ namespace Talehold.Data
     }
 
     /// <summary>traits.json 항목 (03 3.10). 특성이 영향을 줄 수 있는 지점은 이 필드들로 고정된다.</summary>
+    /// <summary>영구 부상 특성의 정의 (03 3.9).</summary>
+    public sealed class PermanentInjuryDef
+    {
+        public string Stat { get; set; }
+    }
+
     public sealed class TraitDef
     {
         public string Id { get; set; }
@@ -61,6 +67,8 @@ namespace Talehold.Data
         public float OrderObedience { get; set; } = 1f;
         /// <summary>걸음 동작 (09 9.18.3, 예: 영구 부상 limp). 없으면 보통 걸음.</summary>
         public string Gait { get; set; }
+        /// <summary>영구 부상 특성 (03 3.9): 이 특성이 붙을 때 떨어지는 능력치. 없으면 영구 부상으로 생기지 않는다.</summary>
+        public PermanentInjuryDef PermanentInjury { get; set; }
         /// <summary>종족 태도 배수 (03 3.5: 개방적 0.5, 편협 1.5).</summary>
         public float RaceAttitudeMultiplier { get; set; } = 1f;
         /// <summary>사교 대상 점수의 위로 동기 (04 4.8: 다정함 0.3). 대상 스트레스가 높을 때 더한다.</summary>

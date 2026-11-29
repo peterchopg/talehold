@@ -139,7 +139,8 @@
     "lightTreatedDays": 1,
     "severeUntreatedDailyDeath": 0.3, "severeUntreatedDays": 6,
     "severeTreatedDeathBase": 0.3, "severeTreatedDeathPerSkill": 0.025, "severeTreatedDeathMin": 0.05,
-    "complicationHours": 24
+    "complicationHours": 24,
+    "permanentSevereUntreated": 0.3, "permanentDyingSurvived": 0.25, "permanentStatDropMin": 1, "permanentStatDropMax": 3, "permanentImportance": 4
   },
   "grievance": {
     "misfitGap": 3, "misfitPerLevel": 4, "misfitMax": 12, "noInterest": 3,
@@ -351,7 +352,7 @@
     "stressedAt": 60
   },
   "passive": {
-    "chatChance": 0.3,
+    "chatChance": 0.3, "chatAffinityWeight": 0.5, "teachRespectWeight": 0.5, "frictionGrudgeWeight": 1,
     "teachChance": 0.1,
     "teachSkillGap": 3,
     "frictionChance": 0.1,
