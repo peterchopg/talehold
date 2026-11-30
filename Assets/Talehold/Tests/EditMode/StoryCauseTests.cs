@@ -162,6 +162,34 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void ArcStep_IsRecordedOnTheStoryFact()
+        {
+            Only("friendship_toast", () =>
+            {
+                var def = _data.Storylets.Single();
+                def.Arc = new StoryArcDef { Id = "test_arc", Step = 2, Final = true };
+                try
+                {
+                    var (w, cs) = Cast(304UL, 2);
+                    Character host = cs[0], guest = cs[1];
+                    At(w, 19, () =>
+                    {
+                        host.MoodFactors.Add(new MoodFactorDef { Id = "test_joy", Value = 30 }, w.Clock.Tick);
+                        w.Relations.Get(host.Id, guest.Id).Affinity.SetInitial(60f);
+                        w.Relations.Get(guest.Id, host.Id).Affinity.SetInitial(60f);
+                        w.Relations.Get(host.Id, guest.Id).Label = "friend";
+                    });
+                    var story = Facts(w, "friendship_toast").Single();
+                    Assert.AreEqual("test_arc", story.ArcId, "줄기 단계 사실은 줄기를 함께 기록한다 (12.9)");
+                    Assert.AreEqual(2, story.ArcStep);
+                    Assert.IsTrue(story.ArcFinal);
+                    StringAssert.Contains(" arc test_arc 2", StateHasher.Dump(w), "줄기는 상태 해시에 든다");
+                }
+                finally { def.Arc = null; }
+            });
+        }
+
+        [Test]
         public void LogStrings_HaveNoFixedParticleAfterANameOrNumber()
         {
             var path = Path.Combine(Application.streamingAssetsPath, "Data", "strings", "ko.json");

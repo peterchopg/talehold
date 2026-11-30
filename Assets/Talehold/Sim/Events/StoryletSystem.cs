@@ -209,6 +209,7 @@ namespace Talehold.Sim.Events
             if (fact != null && fact.Actors.Count > 0) args.Add(world.Characters.Get(fact.Actors[0])?.Name ?? "");
             var entry = world.Log.Record(now, LogType.Storylet, s.Id, s.Log.Importance, b.Order.Select(c => c.Id).ToArray(), causes,
                 textKey: s.TextKey, textArgs: args.ToArray());
+            if (s.Arc != null) { entry.ArcId = s.Arc.Id; entry.ArcStep = s.Arc.Step; entry.ArcFinal = s.Arc.Final; } // 줄기 (12.9)
 
             DslEffects.ApplyAll(s.ParsedEffects, new EffectScope(world, _data, b.Roles, entry.Id, s.Id));
             if (s.Scene.Count > 0) // 이야기 장면 (17.13). 전투 중이면 생활로 돌아와서

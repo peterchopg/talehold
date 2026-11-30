@@ -99,12 +99,14 @@ namespace Talehold.View.Front
             var picked = new List<Highlight>();
             var chained = new HashSet<EntryId>();
             var kinds = new HashSet<string>();
+            var arcs = new HashSet<string>();
             foreach (var (e, score) in scored)
             {
                 if (picked.Count >= b.Count) break;
                 var ancestors = Ancestors(world, e, b.MaxDepth);
                 if (chained.Contains(e.Id) || ancestors.Overlaps(picked.Select(p => p.Fact))) continue;
                 if (!kinds.Add(e.SubType ?? "")) continue; // 같은 종류는 한 번만: 세 줄이 서로 다른 일을 말하게
+                if (e.ArcId != null && !arcs.Add(e.ArcId)) continue; // 같은 줄기에서 하나만 (12.9)
                 picked.Add(new Highlight
                 {
                     Fact = e.Id, Face = e.Actors[0], Score = score,
@@ -121,6 +123,7 @@ namespace Talehold.View.Front
             if ((e.Flags & (LogFlags.Refusal | LogFlags.CounterTrait | LogFlags.Heroic)) != 0) score += b.Unexpected;
             if ((e.Flags & LogFlags.Underdog) != 0) score += b.Underdog;
             if ((e.Flags & LogFlags.PlayerDecision) != 0) score += b.Decision;
+            if (e.ArcFinal) score += b.ArcFinal; // 줄기의 마지막 단계 (12.9)
             return score;
         }
 

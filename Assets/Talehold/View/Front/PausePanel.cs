@@ -100,6 +100,7 @@ namespace Talehold.View.Front
 
         public void ToggleMenu()
         {
+            if (_reading != null) { _reading.Destroy(); _reading = null; _menu?.gameObject.SetActive(true); return; }
             if (_menu != null) { CloseMenu(); return; }
             if (_runner.World == null) return;
             var s = Data.Strings;
@@ -120,7 +121,7 @@ namespace Talehold.View.Front
             float y = -110;
             Row(inner, s.Get("pause.continue"), CloseMenu, true, ref y);
             Row(inner, s.Get("pause.settings") + " · " + s.Get("pause.soon"), null, false, ref y);
-            Row(inner, s.Get("pause.chronicle") + " · " + s.Get("pause.soon"), null, false, ref y); // 연대기 책은 9단계
+            Row(inner, s.Get("pause.chronicle"), OpenChronicle, true, ref y); // 지금 시점까지의 연대기 책, 읽기만 (22.9)
             Row(inner, s.Get("pause.menu"), SaveToMenu, true, ref y);
             Row(inner, s.Get("pause.quit"), SaveAndQuit, true, ref y);
         }
@@ -132,6 +133,16 @@ namespace Talehold.View.Front
             b.interactable = enabled;
             ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(400, 54));
             y -= 66;
+        }
+
+        BookView _reading;
+
+        void OpenChronicle()
+        {
+            _menu.gameObject.SetActive(false);
+            var book = ChronicleArchive.From(_runner.World, Data, System.DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+            _reading = new BookView(_root, Data, book, () => { _reading.Destroy(); _reading = null; _menu.gameObject.SetActive(true); }, "archive.back");
+            _reading.Show(0);
         }
 
         void CloseMenu()

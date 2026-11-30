@@ -118,6 +118,9 @@ namespace Talehold.Data
         public int ResumeWorried { get; set; } = 2;
         /// <summary>함락 자막이 어두워지는 초 (22.10).</summary>
         public float FallFadeSeconds { get; set; } = 2f;
+        /// <summary>연대기 "이야기들" (07 7.10 구현 규칙): 장 수와 장마다 줄 수.</summary>
+        public int ChronicleStories { get; set; } = 4;
+        public int ChronicleStoryLines { get; set; } = 6;
         public float PrologueResidentSeconds { get; set; } = 2.5f;
         public float ProloguePairSeconds { get; set; } = 4f;
         /// <summary>부임 장면: 성문에서 광장까지, 대표 인사 (22.7).</summary>
@@ -136,6 +139,8 @@ namespace Talehold.Data
         public float Unexpected { get; set; } = 3f;
         public float Underdog { get; set; } = 2f;
         public float Decision { get; set; } = 1f;
+        /// <summary>줄기 마지막 단계 사실에 더한다 (12.9).</summary>
+        public float ArcFinal { get; set; } = 2f;
         /// <summary>후보가 될 최소 중요도와 고를 개수.</summary>
         public int MinImportance { get; set; } = 2;
         public int Count { get; set; } = 3;

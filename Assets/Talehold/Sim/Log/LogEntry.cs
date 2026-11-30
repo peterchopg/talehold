@@ -63,6 +63,10 @@ namespace Talehold.Sim.Log
         /// <summary>말풍선 대사의 줄 ID (05 5.9). 상호작용 사실에만, 고를 줄이 없으면 null.</summary>
         public string LineId { get; internal set; }
         public string LineTopicTextKey { get; internal set; }
+        /// <summary>줄기 단계 스토리렛 사실의 줄기 (12.9). 단발이면 null.</summary>
+        public string ArcId { get; internal set; }
+        public int ArcStep { get; internal set; }
+        public bool ArcFinal { get; internal set; }
 
         internal LogEntry(EntryId id, long tick, LogType type, string subType, IReadOnlyList<CharacterId> actors, int importance,
             Tier tier, IReadOnlyList<CauseLink> causes, LogFlags flags, string textKey, IReadOnlyList<string> textArgs)
