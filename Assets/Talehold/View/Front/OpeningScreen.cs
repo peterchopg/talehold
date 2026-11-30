@@ -65,9 +65,32 @@ namespace Talehold.View.Front
             if (_index >= _slides.Count) { Finish(); return; }
             var slide = _slides[_index];
             _caption.text = slide.Text;
-            _back.color = slide.Diorama ? new Color(0, 0, 0, 0) : Color.black; // 마지막 장은 디오라마가 비친다
+            if (slide.Diorama) { _back.sprite = null; _back.color = new Color(0, 0, 0, 0); } // 마지막 장은 디오라마가 비친다
+            else
+            {
+                _back.sprite = MapSprite(slide.Map); // 양피지 지도 (22.4 지도 그림)
+                _back.color = Color.white;
+                _back.type = Image.Type.Simple;
+                _back.preserveAspect = false;
+            }
             _shownAt = Time.unscaledTime;
             _fade.alpha = 0;
+        }
+
+        readonly Dictionary<string, Sprite> _maps = new Dictionary<string, Sprite>();
+
+        Sprite MapSprite(string overlay)
+        {
+            if (_maps.TryGetValue(overlay, out var sprite)) return sprite;
+            var tex = OpeningMap.Texture(_data.Balance.Front.OpeningMap, overlay);
+            sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            _maps[overlay] = sprite;
+            return sprite;
+        }
+
+        void OnDestroy()
+        {
+            foreach (var s in _maps.Values) { if (s != null) { Destroy(s.texture); Destroy(s); } }
         }
 
         void Update()
