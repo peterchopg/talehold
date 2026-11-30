@@ -74,7 +74,7 @@ namespace Talehold.View.Front
             return card;
         }
 
-        static string NextLine(World world, GameData data, CampaignDef campaign, int index)
+        public static string NextLine(World world, GameData data, CampaignDef campaign, int index)
         {
             var s = data.Strings;
             var next = world.Waves.Where(w => !w.Fought).OrderBy(w => w.Tick).FirstOrDefault();
