@@ -113,6 +113,9 @@ namespace Talehold.Data
         public float OpeningFadeSeconds { get; set; } = 0.6f;
         /// <summary>장 카드의 지난 장 하이라이트 (22.8, 12.9 연대기 하이라이트 점수).</summary>
         public HighlightBalance Highlight { get; set; } = new HighlightBalance();
+        /// <summary>지난 이야기 카드 (22.9): 하이라이트를 찾을 지난 날 수, 마음에 걸리는 주민 수.</summary>
+        public int ResumeDays { get; set; } = 3;
+        public int ResumeWorried { get; set; } = 2;
         public float PrologueResidentSeconds { get; set; } = 2.5f;
         public float ProloguePairSeconds { get; set; } = 4f;
         /// <summary>부임 장면: 성문에서 광장까지, 대표 인사 (22.7).</summary>

@@ -81,6 +81,9 @@ namespace Talehold.View
         /// <summary>이번 판이 플레이어의 첫 판인가 (22.7 주민 소개). 프로필 수를 올리기 전 값. 이어하기면 끝낸 판 없이 시작한 판이 하나뿐일 때.</summary>
         public bool FirstRun { get; private set; }
 
+        /// <summary>메뉴의 이어하기로 들어왔나 (22.9 지난 이야기 카드).</summary>
+        public bool Resumed { get; private set; }
+
         /// <summary>시작 화면(22)이 세계를 만들 때까지 기다린다: 데이터만 읽고 런은 만들지 않는다.</summary>
         public bool DeferStart { get; private set; }
 
@@ -135,6 +138,7 @@ namespace Talehold.View
             TryResume();
             if (World == null) return false;
             FirstRun = Front.PlayerProfile.Load(Front.PlayerProfile.DefaultPath).runsStarted <= 1;
+            Resumed = true;
             _lastPhase = World.Run.Phase;
             _lastSaveClock = World.Clock.Tick;
             DeferStart = false;

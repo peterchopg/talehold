@@ -40,6 +40,8 @@ namespace Talehold.View.Main3D
         Front.PrologueDirector _prologue;
         Front.ChapterPanel _chapters;
         int _prologueEndFrame = -10;
+        Front.PausePanel _pause;
+        bool _escBusyLastFrame;
         float _startYaw;
 
         SimRunner _runner;
@@ -118,6 +120,7 @@ namespace Talehold.View.Main3D
                 _prologue = Make<Front.PrologueDirector>("Prologue");
                 _prologue.Run(this, _cfg.camera, () => { _prologue = null; _prologueEndFrame = Time.frameCount; });
             }
+            else if (_runner.Resumed) _pause.ShowResume(); // 이어하기 직후 (22.9)
         }
 
         void UseLook()
@@ -236,6 +239,8 @@ namespace Talehold.View.Main3D
             _chapters = Make<Front.ChapterPanel>("Chapters"); // 장 카드·캠페인 띠 (22.8)
             _chapters.Build(_runner, (RectTransform)_hud.Canvas.transform);
             _hud.OnDateClicked = _chapters.ToggleStrip;
+            _pause = Make<Front.PausePanel>("Pause"); // 지난 이야기 카드·일시정지 메뉴 (22.9)
+            _pause.Build(_runner, (RectTransform)_hud.Canvas.transform);
             _stage = Make<BattleStagePanel>("BattleStage"); _stage.Build(_runner); // 교전 씬 (06 6.15)
             _battleProto = Make<BattleProto.BattleProtoController>("BattleProto"); // 전투 화면 프로토타입 (F6)
             _battleProto.Build(_runner, Art, _cfg, _cam, _residents, _hud.Canvas);
@@ -311,6 +316,8 @@ namespace Talehold.View.Main3D
             _map.UpdateDoors(_residents.AnyNear, Time.unscaledDeltaTime * (_runner.Stopped ? 0f : 1f)); // 문 여닫기 (09 9.0.6)
             _cam.Apply();
             _overlay.Refresh(_cam, _markers.Selected);
+            _escBusyLastFrame = _info.Open.HasValue || _jobs.IsOpen || _facilities.IsOpen || _deploy.IsOpen
+                || _hud.SelectedFacility != null || _pause.CardOpen;
         }
 
         /// <summary>
@@ -460,7 +467,12 @@ namespace Talehold.View.Main3D
             }
             if (keyboard != null)
             {
-                if (keyboard.escapeKey.wasPressedThisFrame) { _hud.SelectScenery(null); _hud.SelectFacility(null); }
+                if (keyboard.escapeKey.wasPressedThisFrame)
+                {
+                    // 직전 프레임에 닫을 것이 없었으면 일시정지 메뉴 (22.9). 있으면 지금처럼 그것을 닫는다
+                    if (!_escBusyLastFrame) _pause.ToggleMenu();
+                    _hud.SelectScenery(null); _hud.SelectFacility(null);
+                }
                 if (!_deploy.IsOpen) // 관리 창이 붙든 동안에도 시간 조작은 듣는다 (07 창이 붙드는 멈춤). 배치 창은 전투 쪽 규칙
                 {
                     if (keyboard.spaceKey.wasPressedThisFrame) _runner.Paused = !_runner.Paused;
