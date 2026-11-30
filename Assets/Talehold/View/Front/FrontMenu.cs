@@ -63,6 +63,7 @@ namespace Talehold.View.Front
 
             BuildMenu();
             _shownAt = Time.unscaledTime;
+            GameSettings.Current.Apply(); // 글자 크기 (07 7.14)
             var request = FrontRequest.Take();
             if (request != null) // 결말의 [같은 사람들로 다시]·[새 판]: 런 준비부터 (22.10)
             {
@@ -95,7 +96,7 @@ namespace Talehold.View.Front
             var profile = PlayerProfile.Load(PlayerProfile.DefaultPath);
             var books = ChronicleArchive.LoadAll(ChronicleArchive.DefaultDir);
             Row(inner, ref y, s.Get("front.archive"), ShowArchive, books.Count > 0, books.Count > 0 ? null : s.Get("archive.empty")); // 이야기 보관소 (07 7.10)
-            Row(inner, ref y, s.Get("front.settings"), null, false, s.Get("front.soon"));
+            Row(inner, ref y, s.Get("front.settings"), OpenSettings, true, null); // 설정 (07 7.14)
             Row(inner, ref y, s.Get("front.quit"), Quit, true, null);
 
             _message = UiKit.Text(_menu, "Message", 18, UiTheme.Parchment, TextAnchor.UpperCenter);
@@ -222,6 +223,12 @@ namespace Talehold.View.Front
             _archive = null;
             _menu.gameObject.SetActive(true);
             _foot.gameObject.SetActive(true);
+        }
+
+        void OpenSettings()
+        {
+            _menu.gameObject.SetActive(false);
+            new SettingsScreen(_root, _runner.Data, () => _menu.gameObject.SetActive(true)).Show();
         }
 
         void BackToMenu()

@@ -57,7 +57,7 @@ namespace Talehold.View
             else _holds.Remove(who);
         }
 
-        public bool Held => _holds.Count > 0;
+        public bool Held => _holds.Count > 0 && Front.GameSettings.Current.pauseOnPanels; // 설정에서 끌 수 있다 (07 7.14)
 
         /// <summary>지금 시간이 멈췄나: 플레이어 일시정지 또는 창의 붙들기.</summary>
         public bool Stopped => Paused || Held;
@@ -118,6 +118,8 @@ namespace Talehold.View
                 return false;
             }
             Data = result.Data;
+            Front.GameSettings.Init(Data.Balance.Settings); // 설정 기본값·범위 (07 7.14)
+            Front.GameSettings.Current.Apply();
             return true;
         }
 
@@ -139,6 +141,7 @@ namespace Talehold.View
             if (World == null) return false;
             FirstRun = Front.PlayerProfile.Load(Front.PlayerProfile.DefaultPath).runsStarted <= 1;
             Resumed = true;
+            WatchFacts();
             _lastPhase = World.Run.Phase;
             _lastSaveClock = World.Clock.Tick;
             DeferStart = false;
@@ -186,8 +189,25 @@ namespace Talehold.View
             World = create();
             FirstRun = profile?.IsFirstRun ?? false;
             if (profile != null) { profile.RunStarted(); profile.Save(Front.PlayerProfile.DefaultPath); } // 프로필 (22.10)
+            WatchFacts();
             _lastPhase = World.Run.Phase;
             return true;
+        }
+
+        /// <summary>
+        /// 중요도별 자동 일시정지 (07 7.7, 7.14): 생활에서 설정한 중요도 이상 사실이 기록되면 멈춘다.
+        /// 중요도 slowDownImportance 이상이면 설정과 무관하게 1×로 떨어뜨린다.
+        /// </summary>
+        void WatchFacts()
+        {
+            if (PreviewCast || World == null) return;
+            var world = World;
+            world.Log.Recorded += e =>
+            {
+                if (world != World || world.Run.Phase != RunPhase.Life) return;
+                if (e.Importance >= Data.Balance.Settings.SlowDownImportance) SpeedIndex = 0;
+                if (Front.GameSettings.Current.PausesOn(e.Importance)) Paused = true;
+            };
         }
 
         /// <summary>저장을 다시 돌려 이어한다 (08 8.8 구현 규칙). 안 되면 알리고 새 런.</summary>

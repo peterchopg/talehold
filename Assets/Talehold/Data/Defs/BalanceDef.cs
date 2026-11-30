@@ -71,6 +71,7 @@ namespace Talehold.Data
         public FeedBalance Feed { get; set; } = new FeedBalance();
         /// <summary>시작 화면 시간 (22.11).</summary>
         public FrontBalance Front { get; set; } = new FrontBalance();
+        public SettingsBalance Settings { get; set; } = new SettingsBalance();
 
         /// <summary>말풍선 표시 (05 5.9).</summary>
         public BubblesBalance Bubbles { get; set; } = new BubblesBalance();

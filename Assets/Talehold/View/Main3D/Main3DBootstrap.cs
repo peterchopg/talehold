@@ -250,6 +250,7 @@ namespace Talehold.View.Main3D
 
             foreach (var go in new[] { _map2d.gameObject, _markers.gameObject, _bubbles.gameObject }) go.SetActive(false);
             _built = true;
+            Front.GameSettings.Current.Apply(); // 글자 크기·음량 (07 7.14)
             Refresh(true);
             return true;
         }
