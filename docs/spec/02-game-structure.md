@@ -247,6 +247,20 @@ Sim은 런 단계를 하나의 상태 값(`RunPhase`)으로 가진다. View는 �
 | 6 | 버텨낸 요새 | 위 조건에 하나도 맞지 않을 때 (기본 엔딩) |
 
 - 엔딩 조건과 문구는 `campaigns/first_winter.json`의 `endings`에 둔다. MVP는 3·6 + 함락만 구현해도 된다(10.4 컷 순서).
+
+#### 구현 규칙 (2026-12-01)
+
+- 형식: `endings: [ { id, any: [ 조건, … ] } ]`. 위에서부터 보고, `any` 가운데 하나라도 맞으면 그 엔딩이다. `any`가 비면 언제나 맞는다(기본 엔딩, 마지막에 하나). 조건 한 개 안의 필드는 모두 맞아야 한다(AND).
+- 조건 필드:
+  - `facts`(사실 종류 목록)·`factsAfterDay`: 그 날 이후 그 종류의 영구 사실이 1회 이상
+  - `loyaltyBelow`·`loyaltyBelowShare`: 충성이 기준 미만인 생존자가 생존자의 그 비율 이상
+  - `survivalBelow`·`survivalAtLeast`: 생존율 = 남은 사람(`Active`) / 런 동안 있었던 모든 주민
+  - `legendAlive`: 명성이 `balance.fame.legend` 이상인 생존자가 있음
+  - `avgLoyaltyAtLeast`: 생존자 평균 충성
+- 판정은 View의 순수 C# `EndingJudge`가 최종전 승리 뒤(`Ending`) 세계를 읽어서 한다. Sim 상태는 바꾸지 않는다.
+- 결말 카드와 연대기 마지막 장에 엔딩 이름(`ending.{캠페인}.{id}.name`)과 문구(`.text`)를 보이고, 맞은 나머지 엔딩의 `.epilogue`를 에필로그 문장으로 잇는다.
+- "집단 거부"(1)와 "반란"(2의 뒷조건)은 아직 그런 사실 종류가 없다. 데이터에는 종류 이름(`CollectiveRefusal`·`Rebellion`)만 적어 두고, 그 사건이 들어오면 그대로 맞게 한다.
+- 엔딩 문구는 14가 "미정"이라 임시 문구다(11 Q39).
 - 함락 시에도 연대기는 만든다. 함락 직전 마지막 사건들이 연대기의 마지막 장이 된다(P4).
 
 ### 실패의 비용 줄이기

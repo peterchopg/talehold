@@ -3,6 +3,14 @@
   "map": "first_winter",
   "days": 90,
   "chapters": [{ "id": "c1" }, { "id": "c2", "afterWave": "w1" }, { "id": "c3", "afterWave": "w2" }, { "id": "c4", "afterWave": "w3" }, { "id": "c5", "afterWave": "w4" }, { "id": "c6", "afterWave": "w5" }, { "id": "c7", "afterWave": "w6" }, { "id": "c8", "afterWave": "w7" }, { "id": "c9", "afterWave": "w8" }],
+  "endings": [
+    { "id": "lordless", "any": [ { "facts": ["CollectiveRefusal"], "factsAfterDay": 45 } ] },
+    { "id": "divided", "any": [ { "loyaltyBelow": 30, "loyaltyBelowShare": 0.5 }, { "facts": ["Rebellion"] } ] },
+    { "id": "bloody", "any": [ { "survivalBelow": 0.4 } ] },
+    { "id": "legend", "any": [ { "legendAlive": true } ] },
+    { "id": "steadfast", "any": [ { "survivalAtLeast": 0.7, "avgLoyaltyAtLeast": 60 } ] },
+    { "id": "endured", "any": [] }
+  ],
   "waves": [
     { "id": "w1", "day": 7, "hour": 10, "size": "small", "budget": 4, "directions": 1,
       "variants": [
