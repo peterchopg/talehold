@@ -30,6 +30,14 @@ namespace Talehold.View.Main3D
         /// <summary>에디터 도구가 구운 지형(맵 ID와 함께). 다른 맵이면 실행 중에 만든다.</summary>
         public Terrain BakedTerrain;
         public string BakedMapId;
+        [Tooltip("시작 화면(타이틀·메인 메뉴, 22)을 먼저 보인다. 끄면 예전처럼 바로 이어하기·새 판.")]
+        [SerializeField] bool frontEnd = true;
+        [Tooltip("메뉴 배경 카메라가 도는 빠르기(도/초).")]
+        [SerializeField] float backdropDegreesPerSecond = 3f;
+        /// <summary>플레이 중이고 시작 화면을 켰으면 SimRunner가 세계를 미룬다 (22.3 구현 규칙).</summary>
+        public bool WantsFrontEnd => frontEnd && Application.isPlaying;
+        Front.FrontMenu _front;
+        float _startYaw;
 
         SimRunner _runner;
         Main3DConfig _cfg;
@@ -77,7 +85,63 @@ namespace Talehold.View.Main3D
         /// <summary>직무 보드 (확인 캡처용).</summary>
         public Jobs.JobBoardPanel JobsBoard => _jobs;
 
-        void Start() => Build();
+        void Start()
+        {
+            _runner = GetComponent<SimRunner>();
+            if (_runner.DeferStart && _runner.World == null) ShowFront();
+            else Build();
+        }
+
+        /// <summary>시작 화면 (22.3): 디오라마 배경 위 타이틀·메인 메뉴. 세계는 메뉴가 고른 뒤에 만든다.</summary>
+        void ShowFront()
+        {
+            if (!_runner.LoadData() || Art == null) return;
+            UseLook();
+            var mapDef = _runner.Data.Map(_runner.StartMapId);
+            if (mapDef != null) BuildStage(mapDef);
+            if (_cam != null) _cam.ApplyHour(18.5f); // 해 질 녘
+            _front = Make<Front.FrontMenu>("Front");
+            _front.Build(_runner, Enter);
+        }
+
+        /// <summary>메뉴가 세계를 만든 뒤 게임 화면으로 들어간다.</summary>
+        void Enter()
+        {
+            if (_front != null) Destroy(_front.gameObject);
+            _front = null;
+            Build();
+        }
+
+        void UseLook()
+        {
+            _cfg ??= Main3DConfig.Load();
+            Ui.UiTheme.Use(_cfg.uiTheme.Select(p => (p.key, p.value)), // 패널을 짓기 전에 팔레트·양식부터
+                _cfg.uiStyle == "estate" ? Ui.UiTheme.HudStyle.Estate : Ui.UiTheme.HudStyle.Parchment, _cfg.uiTitleFonts);
+        }
+
+        /// <summary>카메라와 디오라마(맵 데이터만으로 지을 수 있는 것). 메뉴 배경과 게임 화면이 같이 쓴다.</summary>
+        void BuildStage(Talehold.Data.MapDef mapDef)
+        {
+            var data = _runner.Data;
+            int w = mapDef.Size != null && mapDef.Size.Length >= 2 ? mapDef.Size[0] : 64;
+            int h = mapDef.Size != null && mapDef.Size.Length >= 2 ? mapDef.Size[1] : 64;
+            _cam = new GameObject("Main3D Camera").AddComponent<Main3DCamera>();
+            _cam.transform.SetParent(transform, false);
+            _cam.tag = "MainCamera";
+            _cam.Build(_cfg.camera, new RectInt(0, 0, w, h), Art.post, Art.rendererIndex);
+            _startYaw = _cam.Yaw;
+            var start = mapDef.Spawn ?? new[] { w / 2, h / 2 };
+            _cam.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
+            foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                if (c != _cam.Camera) c.gameObject.SetActive(false); // 장면의 기본 카메라는 끈다
+
+            _map = new GameObject("Diorama").AddComponent<Main3DMap>();
+            _map.transform.SetParent(transform, false);
+            var baked = BakedTerrain != null && BakedMapId == mapDef.Id ? BakedTerrain : null;
+            if (BakedTerrain != null && baked == null) BakedTerrain.gameObject.SetActive(false);
+            _map.FurnitureDefs = data.Furniture;
+            _map.Build(mapDef, data.Balance.PlaceholderArt, data.Balance.World3d, Art, _cfg, _cam, baked);
+        }
 
         void OnDestroy() => Ui.UiTheme.ResetPalette(); // 다른 장면(Main)은 양피지 그대로
 
@@ -89,9 +153,7 @@ namespace Talehold.View.Main3D
             if (!_runner.Begin() || Art == null) return false;
             var world = _runner.World;
             var data = _runner.Data;
-            _cfg = Main3DConfig.Load();
-            Ui.UiTheme.Use(_cfg.uiTheme.Select(p => (p.key, p.value)), // 패널을 짓기 전에 팔레트·양식부터
-                _cfg.uiStyle == "estate" ? Ui.UiTheme.HudStyle.Estate : Ui.UiTheme.HudStyle.Parchment, _cfg.uiTitleFonts);
+            UseLook();
 
             // 숨긴 2D: 선택 상태(CharacterMarkers)와 격자를 쓰는 패널을 위해
             _map2d = new GameObject("Map 2D (hidden)").AddComponent<WhiteboxMapView>();
@@ -101,22 +163,13 @@ namespace Talehold.View.Main3D
             _markers.transform.SetParent(transform, false);
             _markers.Build(world, _map2d.Grid, data.Balance.PlaceholderArt);
 
-            var grid = world.Map.Grid;
-            _cam = new GameObject("Main3D Camera").AddComponent<Main3DCamera>();
-            _cam.transform.SetParent(transform, false);
-            _cam.tag = "MainCamera";
-            _cam.Build(_cfg.camera, new RectInt(0, 0, grid.Width, grid.Height), Art.post, Art.rendererIndex);
-            var start = world.Map.Def.Spawn ?? new[] { grid.Width / 2, grid.Height / 2 };
-            _cam.Target = World3D.World3dPlan.ToWorld(start[0], start[1]);
-            foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None))
-                if (c != _cam.Camera) c.gameObject.SetActive(false); // 장면의 기본 카메라는 끈다
-
-            _map = new GameObject("Diorama").AddComponent<Main3DMap>();
-            _map.transform.SetParent(transform, false);
-            var baked = BakedTerrain != null && BakedMapId == world.Map.Def.Id ? BakedTerrain : null;
-            if (BakedTerrain != null && baked == null) BakedTerrain.gameObject.SetActive(false);
-            _map.FurnitureDefs = data.Furniture;
-            _map.Build(world.Map.Def, data.Balance.PlaceholderArt, data.Balance.World3d, Art, _cfg, _cam, baked);
+            if (_cam == null || _map == null) BuildStage(world.Map.Def); // 메뉴 배경이 있으면 그대로 이어 쓴다 (22.3)
+            else
+            {
+                _cam.Yaw = _startYaw; // 메뉴 동안 돈 각도를 되돌린다
+                var spawn = world.Map.Def.Spawn ?? new[] { world.Map.Grid.Width / 2, world.Map.Grid.Height / 2 };
+                _cam.Target = World3D.World3dPlan.ToWorld(spawn[0], spawn[1]);
+            }
 
             // 게임 화면 안 배치 편집(09 9.0.12, 에디터 Play 전용, F2)
             _placement = gameObject.AddComponent<Main3DPlacementMode>();
@@ -198,7 +251,11 @@ namespace Talehold.View.Main3D
 
         void Update()
         {
-            if (!_built) return;
+            if (!_built)
+            {
+                if (_cam != null) { _cam.Yaw += backdropDegreesPerSecond * Time.unscaledDeltaTime; _cam.Apply(); } // 메뉴 배경이 천천히 돈다
+                return;
+            }
             if (_mapDirty)
             {
                 _mapDirty = false;

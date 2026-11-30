@@ -78,13 +78,31 @@ namespace Talehold.View
         /// <summary>다음 틱까지 진행한 비율(0~1). View가 틱 사이를 보간할 때 쓴다.</summary>
         public float TickAlpha => World == null ? 0f : Mathf.Clamp01((float)(_accumulator / SecondsPerTick));
 
-        void Awake() => Begin();
+        /// <summary>시작 화면(22)이 세계를 만들 때까지 기다린다: 데이터만 읽고 런은 만들지 않는다.</summary>
+        public bool DeferStart { get; private set; }
 
-        /// <summary>데이터를 읽고 새 런을 만든다. 에디터 도구도 이것을 직접 부른다.</summary>
-        public bool Begin()
+        /// <summary>새 판이 쓸 맵 (메뉴 배경, 22.3).</summary>
+        public string StartMapId => (string.IsNullOrEmpty(campaignId) || Data?.Campaign(campaignId) == null) ? mapId : Data.Campaign(campaignId).Map;
+
+        /// <summary>미리보기·에디터 도구가 아니면 시작 화면을 쓸 수 있다.</summary>
+        public bool CanUseFrontEnd => !PreviewCast;
+
+        void Awake()
         {
-            if (World != null) return true;
+            var boot = GetComponent<Main3D.Main3DBootstrap>();
+            if (boot != null && boot.WantsFrontEnd && CanUseFrontEnd)
+            {
+                DeferStart = true;
+                LoadData();
+                return;
+            }
+            Begin();
+        }
 
+        /// <summary>데이터만 읽는다 (22: 메뉴 동안). 이미 읽었으면 그대로.</summary>
+        public bool LoadData()
+        {
+            if (Data != null) return true;
             var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
             if (!result.IsValid)
             {
@@ -93,11 +111,39 @@ namespace Talehold.View
                 enabled = false;
                 return false;
             }
-
             Data = result.Data;
-            if (!PreviewCast && resume && Save.SaveService.Exists) TryResume();
-            if (World != null) { _lastPhase = World.Run.Phase; _lastSaveClock = World.Clock.Tick; return true; }
+            return true;
+        }
 
+        /// <summary>데이터를 읽고 새 런을 만든다(저장이 있고 resume이면 이어한다). 에디터 도구도 이것을 직접 부른다.</summary>
+        public bool Begin()
+        {
+            if (World != null) return true;
+            if (!LoadData()) return false;
+            if (!PreviewCast && resume && Save.SaveService.Exists && Continue()) return true;
+            return StartNew();
+        }
+
+        /// <summary>메인 메뉴의 이어하기 (22.3): 저장을 다시 돌린다. 안 되면 false와 StartMessage.</summary>
+        public bool Continue()
+        {
+            if (World != null) return true;
+            if (!LoadData() || !Save.SaveService.Exists) return false;
+            TryResume();
+            if (World == null) return false;
+            _lastPhase = World.Run.Phase;
+            _lastSaveClock = World.Clock.Tick;
+            DeferStart = false;
+            return true;
+        }
+
+        /// <summary>새 런 (22.3 새 판, 단계 4 전까지는 인스펙터 기본값). 메뉴에서 부르면 이전 저장을 지운다(슬롯 하나, 02 2.9).</summary>
+        public bool StartNew()
+        {
+            if (World != null) return true;
+            if (!LoadData()) return false;
+            if (DeferStart && autosave && Save.SaveService.Exists) Save.SaveService.Delete();
+            DeferStart = false;
             var campaign = string.IsNullOrEmpty(campaignId) ? null : Data.Campaign(campaignId);
             ulong runSeed = campaign?.Seed ?? (ulong)seed; // 데모는 캠페인의 고정 시드 (02 2.11)
             // 프로필 (22.10): 끝낸 판이 있으면 온보딩은 기본으로 끈다(07 7.13). 인스펙터의 tutorial은 전체 스위치다.

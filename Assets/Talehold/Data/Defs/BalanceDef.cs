@@ -69,6 +69,8 @@ namespace Talehold.Data
 
         /// <summary>알림 피드 (07 7.3, 7.7).</summary>
         public FeedBalance Feed { get; set; } = new FeedBalance();
+        /// <summary>시작 화면 시간 (22.11).</summary>
+        public FrontBalance Front { get; set; } = new FrontBalance();
 
         /// <summary>말풍선 표시 (05 5.9).</summary>
         public BubblesBalance Bubbles { get; set; } = new BubblesBalance();
