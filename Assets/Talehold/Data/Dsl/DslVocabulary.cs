@@ -245,7 +245,8 @@ namespace Talehold.Data.Dsl
                  .Path(n + ".race", DslKind.String).Path(n + ".job", DslKind.String).Path(n + ".age", DslKind.String)
                  .Path(n + ".skill.{skill}", DslKind.Number).Path(n + ".skill.{skill}.interest", DslKind.String)
                  .Path(n + ".need.{need}", DslKind.Number)
-                 .Path(n + ".fatigue", DslKind.Number).Path(n + ".grievance", DslKind.Number).Path(n + ".injured", DslKind.Bool); // 17.8 근거 어휘
+                 .Path(n + ".fatigue", DslKind.Number).Path(n + ".grievance", DslKind.Number).Path(n + ".injured", DslKind.Bool) // 17.8 근거 어휘
+                 .Path(n + ".arrears", DslKind.Number).Path(n + ".wallet", DslKind.Number); // 돈의 근거 (17.11, 2026-11-30)
             }
             v.Path("day", DslKind.Number).Path("hour", DslKind.Number).Path("hoursToWave", DslKind.Number).Path("phase", DslKind.String)
              .Path("fortress.cohesion", DslKind.Number).Path("fortress.mood", DslKind.Number)

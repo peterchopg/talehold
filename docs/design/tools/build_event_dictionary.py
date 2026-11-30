@@ -632,6 +632,7 @@ for x in INTERACTIONS:
 
 ST_NAME = {"prewave_dread": "전날 밤의 불안", "victory_toast": "승리의 잔", "funeral": "장례", "thanks_gift": "은혜 갚기",
            "apprentice": "배움을 청함", "craft_pride": "솜씨 자랑", "craft_envy": "시샘", "bonfire": "모닥불 저녁", "whispers": "수군거림",
+           "gossip": "뒷말", "gossip_defended": "편 들기", "work_accident": "작업 사고", "sneak_food": "몰래 먹기", "first_frost": "첫서리",
            "lord_arrival": "영주 부임", "friendship_toast": "우정 축배", "mourning": "애도", "feast_proposal": "잔치 제안",
            "hero_birth": "영웅 탄생", "nightmare": "악몽", "heart_to_heart": "속 얘기", "grudge_flare": "시비",
            "found_calling": "천직 발견", "pantry_worry": "곳간 걱정", "quiet_kindness": "조용한 친절",
@@ -645,6 +646,7 @@ EFF_RULES = [
     (r"addMemory\(\s*(\w+)\s*,\s*'(\w+)'\s*(?:,\s*(\w+))?\)", lambda m: (f"{R(m[1])} 기억 '{MEM[m[2]]}'" + (f"({R(m[3])})" if m[3] else ""), ["memory." + m[2]])),
     (r"fortress\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"요새 {m[1]} {m[2][0]}{m[3]}", ["fortress." + m[1]])),
     (r"makeHero\(\s*(\w+)\s*\)", lambda m: (f"{R(m[1])}에게 영웅 칭호", ["hero"])),
+    (r"injure\(\s*(\w+)\s*,\s*'(\w+)'\s*\)", lambda m: (f"{R(m[1])} {'경상' if m[2] == 'Light' else '중상'} (원인 = 이 사건)", ["injury", "fact.Injury" + m[2]])),
 ]
 st("moodFactor.(사건)", "기분 요인", "사건이 붙인 기분(이름 없음)", "값·기간", screen="정보창 기분 요인")
 

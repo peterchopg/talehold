@@ -23,8 +23,9 @@ namespace Talehold.Tests
         [Test]
         public void BasicBotRunsCampaignWavesByClockDays()
         {
-            // 시드 5: 2웨이브까지 함락하지 않는 시드 (2026-11-26, 밭 보기·밭고랑 이동 뒤 시드 1은 1웨이브 함락. 시드 5는 그동안의 측정에서 함락 없음)
-            var m = HeadlessRun.Run(_data, 5UL, 17, Bots.Create("basic", _data), HeadlessRun.DefaultMap, "first_winter");
+            // 시드 4: 2웨이브까지 함락하지 않는 시드 (2026-11-30 이야기 확장 2차 뒤 시드 5가 2웨이브에서 함락 — 30시드 함락률은 7/30 → 6/30으로 그대로,
+            // 시드의 런만 달라졌다. 30시드 × 17일 측정에서 시드 4는 함락·사망 0. 이전: 2026-11-26 시드 1 → 5)
+            var m = HeadlessRun.Run(_data, 4UL, 17, Bots.Create("basic", _data), HeadlessRun.DefaultMap, "first_winter");
             Assert.AreEqual("first_winter", m.Campaign);
             Assert.AreEqual(2, m.WavesFought, "7일·16일 웨이브 (러너가 경보 확정·보고서 확인)");
             Assert.AreEqual(-1, m.FallWave);

@@ -72,6 +72,14 @@ namespace Talehold.Sim.Events
                     return DslValue.Of(c.Loyalty);
                 case "mood": return DslValue.Of(c.Mood);
                 case "fatigue": return DslValue.Of(c.Fatigue);
+                case "wallet": return DslValue.Of(c.Wallet.Balance); // 지갑 (17.11)
+                case "arrears": // 밀린 급여 액수 (13.8, 17.11)
+                {
+                    int owed = 0;
+                    var list = _world.Economy?.Arrears;
+                    if (list != null) foreach (var w in list) if (w.Who == c.Id) owed += w.Amount;
+                    return DslValue.Of(owed);
+                }
                 case "grievance": return DslValue.Of(AI.Grievance.Total(AI.Grievance.Items(_world, c, _data)));
                 case "injured": return DslValue.Of(c.Injury != InjuryLevel.None);
                 case "race": return DslValue.Of(c.RaceId);

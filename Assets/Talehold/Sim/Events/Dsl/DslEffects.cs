@@ -121,6 +121,10 @@ namespace Talehold.Sim.Events.Dsl
                 case "removeTrait":
                     c.Traits.Remove(id);
                     break;
+                case "injure": // 부상 (17.11): 지금보다 무거울 때만, 원인 = 이 사건
+                    if (Enum.TryParse<InjuryLevel>(id, out var level) && level > c.Injury)
+                        Combat.Aftermath.Injure(s.World, s.Data, c, level, new[] { new Log.CauseCandidate(s.Cause, Log.CauseKind.Trigger, 1f) });
+                    break;
                 default:
                     throw new InvalidOperationException($"효과 함수 '{call.Name}'가 없습니다");
             }
