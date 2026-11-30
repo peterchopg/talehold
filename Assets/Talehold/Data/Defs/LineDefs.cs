@@ -104,6 +104,15 @@ namespace Talehold.Data
         public System.Collections.Generic.List<string> Ungrouped { get; set; } = new System.Collections.Generic.List<string>();
     }
 
+    /// <summary>시작 화면 시간 (22.11): 타이틀·오프닝 한 장·프롤로그 주민 소개(초).</summary>
+    public sealed class FrontBalance
+    {
+        public float TitleSeconds { get; set; } = 2f;
+        public float OpeningSlideSeconds { get; set; } = 7f;
+        public float PrologueResidentSeconds { get; set; } = 2.5f;
+        public float ProloguePairSeconds { get; set; } = 4f;
+    }
+
     public static class LineKeys
     {
         public const string FailSuffix = ".fail";

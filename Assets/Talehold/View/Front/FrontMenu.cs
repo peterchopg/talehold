@@ -1,0 +1,176 @@
+using System;
+using Talehold.View.Ui;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace Talehold.View.Front
+{
+    /// <summary>
+    /// 타이틀과 메인 메뉴 (22.3). 디오라마 배경 위 화면 덮개(uGUI). 세계는 메뉴가 고른 뒤에 SimRunner가 만든다.
+    /// 타이틀은 titleSeconds 뒤나 아무 키에 메뉴로 넘어간다.
+    /// </summary>
+    public sealed class FrontMenu : MonoBehaviour
+    {
+        SimRunner _runner;
+        Action _enter;
+        RectTransform _root, _title, _menu, _confirm;
+        Text _message;
+        float _shownAt;
+
+        public bool OnTitle => _title != null && _title.gameObject.activeSelf;
+
+        public void Build(SimRunner runner, Action enter)
+        {
+            _runner = runner;
+            _enter = enter;
+            var s = runner.Data.Strings;
+
+            var canvasGo = new GameObject("Front Canvas", typeof(RectTransform));
+            canvasGo.transform.SetParent(transform, false);
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 32100;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+            if (EventSystem.current == null)
+            {
+                var es = new GameObject("EventSystem", typeof(EventSystem));
+                es.transform.SetParent(transform, false);
+                es.AddComponent<InputSystemUIInputModule>();
+            }
+            _root = (RectTransform)canvasGo.transform;
+
+            // 타이틀
+            _title = UiKit.Rect("Title", _root).Fill();
+            var name = UiKit.Text(_title, "Name", 112, UiTheme.GoldLight, TextAnchor.MiddleCenter, FontStyle.Bold);
+            name.font = UiTheme.TitleFont;
+            name.text = s.Get("front.title");
+            name.rectTransform.Place(new Vector2(0.5f, 0.6f), Vector2.zero, new Vector2(1400, 160));
+            var sub = UiKit.Text(_title, "Subtitle", 34, UiTheme.Parchment, TextAnchor.MiddleCenter);
+            sub.text = s.Get("front.subtitle");
+            sub.rectTransform.Place(new Vector2(0.5f, 0.6f), new Vector2(0, -100), new Vector2(1200, 60));
+            var press = UiKit.Text(_title, "Press", 24, UiTheme.Parchment, TextAnchor.MiddleCenter);
+            press.text = s.Get("front.press");
+            press.rectTransform.Place(new Vector2(0.5f, 0.2f), Vector2.zero, new Vector2(800, 40));
+
+            BuildMenu();
+            _shownAt = Time.unscaledTime;
+        }
+
+        void BuildMenu()
+        {
+            var s = _runner.Data.Strings;
+            _menu = UiKit.Panel(_root, "Menu").Place(new Vector2(0, 0.5f), new Vector2(330, 0), new Vector2(520, 560));
+            var inner = UiKit.Inner(_menu);
+            var head = UiKit.Text(inner, "Head", 54, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            head.font = UiTheme.TitleFont;
+            head.text = s.Get("front.title");
+            head.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(460, 80));
+
+            float y = -150;
+            bool hasSave = Save.SaveService.Exists;
+            if (hasSave)
+            {
+                var (line, stale) = ContinueInfo();
+                Row(inner, ref y, s.Get("front.continue"), Continue, stale == null, stale != null ? s.Get(stale) : line); // 이어할 수 없으면 흐리게, 이유를 적는다
+            }
+            Row(inner, ref y, s.Get("front.new"), () => { if (Save.SaveService.Exists) ShowConfirm(); else StartNew(); }, true, null);
+            var profile = PlayerProfile.Load(PlayerProfile.DefaultPath);
+            Row(inner, ref y, s.Get("front.archive"), null, false, s.Get(profile.runsFinished > 0 ? "front.soon" : "front.archive.empty"));
+            Row(inner, ref y, s.Get("front.settings"), null, false, s.Get("front.soon"));
+            Row(inner, ref y, s.Get("front.quit"), Quit, true, null);
+
+            _message = UiKit.Text(_menu, "Message", 18, UiTheme.Parchment, TextAnchor.UpperCenter);
+            _message.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, -40), new Vector2(520, 60)); // 판 아래
+            _message.text = "";
+
+            var foot = UiKit.Text(_root, "Foot", 18, UiTheme.Parchment, TextAnchor.LowerRight);
+            foot.rectTransform.Place(new Vector2(1, 0), new Vector2(-440, 40), new Vector2(820, 60));
+            string last = string.IsNullOrEmpty(profile.lastRunSummary) ? "" : s.Get("front.last", profile.lastRunSummary) + "\n";
+            foot.text = last + s.Get("front.version", Application.version);
+
+            _menu.gameObject.SetActive(false);
+            foot.gameObject.SetActive(true);
+        }
+
+        void Row(Transform parent, ref float y, string text, Action click, bool enabled, string line)
+        {
+            var b = UiKit.Button(parent, "Button " + text, click ?? (() => { }), out var label, 26);
+            b.interactable = enabled;
+            label.text = text;
+            ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(440, 56));
+            y -= 62;
+            if (line == null) return;
+            var t = UiKit.Text(parent, "Line " + text, 17, UiTheme.InkMuted, TextAnchor.MiddleCenter);
+            t.text = line;
+            t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, y + 8), new Vector2(480, 28));
+            y -= 30;
+        }
+
+        (string line, string staleKey) ContinueInfo()
+        {
+            try
+            {
+                var save = Save.SaveService.Read();
+                return (FrontMenuModel.ContinueLine(_runner.Data, save), FrontMenuModel.Incompatible(_runner.Data, save));
+            }
+            catch (Exception) { return ("", "front.continue.stale.broken"); }
+        }
+
+        void ShowConfirm()
+        {
+            var s = _runner.Data.Strings;
+            if (_confirm != null) Destroy(_confirm.gameObject);
+            _confirm = UiKit.Panel(_root, "Confirm").Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680, 300));
+            var inner = UiKit.Inner(_confirm);
+            var q = UiKit.Text(inner, "Question", 24, UiTheme.Ink, TextAnchor.MiddleCenter);
+            q.text = s.Get("front.new.confirm");
+            q.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -70), new Vector2(600, 90));
+            var yes = UiKit.Button(inner, "Yes", StartNew, out var yesLabel, 22);
+            yesLabel.text = s.Get("front.yes");
+            ((RectTransform)yes.transform).Place(new Vector2(0.5f, 0), new Vector2(-150, 56), new Vector2(260, 52));
+            var no = UiKit.Button(inner, "No", () => { Destroy(_confirm.gameObject); _confirm = null; }, out var noLabel, 22);
+            noLabel.text = s.Get("front.no");
+            ((RectTransform)no.transform).Place(new Vector2(0.5f, 0), new Vector2(150, 56), new Vector2(260, 52));
+        }
+
+        void Continue()
+        {
+            if (_runner.Continue()) { _enter(); return; }
+            _message.text = _runner.Data.Strings.Get("front.continue.failed");
+        }
+
+        void StartNew()
+        {
+            if (_runner.StartNew()) _enter();
+        }
+
+        void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        void ShowMenu()
+        {
+            _title.gameObject.SetActive(false);
+            _menu.gameObject.SetActive(true);
+        }
+
+        void Update()
+        {
+            if (!OnTitle) return;
+            bool key = (Keyboard.current?.anyKey.wasPressedThisFrame ?? false) || (Mouse.current?.leftButton.wasPressedThisFrame ?? false);
+            if (key || Time.unscaledTime - _shownAt >= _runner.Data.Balance.Front.TitleSeconds) ShowMenu();
+        }
+    }
+}
