@@ -19,6 +19,10 @@ namespace Talehold.View.Main3D
             public float zoomStep = 0.12f, zoomLerp = 10f, rotateSpeed = 90f, panSpeed = 0.9f;
             /// <summary>밤 해 세기와 밤 환경광 배율 (09 9.0.2 밤).</summary>
             public float nightSun = 0.55f, nightAmbient = 1.35f;
+            /// <summary>부임 장면 (22.7): 성문 바깥 칸 수, 넓게·가까이 볼 확대(0~1), 사람 사이를 옮겨 가는 초.</summary>
+            public float prologueGateTiles = 10f, prologueZoomWide = 0.5f, prologueZoomClose = 0f, prologueMoveSeconds = 1.2f;
+            /// <summary>인사·소개 때 기본 각도에 더하는 회전(도). 광장 좌판에 가리지 않는 쪽에서 본다.</summary>
+            public float prologueIntroYaw = -70f;
         }
 
         /// <summary>맵 소품 종류 → 모델 후보(좌표 해시로 고름), 높이, 그림자, 울타리처럼 방향을 따를지.</summary>

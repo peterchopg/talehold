@@ -111,6 +111,9 @@ namespace Talehold.Data
         public float OpeningSlideSeconds { get; set; } = 7f;
         public float PrologueResidentSeconds { get; set; } = 2.5f;
         public float ProloguePairSeconds { get; set; } = 4f;
+        /// <summary>부임 장면: 성문에서 광장까지, 대표 인사 (22.7).</summary>
+        public float PrologueArriveSeconds { get; set; } = 6f;
+        public float PrologueGreetSeconds { get; set; } = 4f;
         /// <summary>영주 이름 최대 길이 (14.4, 22.5).</summary>
         public int LordNameMax { get; set; } = 12;
     }
