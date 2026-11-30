@@ -54,6 +54,7 @@ namespace Talehold.Data
                 string at = $"장 {ch.Id}";
                 if (!ids.Add(ch.Id ?? "")) problems.Add($"{at}: ID가 중복됩니다");
                 if (hasString != null && !hasString(ChapterKey(ch))) problems.Add($"{at}: 문자열 '{ChapterKey(ch)}'가 없습니다");
+                if (hasString != null && !hasString(ChapterKey(ch) + ".ahead")) problems.Add($"{at}: 문자열 '{ChapterKey(ch)}.ahead'가 없습니다 (22.8 장 카드 \"다음\")");
                 if (i == 0)
                 {
                     if (ch.AfterWave != null) problems.Add($"{at}: 첫 장에는 afterWave가 없어야 합니다");
