@@ -37,5 +37,43 @@ namespace Talehold.Data
         /// <summary>최종전이 없으면 days일 24:00에 연대기로 간다 (02 2.6 구현 규칙).</summary>
         public bool HasFinal => Waves.Exists(w => w.Final);
         public List<WaveDef> Waves { get; set; } = new List<WaveDef>();
+        /// <summary>장 (22.8): 첫 장은 afterWave 없음, 나머지는 그 웨이브가 끝난 뒤. 비면 장 표시가 없다.</summary>
+        public List<ChapterDef> Chapters { get; set; } = new List<ChapterDef>();
+
+        public string ChapterKey(ChapterDef ch) => "chapter." + Id + "." + ch.Id;
+
+        /// <summary>장 데이터의 문제 (22.8 검증). hasString이 null이면 문자열은 보지 않는다.</summary>
+        public List<string> ChapterProblems(System.Func<string, bool> hasString)
+        {
+            var problems = new List<string>();
+            var ids = new HashSet<string>();
+            int lastWave = -1;
+            for (int i = 0; i < Chapters.Count; i++)
+            {
+                var ch = Chapters[i];
+                string at = $"장 {ch.Id}";
+                if (!ids.Add(ch.Id ?? "")) problems.Add($"{at}: ID가 중복됩니다");
+                if (hasString != null && !hasString(ChapterKey(ch))) problems.Add($"{at}: 문자열 '{ChapterKey(ch)}'가 없습니다");
+                if (i == 0)
+                {
+                    if (ch.AfterWave != null) problems.Add($"{at}: 첫 장에는 afterWave가 없어야 합니다");
+                    continue;
+                }
+                int w = Waves.FindIndex(x => x.Id == ch.AfterWave);
+                if (w < 0) { problems.Add($"{at}: afterWave '{ch.AfterWave}' 웨이브가 없습니다"); continue; }
+                if (w <= lastWave) problems.Add($"{at}: afterWave는 웨이브 순서대로, 겹치지 않아야 합니다");
+                if (Waves[w].Final) problems.Add($"{at}: 최종전 뒤의 장은 없습니다");
+                lastWave = w;
+            }
+            return problems;
+        }
+    }
+
+    /// <summary>장 하나 (22.8).</summary>
+    public sealed class ChapterDef
+    {
+        public string Id { get; set; }
+        /// <summary>이 웨이브가 끝난 뒤 시작한다. 첫 장은 null.</summary>
+        public string AfterWave { get; set; }
     }
 }
