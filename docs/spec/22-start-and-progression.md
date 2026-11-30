@@ -146,6 +146,8 @@
   - **[새 판]**: 새 시드로 런 준비.
   - **[메인 메뉴]**.
 - **프로필** (`persistentDataPath/profile.json`, View 전용, 런 저장과 따로): `openingSeen`, `runsStarted`, `runsFinished`, `lastRunSummary`. 첫 판 판정(오프닝 자동·온보딩 기본 켬·프롤로그 주민 소개 전체)과 메뉴의 "지난 이야기" 한 줄에 쓴다. Sim은 프로필을 모른다(결정론에 영향 없음).
+  - 첫 판 = 시작한 판이 없음(`runsStarted` 0): 오프닝 자동, 프롤로그 주민 소개 전체. 온보딩 기본값 = 끝낸 판이 없음(`runsFinished` 0). 새 세계를 만들 때(이어하기 제외) `runsStarted`를 올리고, `Over`에 들어갈 때 `runsFinished`를 올리고 한 줄을 남긴다(`front.last.fallen` "23일째 무너졌다" / `front.last.survived` "20일을 버텨 냈다"). 요새 이름은 영주 이름(단계 4) 뒤에 붙인다.
+  - 파일이 없거나 깨졌으면 첫 판으로 본다. 끝낸 판이 시작한 판보다 많으면 시작한 판을 맞춘다.
 
 ## 22.11 데이터·Command·문자열
 

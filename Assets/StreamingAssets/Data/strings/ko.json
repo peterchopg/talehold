@@ -176,6 +176,8 @@
   "chapter.demo.c1": "부임",
   "chapter.demo.c2": "첫 상처",
   "chapter.label": "{0}장 · {1}",
+  "front.last.fallen": "{0}일째 무너졌다",
+  "front.last.survived": "{0}일을 버텨 냈다",
   "feed.group": "{0} 외 {1}건",
   "feed.group.people": "{0} 외 {1}명",
   "feed.group.mutual": "{0} (서로)",

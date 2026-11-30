@@ -100,7 +100,11 @@ namespace Talehold.View
 
             var campaign = string.IsNullOrEmpty(campaignId) ? null : Data.Campaign(campaignId);
             ulong runSeed = campaign?.Seed ?? (ulong)seed; // 데모는 캠페인의 고정 시드 (02 2.11)
-            World = NewRun.Create(Data, runSeed, campaign?.Map ?? mapId, startPhase, campaign?.Id, new RunOptions { Tutorial = tutorial, PreviewAllResidents = PreviewCast });
+            // 프로필 (22.10): 끝낸 판이 있으면 온보딩은 기본으로 끈다(07 7.13). 인스펙터의 tutorial은 전체 스위치다.
+            var profile = PreviewCast ? null : Front.PlayerProfile.Load(Front.PlayerProfile.DefaultPath);
+            bool tutorialOn = tutorial && (profile?.TutorialByDefault ?? true);
+            World = NewRun.Create(Data, runSeed, campaign?.Map ?? mapId, startPhase, campaign?.Id, new RunOptions { Tutorial = tutorialOn, PreviewAllResidents = PreviewCast });
+            if (profile != null) { profile.RunStarted(); profile.Save(Front.PlayerProfile.DefaultPath); }
             _lastPhase = World.Run.Phase;
             return true;
         }
@@ -150,6 +154,12 @@ namespace Talehold.View
         {
             if (PreviewCast) return;
             var phase = World.Run.Phase;
+            if (phase == RunPhase.Over && _lastPhase != RunPhase.Over) // 판이 끝났다 → 프로필에 한 줄 (22.10)
+            {
+                var profile = Front.PlayerProfile.Load(Front.PlayerProfile.DefaultPath);
+                profile.RunFinished(Front.PlayerProfile.Summarize(World, Data));
+                profile.Save(Front.PlayerProfile.DefaultPath);
+            }
             if (autosave && phase == RunPhase.Over && _lastPhase != RunPhase.Over) Save.SaveService.Delete(); // 연대기 확인 → 저장 삭제
             else if (autosave)
             {
