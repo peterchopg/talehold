@@ -30,6 +30,14 @@ namespace Talehold.View.Front
         public static string Result(World world, GameData data) =>
             data.Strings.Get(Fallen(world) ? "chronicle.result.fallen" : "chronicle.result.survived", Fortress(world, data), world.Clock.Day.ToString());
 
+        /// <summary>엔딩 판정 (02 2.7): 함락이 아니고 캠페인에 엔딩이 있으면.</summary>
+        public static EndingJudge.Result Ending(World world, GameData data)
+        {
+            if (Fallen(world)) return null;
+            var campaign = string.IsNullOrEmpty(world.Setup?.Campaign) ? null : data.Campaign(world.Setup.Campaign);
+            return world.Run.FinalBattleDone ? EndingJudge.Judge(world, data, campaign) : null; // 엔딩은 최종전 승리 뒤에만
+        }
+
         public static List<Character> Survivors(World world) =>
             world.Characters.All.Where(c => c.Status == CharacterStatus.Active).OrderBy(c => c.Id.Value).ToList();
 
@@ -44,6 +52,9 @@ namespace Talehold.View.Front
             string lord = string.IsNullOrEmpty(world.Setup?.LordName) ? RunSetupModel.DefaultLordName(data) : world.Setup.LordName;
             cover.Lines.Add((s.Get("chronicle.cover.lord", lord), null));
             cover.Lines.Add((Result(world, data), null));
+            var ending = Ending(world, data);
+            var endingCampaign = ending == null ? null : data.Campaign(world.Setup.Campaign);
+            if (ending != null) cover.Lines.Add((s.Get("chronicle.ending", s.Get(endingCampaign.EndingKey(ending.Ending) + ".name")), null));
             cover.Lines.Add((s.Get("chronicle.cover.seed", (world.Setup?.Seed ?? world.Rng.Seed).ToString()), null));
             pages.Add(cover);
 
@@ -88,6 +99,12 @@ namespace Talehold.View.Front
             // 마지막 장
             var last = new Page { Title = s.Get("chronicle.last") };
             last.Lines.Add((Result(world, data), null));
+            if (ending != null)
+            {
+                last.Lines.Add((s.Get("chronicle.ending", s.Get(endingCampaign.EndingKey(ending.Ending) + ".name")), null));
+                last.Lines.Add((s.Get(endingCampaign.EndingKey(ending.Ending) + ".text"), null));
+                foreach (var e in ending.Epilogues) last.Lines.Add((s.Get(endingCampaign.EndingKey(e) + ".epilogue"), null)); // 에필로그 문장
+            }
             var survivors = Survivors(world);
             last.Lines.Add((survivors.Count == 0 ? s.Get("chronicle.survivors.none") : s.Get("chronicle.survivors", string.Join(", ", survivors.Select(c => c.Name))), null));
             pages.Add(last);

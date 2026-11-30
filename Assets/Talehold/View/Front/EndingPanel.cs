@@ -66,14 +66,27 @@ namespace Talehold.View.Front
             _fade.alpha = 0;
             _shownAt = Time.unscaledTime;
 
+            var ending = ChronicleBook.Ending(world, Data); // 엔딩 판정 (02 2.7)
             var caption = UiKit.Text(view, "Result", 52, ChronicleBook.Fallen(world) ? UiTheme.Bad : UiTheme.GoldLight, TextAnchor.MiddleCenter, FontStyle.Bold);
             caption.font = UiTheme.TitleFont;
             caption.text = ChronicleBook.Result(world, Data);
-            caption.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 220), new Vector2(1600, 90));
+            caption.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, ending != null ? 270 : 220), new Vector2(1600, 90));
+
+            if (ending != null)
+            {
+                var campaign = Data.Campaign(world.Setup.Campaign);
+                var name = UiKit.Text(view, "Ending", 30, UiTheme.GoldLight, TextAnchor.MiddleCenter, FontStyle.Bold);
+                name.font = UiTheme.TitleFont;
+                name.text = s.Get(campaign.EndingKey(ending.Ending) + ".name");
+                name.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 350), new Vector2(1200, 50));
+                var text = UiKit.Text(view, "Ending Text", 22, UiTheme.Parchment, TextAnchor.MiddleCenter);
+                text.text = s.Get(campaign.EndingKey(ending.Ending) + ".text");
+                text.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 180), new Vector2(1300, 70));
+            }
 
             var head = UiKit.Text(view, "Survivors Head", 24, UiTheme.Parchment, TextAnchor.MiddleCenter, FontStyle.Bold);
             head.text = s.Get("ending.survivors");
-            head.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 110), new Vector2(800, 36));
+            head.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 100), new Vector2(800, 36));
             var survivors = ChronicleBook.Survivors(world);
             if (survivors.Count == 0)
             {
