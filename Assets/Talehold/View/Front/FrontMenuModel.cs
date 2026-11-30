@@ -29,7 +29,7 @@ namespace Talehold.View.Front
         public static string ContinueLine(GameData data, SaveData save)
         {
             var s = data.Strings;
-            string fortress = s.Get("front.fortress.default");
+            string fortress = RunSetupModel.FortressName(data, save.LordName);
             var campaign = string.IsNullOrEmpty(save.Campaign) ? null : data.Campaign(save.Campaign);
             int chapter = ChapterByDay(campaign, save.Day);
             if (chapter < 0) return s.Get("front.continue.line.plain", fortress, save.Day.ToString());

@@ -1,0 +1,286 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Talehold.Data;
+using Talehold.Data.Text;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.View.Portraits;
+using Talehold.View.Ui;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Talehold.View.Front
+{
+    /// <summary>
+    /// 영주 이름(22.5)과 런 준비(22.6) 화면. 메인 메뉴 덮개 안에서 그린다.
+    /// 카드와 시작 관계는 RunSetupModel.Build로 만든 미리보기 세계를 읽기만 한다.
+    /// </summary>
+    public sealed class RunSetupScreen
+    {
+        const string BackstoryPrefix = "log.backstory.";
+
+        readonly RectTransform _root;
+        readonly SimRunner _runner;
+        readonly GameData _data;
+        readonly Action _back, _enter;
+        readonly RunSetupModel _model;
+
+        RectTransform _namePanel, _setupPanel, _runPanel, _cards, _pairs;
+        InputField _nameField, _seedField;
+        Text _namePreview, _rerollsText, _seedText;
+        bool _seedOpen;
+
+        public RunSetupScreen(RectTransform root, SimRunner runner, Action back, Action enter)
+        {
+            _root = root;
+            _runner = runner;
+            _data = runner.Data;
+            _back = back;
+            _enter = enter;
+            _model = runner.NewSetup();
+        }
+
+        Strings S => _data.Strings;
+
+        public void Close()
+        {
+            if (_namePanel != null) UnityEngine.Object.Destroy(_namePanel.gameObject);
+            if (_setupPanel != null) UnityEngine.Object.Destroy(_setupPanel.gameObject);
+            _namePanel = _setupPanel = null;
+        }
+
+        // ---------- 영주 이름 (22.5) ----------
+
+        public void ShowName()
+        {
+            Close();
+            _namePanel = UiKit.Panel(_root, "Lord Name").Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 460));
+            var inner = UiKit.Inner(_namePanel);
+            var head = UiKit.Text(inner, "Head", 44, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            head.font = UiTheme.TitleFont;
+            head.text = S.Get("front.lord.head");
+            head.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -56), new Vector2(680, 70));
+            var ask = UiKit.Text(inner, "Ask", 22, UiTheme.Ink, TextAnchor.MiddleCenter);
+            ask.text = S.Get("front.lord.ask");
+            ask.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -118), new Vector2(680, 40));
+
+            _nameField = Field(inner, "Name Field", 30, _model.LordName == RunSetupModel.DefaultLordName(_data) ? "" : _model.LordName,
+                RunSetupModel.DefaultLordName(_data));
+            _nameField.characterLimit = _data.Balance.Front.LordNameMax;
+            ((RectTransform)_nameField.transform).Place(new Vector2(0.5f, 1), new Vector2(0, -192), new Vector2(460, 66));
+            _nameField.onValueChanged.AddListener(v => _namePreview.text = RunSetupModel.TitlePreview(_data, v));
+            _nameField.onEndEdit.AddListener(_ => { if (UnityEngine.InputSystem.Keyboard.current?.enterKey.wasPressedThisFrame ?? false) NameNext(); });
+
+            _namePreview = UiKit.Text(inner, "Preview", 26, UiTheme.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _namePreview.text = RunSetupModel.TitlePreview(_data, _nameField.text);
+            _namePreview.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -264), new Vector2(680, 44));
+            var rule = UiKit.Text(inner, "Rule", 17, UiTheme.InkMuted, TextAnchor.MiddleCenter);
+            rule.text = S.Get("front.lord.rule", _data.Balance.Front.LordNameMax.ToString());
+            rule.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -304), new Vector2(680, 30));
+
+            Btn(inner, S.Get("front.back"), _back, new Vector2(-150, 52), new Vector2(240, 54));
+            Btn(inner, S.Get("front.next"), NameNext, new Vector2(150, 52), new Vector2(240, 54));
+            _nameField.ActivateInputField();
+        }
+
+        void NameNext()
+        {
+            if (_nameField == null) return;
+            _model.SetLordName(_nameField.text);
+            ShowSetup();
+        }
+
+        // ---------- 런 준비 (22.6) ----------
+
+        public void ShowSetup()
+        {
+            Close();
+            _setupPanel = UiKit.Rect("Run Setup", _root).Fill();
+
+            var people = UiKit.Panel(_setupPanel, "People").Place(new Vector2(0.5f, 0.5f), new Vector2(-250, 40), new Vector2(1340, 900));
+            var inner = UiKit.Inner(people);
+            var head = UiKit.Text(inner, "Head", 38, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            head.font = UiTheme.TitleFont;
+            head.text = S.Get("front.setup.head") + "  ·  " + RunSetupModel.FortressName(_data, _model.LordName);
+            head.rectTransform.Place(new Vector2(0, 1), new Vector2(30, -18), new Vector2(1000, 60));
+            var ask = UiKit.Text(inner, "Ask", 20, UiTheme.InkMuted, TextAnchor.MiddleLeft);
+            ask.text = S.Get("front.setup.ask");
+            ask.rectTransform.Place(new Vector2(0, 1), new Vector2(30, -80), new Vector2(1000, 32));
+            _rerollsText = UiKit.Text(inner, "Rerolls", 20, UiTheme.Ink, TextAnchor.MiddleRight, FontStyle.Bold);
+            _rerollsText.rectTransform.Place(new Vector2(1, 1), new Vector2(-30, -80), new Vector2(260, 32));
+
+            _cards = UiKit.Rect("Cards", inner).Place(new Vector2(0.5f, 1), new Vector2(0, -124), new Vector2(1280, 580));
+            _pairs = UiKit.Rect("Pairs", inner).Place(new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(1280, 150));
+
+            _runPanel = UiKit.Panel(_setupPanel, "This Run").Place(new Vector2(0.5f, 0.5f), new Vector2(700, 40), new Vector2(440, 900));
+
+            Btn(_setupPanel, S.Get("front.back"), ShowName, new Vector2(-560, -470), new Vector2(240, 58), new Vector2(0.5f, 0.5f));
+            Btn(_setupPanel, S.Get("front.setup.start"), Start, new Vector2(700, -470), new Vector2(400, 64), new Vector2(0.5f, 0.5f), 28);
+
+            Refresh();
+        }
+
+        void Refresh()
+        {
+            var world = _model.Build(Talehold.Sim.Run.RunPhase.Prologue); // 미리보기: 읽기만 (22.6 구현 규칙)
+            _rerollsText.text = S.Get("front.setup.rerolls", _model.RerollsLeft.ToString(), _data.Balance.Generation.StartingRerolls.ToString());
+
+            UiKit.Clear(_cards);
+            var pairs = RunSetupModel.StartingPairs(world);
+            var residents = world.Characters.All.OrderBy(c => c.Id.Value).ToList();
+            for (int k = 0; k < residents.Count; k++)
+                CardView(world, residents[k], k, pairs);
+
+            UiKit.Clear(_pairs);
+            var title = UiKit.Text(_pairs, "Pairs Head", 20, UiTheme.Ink, TextAnchor.UpperLeft, FontStyle.Bold);
+            title.text = S.Get("front.setup.pairs");
+            title.rectTransform.Place(new Vector2(0, 1), Vector2.zero, new Vector2(1280, 28));
+            float y = -34;
+            if (pairs.Count == 0) Line(_pairs, S.Get("front.setup.pairs.none"), ref y);
+            foreach (var p in pairs)
+            {
+                // 부관 귀띔이 있으면 그것만(사연 문장을 다시 말한다), 없으면 사연 문장 (22.6)
+                Line(_pairs, RunSetupModel.Hint(_data, world, p) ?? S.Get(p.TextKey, Name(world, p.A), Name(world, p.B)), ref y);
+            }
+
+            BuildRunPanel();
+        }
+
+        void CardView(World world, Character c, int index, List<(CharacterId A, CharacterId B, string TextKey)> pairs)
+        {
+            const float w = 305, h = 280;
+            int col = index % 4, row = index / 4;
+            var card = UiKit.Image(_cards, "Card " + c.Name, UiTheme.ButtonFace, UiTheme.Parchment).rectTransform;
+            card.Place(new Vector2(0, 1), new Vector2(col * (w + 20), -row * (h + 16)), new Vector2(w, h));
+
+            var face = UiKit.Image(card, "Face", Art.ArtRegistry.Current.Portrait(c.ArchetypeId, EmotionIds.Calm)
+                ?? PlaceholderPortrait.Get(_data.Balance.PlaceholderArt, c.ArchetypeId, c.RaceId, c.JobId, EmotionIds.Calm), Color.white, false);
+            face.preserveAspect = true;
+            face.rectTransform.Place(new Vector2(0, 1), new Vector2(14, -14), new Vector2(104, 104));
+
+            var name = UiKit.Text(card, "Name", 26, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            name.text = c.Name;
+            name.rectTransform.Place(new Vector2(0, 1), new Vector2(130, -14), new Vector2(165, 36));
+            string race = _data.Races.Find(r => r.Id == c.RaceId)?.Name ?? c.RaceId;
+            string age = _data.Ages.Find(a => a.Id == c.AgeId)?.Name ?? c.AgeId;
+            string job = c.JobId == null ? S.Get("info.no_job") : _data.Job(c.JobId)?.Name ?? c.JobId;
+            var meta = UiKit.Text(card, "Meta", 16, UiTheme.InkMuted, TextAnchor.UpperLeft);
+            meta.text = S.Get("front.setup.card.meta", race, age, job) + "\n" + S.Get("front.setup.card.potential", S.Get("front.potential." + c.Potential));
+            meta.rectTransform.Place(new Vector2(0, 1), new Vector2(130, -54), new Vector2(165, 64));
+
+            var traits = UiKit.Text(card, "Traits", 17, UiTheme.Ink, TextAnchor.UpperLeft);
+            traits.text = string.Join(" · ", c.Traits.Select(t => _data.Traits.Find(d => d.Id == t)?.Name ?? t));
+            traits.rectTransform.Place(new Vector2(0, 1), new Vector2(14, -128), new Vector2(w - 28, 44));
+
+            var ties = pairs.Where(p => p.A == c.Id || p.B == c.Id)
+                .Select(p => S.Get("front.setup.pair." + Template(p.TextKey)) + ": " + Name(world, p.A == c.Id ? p.B : p.A)).ToList();
+            var tie = UiKit.Text(card, "Ties", 16, UiTheme.Bad, TextAnchor.UpperLeft, FontStyle.Bold);
+            tie.text = string.Join("\n", ties);
+            tie.rectTransform.Place(new Vector2(0, 1), new Vector2(14, -176), new Vector2(w - 28, 40));
+
+            var b = Btn(card, S.Get("front.setup.reroll"), () => { if (_model.Reroll(index)) Refresh(); }, new Vector2(0, 12), new Vector2(w - 40, 40), new Vector2(0.5f, 0), 18);
+            b.interactable = _model.RerollsLeft > 0;
+        }
+
+        void BuildRunPanel()
+        {
+            var inner = UiKit.Inner(_runPanel);
+            UiKit.Clear(inner);
+            var head = UiKit.Text(inner, "Head", 32, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            head.font = UiTheme.TitleFont;
+            head.text = S.Get("front.setup.run");
+            head.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -44), new Vector2(400, 56));
+
+            float y = -110;
+            Label(inner, S.Get("front.setup.campaign"), ref y);
+            foreach (var id in new[] { "first_winter", "demo" }.Where(id => _data.Campaign(id) != null))
+            {
+                string text = (id == _model.CampaignId ? "● " : "○ ") + S.Get("front.setup.campaign." + id);
+                Btn(inner, text, () => { _model.SetCampaign(id); Refresh(); }, new Vector2(0, y), new Vector2(380, 50), new Vector2(0.5f, 1), 20);
+                y -= 58;
+            }
+            y -= 14;
+            var diff = Btn(inner, S.Get("front.setup.difficulty"), null, new Vector2(0, y), new Vector2(380, 50), new Vector2(0.5f, 1), 18);
+            diff.interactable = false; // 06 6.5 표시는 전투 쪽 작업 (22.6 구현 규칙)
+            y -= 58;
+            Btn(inner, S.Get(_model.Tutorial ? "front.setup.tutorial.on" : "front.setup.tutorial.off"), () => { _model.Tutorial = !_model.Tutorial; BuildRunPanel(); },
+                new Vector2(0, y), new Vector2(380, 50), new Vector2(0.5f, 1), 20);
+            y -= 72;
+
+            if (_model.SeedLocked)
+            {
+                _seedText = UiKit.Text(inner, "Seed", 17, UiTheme.InkMuted, TextAnchor.MiddleCenter);
+                _seedText.text = S.Get("front.setup.seed", _model.RunSeed.ToString()) + "\n" + S.Get("front.setup.seed.locked");
+                _seedText.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, y - 20), new Vector2(380, 56));
+                return;
+            }
+            if (!_seedOpen)
+            {
+                Btn(inner, S.Get("front.setup.seed.show"), () => { _seedOpen = true; BuildRunPanel(); }, new Vector2(0, y), new Vector2(380, 50), new Vector2(0.5f, 1), 18);
+                return;
+            }
+            _seedField = Field(inner, "Seed Field", 22, _model.Seed.ToString(), "");
+            _seedField.contentType = InputField.ContentType.IntegerNumber;
+            ((RectTransform)_seedField.transform).Place(new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(380, 52));
+            _seedField.onEndEdit.AddListener(v => { if (ulong.TryParse(v, out var seed)) { _model.SetSeed(seed); Refresh(); } });
+            y -= 60;
+            Btn(inner, S.Get("front.setup.seed.new"), () => { _model.SetSeed(SimRunner.FreshSeed()); Refresh(); }, new Vector2(0, y), new Vector2(380, 50), new Vector2(0.5f, 1), 18);
+        }
+
+        void Start()
+        {
+            if (_runner.StartRun(_model)) { Close(); _enter(); }
+        }
+
+        // ---------- 부품 ----------
+
+        static string Template(string textKey) =>
+            textKey != null && textKey.StartsWith(BackstoryPrefix, StringComparison.Ordinal) ? textKey.Substring(BackstoryPrefix.Length) : textKey;
+
+        static string Name(World world, CharacterId id) => world.Characters.Get(id)?.Name ?? "-";
+
+        void Label(Transform parent, string text, ref float y)
+        {
+            var t = UiKit.Text(parent, "Label " + text, 20, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            t.text = text;
+            t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(380, 30));
+            y -= 40;
+        }
+
+        static void Line(Transform parent, string text, ref float y)
+        {
+            var t = UiKit.Text(parent, "Line", 18, UiTheme.Ink, TextAnchor.UpperLeft);
+            t.text = text;
+            t.rectTransform.Place(new Vector2(0, 1), new Vector2(0, y), new Vector2(1280, 30));
+            y -= 32;
+        }
+
+        static Button Btn(Transform parent, string text, Action click, Vector2 pos, Vector2 size, Vector2? anchor = null, int fontSize = 22)
+        {
+            var b = UiKit.Button(parent, "Button " + text, click, out var label, fontSize);
+            label.text = text;
+            ((RectTransform)b.transform).Place(anchor ?? new Vector2(0.5f, 0), pos, size);
+            return b;
+        }
+
+        static InputField Field(Transform parent, string name, int fontSize, string value, string placeholder)
+        {
+            var bg = UiKit.Image(parent, name, UiTheme.ButtonFace, Color.white);
+            bg.raycastTarget = true;
+            var text = UiKit.Text(bg.transform, "Text", fontSize, UiTheme.Ink, TextAnchor.MiddleCenter);
+            text.supportRichText = false;
+            text.rectTransform.Fill(12, 4, 12, 4);
+            var hint = UiKit.Text(bg.transform, "Placeholder", fontSize, UiTheme.InkMuted, TextAnchor.MiddleCenter, FontStyle.Italic);
+            hint.text = placeholder;
+            hint.rectTransform.Fill(12, 4, 12, 4);
+            var field = bg.gameObject.AddComponent<InputField>();
+            field.textComponent = text;
+            field.placeholder = hint;
+            field.targetGraphic = bg;
+            field.lineType = InputField.LineType.SingleLine;
+            field.text = value;
+            return field;
+        }
+    }
+}

@@ -124,7 +124,7 @@ namespace Talehold.Tests
             var all = ResidentInfo.Build(_world, _data, c.Id, allLife: true);
             Assert.Greater(all.Life.Count, 0);
             Assert.IsTrue(basic.Life.All(l => l.Importance >= _data.Balance.Info.LifeImportance));
-            Assert.AreEqual(_world.Log.Permanent.Count(e => e.Actors.Contains(c.Id)), all.Life.Count, "전체 보기는 모든 영구 사실");
+            Assert.AreEqual(_world.Log.Permanent.Count(e => e.Actors.Contains(c.Id)), all.Life.Sum(l => l.Repeats), "전체 보기는 모든 영구 사실 (같은 문장은 한 줄로 접힌다, 17.14)");
             CollectionAssert.IsOrdered(all.Life.Select(l => l.Day).ToList());
             foreach (var line in all.Life)
             {

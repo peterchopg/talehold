@@ -111,6 +111,8 @@ namespace Talehold.Data
         public float OpeningSlideSeconds { get; set; } = 7f;
         public float PrologueResidentSeconds { get; set; } = 2.5f;
         public float ProloguePairSeconds { get; set; } = 4f;
+        /// <summary>영주 이름 최대 길이 (14.4, 22.5).</summary>
+        public int LordNameMax { get; set; } = 12;
     }
 
     public static class LineKeys

@@ -11,8 +11,8 @@ namespace Talehold.Sim.Run
 {
     /// <summary>
     /// 새 런의 World를 만든다: 맵, 틱 시스템, 시작 주민 배치.
-    /// 런 준비 화면(StartRun, 07 7.11)이 생기면 그 화면이 고른 원형으로 이 함수를 부른다.
-    /// 지금은 시작 주민 후보를 그대로 쓴다(다시 뽑기 없음).
+    /// 런 준비 화면(StartRun, 07 7.11, 22.6)이 같은 인자로 미리보기 세계를 만들고, [부임한다]에서 다시 부른다.
+    /// 다시 뽑기는 RunOptions.Rerolls(카드 번호 순서)로 받는다.
     /// </summary>
     public static class NewRun
     {
@@ -50,7 +50,8 @@ namespace Talehold.Sim.Run
                 world.Farm.Register(world);
                 world.Pipeline.Register(TickStage.Decay, world.Farm);
             }
-            world.Setup = new Save.RunSetup { Seed = seed, Map = mapId, Campaign = campaignId, StartPhase = initialPhase, Tutorial = world.Options.Tutorial }; // 저장 (08 8.8)
+            world.Setup = new Save.RunSetup { Seed = seed, Map = mapId, Campaign = campaignId, StartPhase = initialPhase, Tutorial = world.Options.Tutorial,
+                LordName = world.Options.LordName, Rerolls = world.Options.Rerolls?.ToList() ?? new System.Collections.Generic.List<int>() }; // 저장 (08 8.8)
 
             world.Pipeline.Register(TickStage.Decay, new CharacterStateSystem(data));
             var relations = new Social.RelationSystem(data);
@@ -77,6 +78,8 @@ namespace Talehold.Sim.Run
 
             var rng = world.Rng[RngStream.Generation];
             var roster = world.Options.PreviewAllResidents ? StartingRoster.AllResidents(data) : StartingRoster.Draw(data, rng);
+            foreach (int card in world.Options.Rerolls ?? Array.Empty<int>())
+                if (!roster.Reroll(card)) throw new ArgumentException($"카드 {card}번을 다시 뽑을 수 없습니다", nameof(options));
             var characters = roster.CreateCharacters(new CharacterGenerator(data), world.Ids, rng);
             var spots = world.Map.NearbyWalkable(world.Map.NearestWalkable(world.Map.Spawn) ?? world.Map.Spawn, characters.Count); // 시작 칸에 분수가 있으면 막혀 있다 (15.3)
             for (int i = 0; i < characters.Count; i++)
