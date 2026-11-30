@@ -95,6 +95,12 @@
         "intensity": 30
       },
       {
+        "fact": "BrokeOngoing",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 30
+      },
+      {
         "fact": "LoyaltyBelow30",
         "who": "friendsOfActor",
         "subjectOf": "actor",

@@ -57,7 +57,7 @@
     "category": "social",
     "trigger": { "type": "hourly" },
     "roles": [ { "name": "worrier", "filter": "self.loyalty >= 30" } ],
-    "conditions": [ "resource('food') < 30", "daysSince('Broke') <= 2" ],
+    "conditions": [ "resource('food') < 30", "daysSince('Broke') <= 2 || daysSince('BrokeOngoing') <= 2" ],
     "weight": 1,
     "cooldownDays": 4,
     "effects": [ "worrier.stress += 3" ],

@@ -221,7 +221,13 @@ namespace Talehold.Sim.Characters
         /// <summary>마지막으로 태업 사실을 남긴 날 (하루 한 번, 04 4.9). 없으면 −1.</summary>
         public int LastShirkDay { get; internal set; } = -1;
         /// <summary>마지막으로 빈털터리 사실을 남긴 날 (13.11, 하루 한 번). 없으면 −1.</summary>
-        public int LastBrokeDay { get; internal set; } = -1;
+        /// <summary>빈털터리 시작 사실 (13.11, 17.14). 없으면 빈털터리가 아니다.</summary>
+        public Core.EntryId BrokeOnset { get; internal set; }
+        public long BrokeSinceTick { get; internal set; } = -1;
+        /// <summary>마지막으로 알린 때(시작 또는 N일째).</summary>
+        public long BrokeNoticeTick { get; internal set; } = -1;
+        /// <summary>먹을 방법이 다시 생긴 첫 틱. 끊기면 −1.</summary>
+        public long BrokeRecoveredTick { get; internal set; } = -1;
 
         // ---- 행동 (04) ----
 

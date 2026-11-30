@@ -32,6 +32,11 @@ namespace Talehold.View.Info
         public string Root;
         /// <summary>이 사실이 남긴 것: 장부 값 변화, 이 사실을 원인으로 든 뒤의 사실 (07 7.8 남긴 것).</summary>
         public List<string> Effects = new List<string>();
+        /// <summary>연달아 같은 문장을 접은 줄 (17.14): 처음 날, 접힌 사실들(오래된 것부터), 그 날들. Entry·Day·원인은 가장 최근 것.</summary>
+        public int FirstDay;
+        public List<EntryId> Entries = new List<EntryId>();
+        public List<int> Days = new List<int>();
+        public int Repeats => Entries.Count;
     }
 
     /// <summary>관계 한 줄.</summary>
@@ -152,19 +157,40 @@ namespace Talehold.View.Info
             foreach (var e in world.Log.Permanent.Where(e => e.Actors.Contains(id) && (allLife || e.Importance >= b.LifeImportance))
                          .OrderBy(e => e.Tick).ThenBy(e => e.Id.Value))
             {
-                var line = new LifeLine
+                int day = (int)(e.Tick / SimClock.MinutesPerDay) + 1;
+                string text = s.Get(e.TextKey, e.TextArgs);
+                var prevLine = info.Life.Count > 0 ? info.Life[info.Life.Count - 1] : null;
+                LifeLine line;
+                if (prevLine != null && prevLine.Text == text) // 연달아 같은 문장은 한 줄로 접는다 (07 7.8, 17.14)
                 {
-                    Entry = e.Id,
-                    Day = (int)(e.Tick / SimClock.MinutesPerDay) + 1,
-                    Importance = e.Importance,
-                    Star = (e.Flags & Unexpected) != 0,
-                    Text = s.Get(e.TextKey, e.TextArgs),
-                };
+                    line = prevLine;
+                    line.Entry = e.Id;
+                    line.Day = day;
+                    if (e.Importance > line.Importance) line.Importance = e.Importance;
+                    line.Star |= (e.Flags & Unexpected) != 0;
+                    line.Causes.Clear();
+                    line.Effects.Clear();
+                    line.Root = null;
+                }
+                else
+                {
+                    line = new LifeLine
+                    {
+                        Entry = e.Id,
+                        Day = day,
+                        FirstDay = day,
+                        Importance = e.Importance,
+                        Star = (e.Flags & Unexpected) != 0,
+                        Text = text,
+                    };
+                    info.Life.Add(line);
+                }
+                line.Entries.Add(e.Id);
+                if (!line.Days.Contains(day)) line.Days.Add(day);
                 foreach (var cause in e.Causes)
                     line.Causes.Add(new CauseLine { Entry = cause.Entry, Kind = cause.Kind, Share = cause.Share, Text = CauseText(world, data, cause) });
                 if (e.Causes.Count == 0) line.Root = RootText(s, e);
                 line.Effects.AddRange(Effects(world, data, e, children));
-                info.Life.Add(line);
             }
             return info;
         }

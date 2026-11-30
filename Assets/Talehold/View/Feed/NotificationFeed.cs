@@ -18,10 +18,13 @@ namespace Talehold.View.Feed
         public readonly string Text;
         /// <summary>묶었을 때 보여 줄 종류 이름(상호작용 name). 없으면 null.</summary>
         public readonly string KindName;
+        /// <summary>문구 키 (7.12). 같은 키끼리 묶는다 (17.14). 없으면 null.</summary>
+        public readonly string TextKey;
 
         public FeedFact(long factId, LogType type, string subType, int importance, long tick,
-            IReadOnlyList<CharacterId> actors, string text, string kindName = null)
+            IReadOnlyList<CharacterId> actors, string text, string kindName = null, string textKey = null)
         {
+            TextKey = textKey;
             FactId = factId;
             Type = type;
             SubType = subType;
@@ -38,7 +41,7 @@ namespace Talehold.View.Feed
             string text = data.Strings.Get(e.TextKey, e.TextArgs);
             var speaker = e.Type == LogType.Storylet ? data.Storylets.Find(s => s.Id == e.SubType)?.SpeakerKey : null;
             if (speaker != null) text = data.Strings.Get(speaker) + ": " + text; // 부관 대사 (07 7.13)
-            return new FeedFact(e.Id.Value, e.Type, e.SubType, e.Importance, e.Tick, e.Actors, text, kind);
+            return new FeedFact(e.Id.Value, e.Type, e.SubType, e.Importance, e.Tick, e.Actors, text, kind, e.TextKey);
         }
     }
 
@@ -57,11 +60,33 @@ namespace Talehold.View.Feed
         public IReadOnlyList<CharacterId> Actors { get; internal set; }
         public string Text { get; internal set; }
         public string KindName { get; internal set; }
+        public string TextKey { get; internal set; }
+        /// <summary>묶인 사실들의 첫 관련 캐릭터 (17.14: "… 외 N명").</summary>
+        public List<CharacterId> People { get; } = new List<CharacterId>();
+        /// <summary>묶인 사실들의 관련 캐릭터 묶음(순서 무시)과 순서까지 본 것. 같은 두 사람이 양쪽으로 바뀌면 "(서로)".</summary>
+        internal readonly HashSet<string> Sets = new HashSet<string>();
+        internal readonly HashSet<string> Orders = new HashSet<string>();
+        internal bool Multi;
+
+        internal void Note(IReadOnlyList<CharacterId> actors)
+        {
+            if (actors.Count == 0) return;
+            if (!People.Contains(actors[0])) People.Add(actors[0]);
+            var ids = new List<int>();
+            foreach (var a in actors) ids.Add(a.Value);
+            Orders.Add(string.Join(",", ids));
+            ids.Sort();
+            Sets.Add(string.Join(",", ids));
+            Multi |= actors.Count > 1;
+        }
 
         /// <summary>화면에 보일 한 줄.</summary>
         public string Label(Strings strings)
         {
             if (Count <= 1) return Text;
+            if (Sets.Count > 1) // 다른 사람들 (17.14): 한 사람 소식이면 "외 N명", 둘이 얽힌 소식이면 "외 N건"
+                return Multi ? strings.Get("feed.group", Text, (Sets.Count - 1).ToString()) : strings.Get("feed.group.people", Text, (Sets.Count - 1).ToString());
+            if (Multi && Orders.Count > 1) return strings.Get("feed.group.mutual", Text); // 같은 두 사람이 양쪽으로
             return KindName != null
                 ? strings.Get("feed.group.named", KindName, Count.ToString(), Text)
                 : strings.Get("feed.group", Text, (Count - 1).ToString());
@@ -86,21 +111,26 @@ namespace Talehold.View.Feed
         {
             if (f.Importance < _balance.MinImportance) return false;
 
+            // 같은 문구 키가 groupMinutes 안에 다시 오면 그 칸에 묶고 맨 위로 (7.7, 17.14). 장면인 사실은 묶지 않는다.
+            if (f.TextKey != null && !_balance.Ungrouped.Contains(f.Type.ToString()))
+                for (int i = 0; i < _items.Count; i++)
+                {
+                    var it = _items[i];
+                    if (it.TextKey != f.TextKey || f.Tick - it.Tick > _balance.GroupMinutes) continue;
+                    Merge(it, f);
+                    _items.RemoveAt(i);
+                    _items.Insert(0, it);
+                    return true;
+                }
+
             if (_items.Count > 0 && !_items[0].Highlight && f.Importance < _balance.HighlightImportance
                 && _items[0].Type == f.Type && _items[0].SubType == f.SubType)
             {
-                var top = _items[0];
-                top.Count++;
-                top.LastFactId = f.FactId;
-                top.Tick = f.Tick;
-                top.Actors = f.Actors;
-                top.Text = f.Text;
-                if (f.Importance > top.Importance) top.Importance = f.Importance;
-                top.Highlight = top.Importance >= _balance.HighlightImportance;
+                Merge(_items[0], f);
                 return true;
             }
 
-            _items.Insert(0, new FeedItem
+            var item = new FeedItem
             {
                 Type = f.Type,
                 SubType = f.SubType,
@@ -113,9 +143,24 @@ namespace Talehold.View.Feed
                 Actors = f.Actors,
                 Text = f.Text,
                 KindName = f.KindName,
-            });
+                TextKey = f.TextKey,
+            };
+            item.Note(f.Actors);
+            _items.Insert(0, item);
             if (_items.Count > _balance.MaxItems) _items.RemoveRange(_balance.MaxItems, _items.Count - _balance.MaxItems);
             return true;
+        }
+
+        void Merge(FeedItem it, in FeedFact f)
+        {
+            it.Count++;
+            it.LastFactId = f.FactId;
+            it.Tick = f.Tick;
+            it.Actors = f.Actors;
+            it.Text = f.Text;
+            it.Note(f.Actors);
+            if (f.Importance > it.Importance) it.Importance = f.Importance;
+            it.Highlight = it.Importance >= _balance.HighlightImportance;
         }
     }
 }
