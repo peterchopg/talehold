@@ -38,6 +38,33 @@ namespace Talehold.View.Front
             return world.Run.FinalBattleDone ? EndingJudge.Judge(world, data, campaign) : null; // 엔딩은 최종전 승리 뒤에만
         }
 
+        /// <summary>끝까지 지킨 자리 (02 2.7): 마지막 전투에서 쓰러지지 않은 주민을 구역별로. "성문: 가론, 브론". 전투가 없으면 빈 목록.</summary>
+        public static List<string> HeldPlaces(World world, GameData data)
+        {
+            var battle = world.Battle;
+            if (battle == null) return new List<string>();
+            return battle.Units.Where(u => u.Character != null && u.Zone != null && !u.Down)
+                .GroupBy(u => u.Zone).OrderBy(g => g.Key, System.StringComparer.Ordinal)
+                .Select(g => data.Strings.Get("chronicle.held.zone", data.Strings.Get("place." + g.Key),
+                    string.Join(", ", g.OrderBy(u => u.Character.Id.Value).Select(u => u.Character.Name))))
+                .ToList();
+        }
+
+        /// <summary>떠난 사람과 이유 (02 2.7): Deserted 주민마다, 이유 = 그 사람의 Deserted 사실의 첫 원인 문장.</summary>
+        public static List<(CharacterId Id, string Line)> Fled(World world, GameData data)
+        {
+            var s = data.Strings;
+            var lines = new List<(CharacterId, string)>();
+            foreach (var c in world.Characters.All.Where(c => c.Status == CharacterStatus.Deserted).OrderBy(c => c.Id.Value))
+            {
+                var fact = world.Log.Permanent.LastOrDefault(e => e.SubType == Talehold.Sim.AI.Desertion.Kind && e.Actors.Count > 0 && e.Actors[0] == c.Id);
+                var cause = fact == null || fact.Causes.Count == 0 ? null : world.Log.Get(fact.Causes[0].Entry);
+                string why = cause?.TextKey == null ? null : s.Get(cause.TextKey, (cause.TextArgs ?? new string[0]).ToArray());
+                lines.Add((c.Id, why == null ? s.Get("chronicle.fled.plain", c.Name) : s.Get("chronicle.fled.line", c.Name, why)));
+            }
+            return lines;
+        }
+
         public static List<Character> Survivors(World world) =>
             world.Characters.All.Where(c => c.Status == CharacterStatus.Active).OrderBy(c => c.Id.Value).ToList();
 
@@ -107,6 +134,12 @@ namespace Talehold.View.Front
             }
             var survivors = Survivors(world);
             last.Lines.Add((survivors.Count == 0 ? s.Get("chronicle.survivors.none") : s.Get("chronicle.survivors", string.Join(", ", survivors.Select(c => c.Name))), null));
+            if (Fallen(world)) // 함락 연대기를 엔딩만큼 (02 2.7)
+            {
+                var held = HeldPlaces(world, data);
+                if (held.Count > 0) last.Lines.Add((s.Get("chronicle.held") + " — " + string.Join(" · ", held), null));
+                foreach (var (id, line) in Fled(world, data)) last.Lines.Add((line, id));
+            }
             pages.Add(last);
             return pages;
         }

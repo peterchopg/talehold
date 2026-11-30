@@ -3,10 +3,13 @@ using System.Linq;
 using NUnit.Framework;
 using Talehold.Data;
 using Talehold.Sim.Characters;
+using Talehold.Sim.Combat;
+using Talehold.Sim.Log;
 using Talehold.Sim.Core;
 using Talehold.Sim.Run;
 using Talehold.View.Front;
 using UnityEngine;
+using LogType = Talehold.Sim.Log.LogType;
 
 namespace Talehold.Tests
 {
@@ -90,6 +93,48 @@ namespace Talehold.Tests
             var rebuilt = again.Build(RunPhase.Prologue);
             CollectionAssert.AreEqual(fallen.Characters.All.Select(c => c.ArchetypeId + c.Name + string.Join(",", c.Traits)),
                 rebuilt.Characters.All.Select(c => c.ArchetypeId + c.Name + string.Join(",", c.Traits)), "같은 드래프트 → 같은 8명");
+        }
+
+        [Test]
+        public void Fallen_HeldPlacesAndWhoFled()
+        {
+            var w = Run();
+            var plan = DeploymentSystem.DefaultPlan(w, _data);
+            w.Battle = DeploymentSystem.StartBattle(w, _data, plan);
+            var residents = w.Battle.Units.Where(u => u.Character != null && u.Zone != null).OrderBy(u => u.Character.Id.Value).ToList();
+            Assert.Greater(residents.Count, 1, "기본 배치에 주민이 있어야 시험이 된다");
+            residents[0].Down = true; // 쓰러진 사람은 지킨 자리에 들지 않는다
+
+            var deserter = w.Characters.All.Last();
+            var why = w.Log.Record(w.Clock.Tick, LogType.Interaction, "test", 2, new[] { deserter.Id }, textKey: "log.backstory.rivals", textArgs: new[] { "가", "나" });
+            w.Log.Record(w.Clock.Tick, LogType.StateChange, Talehold.Sim.AI.Desertion.Kind, 4, new[] { deserter.Id },
+                new[] { new CauseCandidate(why.Id, CauseKind.Condition, 1f) });
+            deserter.Status = CharacterStatus.Deserted;
+            w.Run.TransitionTo(w, RunPhase.Fallen);
+
+            var held = ChronicleBook.HeldPlaces(w, _data);
+            Assert.IsNotEmpty(held);
+            var all = string.Join(" / ", held);
+            var names = held.SelectMany(h => h.Substring(h.IndexOf(": ") + 2).Split(new[] { ", " }, System.StringSplitOptions.None)).ToList();
+            CollectionAssert.DoesNotContain(names, residents[0].Character.Name, "쓰러진 사람은 빠진다");
+            CollectionAssert.Contains(names, residents[1].Character.Name);
+            StringAssert.Contains(_data.Strings.Get("place." + residents[1].Zone), all, "구역 이름으로 묶는다");
+
+            var fled = ChronicleBook.Fled(w, _data);
+            Assert.AreEqual(1, fled.Count);
+            Assert.AreEqual(_data.Strings.Get("chronicle.fled.line", deserter.Name, _data.Strings.Get("log.backstory.rivals", "가", "나")), fled[0].Line, "이유 = 탈영 사실의 첫 원인 문장");
+
+            var last = ChronicleBook.Build(w, _data).Last();
+            Assert.IsTrue(last.Lines.Any(l => l.Text.StartsWith(_data.Strings.Get("chronicle.held"))), "마지막 장에 지킨 자리");
+            Assert.IsTrue(last.Lines.Any(l => l.Text == fled[0].Line), "마지막 장에 떠난 사람");
+        }
+
+        [Test]
+        public void NoBattle_NoHeldPlaces()
+        {
+            var w = Run();
+            w.Run.TransitionTo(w, RunPhase.Fallen);
+            Assert.IsEmpty(ChronicleBook.HeldPlaces(w, _data));
         }
     }
 }

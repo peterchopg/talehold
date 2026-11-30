@@ -107,9 +107,20 @@ namespace Talehold.View.Front
                 name.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(x0 + i * w, -50), new Vector2(124, 30));
             }
 
+            if (ChronicleBook.Fallen(world)) // 끝까지 지킨 자리와 떠난 사람 (02 2.7)
+            {
+                var lines = new List<string>();
+                var held = ChronicleBook.HeldPlaces(world, Data);
+                if (held.Count > 0) lines.Add(s.Get("chronicle.held") + " — " + string.Join(" · ", held));
+                lines.AddRange(ChronicleBook.Fled(world, Data).Select(f => f.Line));
+                var cost = UiKit.Text(view, "Cost", 20, UiTheme.Parchment, TextAnchor.UpperCenter);
+                cost.text = string.Join("\n", lines);
+                cost.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -100), new Vector2(1400, 90));
+            }
+
             var b = UiKit.Button(view, "Open", OpenChronicle, out var label, 26);
             label.text = s.Get("ending.open");
-            ((RectTransform)b.transform).Place(new Vector2(0.5f, 0.5f), new Vector2(0, -200), new Vector2(380, 64));
+            ((RectTransform)b.transform).Place(new Vector2(0.5f, 0.5f), new Vector2(0, -230), new Vector2(380, 64));
         }
 
         void OpenChronicle()
