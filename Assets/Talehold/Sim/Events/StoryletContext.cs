@@ -167,6 +167,7 @@ namespace Talehold.Sim.Events
                     foreach (var list in new[] { _world.Log.Permanent, _world.Log.Volatile })
                         foreach (var e in list)
                             if (e.SubType == args[0].Text && (last == null || e.Id.Value > last.Id.Value)) last = e;
+                    if (last != null) sources?.Add(new SourceRef(SourceType.Fact, 0, last.Id.Value)); // 최근임을 요구하는 비교만 남긴다 (DslEvaluator.Compare, 12.7 경로 E)
                     return DslValue.Of(last == null ? 9999 : (_world.Clock.Tick - last.Tick) / (double)SimClock.MinutesPerDay);
                 }
                 default: throw new NotSupportedException($"스토리렛 함수 '{name}'가 없습니다");

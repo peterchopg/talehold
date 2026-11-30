@@ -230,6 +230,11 @@ namespace Talehold.Sim.Events
             long now = world.Clock.Tick;
             foreach (var r in sources)
             {
+                if (r.Type == SourceType.Fact) // 최근 사실 조건: 그 사실 자체 (daysSince)
+                {
+                    result.Add(new CauseCandidate(new EntryId(r.Key), CauseKind.Condition, share));
+                    continue;
+                }
                 var owner = world.Characters.Get(new CharacterId(r.OwnerId));
                 if (owner == null) continue;
                 if (r.Type == SourceType.Memory)
