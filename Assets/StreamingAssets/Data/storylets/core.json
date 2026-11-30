@@ -17,7 +17,7 @@
       { "name": "host", "filter": "self.mood >= 10" },
       { "name": "guest", "filter": "label(host, self) == 'friend' || label(host, self) == 'best_friend'", "priority": "relation(host, self).affinity" }
     ],
-    "conditions": [ "relation(host, guest).affinity >= 40" ],
+    "conditions": [ "relation(host, guest).affinity >= 40", "hour >= 18", "hour <= 23" ],
     "weight": 3,
     "cooldownDays": 5,
     "cooldownScope": "perRole:host",

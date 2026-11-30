@@ -131,5 +131,10 @@ namespace Talehold.Data
         public float HourlyChance { get; set; } = 0.06f;
         public int BindTop { get; set; } = 3;
         public int MaxDepth { get; set; } = 3;
+        /// <summary>조건 항이 원인 사실을 찾아볼 기간(일). 함께 일한 사실·욕구의 까닭 (12.7 경로 E, 17.12).</summary>
+        public float CauseLookbackDays { get; set; } = 3f;
+        /// <summary>욕구 → 그 욕구가 모자란 까닭이 되는 사실 종류 (12.7 경로 E, 17.12). 예: hunger ← Broke.</summary>
+        public System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>> NeedCauses { get; set; }
+            = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>>();
     }
 }

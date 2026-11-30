@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Talehold.Data;
 using Talehold.Data.Dsl;
 using Talehold.Sim.Characters;
@@ -83,9 +84,17 @@ namespace Talehold.Sim.Events
                 case "grievance": return DslValue.Of(AI.Grievance.Total(AI.Grievance.Items(_world, c, _data)));
                 case "injured": return DslValue.Of(c.Injury != InjuryLevel.None);
                 case "race": return DslValue.Of(c.RaceId);
-                case "job": return DslValue.Of(c.JobId ?? JobKinds.None);
+                case "job": // 원인 = 그 직무를 맡긴 명령 (12.7 경로 E, 17.12)
+                    if (c.JobChangeFact.IsValid) sources?.Add(new SourceRef(SourceType.Command, c.Id.Value, c.JobChangeFact.Value));
+                    return DslValue.Of(c.JobId ?? JobKinds.None);
                 case "age": return DslValue.Of(c.AgeId);
-                case "need": return DslValue.Of(c.Need(path[2]));
+                case "need": // 원인 = 모자란 까닭이 된 그 사람의 최근 사실 (balance.storylets.needCauses, 17.12)
+                    if (sources != null && _data.Balance.Storylets.NeedCauses.TryGetValue(path[2], out var why))
+                    {
+                        var cause = Recent(e => why.Contains(e.SubType) && e.Actors.Contains(c.Id));
+                        if (cause != null) sources.Add(new SourceRef(SourceType.Fact, c.Id.Value, cause.Id.Value));
+                    }
+                    return DslValue.Of(c.Need(path[2]));
                 case "stat": return DslValue.Of(c.Stats[StatBlock.Parse(path[2])]);
                 case "fame":
                     sources?.Add(new SourceRef(SourceType.Ledger, c.Id.Value, LedgerKind.Fame));
@@ -101,6 +110,21 @@ namespace Talehold.Sim.Events
                     return DslValue.Of(skill?.Level ?? 0);
                 default: throw new NotSupportedException($"스토리렛 경로 '{string.Join(".", path)}'가 없습니다");
             }
+        }
+
+        /// <summary>조건이 원인으로 가리킬 최근 사실: 기간(causeLookbackDays) 안에서 뒤에서부터 찾는다.</summary>
+        LogEntry Recent(Func<LogEntry, bool> match)
+        {
+            long from = _world.Clock.Tick - (long)(_data.Balance.Storylets.CauseLookbackDays * SimClock.MinutesPerDay);
+            LogEntry best = null;
+            foreach (var list in new[] { _world.Log.Permanent, _world.Log.Volatile })
+                for (int i = list.Count - 1; i >= 0; i--)
+                {
+                    var e = list[i];
+                    if (e.Tick < from) break;
+                    if (match(e) && (best == null || e.Id.Value > best.Id.Value)) { best = e; break; }
+                }
+            return best;
         }
 
         Character Entity(DslValue v) => _world.Characters.Get(new CharacterId(v.Entity))
@@ -122,8 +146,17 @@ namespace Talehold.Sim.Events
                 }
                 case "label":
                     return DslValue.Of(_world.Relations.Get(Entity(args[0]).Id, Entity(args[1]).Id)?.Label ?? "");
-                case "hoursWorkedNear":
-                    return DslValue.Of(_world.Interactions.HoursWorkedNear(Entity(args[0]).Id, Entity(args[1]).Id));
+                case "hoursWorkedNear": // 원인 = 둘이 함께 일한 가장 최근 사실 (17.12)
+                {
+                    var a = Entity(args[0]).Id;
+                    var b = Entity(args[1]).Id;
+                    if (sources != null)
+                    {
+                        var together = Recent(e => e.SubType == Social.PassiveInteractionSystem.WorkedTogetherTrust && e.Actors.Contains(a) && e.Actors.Contains(b));
+                        if (together != null) sources.Add(new SourceRef(SourceType.FactBasis, a.Value, together.Id.Value));
+                    }
+                    return DslValue.Of(_world.Interactions.HoursWorkedNear(a, b));
+                }
                 case "has":
                     return DslValue.Of(Entity(args[0]).HasTrait(args[1].Text));
                 case "motive": // 동기 강도 (04 4.15): 종류(·대상)가 맞는 가장 강한 것, 없으면 0. 출처 = 동기를 만든 사실

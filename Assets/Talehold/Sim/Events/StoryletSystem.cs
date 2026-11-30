@@ -230,9 +230,19 @@ namespace Talehold.Sim.Events
             long now = world.Clock.Tick;
             foreach (var r in sources)
             {
-                if (r.Type == SourceType.Fact) // 최근 사실 조건: 그 사실 자체 (daysSince)
+                if (r.Type == SourceType.Fact || r.Type == SourceType.FactBasis) // 사실 그 자체 (daysSince·욕구의 까닭·함께 일함)
                 {
                     result.Add(new CauseCandidate(new EntryId(r.Key), CauseKind.Condition, share));
+                    continue;
+                }
+                if (r.Type == SourceType.Motive) // 동기를 만든 사실 (17.12: 전에는 버려졌다)
+                {
+                    if (r.Key != 0) result.Add(new CauseCandidate(new EntryId(r.Key), CauseKind.Motive, share));
+                    continue;
+                }
+                if (r.Type == SourceType.Command) // 직무를 맡긴 성주의 명령
+                {
+                    result.Add(new CauseCandidate(new EntryId(r.Key), CauseKind.Command, share));
                     continue;
                 }
                 var owner = world.Characters.Get(new CharacterId(r.OwnerId));

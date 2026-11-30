@@ -36,7 +36,7 @@ namespace Talehold.Tests
             foreach (var s in _data.Storylets) Assert.IsTrue(_data.Strings.Has(s.TextKey), s.Id);
             var toast = _data.Storylets.First(s => s.Id == "friendship_toast");
             Assert.IsNotNull(toast.Roles[1].ParsedFilter);
-            Assert.AreEqual(1, toast.ParsedConditions.Count);
+            Assert.AreEqual(3, toast.ParsedConditions.Count, "호감 + 저녁 18~23시 (17.12)");
             Assert.AreEqual(4, toast.ParsedEffects.Count);
         }
 

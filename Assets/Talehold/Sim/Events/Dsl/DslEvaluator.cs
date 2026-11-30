@@ -150,8 +150,9 @@ namespace Talehold.Sim.Events.Dsl
             // 없었음을 요구하는 비교(daysSince ≥ n)는 원인을 남기지 않는다 (12.7 경로 E, 2026-11-30)
             bool leftRecent = bin.Op == DslOp.Lt || bin.Op == DslOp.Le;
             bool rightRecent = bin.Op == DslOp.Gt || bin.Op == DslOp.Ge;
-            foreach (var s in ls) if (s.Type != SourceType.Fact || leftRecent) sources.Add(s);
-            foreach (var s in rs) if (s.Type != SourceType.Fact || rightRecent) sources.Add(s);
+            // 그 거울: 있음·큼의 근거 사실(FactBasis, 함께 일한 시간)은 작음을 요구하는 쪽이 아닐 때만 (17.12)
+            foreach (var s in ls) if (Keep(s, leftRecent)) sources.Add(s);
+            foreach (var s in rs) if (Keep(s, rightRecent)) sources.Add(s);
             if (bin.IsOrdering)
             {
                 if (l.Kind != DslKind.Number || r.Kind != DslKind.Number)
@@ -176,6 +177,9 @@ namespace Talehold.Sim.Events.Dsl
             }
             return DslValue.Of(bin.Op == DslOp.Eq ? equal : !equal);
         }
+
+        static bool Keep(SourceRef s, bool asksSmall) =>
+            s.Type == SourceType.Fact ? asksSmall : s.Type == SourceType.FactBasis ? !asksSmall : true;
 
         static bool AsBool(DslValue v, string what, int pos)
         {
