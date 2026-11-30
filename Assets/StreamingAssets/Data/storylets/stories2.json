@@ -1,0 +1,72 @@
+[
+  {
+    "id": "gossip",
+    "category": "relationship",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "speaker", "filter": "self.stress >= 20 && motive(self, 'grudge') >= 30", "priority": "motive(self, 'grudge')" },
+      { "name": "subject", "filter": "motive(speaker, 'grudge', self) >= 30", "priority": "motive(speaker, 'grudge', self)" },
+      { "name": "listener", "filter": "relation(speaker, self).affinity >= 20 && relation(self, subject).affinity < 30", "priority": "relation(speaker, self).affinity" }
+    ],
+    "conditions": [ "hour >= 8", "hour <= 22" ],
+    "weight": 2,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:speaker",
+    "effects": [ "relation(listener, subject).affinity -= 4", "relation(listener, speaker).trust += 2", "speaker.stress -= 3" ],
+    "log": { "importance": 2 }
+  },
+  {
+    "id": "gossip_defended",
+    "category": "relationship",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "speaker", "filter": "self.stress >= 20 && motive(self, 'grudge') >= 30", "priority": "motive(self, 'grudge')" },
+      { "name": "subject", "filter": "motive(speaker, 'grudge', self) >= 30", "priority": "motive(speaker, 'grudge', self)" },
+      { "name": "listener", "filter": "relation(speaker, self).affinity >= 10 && relation(self, subject).affinity >= 30", "priority": "relation(self, subject).affinity" }
+    ],
+    "conditions": [ "hour >= 8", "hour <= 22" ],
+    "weight": 2,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:speaker",
+    "effects": [ "relation(listener, speaker).trust -= 3", "relation(listener, subject).trust += 2", "speaker.stress += 2" ],
+    "log": { "importance": 2 }
+  },
+  {
+    "id": "work_accident",
+    "category": "personal",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "worker", "filter": "self.job != 'none' && !self.injured && (self.fatigue >= 55 || (has(self, 'workaholic') && self.fatigue >= 45))", "priority": "self.fatigue" }
+    ],
+    "conditions": [ "hour >= 8", "hour <= 18" ],
+    "weight": 2,
+    "cooldownDays": 4,
+    "cooldownScope": "perRole:worker",
+    "effects": [ "injure(worker, 'Light')", "worker.stress += 4" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "sneak_food",
+    "category": "personal",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "thief", "filter": "self.need.hunger <= 25 && (self.arrears > 0 || self.wallet <= 2)", "priority": "self.stress" }
+    ],
+    "conditions": [ "resource('food') >= 10", "hour >= 22 || hour <= 4" ],
+    "weight": 3,
+    "cooldownDays": 2,
+    "cooldownScope": "perRole:thief",
+    "effects": [ "thief.need.hunger += 30", "fortress.food -= 2", "thief.loyalty -= 1", "thief.stress += 2" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "first_frost",
+    "category": "social",
+    "trigger": { "type": "scheduled", "day": 61, "hour": 7 },
+    "roles": [
+      { "name": "grower", "filter": "self.skill.farming >= 2", "priority": "self.skill.farming" }
+    ],
+    "effects": [ "grower.stress += 3", "grower.mood -= 3 (2d)" ],
+    "log": { "importance": 2 }
+  }
+]

@@ -1,0 +1,124 @@
+[
+  {
+    "id": "prewave_dread",
+    "category": "personal",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "sleepless", "filter": "self.stress >= 30 && (has(self, 'coward') || has(self, 'war_trauma') || memory(self, 'WitnessedDeath') || memory(self, 'FriendDied') || self.injured)", "priority": "self.stress" },
+      { "name": "keeper", "filter": "relation(sleepless, self).affinity >= 15 && self.stress < sleepless.stress", "priority": "relation(sleepless, self).trust" }
+    ],
+    "conditions": [ "hoursToWave > 0", "hoursToWave <= 14", "hour >= 20 || hour <= 3" ],
+    "weight": 3,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:sleepless",
+    "effects": [ "sleepless.need.sleep -= 15", "sleepless.stress -= 6", "relation(sleepless, keeper).trust += 4", "relation(keeper, sleepless).affinity += 3", "addMemory(sleepless, 'Comforted', keeper)" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "victory_toast",
+    "category": "relationship",
+    "trigger": { "type": "onFact", "fact": "WaveDefended" },
+    "roles": [
+      { "name": "first", "filter": "memory(self, 'FoughtTogether') && self.mood >= -20", "priority": "self.mood" },
+      { "name": "second", "filter": "memory(first, 'FoughtTogether', self) && relation(first, self).affinity >= 0", "priority": "relation(first, self).affinity" }
+    ],
+    "effects": [ "relation(first, second).trust += 3", "relation(second, first).trust += 3", "first.mood += 6 (1d)", "second.mood += 6 (1d)" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "funeral",
+    "category": "social",
+    "trigger": { "type": "onFact", "fact": "Death" },
+    "roles": [
+      { "name": "speaker", "filter": "has(self, 'kind') || has(self, 'honorable') || self.loyalty >= 60", "priority": "self.loyalty" },
+      { "name": "mourner", "filter": "memory(self, 'FriendDied', fact.actor)", "priority": "motive(self, 'grief')" }
+    ],
+    "effects": [ "addMemory(mourner, 'Comforted', speaker)", "relation(mourner, speaker).trust += 4", "mourner.stress -= 5" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "thanks_gift",
+    "category": "relationship",
+    "trigger": { "type": "onFact", "fact": "Rescue" },
+    "roles": [
+      { "name": "rescuer", "filter": "self == fact.actor" },
+      { "name": "saved", "filter": "memory(self, 'SavedBy', rescuer)" }
+    ],
+    "effects": [ "addMemory(rescuer, 'GiftReceived', saved)", "relation(saved, rescuer).affinity += 5", "relation(rescuer, saved).affinity += 4", "rescuer.mood += 5 (2d)" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "apprentice",
+    "category": "relationship",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "learner", "filter": "self.job != 'none' && self.skill.job.interest == 'none' && self.mood >= 0" },
+      { "name": "teacher", "filter": "memory(learner, 'LearnedFrom', self) && relation(learner, self).respect >= 40", "priority": "relation(learner, self).respect" }
+    ],
+    "conditions": [ "hour >= 8", "hour <= 20" ],
+    "weight": 2,
+    "cooldownDays": 5,
+    "cooldownScope": "perRole:learner",
+    "effects": [ "learner.skill.job.interest = 'interest'", "relation(learner, teacher).respect += 4", "relation(teacher, learner).affinity += 3", "teacher.mood += 6 (1d)" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "craft_pride",
+    "category": "relationship",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "master", "filter": "self.skill.job >= 4 && self.skill.job.interest != 'none' && self.mood >= 10" },
+      { "name": "admirer", "filter": "hoursWorkedNear(master, self) >= 6 && !has(self, 'proud')", "priority": "hoursWorkedNear(master, self)" }
+    ],
+    "weight": 2,
+    "cooldownDays": 3,
+    "conditions": [ "hour >= 8", "hour <= 18" ],
+    "cooldownScope": "perRole:master",
+    "effects": [ "relation(admirer, master).respect += 3", "master.mood += 4 (1d)", "admirer.mood += 2 (1d)" ],
+    "log": { "importance": 2 }
+  },
+  {
+    "id": "craft_envy",
+    "category": "relationship",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "master", "filter": "self.skill.job >= 4 && self.skill.job.interest != 'none'" },
+      { "name": "rival", "filter": "hoursWorkedNear(master, self) >= 6 && has(self, 'proud') && relation(self, master).respect >= 30", "priority": "hoursWorkedNear(master, self)" }
+    ],
+    "weight": 2,
+    "cooldownDays": 4,
+    "conditions": [ "hour >= 8", "hour <= 18" ],
+    "cooldownScope": "perRole:rival",
+    "effects": [ "rival.stress += 3", "relation(rival, master).affinity -= 3", "relation(rival, master).respect += 2" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "bonfire",
+    "category": "social",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "singer", "filter": "self.mood >= 15 && self.need.social >= 50", "priority": "self.mood" },
+      { "name": "chorus", "filter": "relation(singer, self).affinity >= 20 && relation(self, singer).affinity >= 20", "priority": "relation(singer, self).affinity" }
+    ],
+    "conditions": [ "fortress.cohesion >= 10", "hour >= 19", "hour <= 21", "daysSince('Death') >= 3" ],
+    "weight": 2,
+    "cooldownDays": 3,
+    "effects": [ "singer.mood += 5 (1d)", "chorus.mood += 5 (1d)", "relation(singer, chorus).trust += 2", "relation(chorus, singer).trust += 2" ],
+    "log": { "importance": 2 }
+  },
+  {
+    "id": "whispers",
+    "category": "social",
+    "trigger": { "type": "hourly" },
+    "roles": [
+      { "name": "speaker", "filter": "has(self, 'bigoted') && self.stress >= 30", "priority": "self.stress" },
+      { "name": "target", "filter": "self.race != speaker.race && relation(speaker, self).affinity <= -10" }
+    ],
+    "conditions": [ "fortress.tension >= -10" ],
+    "weight": 2,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:speaker",
+    "effects": [ "target.stress += 4", "relation(target, speaker).affinity -= 4", "addMemory(target, 'Insulted', speaker)" ],
+    "log": { "importance": 3 }
+  }
+]

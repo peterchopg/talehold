@@ -41,6 +41,10 @@ namespace Talehold.Sim.Events
             switch (path[0])
             {
                 case "day": return DslValue.Of(_world.Clock.Day);
+                case "hour": return DslValue.Of(_world.Clock.MinuteOfDay / SimClock.MinutesPerHour); // 지금 시 (05 5.7, 2026-11-30)
+                case "hoursToWave": // 다음 웨이브까지 시간, 없으면 9999 (05 5.7, 2026-11-30)
+                    return DslValue.Of(_world.Run.NextWaveTick.HasValue && _world.Run.NextWaveTick.Value >= _world.Clock.Tick
+                        ? (_world.Run.NextWaveTick.Value - _world.Clock.Tick) / (double)SimClock.MinutesPerHour : 9999);
                 case "phase": return DslValue.Of(_world.Run.Phase.ToString());
                 case "fortress":
                     var m = _world.Metrics;
@@ -68,6 +72,14 @@ namespace Talehold.Sim.Events
                     return DslValue.Of(c.Loyalty);
                 case "mood": return DslValue.Of(c.Mood);
                 case "fatigue": return DslValue.Of(c.Fatigue);
+                case "wallet": return DslValue.Of(c.Wallet.Balance); // 지갑 (17.11)
+                case "arrears": // 밀린 급여 액수 (13.8, 17.11)
+                {
+                    int owed = 0;
+                    var list = _world.Economy?.Arrears;
+                    if (list != null) foreach (var w in list) if (w.Who == c.Id) owed += w.Amount;
+                    return DslValue.Of(owed);
+                }
                 case "grievance": return DslValue.Of(AI.Grievance.Total(AI.Grievance.Items(_world, c, _data)));
                 case "injured": return DslValue.Of(c.Injury != InjuryLevel.None);
                 case "race": return DslValue.Of(c.RaceId);
