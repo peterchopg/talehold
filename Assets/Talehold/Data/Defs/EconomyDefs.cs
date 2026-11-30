@@ -154,6 +154,11 @@ namespace Talehold.Data
     {
         public float HungerBelow { get; set; } = 30f;
         public int Importance { get; set; } = 3;
+        /// <summary>빈털터리가 이어지면 며칠마다 "N일째"를 남기나 (17.14).</summary>
+        public float EscalateDays { get; set; } = 3f;
+        /// <summary>먹을 방법이 이만큼 이어져야 끝으로 본다(시간). 급여를 받아 바로 쓰는 날마다 끝·시작이 오가지 않게 (17.14).</summary>
+        public float EndHours { get; set; } = 12f;
+        public int EndImportance { get; set; } = 2;
     }
 
     /// <summary>식사 방법 종류 (13.7).</summary>

@@ -98,6 +98,10 @@ namespace Talehold.Data
         public int MaxItems { get; set; } = 30;
         /// <summary>이 중요도 이상은 강조해 보여 준다(7.7).</summary>
         public int HighlightImportance { get; set; } = 4;
+        /// <summary>같은 문구 키의 사실이 이 시간(게임 분) 안에 다시 오면 그 칸에 묶는다 (7.7, 17.14).</summary>
+        public int GroupMinutes { get; set; } = 60;
+        /// <summary>묶지 않는 사실 종류(LogType 이름): 한 줄 한 줄이 장면인 것 (17.14).</summary>
+        public System.Collections.Generic.List<string> Ungrouped { get; set; } = new System.Collections.Generic.List<string>();
     }
 
     public static class LineKeys

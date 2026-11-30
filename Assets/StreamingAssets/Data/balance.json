@@ -309,12 +309,14 @@
     ]
   },
   "storyteller": { "waveEnd": 40, "bigFact": 15, "dailyDecay": 8, "calmAbove": 60, "tenseMultiplier": 0.3, "quietDays": 3, "quietMultiplier": 2, "afterWaveDays": 2, "eveCategory": "personal", "eveMultiplier": 2, "decisionSoonDays": 2, "decisionSoonMultiplier": 0.3, "decisionLateDays": 4, "decisionLateMultiplier": 2 },
-  "storylets": { "hourlyChance": 0.06, "bindTop": 3, "maxDepth": 3, "causeLookbackDays": 3, "scenePendingHours": 12, "needCauses": { "hunger": ["Broke", "WageArrearsStarted"] } },
+  "storylets": { "hourlyChance": 0.06, "bindTop": 3, "maxDepth": 3, "causeLookbackDays": 3, "scenePendingHours": 12, "needCauses": { "hunger": ["Broke", "BrokeOngoing", "WageArrearsStarted"] } },
   "memory": { "coreEmotion": 60, "maxMemories": 30, "decayPerDay": 3, "friendLabels": ["friend", "best_friend"], "maxBonuses": 2, "friendDiedMoodFactor": "friend_died" },
   "feed": {
     "minImportance": 2,
     "maxItems": 30,
-    "highlightImportance": 3
+    "highlightImportance": 3,
+    "groupMinutes": 60,
+    "ungrouped": ["Storylet", "Battle", "Death", "Hero"]
   },
   "bubbles": {
     "maxVisible": 4,

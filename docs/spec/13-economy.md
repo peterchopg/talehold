@@ -388,7 +388,7 @@ class WageArrears {
 |------|------|-------------|
 | `TreasuryLow` | 금고 < 다음 날 급여 총액 | 금고 장부의 상위 지출 기여자 |
 | `WageArrearsStarted` | 13.8 | `TreasuryLow` 사실 |
-| `Broke` (빈털터리) | 배고픔 < `broke.hungerBelow`(30)인데 먹을 방법(13.7 방법 1~3)이 하나도 없음, 주민마다 하루 1회 (2026-11-24 구현) | 밀린 급여 사실 → 없으면 지금 직무의 배치 Command(지갑 범주 집계가 생기면 그 출처로 바꾼다) |
+| `Broke` (빈털터리) | 배고픔 < `broke.hungerBelow`(30)인데 먹을 방법(13.7 방법 1~3)이 하나도 없음. 2026-11-30(17.14): 하루 1회가 아니라 **시작할 때 한 번**. 이어지면 `broke.escalateDays`(3)일마다 `BrokeOngoing`("N일째"), 먹을 방법이 생기면 `BrokeEnded`(중요도 `broke.endImportance` 2, 원인 = 시작 사실) | 밀린 급여 사실 → 없으면 지금 직무의 배치 Command(지갑 범주 집계가 생기면 그 출처로 바꾼다) |
 | `FoodShortage` | 시장 + 창고 식량 < 인구 × 3 × 3일 | 식량 장부(창고)의 상위 감소 기여자 + 농부 수 변화 Command |
 | `LoanDefaulted` | 빌린 돈이 `loanDueDays` 지나도 남음 | 빌린 쪽 지갑 범주 집계에서 가장 큰 지출 범주의 출처, `Loan`의 사실 |
 

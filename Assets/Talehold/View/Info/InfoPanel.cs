@@ -85,7 +85,9 @@ namespace Talehold.View.Info
         {
             if (_runner?.World == null || factId > int.MaxValue) return false;
             var info = ResidentInfo.Build(_runner.World, _data, id, true);
-            if (info == null || !info.Life.Any(line => line.Entry.Value == factId)) return false;
+            var hit = info?.Life.FirstOrDefault(line => line.Entries.Any(x => x.Value == factId)); // 접힌 줄이면 그 줄 (17.14)
+            if (hit == null) return false;
+            factId = hit.Entry.Value;
             _allLife = true;
             Current = Tab.Life;
             Show(id);
@@ -176,12 +178,15 @@ namespace Talehold.View.Info
                     foreach (var line in info.Life)
                     {
                         bool open = expanded.Contains(line.Entry.Value);
-                        string text = (open ? "▼ " : "▶ ") + s.Get("info.life.line", line.Day.ToString(), line.Text) + (line.Star ? "  " + s.Get("info.life.star") : "");
+                        string days = line.FirstDay != line.Day ? s.Get("info.life.days", line.FirstDay.ToString(), line.Day.ToString()) : line.Day.ToString();
+                        string body = line.Repeats > 1 ? s.Get("info.life.repeat", line.Text, line.Repeats.ToString()) : line.Text; // 접은 줄 (17.14)
+                        string text = (open ? "▼ " : "▶ ") + s.Get("info.life.line", days, body) + (line.Star ? "  " + s.Get("info.life.star") : "");
                         lines.Add(new Line { Kind = LineKind.LifeRow, Text = text, Star = line.Star, Open = open, Entry = line.Entry.Value });
                         if (!open) continue;
                         if (line.Causes.Count == 0) Add(LineKind.Cause, line.Root ?? s.Get("info.cause.none")); // 뿌리 사실 (07 7.8)
                         foreach (var cause in line.Causes) Add(LineKind.Cause, cause.Text);
                         foreach (var effect in line.Effects) Add(LineKind.Cause, effect); // 남긴 것 (07 7.8)
+                        if (line.Repeats > 1) Add(LineKind.Cause, s.Get("info.life.repeat.days", string.Join("·", line.Days))); // 같은 일이 있던 날 (17.14)
                     }
                     break;
             }
