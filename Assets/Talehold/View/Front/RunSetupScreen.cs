@@ -31,6 +31,9 @@ namespace Talehold.View.Front
         Text _namePreview, _rerollsText, _seedText;
         bool _seedOpen;
 
+        /// <summary>이름 화면의 [오프닝 다시 보기] (22.4). 없으면 단추를 두지 않는다.</summary>
+        public Action ReplayOpening;
+
         public RunSetupScreen(RectTransform root, SimRunner runner, Action back, Action enter)
         {
             _root = root;
@@ -81,6 +84,11 @@ namespace Talehold.View.Front
 
             Btn(inner, S.Get("front.back"), _back, new Vector2(-150, 52), new Vector2(240, 54));
             Btn(inner, S.Get("front.next"), NameNext, new Vector2(150, 52), new Vector2(240, 54));
+            if (ReplayOpening != null)
+            {
+                var replay = Btn(_namePanel, S.Get("front.opening.replay"), ReplayOpening, new Vector2(0, -36), new Vector2(240, 44), new Vector2(0.5f, 0), 18);
+                ((RectTransform)replay.transform).pivot = new Vector2(0.5f, 1); // 판 아래에 매단다
+            }
             _nameField.ActivateInputField();
         }
 

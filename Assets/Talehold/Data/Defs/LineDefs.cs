@@ -109,6 +109,8 @@ namespace Talehold.Data
     {
         public float TitleSeconds { get; set; } = 2f;
         public float OpeningSlideSeconds { get; set; } = 7f;
+        /// <summary>오프닝 자막이 떠오르는 초 (22.4).</summary>
+        public float OpeningFadeSeconds { get; set; } = 0.6f;
         public float PrologueResidentSeconds { get; set; } = 2.5f;
         public float ProloguePairSeconds { get; set; } = 4f;
         /// <summary>부임 장면: 성문에서 광장까지, 대표 인사 (22.7).</summary>
