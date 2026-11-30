@@ -127,6 +127,11 @@ namespace Talehold.View.Battle
             }
         }
 
+        /// <summary>결말 쪽 창(엔딩·함락·연대기·끝)을 여기서 그릴지. Main3D는 EndingPanel이 그린다.</summary>
+        public bool ShowEndWindows = true;
+
+        public static bool EndPhase(RunPhase p) => p == RunPhase.Ending || p == RunPhase.Fallen || p == RunPhase.Chronicle || p == RunPhase.Over;
+
         void Update() => Refresh();
 
         /// <summary>그리기만. 모델이 바뀐 때만 다시 짓는다. 에디터 스냅샷 도구도 부른다.</summary>
@@ -139,6 +144,7 @@ namespace Talehold.View.Battle
             if (key.Equals(_modelKey)) return;
             _modelKey = key;
             var m = Model(world, _data);
+            if (!ShowEndWindows && EndPhase(world.Run.Phase)) m = new PhaseModel { Kind = ViewKind.None }; // Main3D는 결말 화면이 따로 (22.10)
             if (m.Signature == _sig) return;
             Remove();
             if (m.Kind == ViewKind.Window) _view = BuildWindow(m);

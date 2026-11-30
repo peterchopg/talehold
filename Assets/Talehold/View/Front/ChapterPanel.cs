@@ -40,6 +40,12 @@ namespace Talehold.View.Front
             var world = _runner.World;
             var campaign = Campaign;
             if (world == null || campaign == null || campaign.Chapters.Count == 0) return;
+            if (Battle.PhasePanel.EndPhase(world.Run.Phase)) // 결말 화면이 덮는다: 장 카드·띠를 닫는다 (22.10)
+            {
+                if (_card != null) CloseCard();
+                if (_strip != null) _strip.gameObject.SetActive(false);
+                return;
+            }
             int index = Chapters.Index(world, campaign);
             if (_last == -2) { _last = index; return; } // 이어하기 직후에는 띄우지 않는다
             if (index > _last && world.Run.Phase == RunPhase.Life)

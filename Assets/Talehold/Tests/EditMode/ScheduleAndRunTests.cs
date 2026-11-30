@@ -269,6 +269,12 @@ namespace Talehold.Tests
             world.Enqueue(new AcknowledgeCommand());
             world.Tick();
             Assert.AreEqual(RunPhase.Ending, world.Run.Phase);
+            world.Enqueue(new AcknowledgeCommand()); // 엔딩 카드 확인 (02 2.3, 22.10)
+            world.Tick();
+            Assert.AreEqual(RunPhase.Chronicle, world.Run.Phase);
+            world.Enqueue(new AcknowledgeCommand());
+            world.Tick();
+            Assert.AreEqual(RunPhase.Over, world.Run.Phase);
         }
 
         [Test]

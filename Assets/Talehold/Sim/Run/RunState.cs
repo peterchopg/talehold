@@ -131,6 +131,9 @@ namespace Talehold.Sim.Run
                 case RunPhase.BattleResult:
                     TransitionTo(world, FinalBattleDone ? RunPhase.Ending : RunPhase.Life);
                     return CommandResult.Ok();
+                case RunPhase.Ending: // 엔딩 카드 확인 → 연대기 (02 2.3, 22.10)
+                    TransitionTo(world, RunPhase.Chronicle);
+                    return CommandResult.Ok();
                 case RunPhase.Chronicle:
                     TransitionTo(world, RunPhase.Over);
                     return CommandResult.Ok();

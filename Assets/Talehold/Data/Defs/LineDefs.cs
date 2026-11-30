@@ -116,6 +116,8 @@ namespace Talehold.Data
         /// <summary>지난 이야기 카드 (22.9): 하이라이트를 찾을 지난 날 수, 마음에 걸리는 주민 수.</summary>
         public int ResumeDays { get; set; } = 3;
         public int ResumeWorried { get; set; } = 2;
+        /// <summary>함락 자막이 어두워지는 초 (22.10).</summary>
+        public float FallFadeSeconds { get; set; } = 2f;
         public float PrologueResidentSeconds { get; set; } = 2.5f;
         public float ProloguePairSeconds { get; set; } = 4f;
         /// <summary>부임 장면: 성문에서 광장까지, 대표 인사 (22.7).</summary>

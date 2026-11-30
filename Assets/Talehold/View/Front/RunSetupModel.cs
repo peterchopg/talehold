@@ -79,6 +79,17 @@ namespace Talehold.View.Front
             _rerolls.Clear();
         }
 
+        /// <summary>지난 판의 설정을 그대로 채운다 (22.10 [같은 사람들로 다시]): 캠페인·시드·영주 이름·다시 뽑기 목록.</summary>
+        public void Prefill(FrontRequest.Setup request)
+        {
+            if (request == null) return;
+            if (!string.IsNullOrEmpty(request.CampaignId) && _data.Campaign(request.CampaignId) != null) CampaignId = request.CampaignId;
+            Seed = request.Seed;
+            if (!string.IsNullOrEmpty(request.LordName)) LordName = CleanName(_data, request.LordName);
+            _rerolls.Clear();
+            foreach (int card in request.Rerolls ?? new List<int>()) Reroll(card);
+        }
+
         /// <summary>시드를 바꾸면 다시 뽑기를 처음으로.</summary>
         public void SetSeed(ulong seed)
         {
