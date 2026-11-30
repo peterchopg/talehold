@@ -112,5 +112,7 @@ namespace Talehold.Data
         public string Icon { get; set; }
         public string Tint { get; set; }
         public string LineKey { get; set; }
+        /// <summary>말하는 사람 = 사실의 관련 캐릭터 중 이 번호 (17.13: 곱씹는 쪽·편 드는 쪽). 기본 0.</summary>
+        public int Speaker { get; set; }
     }
 }

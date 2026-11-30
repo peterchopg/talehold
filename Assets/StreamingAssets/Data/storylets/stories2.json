@@ -13,6 +13,7 @@
     "cooldownDays": 3,
     "cooldownScope": "perRole:speaker",
     "effects": [ "relation(listener, subject).affinity -= 4", "relation(listener, speaker).trust += 2", "speaker.stress -= 3" ],
+    "scene": [ { "role": "speaker", "action": "S1_SceneTalk", "target": "listener" }, { "role": "listener", "action": "S2_SceneListen"} ],
     "log": { "importance": 2 }
   },
   {
@@ -29,6 +30,7 @@
     "cooldownDays": 3,
     "cooldownScope": "perRole:speaker",
     "effects": [ "relation(listener, speaker).trust -= 3", "relation(listener, subject).trust += 2", "speaker.stress += 2" ],
+    "scene": [ { "role": "speaker", "action": "S1_SceneTalk", "target": "listener" }, { "role": "listener", "action": "S9_SceneRetort"} ],
     "log": { "importance": 2 }
   },
   {
@@ -43,6 +45,7 @@
     "cooldownDays": 4,
     "cooldownScope": "perRole:worker",
     "effects": [ "injure(worker, 'Light')", "worker.stress += 4" ],
+    "scene": [ { "role": "worker", "action": "S17_SceneHurt"} ],
     "log": { "importance": 3 }
   },
   {
@@ -57,6 +60,7 @@
     "cooldownDays": 2,
     "cooldownScope": "perRole:thief",
     "effects": [ "thief.need.hunger += 30", "fortress.food -= 2", "thief.loyalty -= 1", "thief.stress += 2" ],
+    "scene": [ { "role": "thief", "action": "S10_SceneSneakEat", "wake": true} ],
     "log": { "importance": 3 }
   },
   {
@@ -67,6 +71,7 @@
       { "name": "grower", "filter": "self.skill.farming >= 2", "priority": "self.skill.farming" }
     ],
     "effects": [ "grower.stress += 3", "grower.mood -= 3 (2d)" ],
+    "scene": [ { "role": "grower", "action": "S16_SceneWorry"} ],
     "log": { "importance": 2 }
   }
 ]

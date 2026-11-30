@@ -12,6 +12,7 @@
     "cooldownDays": 3,
     "cooldownScope": "perRole:sleepless",
     "effects": [ "sleepless.need.sleep -= 15", "sleepless.stress -= 6", "relation(sleepless, keeper).trust += 4", "relation(keeper, sleepless).affinity += 3", "addMemory(sleepless, 'Comforted', keeper)" ],
+    "scene": [ { "role": "keeper", "action": "S3_SceneComfort", "target": "sleepless", "wake": true }, { "role": "sleepless", "action": "S16_SceneWorry", "wake": true} ],
     "log": { "importance": 3 }
   },
   {
@@ -23,6 +24,7 @@
       { "name": "second", "filter": "memory(first, 'FoughtTogether', self) && relation(first, self).affinity >= 0", "priority": "relation(first, self).affinity" }
     ],
     "effects": [ "relation(first, second).trust += 3", "relation(second, first).trust += 3", "first.mood += 6 (1d)", "second.mood += 6 (1d)" ],
+    "scene": [ { "role": "first", "action": "S4_SceneToast", "target": "second" }, { "role": "second", "action": "S5_SceneRaiseCup"} ],
     "log": { "importance": 3 }
   },
   {
@@ -34,6 +36,7 @@
       { "name": "mourner", "filter": "memory(self, 'FriendDied', fact.actor)", "priority": "motive(self, 'grief')" }
     ],
     "effects": [ "addMemory(mourner, 'Comforted', speaker)", "relation(mourner, speaker).trust += 4", "mourner.stress -= 5" ],
+    "scene": [ { "role": "speaker", "action": "S3_SceneComfort", "target": "mourner" }, { "role": "mourner", "action": "S15_SceneMourn"} ],
     "log": { "importance": 3 }
   },
   {
@@ -45,6 +48,7 @@
       { "name": "saved", "filter": "memory(self, 'SavedBy', rescuer)" }
     ],
     "effects": [ "addMemory(rescuer, 'GiftReceived', saved)", "relation(saved, rescuer).affinity += 5", "relation(rescuer, saved).affinity += 4", "rescuer.mood += 5 (2d)" ],
+    "scene": [ { "role": "saved", "action": "S12_SceneHandOver", "target": "rescuer" }, { "role": "rescuer", "action": "S2_SceneListen"} ],
     "log": { "importance": 3 }
   },
   {
@@ -60,6 +64,7 @@
     "cooldownDays": 5,
     "cooldownScope": "perRole:learner",
     "effects": [ "learner.skill.job.interest = 'interest'", "relation(learner, teacher).respect += 4", "relation(teacher, learner).affinity += 3", "teacher.mood += 6 (1d)" ],
+    "scene": [ { "role": "learner", "action": "S1_SceneTalk", "target": "teacher" }, { "role": "teacher", "action": "S2_SceneListen"} ],
     "log": { "importance": 3 }
   },
   {
@@ -75,6 +80,7 @@
     "conditions": [ "hour >= 8", "hour <= 18" ],
     "cooldownScope": "perRole:master",
     "effects": [ "relation(admirer, master).respect += 3", "master.mood += 4 (1d)", "admirer.mood += 2 (1d)" ],
+    "scene": [ { "role": "admirer", "action": "S1_SceneTalk", "target": "master"} ],
     "log": { "importance": 2 }
   },
   {
@@ -90,6 +96,7 @@
     "conditions": [ "hour >= 8", "hour <= 18" ],
     "cooldownScope": "perRole:rival",
     "effects": [ "rival.stress += 3", "relation(rival, master).affinity -= 3", "relation(rival, master).respect += 2" ],
+    "scene": [ { "role": "rival", "action": "S13_SceneBrood"} ],
     "log": { "importance": 3 }
   },
   {
@@ -104,6 +111,7 @@
     "weight": 2,
     "cooldownDays": 3,
     "effects": [ "singer.mood += 5 (1d)", "chorus.mood += 5 (1d)", "relation(singer, chorus).trust += 2", "relation(chorus, singer).trust += 2" ],
+    "scene": [ { "role": "singer", "action": "S6_SceneSing" }, { "role": "chorus", "action": "S7_SceneSingAlong", "target": "singer"} ],
     "log": { "importance": 2 }
   },
   {

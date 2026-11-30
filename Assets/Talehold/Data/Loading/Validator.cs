@@ -162,6 +162,15 @@ namespace Talehold.Data
                 if (s.CooldownScope != "global" && !(s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:") && bound.Contains(s.CooldownScope.Substring(8))))
                     Err($"cooldownScope '{s.CooldownScope}'는 global 또는 perRole:배역");
                 if (data.Languages.Count > 0 && !data.Strings.Has(s.TextKey)) Err($"문자열 '{s.TextKey}'가 없습니다");
+                foreach (var sc in s.Scene) // 이야기 장면 (17.13)
+                {
+                    if (!bound.Contains(sc.Role ?? "")) Err($"scene 배역 '{sc.Role}'가 없습니다");
+                    if (sc.Target != null && (!bound.Contains(sc.Target) || sc.Target == sc.Role)) Err($"scene 상대 '{sc.Target}'가 없거나 자기 자신입니다");
+                    var act = data.Actions.FirstOrDefault(a => a.Id == sc.Action);
+                    if (act == null || act.Category != ActionCategories.Scene || act.Exec == null) { Err($"scene 행동 '{sc.Action}'가 없거나 scene 범주가 아닙니다"); continue; }
+                    bool needsTarget = act.Exec.Kind == ExecKinds.Follow;
+                    if (needsTarget != (sc.Target != null)) Err($"scene 행동 '{sc.Action}': follow면 target이 있어야 하고, 아니면 없어야 합니다");
+                }
                 var d = s.Decision;
                 if (d != null)
                 {
@@ -1390,7 +1399,8 @@ namespace Talehold.Data
             if (e.Consume != null && (e.Kind != ExecKinds.Timed
                 || (e.Consume != ExecConsumes.Meal && !(ItemIds.All.Contains(e.Consume) && data.Economy.Prices.ContainsKey(e.Consume)))))
                 errors.Add(new DataError(src, $"{at}: consume은 timed 행동의 'meal' 또는 가격이 있는 품목 ID여야 합니다"));
-            if (a.Target != null && a.TargetSelector == null) errors.Add(new DataError(src, $"{at}: 대상이 있는 행동의 실행은 targetSelector가 있어야 합니다 (04 4.8)"));
+            bool storyPicked = a.Category == ActionCategories.Scene; // 이야기 장면은 대상을 이야기 배역이 정한다 (17.13)
+            if (a.Target != null && a.TargetSelector == null && !storyPicked) errors.Add(new DataError(src, $"{at}: 대상이 있는 행동의 실행은 targetSelector가 있어야 합니다 (04 4.8)"));
             if (e.Kind == ExecKinds.Interact && (a.Target == null || a.TargetSelector == null))
                 errors.Add(new DataError(src, $"{at}: interact는 대상과 targetSelector가 필요합니다"));
             if (e.FinishInteraction != null && (e.Kind != ExecKinds.Follow || data.Interaction(e.FinishInteraction) == null))
@@ -1399,7 +1409,7 @@ namespace Talehold.Data
                 errors.Add(new DataError(src, $"{at}: interaction '{e.Interaction}'은 interact 실행이어야 하고 interactions.json에 있어야 합니다"));
 
             string place = e.Place ?? ExecPlaces.Here;
-            if ((e.Kind == ExecKinds.Follow) && (a.Target == null || a.TargetSelector == null || e.DurationMinutes <= 0))
+            if ((e.Kind == ExecKinds.Follow) && (a.Target == null || (a.TargetSelector == null && !storyPicked) || e.DurationMinutes <= 0))
                 errors.Add(new DataError(src, $"{at}: follow는 대상·targetSelector와 양수 durationMinutes가 필요합니다"));
             foreach (var k in e.MotiveRelief.Keys)
                 if (data.Motive(k) == null) errors.Add(new DataError(src, $"{at}: motiveRelief의 동기 '{k}'가 없습니다"));

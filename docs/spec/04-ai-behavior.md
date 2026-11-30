@@ -502,7 +502,31 @@ margin = Score(bestCompliant) - Score(bestNonCompliant)   // 가정마다 계산
 ```
 
 - **특성 배수는 `traits.json`의 `actionMultipliers`에만 둔다**(특성 → 행동 ID → 배수). 행동 데이터에는 두지 않는다. 한 특성의 성격이 한 곳에 모여 있어야 특성을 추가·조정하기 쉽다. 검증기는 `actionMultipliers`의 행동 ID가 `actions.json`에 있는지 본다.
-- `category`: `life` · `breakdown` · `battle`. 강제 행동 M1·M2는 점수 경쟁이 없으므로 `actions.json`에 두지 않는다.
+- `category`: `life` · `breakdown` · `battle` · `scene`(이야기 장면, 아래 표. 점수 경쟁 후보가 아니다, 2026-11-30).
+
+### 이야기 장면 행동 S (2026-11-30, 17.13)
+
+스토리렛의 `scene`(05 5.7)이 배역에게 잠깐 시키는 행동이다. 점수로 고르지 않는다(`category: scene`). 끝나면 보통 결정으로 돌아간다. 시작한 행동의 결정 사실은 그 이야기다.
+
+| ID | 이름 | 실행 | 활동 · 동작 | 분 |
+|----|------|------|-------------|----|
+| S1 | 이야기 나누기 | 상대에게 다가감(follow) | 사교 · talk | 20 |
+| S2 | 이야기 듣기 | 제자리 | 사교 · talk | 20 |
+| S3 | 곁을 지키기 | follow | 대기 · console | 30 |
+| S4 | 잔 부딪치기 | follow | 사교 · drink | 30 |
+| S5 | 잔 들기 | 제자리 | 사교 · drink | 30 |
+| S6 | 노래하기 | 제자리 | 사교 · sway | 30 |
+| S7 | 따라 부르기 | follow | 사교 · sway | 30 |
+| S8 | 따지기 | follow | 사교 · shout | 15 |
+| S9 | 맞받아치기 | 제자리 | 사교 · shout | 15 |
+| S10 | 몰래 먹기 | 곳간(storehouse) | 식사 · eat | 20 |
+| S11 | 받은 것 먹기 | 제자리 | 식사 · eat | 15 |
+| S12 | 건네기 | follow | 대기 · reach | 15 |
+| S13 | 곱씹기 | 제자리 | 휴식 · sulk | 20 |
+| S14 | 놀라 깸 | 제자리 | 휴식 · tremble | 15 |
+| S15 | 고개 숙이기 | 제자리 | 대기 · mourn | 20 |
+| S16 | 걱정하기 | 제자리 | 대기 · fidget | 20 |
+| S17 | 다친 데 감싸기 | 제자리 | 휴식 · hurt | 20 | 강제 행동 M1·M2는 점수 경쟁이 없으므로 `actions.json`에 두지 않는다.
 - `target`: 없음(생략) · `resident` · `ally` · `enemy`.
 - `minCommitMinutes`: 생략하면 "끝날 때까지"(치료받기, 탈영 시도 등). 전투 행동은 0.
 - **고려 요소** 필드: `input`(4.4의 입력 이름), `curve`(4.5), 곡선 인자 `min`(range) · `threshold`(step) · `mid`, `steepness`(logistic), 입력 인자 `arg`(예: `self.interest`의 기술 — 기술 ID, 또는 `job` 직무 기술 · `training` 훈련 기술).

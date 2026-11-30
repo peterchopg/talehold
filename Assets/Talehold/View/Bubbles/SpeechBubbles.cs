@@ -140,12 +140,13 @@ namespace Talehold.View.Bubbles
                     var fb = BubbleLayout.FactBubble(_data, e);
                     if (fb == null) continue;
                     var (rule, text) = fb.Value;
-                    string who = _world.Characters.Get(e.Actors[0])?.Name ?? "";
-                    string other = e.Actors.Count > 1 ? _world.Characters.Get(e.Actors[1])?.Name : null;
+                    int si = BubbleLayout.SpeakerIndex(rule, e); // 말하는 배역 (17.13)
+                    string who = _world.Characters.Get(e.Actors[si])?.Name ?? "";
+                    string other = e.Actors.Count > 1 ? _world.Characters.Get(e.Actors[si == 0 ? 1 : 0])?.Name : null;
                     _board.Add(new Bubble
                     {
                         FactId = e.Id.Value,
-                        Speaker = e.Actors[0],
+                        Speaker = e.Actors[si],
                         Icon = "",
                         IconId = rule.Icon,
                         Tint = ColorUtility.TryParseHtmlString("#" + rule.Tint, out var c) ? c : Color.gray,
