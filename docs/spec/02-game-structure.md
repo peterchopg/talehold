@@ -56,7 +56,7 @@ Sim은 런 단계를 하나의 상태 값(`RunPhase`)으로 가진다. View는 �
 | `Muster` | 생활 틱 진행 | 배치 확정 | 웨이브 시각 도달 → `Battle` |
 | `Battle` | 전투 스텝 진행 | 웨이브 시각 | 적 전멸·퇴각 → `BattleResult` · 함락 조건 → `Fallen` |
 | `BattleResult` | 정지 | 전투 종료 | 보고서 확인 → `Life` (최종전이면 → `Ending`) |
-| `Ending` | 정지 | 최종전 승리 | 엔딩 판정 완료 → `Chronicle` |
+| `Ending` | 정지 | 최종전 승리 | 엔딩 카드 확인(`Acknowledge`, 22.10) → `Chronicle`. 엔딩 판정(2.7)이 들어오면 그 결과를 카드에 보인다 |
 | `Fallen` | 정지 | 2.7의 함락 조건 | 즉시 → `Chronicle` (같은 틱, 두 전환 사실이 다 남는다) |
 | `Chronicle` | 정지 (자동 일시정지) | 런 종료 | 확인 → 런 저장 파일 삭제, 연대기 보관 → `Over` |
 | `Over` | 정지 | 연대기 확인 | 없음. View는 메인 메뉴로 돌아간다 |

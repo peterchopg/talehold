@@ -1,0 +1,95 @@
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using Talehold.Data;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Core;
+using Talehold.Sim.Run;
+using Talehold.View.Front;
+using UnityEngine;
+
+namespace Talehold.Tests
+{
+    /// <summary>결말·연대기 책 1차·세 단추 (22.10 구현 규칙, 22.12 단계 9).</summary>
+    public class ChronicleBookTests
+    {
+        static GameData _data;
+
+        [OneTimeSetUp]
+        public void LoadData()
+        {
+            var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
+            _data = result.Data;
+        }
+
+        static World Run(params int[] rerolls)
+        {
+            var m = new RunSetupModel(_data, "first_winter", 4242, false);
+            m.SetLordName("세린");
+            foreach (int r in rerolls) m.Reroll(r);
+            var w = m.Build(RunPhase.Life);
+            for (int i = 0; i < 2 * SimClock.MinutesPerDay; i++) w.Tick();
+            return w;
+        }
+
+        static string Dump(World w) =>
+            string.Join("\n", ChronicleBook.Build(w, _data).Select(p => p.Title + "|" + string.Join("|", p.Lines.Select(l => l.Text + "#" + l.Face?.Value))));
+
+        [Test]
+        public void SameLog_SameBook()
+        {
+            var w = Run();
+            Assert.AreEqual(Dump(w), Dump(w));
+            Assert.AreEqual(Dump(Run()), Dump(Run()), "같은 시드·같은 입력 → 같은 책");
+        }
+
+        [Test]
+        public void Pages_CoverTocChaptersPeopleLast()
+        {
+            var w = Run();
+            var pages = ChronicleBook.Build(w, _data);
+            Assert.AreEqual("세린 스트롱홀드 연대기", pages[0].Title);
+            StringAssert.Contains("버텨 냈다", pages[0].Lines[1].Text, "함락이 아니면 버텨 낸 날");
+            Assert.AreEqual(_data.Strings.Get("chronicle.toc"), pages[1].Title);
+            Assert.AreEqual("1장 · 부임", pages[2].Title, "지나온 장마다 한 쪽");
+            var people = pages.First(p => p.Title == _data.Strings.Get("chronicle.people"));
+            Assert.AreEqual(w.Characters.All.Count, people.Lines.Count, "주민마다 한 줄");
+            Assert.IsTrue(people.Lines.All(l => l.Face.HasValue));
+            Assert.AreEqual(_data.Strings.Get("chronicle.last"), pages.Last().Title);
+        }
+
+        [Test]
+        public void Fallen_SaysFallenDayAndSurvivors()
+        {
+            var w = Run();
+            w.Characters.All[0].Status = CharacterStatus.Dead;
+            w.Run.TransitionTo(w, RunPhase.Fallen);
+            Assert.AreEqual(RunPhase.Chronicle, w.Run.Phase);
+            Assert.IsTrue(ChronicleBook.Fallen(w));
+            Assert.AreEqual($"세린 스트롱홀드는 {w.Clock.Day}일째 무너졌다", ChronicleBook.Result(w, _data));
+            Assert.AreEqual(w.Characters.All.Count(c => c.Status == CharacterStatus.Active), ChronicleBook.Survivors(w).Count, "남은 사람 = 아직 요새에 있는 사람");
+            Assert.IsFalse(ChronicleBook.Survivors(w).Any(c => c.Id == w.Characters.All[0].Id), "죽은 사람은 빠진다");
+            var people = ChronicleBook.Build(w, _data).First(p => p.Title == _data.Strings.Get("chronicle.people"));
+            StringAssert.Contains(_data.Strings.Get("chronicle.fate.Dead"), people.Lines[0].Text);
+        }
+
+        [Test]
+        public void SamePeopleAgain_OpensTheSameDraft()
+        {
+            var fallen = Run(2, 5);
+            fallen.Run.TransitionTo(fallen, RunPhase.Fallen);
+            var setup = fallen.Setup;
+            // EndingPanel.Restart(again: true)가 만드는 것과 같은 요청
+            var request = new FrontRequest.Setup { CampaignId = setup.Campaign, Seed = setup.Seed, LordName = setup.LordName, Rerolls = setup.Rerolls.ToList() };
+            var again = new RunSetupModel(_data, "demo", 1, true);
+            again.Prefill(request);
+            CollectionAssert.AreEqual(new[] { 2, 5 }, again.Rerolls);
+            Assert.AreEqual("세린", again.LordName);
+            Assert.AreEqual("first_winter", again.CampaignId);
+            var rebuilt = again.Build(RunPhase.Prologue);
+            CollectionAssert.AreEqual(fallen.Characters.All.Select(c => c.ArchetypeId + c.Name + string.Join(",", c.Traits)),
+                rebuilt.Characters.All.Select(c => c.ArchetypeId + c.Name + string.Join(",", c.Traits)), "같은 드래프트 → 같은 8명");
+        }
+    }
+}

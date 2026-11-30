@@ -34,7 +34,7 @@ namespace Talehold.View.Front
         /// <summary>이름 화면의 [오프닝 다시 보기] (22.4). 없으면 단추를 두지 않는다.</summary>
         public Action ReplayOpening;
 
-        public RunSetupScreen(RectTransform root, SimRunner runner, Action back, Action enter)
+        public RunSetupScreen(RectTransform root, SimRunner runner, Action back, Action enter, FrontRequest.Setup prefill = null)
         {
             _root = root;
             _runner = runner;
@@ -42,6 +42,7 @@ namespace Talehold.View.Front
             _back = back;
             _enter = enter;
             _model = runner.NewSetup();
+            _model.Prefill(prefill); // 같은 사람들로 다시·새 판 (22.10)
         }
 
         Strings S => _data.Strings;

@@ -594,7 +594,7 @@ View는 Sim 상태를 **읽기만** 하고(8.2), 바꾸는 일은 모두 아래 
 | Command | 인자 | 가능한 상태 |
 |---------|------|-------------|
 | `StartRun` | 영주 이름, 시드, 시작 주민 8명(뽑기 + 다시 뽑기, 02 2.5 드래프트), 정보 난이도 (06 6.5) | 런 준비 |
-| `Acknowledge` | 단계(프롤로그·전투 보고서·연대기) | `Prologue`, `BattleResult`, `Chronicle` |
+| `Acknowledge` | 단계(프롤로그·전투 보고서·엔딩 카드·연대기) | `Prologue`, `BattleResult`, `Ending`, `Chronicle` |
 | `AssignJob` | 주민, 직무 | `Life`, `Muster` |
 | `SetTraining` | 주민, 기술 또는 없음 | `Life` |
 | `SetTrainingPartner` | 주민, 짝 주민 또는 없음. 짝은 서로 묶인다(한쪽을 바꾸면 이전 짝도 풀림). 둘 다 훈련 방침이 있어야 효과가 있다 (05 5.0) | `Life` |

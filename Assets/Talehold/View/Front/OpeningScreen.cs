@@ -76,7 +76,8 @@ namespace Talehold.View.Front
             float t = Time.unscaledTime - _shownAt;
             _fade.alpha = Mathf.Clamp01(t / Mathf.Max(0.01f, _data.Balance.Front.OpeningFadeSeconds));
             bool pressed = (Mouse.current?.leftButton.wasPressedThisFrame ?? false) || (Keyboard.current?.anyKey.wasPressedThisFrame ?? false);
-            if (pressed && t > 0.2f && !OverSkip()) { Next(); return; }
+            if (pressed && OverSkip()) { Finish(); return; } // 단추 클릭을 놓쳐도 건너뛰기는 건너뛴다
+            if (pressed && t > 0.2f) { Next(); return; }
             if (t >= _slides[_index].Seconds) Next();
         }
 

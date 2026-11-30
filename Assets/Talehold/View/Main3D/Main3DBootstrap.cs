@@ -241,6 +241,8 @@ namespace Talehold.View.Main3D
             _hud.OnDateClicked = _chapters.ToggleStrip;
             _pause = Make<Front.PausePanel>("Pause"); // 지난 이야기 카드·일시정지 메뉴 (22.9)
             _pause.Build(_runner, (RectTransform)_hud.Canvas.transform);
+            _phase.ShowEndWindows = false; // 결말 카드·연대기·세 단추는 EndingPanel (22.10)
+            Make<Front.EndingPanel>("Ending").Build(_runner, (RectTransform)_hud.Canvas.transform);
             _stage = Make<BattleStagePanel>("BattleStage"); _stage.Build(_runner); // 교전 씬 (06 6.15)
             _battleProto = Make<BattleProto.BattleProtoController>("BattleProto"); // 전투 화면 프로토타입 (F6)
             _battleProto.Build(_runner, Art, _cfg, _cam, _residents, _hud.Canvas);

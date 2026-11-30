@@ -62,6 +62,15 @@ namespace Talehold.View.Front
 
             BuildMenu();
             _shownAt = Time.unscaledTime;
+            var request = FrontRequest.Take();
+            if (request != null) // 결말의 [같은 사람들로 다시]·[새 판]: 런 준비부터 (22.10)
+            {
+                _title.gameObject.SetActive(false);
+                _foot.gameObject.SetActive(false);
+                _setup = new RunSetupScreen(_root, _runner, BackToMenu, _enter, request);
+                _setup.ReplayOpening = () => { _setup.Close(); PlayOpening(); };
+                _setup.ShowSetup();
+            }
         }
 
         void BuildMenu()
