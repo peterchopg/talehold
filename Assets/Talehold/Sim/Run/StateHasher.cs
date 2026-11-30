@@ -220,6 +220,7 @@ namespace Talehold.Sim.Run
             foreach (var c in e.Causes) sb.Append(' ').Append(c.Entry.Value).Append(':').Append(c.Kind).Append(':').Append(F(c.Share));
             if (e.LineId != null) sb.Append(" line ").Append(e.LineId);
             if (e.LineTopicTextKey != null) sb.Append(" topic ").Append(e.LineTopicTextKey);
+            if (e.ArcId != null) sb.Append(" arc ").Append(e.ArcId).Append(' ').Append(e.ArcStep); // 줄기가 없는 사실은 덤프 그대로
             sb.Append('\n');
         }
 

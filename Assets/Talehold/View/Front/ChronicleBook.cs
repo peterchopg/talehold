@@ -18,6 +18,41 @@ namespace Talehold.View.Front
         {
             public string Title;
             public List<(string Text, CharacterId? Face)> Lines = new List<(string, CharacterId?)>();
+            /// <summary>삽화 칸에 둘 배역 (07 7.10 구현 규칙): 이야기·큰 일 쪽만, 2~3명.</summary>
+            public List<CharacterId> Cast = new List<CharacterId>();
+        }
+
+        /// <summary>
+        /// 이야기들 (07 7.10 구현 규칙): 줄기마다 한 장, 줄기가 없으면 두 사람의 사연(스토리렛·상호작용, 중요도 2 이상, 3개 이상)을 쌍별로.
+        /// 많은 순 최대 ChronicleStories장, 장마다 일어난 순 최대 ChronicleStoryLines줄.
+        /// </summary>
+        public static List<Page> Stories(World world, GameData data)
+        {
+            var s = data.Strings;
+            var b = data.Balance.Front;
+            var facts = world.Log.Permanent.Where(e => e.TextKey != null && e.Importance >= 2).ToList();
+            var groups = new List<(string key, List<LogEntry> facts)>();
+            foreach (var arc in facts.Where(e => e.ArcId != null).GroupBy(e => e.ArcId).OrderBy(g => g.Key, System.StringComparer.Ordinal))
+                groups.Add(("arc:" + arc.Key, arc.OrderBy(e => e.ArcStep).ThenBy(e => e.Id.Value).ToList()));
+            var pairs = facts.Where(e => e.ArcId == null && e.Actors.Count == 2 && (e.Type == LogType.Storylet || e.Type == LogType.Interaction))
+                .GroupBy(e => e.Actors[0].Value < e.Actors[1].Value ? (e.Actors[0].Value, e.Actors[1].Value) : (e.Actors[1].Value, e.Actors[0].Value))
+                .Where(g => g.Count() >= 3)
+                .OrderByDescending(g => g.Count()).ThenBy(g => g.Key.Item1).ThenBy(g => g.Key.Item2);
+            foreach (var g in pairs) groups.Add(("pair", g.OrderBy(e => e.Id.Value).ToList()));
+
+            var pages = new List<Page>();
+            foreach (var (_, list) in groups.Take(b.ChronicleStories))
+            {
+                var cast = list.SelectMany(e => e.Actors).Distinct().Take(3).ToList();
+                var names = cast.Select(id => world.Characters.Get(id)?.Name ?? "-").ToList();
+                string who = names.Count >= 3 ? s.Get("chronicle.story.cast3", names[0], names[1], names[2])
+                    : names.Count == 2 ? s.Get("chronicle.story.cast2", names[0], names[1]) : names.FirstOrDefault() ?? "-";
+                var page = new Page { Title = s.Get("chronicle.story.title", who), Cast = cast };
+                foreach (var e in list.Take(b.ChronicleStoryLines))
+                    page.Lines.Add((s.Get(e.TextKey, (e.TextArgs ?? new string[0]).ToArray()), null));
+                pages.Add(page);
+            }
+            return pages;
         }
 
         /// <summary>함락으로 끝났나: 단계 사실에 Fallen이 있으면.</summary>
@@ -95,11 +130,14 @@ namespace Talehold.View.Front
                     var (from, to) = ChapterModel.Range(world, campaign, i);
                     chapters.Add((ChapterModel.Title(data, campaign, i), from, to));
                 }
+            var stories = Stories(world, data);
             var toc = new Page { Title = s.Get("chronicle.toc") };
+            foreach (var st in stories) toc.Lines.Add((st.Title, null));
             foreach (var ch in chapters) toc.Lines.Add((ch.title, null));
             toc.Lines.Add((s.Get("chronicle.people"), null));
             toc.Lines.Add((s.Get("chronicle.last"), null));
             pages.Add(toc);
+            pages.AddRange(stories);
 
             foreach (var ch in chapters)
             {
@@ -107,6 +145,7 @@ namespace Talehold.View.Front
                 var picked = ChapterModel.Highlights(world, data, ch.from, ch.to);
                 if (picked.Count == 0) page.Lines.Add((s.Get("chronicle.chapter.none"), null));
                 foreach (var h in picked) page.Lines.Add((h.Text, h.Face));
+                page.Cast = picked.Where(h => h.Face.HasValue).Select(h => h.Face.Value).Distinct().Take(3).ToList(); // 삽화
                 pages.Add(page);
             }
 

@@ -21,8 +21,8 @@ namespace Talehold.View.Front
         float _shownAt;
         enum Stage { None, Card, Book, Over }
         Stage _stage;
-        List<ChronicleBook.Page> _pages;
-        int _page;
+        ChronicleArchive.Book _archived;
+        BookView _book;
         bool _sent;
 
         GameData Data => _runner.Data;
@@ -143,53 +143,11 @@ namespace Talehold.View.Front
         {
             _stage = Stage.Book;
             _fade = null;
-            _pages = ChronicleBook.Build(_runner.World, Data);
-            _page = 0;
-            DrawPage();
-        }
-
-        void DrawPage()
-        {
-            var s = Data.Strings;
-            var view = Screen("Chronicle", 0.7f);
-            var book = UiKit.Panel(view, "Book").Place(new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(1100, 820));
-            var inner = UiKit.Inner(book);
-            var page = _pages[_page];
-            var title = UiKit.Text(inner, "Title", 40, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
-            title.font = UiTheme.TitleFont;
-            title.text = page.Title;
-            title.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(1000, 64));
-
-            float y = -120;
-            bool dense = page.Lines.Count > 6; // 사람들 쪽은 촘촘하게
-            foreach (var (text, faceId) in page.Lines)
-            {
-                var c = faceId.HasValue ? _runner.World.Characters.Get(faceId.Value) : null;
-                float h = dense ? 70 : 64;
-                if (c != null)
-                {
-                    var face = UiKit.Image(inner, "Face", Art.ArtRegistry.Current.Portrait(c.ArchetypeId, EmotionIds.Calm)
-                        ?? PlaceholderPortrait.Get(Data.Balance.PlaceholderArt, c.ArchetypeId, c.RaceId, c.JobId, EmotionIds.Calm), Color.white, false);
-                    face.preserveAspect = true;
-                    face.rectTransform.Place(new Vector2(0, 1), new Vector2(60, y), new Vector2(h - 6, h - 6));
-                }
-                var line = UiKit.Text(inner, "Line", dense ? 18 : 22, UiTheme.Ink, TextAnchor.MiddleLeft);
-                line.text = text;
-                line.rectTransform.Place(new Vector2(0, 1), new Vector2(c != null ? 60 + h + 6 : 60, y), new Vector2(c != null ? 980 - h - 6 : 980, h));
-                y -= h + 6;
-            }
-
-            var counter = UiKit.Text(inner, "Page", 18, UiTheme.InkMuted, TextAnchor.MiddleCenter);
-            counter.text = s.Get("ending.page", (_page + 1).ToString(), _pages.Count.ToString());
-            counter.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, 30), new Vector2(200, 30));
-            var prev = UiKit.Button(inner, "Prev", () => { _page--; DrawPage(); }, out var prevLabel, 20);
-            prevLabel.text = s.Get("ending.prev");
-            prev.interactable = _page > 0;
-            ((RectTransform)prev.transform).Place(new Vector2(0, 0), new Vector2(40, 20), new Vector2(180, 50));
-            bool lastPage = _page == _pages.Count - 1;
-            var next = UiKit.Button(inner, "Next", lastPage ? (System.Action)CloseBook : () => { _page++; DrawPage(); }, out var nextLabel, 20);
-            nextLabel.text = s.Get(lastPage ? "ending.close" : "ending.next");
-            ((RectTransform)next.transform).Place(new Vector2(1, 0), new Vector2(-40, 20), new Vector2(lastPage ? 220 : 180, 50));
+            if (_view != null) Destroy(_view.gameObject);
+            _view = null;
+            _archived = ChronicleArchive.From(_runner.World, Data, System.DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+            _book = new BookView(_root, Data, _archived, CloseBook, "ending.close");
+            _book.Show(0);
         }
 
         void CloseBook()
@@ -206,6 +164,10 @@ namespace Talehold.View.Front
         {
             _stage = Stage.Over;
             _fade = null;
+            _book?.Destroy();
+            _book = null;
+            try { ChronicleArchive.Save(_archived ?? ChronicleArchive.From(_runner.World, Data, System.DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")), ChronicleArchive.DefaultDir); } // 이야기 보관소 (07 7.10)
+            catch (System.Exception e) { Debug.LogWarning("[Chronicle] 보관 실패: " + e.Message); }
             var world = _runner.World;
             var s = Data.Strings;
             var view = Screen("Over", 0.8f);

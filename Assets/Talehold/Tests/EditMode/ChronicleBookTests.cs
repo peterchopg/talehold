@@ -55,7 +55,8 @@ namespace Talehold.Tests
             Assert.AreEqual("세린 스트롱홀드 연대기", pages[0].Title);
             StringAssert.Contains("버텨 냈다", pages[0].Lines[1].Text, "함락이 아니면 버텨 낸 날");
             Assert.AreEqual(_data.Strings.Get("chronicle.toc"), pages[1].Title);
-            Assert.AreEqual("1장 · 부임", pages[2].Title, "지나온 장마다 한 쪽");
+            Assert.IsTrue(pages.Any(p => p.Title == "1장 · 부임"), "지나온 장마다 한 쪽");
+            Assert.Less(pages.FindIndex(p => p.Title.EndsWith("의 이야기")), pages.FindIndex(p => p.Title == "1장 · 부임"), "이야기들이 큰 일보다 먼저");
             var people = pages.First(p => p.Title == _data.Strings.Get("chronicle.people"));
             Assert.AreEqual(w.Characters.All.Count, people.Lines.Count, "주민마다 한 줄");
             Assert.IsTrue(people.Lines.All(l => l.Face.HasValue));

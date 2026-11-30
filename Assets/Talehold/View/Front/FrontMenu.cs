@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Talehold.View.Ui;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -92,7 +93,8 @@ namespace Talehold.View.Front
             }
             Row(inner, ref y, s.Get("front.new"), () => { if (Save.SaveService.Exists) ShowConfirm(); else OpenSetup(); }, true, null);
             var profile = PlayerProfile.Load(PlayerProfile.DefaultPath);
-            Row(inner, ref y, s.Get("front.archive"), null, false, s.Get(profile.runsFinished > 0 ? "front.soon" : "front.archive.empty"));
+            var books = ChronicleArchive.LoadAll(ChronicleArchive.DefaultDir);
+            Row(inner, ref y, s.Get("front.archive"), ShowArchive, books.Count > 0, books.Count > 0 ? null : s.Get("archive.empty")); // 이야기 보관소 (07 7.10)
             Row(inner, ref y, s.Get("front.settings"), null, false, s.Get("front.soon"));
             Row(inner, ref y, s.Get("front.quit"), Quit, true, null);
 
@@ -172,6 +174,54 @@ namespace Talehold.View.Front
         {
             var setup = _setup;
             OpeningScreen.Show(_root, _runner.Data, () => setup.ShowName());
+        }
+
+        // ---------- 이야기 보관소 (07 7.10 구현 규칙) ----------
+
+        RectTransform _archive;
+        BookView _reading;
+
+        void ShowArchive()
+        {
+            var s = _runner.Data.Strings;
+            _menu.gameObject.SetActive(false);
+            _foot.gameObject.SetActive(false);
+            if (_archive != null) Destroy(_archive.gameObject);
+            var books = ChronicleArchive.LoadAll(ChronicleArchive.DefaultDir);
+            _archive = UiKit.Panel(_root, "Archive").Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 760));
+            var inner = UiKit.Inner(_archive);
+            var head = UiKit.Text(inner, "Head", 44, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            head.font = UiTheme.TitleFont;
+            head.text = s.Get("archive.title");
+            head.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(820, 64));
+            float y = -110;
+            foreach (var book in books.Take(9)) // 책등: 요새 · 결말 · 날짜
+            {
+                var b = book;
+                string date = b.savedUtc != null && b.savedUtc.Length >= 8 ? b.savedUtc.Substring(0, 4) + "." + b.savedUtc.Substring(4, 2) + "." + b.savedUtc.Substring(6, 2) : "";
+                var spine = UiKit.Button(inner, "Spine", () => OpenBook(b), out var label, 20);
+                label.text = s.Get("archive.spine", b.fortress, b.result, date);
+                ((RectTransform)spine.transform).Place(new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(820, 56));
+                y -= 64;
+            }
+            var back = UiKit.Button(inner, "Back", CloseArchive, out var backLabel, 22);
+            backLabel.text = s.Get("archive.back");
+            ((RectTransform)back.transform).Place(new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(260, 54));
+        }
+
+        void OpenBook(ChronicleArchive.Book book)
+        {
+            _archive.gameObject.SetActive(false);
+            _reading = new BookView(_root, _runner.Data, book, () => { _reading.Destroy(); _reading = null; _archive.gameObject.SetActive(true); }, "archive.back");
+            _reading.Show(0);
+        }
+
+        void CloseArchive()
+        {
+            if (_archive != null) Destroy(_archive.gameObject);
+            _archive = null;
+            _menu.gameObject.SetActive(true);
+            _foot.gameObject.SetActive(true);
         }
 
         void BackToMenu()

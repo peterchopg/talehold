@@ -69,6 +69,14 @@ namespace Talehold.Data
         public int InboxWarnHours { get; set; } = 12;
     }
 
+    /// <summary>줄기 단계: 같은 id의 스토리렛 3~5개, final은 영구 변화가 있는 마지막 단계 (05 5.7).</summary>
+    public sealed class StoryArcDef
+    {
+        public string Id { get; set; }
+        public int Step { get; set; }
+        public bool Final { get; set; }
+    }
+
     public sealed class StoryletLogDef
     {
         public int Importance { get; set; } = 2;
@@ -98,6 +106,8 @@ namespace Talehold.Data
         public DecisionDef Decision { get; set; }
         /// <summary>이야기 장면 (17.13): 사건이 나면 배역이 잠깐 하는 행동. 비면 문장·말풍선만.</summary>
         public List<StorySceneDef> Scene { get; set; } = new List<StorySceneDef>();
+        /// <summary>줄기 단계 (05 5.7 줄기, 12.9). 없으면 단발.</summary>
+        public StoryArcDef Arc { get; set; }
 
         [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslExpr> ParsedConditions { get; set; } = new List<Dsl.DslExpr>();
         [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslEffect> ParsedEffects { get; set; } = new List<Dsl.DslEffect>();
