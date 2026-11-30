@@ -271,6 +271,8 @@ namespace Talehold.Data
             foreach (var c in data.Campaigns)
             {
                 string src = "campaigns/" + c.Id + ".json";
+                foreach (var p in c.ChapterProblems(data.Languages.Count > 0 ? data.Strings.Has : (System.Func<string, bool>)null))
+                    errors.Add(new DataError(src, p)); // 장 (22.8)
                 var map = data.Map(c.Map);
                 if (map == null) { errors.Add(new DataError(src, $"맵 '{c.Map}'가 없습니다")); continue; }
                 var ids = new HashSet<string>();

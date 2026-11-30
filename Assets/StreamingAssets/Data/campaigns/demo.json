@@ -3,6 +3,7 @@
   "map": "first_winter",
   "days": 20,
   "seed": 23,
+  "chapters": [{ "id": "c1" }, { "id": "c2", "afterWave": "w1" }],
   "waves": [
     { "id": "w1", "day": 7, "hour": 10, "size": "small", "budget": 4, "directions": 1,
       "variants": [
