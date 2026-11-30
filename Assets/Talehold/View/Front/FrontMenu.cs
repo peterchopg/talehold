@@ -101,8 +101,14 @@ namespace Talehold.View.Front
             Row(inner, ref y, s.Get("front.quit"), Quit, true, null);
 
             _message = UiKit.Text(_menu, "Message", 18, UiTheme.Parchment, TextAnchor.UpperCenter);
-            _message.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, -40), new Vector2(520, 60)); // 판 아래
+            var messageBack = UiKit.Image(_menu, "Message Back", null, new Color(0, 0, 0, 0.6f)).rectTransform;
+            messageBack.Place(new Vector2(0.5f, 0), new Vector2(0, -14), new Vector2(560, 64));
+            messageBack.pivot = new Vector2(0.5f, 1); // 판 바로 아래에 매단다 (판 테두리에 가리지 않게)
+            _message.transform.SetParent(messageBack, false);
+            _message.rectTransform.Fill(12, 4, 12, 4);
+            _message.alignment = TextAnchor.MiddleCenter;
             _message.text = "";
+            messageBack.gameObject.SetActive(false);
 
             var foot = _foot = UiKit.Text(_root, "Foot", 18, UiTheme.Parchment, TextAnchor.LowerRight);
             foot.rectTransform.Place(new Vector2(1, 0), new Vector2(-440, 40), new Vector2(820, 60));
@@ -157,7 +163,12 @@ namespace Talehold.View.Front
         void Continue()
         {
             if (_runner.Continue()) { _enter(); return; }
-            _message.text = _runner.Data.Strings.Get("front.continue.failed");
+            // 이어할 수 없으면 이유를 적고 단추를 흐리게 (22.3): 같은 저장을 다시 눌러도 같은 결과다
+            _message.text = string.IsNullOrEmpty(_runner.StartMessage) ? _runner.Data.Strings.Get("front.continue.failed")
+                : _runner.StartMessage + "\n" + _runner.Data.Strings.Get("front.continue.failed");
+            _message.transform.parent.gameObject.SetActive(true);
+            foreach (var b in _menu.GetComponentsInChildren<Button>())
+                if (b.name == "Button " + _runner.Data.Strings.Get("front.continue")) b.interactable = false;
         }
 
         /// <summary>새 판: 영주 이름 → 런 준비 (22.5, 22.6). 뒤로 가면 메뉴.</summary>

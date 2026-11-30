@@ -177,6 +177,8 @@ namespace Talehold.View.Front
             var meta = UiKit.Text(card, "Meta", 16, UiTheme.InkMuted, TextAnchor.UpperLeft);
             meta.text = S.Get("front.setup.card.meta", race, age, job) + "\n" + S.Get("front.setup.card.potential", S.Get("front.potential." + c.Potential));
             meta.rectTransform.Place(new Vector2(0, 1), new Vector2(130, -54), new Vector2(165, 64));
+            meta.resizeTextForBestFit = true; meta.resizeTextMinSize = 11; meta.resizeTextMaxSize = 16; // "선술집 주인"처럼 긴 직무명이 줄을 밀지 않게
+            meta.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             var traits = UiKit.Text(card, "Traits", 17, UiTheme.Ink, TextAnchor.UpperLeft);
             traits.text = string.Join(" · ", c.Traits.Select(t => _data.Traits.Find(d => d.Id == t)?.Name ?? t));

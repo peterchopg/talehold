@@ -109,12 +109,25 @@ namespace Talehold.View.Front
                 if (e.ArcId != null && !arcs.Add(e.ArcId)) continue; // 같은 줄기에서 하나만 (12.9)
                 picked.Add(new Highlight
                 {
-                    Fact = e.Id, Face = e.Actors[0], Score = score,
+                    Fact = e.Id, Face = Subject(world, e), Score = score,
                     Text = data.Strings.Get(e.TextKey ?? "", (e.TextArgs ?? Array.Empty<string>()).ToArray()),
                 });
                 chained.UnionWith(ancestors);
             }
             return picked.OrderBy(p => world.Log.Get(p.Fact).Tick).ToList(); // 보여 주기는 일어난 순서
+        }
+
+        /// <summary>
+        /// 줄의 초상화 = 문장의 주어 (2026-12-01 플레이 점검): 문구의 첫 인자({0})와 이름이 같은 주민. 없으면 첫 주민.
+        /// "엘라는 리엘에게 들은 말을 곱씹었다"에 리엘 얼굴이 붙던 것.
+        /// </summary>
+        public static CharacterId Subject(World world, LogEntry e)
+        {
+            string first = e.TextArgs != null && e.TextArgs.Count > 0 ? e.TextArgs[0] : null;
+            if (first != null)
+                foreach (var id in e.Actors)
+                    if (world.Characters.Get(id)?.Name == first) return id;
+            return e.Actors[0];
         }
 
         public static float Score(World world, LogEntry e, HighlightBalance b)

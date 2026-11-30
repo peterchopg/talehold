@@ -81,7 +81,7 @@ namespace Talehold.View.Ui
     }
 
     /// <summary>마우스를 올리면 툴팁을 띄우는 부품. Text는 올린 순간 부른다.</summary>
-    public sealed class HudTip : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    public sealed class HudTip : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler
     {
         public Func<string> Text;
 
@@ -97,6 +97,8 @@ namespace Talehold.View.Ui
 
         public void OnPointerEnter(PointerEventData e) => HudTooltip.Show(this);
         public void OnPointerExit(PointerEventData e) => HudTooltip.Hide(this);
+        /// <summary>누르면 감춘다: 단추가 연 판(예: 소식 목록) 머리를 가리지 않게 (2026-12-01 플레이 점검).</summary>
+        public void OnPointerDown(PointerEventData e) => HudTooltip.Hide(this);
         void OnDisable() => HudTooltip.Hide(this);
     }
 }

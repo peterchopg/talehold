@@ -26,6 +26,11 @@ namespace Talehold.Data
         public bool Tutorial { get; set; }
         /// <summary>영주 이름과 런 준비의 다시 뽑기(카드 번호 순서) (22.6).</summary>
         public string LordName { get; set; }
+        /// <summary>디버그 도구를 썼나 (08 8.8): Command 밖에서 켜지는 값이라 불러올 때 되살린다.</summary>
+        public bool DebugUsed { get; set; }
+        /// <summary>메뉴 이어하기 줄용 (22.3): 저장 때의 장 번호(없으면 −1)와 다음 웨이브 날(없으면 0). 재생에는 쓰지 않는다.</summary>
+        public int Chapter { get; set; } = -1;
+        public int NextWaveDay { get; set; }
         public List<int> Rerolls { get; set; } = new List<int>();
         /// <summary>저장 시점의 World.Ticks.</summary>
         public long Ticks { get; set; }

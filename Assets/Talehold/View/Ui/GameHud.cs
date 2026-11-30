@@ -430,7 +430,14 @@ namespace Talehold.View.Ui
             var next = world.Run.NextWaveTick;
             bool urgent = phase == RunPhase.WaveAlert || phase == RunPhase.Muster || phase == RunPhase.Battle;
             if (phase == RunPhase.Battle) _wave.text = s.Get("hud.wave.battle");
-            else if (phase == RunPhase.WaveAlert || phase == RunPhase.Muster) _wave.text = s.Get("hud.wave.alert");
+            else if (phase == RunPhase.WaveAlert) _wave.text = s.Get("hud.wave.alert");
+            else if (phase == RunPhase.Muster) // 배치를 확정했으니 "확정하세요"가 아니라 집결과 전투 시각 (2026-12-01 플레이 점검)
+            {
+                var coming = world.Waves.Where(w => !w.Fought).OrderBy(w => w.Tick).FirstOrDefault();
+                _wave.text = coming == null ? s.Get("hud.wave.battle")
+                    : s.Get("hud.wave.muster", $"{coming.Tick / SimClock.MinutesPerHour % 24:00}:{coming.Tick % SimClock.MinutesPerHour:00}");
+            }
+            else if (phase == RunPhase.BattleResult) { _wave.text = s.Get("hud.wave.result"); urgent = false; } // 보고서 동안 "남은 웨이브 없음"으로 보이던 것
             else if (next.HasValue)
             {
                 long d = next.Value / SimClock.MinutesPerDay + 1 - day;
