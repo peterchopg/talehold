@@ -142,8 +142,16 @@ namespace Talehold.Sim.Events.Dsl
 
         static DslValue Compare(DslBinary bin, IDslContext ctx, List<SourceRef> sources)
         {
-            var l = Eval(bin.Left, ctx, sources);
-            var r = Eval(bin.Right, ctx, sources);
+            var ls = new List<SourceRef>();
+            var rs = new List<SourceRef>();
+            var l = Eval(bin.Left, ctx, ls);
+            var r = Eval(bin.Right, ctx, rs);
+            // 사실 출처(daysSince)는 그 사실이 최근임을 요구하는 쪽에서만 원인이다: 왼쪽은 < ≤, 오른쪽은 > ≥.
+            // 없었음을 요구하는 비교(daysSince ≥ n)는 원인을 남기지 않는다 (12.7 경로 E, 2026-11-30)
+            bool leftRecent = bin.Op == DslOp.Lt || bin.Op == DslOp.Le;
+            bool rightRecent = bin.Op == DslOp.Gt || bin.Op == DslOp.Ge;
+            foreach (var s in ls) if (s.Type != SourceType.Fact || leftRecent) sources.Add(s);
+            foreach (var s in rs) if (s.Type != SourceType.Fact || rightRecent) sources.Add(s);
             if (bin.IsOrdering)
             {
                 if (l.Kind != DslKind.Number || r.Kind != DslKind.Number)

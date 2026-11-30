@@ -94,9 +94,27 @@ namespace Talehold.Tests
                 Assert.IsNotNull(story, "곳간 30 밑 + 이틀 안 곤궁 → 걱정");
                 CollectionAssert.AreEqual(new[] { worrier.Id }, story.Actors);
                 Assert.IsTrue(Caused(worrier.StressTrack, story), "스트레스의 원인 = 걱정 사건");
-                // 알려진 빈틈: daysSince 조건은 아직 원인으로 남지 않는다 (사건의 원인에 곤궁 사실이 없다). broke는 문을 여는 데만 쓴다.
-                Assert.IsNotNull(broke);
+                Assert.IsTrue(story.Causes.Any(c => c.Entry == broke.Id), "사건의 원인 = 곤궁 사실 (daysSince <= 2, 12.7 경로 E)");
             });
+        }
+
+        [Test]
+        public void DaysSince_OnlyARecencyComparisonLeavesTheFactAsACause()
+        {
+            var w = NewRun.Create(_data, 209UL, "first_winter", RunPhase.Life);
+            var death = w.Log.Record(w.Clock.Tick, LogType.Death, "Death", 4, new[] { w.Characters.All.First().Id });
+            var ctx = new Talehold.Sim.Events.StoryletContext(w, _data, new Dictionary<string, Character>());
+            List<Talehold.Sim.Log.SourceRef> Sources(string expr)
+            {
+                var src = new List<Talehold.Sim.Log.SourceRef>();
+                Assert.IsTrue(Talehold.Sim.Events.Dsl.DslEvaluator.Test(Talehold.Data.Dsl.DslParser.Parse(expr), ctx, src), expr);
+                return src;
+            }
+            var recent = Sources("daysSince('Death') <= 2");
+            Assert.IsTrue(recent.Any(r => r.Type == SourceType.Fact && r.Key == death.Id.Value), "최근임을 요구하면 그 사실이 출처");
+            Assert.IsTrue(Sources("2 >= daysSince('Death')").Any(r => r.Type == SourceType.Fact), "오른쪽에 와도 같다");
+            Assert.IsFalse(Sources("daysSince('Death') >= 0").Any(r => r.Type == SourceType.Fact), "없었음을 요구하는 비교는 원인을 남기지 않는다");
+            Assert.IsFalse(Sources("daysSince('Broke') >= 3").Any(r => r.Type == SourceType.Fact), "없던 사실은 출처가 없다");
         }
 
         [Test]
