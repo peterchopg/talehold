@@ -39,6 +39,7 @@ namespace Talehold.View.Front
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
+            GameSettings.ExemptFromScale(scaler); // 시작 화면은 화면 전체 배치라 글자 크기 배율을 받지 않는다 (07 7.14)
             canvasGo.AddComponent<GraphicRaycaster>();
             if (EventSystem.current == null)
             {

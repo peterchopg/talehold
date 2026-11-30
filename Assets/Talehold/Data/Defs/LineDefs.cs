@@ -116,7 +116,7 @@ namespace Talehold.Data
         public float Land { get; set; } = 0.5f;
         public float Falloff { get; set; } = 0.9f;
         /// <summary>해안선 굵기(문턱에서의 거리).</summary>
-        public float Coast { get; set; } = 0.025f;
+        public float Coast { get; set; } = 0.008f;
         public string Paper { get; set; } = "E9DCB8";
         public string Sea { get; set; } = "C9B48A";
         public string LandTint { get; set; } = "F1E6C6";
@@ -124,7 +124,7 @@ namespace Talehold.Data
         public string Mark { get; set; } = "B3261E";
         public string Ember { get; set; } = "E8742A";
         public float MarkRadius { get; set; } = 0.035f;
-        public float EmberRadius { get; set; } = 0.012f;
+        public float EmberRadius { get; set; } = 0.02f;
         public float[] West { get; set; } = { 0.24f, 0.55f };
         public List<float[]> Embers { get; set; } = new List<float[]>();
         /// <summary>장마다 덧그림: plain · west · embers. 목록 밖의 장은 디오라마.</summary>
@@ -146,7 +146,7 @@ namespace Talehold.Data
         public float VolumeStep { get; set; } = 0.1f;
         public float UiScale { get; set; } = 1f;
         public float UiScaleMin { get; set; } = 0.8f;
-        public float UiScaleMax { get; set; } = 1.4f;
+        public float UiScaleMax { get; set; } = 1.2f;
         public float UiScaleStep { get; set; } = 0.1f;
         public float BubbleSeconds { get; set; } = 3f;
         public float BubbleMin { get; set; } = 2f;

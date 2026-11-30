@@ -115,7 +115,7 @@ namespace Talehold.View.Front
                 lines.AddRange(ChronicleBook.Fled(world, Data).Select(f => f.Line));
                 var cost = UiKit.Text(view, "Cost", 20, UiTheme.Parchment, TextAnchor.UpperCenter);
                 cost.text = string.Join("\n", lines);
-                cost.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -100), new Vector2(1400, 90));
+                cost.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -140), new Vector2(1400, 90)); // 이름 줄 아래
             }
 
             var b = UiKit.Button(view, "Open", OpenChronicle, out var label, 26);
@@ -145,7 +145,7 @@ namespace Talehold.View.Front
             _fade = null;
             if (_view != null) Destroy(_view.gameObject);
             _view = null;
-            _archived = ChronicleArchive.From(_runner.World, Data, System.DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+            _archived = ChronicleArchive.From(_runner.World, Data, System.DateTime.Now.ToString("yyyyMMdd-HHmmss"));
             _book = new BookView(_root, Data, _archived, CloseBook, "ending.close");
             _book.Show(0);
         }
@@ -166,7 +166,7 @@ namespace Talehold.View.Front
             _fade = null;
             _book?.Destroy();
             _book = null;
-            try { ChronicleArchive.Save(_archived ?? ChronicleArchive.From(_runner.World, Data, System.DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")), ChronicleArchive.DefaultDir); } // 이야기 보관소 (07 7.10)
+            try { ChronicleArchive.Save(_archived ?? ChronicleArchive.From(_runner.World, Data, System.DateTime.Now.ToString("yyyyMMdd-HHmmss")), ChronicleArchive.DefaultDir); } // 이야기 보관소 (07 7.10)
             catch (System.Exception e) { Debug.LogWarning("[Chronicle] 보관 실패: " + e.Message); }
             var world = _runner.World;
             var s = Data.Strings;

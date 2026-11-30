@@ -35,7 +35,7 @@ namespace Talehold.View.Front
             return c == null ? null : new FaceRef { archetype = c.ArchetypeId, race = c.RaceId, job = c.JobId };
         }
 
-        /// <summary>세계의 책을 보관 형식으로. savedUtc는 View가 정한 시각 문자열(보관 ID에 쓴다).</summary>
+        /// <summary>세계의 책을 보관 형식으로. savedUtc는 View가 정한 보관 시각 문자열(현지 시각, 보관 ID와 책등 날짜에 쓴다. 이름은 이전 형식 호환).</summary>
         public static Book From(World world, GameData data, string savedUtc)
         {
             string fortress = ChronicleBook.Fortress(world, data);

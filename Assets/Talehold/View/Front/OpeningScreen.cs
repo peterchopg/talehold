@@ -43,11 +43,11 @@ namespace Talehold.View.Front
             _back.raycastTarget = true; // 아무 곳이나 누르면 다음 장
 
             var band = UiKit.Image(rect, "Band", null, new Color(0, 0, 0, 0.6f)).rectTransform;
-            band.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(1920, 220));
+            band.Place(new Vector2(0.5f, 0), new Vector2(0, 80), new Vector2(1920, 170)); // 화면 아래: 지도를 가리지 않게
             _fade = band.gameObject.AddComponent<CanvasGroup>();
             _caption = UiKit.Text(band, "Caption", 36, UiTheme.GoldLight, TextAnchor.MiddleCenter);
             _caption.font = UiTheme.TitleFont;
-            _caption.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300, 200));
+            _caption.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500, 160));
 
             var hint = UiKit.Text(rect, "Hint", 18, UiTheme.Parchment, TextAnchor.LowerCenter);
             hint.text = data.Strings.Get("front.opening.next");

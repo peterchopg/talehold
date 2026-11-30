@@ -140,7 +140,7 @@ namespace Talehold.View.Front
         void OpenChronicle()
         {
             _menu.gameObject.SetActive(false);
-            var book = ChronicleArchive.From(_runner.World, Data, System.DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+            var book = ChronicleArchive.From(_runner.World, Data, System.DateTime.Now.ToString("yyyyMMdd-HHmmss"));
             _reading = new BookView(_root, Data, book, () => { _reading.Destroy(); _reading = null; _menu.gameObject.SetActive(true); }, "archive.back");
             _reading.Show(0);
         }
