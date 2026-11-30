@@ -105,6 +105,32 @@ namespace Talehold.Data
     }
 
     /// <summary>시작 화면 시간 (22.11): 타이틀·오프닝 한 장·프롤로그 주민 소개(초).</summary>
+    /// <summary>오프닝 지도 (22.4). 좌표는 0~1(왼쪽 아래 기준), 색은 16진.</summary>
+    public sealed class OpeningMapBalance
+    {
+        public int Width { get; set; } = 960;
+        public int Height { get; set; } = 540;
+        public float NoiseScale { get; set; } = 3.2f;
+        public int Octaves { get; set; } = 4;
+        /// <summary>땅 문턱(잡음 + 가운데 볼록함이 이 값 이상이면 땅).</summary>
+        public float Land { get; set; } = 0.5f;
+        public float Falloff { get; set; } = 0.9f;
+        /// <summary>해안선 굵기(문턱에서의 거리).</summary>
+        public float Coast { get; set; } = 0.008f;
+        public string Paper { get; set; } = "E9DCB8";
+        public string Sea { get; set; } = "C9B48A";
+        public string LandTint { get; set; } = "F1E6C6";
+        public string Ink { get; set; } = "4E3B2A";
+        public string Mark { get; set; } = "B3261E";
+        public string Ember { get; set; } = "E8742A";
+        public float MarkRadius { get; set; } = 0.035f;
+        public float EmberRadius { get; set; } = 0.02f;
+        public float[] West { get; set; } = { 0.24f, 0.55f };
+        public List<float[]> Embers { get; set; } = new List<float[]>();
+        /// <summary>장마다 덧그림: plain · west · embers. 목록 밖의 장은 디오라마.</summary>
+        public List<string> Slides { get; set; } = new List<string>();
+    }
+
     /// <summary>설정의 기본값과 범위 (07 7.14 구현 규칙).</summary>
     public sealed class SettingsBalance
     {
@@ -120,7 +146,7 @@ namespace Talehold.Data
         public float VolumeStep { get; set; } = 0.1f;
         public float UiScale { get; set; } = 1f;
         public float UiScaleMin { get; set; } = 0.8f;
-        public float UiScaleMax { get; set; } = 1.4f;
+        public float UiScaleMax { get; set; } = 1.2f;
         public float UiScaleStep { get; set; } = 0.1f;
         public float BubbleSeconds { get; set; } = 3f;
         public float BubbleMin { get; set; } = 2f;
@@ -134,6 +160,8 @@ namespace Talehold.Data
         public float OpeningSlideSeconds { get; set; } = 7f;
         /// <summary>오프닝 자막이 떠오르는 초 (22.4).</summary>
         public float OpeningFadeSeconds { get; set; } = 0.6f;
+        /// <summary>오프닝 지도 그림 (22.4 지도 그림): 코드로 그리는 양피지 지도.</summary>
+        public OpeningMapBalance OpeningMap { get; set; } = new OpeningMapBalance();
         /// <summary>장 카드의 지난 장 하이라이트 (22.8, 12.9 연대기 하이라이트 점수).</summary>
         public HighlightBalance Highlight { get; set; } = new HighlightBalance();
         /// <summary>지난 이야기 카드 (22.9): 하이라이트를 찾을 지난 날 수, 마음에 걸리는 주민 수.</summary>

@@ -48,8 +48,16 @@ namespace Talehold.View.Front
                 string who = names.Count >= 3 ? s.Get("chronicle.story.cast3", names[0], names[1], names[2])
                     : names.Count == 2 ? s.Get("chronicle.story.cast2", names[0], names[1]) : names.FirstOrDefault() ?? "-";
                 var page = new Page { Title = s.Get("chronicle.story.title", who), Cast = cast };
-                foreach (var e in list.Take(b.ChronicleStoryLines))
-                    page.Lines.Add((s.Get(e.TextKey, (e.TextArgs ?? new string[0]).ToArray()), null));
+                // 연달아 같은 문장은 한 줄로 접는다 (17.14 인생 기록과 같은 규칙): "… (3번)"
+                var folded = new List<(string text, int count)>();
+                foreach (var e in list)
+                {
+                    string text = s.Get(e.TextKey, (e.TextArgs ?? new string[0]).ToArray());
+                    if (folded.Count > 0 && folded[folded.Count - 1].text == text) folded[folded.Count - 1] = (text, folded[folded.Count - 1].count + 1);
+                    else folded.Add((text, 1));
+                }
+                foreach (var (text, count) in folded.Take(b.ChronicleStoryLines))
+                    page.Lines.Add((count > 1 ? s.Get("chronicle.story.repeat", text, count.ToString()) : text, null));
                 pages.Add(page);
             }
             return pages;

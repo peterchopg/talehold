@@ -87,6 +87,10 @@ namespace Talehold.View.Front
         // ---------- 적용 ----------
 
         static readonly Dictionary<CanvasScaler, Vector2> BaseResolution = new Dictionary<CanvasScaler, Vector2>();
+        static readonly HashSet<CanvasScaler> Exempt = new HashSet<CanvasScaler>();
+
+        /// <summary>글자 크기 배율을 받지 않는 덮개: 시작 화면처럼 화면 전체를 정해진 크기로 짠 것 (07 7.14 구현 규칙).</summary>
+        public static void ExemptFromScale(CanvasScaler scaler) { if (scaler != null) Exempt.Add(scaler); }
 
         /// <summary>음량과 화면 덮개 배율을 지금 장면에 적용한다. 덮개를 새로 지은 뒤에도 부른다.</summary>
         public void Apply()
@@ -94,7 +98,7 @@ namespace Talehold.View.Front
             AudioListener.volume = masterVolume;
             foreach (var scaler in UnityEngine.Object.FindObjectsByType<CanvasScaler>(FindObjectsSortMode.None))
             {
-                if (scaler.uiScaleMode != CanvasScaler.ScaleMode.ScaleWithScreenSize) continue;
+                if (scaler.uiScaleMode != CanvasScaler.ScaleMode.ScaleWithScreenSize || Exempt.Contains(scaler)) continue;
                 if (!BaseResolution.TryGetValue(scaler, out var baseRes)) BaseResolution[scaler] = baseRes = scaler.referenceResolution;
                 scaler.referenceResolution = baseRes / Mathf.Max(0.1f, uiScale); // 기준 해상도를 줄이면 글자·창이 커진다
             }

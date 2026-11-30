@@ -63,6 +63,18 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Stories_FoldRepeatedLines()
+        {
+            var w = Run();
+            var ids = w.Characters.All.Select(c => c.Id).ToArray();
+            for (int i = 0; i < 3; i++)
+                w.Log.Record(w.Clock.Tick + i, LogType.Interaction, "Same", 3, new[] { ids[0], ids[1] }, textKey: "log.backstory.rivals", textArgs: new[] { "가", "나" });
+            var story = ChronicleBook.Stories(w, _data).Single();
+            Assert.AreEqual(1, story.Lines.Count, "연달아 같은 문장은 한 줄");
+            Assert.AreEqual(_data.Strings.Get("chronicle.story.repeat", _data.Strings.Get("log.backstory.rivals", "가", "나"), "3"), story.Lines[0].Text);
+        }
+
+        [Test]
         public void Highlights_OnePerArcAndFinalBonus()
         {
             var w = Run();
