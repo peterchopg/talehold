@@ -61,7 +61,7 @@ namespace Talehold.View.Bubbles
             _camera = camera;
             _map = map;
             var b = data.Balance.Bubbles;
-            _board = new BubbleBoard(b.MaxVisible, b.Seconds);
+            _board = new BubbleBoard(b.MaxVisible, Front.GameSettings.Current.bubbleSeconds); // 말풍선 표시 시간 (07 7.14)
             _canShow = id =>
             {
                 var c = _world.Characters.Get(id);

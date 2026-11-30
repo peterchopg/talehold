@@ -138,6 +138,19 @@ namespace Talehold.View.Main3D
                     moved = true;
                 }
             }
+            if (mouse != null && Front.GameSettings.Current.edgeScroll && Application.isFocused) // 화면 가장자리 스크롤 (07 7.14)
+            {
+                var p = mouse.position.ReadValue();
+                int edge = Front.GameSettings.EdgePixels;
+                var move = Vector2.zero;
+                if (p.x <= edge) move.x -= 1; else if (p.x >= Screen.width - edge) move.x += 1;
+                if (p.y <= edge) move.y -= 1; else if (p.y >= Screen.height - edge) move.y += 1;
+                if (move != Vector2.zero)
+                {
+                    Target += Quaternion.Euler(0, Yaw, 0) * new Vector3(move.x, 0, move.y) * (_c.panSpeed * Distance * 0.5f * dt);
+                    moved = true;
+                }
+            }
             if (mouse != null && !pointerOverUi)
             {
                 float s = mouse.scroll.ReadValue().y;

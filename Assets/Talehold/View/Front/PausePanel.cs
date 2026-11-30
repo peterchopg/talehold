@@ -120,7 +120,7 @@ namespace Talehold.View.Front
 
             float y = -110;
             Row(inner, s.Get("pause.continue"), CloseMenu, true, ref y);
-            Row(inner, s.Get("pause.settings") + " · " + s.Get("pause.soon"), null, false, ref y);
+            Row(inner, s.Get("pause.settings"), () => { _menu.gameObject.SetActive(false); new SettingsScreen(_root, Data, () => _menu.gameObject.SetActive(true)).Show(); }, true, ref y); // 설정 (07 7.14)
             Row(inner, s.Get("pause.chronicle"), OpenChronicle, true, ref y); // 지금 시점까지의 연대기 책, 읽기만 (22.9)
             Row(inner, s.Get("pause.menu"), SaveToMenu, true, ref y);
             Row(inner, s.Get("pause.quit"), SaveAndQuit, true, ref y);

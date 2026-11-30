@@ -105,6 +105,29 @@ namespace Talehold.Data
     }
 
     /// <summary>시작 화면 시간 (22.11): 타이틀·오프닝 한 장·프롤로그 주민 소개(초).</summary>
+    /// <summary>설정의 기본값과 범위 (07 7.14 구현 규칙).</summary>
+    public sealed class SettingsBalance
+    {
+        public bool PauseOnPanels { get; set; } = true;
+        /// <summary>자동 일시정지 최소 중요도. 0이면 끔.</summary>
+        public int AutoPauseMin { get; set; } = 4;
+        public List<int> AutoPauseOptions { get; set; } = new List<int> { 0, 3, 4, 5 };
+        /// <summary>이 중요도 이상이면 설정과 무관하게 1×로 (7.7).</summary>
+        public int SlowDownImportance { get; set; } = 4;
+        public bool EdgeScroll { get; set; }
+        public int EdgePixels { get; set; } = 8;
+        public float Volume { get; set; } = 0.8f;
+        public float VolumeStep { get; set; } = 0.1f;
+        public float UiScale { get; set; } = 1f;
+        public float UiScaleMin { get; set; } = 0.8f;
+        public float UiScaleMax { get; set; } = 1.4f;
+        public float UiScaleStep { get; set; } = 0.1f;
+        public float BubbleSeconds { get; set; } = 3f;
+        public float BubbleMin { get; set; } = 2f;
+        public float BubbleMax { get; set; } = 6f;
+        public float BubbleStep { get; set; } = 0.5f;
+    }
+
     public sealed class FrontBalance
     {
         public float TitleSeconds { get; set; } = 2f;
