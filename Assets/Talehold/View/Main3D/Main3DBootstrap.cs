@@ -38,6 +38,8 @@ namespace Talehold.View.Main3D
         public bool WantsFrontEnd => frontEnd && Application.isPlaying;
         Front.FrontMenu _front;
         Front.PrologueDirector _prologue;
+        Front.ChapterPanel _chapters;
+        int _prologueEndFrame = -10;
         float _startYaw;
 
         SimRunner _runner;
@@ -114,7 +116,7 @@ namespace Talehold.View.Main3D
             if (_runner.World.Run.Phase == Talehold.Sim.Run.RunPhase.Prologue) // 부임 장면 (22.7)
             {
                 _prologue = Make<Front.PrologueDirector>("Prologue");
-                _prologue.Run(this, _cfg.camera, () => _prologue = null);
+                _prologue.Run(this, _cfg.camera, () => { _prologue = null; _prologueEndFrame = Time.frameCount; });
             }
         }
 
@@ -231,6 +233,9 @@ namespace Talehold.View.Main3D
             _deploy.Mount((RectTransform)_hud.Canvas.transform);
             _hud.OnWar = _deploy.Toggle;
             _phase.Mount((RectTransform)_hud.Canvas.transform);
+            _chapters = Make<Front.ChapterPanel>("Chapters"); // 장 카드·캠페인 띠 (22.8)
+            _chapters.Build(_runner, (RectTransform)_hud.Canvas.transform);
+            _hud.OnDateClicked = _chapters.ToggleStrip;
             _stage = Make<BattleStagePanel>("BattleStage"); _stage.Build(_runner); // 교전 씬 (06 6.15)
             _battleProto = Make<BattleProto.BattleProtoController>("BattleProto"); // 전투 화면 프로토타입 (F6)
             _battleProto.Build(_runner, Art, _cfg, _cam, _residents, _hud.Canvas);
@@ -441,7 +446,7 @@ namespace Talehold.View.Main3D
 
         void HandleInput()
         {
-            if (_prologue != null) return; // 부임 장면 동안 카메라는 연출이 잡는다 (22.7)
+            if (_prologue != null || Time.frameCount <= _prologueEndFrame + 1) return; // 부임 장면 동안 카메라는 연출이 잡는다, [첫날을 시작한다] 클릭이 맵으로 새지 않게 (22.7)
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
             bool overUi = Ui.GameHud.PointerOverUi();

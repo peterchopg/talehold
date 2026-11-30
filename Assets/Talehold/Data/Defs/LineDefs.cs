@@ -111,6 +111,8 @@ namespace Talehold.Data
         public float OpeningSlideSeconds { get; set; } = 7f;
         /// <summary>오프닝 자막이 떠오르는 초 (22.4).</summary>
         public float OpeningFadeSeconds { get; set; } = 0.6f;
+        /// <summary>장 카드의 지난 장 하이라이트 (22.8, 12.9 연대기 하이라이트 점수).</summary>
+        public HighlightBalance Highlight { get; set; } = new HighlightBalance();
         public float PrologueResidentSeconds { get; set; } = 2.5f;
         public float ProloguePairSeconds { get; set; } = 4f;
         /// <summary>부임 장면: 성문에서 광장까지, 대표 인사 (22.7).</summary>
@@ -118,6 +120,20 @@ namespace Talehold.Data
         public float PrologueGreetSeconds { get; set; } = 4f;
         /// <summary>영주 이름 최대 길이 (14.4, 22.5).</summary>
         public int LordNameMax { get; set; } = 12;
+    }
+
+    /// <summary>12.9 연대기 하이라이트 점수의 계수. score = importance×Importance + 사슬 깊이(최대 MaxDepth)×Depth + 의외 플래그 + 약자 + 성주 결정.</summary>
+    public sealed class HighlightBalance
+    {
+        public float Importance { get; set; } = 2f;
+        public float Depth { get; set; } = 1.5f;
+        public int MaxDepth { get; set; } = 3;
+        public float Unexpected { get; set; } = 3f;
+        public float Underdog { get; set; } = 2f;
+        public float Decision { get; set; } = 1f;
+        /// <summary>후보가 될 최소 중요도와 고를 개수.</summary>
+        public int MinImportance { get; set; } = 2;
+        public int Count { get; set; } = 3;
     }
 
     public static class LineKeys

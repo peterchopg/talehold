@@ -300,6 +300,7 @@ namespace Talehold.View.Ui
 
             _date = UiKit.Text(bar, "Date", 21, UiTheme.Ink, TextAnchor.MiddleRight, FontStyle.Bold);
             _date.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(-276, 0), new Vector2(300, 56));
+            MakeDateClickable();
         }
 
         /// <summary>장원 양식 상단 띠 높이(기준 해상도 픽셀). 아래 판들이 이 아래에서 시작한다.</summary>
@@ -340,6 +341,7 @@ namespace Talehold.View.Ui
 
             _date = UiKit.Text(bar, "Date", 18, UiTheme.BarInk, TextAnchor.MiddleRight, FontStyle.Bold);
             _date.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(-404, 2), new Vector2(240, 40));
+            MakeDateClickable();
             _date.font = UiTheme.TitleFont;
         }
 
@@ -386,6 +388,18 @@ namespace Talehold.View.Ui
             return string.IsNullOrEmpty(lord) ? s.Get("hud.fortress") : Front.RunSetupModel.FortressName(_runner.Data, lord);
         }
 
+        /// <summary>날짜를 누르면 (22.8 캠페인 띠). Main3D가 정한다.</summary>
+        public System.Action OnDateClicked;
+
+        void MakeDateClickable()
+        {
+            _date.raycastTarget = true;
+            _date.resizeTextForBestFit = true; _date.resizeTextMinSize = 12; _date.resizeTextMaxSize = _date.fontSize;
+            var button = _date.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => OnDateClicked?.Invoke());
+        }
+
         void RefreshTopBar(World world)
         {
             var s = _data.Strings;
@@ -408,6 +422,9 @@ namespace Talehold.View.Ui
 
             var clock = world.Clock;
             _date.text = s.Get("hud.date", day.ToString(), $"{clock.Hour:00}:{clock.Minute:00}", s.Get(Hud.TopBar.SeasonKey(_data, day)));
+            var campaign = string.IsNullOrEmpty(world.Setup?.Campaign) ? null : _data.Campaign(world.Setup.Campaign);
+            int chapter = Talehold.Sim.Run.Chapters.Index(world, campaign);
+            if (chapter >= 0) _date.text = s.Get("hud.date.chapter", (chapter + 1).ToString(), _date.text); // "2장 · 9일 …" (22.8)
 
             var phase = world.Run.Phase;
             var next = world.Run.NextWaveTick;
