@@ -3,7 +3,7 @@ using System;
 namespace Talehold.Sim.Log
 {
     /// <summary>출처의 종류 (docs/spec/12-causality.md 12.3).</summary>
-    public enum SourceType { None, Memory, MoodFactor, Trait, Ledger, Command, Need, Motive, ValueGap, Fact } // Fact: 사실 그 자체(Key = 사실 ID), 최근 사실 조건 (12.7 경로 E)
+    public enum SourceType { None, Memory, MoodFactor, Trait, Ledger, Command, Need, Motive, ValueGap, Fact, FactBasis } // Fact: 작음(최근·모자람)을 요구할 때 원인인 사실, FactBasis: 큼·있음을 요구할 때 원인인 사실. Key = 사실 ID (12.7 경로 E)
 
     /// <summary>
     /// 상태 조각이 어디서 왔는지 가리키는 참조 (12.3). 결정 요인(04)과 조건식(05 5.7)이 원인을 가리킬 때 쓴다.
