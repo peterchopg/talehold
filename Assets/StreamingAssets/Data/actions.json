@@ -310,5 +310,22 @@
     "considerations": [
       { "input": "self.fear", "curve": "inverse" }
     ]
-  }
+  },
+  {"id": "S1_SceneTalk", "motion": "talk", "category": "scene", "target": "resident", "base": 0, "minCommitMinutes": 20, "labelKey": "action.scene.talk", "exec": {"kind": "follow", "activity": "Socializing", "durationMinutes": 20}},
+  {"id": "S2_SceneListen", "motion": "talk", "category": "scene", "base": 0, "minCommitMinutes": 20, "labelKey": "action.scene.listen", "exec": {"kind": "timed", "activity": "Socializing", "durationMinutes": 20, "place": "here"}},
+  {"id": "S3_SceneComfort", "motion": "console", "category": "scene", "target": "resident", "base": 0, "minCommitMinutes": 30, "labelKey": "action.scene.comfort", "exec": {"kind": "follow", "activity": "Idle", "durationMinutes": 30}},
+  {"id": "S4_SceneToast", "motion": "drink", "category": "scene", "target": "resident", "base": 0, "minCommitMinutes": 30, "labelKey": "action.scene.toast", "exec": {"kind": "follow", "activity": "Socializing", "durationMinutes": 30}},
+  {"id": "S5_SceneRaiseCup", "motion": "drink", "category": "scene", "base": 0, "minCommitMinutes": 30, "labelKey": "action.scene.raise_cup", "exec": {"kind": "timed", "activity": "Socializing", "durationMinutes": 30, "place": "here"}},
+  {"id": "S6_SceneSing", "motion": "sway", "category": "scene", "base": 0, "minCommitMinutes": 30, "labelKey": "action.scene.sing", "exec": {"kind": "timed", "activity": "Socializing", "durationMinutes": 30, "place": "here"}},
+  {"id": "S7_SceneSingAlong", "motion": "sway", "category": "scene", "target": "resident", "base": 0, "minCommitMinutes": 30, "labelKey": "action.scene.sing_along", "exec": {"kind": "follow", "activity": "Socializing", "durationMinutes": 30}},
+  {"id": "S8_SceneConfront", "motion": "shout", "category": "scene", "target": "resident", "base": 0, "minCommitMinutes": 15, "labelKey": "action.scene.confront", "exec": {"kind": "follow", "activity": "Socializing", "durationMinutes": 15}},
+  {"id": "S9_SceneRetort", "motion": "shout", "category": "scene", "base": 0, "minCommitMinutes": 15, "labelKey": "action.scene.retort", "exec": {"kind": "timed", "activity": "Socializing", "durationMinutes": 15, "place": "here"}},
+  {"id": "S10_SceneSneakEat", "motion": "eat", "category": "scene", "base": 0, "minCommitMinutes": 20, "labelKey": "action.scene.sneak_eat", "exec": {"kind": "timed", "activity": "Eating", "durationMinutes": 20, "place": "storehouse"}},
+  {"id": "S11_SceneEatGift", "motion": "eat", "category": "scene", "base": 0, "minCommitMinutes": 15, "labelKey": "action.scene.eat_gift", "exec": {"kind": "timed", "activity": "Eating", "durationMinutes": 15, "place": "here"}},
+  {"id": "S12_SceneHandOver", "motion": "reach", "category": "scene", "target": "resident", "base": 0, "minCommitMinutes": 15, "labelKey": "action.scene.hand_over", "exec": {"kind": "follow", "activity": "Idle", "durationMinutes": 15}},
+  {"id": "S13_SceneBrood", "motion": "sulk", "category": "scene", "base": 0, "minCommitMinutes": 20, "labelKey": "action.scene.brood", "exec": {"kind": "timed", "activity": "Resting", "durationMinutes": 20, "place": "here"}},
+  {"id": "S14_SceneShaken", "motion": "tremble", "category": "scene", "base": 0, "minCommitMinutes": 15, "labelKey": "action.scene.shaken", "exec": {"kind": "timed", "activity": "Resting", "durationMinutes": 15, "place": "here"}},
+  {"id": "S15_SceneMourn", "motion": "mourn", "category": "scene", "base": 0, "minCommitMinutes": 20, "labelKey": "action.scene.mourn", "exec": {"kind": "timed", "activity": "Idle", "durationMinutes": 20, "place": "here"}},
+  {"id": "S16_SceneWorry", "motion": "fidget", "category": "scene", "base": 0, "minCommitMinutes": 20, "labelKey": "action.scene.worry", "exec": {"kind": "timed", "activity": "Idle", "durationMinutes": 20, "place": "here"}},
+  {"id": "S17_SceneHurt", "motion": "hurt", "category": "scene", "base": 0, "minCommitMinutes": 20, "labelKey": "action.scene.hurt", "exec": {"kind": "timed", "activity": "Resting", "durationMinutes": 20, "place": "here"}}
 ]

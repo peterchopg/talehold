@@ -142,6 +142,10 @@ namespace Talehold.View.Bubbles
         /// 상호작용이 아닌 사실의 말풍선 규칙 (bubbles.facts): 문구 키가 먼저, 없으면 사실 종류. 없으면 null.
         /// 대사는 그 규칙의 문자열 키에 사실의 textArgs를 넣어 만든다.
         /// </summary>
+        /// <summary>말풍선을 띄울 관련 캐릭터 번호 (17.13). 범위 밖이면 0.</summary>
+        public static int SpeakerIndex(Talehold.Data.FactBubbleDef rule, Talehold.Sim.Log.LogEntry e) =>
+            rule.Speaker >= 0 && rule.Speaker < e.Actors.Count ? rule.Speaker : 0;
+
         public static (Talehold.Data.FactBubbleDef rule, string text)? FactBubble(Talehold.Data.GameData data, Talehold.Sim.Log.LogEntry e)
         {
             var facts = data.Balance.Bubbles.Facts;

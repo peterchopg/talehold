@@ -184,13 +184,13 @@ namespace Talehold.Tests
             _data.Balance.Storylets.HourlyChance = 1f;
             try
             {
-                var moodFactor = _data.MoodFactors.First(m => m.Value > 0);
+                while (w.Clock.MinuteOfDay != 17 * SimClock.MinutesPerHour + 59) w.Tick(); // 우정 축배는 저녁 18~23시 (17.12)
                 host.MoodFactors.Add(new MoodFactorDef { Id = "test_joy", Value = 30 }, w.Clock.Tick);
                 for (int i = 0; i < 2 * SimClock.MinutesPerHour + 1 && !Facts(w).Any(e => e.SubType == "friendship_toast"); i++) w.Tick();
             }
             finally { _data.Balance.Storylets.HourlyChance = chance; }
             var fact = Facts(w).FirstOrDefault(e => e.SubType == "friendship_toast");
-            Assume.That(fact, Is.Not.Null, "우정 사건이 나지 않았다");
+            Assert.IsNotNull(fact, "저녁에 우정 축배가 난다");
             Assert.IsTrue(fact.Causes.Any(c => c.Entry == reason.Id && c.Kind == CauseKind.Condition), "호감을 올린 사실이 조건 원인 (경로 E)");
         }
     }

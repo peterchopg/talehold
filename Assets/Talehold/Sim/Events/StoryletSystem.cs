@@ -6,6 +6,7 @@ using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Events.Dsl;
 using Talehold.Sim.Log;
+using Talehold.Sim.Run;
 
 namespace Talehold.Sim.Events
 {
@@ -23,6 +24,7 @@ namespace Talehold.Sim.Events
         readonly HashSet<string> _fired = new HashSet<string>(StringComparer.Ordinal);
         readonly HashSet<string> _watched;
         readonly DecisionSystem _decisions;
+        readonly StoryScenes.Pending _scenes = new StoryScenes.Pending();
         int _depth;
 
         public StoryletSystem(GameData data, DecisionSystem decisions = null)
@@ -63,6 +65,7 @@ namespace Talehold.Sim.Events
             public FactStep(StoryletSystem s) => _s = s;
             public void Tick(World world)
             {
+                _s._scenes.Flush(world, _s._data, world.Run.Phase == RunPhase.Life); // 전투 중 난 이야기의 장면 (17.13)
                 _s.AtStart(world);
                 _s.Reactions(world);
             }
@@ -208,6 +211,11 @@ namespace Talehold.Sim.Events
                 textKey: s.TextKey, textArgs: args.ToArray());
 
             DslEffects.ApplyAll(s.ParsedEffects, new EffectScope(world, _data, b.Roles, entry.Id, s.Id));
+            if (s.Scene.Count > 0) // 이야기 장면 (17.13). 전투 중이면 생활로 돌아와서
+            {
+                if (world.Run.Phase == RunPhase.Life) StoryScenes.Play(world, _data, s, b.Roles, entry.Id);
+                else _scenes.Add(s, b.Roles, entry.Id, now + (long)(_b.ScenePendingHours * SimClock.MinutesPerHour));
+            }
             if (s.Decision != null)
             {
                 _decisions.Open(world, s, entry.Id, b.Roles, b.Order); // 성주 결정 (5.11 단계 8)

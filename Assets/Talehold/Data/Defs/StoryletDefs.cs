@@ -96,6 +96,8 @@ namespace Talehold.Data
         public StoryletLogDef Log { get; set; } = new StoryletLogDef();
         /// <summary>성주 결정. 없으면 발생만 한다.</summary>
         public DecisionDef Decision { get; set; }
+        /// <summary>이야기 장면 (17.13): 사건이 나면 배역이 잠깐 하는 행동. 비면 문장·말풍선만.</summary>
+        public List<StorySceneDef> Scene { get; set; } = new List<StorySceneDef>();
 
         [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslExpr> ParsedConditions { get; set; } = new List<Dsl.DslExpr>();
         [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslEffect> ParsedEffects { get; set; } = new List<Dsl.DslEffect>();
@@ -107,6 +109,15 @@ namespace Talehold.Data
     }
 
     /// <summary>스토리텔러 수치 (05 5.7 스토리텔러 구현 규칙).</summary>
+    /// <summary>이야기 장면 한 줄 (17.13): 배역 → 장면 행동(category scene), 다가갈 상대 배역, 자는 사람도 깨우는가.</summary>
+    public sealed class StorySceneDef
+    {
+        public string Role { get; set; }
+        public string Action { get; set; }
+        public string Target { get; set; }
+        public bool Wake { get; set; }
+    }
+
     public sealed class StorytellerBalance
     {
         public float WaveEnd { get; set; } = 40f;
@@ -133,6 +144,8 @@ namespace Talehold.Data
         public int MaxDepth { get; set; } = 3;
         /// <summary>조건 항이 원인 사실을 찾아볼 기간(일). 함께 일한 사실·욕구의 까닭 (12.7 경로 E, 17.12).</summary>
         public float CauseLookbackDays { get; set; } = 3f;
+        /// <summary>생활 단계가 아닐 때 난 이야기의 장면을 생활로 돌아와 할 수 있는 시간 (17.13: 전투 중 구원 → 감사 답례).</summary>
+        public float ScenePendingHours { get; set; } = 12f;
         /// <summary>욕구 → 그 욕구가 모자란 까닭이 되는 사실 종류 (12.7 경로 E, 17.12). 예: hunger ← Broke.</summary>
         public System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>> NeedCauses { get; set; }
             = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>>();

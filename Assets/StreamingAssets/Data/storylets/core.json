@@ -22,6 +22,7 @@
     "cooldownDays": 5,
     "cooldownScope": "perRole:host",
     "effects": [ "relation(host, guest).trust += 3", "relation(guest, host).trust += 3", "host.mood += 5 (1d)", "guest.mood += 5 (1d)" ],
+    "scene": [ { "role": "host", "action": "S4_SceneToast", "target": "guest" }, { "role": "guest", "action": "S5_SceneRaiseCup"} ],
     "log": { "importance": 2 }
   },
   {

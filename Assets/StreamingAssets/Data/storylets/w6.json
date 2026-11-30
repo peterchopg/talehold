@@ -8,6 +8,7 @@
     "cooldownDays": 3,
     "cooldownScope": "perRole:sufferer",
     "effects": [ "sufferer.mood -= 6 (1d)", "sufferer.need.sleep -= 20" ],
+    "scene": [ { "role": "sufferer", "action": "S14_SceneShaken", "wake": true} ],
     "log": { "importance": 3 }
   },
   {
@@ -22,6 +23,7 @@
     "cooldownDays": 2,
     "cooldownScope": "perRole:troubled",
     "effects": [ "troubled.stress -= 8", "relation(troubled, listener).trust += 4", "relation(listener, troubled).affinity += 2", "addMemory(troubled, 'Comforted', listener)" ],
+    "scene": [ { "role": "troubled", "action": "S1_SceneTalk", "target": "listener" }, { "role": "listener", "action": "S2_SceneListen"} ],
     "log": { "importance": 3 }
   },
   {
@@ -36,6 +38,7 @@
     "cooldownDays": 2,
     "cooldownScope": "perRole:accuser",
     "effects": [ "relation(accuser, accused).affinity -= 4", "relation(accused, accuser).affinity -= 3", "accuser.stress += 3", "accused.stress += 3" ],
+    "scene": [ { "role": "accuser", "action": "S8_SceneConfront", "target": "accused" }, { "role": "accused", "action": "S9_SceneRetort"} ],
     "log": { "importance": 3 }
   },
   {
@@ -58,6 +61,7 @@
     "weight": 1,
     "cooldownDays": 4,
     "effects": [ "worrier.stress += 3" ],
+    "scene": [ { "role": "worrier", "action": "S16_SceneWorry"} ],
     "log": { "importance": 3 }
   },
   {
@@ -72,6 +76,7 @@
     "cooldownDays": 2,
     "cooldownScope": "perRole:giver",
     "effects": [ "receiver.need.hunger += 25", "relation(receiver, giver).affinity += 5", "relation(receiver, giver).trust += 3" ],
+    "scene": [ { "role": "giver", "action": "S12_SceneHandOver", "target": "receiver" }, { "role": "receiver", "action": "S11_SceneEatGift"} ],
     "log": { "importance": 3 }
   },
   {
@@ -85,6 +90,7 @@
     "cooldownDays": 1,
     "cooldownScope": "perRole:victim",
     "effects": [ "victim.stress += 4", "relation(victim, insulter).trust -= 3" ],
+    "scene": [ { "role": "victim", "action": "S13_SceneBrood"} ],
     "log": { "importance": 3 }
   },
   {

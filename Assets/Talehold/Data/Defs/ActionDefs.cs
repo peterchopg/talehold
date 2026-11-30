@@ -9,8 +9,10 @@ namespace Talehold.Data
         public const string Life = "life";
         public const string Breakdown = "breakdown";
         public const string Battle = "battle";
+        /// <summary>이야기 장면 (17.13): 점수 경쟁 없이 스토리렛이 배역에게 잠깐 시키는 행동.</summary>
+        public const string Scene = "scene";
 
-        public static readonly IReadOnlyList<string> All = new[] { Life, Breakdown, Battle };
+        public static readonly IReadOnlyList<string> All = new[] { Life, Breakdown, Battle, Scene };
     }
 
     public static class TargetSelectors
