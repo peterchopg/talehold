@@ -154,7 +154,15 @@ namespace Talehold.View.Front
             _menu.gameObject.SetActive(false);
             _foot.gameObject.SetActive(false);
             _setup = new RunSetupScreen(_root, _runner, BackToMenu, _enter);
-            _setup.ShowName();
+            _setup.ReplayOpening = () => { _setup.Close(); PlayOpening(); };
+            if (OpeningModel.AutoPlay(PlayerProfile.Load(PlayerProfile.DefaultPath))) PlayOpening(); // 처음이면 오프닝부터 (22.4)
+            else _setup.ShowName();
+        }
+
+        void PlayOpening()
+        {
+            var setup = _setup;
+            OpeningScreen.Show(_root, _runner.Data, () => setup.ShowName());
         }
 
         void BackToMenu()
