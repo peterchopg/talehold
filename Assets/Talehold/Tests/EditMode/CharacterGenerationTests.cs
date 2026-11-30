@@ -155,13 +155,13 @@ namespace Talehold.Tests
             CollectionAssert.AllItemsAreUnique(roster.Candidates.Select(a => a.Id));
 
             var before = roster.Candidates[3].Id;
-            Assert.IsTrue(roster.Reroll(3, rng));
+            Assert.IsTrue(roster.Reroll(3));
             Assert.AreNotEqual(before, roster.Candidates[3].Id);
             CollectionAssert.AllItemsAreUnique(roster.Candidates.Select(a => a.Id));
 
-            Assert.IsTrue(roster.Reroll(0, rng));
+            Assert.IsTrue(roster.Reroll(0));
             Assert.AreEqual(0, roster.RerollsLeft);
-            Assert.IsFalse(roster.Reroll(1, rng), "다시 뽑기는 2번까지");
+            Assert.IsFalse(roster.Reroll(1), "다시 뽑기는 2번까지");
         }
 
         [Test]
@@ -201,7 +201,7 @@ namespace Talehold.Tests
                 var world = new World(seed);
                 var rng = world.Rng[RngStream.Generation];
                 var roster = StartingRoster.Draw(_data, rng);
-                roster.Reroll(2, rng);
+                roster.Reroll(2);
                 return string.Join("\n", roster.CreateCharacters(new CharacterGenerator(_data), world.Ids, rng).Select(Summary));
             }
 

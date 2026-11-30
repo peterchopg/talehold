@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Talehold.Data;
+using Talehold.Sim.Core;
+using Talehold.Sim.Log;
+using Talehold.Sim.Run;
+
+namespace Talehold.View.Front
+{
+    /// <summary>
+    /// 영주 이름과 런 준비 (22.5, 22.6). 순수 C#: 고른 값만 들고, 미리보기 세계는 NewRun.Create를 같은 인자로 불러 만든다.
+    /// [부임한다]도 같은 Build를 부르므로 미리본 사람들과 실제 사람들이 다를 수 없다.
+    /// </summary>
+    public sealed class RunSetupModel
+    {
+        public const string BackstoryKind = "Backstory";
+
+        readonly GameData _data;
+        readonly List<int> _rerolls = new List<int>();
+
+        public string LordName { get; private set; }
+        public string CampaignId { get; private set; }
+        public ulong Seed { get; private set; }
+        public bool Tutorial { get; set; }
+        public string FallbackMap { get; set; }
+        public IReadOnlyList<int> Rerolls => _rerolls;
+
+        public RunSetupModel(GameData data, string campaignId, ulong seed, bool tutorial)
+        {
+            _data = data;
+            CampaignId = campaignId;
+            Seed = seed;
+            Tutorial = tutorial;
+            LordName = DefaultLordName(data);
+        }
+
+        public CampaignDef Campaign => string.IsNullOrEmpty(CampaignId) ? null : _data.Campaign(CampaignId);
+
+        /// <summary>고정 시드 캠페인(데모, 02 2.11)이면 시드를 바꿀 수 없다.</summary>
+        public bool SeedLocked => Campaign?.Seed != null;
+
+        /// <summary>실제로 쓰는 시드: 고정 시드 캠페인이면 그것.</summary>
+        public ulong RunSeed => Campaign?.Seed ?? Seed;
+
+        public string Map => Campaign?.Map ?? FallbackMap;
+
+        public int RerollsLeft => Math.Max(0, _data.Balance.Generation.StartingRerolls - _rerolls.Count);
+
+        public static string DefaultLordName(GameData data) => data.Strings.Get("front.lord.default");
+
+        /// <summary>이름 칸 (22.5): 줄바꿈·제어 문자를 빼고 앞뒤 공백을 자르고 최대 길이로. 비면 기본값.</summary>
+        public static string CleanName(GameData data, string raw)
+        {
+            var sb = new StringBuilder();
+            foreach (char ch in raw ?? "")
+                if (!char.IsControl(ch)) sb.Append(ch);
+            string name = sb.ToString().Trim();
+            int max = data.Balance.Front.LordNameMax;
+            if (name.Length > max) name = name.Substring(0, max).TrimEnd();
+            return name.Length == 0 ? DefaultLordName(data) : name;
+        }
+
+        public void SetLordName(string raw) => LordName = CleanName(_data, raw);
+
+        /// <summary>이름 아래 미리보기 (22.5): "덴마 스트롱홀드의 첫 겨울".</summary>
+        public static string TitlePreview(GameData data, string raw) => data.Strings.Get("front.lord.preview", CleanName(data, raw));
+
+        /// <summary>요새 이름 (22.6 구현 규칙): 영주 이름이 있으면 "{이름} 스트롱홀드".</summary>
+        public static string FortressName(GameData data, string lordName) =>
+            string.IsNullOrEmpty(lordName) ? data.Strings.Get("front.fortress.default") : data.Strings.Get("front.fortress.named", lordName);
+
+        /// <summary>캠페인을 바꾸면 다시 뽑기를 처음으로 (사람이 다시 뽑히므로).</summary>
+        public void SetCampaign(string campaignId)
+        {
+            if (CampaignId == campaignId) return;
+            CampaignId = campaignId;
+            _rerolls.Clear();
+        }
+
+        /// <summary>시드를 바꾸면 다시 뽑기를 처음으로.</summary>
+        public void SetSeed(ulong seed)
+        {
+            if (SeedLocked || Seed == seed) return;
+            Seed = seed;
+            _rerolls.Clear();
+        }
+
+        /// <summary>card번 카드를 다시 뽑는다. 남은 횟수가 없으면 false.</summary>
+        public bool Reroll(int card)
+        {
+            if (RerollsLeft <= 0 || card < 0 || card >= _data.Balance.Generation.StartingResidents) return false;
+            _rerolls.Add(card);
+            return true;
+        }
+
+        public RunOptions Options() => new RunOptions { Tutorial = Tutorial, LordName = LordName, Rerolls = _rerolls.ToList() };
+
+        /// <summary>미리보기와 [부임한다]가 함께 쓰는 세계 (22.6 구현 규칙).</summary>
+        public World Build(RunPhase phase) => NewRun.Create(_data, RunSeed, Map, phase, Campaign?.Id, Options());
+
+        /// <summary>시작 관계 쌍 (05 5.2 시작 템플릿): 런 생성 때 남은 Backstory 사실. (가, 나, 문구 키)</summary>
+        public static List<(CharacterId A, CharacterId B, string TextKey)> StartingPairs(World world) =>
+            world.Log.Permanent.Concat(world.Log.Volatile).Where(e => e.SubType == BackstoryKind && e.Actors.Count >= 2)
+                .OrderBy(e => e.Id.Value)
+                .Select(e => (e.Actors[0], e.Actors[1], e.TextKey)).ToList();
+
+        /// <summary>부관 귀띔 한 줄 (22.6, 7.13): 시작 관계 문구 키의 템플릿으로 고른다. 결과는 약속하지 않는다. 없으면 null.</summary>
+        public static string Hint(GameData data, World world, (CharacterId A, CharacterId B, string TextKey) pair)
+        {
+            const string prefix = "log.backstory.";
+            if (pair.TextKey == null || !pair.TextKey.StartsWith(prefix, StringComparison.Ordinal)) return null;
+            string key = "front.setup.hint." + pair.TextKey.Substring(prefix.Length);
+            if (!data.Strings.Has(key)) return null;
+            return data.Strings.Get(key, world.Characters.Get(pair.A)?.Name ?? "-", world.Characters.Get(pair.B)?.Name ?? "-");
+        }
+    }
+}

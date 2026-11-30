@@ -24,6 +24,9 @@ namespace Talehold.Data
         public string Campaign { get; set; }
         public string StartPhase { get; set; }
         public bool Tutorial { get; set; }
+        /// <summary>영주 이름과 런 준비의 다시 뽑기(카드 번호 순서) (22.6).</summary>
+        public string LordName { get; set; }
+        public List<int> Rerolls { get; set; } = new List<int>();
         /// <summary>저장 시점의 World.Ticks.</summary>
         public long Ticks { get; set; }
         /// <summary>저장 시점 상태 해시 (StateHasher, 16진). 불러온 뒤 같아야 한다.</summary>

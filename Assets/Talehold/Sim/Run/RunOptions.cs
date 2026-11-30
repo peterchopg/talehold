@@ -10,5 +10,11 @@ namespace Talehold.Sim.Run
 
         /// <summary>0보다 크면 빠른 시험 장면: 농사 작업 시간을 이 틱 수로 고정하고 넉넉한 시작 물자를 준다 (13.5.1).</summary>
         public int TestWorkTicks { get; set; }
+
+        /// <summary>런 준비의 다시 뽑기: 카드 번호 순서 (22.6). 없으면 뽑은 그대로.</summary>
+        public System.Collections.Generic.IReadOnlyList<int> Rerolls { get; set; }
+
+        /// <summary>영주 이름 (14.4, 22.5). 규칙에는 쓰지 않고 저장·표시만.</summary>
+        public string LordName { get; set; }
     }
 }

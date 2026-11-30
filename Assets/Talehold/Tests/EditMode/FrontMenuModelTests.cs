@@ -39,6 +39,7 @@ namespace Talehold.Tests
             Assert.AreEqual("스트롱홀드 · 2장 첫 상처 · 8일 · 다음 웨이브 D-8",
                 FrontMenuModel.ContinueLine(_data, new SaveData { Campaign = "first_winter", Day = 8 }));
             Assert.AreEqual("스트롱홀드 · 3일", FrontMenuModel.ContinueLine(_data, new SaveData { Day = 3 }), "캠페인이 없으면 날짜만");
+            Assert.AreEqual("가론 스트롱홀드 · 3일", FrontMenuModel.ContinueLine(_data, new SaveData { Day = 3, LordName = "가론" }), "영주 이름이 있으면 요새 이름에 붙는다 (22.6)");
         }
 
         [Test]

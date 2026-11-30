@@ -119,7 +119,7 @@ namespace Talehold.Tests
         {
             Only("gossip", () =>
             {
-                var (w, cs) = Cast(303UL, 3);
+                var (w, cs) = Cast(301UL, 3); // 303은 22.6 카드 줄기 뒤 화자가 "명예로움"이라 10시 전에 앙금이 풀린다
                 Character speaker = cs[0], subject = cs[1], listener = cs[2];
                 var social = new InteractionSystem(_data);
                 social.ApplyOutcome(w, subject, speaker, _data.Interaction("insult"), true);

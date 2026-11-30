@@ -97,7 +97,7 @@ namespace Talehold.Tests
         [Test]
         public void KindResident_WalksToInjuredFriendAndHelps()
         {
-            var (world, a, b) = Pair(5, 19);
+            var (world, a, b) = Pair(5, 19, 13); // 다른 시드에서는 병사 직무가 돌봄(L8) 대신 치료(L10)로 간다
             a.Traits.Clear();
             a.Traits.Add("kind");
             FillNeeds(a);

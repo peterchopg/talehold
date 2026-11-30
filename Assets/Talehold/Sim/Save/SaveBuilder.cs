@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Combat;
 using Talehold.Sim.Core;
@@ -19,6 +20,8 @@ namespace Talehold.Sim.Save
         public string Campaign { get; internal set; }
         public RunPhase StartPhase { get; internal set; }
         public bool Tutorial { get; internal set; }
+        public string LordName { get; internal set; }
+        public IReadOnlyList<int> Rerolls { get; internal set; }
     }
 
     /// <summary>입력 기록 (08 8.8 구현 규칙). 넣는 순간 DTO로 옮겨 둔다.</summary>
@@ -42,7 +45,7 @@ namespace Talehold.Sim.Save
     public static class SaveBuilder
     {
         /// <summary>저장 형식·규칙 코드 버전. 재실행 결과가 달라지는 변경이면 올린다.</summary>
-        public const int Version = 3;
+        public const int Version = 4;
         const string BattlePrefix = "battle.";
         /// <summary>SaveBuilder가 모르는 입력의 종류 앞에 붙는다.</summary>
         public const string Unsupported = "?";
@@ -185,6 +188,8 @@ namespace Talehold.Sim.Save
                 Campaign = setup.Campaign,
                 StartPhase = setup.StartPhase.ToString(),
                 Tutorial = setup.Tutorial,
+                LordName = setup.LordName,
+                Rerolls = setup.Rerolls?.ToList() ?? new List<int>(),
                 Ticks = world.Ticks,
                 StateHash = StateHasher.HashText(world),
                 Day = world.Clock.Day,
@@ -201,7 +206,7 @@ namespace Talehold.Sim.Save
             if (save.DataHash != data.ContentHashHex) throw new SaveLoadException("err.save_data", "데이터가 저장 때와 다릅니다");
             if (!Enum.TryParse(save.StartPhase, out RunPhase phase)) throw new SaveLoadException("err.save_corrupt", "시작 단계");
 
-            var world = NewRun.Create(data, save.Seed, save.Map, phase, save.Campaign, new RunOptions { Tutorial = save.Tutorial });
+            var world = NewRun.Create(data, save.Seed, save.Map, phase, save.Campaign, new RunOptions { Tutorial = save.Tutorial, LordName = save.LordName, Rerolls = save.Rerolls });
             int next = 0;
             var inputs = save.Inputs;
             for (int k = 1; k < inputs.Count; k++)

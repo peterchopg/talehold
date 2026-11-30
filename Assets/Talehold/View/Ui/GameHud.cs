@@ -279,8 +279,9 @@ namespace Talehold.View.Ui
             crestT.rectTransform.Fill();
             crestT.text = s.Get("hud.fortress").Substring(0, 1);
             var title = UiKit.Text(bar, "Fortress", 26, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            title.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(74, 0), new Vector2(170, 56));
-            title.text = s.Get("hud.fortress");
+            title.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(74, 0), new Vector2(200, 56));
+            title.text = FortressTitle(s); // 영주 이름이 있으면 "{이름} 스트롱홀드" (22.6)
+            title.resizeTextForBestFit = true; title.resizeTextMinSize = 14; title.resizeTextMaxSize = title.fontSize;
 
             float x = 250f;
             Resource(bar, ref x, "hud_food", s.Get("hud.icon.food"), UiTheme.IconFood, s.Get("hud.res.food"), out _food, out _foodDelta);
@@ -316,8 +317,9 @@ namespace Talehold.View.Ui
             crestT.rectTransform.Fill();
             crestT.text = s.Get("hud.fortress").Substring(0, 1);
             var title = UiKit.Text(bar, "Fortress", 22, UiTheme.BarInk, TextAnchor.MiddleLeft, FontStyle.Bold);
-            title.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(62, 2), new Vector2(170, 40));
-            title.text = s.Get("hud.fortress");
+            title.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(62, 2), new Vector2(200, 40));
+            title.text = FortressTitle(s); // 영주 이름이 있으면 "{이름} 스트롱홀드" (22.6)
+            title.resizeTextForBestFit = true; title.resizeTextMinSize = 14; title.resizeTextMaxSize = title.fontSize;
             float x = 226f;
             Resource(bar, ref x, "hud_food", s.Get("hud.icon.food"), UiTheme.IconFood, s.Get("hud.res.food"), out _food, out _foodDelta);
             Resource(bar, ref x, "hud_material", s.Get("hud.icon.material"), UiTheme.IconMaterial, s.Get("hud.res.material"), out _material, out _materialDelta);
@@ -376,6 +378,12 @@ namespace Talehold.View.Ui
             var sep = UiKit.Image(bar, "Sep", UiTheme.Bar, new Color(UiTheme.BorderLight.r, UiTheme.BorderLight.g, UiTheme.BorderLight.b, 0.45f));
             sep.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(x + 152, 2), new Vector2(1, 30));
             x += 162f;
+        }
+
+        string FortressTitle(Talehold.Data.Text.Strings s)
+        {
+            string lord = _runner?.World?.Setup?.LordName;
+            return string.IsNullOrEmpty(lord) ? s.Get("hud.fortress") : Front.RunSetupModel.FortressName(_runner.Data, lord);
         }
 
         void RefreshTopBar(World world)

@@ -137,20 +137,46 @@ namespace Talehold.View
             return true;
         }
 
-        /// <summary>새 런 (22.3 새 판, 단계 4 전까지는 인스펙터 기본값). 메뉴에서 부르면 이전 저장을 지운다(슬롯 하나, 02 2.9).</summary>
+        /// <summary>새 런 (시작 화면을 쓰지 않을 때·에디터 도구): 인스펙터 기본값. 시작 화면은 StartRun을 부른다.</summary>
         public bool StartNew()
         {
             if (World != null) return true;
             if (!LoadData()) return false;
-            if (DeferStart && autosave && Save.SaveService.Exists) Save.SaveService.Delete();
-            DeferStart = false;
             var campaign = string.IsNullOrEmpty(campaignId) ? null : Data.Campaign(campaignId);
             ulong runSeed = campaign?.Seed ?? (ulong)seed; // 데모는 캠페인의 고정 시드 (02 2.11)
-            // 프로필 (22.10): 끝낸 판이 있으면 온보딩은 기본으로 끈다(07 7.13). 인스펙터의 tutorial은 전체 스위치다.
             var profile = PreviewCast ? null : Front.PlayerProfile.Load(Front.PlayerProfile.DefaultPath);
             bool tutorialOn = tutorial && (profile?.TutorialByDefault ?? true);
-            World = NewRun.Create(Data, runSeed, campaign?.Map ?? mapId, startPhase, campaign?.Id, new RunOptions { Tutorial = tutorialOn, PreviewAllResidents = PreviewCast });
-            if (profile != null) { profile.RunStarted(); profile.Save(Front.PlayerProfile.DefaultPath); }
+            return Enter(() => NewRun.Create(Data, runSeed, campaign?.Map ?? mapId, startPhase, campaign?.Id, new RunOptions { Tutorial = tutorialOn, PreviewAllResidents = PreviewCast }), profile);
+        }
+
+        /// <summary>
+        /// 런 준비의 처음 값 (22.6): 인스펙터 캠페인, 새 시드, 온보딩은 프로필 기본값(22.10, 07 7.13).
+        /// 인스펙터의 tutorial은 전체 스위치다.
+        /// </summary>
+        public Front.RunSetupModel NewSetup()
+        {
+            if (!LoadData()) return null;
+            var profile = Front.PlayerProfile.Load(Front.PlayerProfile.DefaultPath);
+            return new Front.RunSetupModel(Data, campaignId, FreshSeed(), tutorial && profile.TutorialByDefault) { FallbackMap = mapId };
+        }
+
+        /// <summary>새 판의 시드 (22.6): View가 시계로 정한다. Sim 밖이라 플레이어가 적어 넣은 시드와 같은 입력 취급이다.</summary>
+        public static ulong FreshSeed() => (ulong)(System.DateTime.UtcNow.Ticks % 1000000000L);
+
+        /// <summary>[부임한다] (= StartRun, 07 7.11): 런 준비가 미리본 것과 같은 인자로 세계를 만든다. 이전 저장은 지운다(슬롯 하나, 02 2.9).</summary>
+        public bool StartRun(Front.RunSetupModel setup)
+        {
+            if (World != null) return true;
+            if (setup == null || !LoadData()) return false;
+            return Enter(() => setup.Build(startPhase), Front.PlayerProfile.Load(Front.PlayerProfile.DefaultPath));
+        }
+
+        bool Enter(System.Func<World> create, Front.PlayerProfile profile)
+        {
+            if (DeferStart && autosave && Save.SaveService.Exists) Save.SaveService.Delete();
+            DeferStart = false;
+            World = create();
+            if (profile != null) { profile.RunStarted(); profile.Save(Front.PlayerProfile.DefaultPath); } // 프로필 (22.10)
             _lastPhase = World.Run.Phase;
             return true;
         }

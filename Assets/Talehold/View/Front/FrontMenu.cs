@@ -17,7 +17,8 @@ namespace Talehold.View.Front
         SimRunner _runner;
         Action _enter;
         RectTransform _root, _title, _menu, _confirm;
-        Text _message;
+        Text _message, _foot;
+        RunSetupScreen _setup;
         float _shownAt;
 
         public bool OnTitle => _title != null && _title.gameObject.activeSelf;
@@ -80,7 +81,7 @@ namespace Talehold.View.Front
                 var (line, stale) = ContinueInfo();
                 Row(inner, ref y, s.Get("front.continue"), Continue, stale == null, stale != null ? s.Get(stale) : line); // 이어할 수 없으면 흐리게, 이유를 적는다
             }
-            Row(inner, ref y, s.Get("front.new"), () => { if (Save.SaveService.Exists) ShowConfirm(); else StartNew(); }, true, null);
+            Row(inner, ref y, s.Get("front.new"), () => { if (Save.SaveService.Exists) ShowConfirm(); else OpenSetup(); }, true, null);
             var profile = PlayerProfile.Load(PlayerProfile.DefaultPath);
             Row(inner, ref y, s.Get("front.archive"), null, false, s.Get(profile.runsFinished > 0 ? "front.soon" : "front.archive.empty"));
             Row(inner, ref y, s.Get("front.settings"), null, false, s.Get("front.soon"));
@@ -90,7 +91,7 @@ namespace Talehold.View.Front
             _message.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, -40), new Vector2(520, 60)); // 판 아래
             _message.text = "";
 
-            var foot = UiKit.Text(_root, "Foot", 18, UiTheme.Parchment, TextAnchor.LowerRight);
+            var foot = _foot = UiKit.Text(_root, "Foot", 18, UiTheme.Parchment, TextAnchor.LowerRight);
             foot.rectTransform.Place(new Vector2(1, 0), new Vector2(-440, 40), new Vector2(820, 60));
             string last = string.IsNullOrEmpty(profile.lastRunSummary) ? "" : s.Get("front.last", profile.lastRunSummary) + "\n";
             foot.text = last + s.Get("front.version", Application.version);
@@ -132,7 +133,7 @@ namespace Talehold.View.Front
             var q = UiKit.Text(inner, "Question", 24, UiTheme.Ink, TextAnchor.MiddleCenter);
             q.text = s.Get("front.new.confirm");
             q.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -70), new Vector2(600, 90));
-            var yes = UiKit.Button(inner, "Yes", StartNew, out var yesLabel, 22);
+            var yes = UiKit.Button(inner, "Yes", OpenSetup, out var yesLabel, 22);
             yesLabel.text = s.Get("front.yes");
             ((RectTransform)yes.transform).Place(new Vector2(0.5f, 0), new Vector2(-150, 56), new Vector2(260, 52));
             var no = UiKit.Button(inner, "No", () => { Destroy(_confirm.gameObject); _confirm = null; }, out var noLabel, 22);
@@ -146,9 +147,22 @@ namespace Talehold.View.Front
             _message.text = _runner.Data.Strings.Get("front.continue.failed");
         }
 
-        void StartNew()
+        /// <summary>새 판: 영주 이름 → 런 준비 (22.5, 22.6). 뒤로 가면 메뉴.</summary>
+        void OpenSetup()
         {
-            if (_runner.StartNew()) _enter();
+            if (_confirm != null) { Destroy(_confirm.gameObject); _confirm = null; }
+            _menu.gameObject.SetActive(false);
+            _foot.gameObject.SetActive(false);
+            _setup = new RunSetupScreen(_root, _runner, BackToMenu, _enter);
+            _setup.ShowName();
+        }
+
+        void BackToMenu()
+        {
+            _setup?.Close();
+            _setup = null;
+            _menu.gameObject.SetActive(true);
+            _foot.gameObject.SetActive(true);
         }
 
         void Quit()
