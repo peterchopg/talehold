@@ -78,6 +78,9 @@ namespace Talehold.View
         /// <summary>다음 틱까지 진행한 비율(0~1). View가 틱 사이를 보간할 때 쓴다.</summary>
         public float TickAlpha => World == null ? 0f : Mathf.Clamp01((float)(_accumulator / SecondsPerTick));
 
+        /// <summary>이번 판이 플레이어의 첫 판인가 (22.7 주민 소개). 프로필 수를 올리기 전 값. 이어하기면 끝낸 판 없이 시작한 판이 하나뿐일 때.</summary>
+        public bool FirstRun { get; private set; }
+
         /// <summary>시작 화면(22)이 세계를 만들 때까지 기다린다: 데이터만 읽고 런은 만들지 않는다.</summary>
         public bool DeferStart { get; private set; }
 
@@ -131,6 +134,7 @@ namespace Talehold.View
             if (!LoadData() || !Save.SaveService.Exists) return false;
             TryResume();
             if (World == null) return false;
+            FirstRun = Front.PlayerProfile.Load(Front.PlayerProfile.DefaultPath).runsStarted <= 1;
             _lastPhase = World.Run.Phase;
             _lastSaveClock = World.Clock.Tick;
             DeferStart = false;
@@ -168,7 +172,7 @@ namespace Talehold.View
         {
             if (World != null) return true;
             if (setup == null || !LoadData()) return false;
-            return Enter(() => setup.Build(startPhase), Front.PlayerProfile.Load(Front.PlayerProfile.DefaultPath));
+            return Enter(() => setup.Build(RunPhase.Prologue), Front.PlayerProfile.Load(Front.PlayerProfile.DefaultPath)); // 부임 장면부터 (22.7)
         }
 
         bool Enter(System.Func<World> create, Front.PlayerProfile profile)
@@ -176,6 +180,7 @@ namespace Talehold.View
             if (DeferStart && autosave && Save.SaveService.Exists) Save.SaveService.Delete();
             DeferStart = false;
             World = create();
+            FirstRun = profile?.IsFirstRun ?? false;
             if (profile != null) { profile.RunStarted(); profile.Save(Front.PlayerProfile.DefaultPath); } // 프로필 (22.10)
             _lastPhase = World.Run.Phase;
             return true;

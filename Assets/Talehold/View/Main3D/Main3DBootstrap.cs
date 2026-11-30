@@ -37,6 +37,7 @@ namespace Talehold.View.Main3D
         /// <summary>플레이 중이고 시작 화면을 켰으면 SimRunner가 세계를 미룬다 (22.3 구현 규칙).</summary>
         public bool WantsFrontEnd => frontEnd && Application.isPlaying;
         Front.FrontMenu _front;
+        Front.PrologueDirector _prologue;
         float _startYaw;
 
         SimRunner _runner;
@@ -109,7 +110,12 @@ namespace Talehold.View.Main3D
         {
             if (_front != null) Destroy(_front.gameObject);
             _front = null;
-            Build();
+            if (!Build()) return;
+            if (_runner.World.Run.Phase == Talehold.Sim.Run.RunPhase.Prologue) // 부임 장면 (22.7)
+            {
+                _prologue = Make<Front.PrologueDirector>("Prologue");
+                _prologue.Run(this, _cfg.camera, () => _prologue = null);
+            }
         }
 
         void UseLook()
@@ -435,6 +441,7 @@ namespace Talehold.View.Main3D
 
         void HandleInput()
         {
+            if (_prologue != null) return; // 부임 장면 동안 카메라는 연출이 잡는다 (22.7)
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
             bool overUi = Ui.GameHud.PointerOverUi();

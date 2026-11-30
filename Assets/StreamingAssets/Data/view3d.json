@@ -1118,6 +1118,11 @@
   "defaultModel": "mira",
   "forestMargin": 12,
   "camera": {
+    "prologueGateTiles": 10,
+    "prologueZoomWide": 0.5,
+    "prologueZoomClose": 0,
+    "prologueMoveSeconds": 1.2,
+    "prologueIntroYaw": -70,
     "fov": 30,
     "pitchNear": 32,
     "pitchDefault": 40,
