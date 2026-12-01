@@ -82,6 +82,28 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void LaterBuiltStorehouse_DoorIsReachable_EvenWithTreesThatGrewThere()
+        {
+            // 23.10 단계 8 헤드리스에서 찾음: 나중에 지은 창고 문 앞에 빈 땅이던 때 자란 나무가 서서 자재를 나르지 못했다.
+            // 짓기 주문은 건물 둘레 한 칸까지 나무·바위를 벤다 (16.6).
+            var props = _data.Balance.PlaceholderArt.Props;
+            float old = props.TreeInside;
+            props.TreeInside = 0.3f; // 나무를 빽빽하게
+            try
+            {
+                var w = NewRun.Create(_data, 1UL, "first_winter", RunPhase.Life, options: new RunOptions { TestWorkTicks = 1 });
+                Assert.IsTrue(Send(w, new OrderBuildCommand("storehouse")).Accepted);
+                if (!w.Characters.Present().Any(c => c.JobId == "laborer"))
+                    Send(w, new AssignJobCommand(w.Characters.Present().OrderBy(c => c.Id.Value).First().Id, "laborer"));
+                RunUntilBuilt(w, 3);
+                Assert.AreEqual(1, w.Map.Facilities.Find("storehouse").Level);
+                var store = Talehold.Sim.Economy.HaulSystem.StoreOf(w).Value.tile;
+                Assert.IsNotNull(w.Map.Pathfinder.FindPath(w.Map.NearestWalkable(w.Map.Spawn).Value, store), "창고 칸까지 걸어갈 수 있다");
+            }
+            finally { props.TreeInside = old; }
+        }
+
+        [Test]
         public void BuildingAnOpenFacility_ChargesItsLv1Cost()
         {
             var w = NewWorld();

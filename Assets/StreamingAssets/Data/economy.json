@@ -2,6 +2,7 @@
   "treeClearMaterial": 2,
   "rockClearMaterial": 3,
   "startTreasury": 1800,
+  "stockpileImportance": 1,
   "startStockpile": { "food": 40, "material": 30 },
   "startMarketFood": 24,
   "startWallet": { "min": 20, "max": 60 },

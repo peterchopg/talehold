@@ -110,6 +110,7 @@ namespace Talehold.Sim.Run
             JobAssignment.RegisterCommands(world, data);
             JobAssignment.FallBackStartJobs(world, data); // 일터 없는 시작 직무 → 기본 일 (02 2.5, 23.4)
             Policies.RegisterCommands(world, data); // 정책 (13.9): 기본값, SetPolicy
+            StockpileOrders.RegisterCommands(world, data); // 비축 구매 (13.9, 07 7.11 OrderStockpile)
             FacilityOrders.RegisterCommands(world, data); // 시설 건설·강화 (16.6)
 
             // 관계 (05 5.1, 5.2): 첫인상 → 시작 템플릿(사연 사실) → 시작 라벨(사실 없음). 매일 00:00 감쇠·라벨.
