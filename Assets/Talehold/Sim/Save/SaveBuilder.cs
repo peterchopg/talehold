@@ -22,6 +22,8 @@ namespace Talehold.Sim.Save
         public bool Tutorial { get; internal set; }
         public string LordName { get; internal set; }
         public IReadOnlyList<int> Rerolls { get; internal set; }
+        /// <summary>시험용 시작 시설 (RunOptions.PrebuiltFacilities). 게임에서는 null.</summary>
+        public IReadOnlyList<string> PrebuiltFacilities { get; internal set; }
     }
 
     /// <summary>입력 기록 (08 8.8 구현 규칙). 넣는 순간 DTO로 옮겨 둔다.</summary>
@@ -193,6 +195,7 @@ namespace Talehold.Sim.Save
                 Chapter = MenuChapter(world, data),
                 NextWaveDay = world.Waves.Where(w => !w.Fought).OrderBy(w => w.Tick).Select(w => w.Def.Day).FirstOrDefault(),
                 Rerolls = setup.Rerolls?.ToList() ?? new List<int>(),
+                PrebuiltFacilities = setup.PrebuiltFacilities?.ToList(),
                 Ticks = world.Ticks,
                 StateHash = StateHasher.HashText(world),
                 Day = world.Clock.Day,
@@ -215,7 +218,7 @@ namespace Talehold.Sim.Save
             if (save.DataHash != data.ContentHashHex) throw new SaveLoadException("err.save_data", "데이터가 저장 때와 다릅니다");
             if (!Enum.TryParse(save.StartPhase, out RunPhase phase)) throw new SaveLoadException("err.save_corrupt", "시작 단계");
 
-            var world = NewRun.Create(data, save.Seed, save.Map, phase, save.Campaign, new RunOptions { Tutorial = save.Tutorial, LordName = save.LordName, Rerolls = save.Rerolls });
+            var world = NewRun.Create(data, save.Seed, save.Map, phase, save.Campaign, new RunOptions { Tutorial = save.Tutorial, LordName = save.LordName, Rerolls = save.Rerolls, PrebuiltFacilities = save.PrebuiltFacilities });
             if (save.DebugUsed) world.Run.MarkDebugUsed(); // Command 밖의 디버그 표시 (08 8.8)
             int next = 0;
             var inputs = save.Inputs;

@@ -47,6 +47,8 @@ namespace Talehold.Sim.Fortress
             var facilities = w.Map?.Facilities;
             var entry = facilities?.Find(facilityId);
             if (entry == null) return "err.unknown_facility";
+            if (!entry.Unlocked) return "err.facility_locked"; // 23.5: 열린 뒤에만
+            if (entry.Def.Fixed) anchor = null; // 고정 자리 시설은 견본 자리 (16.6 자리 고르기)
             if (build && entry.Level > 0) return "err.facility_built";
             if (!build && entry.Level == 0) return "err.facility_missing";
             var level = entry.Def.Level(entry.Level + 1);
@@ -82,7 +84,7 @@ namespace Talehold.Sim.Fortress
             var map = w.Map;
             var entry = map?.Facilities.Find(facilityId);
             if (entry == null) return "err.unknown_facility";
-            if (!ConstructionSite.CanRelocate(map, entry)) return "err.facility_fixed";
+            if (entry.Def.Fixed || !ConstructionSite.CanRelocate(map, entry)) return "err.facility_fixed";
             if (map.Facilities.Pending(facilityId) != null) return "err.under_construction";
             var template = entry.Def.Level(entry.Level).Building;
             if (AnchorFits(map, template, anchor) && ConstructionSite.OffsetFor(template, anchor) == entry.Offset)
@@ -115,6 +117,7 @@ namespace Talehold.Sim.Fortress
         {
             string error = Check(w, facilityId, build, anchor);
             if (error != null) return CommandResult.Reject(error);
+            if (w.Map.Facilities.Find(facilityId).Def.Fixed) anchor = null;
 
             var facilities = w.Map.Facilities;
             var entry = facilities.Find(facilityId);
@@ -131,11 +134,47 @@ namespace Talehold.Sim.Fortress
 
             int minutes = w.Options.TestWorkTicks > 0 ? w.Options.TestWorkTicks : cost.Work * SimClock.MinutesPerHour;
             var offset = anchor.HasValue ? ConstructionSite.OffsetFor(entry.Def.Level(target).Building, anchor.Value) : (Tile?)null;
+            ClearSite(w, data, entry.Def, target, offset ?? entry.Offset, fact.Id); // 짓는 자리의 나무·바위는 베어 자재로 (16.6 자리 고르기)
             facilities.Enqueue(entry.Def, target, minutes, fact.Id, offset);
             // 자재는 창고에서 사람이 현장으로 나른다 (20.4 3단계). 창고 칸이 없으면 예전처럼 곧장 진행.
             if (cost.Material > 0 && Economy.HaulSystem.StoreOf(w).HasValue) facilities.Queue[facilities.Queue.Count - 1].MaterialNeeded = cost.Material;
             FacilityChange.Apply(w, data); // 공사 칸을 막고 건설 직무 주민을 현장으로 (단계 9b)
             return CommandResult.Ok();
+        }
+
+        /// <summary>
+        /// 짓는 자리 (16.6 자리 고르기, 2026-12-01): 목표 레벨 건물 사각형(건물이 없으면 부지 견본)을 offset만큼 옮긴 칸의 나무·바위를
+        /// 베어 창고 자재로 넣는다. 칸마다 SceneryCleared 사실(원인 = 주문 사실). 칸 순서는 y·x.
+        /// </summary>
+        internal static void ClearSite(World w, GameData data, FacilityDef def, int targetLevel, Tile offset, EntryId cause)
+        {
+            var building = def.Level(targetLevel)?.Building;
+            var rect = building != null && building.Valid ? building.Rect : def.Plot;
+            if (rect == null || rect.Length != 4) return;
+            foreach (var t in ConstructionSite.Tiles(MapComposer.ShiftRect(rect, offset)))
+            {
+                string kind = w.Map.ResourceAt(t);
+                if (kind == null) continue;
+                int amount = data.Economy.ClearingMaterial(kind);
+                w.Map.ClearResource(t);
+                if (w.Economy != null) w.Economy.Stockpile.Material += amount;
+                w.Log.Record(w.Clock.Tick, LogType.Economy, "SceneryCleared", 2, null,
+                    cause.IsValid ? new[] { new CauseCandidate(cause, CauseKind.Trigger, 1f) } : null,
+                    textKey: "log.scenery." + kind, textArgs: new[] { amount.ToString() });
+                w.Raise(new SceneryCleared(t));
+            }
+        }
+
+        /// <summary>시험용 시작 시설 (RunOptions.PrebuiltFacilities): 맵은 NewRun이 이미 그 레벨로 합쳤다. 레벨만 맞춘다. 사실 없음.</summary>
+        internal static void Prebuild(World w, IEnumerable<string> ids)
+        {
+            foreach (var id in ids)
+            {
+                var e = w.Map.Facilities.Find(id);
+                if (e == null || e.Level > 0) continue;
+                w.Map.Facilities.SetLevel(e, 1);
+                e.Unlocked = true;
+            }
         }
 
         public static string PlaceName(GameData data, string id)

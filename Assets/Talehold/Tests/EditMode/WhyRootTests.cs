@@ -24,7 +24,7 @@ namespace Talehold.Tests
             _data = result.Data;
         }
 
-        static World NewWorld() => NewRun.Create(_data, 7UL, "first_winter", RunPhase.Life);
+        static World NewWorld() => ClassicRun.Create(_data, 7UL, "first_winter", RunPhase.Life);
 
         [Test]
         public void BackstoryIsShownAsARootWithTheRelationItLeft()

@@ -138,7 +138,7 @@ namespace Talehold.Tests
         public void ComposedFurnitureKnowsItsSource()
         {
             var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
-            var world = NewRun.Create(data, 1UL, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(data, 1UL, "first_winter", RunPhase.Life);
             var furniture = world.Map.Def.Furniture;
             Assert.IsTrue(furniture.All(f => f.Source != null), "모든 가구에 출처");
             var rack = furniture.First(f => f.Type == "weapon_rack" && f.Place == "training_ground");

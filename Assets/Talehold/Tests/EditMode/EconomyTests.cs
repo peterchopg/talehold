@@ -186,7 +186,7 @@ namespace Talehold.Tests
         [Test]
         public void Production_FarmHarvestMatchesTheCropWorkTile()
         {
-            var world = NewRun.Create(_data, 1, "first_winter", RunPhase.Life, "first_winter");
+            var world = ClassicRun.Create(_data, 1, "first_winter", RunPhase.Life, "first_winter");
             var workers = world.Characters.All.OrderByDescending(c => c.Skill("farming")?.Level ?? 0).Take(2);
             foreach (var c in workers) world.Enqueue(new AssignJobCommand(c.Id, "farmer"));
             var cropWorkTiles = world.Map.Seats.All.Where(s => s.Furniture == "crop" && s.Serves("farm", "Working"))
@@ -203,7 +203,7 @@ namespace Talehold.Tests
         [Test]
         public void Farm_PlantingChoiceRespondsToFoodAndSeason()
         {
-            var world = NewRun.Create(_data, 1, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(_data, 1, "first_winter", RunPhase.Life);
             var farmer = world.Characters.All[0];
             farmer.JobId = "farmer";
             world.Farm.Tick(world);
@@ -222,7 +222,7 @@ namespace Talehold.Tests
         public void Farm_TenDaysFarmerTillsPlantsWatersHarvests()
         {
             // 농부 한 명이 있는 런: 10일 안에 갈기 → 파종 → 물주기 → 수확이 사실로 남는다 (13.5.1)
-            var world = NewRun.Create(_data, 1, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(_data, 1, "first_winter", RunPhase.Life);
             world.Characters.All[0].JobId = "farmer";
             for (int i = 0; i < 10 * SimClock.MinutesPerDay; i++) world.Tick();
             var kinds = new HashSet<string>(world.Log.Permanent.Concat(world.Log.Volatile).Select(e => e.SubType));
@@ -233,7 +233,7 @@ namespace Talehold.Tests
         [Test]
         public void Farm_WorkersShareABedAndWaterGovernsGrowth()
         {
-            var world = NewRun.Create(_data, 1, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(_data, 1, "first_winter", RunPhase.Life);
             var first = world.Characters.All[0];
             var second = world.Characters.All[1];
             first.JobId = second.JobId = "farmer";
@@ -278,7 +278,7 @@ namespace Talehold.Tests
         [Test]
         public void Farm_ReplayRestoresPlantedBedsSeedsAndPolicy()
         {
-            var world = NewRun.Create(_data, 1, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(_data, 1, "first_winter", RunPhase.Life);
             var farmer = world.Characters.All.OrderByDescending(c => c.Skill("farming")?.Level ?? 0).First();
             world.Enqueue(new AssignJobCommand(farmer.Id, "farmer"));
             world.Enqueue(new SetFarmPreferenceCommand("turnip"));
@@ -372,7 +372,7 @@ namespace Talehold.Tests
         [Test]
         public void Broke_HungryWithNoWayToEatRecordsFactOncePerDay()
         {
-            var world = NewRun.Create(_data, 3UL, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(_data, 3UL, "first_winter", RunPhase.Life);
             var facts = new List<LogEntry>();
             world.Log.Recorded += e => { if (e.SubType == BrokeWatch.Kind) facts.Add(e); };
             var c = world.Characters.All.First();
@@ -410,7 +410,7 @@ namespace Talehold.Tests
         [Test]
         public void Run_SilverIsConservedAndEconomyIsDeterministic()
         {
-            var a = NewRun.Create(_data, 4UL, "first_winter", RunPhase.Life);
+            var a = ClassicRun.Create(_data, 4UL, "first_winter", RunPhase.Life);
             long start = a.Economy.TotalSilver(a);
             Assert.AreEqual(_data.Economy.StartTreasury, a.Economy.Treasury.Balance);
             Assert.IsTrue(a.Characters.All.All(c => c.Wallet.Balance >= _data.Economy.StartWallet.Min && c.Wallet.Balance <= _data.Economy.StartWallet.Max));
@@ -418,7 +418,7 @@ namespace Talehold.Tests
             for (int i = 0; i < 3 * SimClock.MinutesPerDay; i++) a.Tick();
             Assert.AreEqual(start, a.Economy.TotalSilver(a), "외부 거래가 없으면 은화 총량이 그대로 (13.13 보존 위반 0)");
 
-            var b = NewRun.Create(_data, 4UL, "first_winter", RunPhase.Life);
+            var b = ClassicRun.Create(_data, 4UL, "first_winter", RunPhase.Life);
             for (int i = 0; i < 3 * SimClock.MinutesPerDay; i++) b.Tick();
             Assert.AreEqual(StateHasher.HashText(a), StateHasher.HashText(b));
         }

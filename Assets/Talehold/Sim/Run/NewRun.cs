@@ -41,8 +41,15 @@ namespace Talehold.Sim.Run
             var map = data.Map(mapId) ?? throw new ArgumentException($"맵 '{mapId}'가 없습니다", nameof(mapId));
 
             var world = new World(seed, (long)data.Balance.StartHour * SimClock.MinutesPerHour, initialPhase, data.Balance.Log);
+            var prebuilt = options?.PrebuiltFacilities;
+            if (prebuilt != null) // 시험용 시작 시설: 맵을 붙이기 전에 합쳐 풍경(나무)도 그 시설이 있는 맵으로 정한다
+            {
+                map = map.CloneForRun();
+                MapComposer.Compose(map, data.FacilitiesOf(mapId), f => prebuilt.Contains(f.Id) ? Math.Max(1, f.StartLevel) : f.StartLevel);
+            }
             world.AttachMap(map, data.Furniture, data.FacilitiesOf(mapId), data.Balance.PlaceholderArt);
             world.Options = options ?? new RunOptions(); // 튜토리얼 등 (07 7.13)
+            if (prebuilt != null) FacilityOrders.Prebuild(world, prebuilt);
             world.Haul = new HaulSystem(data); // 산출 더미와 나르기 (20.4 2단계)
             if (data.Economy.Crops.Count > 0 && world.Map.Facilities.Find(data.Economy.Farm.Facility) != null)
             {
@@ -51,7 +58,7 @@ namespace Talehold.Sim.Run
                 world.Pipeline.Register(TickStage.Decay, world.Farm);
             }
             world.Setup = new Save.RunSetup { Seed = seed, Map = mapId, Campaign = campaignId, StartPhase = initialPhase, Tutorial = world.Options.Tutorial,
-                LordName = world.Options.LordName, Rerolls = world.Options.Rerolls?.ToList() ?? new System.Collections.Generic.List<int>() }; // 저장 (08 8.8)
+                LordName = world.Options.LordName, Rerolls = world.Options.Rerolls?.ToList() ?? new System.Collections.Generic.List<int>(), PrebuiltFacilities = prebuilt?.ToList() }; // 저장 (08 8.8)
 
             world.Pipeline.Register(TickStage.Decay, new CharacterStateSystem(data));
             var relations = new Social.RelationSystem(data);
@@ -101,6 +108,7 @@ namespace Talehold.Sim.Run
             world.Daily.At(data.Economy.Stalls.ChooseHour, 0, "market-stalls", w => w.Economy.Stalls.Choose(w)); // 좌판 주인 (13.6 장터)
             BrokeWatch.Register(world, data); // 빈털터리 사실 (13.11)
             JobAssignment.RegisterCommands(world, data);
+            JobAssignment.FallBackStartJobs(world, data); // 일터 없는 시작 직무 → 기본 일 (02 2.5, 23.4)
             Policies.RegisterCommands(world, data); // 정책 (13.9): 기본값, SetPolicy
             FacilityOrders.RegisterCommands(world, data); // 시설 건설·강화 (16.6)
 

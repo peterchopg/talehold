@@ -5,7 +5,7 @@
     "output": { "item": "meal", "perHour": 4, "input": "food", "inputPerOutput": 1, "stockCap": 12 } },
   { "id": "innkeeper", "workMotion": "serve", "name": "선술집 주인", "kind": "livelihood", "workplace": "tavern", "skill": "cooking",
     "output": { "item": "drink", "perHour": 3, "input": "food", "inputPerOutput": 0.5, "stockCap": 10 } },
-  { "id": "gatherer", "name": "채집꾼", "kind": "livelihood", "workplace": "gather_site",
+  { "id": "gatherer", "name": "채집꾼", "kind": "livelihood", "basic": true, "workplace": "gather_site",
     "output": { "item": "material", "perHour": 0.8, "statFactor": { "stat": "str", "base": 0.5, "perPoint": 0.05 } } },
   { "id": "smith", "workMotion": "strike", "name": "대장장이", "kind": "livelihood", "workplace": "smithy", "skill": "craft",
     "output": { "item": "gear", "perHour": 0.1, "input": "material", "inputPerOutput": 3, "requiresOrder": true } },
@@ -13,7 +13,7 @@
   { "id": "soldier", "workMotion": "practice", "defaultZone": "gate", "name": "병사", "kind": "employed", "workplace": "training_ground", "skill": "melee", "wage": 12, "beds": "barracks" },
   { "id": "scout", "scouting": true, "name": "정찰병", "kind": "employed", "workplace": "gather_site", "skill": "ranged", "wage": 15 },
   { "id": "healer", "workMotion": "tend", "name": "치유사", "kind": "employed", "workplace": "infirmary", "skill": "healing", "wage": 12 },
-  { "id": "laborer", "workMotion": "strike", "name": "인부", "kind": "employed", "workplace": "keep", "skill": "craft", "wage": 10, "builds": true, "siteMotion": "build", "siteMoveMotion": "carry" },
+  { "id": "laborer", "workMotion": "strike", "name": "인부", "kind": "employed", "basic": true, "workplace": "keep", "skill": "craft", "wage": 10, "builds": true, "siteMotion": "build", "siteMoveMotion": "carry" },
   { "id": "carpenter", "workMotion": "saw", "siteMotion": "build", "siteMoveMotion": "carry", "name": "목수", "kind": "employed", "workplace": "workshop", "skill": "craft", "wage": 12, "builds": true },
   { "id": "none", "name": "무직", "kind": "none" }
 ]

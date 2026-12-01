@@ -76,7 +76,7 @@ namespace Talehold.Tests
         /// <summary>새 런에서 한 사람만 남기고, 스트레스를 '모욕' 사실로 95까지 올린 세계 (20시, 자유 시간).</summary>
         static (World world, Character c, LogEntry insult) Stressed()
         {
-            var world = NewRun.Create(_data, 21UL, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(_data, 21UL, "first_winter", RunPhase.Life);
             var c = world.Characters.All[0];
             foreach (var o in world.Characters.All.Skip(1)) o.Status = CharacterStatus.Away;
             c.Traits.Clear();

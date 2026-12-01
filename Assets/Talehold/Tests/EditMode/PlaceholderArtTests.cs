@@ -12,7 +12,8 @@ namespace Talehold.Tests
     public class PlaceholderArtTests
     {
         static GameData _data;
-        static MapDef Map => _data.Map("first_winter");
+        static MapDef _map;
+        static MapDef Map => _map ??= ClassicRun.Map(_data, "first_winter");
 
         [OneTimeSetUp]
         public void LoadData()

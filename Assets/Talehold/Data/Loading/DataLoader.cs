@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace Talehold.Data
 {
@@ -297,6 +298,7 @@ namespace Talehold.Data
             {
                 map.DecorRules = data.Decor;
                 map.FurnitureTypes = data.Furniture;
+                map.FacilityIds = new HashSet<string>(data.FacilitiesOf(map.Id).Select(f => f.Id), StringComparer.Ordinal);
                 if (data.PlacementOverrides.TryGetValue(map.Id, out var overrides)) map.PlacementOverrides = overrides;
                 var facilities = data.FacilitiesOf(map.Id);
                 void Report(string message) => errors.Add(new DataError(PlacementOverride.FileName, $"{map.Id}: {message}"));

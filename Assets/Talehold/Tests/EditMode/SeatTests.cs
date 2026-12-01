@@ -46,7 +46,7 @@ namespace Talehold.Tests
         [Test]
         public void RealMapHasSeatsForLifePlaces()
         {
-            var seats = new SeatMap(_data.Map("first_winter"), _data.Furniture);
+            var seats = new SeatMap(ClassicRun.Map(_data, "first_winter"), _data.Furniture);
             Assert.AreEqual(50, seats.All.Count, "시설 Lv1로 합친 맵 (16.4), 노점마다 상인 1·손님 2 (13.6 장보기)");
             Assert.AreEqual(3, seats.All.Count(s => s.Serves("market", "Vending")), "시장 Lv1 노점 3개 (13.6 단계 16b)");
             Assert.AreEqual(12, seats.All.Count(s => s.Serves("quarters", "Sleeping")), "침상 12개");

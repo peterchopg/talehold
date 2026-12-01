@@ -23,7 +23,7 @@ namespace Talehold.Tests
             _data = result.Data;
         }
 
-        static World NewWorld() => NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+        static World NewWorld() => ClassicRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
 
         static void Assign(World w, CharacterId id, string job)
         {

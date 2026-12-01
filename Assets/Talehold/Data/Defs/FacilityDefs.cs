@@ -13,6 +13,15 @@ namespace Talehold.Data
         public static readonly IReadOnlyList<string> All = new[] { Core, Optional };
     }
 
+    /// <summary>시작 상태 (16.4 start, 23.4): 처음부터 Lv1 · 처음부터 지을 수 있음 · 열린 뒤 지음.</summary>
+    public static class FacilityStarts
+    {
+        public const string Built = "built";
+        public const string Open = "open";
+        public const string Locked = "locked";
+        public static readonly IReadOnlyList<string> All = new[] { Built, Open, Locked };
+    }
+
     public static class FacilityGrowths
     {
         public const string Command = "command";
@@ -127,14 +136,20 @@ namespace Talehold.Data
         public string Zone { get; set; }
         public string Kind { get; set; } = FacilityKinds.Core;
         public string Growth { get; set; } = FacilityGrowths.Command;
+        /// <summary>시작 상태 (16.4, 23.4). FacilityStarts 값.</summary>
+        public string Start { get; set; }
+        /// <summary>true면 견본 자리에서 옮기지 않는다(성·시장 광장, 16.4 fixed).</summary>
+        public bool Fixed { get; set; }
         /// <summary>부지 [x, y, 가로, 세로]. 모든 레벨이 이 안.</summary>
         public int[] Plot { get; set; }
         public List<FacilityLevelDef> Levels { get; set; } = new List<FacilityLevelDef>();
         /// <summary>수요 성장 지표 (growth가 demand·both일 때, 16.7).</summary>
         public FacilityDemandDef Demand { get; set; }
 
-        /// <summary>게임 시작 레벨: core = 1, optional = 0(없음).</summary>
-        public int StartLevel => Kind == FacilityKinds.Core ? 1 : 0;
+        /// <summary>게임 시작 레벨: start가 built면 1, 아니면 0(없음) (16.4, 23.4).</summary>
+        public int StartLevel => Start == FacilityStarts.Built ? 1 : 0;
+        /// <summary>처음부터 지을 수 있다(built·open). locked는 열림 판정(23.5) 뒤.</summary>
+        public bool StartsUnlocked => Start != FacilityStarts.Locked;
 
         /// <summary>레벨 정의 (1부터). 0이나 범위 밖이면 null.</summary>
         public FacilityLevelDef Level(int level) => level >= 1 && level <= Levels.Count ? Levels[level - 1] : null;

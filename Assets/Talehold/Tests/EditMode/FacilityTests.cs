@@ -29,23 +29,23 @@ namespace Talehold.Tests
         }
 
         [Test]
-        public void CoreFacilitiesStartAtLevelOneOptionalAreEmptyPlots()
+        public void BuiltFacilitiesStartAtLevelOneOthersAreEmptyPlots()
         {
             var map = _data.Map("first_winter");
             foreach (var f in Facilities)
             {
                 var lv1 = f.Level(1);
                 var built = map.Buildings.FirstOrDefault(b => b.Place == f.Id);
-                if (f.Kind == FacilityKinds.Core)
+                if (f.Start == FacilityStarts.Built)
                 {
                     if (lv1.Building != null) CollectionAssert.AreEqual(lv1.Building.Rect, built.Rect, $"{f.Id}: Lv1 건물로 시작");
                     var rule = _data.Decor.FirstOrDefault(r => r.Place == f.Id); // 자동 꾸밈(15.3)은 레벨 가구 뒤에 붙는다
                     int decor = rule == null || lv1.Building == null ? 0 : DecorPlanner.Plan(built, map.Furniture.Where(p => p.Place == f.Id).Take(lv1.Furniture.Count).ToList(), _data.Furniture, rule).Count;
                     Assert.AreEqual(lv1.Furniture.Count + decor, map.Furniture.Count(p => p.Place == f.Id), $"{f.Id}: Lv1 가구 + 꾸밈");
                 }
-                else Assert.IsNull(built, $"{f.Id}: 선택 시설은 시작에 없다(빈 부지)");
+                else Assert.IsNull(built, $"{f.Id}: 지어야 하는 시설은 시작에 없다(23.4)");
             }
-            Assert.AreEqual(1, map.Furniture.Count(p => p.Type == "anvil"), "대장간 Lv1 모루 1 (16.5)");
+            Assert.AreEqual(0, map.Furniture.Count(p => p.Type == "anvil"), "대장간은 지어야 한다 (23.4)");
         }
 
         [Test]
@@ -63,7 +63,7 @@ namespace Talehold.Tests
 
             MapComposer.Compose(map, facilities, f => f.StartLevel);
             Assert.IsTrue(map.Grid.IsWalkable(new Tile(52, 14)), "다시 Lv1로 합치면 지형으로 돌아간다(BaseGrid)");
-            Assert.AreEqual(1, map.Furniture.Count(p => p.Type == "anvil"));
+            Assert.AreEqual(0, map.Furniture.Count(p => p.Type == "anvil"), "시작 레벨로 합치면 대장간이 없다 (23.4)");
         }
 
         [Test]

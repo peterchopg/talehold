@@ -31,7 +31,7 @@ namespace Talehold.Tests
             var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
             Assert.IsTrue(result.IsValid);
             var data = result.Data;
-            var world = NewRun.Create(data, 1UL, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(data, 1UL, "first_winter", RunPhase.Life);
             var battle = new BattleSim(world.Map, data, world.Rng[RngStream.Combat]);
             var def = data.Enemies[0];
             var tile = Tile.From(world.Map.Def.Zones[0].Slots[0]);
@@ -150,7 +150,7 @@ namespace Talehold.Tests
                 Assert.AreEqual(FilterMode.Point, sprite.texture.filterMode, piece.id);
             }
 
-            var world = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(data, 41UL, "first_winter", RunPhase.Life);
             var host = new GameObject("Tavern facade test");
             try
             {
@@ -193,7 +193,7 @@ namespace Talehold.Tests
             int level, int doorY, string hallSprite, string kitchenSprite)
         {
             var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
-            var world = NewRun.Create(data, 1UL, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(data, 1UL, "first_winter", RunPhase.Life);
             var host = new GameObject("Canteen expansion test");
             try
             {

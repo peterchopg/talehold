@@ -30,7 +30,7 @@ namespace Talehold.Tests
         /// <summary>두 사람만 남긴 세계(아침 6시). a의 행동 시작을 모은다.</summary>
         static (World world, Character a, Character b, List<string> started) Two()
         {
-            var world = NewRun.Create(_data, 11, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(_data, 11, "first_winter", RunPhase.Life);
             foreach (var other in world.Characters.All.Skip(2)) other.Status = CharacterStatus.Away;
             var a = world.Characters.All[0];
             var b = world.Characters.All[1];

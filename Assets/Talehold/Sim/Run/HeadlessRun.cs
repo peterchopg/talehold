@@ -40,6 +40,20 @@ namespace Talehold.Sim.Run
     {
         const string Farmer = "farmer", Soldier = "soldier", Knight = "knight", None = "none", Gatherer = "gatherer";
         const int SoldiersWanted = 2;
+        const string Laborer = "laborer";
+        /// <summary>짓는 순서 (봇의 운영 방침): 식량 → 군사 → 저장 → 나머지.</summary>
+        static readonly string[] BuildOrder = { "farm", "training_ground", "storehouse", "infirmary", "smithy", "tavern" };
+
+        /// <summary>인부가 없으면 무직 → 채집꾼 순으로 한 명을 인부로.</summary>
+        static void EnsureLaborer(World world, List<Character> people, HashSet<CharacterId> assigned)
+        {
+            if (people.Any(c => c.JobId == Laborer)) return;
+            var pick = people.Where(c => c.JobId == null || c.JobId == None).OrderBy(c => c.Id.Value).FirstOrDefault()
+                ?? people.Where(c => c.JobId == Gatherer).OrderBy(c => c.Id.Value).FirstOrDefault();
+            if (pick == null) return;
+            world.Enqueue(new Economy.AssignJobCommand(pick.Id, Laborer));
+            assigned.Add(pick.Id);
+        }
         const int DecisionMinute = 6 * SimClock.MinutesPerHour;
 
         readonly GameData _data;
@@ -66,6 +80,16 @@ namespace Talehold.Sim.Run
             if (world.Run.Phase != RunPhase.Life || world.Clock.MinuteOfDay != DecisionMinute) return;
             var people = world.Characters.Present().Where(c => c.Status == CharacterStatus.Active).ToList();
             var assigned = new HashSet<CharacterId>();
+
+            // 규칙 0 (2026-12-01, 23.4): 지어야 하는 시설을 순서대로 하나씩 짓는다(공사 줄이 비었고 받을 수 있을 때). 견본 자리.
+            if (world.Map?.Facilities != null && world.Map.Facilities.Queue.Count == 0)
+                foreach (var id in BuildOrder)
+                    if (world.Map.Facilities.Find(id)?.Level == 0 && Fortress.FacilityOrders.Check(world, id, true) == null)
+                    {
+                        EnsureLaborer(world, people, assigned);
+                        world.Enqueue(new Fortress.OrderBuildCommand(id));
+                        break;
+                    }
 
             // 규칙 1: 필요한 농부 수 = ceil(인구 × 하루 식사 수 / 추정치). 무직 → 채집꾼 → 생업 직무 순, 농업이 높은 사람부터.
             int need = (int)Math.Ceiling(people.Count * _data.Economy.MealsPerDay / _farmerDailyEstimate);

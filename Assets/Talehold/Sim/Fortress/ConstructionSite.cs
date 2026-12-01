@@ -99,7 +99,7 @@ namespace Talehold.Sim.Fortress
             {
                 bool ownTile = current?.Contains(t) == true;
                 return reserved.Contains(t) || (!ownTile &&
-                    (map.IsSolid(t) || !map.Def.Grid.IsWalkable(t) || (freePlacement && !map.IsInside(t)))) ||
+                    ((map.IsSolid(t) && map.ResourceAt(t) == null) || !map.Def.Grid.IsWalkable(t) || (freePlacement && !map.IsInside(t)))) || // 나무·바위는 공사가 벤다 (16.6)
                     map.Def.Buildings.Any(b => b.Place != entry.Def.Id && b.Contains(t));
             }
 

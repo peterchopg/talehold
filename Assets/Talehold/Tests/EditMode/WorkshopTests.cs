@@ -24,7 +24,7 @@ namespace Talehold.Tests
             _data = result.Data;
         }
 
-        static World NewWorld() => NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+        static World NewWorld() => ClassicRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
 
         static CommandResult Send(World w, Command cmd)
         {
@@ -44,7 +44,7 @@ namespace Talehold.Tests
         {
             var w = NewWorld();
             var people = w.Characters.Present().Where(c => c.JobId != "carpenter").OrderBy(c => c.Id.Value).ToList();
-            Assert.AreEqual("err.job_full", Send(w, new AssignJobCommand(people[0].Id, "carpenter")).ErrorKey, "목공소가 없으면 목수 정원 0");
+            Assert.AreEqual("err.no_workplace", Send(w, new AssignJobCommand(people[0].Id, "carpenter")).ErrorKey, "목공소가 없으면 일터가 없다 (13.4)");
 
             BuildWorkshop(w);
             int cap = w.Map.Facilities.Find("workshop").Def.Level(1).Jobs["carpenter"];

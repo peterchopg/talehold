@@ -14,6 +14,9 @@ namespace Talehold.Sim.Run
         /// <summary>런 준비의 다시 뽑기: 카드 번호 순서 (22.6). 없으면 뽑은 그대로.</summary>
         public System.Collections.Generic.IReadOnlyList<int> Rerolls { get; set; }
 
+        /// <summary>시험용: 처음부터 Lv1로 둘 시설 ID (23.4 시작 상태보다 더). 저장하지 않는다. 게임은 쓰지 않는다.</summary>
+        public System.Collections.Generic.IReadOnlyList<string> PrebuiltFacilities { get; set; }
+
         /// <summary>영주 이름 (14.4, 22.5). 규칙에는 쓰지 않고 저장·표시만.</summary>
         public string LordName { get; set; }
     }

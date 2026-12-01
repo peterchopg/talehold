@@ -32,6 +32,9 @@ namespace Talehold.Data
         public int Chapter { get; set; } = -1;
         public int NextWaveDay { get; set; }
         public List<int> Rerolls { get; set; } = new List<int>();
+        /// <summary>시험용 시작 시설 (RunOptions.PrebuiltFacilities). 게임 저장에는 없다(null이면 쓰지 않는다).</summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public List<string> PrebuiltFacilities { get; set; }
         /// <summary>저장 시점의 World.Ticks.</summary>
         public long Ticks { get; set; }
         /// <summary>저장 시점 상태 해시 (StateHasher, 16진). 불러온 뒤 같아야 한다.</summary>
