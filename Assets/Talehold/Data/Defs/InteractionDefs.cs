@@ -130,6 +130,8 @@ namespace Talehold.Data
     public sealed class PassiveBalance
     {
         public float ChatChance { get; set; } = 0.3f;
+        /// <summary>이웃 일터(16.3·23.3)에서 함께 일하는 쌍의 확률 배수. 같은 일터의 절반.</summary>
+        public float NeighborFactor { get; set; } = 0.5f;
         public float TeachChance { get; set; } = 0.1f;
         public int TeachSkillGap { get; set; } = 3;
         public float FrictionChance { get; set; } = 0.1f;

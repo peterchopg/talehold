@@ -59,18 +59,29 @@ namespace Talehold.Sim.Social
                 .OrderBy(x => x.c.Id.Value)
                 .ToList();
 
+            var neighbors = new Dictionary<(string, string), bool>();
             for (int i = 0; i < workers.Count; i++)
             for (int j = i + 1; j < workers.Count; j++)
             {
-                if (workers[i].place != workers[j].place) continue;
+                bool same = workers[i].place == workers[j].place;
+                if (!same)
+                {
+                    var key = string.CompareOrdinal(workers[i].place, workers[j].place) < 0 ? (workers[i].place, workers[j].place) : (workers[j].place, workers[i].place);
+                    if (!neighbors.TryGetValue(key, out bool near)) neighbors[key] = near = AreNeighbors(world, key.Item1, key.Item2);
+                    if (!near) continue;
+                }
                 var a = workers[i].c;
                 var b = workers[j].c;
-                world.Interactions.AddWorkedNear(a.Id, b.Id, 1);
-                if (_b.TrustEveryHours > 0 && world.Interactions.HoursWorkedNear(a.Id, b.Id) % _b.TrustEveryHours == 0)
-                    TrustFromWork(world, a, b);
+                if (same)
+                {
+                    world.Interactions.AddWorkedNear(a.Id, b.Id, 1);
+                    if (_b.TrustEveryHours > 0 && world.Interactions.HoursWorkedNear(a.Id, b.Id) % _b.TrustEveryHours == 0)
+                        TrustFromWork(world, a, b);
+                }
                 if (world.Interactions.Today(a.Id, b.Id) >= _data.Balance.Interactions.DailyPairCap) continue;
 
                 var (chat, teach, friction) = Chances(world, a, b);
+                if (!same) { chat *= _b.NeighborFactor; teach *= _b.NeighborFactor; friction *= _b.NeighborFactor; } // 이웃 일터 (05 5.4)
                 var placed = Placement(a, b); // 같은 곳에 둔 성주의 명령 (12.7 경로 A, 18.5 실측: 원인 없음 100%)
                 double r = rng.NextDouble();
                 if (r < chat)
@@ -175,6 +186,30 @@ namespace Talehold.Sim.Social
 
         /// <summary>둘의 직무 기술이 같고 수준 차이가 teachSkillGap 이상이면 (높은 쪽, 낮은 쪽).</summary>
         /// <summary>두 사람을 같은 작업장에 둔 명령: 둘의 직무 배치 사실 가운데 나중 것. 없으면 null (05 5.4, 2026-11-30).</summary>
+        /// <summary>
+        /// 이웃 일터 (16.3·23.3, 2026-12-02): 두 장소가 지어진 시설이고, 모양(건물 사각형, 건물이 없으면 옮긴 부지 견본) 사이
+        /// 빈 칸 수(체비셰프)가 facilities.neighborDistance 이하. 시설이 아닌 장소(성 밖 등)는 이웃이 없다.
+        /// </summary>
+        public bool AreNeighbors(World world, string a, string b)
+        {
+            if (a == null || b == null || a == b) return false;
+            var ra = ShapeOf(world, a);
+            var rb = ShapeOf(world, b);
+            if (ra == null || rb == null) return false;
+            int dx = Math.Max(0, Math.Max(ra[0] - (rb[0] + rb[2]), rb[0] - (ra[0] + ra[2])));
+            int dy = Math.Max(0, Math.Max(ra[1] - (rb[1] + rb[3]), rb[1] - (ra[1] + ra[3])));
+            return Math.Max(dx, dy) <= _data.Balance.Facilities.NeighborDistance;
+        }
+
+        static int[] ShapeOf(World world, string place)
+        {
+            var e = world.Map?.Facilities.Find(place);
+            if (e == null || e.Level <= 0) return null;
+            var building = world.Map.Def.Buildings.FirstOrDefault(x => x.Place == place);
+            if (building != null && building.Valid) return building.Rect;
+            return e.Def.PlotValid ? MapComposer.ShiftRect(e.Def.Plot, e.Offset) : null;
+        }
+
         static EntryId? Placement(Character a, Character b)
         {
             var x = a.JobChangeFact.Value >= b.JobChangeFact.Value ? a.JobChangeFact : b.JobChangeFact;
