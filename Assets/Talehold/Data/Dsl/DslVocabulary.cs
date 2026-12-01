@@ -324,6 +324,7 @@ namespace Talehold.Data.Dsl
                 .Function("facilityOpen", DslKind.Bool, 1, null, DslKind.String)
                 .Function("motive", DslKind.Number, 2, null, DslKind.Entity, DslKind.String) // 동기 강도 (04 4.15 단계 12)
                 .Function("workplaceOpen", DslKind.Bool, 1, null, DslKind.String)
+                .Function("jobHauls", DslKind.Bool, 1, null, DslKind.String) // 나르기가 직무인 직무 (잡역, 13.4)
                 .Function("canEat", DslKind.Bool, 1, null, DslKind.Entity)
                 .Function("price", DslKind.Number, 1, null, DslKind.String)
                 .Function("count", DslKind.Number, 1, GateCountFilters, DslKind.String, DslKind.Number);

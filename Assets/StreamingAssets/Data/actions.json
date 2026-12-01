@@ -22,7 +22,7 @@
   {
     "id": "L1_Work", "motionFrom": "job", "category": "life", "base": 55, "minCommitMinutes": 60, "labelKey": "action.work",
     "exec": { "kind": "stay", "place": "workplace", "activity": "Working" },
-    "gate": ["self.job != 'none'", "workplaceOpen(self.job)"],
+    "gate": ["self.job != 'none'", "workplaceOpen(self.job)", "!jobHauls(self.job)"],
     "considerations": [
       { "input": "schedule.work", "curve": "linear" },
       { "input": "self.fatigue", "curve": "inverse" },

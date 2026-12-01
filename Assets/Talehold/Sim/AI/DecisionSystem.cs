@@ -130,6 +130,7 @@ namespace Talehold.Sim.AI
                     if (!haul.HasValue) continue;
                     var hf = new List<ScoreFactor>(haulFactors);
                     bool haulIsJob = world.Farm?.IsFarmer(c) == true
+                        || _data.Job(c.JobId ?? JobKinds.None)?.Hauls == true // 잡역 (13.4)
                         || (world.Haul.IsBuilder(c) && (haul.Value.From != null && haul.Value.From == HaulSystem.StoreOf(world)?.facility || c.Carrying?.Item == ItemIds.Material)); // 인부의 자재 나르기 (20.4 3단계)
                     if (workSlot && haulIsJob) { hf.AddRange(WorkFactors()); workCandidate = true; }
                     scores.Add(_scorer.Score(def, c, inputs, ai, def == current, hf));
@@ -246,7 +247,7 @@ namespace Talehold.Sim.AI
             var fact = world.Log.Record(now, Log.LogType.Decision, "Shirked", g.ShirkImportance, new[] { c.Id }, causes,
                 textKey: "log.grievance.Shirked", textArgs: new[] { c.Name, reasons.Count > 0 ? string.Join(", ", reasons) : _data.Strings.Get("grievance.none") });
             c.LoyaltyTrack.Change(fact.Id, -g.ShirkLoyalty * Grievance.Resist(c, _data), now);
-            if (Grievance.Total(items) >= g.DislikedFrom)
+            if (Grievance.Total(items) >= g.DislikedFrom && _data.Job(c.JobId ?? JobKinds.None)?.Basic != true) // 기본 일엔 "하기 싫은 일" 없음 (Q48)
             {
                 var mood = _data.MoodFactors.FirstOrDefault(m => m.Id == g.DislikedMoodFactor);
                 if (mood != null) c.MoodFactors.Add(mood, now, 1f, 0, fact.Id);

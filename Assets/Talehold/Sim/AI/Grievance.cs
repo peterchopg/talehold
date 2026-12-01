@@ -65,7 +65,7 @@ namespace Talehold.Sim.AI
                 float adapt = Math.Max(0f, 1f - days / Math.Max(0.01f, adaptDays));
                 if (adapt > 0f)
                 {
-                    if (job.Skill != null)
+                    if (job.Skill != null && !job.Basic) // 기본 일은 "못하는 일"이 아니다 (13.4, Q48)
                     {
                         int best = 0;
                         foreach (var s in c.Skills) best = Math.Max(best, s.Level);
