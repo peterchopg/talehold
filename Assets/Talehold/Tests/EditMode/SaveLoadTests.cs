@@ -127,6 +127,7 @@ namespace Talehold.Tests
                 new Talehold.Sim.Fortress.OrderMoveFacilityCommand("canteen", new Tile(20, 30)),
                 new Talehold.Sim.Fortress.ClearSceneryCommand(new Tile(20, 30)),
                 new Talehold.Sim.Economy.SetPolicyCommand("ration", "all"),
+                new Talehold.Sim.Economy.OrderStockpileCommand("material", 12),
             };
             var battle = new BattleCommand[]
             {

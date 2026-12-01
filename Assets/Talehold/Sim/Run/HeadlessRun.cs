@@ -40,9 +40,9 @@ namespace Talehold.Sim.Run
     {
         const string Farmer = "farmer", Soldier = "soldier", Knight = "knight", None = "none", Gatherer = "gatherer";
         const int SoldiersWanted = 2;
-        const string Laborer = "laborer";
+        const string Laborer = "laborer", Handyman = "handyman";
         /// <summary>짓는 순서 (봇의 운영 방침): 식량 → 군사 → 저장 → 나머지.</summary>
-        static readonly string[] BuildOrder = { "farm", "training_ground", "storehouse", "infirmary", "smithy", "tavern" };
+        static readonly string[] BuildOrder = { "farm", "training_ground", "infirmary", "smithy", "storehouse", "tavern", "workshop", "shrine", "barracks", "armory" };
 
         /// <summary>인부가 없으면 무직 → 채집꾼 순으로 한 명을 인부로.</summary>
         static void EnsureLaborer(World world, List<Character> people, HashSet<CharacterId> assigned)
@@ -81,21 +81,41 @@ namespace Talehold.Sim.Run
             var people = world.Characters.Present().Where(c => c.Status == CharacterStatus.Active).ToList();
             var assigned = new HashSet<CharacterId>();
 
-            // 규칙 0 (2026-12-01, 23.4): 지어야 하는 시설을 순서대로 하나씩 짓는다(공사 줄이 비었고 받을 수 있을 때). 견본 자리.
+            // 규칙 0 (2026-12-01, 23.4; 2026-12-02 단계 8): 짓는 순서에서 열렸고 아직 없는 첫 시설을 견본 자리에 짓는다(공사 줄이 빌 때).
+            // 자재만 모자라면 모자란 만큼 비축 구매(13.9)를 하고 다음 날 다시 본다. 다른 사유(은화·선행 시설·막힘)면 다음 시설로.
             if (world.Map?.Facilities != null && world.Map.Facilities.Queue.Count == 0)
                 foreach (var id in BuildOrder)
-                    if (world.Map.Facilities.Find(id)?.Level == 0 && Fortress.FacilityOrders.Check(world, id, true) == null)
+                {
+                    var e = world.Map.Facilities.Find(id);
+                    if (e == null || e.Level != 0 || !e.Unlocked) continue;
+                    string why = Fortress.FacilityOrders.Check(world, id, true);
+                    if (why == null)
                     {
                         EnsureLaborer(world, people, assigned);
                         world.Enqueue(new Fortress.OrderBuildCommand(id));
                         break;
                     }
+                    if (why == "err.no_material")
+                    {
+                        int short_ = e.Def.Level(1).Cost.Material - world.Economy.Stockpile.Material;
+                        if (Economy.StockpileOrders.Check(world, ItemIds.Material, short_) == null)
+                            world.Enqueue(new Economy.OrderStockpileCommand(ItemIds.Material, short_));
+                        // 자재를 내는 채집꾼이 없으면 한 명 둔다 (무직 → 잡역 → 인부 아닌 생업 순, 근력 높은 사람)
+                        if (!people.Any(c => c.JobId == Gatherer))
+                        {
+                            var pick = people.Where(c => !assigned.Contains(c.Id) && c.JobId != Farmer && c.JobId != Soldier && c.JobId != Knight && c.JobId != Laborer)
+                                .OrderBy(c => c.JobId == null || c.JobId == None ? 0 : c.JobId == Handyman ? 1 : 2).ThenBy(c => c.Id.Value).FirstOrDefault();
+                            if (pick != null) { world.Enqueue(new Economy.AssignJobCommand(pick.Id, Gatherer)); assigned.Add(pick.Id); }
+                        }
+                        break;
+                    }
+                }
 
             // 규칙 1: 필요한 농부 수 = ceil(인구 × 하루 식사 수 / 추정치). 무직 → 채집꾼 → 생업 직무 순, 농업이 높은 사람부터.
             int need = (int)Math.Ceiling(people.Count * _data.Economy.MealsPerDay / _farmerDailyEstimate);
             if (world.Economy != null && world.Economy.Market.Stock(ItemIds.Food) < people.Count * _data.Economy.MealsPerDay) need++; // 시장 식량이 하루치 미만이면 한 명 더 (8.9 규칙 1)
             int farmers = people.Count(c => c.JobId == Farmer);
-            foreach (var c in people.Where(c => c.JobId != Farmer && IsFarmCandidate(c))
+            foreach (var c in people.Where(c => c.JobId != Farmer && IsFarmCandidate(c) && !KeepGatherer(people, c))
                          .OrderBy(FarmGroup).ThenByDescending(c => c.Skill("farming")?.Level ?? 0).ThenBy(c => c.Id.Value))
             {
                 if (farmers >= need) break;
@@ -159,6 +179,10 @@ namespace Talehold.Sim.Run
             string job = c.JobId ?? None;
             return job == None || job == Gatherer || _data.Job(job)?.Kind == JobKinds.Livelihood;
         }
+
+        /// <summary>마지막 채집꾼은 농부로 돌리지 않는다 (자재 수입, 23.10 단계 8).</summary>
+        static bool KeepGatherer(List<Character> people, Character c) =>
+            c.JobId == Gatherer && people.Count(x => x.JobId == Gatherer) <= 1;
 
         int FarmGroup(Character c)
         {

@@ -178,7 +178,9 @@ namespace Talehold.Sim.Fortress
             var building = def.Level(targetLevel)?.Building;
             var rect = building != null && building.Valid ? building.Rect : def.Plot;
             if (rect == null || rect.Length != 4) return;
-            foreach (var t in ConstructionSite.Tiles(MapComposer.ShiftRect(rect, offset)))
+            var shifted = MapComposer.ShiftRect(rect, offset);
+            var ring = new[] { shifted[0] - 1, shifted[1] - 1, shifted[2] + 2, shifted[3] + 2 }; // 둘레 한 칸(문 앞)까지: 나중에 지은 건물의 문을 나무가 막지 않게
+            foreach (var t in ConstructionSite.Tiles(ring))
             {
                 string kind = w.Map.ResourceAt(t);
                 if (kind == null) continue;

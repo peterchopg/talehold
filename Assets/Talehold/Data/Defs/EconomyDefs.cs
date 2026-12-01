@@ -105,6 +105,8 @@ namespace Talehold.Data
         public int ClearingMaterial(string kind) =>
             kind == MapScenery.TreeKind ? TreeClearMaterial : kind == MapScenery.RockKind ? RockClearMaterial : 0;
         public int StartTreasury { get; set; }
+        /// <summary>비축 구매 사실 StockpileBought의 중요도 (13.9).</summary>
+        public int StockpileImportance { get; set; } = 1;
         /// <summary>시작 요새 창고 재고 (02 2.5, 13 시작 재고).</summary>
         public StartStockDef StartStockpile { get; set; } = new StartStockDef();
         /// <summary>시작 시장 위탁 식량. 주인은 시작 농부들.</summary>

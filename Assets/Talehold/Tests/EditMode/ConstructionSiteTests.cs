@@ -131,7 +131,7 @@ namespace Talehold.Tests
                 var current = w.Map.Facilities.Find(id);
                 var target = current.Def.Level(current.Level + 1);
                 var rect = target.Building != null && target.Building.Valid ? target.Building.Rect : current.Def.Plot;
-                var site = ConstructionSite.Tiles(rect).ToList();
+                var site = ConstructionSite.Tiles(new[] { rect[0] - 1, rect[1] - 1, rect[2] + 2, rect[3] + 2 }).ToList(); // 둘레 한 칸까지 벤다
                 var trees = w.Map.Def.Trees.Select(p => p.Tile).Where(site.Contains).ToList();
                 Assert.IsNotEmpty(trees, id);
                 int material = w.Economy.Stockpile.Material;
