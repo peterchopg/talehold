@@ -31,13 +31,15 @@ namespace Talehold.View.Front
             var s = data.Strings;
             string fortress = RunSetupModel.FortressName(data, save.LordName);
             var campaign = string.IsNullOrEmpty(save.Campaign) ? null : data.Campaign(save.Campaign);
-            int chapter = ChapterByDay(campaign, save.Day);
+            // 저장에 적힌 장·다음 웨이브가 있으면 그것(22.3), 없으면(이전 저장) 날짜로 어림한다
+            int chapter = campaign == null ? -1 : save.Chapter >= 0 && save.Chapter < campaign.Chapters.Count ? save.Chapter : ChapterByDay(campaign, save.Day);
             if (chapter < 0) return s.Get("front.continue.line.plain", fortress, save.Day.ToString());
             string title = s.Get(campaign.ChapterKey(campaign.Chapters[chapter]));
-            var next = campaign.Waves.Where(w => w.Day >= save.Day).OrderBy(w => w.Day).ThenBy(w => w.Hour).FirstOrDefault();
-            return next == null
+            int nextDay = save.NextWaveDay > 0 ? save.NextWaveDay
+                : campaign.Waves.Where(w => w.Day >= save.Day).OrderBy(w => w.Day).ThenBy(w => w.Hour).Select(w => w.Day).FirstOrDefault();
+            return nextDay <= 0
                 ? s.Get("front.continue.line.nowave", fortress, (chapter + 1).ToString(), title, save.Day.ToString())
-                : s.Get("front.continue.line", fortress, (chapter + 1).ToString(), title, save.Day.ToString(), (next.Day - save.Day).ToString());
+                : s.Get("front.continue.line", fortress, (chapter + 1).ToString(), title, save.Day.ToString(), (nextDay - save.Day).ToString());
         }
     }
 }

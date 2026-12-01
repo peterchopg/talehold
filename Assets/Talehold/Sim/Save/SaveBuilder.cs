@@ -189,6 +189,9 @@ namespace Talehold.Sim.Save
                 StartPhase = setup.StartPhase.ToString(),
                 Tutorial = setup.Tutorial,
                 LordName = setup.LordName,
+                DebugUsed = world.Run.DebugUsed,
+                Chapter = MenuChapter(world, data),
+                NextWaveDay = world.Waves.Where(w => !w.Fought).OrderBy(w => w.Tick).Select(w => w.Def.Day).FirstOrDefault(),
                 Rerolls = setup.Rerolls?.ToList() ?? new List<int>(),
                 Ticks = world.Ticks,
                 StateHash = StateHasher.HashText(world),
@@ -199,6 +202,12 @@ namespace Talehold.Sim.Save
             return save;
         }
 
+        static int MenuChapter(World world, GameData data)
+        {
+            var campaign = string.IsNullOrEmpty(world.Setup?.Campaign) ? null : data.Campaign(world.Setup.Campaign);
+            return Chapters.Index(world, campaign);
+        }
+
         /// <summary>같은 설정으로 런을 만들고 입력을 같은 틱에 다시 넣어 저장 시점까지 돌린다. 안 되면 SaveLoadException.</summary>
         public static World Load(GameData data, SaveData save)
         {
@@ -207,6 +216,7 @@ namespace Talehold.Sim.Save
             if (!Enum.TryParse(save.StartPhase, out RunPhase phase)) throw new SaveLoadException("err.save_corrupt", "시작 단계");
 
             var world = NewRun.Create(data, save.Seed, save.Map, phase, save.Campaign, new RunOptions { Tutorial = save.Tutorial, LordName = save.LordName, Rerolls = save.Rerolls });
+            if (save.DebugUsed) world.Run.MarkDebugUsed(); // Command 밖의 디버그 표시 (08 8.8)
             int next = 0;
             var inputs = save.Inputs;
             for (int k = 1; k < inputs.Count; k++)

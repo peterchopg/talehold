@@ -86,7 +86,8 @@ namespace Talehold.View.Ui
         void RefreshAlerts(World world)
         {
             _feedIds.Clear();
-            foreach (var item in _feed.Feed.Items) _feedIds.Add(item.LastFactId);
+            foreach (var item in _feed.Feed.Items)
+                if (!GuideModel.IsGuide(item, _data)) _feedIds.Add(item.LastFactId); // 부관 안내는 가운데 부관 쪽지가 보인다: 소식 쪽지로 한 번 더 띄우지 않는다 (07 7.13)
             _toasts.Update(_feedIds, Time.unscaledTime, _feedOpen);
 
             int unread = _toasts.Unread(_feedIds), inbox = world.Decisions.Items.Count;

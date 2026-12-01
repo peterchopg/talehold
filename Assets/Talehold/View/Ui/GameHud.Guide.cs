@@ -21,6 +21,23 @@ namespace Talehold.View.Ui
             public string Speaker, Text;
         }
 
+        /// <summary>화자가 있는 가이드 사건인가 (부관 쪽지로 보이는 것).</summary>
+        public static bool IsGuide(FeedItem item, GameData data) =>
+            item.Type == LogType.Storylet && data.Storylets.Find(s => s.Id == item.SubType)?.SpeakerKey != null;
+
+        /// <summary>쪽지가 지난 안내인가 (07 7.13): 쪽지 뒤에 런 단계가 바뀌었으면 접는다(예: 보고서 확인 안내는 생활로 돌아오면 끝).</summary>
+        public static bool Stale(World world, long noteFactId)
+        {
+            foreach (var list in new[] { world.Log.Volatile, world.Log.Permanent })
+                for (int i = list.Count - 1; i >= 0; i--)
+                {
+                    var e = list[i];
+                    if (e.Id.Value <= noteFactId) break;
+                    if (e.Type == LogType.Phase) return true;
+                }
+            return false;
+        }
+
         /// <summary>피드에서 화자가 있는 가이드 사건 가운데 가장 최근 것. 없으면 null.</summary>
         public static Note Latest(IEnumerable<FeedItem> items, GameData data)
         {
@@ -76,7 +93,9 @@ namespace Talehold.View.Ui
         const float FoodSlipW = 420f, FoodSlipH = 40f;
         RectTransform _guideNote, _foodSlip, _followSlip;
         Text _guideSpeaker, _guideText, _foodSlipText, _followText;
-        long _guideDismissed = -1, _guideShown = -1;
+        long _guideDismissed = -1, _guideShown = -1, _staleChecked = -1;
+        bool _stale;
+        RunPhase _stalePhase = (RunPhase)(-1);
         long? _foodDay;
         int _materialNow;
         readonly RollingChange _foodRolling = new RollingChange();
@@ -138,7 +157,9 @@ namespace Talehold.View.Ui
             _foodSlip.gameObject.SetActive(showSlip);
             if (showSlip) _foodSlipText.text = why;
 
-            bool showNote = note != null && note.FactId != _guideDismissed && !busy;
+            if (note != null && note.FactId != _staleChecked) { _staleChecked = note.FactId; _stale = false; }
+            if (note != null && !_stale && world.Run.Phase != _stalePhase) { _stalePhase = world.Run.Phase; _stale = GuideModel.Stale(world, note.FactId); }
+            bool showNote = note != null && note.FactId != _guideDismissed && !busy && !_stale;
             // 칸 고정 (07 7.13): 식량 쪽지 칸 → 부관 쪽지 칸 → 따라가기·알림 칸. 앞 칸이 비어도 당기지 않는다.
             float y = -TopBarHeight - 8 - (FoodSlipH + 6);
             _guideNote.anchoredPosition = new Vector2(0, y);

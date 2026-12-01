@@ -115,5 +115,14 @@ namespace Talehold.Tests
                 foreach (var ch in c.Chapters)
                     Assert.IsTrue(_data.Strings.Has(c.ChapterKey(ch) + ".ahead"), c.ChapterKey(ch));
         }
+            [Test]
+        public void Highlight_FaceIsTheSentenceSubject()
+        {
+            var (w, c) = Run();
+            var a = w.Characters.All[0]; var b = w.Characters.All[1];
+            var e = w.Log.Record(w.Clock.Tick + 5, Talehold.Sim.Log.LogType.Interaction, "Brood", 3, new[] { a.Id, b.Id },
+                textKey: "log.backstory.rivals", textArgs: new[] { b.Name, a.Name }); // 주어는 두 번째 주민
+            Assert.AreEqual(b.Id, ChapterModel.Subject(w, w.Log.Get(e.Id)));
+        }
     }
 }

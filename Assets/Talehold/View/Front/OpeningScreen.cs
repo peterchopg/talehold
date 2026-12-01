@@ -40,7 +40,11 @@ namespace Talehold.View.Front
 
             _back = UiKit.Image(rect, "Back", null, Color.black);
             _back.rectTransform.Fill();
-            _back.raycastTarget = true; // 아무 곳이나 누르면 다음 장
+            _back.raycastTarget = true;
+            // 아무 곳이나 누르면 다음 장: uGUI 단추로 받는다. [건너뛰기]는 그 위의 다른 단추라 둘이 섞이지 않는다 (2026-12-01 플레이 점검)
+            var next = _back.gameObject.AddComponent<Button>();
+            next.transition = Selectable.Transition.None;
+            next.onClick.AddListener(() => { if (Time.unscaledTime - _shownAt > 0.2f) Next(); });
 
             var band = UiKit.Image(rect, "Band", null, new Color(0, 0, 0, 0.6f)).rectTransform;
             band.Place(new Vector2(0.5f, 0), new Vector2(0, 80), new Vector2(1920, 170)); // 화면 아래: 지도를 가리지 않게
@@ -98,18 +102,9 @@ namespace Talehold.View.Front
             if (_index < 0 || _index >= _slides.Count) return;
             float t = Time.unscaledTime - _shownAt;
             _fade.alpha = Mathf.Clamp01(t / Mathf.Max(0.01f, _data.Balance.Front.OpeningFadeSeconds));
-            bool pressed = (Mouse.current?.leftButton.wasPressedThisFrame ?? false) || (Keyboard.current?.anyKey.wasPressedThisFrame ?? false);
-            if (pressed && OverSkip()) { Finish(); return; } // 단추 클릭을 놓쳐도 건너뛰기는 건너뛴다
-            if (pressed && t > 0.2f) { Next(); return; }
+            bool key = Keyboard.current?.anyKey.wasPressedThisFrame ?? false; // 마우스는 단추가 받는다
+            if (key && t > 0.2f) { Next(); return; }
             if (t >= _slides[_index].Seconds) Next();
-        }
-
-        bool OverSkip()
-        {
-            var mouse = Mouse.current;
-            if (mouse == null) return false;
-            var skip = transform.Find("Skip") as RectTransform;
-            return skip != null && RectTransformUtility.RectangleContainsScreenPoint(skip, mouse.position.ReadValue(), null);
         }
 
         void Finish()
