@@ -55,7 +55,7 @@ namespace Talehold.Sim.Fortress
             if (level == null) return "err.max_level";
             if (entry.Def.Growth == FacilityGrowths.Demand) return "err.demand_only";
             if (facilities.Pending(facilityId) != null) return "err.under_construction";
-            if (anchor.HasValue && (!build || !AnchorFits(w.Map, level.Building, anchor.Value)))
+            if (anchor.HasValue && (!build || !AnchorFits(w.Map, ConstructionSite.ShapeRect(entry.Def, entry.Level + 1), anchor.Value)))
                 return ConstructionSite.PlacementError;
             foreach (var r in level.Requires)
             {
@@ -66,6 +66,12 @@ namespace Talehold.Sim.Fortress
             }
             if (anchor.HasValue && ConstructionSite.Obstructed(w.Map, entry, entry.Level + 1, anchor))
                 return ConstructionSite.PlacementError;
+            if (anchor.HasValue) // 짓는 땅·다른 시설의 다 키운 모양·길 이어짐 (16.6 자리 고르기, 23.10 단계 4)
+            {
+                string placement = ConstructionSite.CheckPlacement(w.Map, entry, entry.Level + 1,
+                    ConstructionSite.OffsetFor(ConstructionSite.ShapeRect(entry.Def, entry.Level + 1), anchor.Value));
+                if (placement != null) return placement;
+            }
             var eco = w.Economy;
             if (level.Cost.Silver > 0 && (eco == null || eco.Treasury.Balance < level.Cost.Silver)) return "err.no_silver";
             if (level.Cost.Material > 0 && (eco == null || eco.Stockpile.Material < level.Cost.Material)) return "err.no_material";
@@ -75,8 +81,18 @@ namespace Talehold.Sim.Fortress
         }
 
         static bool AnchorFits(FortressMap map, BuildingDef building, Tile anchor) =>
-            building?.Valid == true && map.Grid.InBounds(anchor) &&
-            anchor.X <= map.Grid.Width - building.Rect[2] && anchor.Y <= map.Grid.Height - building.Rect[3];
+            building?.Valid == true && AnchorFits(map, building.Rect, anchor);
+
+        static bool AnchorFits(FortressMap map, int[] shape, Tile anchor) =>
+            shape != null && shape.Length == 4 && map.Grid.InBounds(anchor) &&
+            anchor.X <= map.Grid.Width - shape[2] && anchor.Y <= map.Grid.Height - shape[3];
+
+        /// <summary>옮기기 비용 (16.6 자리 고르기, Q49): 그 시설 Lv1 비용의 절반(내림).</summary>
+        public static (int silver, int material) MoveCost(FacilityDef def)
+        {
+            var c = def.Level(1)?.Cost;
+            return c == null ? (0, 0) : (c.Silver / 2, c.Material / 2);
+        }
 
         public static string CheckMove(World w, string facilityId, Tile anchor)
         {
@@ -91,6 +107,12 @@ namespace Talehold.Sim.Fortress
                 return "err.same_location";
             if (!AnchorFits(map, template, anchor) || ConstructionSite.Obstructed(map, entry, entry.Level, anchor))
                 return ConstructionSite.PlacementError;
+            string placement = ConstructionSite.CheckPlacement(map, entry, entry.Level, ConstructionSite.OffsetFor(template, anchor));
+            if (placement != null) return placement;
+            var (silver, material) = MoveCost(entry.Def);
+            var eco = w.Economy;
+            if (silver > 0 && (eco == null || eco.Treasury.Balance < silver)) return "err.no_silver";
+            if (material > 0 && (eco == null || eco.Stockpile.Material < material)) return "err.no_material";
             return null;
         }
 
@@ -106,6 +128,11 @@ namespace Talehold.Sim.Fortress
             var fact = world.Log.Record(world.Clock.Tick, LogType.Economy, "FacilityMoveOrdered", 2, null,
                 new[] { new CauseCandidate(world.CommandFact(cmd), CauseKind.Command, 1f) },
                 textKey: "log.facility.MoveOrdered", textArgs: new[] { PlaceName(data, cmd.Facility) });
+            var (silver, material) = MoveCost(entry.Def);
+            var eco = world.Economy;
+            if (silver > 0 && eco.Burn(eco.Treasury, silver)) eco.Treasury.Ledger.Add(fact.Id, -silver, world.Clock.Tick); // 바깥으로 나간 은화 (13.3)
+            if (material > 0) eco.Stockpile.Material -= material;
+            ClearSite(world, data, entry.Def, entry.Level, offset, fact.Id); // 새 자리의 나무·바위
             int minutes = world.Options.TestWorkTicks > 0 ? world.Options.TestWorkTicks :
                 Math.Max(1, (origin[2] * origin[3] + 3) / 4) * SimClock.MinutesPerHour;
             facilities.Enqueue(entry.Def, entry.Level, minutes, fact.Id, offset, origin);
@@ -133,7 +160,7 @@ namespace Talehold.Sim.Fortress
             if (cost.Material > 0) eco.Stockpile.Material -= cost.Material;
 
             int minutes = w.Options.TestWorkTicks > 0 ? w.Options.TestWorkTicks : cost.Work * SimClock.MinutesPerHour;
-            var offset = anchor.HasValue ? ConstructionSite.OffsetFor(entry.Def.Level(target).Building, anchor.Value) : (Tile?)null;
+            var offset = anchor.HasValue ? ConstructionSite.OffsetFor(ConstructionSite.ShapeRect(entry.Def, target), anchor.Value) : (Tile?)null;
             ClearSite(w, data, entry.Def, target, offset ?? entry.Offset, fact.Id); // 짓는 자리의 나무·바위는 베어 자재로 (16.6 자리 고르기)
             facilities.Enqueue(entry.Def, target, minutes, fact.Id, offset);
             // 자재는 창고에서 사람이 현장으로 나른다 (20.4 3단계). 창고 칸이 없으면 예전처럼 곧장 진행.

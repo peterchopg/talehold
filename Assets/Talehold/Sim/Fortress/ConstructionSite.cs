@@ -23,6 +23,15 @@ namespace Talehold.Sim.Fortress
         public static Tile OffsetFor(BuildingDef template, Tile anchor) =>
             new Tile(anchor.X - template.Rect[0], anchor.Y - template.Rect[1]);
 
+        /// <summary>기준 칸이 가리키는 모양 (16.6 자리 고르기): 그 레벨 건물 사각형, 건물이 없으면(밭·훈련소) 부지 견본.</summary>
+        public static int[] ShapeRect(FacilityDef def, int level)
+        {
+            var b = def.Level(level)?.Building;
+            return b != null && b.Valid ? b.Rect : def.Plot;
+        }
+
+        public static Tile OffsetFor(int[] shape, Tile anchor) => new Tile(anchor.X - shape[0], anchor.Y - shape[1]);
+
         public static IEnumerable<Tile> Tiles(int[] rect)
         {
             if (rect?.Length != 4) yield break;
@@ -34,8 +43,12 @@ namespace Talehold.Sim.Fortress
         public static IEnumerable<Tile> PlacementTiles(FacilityLevels.Entry entry, int targetLevel, Tile? anchor = null)
         {
             if (anchor.HasValue)
-                return Tiles(MapComposer.ShiftRect(entry.Def.Level(targetLevel).Building.Rect,
-                    OffsetFor(entry.Def.Level(targetLevel).Building, anchor.Value)));
+            {
+                var off = OffsetFor(ShapeRect(entry.Def, targetLevel), anchor.Value);
+                var level = entry.Def.Level(targetLevel);
+                if (level.Building != null && level.Building.Valid) return Tiles(MapComposer.ShiftRect(level.Building.Rect, off));
+                return level.Furniture.Where(f => f.Pos != null && f.Pos.Length == 2).Select(f => new Tile(f.Pos[0] + off.X, f.Pos[1] + off.Y)); // 바깥 시설은 가구 칸
+            }
             return PlacementTiles(entry.Def, entry.Level, targetLevel)
                 .Select(t => new Tile(t.X + entry.Offset.X, t.Y + entry.Offset.Y));
         }
@@ -109,6 +122,119 @@ namespace Talehold.Sim.Fortress
             var translated = MapComposer.Translate(next, entry.Def.Id,
                 anchor.HasValue ? OffsetFor(next, anchor.Value) : entry.Offset);
             return Exits(translated).Any(Occupied);
+        }
+
+        public const string OutsideBuildAreaError = "err.outside_build_area";
+        public const string CutsPathError = "err.cuts_path";
+
+        /// <summary>시설의 마지막 레벨 모양(건물 사각형, 없으면 부지 견본)을 offset만큼 옮긴 칸 (16.6 짓는 땅).</summary>
+        public static IEnumerable<Tile> FinalFootprint(FacilityDef def, Tile offset)
+        {
+            var last = def.Level(def.Levels.Count)?.Building;
+            return Tiles(MapComposer.ShiftRect(last != null && last.Valid ? last.Rect : def.Plot, offset));
+        }
+
+        /// <summary>
+        /// 자리 고르기 검사 (16.6, 23.10 단계 4): ① Lv3 모양이 짓는 땅 안이고 전투 뼈대·고정 시설 자리와 겹치지 않음,
+        /// ② 지어졌거나 짓는 중인 다른 시설의 Lv3 모양과 겹치지 않음, ③ 지은 뒤에도 지금 닿는 문 앞·일터·성문 통로에 시작점에서 닿음.
+        /// 통과하면 null, 아니면 거절 키.
+        /// </summary>
+        public static string CheckPlacement(FortressMap map, FacilityLevels.Entry entry, int targetLevel, Tile offset)
+        {
+            var def = map.Def;
+            var footprint = new HashSet<Tile>(FinalFootprint(entry.Def, offset));
+            if (def.BuildArea.Count > 0 && !footprint.All(t => def.BuildArea.Any(r => r != null && r.Length == 4
+                    && t.X >= r[0] && t.Y >= r[1] && t.X < r[0] + r[2] && t.Y < r[1] + r[3])))
+                return OutsideBuildAreaError;
+            if (footprint.Any(t => !map.IsInside(t))) return OutsideBuildAreaError;
+            var skeleton = new HashSet<Tile>();
+            foreach (var z in def.Zones)
+            {
+                skeleton.UnionWith(z.Slots.Where(p => p != null && p.Length == 2).Select(Tile.From));
+                if (z.Fallback != null && z.Fallback.Length == 2) skeleton.Add(Tile.From(z.Fallback));
+            }
+            skeleton.UnionWith(def.Towers.Where(t => t.Pos != null && t.Pos.Length == 2).Select(t => Tile.From(t.Pos)));
+            foreach (var l in def.LadderPoints.Values) skeleton.UnionWith(l.Where(p => p != null && p.Length == 2).Select(Tile.From));
+            foreach (var l in def.Approaches.Values) skeleton.UnionWith(l.Where(p => p != null && p.Length == 2).Select(Tile.From));
+            skeleton.UnionWith(def.GatePassage.Select(Tile.From));
+            if (def.Spawn != null && def.Spawn.Length == 2) skeleton.Add(map.Spawn);
+            if (def.Keep.Area.Count == 2)
+            {
+                var a = Tile.From(def.Keep.Area[0]);
+                var b = Tile.From(def.Keep.Area[1]);
+                for (int y = a.Y; y <= b.Y; y++) for (int x = a.X; x <= b.X; x++) skeleton.Add(new Tile(x, y));
+            }
+            foreach (var other in map.Facilities.All)
+            {
+                if (other == entry) continue;
+                var site = map.Facilities.Pending(other.Def.Id);
+                if (other.Def.Fixed) skeleton.UnionWith(Tiles(other.Def.Plot));
+                else if ((other.Level > 0 || site != null)
+                    && FinalFootprint(other.Def, site?.PlacementOffset ?? other.Offset).Any(footprint.Contains))
+                    return PlacementError;
+            }
+            if (footprint.Any(skeleton.Contains)) return OutsideBuildAreaError;
+            return CutsPath(map, entry, targetLevel, offset, footprint) ? CutsPathError : null;
+        }
+
+        /// <summary>지은 뒤의 맵으로 다시 합쳐, 지금 시작점에서 닿는 목표(문 앞·일터 지점·성문 통로) 가운데 닿지 않게 되는 것이 있는가.</summary>
+        static bool CutsPath(FortressMap map, FacilityLevels.Entry entry, int targetLevel, Tile offset, HashSet<Tile> cleared)
+        {
+            var after = map.Def.CloneForRun();
+            MapComposer.Compose(after, map.Facilities.Defs,
+                f => f == entry.Def ? targetLevel : map.Facilities.LevelOf(f),
+                f => f == entry.Def ? offset : map.Facilities.Find(f.Id).Offset);
+            // 지금 맵의 추가 막힘(나무·바위·소품·공사 칸)은 그대로 두되, 짓는 자리에서 베는 칸은 뺀다
+            bool Extra(Tile t) => map.Def.Grid.IsWalkable(t) && !map.Grid.IsWalkable(t) && !cleared.Contains(t);
+            bool WalkNow(Tile t) => map.Grid.IsWalkable(t);
+            bool WalkThen(Tile t) => after.Grid.IsWalkable(t) && !Extra(t);
+            var before = Reach(map.Grid, map.Spawn, WalkNow);
+            var reach = Reach(after.Grid, map.Spawn, WalkThen);
+            foreach (var target in Targets(map.Def).Concat(Targets(after)).Distinct())
+            {
+                bool then = Reached(reach, target, WalkThen);
+                if (!then && (Reached(before, target, WalkNow) || IsNew(after, entry.Def.Id, target))) return true;
+            }
+            return false;
+        }
+
+        static bool IsNew(MapDef after, string place, Tile target) =>
+            after.Buildings.Where(b => b.Place == place).SelectMany(Exits).Contains(target) ||
+            (after.Workplaces.TryGetValue(place, out var w) && w.Any(p => p != null && p.Length == 2 && Tile.From(p) == target));
+
+        static IEnumerable<Tile> Targets(MapDef def)
+        {
+            foreach (var b in def.Buildings) foreach (var t in Exits(b)) yield return t;
+            foreach (var kv in def.Workplaces.OrderBy(k => k.Key, System.StringComparer.Ordinal))
+                foreach (var p in kv.Value) if (p != null && p.Length == 2) yield return Tile.From(p);
+            foreach (var p in def.GatePassage) yield return Tile.From(p);
+        }
+
+        /// <summary>목표 칸이 닿은 칸이거나, 걸을 수 없는 목표(가구 위 일터 지점 등)면 둘레 한 칸이 닿은 칸.</summary>
+        static bool Reached(HashSet<Tile> reach, Tile target, System.Func<Tile, bool> walkable)
+        {
+            if (reach.Contains(target)) return true;
+            if (walkable(target)) return false;
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if (reach.Contains(new Tile(target.X + dx, target.Y + dy))) return true;
+            return false;
+        }
+
+        /// <summary>4방향 너비 우선. 시작점이 막혀 있으면 네 이웃에서 시작한다.</summary>
+        static HashSet<Tile> Reach(WalkableGrid grid, Tile from, System.Func<Tile, bool> walkable)
+        {
+            var seen = new HashSet<Tile>();
+            var queue = new Queue<Tile>();
+            void Visit(Tile t) { if (grid.InBounds(t) && walkable(t) && seen.Add(t)) queue.Enqueue(t); }
+            Visit(from);
+            if (seen.Count == 0) { Visit(new Tile(from.X, from.Y + 1)); Visit(new Tile(from.X, from.Y - 1)); Visit(new Tile(from.X + 1, from.Y)); Visit(new Tile(from.X - 1, from.Y)); }
+            while (queue.Count > 0)
+            {
+                var t = queue.Dequeue();
+                Visit(new Tile(t.X + 1, t.Y)); Visit(new Tile(t.X - 1, t.Y)); Visit(new Tile(t.X, t.Y + 1)); Visit(new Tile(t.X, t.Y - 1));
+            }
+            return seen;
         }
 
         static IEnumerable<Tile> Exits(BuildingDef building)

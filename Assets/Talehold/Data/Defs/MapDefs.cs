@@ -85,6 +85,8 @@ namespace Talehold.Data
         /// <summary>건물 (15.3 단계 6). 없으면 막힌 덩어리를 건물로 본다(옛 맵).</summary>
         public List<BuildingDef> Buildings { get; set; } = new List<BuildingDef>();
         public List<int[]> RockTiles { get; set; } = new List<int[]>();
+        /// <summary>짓는 땅 [x, y, 가로, 세로] 목록 (16.6 자리 고르기, 23.3). 시설의 Lv3 모양이 이 안이어야 짓는다. 비면 성 안이면 된다.</summary>
+        public List<int[]> BuildArea { get; set; } = new List<int[]>();
         /// <summary>맵 파일의 지형 격자(시설 건물을 찍기 전, 16.4 맵 합치기).</summary>
         [JsonIgnore] public WalkableGrid BaseGrid { get; set; }
         /// <summary>맵 파일에 직접 적힌 건물·가구(시설 것이 아닌 것).</summary>
