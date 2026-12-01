@@ -31,6 +31,8 @@ namespace Talehold.Data
         public string Beds { get; set; }
         /// <summary>기본 일 (13.4, 23.6): 시설 없이 언제나 배치할 수 있다. 시작 직무의 일터가 없을 때 고르는 후보(목록 순).</summary>
         public bool Basic { get; set; }
+        /// <summary>근무 시간의 일이 나르기다 (잡역, 13.4·20장). 나르기가 직무 행동이 되고, L1 직무(작업장에 서 있기)는 고르지 않는다.</summary>
+        public bool Hauls { get; set; }
         /// <summary>주 기술 ID. 기술이 없는 직무(채집꾼, 무직)는 null.</summary>
         public string Skill { get; set; }
         /// <summary>생업 직무의 산출 (13.5). 고용 직무·무직은 null.</summary>

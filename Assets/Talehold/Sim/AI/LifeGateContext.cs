@@ -94,6 +94,8 @@ namespace Talehold.Sim.AI
                 }
                 case "facilityOpen":
                     return DslValue.Of(map != null && map.Workplaces.ContainsKey(args[0].Text) && Built(args[0].Text) && !_world.DamagedFacilities.Contains(args[0].Text));
+                case "jobHauls":
+                    return DslValue.Of(_data.Job(args[0].Text)?.Hauls == true);
                 case "workplaceOpen":
                     var job = _data.Job(args[0].Text);
                     return DslValue.Of(map != null && job?.Workplace != null && map.Workplaces.ContainsKey(job.Workplace) && Built(job.Workplace)

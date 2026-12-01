@@ -247,7 +247,7 @@
       "half_elf": { "earPoint": 0.55, "faceWidth": 0.96, "nose": 0.2, "brow": 0.9 },
       "troll": { "earPoint": 0.3, "tusks": true, "faceWidth": 1.02, "nose": 1.5, "brow": 1.1 }
     },
-    "jobs": { "farmer": "6F9A45", "cook": "E8E2D2", "innkeeper": "A8643C", "gatherer": "8C6B45", "smith": "5A4A42", "knight": "B9C2CC", "soldier": "7C8A99", "scout": "4F7A5A", "healer": "E9E4F2", "laborer": "B98A4E", "carpenter": "A07850", "none": "9E8F7A" },
+    "jobs": { "farmer": "6F9A45", "cook": "E8E2D2", "innkeeper": "A8643C", "gatherer": "8C6B45", "smith": "5A4A42", "knight": "B9C2CC", "soldier": "7C8A99", "scout": "4F7A5A", "healer": "E9E4F2", "laborer": "B98A4E", "handyman": "A89878", "carpenter": "A07850", "none": "9E8F7A" },
     "jobDefault": "8C7A62",
     "cameraStartZoom": 6.5,
     "hair": ["3B2A20", "6B4423", "A0522D", "D9B26F", "1F1F2A", "8A8A8A", "B5462F", "E8D9A8"],
