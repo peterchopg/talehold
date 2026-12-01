@@ -61,6 +61,8 @@
     "moodDivisor": 500,
     "efficiencyMin": 0.5,
     "efficiencyMax": 1.5,
+    "fatigueFrom": 80,
+    "fatigueFactor": 0.8,
     "seasons": [
       { "fromDay": 1, "toDay": 60, "factor": 1.0, "labelKey": "season.autumn" },
       { "fromDay": 61, "toDay": 75, "factor": 0.7, "labelKey": "season.late_autumn" },

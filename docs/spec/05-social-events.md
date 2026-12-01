@@ -308,6 +308,15 @@
 | 그 외 | 1.0 |
 
 - 구현(W4): 생산(13.5) 때, 같은 시설에서 지금 함께 일하는 사람 중 서로(두 방향 모두) 호감 ≤ −20인 상대가 있으면 0.9. `Reconciled` 기억의 1.15는 기억 시스템과 함께.
+- **구현 (2026-12-01, 함께 일하는 사람의 관계가 위아래로)**: 지금까지는 사이 나쁨의 0.9만 있어서, 같은 일터에 두는 것이 생산에는 "깎이지만 않으면 다행"이었다. 친해지면 일이 나아지도록 바꾼다.
+  - 협업 계수 = 1 + Σ(같은 시설에서 지금 함께 일하는 사람마다의 몫), `collaborationMin`(0.8)~`collaborationMax`(1.2)로 제한.
+  - 사람마다의 몫(위에서부터 해당하는 것을 모두 더한다):
+    - 서로(두 방향) 호감 ≤ `collaborationBadAffinityAtMost`(−20): −`collaborationBadPenalty`(0.1)
+    - 두 방향 호감 평균 ≥ `collaborationGoodAffinityAtLeast`(30): +`collaborationGoodBonus`(0.05)
+    - 두 방향 신뢰 평균 ≥ `collaborationTrustAtLeast`(30): +`collaborationTrustBonus`(0.03)
+    - 그 사람과의 `Reconciled` 기억(강도 > 0)이 있음: +`collaborationReconciledBonus`(0.15). 표의 "화해 후 1.15"
+  - 사람이 많을수록 관계의 몫이 쌓이지만 상한이 있다. 인원 계수(16.8)는 그대로 사람 수만 본다.
+  - 수치는 `balance.json` `passive`. 효율은 사실이 아니라 계수라 따로 사실을 남기지 않는다.
 - 사이가 나쁜 둘을 같은 작업장에 두면 처음엔 생산이 떨어지지만, 화해에 이르면 보너스가 생긴다. 플레이어가 노리고 시도할 수 있는 "의도된 창발"의 대표 레버다.
 - 같은 분대로 전투를 치르면 결과에 따라 관계가 크게 움직인다(06 6.8).
 

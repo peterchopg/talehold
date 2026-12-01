@@ -141,7 +141,17 @@ namespace Talehold.Data
         /// <summary>마찰 × (1 + 이 값 × 시작하는 쪽→상대 앙금 강도/100).</summary>
         public float FrictionGrudgeWeight { get; set; }
         public float CollaborationBadAffinityAtMost { get; set; } = -20f;
-        public float CollaborationBadFactor { get; set; } = 0.9f;
+        /// <summary>협업 계수의 사람마다 몫 (05 5.4 구현 2026-12-01). 계수 = 1 + Σ몫, Min~Max로 제한.</summary>
+        public float CollaborationBadPenalty { get; set; } = 0.1f;
+        public float CollaborationGoodAffinityAtLeast { get; set; } = 30f;
+        public float CollaborationGoodBonus { get; set; } = 0.05f;
+        public float CollaborationTrustAtLeast { get; set; } = 30f;
+        public float CollaborationTrustBonus { get; set; } = 0.03f;
+        public float CollaborationReconciledBonus { get; set; } = 0.15f;
+        /// <summary>화해 기억 종류 (memories.json ID).</summary>
+        public string CollaborationReconciledMemory { get; set; } = "Reconciled";
+        public float CollaborationMin { get; set; } = 0.8f;
+        public float CollaborationMax { get; set; } = 1.2f;
         // 함께 일하며 믿게 됨 (05 5.4, 2026-11-25)
         public int TrustEveryHours { get; set; } = 6;
         public float TrustDelta { get; set; } = 1f;

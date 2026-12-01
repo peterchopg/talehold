@@ -75,6 +75,7 @@
   "log.economy.WageArrearsStarted": "{0}에게 줄 급여가 밀리기 시작했다.",
   "log.economy.ArrearsPaid": "{0}에게 밀린 급여를 모두 갚았다.",
 
+  "log.skill.up": "{0}의 {1} 기술이 {2}레벨이 되었다.",
   "log.backstory.childhood_friends": "{0:와/과} {1:은/는} 어릴 적부터 알던 사이다.",
   "log.backstory.debt": "{0:은/는} {1}에게 갚지 못한 빚이 있다.",
   "log.backstory.rivals": "{0:와/과} {1:은/는} 오래된 맞수다.",

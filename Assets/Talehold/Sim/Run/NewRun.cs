@@ -58,6 +58,7 @@ namespace Talehold.Sim.Run
             var interactions = new Social.InteractionSystem(data, relations);
             world.Pipeline.Register(TickStage.ActionProgress, new LifeActionSystem(data, interactions));
             var passive = new Social.PassiveInteractionSystem(data, interactions);
+            if (world.Farm != null) world.Farm.Collaboration = passive; // 밭 작업의 협업 계수 (13.5 2026-12-01)
             world.Pipeline.Register(TickStage.ActionProgress, new ProductionSystem(data, passive)); // 근무 구간 끝의 산출 확정 (13.5)
             world.Pipeline.Register(TickStage.ActionProgress, new FacilityConstructionSystem(data)); // 행동 진행 끝: 공사·완공 (16.9)
             world.Pipeline.Register(TickStage.Decisions, new DecisionSystem(data, interactions));
@@ -65,6 +66,7 @@ namespace Talehold.Sim.Run
             var movement = new MovementSystem(data);
             world.Pipeline.Register(TickStage.Movement, movement);
             world.Pipeline.Register(TickStage.Hourly, passive); // 작업장 수동 상호작용 (05 5.4)
+            world.Pipeline.Register(TickStage.Hourly, new Characters.SkillGrowthSystem(data, passive)); // 기술 경험치 (03 3.8 구현 규칙), 수동 상호작용 다음
             var metrics = new Social.FortressMetricsSystem(data);
             world.Pipeline.Register(TickStage.Hourly, metrics); // 요새 지표, 그 시간의 상호작용 뒤 (05 5.6)
             var decisions = new Events.DecisionSystem(data);

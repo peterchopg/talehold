@@ -81,6 +81,8 @@ namespace Talehold.Data
 
         /// <summary>수동 상호작용·협업 계수 (05 5.4).</summary>
         public PassiveBalance Passive { get; set; } = new PassiveBalance();
+        /// <summary>기술 경험치 (03 3.8 구현 규칙 2026-12-01).</summary>
+        public SkillGrowthBalance Skills { get; set; } = new SkillGrowthBalance();
 
         /// <summary>시설에서 함께 일하는 효과 (16.8).</summary>
         public FacilityBalance Facilities { get; set; } = new FacilityBalance();
@@ -534,6 +536,24 @@ namespace Talehold.Data
     }
 
     /// <summary>명성 수치 (03 3.13 구현 규칙).</summary>
+    /// <summary>기술 경험치 (03 3.8 구현 규칙): 직무·훈련 시간당, 관심도·나이대·교관 계수, 가르침, 레벨 사실.</summary>
+    public sealed class SkillGrowthBalance
+    {
+        public float JobXpPerHour { get; set; } = 3f;
+        public float TrainXpPerHour { get; set; } = 4f;
+        /// <summary>관심도 없음·흥미·열정 순.</summary>
+        public float[] InterestFactors { get; set; } = { 0.5f, 1f, 1.5f };
+        public int TeacherGap { get; set; } = 3;
+        public float TeacherMultiplier { get; set; } = 1.5f;
+        public float TeachXp { get; set; } = 15f;
+        /// <summary>다음 레벨까지 = 이 값 × (현재 레벨 + 1).</summary>
+        public float XpPerLevelStep { get; set; } = 100f;
+        public int MaxLevel { get; set; } = 10;
+        public int UpImportance { get; set; } = 2;
+        public List<int> MilestoneLevels { get; set; } = new List<int> { 5, 8 };
+        public int MilestoneImportance { get; set; } = 3;
+    }
+
     public sealed class FameBalance
     {
         public float Known { get; set; } = 30f;
