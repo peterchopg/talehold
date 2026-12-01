@@ -1485,6 +1485,11 @@ namespace Talehold.Data
                 return true;
             }
 
+            foreach (var r in map.BuildArea) // 짓는 땅 (16.6 자리 고르기)
+                if (r == null || r.Length != 4 || r[2] <= 0 || r[3] <= 0 || r[0] < 0 || r[1] < 0
+                    || (map.Grid != null && (r[0] + r[2] > map.Grid.Width || r[1] + r[3] > map.Grid.Height)))
+                    errors.Add(new DataError(src, "buildArea는 맵 안의 [x, y, 가로, 세로]여야 합니다"));
+
             var kinds = new HashSet<string>(ZoneKinds.All);
             var rocks = new HashSet<Tile>();
             foreach (var p in map.RockTiles)
