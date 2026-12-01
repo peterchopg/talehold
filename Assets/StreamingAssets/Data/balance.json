@@ -379,10 +379,12 @@
     "collab": 0.3,
     "stressedAt": 60,
     "unlockHour": 6,
-    "unlockImportance": 2
+    "unlockImportance": 2,
+    "neighborDistance": 4
   },
   "skills": { "jobXpPerHour": 3, "trainXpPerHour": 4, "interestFactors": [0.5, 1, 1.5], "teacherGap": 3, "teacherMultiplier": 1.5, "teachXp": 15, "xpPerLevelStep": 100, "maxLevel": 10, "upImportance": 2, "milestoneLevels": [5, 8], "milestoneImportance": 3 },
   "passive": {
+    "neighborFactor": 0.5,
     "chatChance": 0.3, "chatAffinityWeight": 0.5, "teachRespectWeight": 0.5, "frictionGrudgeWeight": 1,
     "teachChance": 0.1,
     "teachSkillGap": 3,

@@ -1030,5 +1030,7 @@ namespace Talehold.Data
         /// <summary>시설 열림 판정 시각(시)과 FacilityUnlocked 사실 중요도 (23.5).</summary>
         public int UnlockHour { get; set; } = 6;
         public int UnlockImportance { get; set; } = 2;
+        /// <summary>이웃 일터: 두 시설 모양 사이 빈 칸 수(체비셰프)가 이 이하 (16.3·23.3).</summary>
+        public int NeighborDistance { get; set; } = 4;
     }
 }
