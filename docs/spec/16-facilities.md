@@ -119,7 +119,7 @@
 > |---------|------|
 > | `built` | 성 `keep`(fixed), 시장 `market`(fixed, 광장), 숙소 `quarters`, 식당 `canteen` |
 > | `open` | 밭 `farm`, 훈련소 `training_ground`, 창고 `storehouse` |
-> | `locked` | 대장간 `smithy`, 의무실 `infirmary`, 선술집 `tavern`, 목공소 `workshop`, 병영 `barracks`, 무기고 `armory`, 사당 `shrine` (열림 조건 23.5. 23.10 단계 3 전까지 데이터는 `open`) |
+> | `locked` | 대장간 `smithy`, 의무실 `infirmary`, 선술집 `tavern`, 목공소 `workshop`, 병영 `barracks`, 무기고 `armory`, 사당 `shrine` (열림 조건 23.5) |
 > | (event) | 묘지 `memorial` |
 >
 > 지어야 하는 기본 시설의 Lv1 비용(초기값, 은화·자재·작업 인·시간): 밭 40·10·8, 훈련소 40·10·8, 창고 60·15·12, 대장간 100·25·20, 의무실 80·15·16, 선술집 100·20·20. 추가 시설(목공소·병영·무기고·사당)은 지금 비용 그대로다.

@@ -123,6 +123,8 @@ namespace Talehold.Sim.Run
             world.Daily.At(0, 0, "trait-rules", traitRules.Run); // 특성 변화 (03 3.10)
             world.Daily.At(0, 0, "interactions-day", w => w.Interactions.ResetDay()); // 쌍별 하루 상한 (05 5.3)
             world.Daily.At(0, 0, "facility-demand", new FacilityDemandSystem(data).Run); // 수요 성장 (16.7)
+            var unlocks = new FacilityUnlockSystem(data);
+            unlocks.Register(world); // 시설 열림 (23.5): 06:00, 사실 종류 세기
             new Characters.MotiveSystem(data).Register(world); // 동기 (04 4.15): 생김은 사실·기억 기록 순간, 감쇠 00:00, 풀림 정시
             long lineWindow = (long)(data.Balance.Lines.RepeatWindowHours * SimClock.MinutesPerHour);
             world.Daily.At(0, 0, "lines-prune", w => w.Lines.PruneBefore(w.Clock.Tick - lineWindow)); // 대사 중복 창 (05 5.9)
@@ -130,6 +132,7 @@ namespace Talehold.Sim.Run
                 world.Economy.Mint(c.Wallet, rng.Range(data.Economy.StartWallet.Min, data.Economy.StartWallet.Max + 1));
             StartStock(world, data); // 시작 창고·시장 재고 (02 2.5, 13 시작 재고)
             metrics.Compute(world); // 첫 정시 전에도 화면이 읽을 값
+            unlocks.Run(world); // 데려온 사람으로 열리는 시설은 처음부터 (23.5, 22.6)
             if (campaignId != null)
             {
                 var campaign = data.Campaign(campaignId) ?? throw new ArgumentException($"캠페인 '{campaignId}'가 없습니다", nameof(campaignId));

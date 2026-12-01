@@ -50,6 +50,43 @@ namespace Talehold.Data
         public int Count { get; set; }
     }
 
+    /// <summary>열림 조건 종류 (23.5).</summary>
+    public static class UnlockTypes
+    {
+        /// <summary>skill 관심도가 min(1 흥미 · 2 열정) 이상인 함께 사는 주민이 count명 이상.</summary>
+        public const string Interest = "interest";
+        /// <summary>skill 레벨이 min 이상인 주민이 count명 이상.</summary>
+        public const string Skill = "skill";
+        /// <summary>kind 사실이 count번 이상 기록됨.</summary>
+        public const string Fact = "fact";
+        /// <summary>마을 지표 metric이 min 이상인 날이 days일 이어짐 (06:00 판정).</summary>
+        public const string Metric = "metric";
+        public static readonly IReadOnlyList<string> All = new[] { Interest, Skill, Fact, Metric };
+    }
+
+    /// <summary>열림 조건에 쓰는 마을 지표 (23.5).</summary>
+    public static class UnlockMetrics
+    {
+        /// <summary>함께 사는 주민의 평균 스트레스.</summary>
+        public const string StressAvg = "stressAvg";
+        public static readonly IReadOnlyList<string> All = new[] { StressAvg };
+    }
+
+    /// <summary>facilities.json unlock 항목 하나 (23.5). 하나라도 맞으면 열린다.</summary>
+    public sealed class UnlockConditionDef
+    {
+        public string Type { get; set; }
+        public string Skill { get; set; }
+        public string Kind { get; set; }
+        /// <summary>fact 조건이 함께 세는 사실 종류들 (예: 부상 InjuryLight·InjurySevere·InjuryDying). kind와 합친다.</summary>
+        public List<string> Kinds { get; set; } = new List<string>();
+        public IEnumerable<string> FactKinds { get { if (!string.IsNullOrEmpty(Kind)) yield return Kind; foreach (var k in Kinds) yield return k; } }
+        public string Metric { get; set; }
+        public float Min { get; set; }
+        public int Count { get; set; } = 1;
+        public int Days { get; set; } = 1;
+    }
+
     /// <summary>수요 성장 (16.7 구현 규칙 단계 7).</summary>
     public sealed class FacilityDemandDef
     {
@@ -140,6 +177,8 @@ namespace Talehold.Data
         public string Start { get; set; }
         /// <summary>true면 견본 자리에서 옮기지 않는다(성·시장 광장, 16.4 fixed).</summary>
         public bool Fixed { get; set; }
+        /// <summary>열림 조건 (start가 locked일 때, 23.5). 하나라도 맞으면 열린다.</summary>
+        public List<UnlockConditionDef> Unlock { get; set; } = new List<UnlockConditionDef>();
         /// <summary>부지 [x, y, 가로, 세로]. 모든 레벨이 이 안.</summary>
         public int[] Plot { get; set; }
         public List<FacilityLevelDef> Levels { get; set; } = new List<FacilityLevelDef>();

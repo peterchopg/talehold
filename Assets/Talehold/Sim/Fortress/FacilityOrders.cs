@@ -165,9 +165,13 @@ namespace Talehold.Sim.Fortress
             }
         }
 
-        /// <summary>시험용 시작 시설 (RunOptions.PrebuiltFacilities): 맵은 NewRun이 이미 그 레벨로 합쳤다. 레벨만 맞춘다. 사실 없음.</summary>
+        /// <summary>
+        /// 시험용 시작 시설 (RunOptions.PrebuiltFacilities): 맵은 NewRun이 이미 그 레벨로 합쳤다. 레벨만 맞추고,
+        /// 23장 이전처럼 모든 시설을 지을 수 있게 연다. 사실 없음.
+        /// </summary>
         internal static void Prebuild(World w, IEnumerable<string> ids)
         {
+            foreach (var all in w.Map.Facilities.All) all.Unlocked = true;
             foreach (var id in ids)
             {
                 var e = w.Map.Facilities.Find(id);

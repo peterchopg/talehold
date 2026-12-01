@@ -45,7 +45,7 @@ namespace Talehold.Tests
             foreach (var e in w.Map.Facilities.All)
             {
                 Assert.AreEqual(e.Def.Start == FacilityStarts.Built ? 1 : 0, e.Level, e.Def.Id);
-                Assert.AreEqual(e.Def.Start != FacilityStarts.Locked, e.Unlocked, e.Def.Id);
+                if (e.Def.Start != FacilityStarts.Locked) Assert.IsTrue(e.Unlocked, e.Def.Id); // 잠긴 시설은 열림 판정(23.5)이 본다
             }
             Assert.AreEqual(1, w.Map.Facilities.Find("keep").Level);
             Assert.AreEqual(1, w.Map.Facilities.Find("market").Level);

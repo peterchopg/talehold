@@ -1027,5 +1027,8 @@ namespace Talehold.Data
         public float Collab { get; set; } = 0.3f;
         /// <summary>수요 지표 stressed가 세는 스트레스 기준 (16.7 단계 8).</summary>
         public float StressedAt { get; set; } = 60f;
+        /// <summary>시설 열림 판정 시각(시)과 FacilityUnlocked 사실 중요도 (23.5).</summary>
+        public int UnlockHour { get; set; } = 6;
+        public int UnlockImportance { get; set; } = 2;
     }
 }
