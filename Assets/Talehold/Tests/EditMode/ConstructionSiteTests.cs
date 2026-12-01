@@ -25,7 +25,7 @@ namespace Talehold.Tests
             _data = result.Data;
         }
 
-        static World NewWorld() => NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+        static World NewWorld() => ClassicRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
 
         /// <summary>
         /// 나무가 확장을 막고 베면 자재가 나오는 규칙(16.6)을 시험할 맵: 성 안 나무 밀도를 예전 값(0.06)으로 만든다.
@@ -121,24 +121,29 @@ namespace Talehold.Tests
         }
 
         [Test]
-        public void TreesInNewFootprintsRejectBuildAndExpansionBeforeCharging()
+        public void TreesInNewFootprintsAreClearedByTheOrder()
         {
+            // 16.6 자리 고르기 (2026-12-01 단계 2): 짓는 자리의 나무·바위는 막지 않고, 주문을 받을 때 베어 자재로 넣는다.
             var w = TreeWorld();
-            var trees = w.Map.Def.Trees.Select(p => p.Tile).ToHashSet();
-            int silver = w.Economy.Treasury.Balance;
-            int material = w.Economy.Stockpile.Material;
+            w.Economy.Stockpile.Material += 200; // 두 주문 모두 받을 수 있게
             foreach (var id in new[] { "workshop", "tavern" })
             {
                 var current = w.Map.Facilities.Find(id);
-                var footprint = ConstructionSite.PlacementTiles(current.Def, current.Level, current.Level + 1);
-                Assert.IsTrue(footprint.Any(trees.Contains));
+                var target = current.Def.Level(current.Level + 1);
+                var rect = target.Building != null && target.Building.Valid ? target.Building.Rect : current.Def.Plot;
+                var site = ConstructionSite.Tiles(rect).ToList();
+                var trees = w.Map.Def.Trees.Select(p => p.Tile).Where(site.Contains).ToList();
+                Assert.IsNotEmpty(trees, id);
+                int material = w.Economy.Stockpile.Material;
+                int before = w.Log.Permanent.Concat(w.Log.Volatile).Count(e => e.SubType == "SceneryCleared");
                 Command order = current.Level == 0 ? (Command)new OrderBuildCommand(id) : new OrderUpgradeCommand(id);
-                Assert.AreEqual(ConstructionSite.PlacementError, Send(w, order).ErrorKey);
-                Assert.IsNull(w.Map.Facilities.Pending(id));
+                Assert.IsTrue(Send(w, order).Accepted, id);
+                Assert.IsNotNull(w.Map.Facilities.Pending(id));
+                Assert.IsFalse(w.Map.Def.Trees.Any(p => site.Contains(p.Tile)), $"{id}: 짓는 자리에 나무가 남지 않는다");
+                int cleared = w.Log.Permanent.Concat(w.Log.Volatile).Count(e => e.SubType == "SceneryCleared") - before;
+                Assert.AreEqual(trees.Count, cleared, $"{id}: 벤 나무마다 사실");
+                Assert.AreEqual(material - target.Cost.Material + trees.Count * _data.Economy.TreeClearMaterial, w.Economy.Stockpile.Material, id);
             }
-            Assert.AreEqual(silver, w.Economy.Treasury.Balance);
-            Assert.AreEqual(material, w.Economy.Stockpile.Material);
-            CollectionAssert.AreEquivalent(trees, w.Map.Def.Trees.Select(p => p.Tile));
         }
 
         [Test]
@@ -157,7 +162,7 @@ namespace Talehold.Tests
                 int material = w.Economy.Stockpile.Material;
                 Assert.AreEqual(MapScenery.TreeKind, map.ResourceAt(tree));
                 Assert.AreEqual(MapScenery.RockKind, map.ResourceAt(rock));
-                Assert.AreEqual(ConstructionSite.PlacementError, FacilityOrders.Check(w, "tavern", false));
+                Assert.AreNotEqual(ConstructionSite.PlacementError, FacilityOrders.Check(w, "tavern", false), "나무는 강화를 막지 않는다 (공사가 벤다, 16.6)");
                 foreach (var tile in new[] { tree, rock })
                 {
                     Assert.IsFalse(map.Grid.IsWalkable(tile));
@@ -239,7 +244,7 @@ namespace Talehold.Tests
             var workshop = map.Facilities.Find("workshop");
             var original = workshop.Def.Level(1).Building.Rect;
             var tree = map.Def.Trees.Select(t => t.Tile).First(t => t.X == 35 && t.Y == 11);
-            Assert.AreEqual(ConstructionSite.PlacementError, FacilityOrders.Check(w, workshop.Def.Id, true, tree));
+            Assert.IsNull(FacilityOrders.Check(w, workshop.Def.Id, true, tree), "나무는 짓는 자리를 막지 않는다(공사가 벤다, 16.6)");
             var anchor = FindAnchor(map, t => t != new Tile(original[0], original[1]) &&
                 FacilityOrders.Check(w, workshop.Def.Id, true, t) == null &&
                 FacilityOrders.Check(w, "shrine", true, t) == null);

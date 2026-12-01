@@ -480,6 +480,8 @@
   "facilities.free_placement": "{0} · 마우스로 위치를 고르고 클릭해 확정하세요.",
   "err.same_location": "현재와 다른 위치를 선택하세요.",
   "err.facility_fixed": "이 시설은 위치를 옮길 수 없습니다.",
+  "err.facility_locked": "아직 지을 수 없는 시설입니다.",
+  "err.no_workplace": "일터가 아직 지어지지 않았습니다.",
   "log.facility.MoveOrdered": "{0}의 이전 공사를 시작했다.",
   "log.facility.Moved": "{0}의 이전을 마쳤다.",
   "scenery.tree": "나무",

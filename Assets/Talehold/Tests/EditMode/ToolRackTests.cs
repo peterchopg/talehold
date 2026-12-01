@@ -142,7 +142,7 @@ namespace Talehold.Tests
             Assert.AreEqual("sword", rack.Holds.Item);
             Assert.Greater(rack.Holds.Count, 0);
 
-            var world = NewRun.Create(_data, 3UL, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(_data, 3UL, "first_winter", RunPhase.Life);
             var racks = world.Map.Def.Furniture.Where(p => p.Type == "weapon_rack").ToList();
             Assert.IsNotEmpty(racks, "시작 맵에 무기 걸이가 있다(훈련장)");
             foreach (var p in racks)
@@ -155,7 +155,7 @@ namespace Talehold.Tests
         [Test]
         public void TraineesCarrySwordsInARealDay()
         {
-            var world = NewRun.Create(_data, 5UL, "first_winter", RunPhase.Life);
+            var world = ClassicRun.Create(_data, 5UL, "first_winter", RunPhase.Life);
             int maxHeld = 0;
             for (int i = 0; i < 24 * 60; i++)
             {

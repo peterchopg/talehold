@@ -25,7 +25,7 @@ namespace Talehold.Tests
             _data = result.Data;
         }
 
-        static World NewWorld() => NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+        static World NewWorld() => ClassicRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
 
         [Test]
         public void RowsShowLevelsOrdersAndReasons()
@@ -38,8 +38,8 @@ namespace Talehold.Tests
 
             var workshop = rows.First(r => r.Def.Id == "workshop");
             Assert.AreEqual(true, workshop.Build, "빈 부지는 짓기");
-            Assert.AreEqual(ConstructionSite.PlacementError, workshop.Blocked);
-            Assert.IsTrue(workshop.SiteObstructed);
+            Assert.IsNull(workshop.Blocked, "나무는 공사가 벤다 (16.6)");
+            Assert.IsFalse(workshop.SiteObstructed);
             Assert.AreEqual("err.requires", rows.First(r => r.Def.Id == "armory").Blocked, "무기고는 대장간 Lv2가 먼저");
             Assert.IsNotNull(rows.First(r => r.Def.Id == "market").Build, "시장은 거래로 자라고 성주도 앞당긴다 (13.6 단계 16b)");
             var smithy = rows.First(r => r.Def.Id == "smithy");

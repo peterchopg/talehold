@@ -25,7 +25,7 @@ namespace Talehold.Tests
             _data = result.Data;
         }
 
-        static World NewWorld() => NewRun.Create(_data, 7UL, "first_winter", RunPhase.Life);
+        static World NewWorld() => ClassicRun.Create(_data, 7UL, "first_winter", RunPhase.Life);
         static ActionDef Haul => _data.Actions.Find(a => a.Id == "L16_Haul");
         static int MarketFood(World w) => w.Economy.Market.Stock(ItemIds.Food);
 

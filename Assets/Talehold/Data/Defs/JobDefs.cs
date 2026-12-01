@@ -29,6 +29,8 @@ namespace Talehold.Data
         public bool Builds { get; set; }
         /// <summary>이 직무가 먼저 쓰는 침상 시설 (16.5 단계 8c: 병사·기사 → 병영). exec.jobBeds인 행동만 본다.</summary>
         public string Beds { get; set; }
+        /// <summary>기본 일 (13.4, 23.6): 시설 없이 언제나 배치할 수 있다. 시작 직무의 일터가 없을 때 고르는 후보(목록 순).</summary>
+        public bool Basic { get; set; }
         /// <summary>주 기술 ID. 기술이 없는 직무(채집꾼, 무직)는 null.</summary>
         public string Skill { get; set; }
         /// <summary>생업 직무의 산출 (13.5). 고용 직무·무직은 null.</summary>

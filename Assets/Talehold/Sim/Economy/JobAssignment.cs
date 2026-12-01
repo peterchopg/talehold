@@ -36,11 +36,35 @@ namespace Talehold.Sim.Economy
                 if (c == null || (c.Status != CharacterStatus.Active && c.Status != CharacterStatus.Away)) return CommandResult.Reject("err.no_character");
                 if (data.Job(cmd.Job ?? "") == null) return CommandResult.Reject("err.unknown_job");
                 if ((c.JobId ?? JobKinds.None) == cmd.Job) return CommandResult.Reject("err.same_job");
+                if (w.Map?.Facilities != null && !w.Map.Facilities.HasWorkplace(data, cmd.Job)) return CommandResult.Reject("err.no_workplace"); // 일터가 아직 없음 (13.4 직무 = 일터, 23.6)
                 if (w.Map?.Facilities != null && !w.Map.Facilities.HasRoom(w, data, cmd.Job, c.Id)) return CommandResult.Reject("err.job_full"); // 시설 정원 (16.5 단계 4)
 
                 Change(w, data, c, cmd.Job, w.CommandFact(cmd));
                 return CommandResult.Ok();
             });
+        }
+
+        /// <summary>
+        /// 시작 직무 (02 2.5, 2026-12-01): 원형의 기본 직무의 일터가 시작 시설에 없으면 기본 일(jobs.json basic, 목록 순) 가운데
+        /// 그 사람의 주 기술 레벨이 가장 높은 일로 바꾼다. 같으면 목록 앞쪽. 런 시작 상태라 사실·기분이 없다.
+        /// </summary>
+        public static void FallBackStartJobs(World w, GameData data)
+        {
+            var facilities = w.Map?.Facilities;
+            if (facilities == null) return;
+            var basic = data.Jobs.Where(j => j.Basic && facilities.HasWorkplace(data, j.Id)).ToList();
+            if (basic.Count == 0) return;
+            foreach (var c in w.Characters.All.OrderBy(c => c.Id.Value))
+            {
+                if (c.JobId == null || facilities.HasWorkplace(data, c.JobId)) continue;
+                JobDef best = null; int bestLevel = -1;
+                foreach (var j in basic)
+                {
+                    int level = j.Skill == null ? 0 : c.Skill(j.Skill)?.Level ?? 0;
+                    if (level > bestLevel) { best = j; bestLevel = level; }
+                }
+                c.JobId = best.Id;
+            }
         }
 
         /// <summary>직무를 바꾼다 (13.4): 잦은 변경 기분 요인, 진행도 초기화, 작업장 행동 끝냄. 명령·사건 효과가 함께 쓴다.</summary>

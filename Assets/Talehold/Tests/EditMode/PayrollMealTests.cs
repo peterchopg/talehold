@@ -228,11 +228,14 @@ namespace Talehold.Tests
         {
             var world = HeadlessRun.Create(_data, 3UL);
             var bot = Bots.Create("basic", _data);
-            for (int i = 0; i < SimClock.MinutesPerDay; i++)
+            // 23.4: 밭·훈련소는 지어야 한다. 봇이 규칙 0으로 짓고(08 8.9), 다 지어진 다음 날 아침에 사람을 둔다.
+            for (int i = 0; i < 6 * SimClock.MinutesPerDay; i++)
             {
                 bot.BeforeTick(world);
                 world.Tick();
             }
+            Assert.AreEqual(1, world.Map.Facilities.Find("farm").Level, "봇이 밭을 지었다");
+            Assert.AreEqual(1, world.Map.Facilities.Find("training_ground").Level, "봇이 훈련소를 지었다");
             var people = world.Characters.All;
             int need = (int)System.Math.Ceiling(people.Count * 3 / (_data.Job("farmer").Output.PerHour * 9f));
             Assert.GreaterOrEqual(people.Count(c => c.JobId == "farmer"), need, string.Join(", ", people.Select(c => c.JobId)));

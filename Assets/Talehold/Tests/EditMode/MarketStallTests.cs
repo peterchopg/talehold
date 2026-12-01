@@ -27,7 +27,7 @@ namespace Talehold.Tests
             _data = result.Data;
         }
 
-        static World NewWorld(ulong seed = 7UL) => NewRun.Create(_data, seed, "first_winter", RunPhase.Life);
+        static World NewWorld(ulong seed = 7UL) => ClassicRun.Create(_data, seed, "first_winter", RunPhase.Life);
         static string Place => _data.Economy.Stalls.Place;
         static IEnumerable<Seat> SeatsOn(World w, int stall, string activity) =>
             w.Map.Seats.All.Where(s => s.FurnitureIndex == stall && s.Serves(Place, activity));

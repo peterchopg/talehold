@@ -157,6 +157,8 @@ namespace Talehold.Data
             foreach (var key in pb.Near.Keys.OrderBy(k => k, System.StringComparer.Ordinal))
             {
                 if (!map.Workplaces.TryGetValue(key, out var pts) || pts.Count == 0) continue;
+                if (map.FacilityIds != null && map.FacilityIds.Contains(key) && !map.Furniture.Any(p => p.Place == key) && !map.Buildings.Any(b => b.Place == key))
+                    continue; // 아직 짓지 않은 시설 곁에는 소품을 두지 않는다 (지을 칸을 막지 않게, 23.4)
                 var c = SimTile.From(pts[0]);
                 var free = Square(c, pb.NearRadius)
                     .Where(t => InGrid(t) && grid.IsWalkable(t) && layout.Inside.Contains(t) && !reserved.Contains(t) && !occupied.Contains(t))

@@ -25,7 +25,7 @@ namespace Talehold.Tests
 
         static World Ordered(params string[] facilities)
         {
-            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+            var w = ClassicRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
             foreach (var f in facilities)
             {
                 w.Enqueue(new OrderUpgradeCommand(f));
@@ -59,7 +59,7 @@ namespace Talehold.Tests
         [Test]
         public void LaterOrdersWaitTheirTurn()
         {
-            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+            var w = ClassicRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
             w.Economy.Stockpile.Material = 100; // 두 공사를 함께 주문할 만큼
             w.Enqueue(new OrderUpgradeCommand("smithy"));
             w.Tick();

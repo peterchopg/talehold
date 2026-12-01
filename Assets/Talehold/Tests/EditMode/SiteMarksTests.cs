@@ -23,7 +23,7 @@ namespace Talehold.Tests
             _data = result.Data;
         }
 
-        static World NewWorld() => NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+        static World NewWorld() => ClassicRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
         static World3dPixel2dConstruction Look => _data.Balance.World3d.Pixel2d.Construction;
 
         [Test]

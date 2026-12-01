@@ -26,7 +26,7 @@ namespace Talehold.Tests
 
         static System.Collections.Generic.IEnumerable<LogEntry> Facts(World w) => w.Log.Permanent.Concat(w.Log.Volatile);
 
-        static World NewWorld() => NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+        static World NewWorld() => ClassicRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
 
         static CommandResult Send(World w, Command cmd)
         {
@@ -119,7 +119,6 @@ namespace Talehold.Tests
         public void CompletionRecomposesRunMapAndNewSeatIsUsed()
         {
             var w = NewWorld();
-            var dataSmithy = _data.Map("first_winter").Buildings.First(b => b.Place == "smithy").Rect;
             HireLaborers(w);
             Send(w, new OrderUpgradeCommand("smithy"));
             Assert.Greater(RunUntilBuilt(w, 6), 0);
@@ -128,7 +127,7 @@ namespace Talehold.Tests
             Assert.AreEqual(2, w.Map.Facilities.Find("smithy").Level);
             Assert.IsNull(w.Map.Facilities.Pending("smithy"));
             CollectionAssert.AreEqual(lv2.Building.Rect, w.Map.Def.Buildings.First(b => b.Place == "smithy").Rect, "런 맵은 Lv2 건물");
-            CollectionAssert.AreEqual(dataSmithy, _data.Map("first_winter").Buildings.First(b => b.Place == "smithy").Rect, "데이터의 맵은 그대로");
+            Assert.IsFalse(_data.Map("first_winter").Buildings.Any(b => b.Place == "smithy"), "데이터의 맵은 그대로 (대장간은 지어야 하는 시설, 23.4)");
             var anvils = w.Map.Seats.All.Where(s => s.Serves("smithy", "Working")).ToList();
             Assert.AreEqual(2, anvils.Count, "Lv2 모루 2");
             foreach (var c in w.Characters.Present()) Assert.IsTrue(w.Map.Grid.IsWalkable(c.Position), "막힌 칸에 선 주민은 없다");

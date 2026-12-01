@@ -16,6 +16,8 @@ namespace Talehold.Sim.Fortress
             public FacilityDef Def { get; }
             public int Level { get; internal set; }
             public Tile Offset { get; internal set; }
+            /// <summary>지을 수 있다 (23.4·23.5): start가 built·open이면 처음부터, locked면 열림 판정 뒤.</summary>
+            public bool Unlocked { get; internal set; }
 
             // 수요 성장 (16.7 단계 7)
             /// <summary>붐빈 날·한산한 날 연속 일수.</summary>
@@ -32,6 +34,7 @@ namespace Talehold.Sim.Fortress
             {
                 Def = def;
                 Level = level;
+                Unlocked = def.StartsUnlocked;
             }
         }
 
@@ -143,6 +146,16 @@ namespace Talehold.Sim.Fortress
             if (id == null) return null;
             for (int i = 0; i < _entries.Count; i++) if (_entries[i].Def.Id == id) return _entries[i];
             return null;
+        }
+
+        /// <summary>
+        /// 그 직무의 일터가 있다 (13.4 직무 = 일터, 23.6): 작업장이 시설이 아니거나(성 밖 등), 지어진(레벨 1 이상) 시설이다.
+        /// 무직·모르는 직무는 true(따로 거절한다).
+        /// </summary>
+        public bool HasWorkplace(GameData data, string jobId)
+        {
+            var facility = Find(data.Job(jobId)?.Workplace);
+            return facility == null || facility.Level > 0;
         }
 
         /// <summary>
