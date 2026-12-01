@@ -111,13 +111,17 @@ namespace Talehold.Sim.Economy
 
         /// <summary>빠른 시험 장면(RunOptions.TestWorkTicks)에서는 생장·수분 시간을 testClockDivisor로 나눈다.</summary>
         int ClockMinutes(World w, int normal) => w.Options.TestWorkTicks > 0 ? Math.Max(1, normal / Math.Max(1, _b.TestClockDivisor)) : normal;
+        /// <summary>협업 계수를 주는 수동 상호작용 시스템 (05 5.4). NewRun이 만든 뒤 넣는다. 없으면 1.</summary>
+        public Social.PassiveInteractionSystem Collaboration { get; set; }
+
         public int WorkMinutes(World w, Character worker, int normal)
         {
             if (w.Options.TestWorkTicks > 0) return w.Options.TestWorkTicks;
             var production = _data.Economy.Production;
             var job = _data.Job(worker.JobId);
             float skill = production.SkillFactorBase + (worker.Skill(job.Skill)?.Level ?? 0) * production.SkillFactorPerLevel;
-            float efficiency = Math.Max(_b.MinEfficiency, skill * ProductionSystem.FacilityFactor(w, job));
+            float collab = Collaboration?.CollaborationFactor(w, worker) ?? 1f; // 밭도 함께 일하는 사람의 관계와 피로가 닿는다 (13.5 2026-12-01)
+            float efficiency = Math.Max(_b.MinEfficiency, skill * ProductionSystem.FacilityFactor(w, job) * collab * ProductionSystem.FatigueFactor(production, worker));
             return Math.Max(1, (int)Math.Ceiling(normal / efficiency));
         }
         public float GrowthFraction(World w, FarmPlot plot) =>

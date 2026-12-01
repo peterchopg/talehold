@@ -1056,8 +1056,11 @@ namespace Talehold.Data
                 if (!chance(pb.ChatChance) || !chance(pb.TeachChance) || !chance(pb.FrictionChance)
                     || pb.ChatChance + pb.TeachChance + pb.FrictionChance > 1f)
                     errors.Add(new DataError("balance.json", "passive: 잡담·가르침·마찰 확률은 0~1이고 합이 1 이하"));
-                if (pb.TeachSkillGap <= 0 || pb.CollaborationBadFactor <= 0f || pb.CollaborationBadFactor > 2f)
-                    errors.Add(new DataError("balance.json", "passive: teachSkillGap은 양수, collaborationBadFactor는 0~2"));
+                if (pb.TeachSkillGap <= 0 || pb.CollaborationBadPenalty < 0f || pb.CollaborationMin <= 0f || pb.CollaborationMin > 1f || pb.CollaborationMax < 1f)
+                    errors.Add(new DataError("balance.json", "passive: teachSkillGap은 양수, collaborationBadPenalty ≥ 0, 0 < collaborationMin ≤ 1 ≤ collaborationMax"));
+                var sk = data.Balance.Skills; // 기술 경험치 (03 3.8 구현 규칙)
+                if (sk.XpPerLevelStep <= 0f || sk.MaxLevel <= 0 || sk.InterestFactors == null || sk.InterestFactors.Length < 3 || sk.TeacherMultiplier < 1f)
+                    errors.Add(new DataError("balance.json", "skills: xpPerLevelStep·maxLevel은 양수, interestFactors 3개(없음·흥미·열정), teacherMultiplier ≥ 1"));
             }
 
             var ib = data.Balance?.Interactions;

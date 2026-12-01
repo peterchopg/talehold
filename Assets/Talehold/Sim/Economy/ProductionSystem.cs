@@ -112,6 +112,9 @@ namespace Talehold.Sim.Economy
             return level != null && level.Effects.TryGetValue(FacilityEffects.Facility, out var f) ? f : 1f;
         }
 
+        /// <summary>피로 계수 (03 피로, 13.5 2026-12-01): 피로가 fatigueFrom 이상이면 fatigueFactor, 아니면 1.</summary>
+        public static float FatigueFactor(ProductionDef p, Character c) => c.Fatigue >= p.FatigueFrom ? p.FatigueFactor : 1f;
+
         /// <summary>13.5 시간당 산출 (16.8 인원 계수·시설 계수 포함).</summary>
         public float RatePerHour(World world, Character c, JobDef job)
         {
@@ -119,9 +122,9 @@ namespace Talehold.Sim.Economy
             float factor = o.StatFactor != null
                 ? o.StatFactor.Base + c.Stats[StatBlock.Parse(o.StatFactor.Stat)] * o.StatFactor.PerPoint
                 : _p.SkillFactorBase + (c.Skill(job.Skill)?.Level ?? 0) * _p.SkillFactorPerLevel;
-            // 효율 = 기분 계수 × 시설 계수(16.8) × 협업 계수(05 5.4), 범위 제한.
+            // 효율 = 기분 계수 × 시설 계수(16.8) × 협업 계수(05 5.4) × 피로 계수(13.5 2026-12-01), 범위 제한.
             float collab = _collab?.CollaborationFactor(world, c) ?? 1f;
-            float efficiency = Clamp((1f + c.Mood / _p.MoodDivisor) * FacilityFactor(world, job) * collab, _p.EfficiencyMin, _p.EfficiencyMax);
+            float efficiency = Clamp((1f + c.Mood / _p.MoodDivisor) * FacilityFactor(world, job) * collab * FatigueFactor(_p, c), _p.EfficiencyMin, _p.EfficiencyMax);
             float season = o.Seasonal ? SeasonFactor(world.Clock.Day) : 1f;
             // 직무를 바꾼 직후 적응 (13.4).
             var jc = _data.Economy.JobChange;

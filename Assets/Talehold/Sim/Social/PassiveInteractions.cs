@@ -80,7 +80,10 @@ namespace Talehold.Sim.Social
                 else if (r < chat + teach)
                 {
                     var (teacher, learner) = TeachPair(a, b);
-                    _interactions.ApplyOutcome(world, teacher, learner, _teach, success: true, trigger: placed);
+                    var taught = _interactions.ApplyOutcome(world, teacher, learner, _teach, success: true, trigger: placed);
+                    string skill = _data.Job(teacher.JobId ?? JobKinds.None)?.Skill; // 가르침 경험치 (03 3.8 구현 규칙)
+                    if (skill != null && taught != null)
+                        Characters.SkillGrowthSystem.AddXp(world, _data, learner, skill, _data.Balance.Skills.TeachXp, taught.Id, CauseKind.Trigger);
                 }
                 else if (r < chat + teach + friction)
                 {
@@ -258,21 +261,36 @@ namespace Talehold.Sim.Social
 
         static float Affinity(World world, Character from, Character to) => world.Relations.Get(from.Id, to.Id)?.Affinity.Value ?? 0f;
 
+        static float Trust(World world, Character from, Character to) => world.Relations.Get(from.Id, to.Id)?.Trust.Value ?? 0f;
+
         /// <summary>
-        /// 협업 계수 (05 5.4, 13.5 효율): 같은 작업장에서 지금 함께 일하는 사람 중 서로 호감이 나쁜 상대가 있으면
-        /// collaborationBadFactor, 아니면 1.
+        /// 협업 계수 (05 5.4 구현 2026-12-01, 13.5 효율): 1 + 같은 작업장에서 지금 함께 일하는 사람마다의 관계 몫, collaborationMin~Max로 제한.
+        /// 몫: 서로 사이 나쁨 −, 호감 평균이 좋음 +, 신뢰 평균이 좋음 +, 화해 기억 +. 친해지면 일이 나아진다.
         /// </summary>
         public float CollaborationFactor(World world, Character c)
         {
             string place = WorkplaceOf(c);
             if (place == null) return 1f;
+            float sum = 0f;
             foreach (var o in world.Characters.Present())
             {
                 if (o.Id == c.Id || WorkplaceOf(o) != place) continue;
-                if (Affinity(world, c, o) <= _b.CollaborationBadAffinityAtMost && Affinity(world, o, c) <= _b.CollaborationBadAffinityAtMost)
-                    return _b.CollaborationBadFactor;
+                sum += CollaborationShare(world, c, o);
             }
-            return 1f;
+            return Math.Max(_b.CollaborationMin, Math.Min(_b.CollaborationMax, 1f + sum));
+        }
+
+        /// <summary>함께 일하는 한 사람 몫 (05 5.4 구현 2026-12-01).</summary>
+        public float CollaborationShare(World world, Character c, Character o)
+        {
+            float ab = Affinity(world, c, o), ba = Affinity(world, o, c);
+            float share = 0f;
+            if (ab <= _b.CollaborationBadAffinityAtMost && ba <= _b.CollaborationBadAffinityAtMost) share -= _b.CollaborationBadPenalty;
+            if ((ab + ba) / 2f >= _b.CollaborationGoodAffinityAtLeast) share += _b.CollaborationGoodBonus;
+            if ((Trust(world, c, o) + Trust(world, o, c)) / 2f >= _b.CollaborationTrustAtLeast) share += _b.CollaborationTrustBonus;
+            foreach (var m in c.Memories.About(o.Id))
+                if (m.Type == _b.CollaborationReconciledMemory && m.EffectiveStrength > 0f) { share += _b.CollaborationReconciledBonus; break; }
+            return share;
         }
     }
 }

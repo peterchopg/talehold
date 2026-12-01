@@ -379,6 +379,7 @@
     "collab": 0.3,
     "stressedAt": 60
   },
+  "skills": { "jobXpPerHour": 3, "trainXpPerHour": 4, "interestFactors": [0.5, 1, 1.5], "teacherGap": 3, "teacherMultiplier": 1.5, "teachXp": 15, "xpPerLevelStep": 100, "maxLevel": 10, "upImportance": 2, "milestoneLevels": [5, 8], "milestoneImportance": 3 },
   "passive": {
     "chatChance": 0.3, "chatAffinityWeight": 0.5, "teachRespectWeight": 0.5, "frictionGrudgeWeight": 1,
     "teachChance": 0.1,
@@ -386,7 +387,9 @@
     "frictionChance": 0.1,
     "frictionAffinityAtMost": -10,
     "collaborationBadAffinityAtMost": -20,
-    "collaborationBadFactor": 0.9,
+    "collaborationBadPenalty": 0.1, "collaborationGoodAffinityAtLeast": 30, "collaborationGoodBonus": 0.05,
+    "collaborationTrustAtLeast": 30, "collaborationTrustBonus": 0.03, "collaborationReconciledBonus": 0.15, "collaborationReconciledMemory": "Reconciled",
+    "collaborationMin": 0.8, "collaborationMax": 1.2,
     "trustEveryHours": 6,
     "trustDelta": 1,
     "trustMinAffinity": 0,

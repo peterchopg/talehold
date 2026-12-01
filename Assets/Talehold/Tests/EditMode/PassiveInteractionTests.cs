@@ -394,7 +394,7 @@ namespace Talehold.Tests
             w.Relations.Get(p[0].Id, p[1].Id).AddAffinity(f.Id, -30f, 0);
             Assert.AreEqual(1f, sys.CollaborationFactor(w, p[0]), "한쪽만 싫어하면 1");
             w.Relations.Get(p[1].Id, p[0].Id).AddAffinity(f.Id, -30f, 0);
-            Assert.AreEqual(_data.Balance.Passive.CollaborationBadFactor, sys.CollaborationFactor(w, p[0]));
+            Assert.AreEqual(1f - _data.Balance.Passive.CollaborationBadPenalty, sys.CollaborationFactor(w, p[0]), 1e-4f);
             p[1].Activity = Activity.Resting;
             Assert.AreEqual(1f, sys.CollaborationFactor(w, p[0]), "상대가 지금 함께 일하지 않으면 1");
 
@@ -402,7 +402,7 @@ namespace Talehold.Tests
             var job = _data.Jobs.First(j => j.Id == p[0].JobId);
             float withCollab = new ProductionSystem(_data, sys).RatePerHour(w, p[0], job);
             float without = new ProductionSystem(_data).RatePerHour(w, p[0], job);
-            Assert.AreEqual(without * _data.Balance.Passive.CollaborationBadFactor, withCollab, 1e-4, "생산 효율에 곱한다");
+            Assert.AreEqual(without * (1f - _data.Balance.Passive.CollaborationBadPenalty), withCollab, 1e-4, "생산 효율에 곱한다");
         }
 
         [Test]
@@ -437,6 +437,77 @@ namespace Talehold.Tests
             StringAssert.Contains("friction", all);
             StringAssert.Contains("합이 1 이하", all);
             StringAssert.Contains("teachSkillGap", all);
+        }
+            [Test]
+        public void Collaboration_FriendsTrustAndReconciliationRaiseIt()
+        {
+            var (w, p, sys, _) = Workers(3);
+            var b = _data.Balance.Passive;
+            var f = w.Log.Record(0, LogType.Interaction, "seed", 1, null);
+            Assert.AreEqual(1f, sys.CollaborationFactor(w, p[0]), "보통 사이면 1");
+            foreach (var o in new[] { p[1], p[2] })
+            {
+                w.Relations.Get(p[0].Id, o.Id).AddAffinity(f.Id, 40f, 0);
+                w.Relations.Get(o.Id, p[0].Id).AddAffinity(f.Id, 40f, 0);
+            }
+            Assert.AreEqual(1f + 2 * b.CollaborationGoodBonus, sys.CollaborationFactor(w, p[0]), 1e-4f, "친한 사람이 둘이면 몫이 쌓인다");
+            w.Relations.Get(p[0].Id, p[1].Id).AddTrust(f.Id, 30f, 0);
+            w.Relations.Get(p[1].Id, p[0].Id).AddTrust(f.Id, 30f, 0);
+            Assert.AreEqual(1f + 2 * b.CollaborationGoodBonus + b.CollaborationTrustBonus, sys.CollaborationFactor(w, p[0]), 1e-4f, "서로 믿으면 더");
+            var mem = _data.Memories.First(m => m.Id == b.CollaborationReconciledMemory);
+            p[0].Memories.Add(w, mem, p[2].Id, f.Id, _data.Balance.Memory);
+            Assert.AreEqual(b.CollaborationMax, sys.CollaborationFactor(w, p[0]), 1e-4f, "화해까지 더하면 상한에서 멈춘다");
+        }
+
+        [Test]
+        public void Fatigue_LowersProduction()
+        {
+            var c = new Character(new CharacterId(1), "t", "F", "human", "adult", _data.Balance.Log);
+            var prod = _data.Economy.Production;
+            c.Fatigue = prod.FatigueFrom - 1f;
+            Assert.AreEqual(1f, ProductionSystem.FatigueFactor(prod, c));
+            c.Fatigue = prod.FatigueFrom;
+            Assert.AreEqual(prod.FatigueFactor, ProductionSystem.FatigueFactor(prod, c));
+        }
+
+        static void GiveSkill(Character c, string skill, int level, InterestLevel interest = InterestLevel.Interest)
+        {
+            c.Skills.Add(new SkillState(skill, level) { Interest = interest });
+        }
+
+        [Test]
+        public void SkillXp_FromWork_FasterBesideATeacher()
+        {
+            var job = SkilledJob();
+            var (w, p, sys, _) = Workers(2, job.Id);
+            GiveSkill(p[0], job.Skill, 1);
+            GiveSkill(p[1], job.Skill, 2);
+            var growth = new SkillGrowthSystem(_data, sys);
+            growth.Tick(w);
+            float alone = p[0].Skill(job.Skill).Xp;
+            float expected = _data.Balance.Skills.JobXpPerHour * _data.Balance.Skills.InterestFactors[1] * (_data.Ages.Find(a => a.Id == "adult")?.LearningMultiplier ?? 1f);
+            Assert.AreEqual(expected, alone, 1e-4f, "직무 시간당 경험치 × 관심도 × 나이대");
+
+            var (w2, q, sys2, _) = Workers(2, job.Id);
+            GiveSkill(q[0], job.Skill, 1);
+            GiveSkill(q[1], job.Skill, 1 + _data.Balance.Skills.TeacherGap);
+            new SkillGrowthSystem(_data, sys2).Tick(w2);
+            Assert.AreEqual(alone * _data.Balance.Skills.TeacherMultiplier, q[0].Skill(job.Skill).Xp, 1e-4f, "교관 곁이면 빨리 는다 (누구 옆에 두느냐)");
+        }
+
+        [Test]
+        public void SkillXp_LevelsUpWithFactAndMilestone()
+        {
+            var job = SkilledJob();
+            var (w, p, _, _) = Workers(1, job.Id);
+            GiveSkill(p[0], job.Skill, 4);
+            var cause = w.Log.Record(0, LogType.Command, "AssignJob", 2, new[] { p[0].Id });
+            SkillGrowthSystem.AddXp(w, _data, p[0], job.Skill, _data.Balance.Skills.XpPerLevelStep * 5 + 7f, cause.Id, CauseKind.Command);
+            Assert.AreEqual(5, p[0].Skill(job.Skill).Level);
+            Assert.AreEqual(7f, p[0].Skill(job.Skill).Xp, 1e-4f, "넘친 경험치는 이어 간다");
+            var up = w.Log.Permanent.Concat(w.Log.Volatile).Single(e => e.SubType == SkillGrowthSystem.SkillUpKind);
+            Assert.AreEqual(_data.Balance.Skills.MilestoneImportance, up.Importance, "레벨 5는 영구 사실");
+            Assert.AreEqual(cause.Id, up.Causes[0].Entry, "원인 = 경험치의 계기");
         }
     }
 }

@@ -42,6 +42,9 @@ namespace Talehold.Data
         public float MoodDivisor { get; set; } = 500f;
         public float EfficiencyMin { get; set; } = 0.5f;
         public float EfficiencyMax { get; set; } = 1.5f;
+        /// <summary>피로 계수 (03 피로, 13.5 2026-12-01): 피로가 이 값 이상이면 효율 × FatigueFactor.</summary>
+        public float FatigueFrom { get; set; } = 80f;
+        public float FatigueFactor { get; set; } = 0.8f;
         /// <summary>농업 계절 계수 (날짜 구간, 양 끝 포함).</summary>
         public List<SeasonDef> Seasons { get; set; } = new List<SeasonDef>();
     }
