@@ -63,6 +63,55 @@ namespace Talehold.View.Fortress
             return row;
         }
 
+        /// <summary>
+        /// 자리 고르기의 이웃 (23.3 화면): rect에 놓으면 이웃이 될 지어진 시설 ID(목록 순). 자기 자신은 뺀다.
+        /// 거리 규칙은 수동 상호작용과 같다(05 5.4, facilities.neighborDistance).
+        /// </summary>
+        public static List<string> NeighborsAt(World world, GameData data, string facility, int[] rect)
+        {
+            var list = new List<string>();
+            if (world.Map == null || rect == null || rect.Length != 4) return list;
+            foreach (var e in world.Map.Facilities.All)
+            {
+                if (e.Def.Id == facility) continue;
+                var shape = Talehold.Sim.Social.PassiveInteractionSystem.ShapeOf(world, e.Def.Id);
+                if (shape != null && Talehold.Sim.Social.PassiveInteractionSystem.RectGap(rect, shape) <= data.Balance.Facilities.NeighborDistance)
+                    list.Add(e.Def.Id);
+            }
+            return list;
+        }
+
+        /// <summary>잠긴 시설의 열림 조건 한 줄 (23.5 "조건은 보인다"). 조건이 없으면 null.</summary>
+        public static string UnlockText(GameData data, FacilityDef def)
+        {
+            if (def.Unlock.Count == 0) return null;
+            var s = data.Strings;
+            var parts = new List<string>();
+            foreach (var u in def.Unlock)
+            {
+                string skill = u.Skill == null ? null : data.Skills.Find(k => k.Id == u.Skill)?.Name ?? u.Skill;
+                switch (u.Type)
+                {
+                    case UnlockTypes.Interest:
+                        parts.Add(s.Get(u.Min >= 2 ? "facility.unlock.passion" : "facility.unlock.interest", skill, u.Count.ToString()));
+                        break;
+                    case UnlockTypes.Skill:
+                        parts.Add(s.Get("facility.unlock.skill", skill, ((int)u.Min).ToString(), u.Count.ToString()));
+                        break;
+                    case UnlockTypes.Fact:
+                        string kind = u.FactKinds.FirstOrDefault();
+                        string key = "facility.unlock.fact." + kind;
+                        parts.Add(s.Get("facility.unlock.fact", s.Has(key) ? s.Get(key) : kind, u.Count.ToString()));
+                        break;
+                    case UnlockTypes.Metric:
+                        string mkey = "facility.unlock.metric." + u.Metric;
+                        parts.Add(s.Get("facility.unlock.metric", s.Has(mkey) ? s.Get(mkey) : u.Metric, ((int)u.Min).ToString(), u.Days.ToString()));
+                        break;
+                }
+            }
+            return s.Get("facility.unlock.any", string.Join(" · ", parts));
+        }
+
         /// <summary>판을 다시 지을지 정하는 열쇠.</summary>
         public static string Signature(IReadOnlyList<FacilityRow> rows, string status) =>
             string.Join(";", rows.Select(r => r.Def.Id + "=" + r.Level + "/" + (r.Building?.ToString() ?? "-") + "/" + r.Progress + "/" + (r.Blocked ?? "ok") + "/" + r.SiteObstructed))

@@ -191,7 +191,7 @@ namespace Talehold.View.Fortress
             var info = UiKit.Text(t, "Info", 14, UiTheme.InkMuted, TextAnchor.MiddleLeft);
             Top(info.rectTransform, 350f, 0f, w - 350f - 2f * ButtonWidth - 28f, h);
             info.text = Info(row);
-            if (world.Farm != null && row.Def.Id == world.Farm.Place)
+            if (world.Farm != null && row.Def.Id == world.Farm.Place && row.Level > 0) // 짓기 전에는 비용을 보인다
             {
                 var farm = world.Farm;
                 string preferred = ShownFarmPreference(world);
@@ -219,8 +219,8 @@ namespace Talehold.View.Fortress
             bool build = row.Build.Value;
             var button = UiKit.Button(t, "Order", () => PreviewOrder(world, row, build), out var label, 16);
             button.GetComponent<Image>().color = row.Blocked == null ? UiTheme.Gold : UiTheme.Parchment;
-            button.interactable = row.Blocked == null || PlacementPreview != null;
-            label.text = s.Get(build && PlacementCenter != null && row.Def.Level(1)?.Building?.Valid == true
+            button.interactable = row.Blocked == null || (PlacementPreview != null && row.Blocked != "err.facility_locked");
+            label.text = s.Get(build && PlacementCenter != null && row.Def.PlotValid
                 ? "facilities.place" : build ? "facilities.build" : "facilities.upgrade");
             Top(button.GetComponent<RectTransform>(), w - ButtonWidth - 8f, (h - bh) / 2f, ButtonWidth, bh);
         }
@@ -240,7 +240,7 @@ namespace Talehold.View.Fortress
         void PreviewOrder(World world, FacilityRow row, bool build)
         {
             var entry = world.Map.Facilities.Find(row.Def.Id);
-            var template = entry.Def.Level(entry.Level + 1)?.Building;
+            var shape = ConstructionSite.ShapeRect(entry.Def, entry.Level + 1);
             var tiles = ConstructionSite.PlacementTiles(entry, entry.Level + 1).ToArray();
             if (PlacementPreview == null || tiles.Length == 0)
             {
@@ -251,8 +251,8 @@ namespace Talehold.View.Fortress
             _placementId = row.Def.Id;
             _placementBuild = build;
             _placementMove = false;
-            _anchor = build && template?.Valid == true && PlacementCenter != null
-                ? CenteredAnchor(PlacementCenter(), template) : (Tile?)null;
+            _anchor = build && shape != null && shape.Length == 4 && PlacementCenter != null
+                ? CenteredAnchor(PlacementCenter(), shape) : (Tile?)null;
             if (!_anchor.HasValue)
                 FocusPlacement?.Invoke(new Tile((tiles.Min(t => t.X) + tiles.Max(t => t.X)) / 2,
                     (tiles.Min(t => t.Y) + tiles.Max(t => t.Y)) / 2));
@@ -273,8 +273,8 @@ namespace Talehold.View.Fortress
             Refresh();
         }
 
-        static Tile CenteredAnchor(Tile center, BuildingDef template) =>
-            new Tile(center.X - (template.Rect[2] - 1) / 2, center.Y - (template.Rect[3] - 1) / 2);
+        static Tile CenteredAnchor(Tile center, int[] shape) =>
+            new Tile(center.X - (shape[2] - 1) / 2, center.Y - (shape[3] - 1) / 2);
 
         public void PointPlacement(Tile center, bool pointerMoved, bool confirm)
         {
@@ -282,8 +282,7 @@ namespace Talehold.View.Fortress
             var entry = world.Map.Facilities.Find(_placementId);
             if (_anchor.HasValue && (pointerMoved || confirm))
             {
-                var template = entry.Def.Level(entry.Level + (_placementMove ? 0 : 1)).Building;
-                var anchor = CenteredAnchor(center, template);
+                var anchor = CenteredAnchor(center, ConstructionSite.ShapeRect(entry.Def, entry.Level + (_placementMove ? 0 : 1)));
                 if (anchor != _anchor.Value)
                 {
                     _anchor = anchor;
@@ -300,10 +299,14 @@ namespace Talehold.View.Fortress
             int target = entry.Level + (_placementMove ? 0 : 1);
             _error = _placementMove ? FacilityOrders.CheckMove(world, _placementId, _anchor.Value)
                 : FacilityOrders.Check(world, _placementId, _placementBuild, _anchor);
-            _placementBlocked = _error == ConstructionSite.PlacementError || (_error != "err.same_location" &&
-                ConstructionSite.Obstructed(world.Map, entry, target, _anchor));
-            if (_placementBlocked) _error = ConstructionSite.PlacementError;
-            PlacementPreview?.Invoke(ConstructionSite.PlacementTiles(entry, target, _anchor).ToArray(), _placementBlocked);
+            bool placementError = _error == ConstructionSite.PlacementError || _error == ConstructionSite.OutsideBuildAreaError || _error == ConstructionSite.CutsPathError;
+            _placementBlocked = placementError || (_error != "err.same_location" && ConstructionSite.Obstructed(world.Map, entry, target, _anchor));
+            if (_placementBlocked && !placementError) _error = ConstructionSite.PlacementError; // 짓는 땅·길 사유는 그대로 보인다
+            // 기준 칸이 있으면 다 키운 모양 전체를 보인다(짓는 땅·다른 시설과의 겹침이 그 모양으로 판정되므로, 23.3 화면)
+            var preview = _anchor.HasValue
+                ? ConstructionSite.FinalFootprint(entry.Def, ConstructionSite.OffsetFor(ConstructionSite.ShapeRect(entry.Def, target), _anchor.Value))
+                : ConstructionSite.PlacementTiles(entry, target, _anchor);
+            PlacementPreview?.Invoke(preview.ToArray(), _placementBlocked);
         }
 
         void ClearPlacement()
@@ -318,13 +321,16 @@ namespace Talehold.View.Fortress
         RectTransform BuildPlacementPanel(World world)
         {
             var panel = UiKit.Panel(_root, "Confirm placement").Place(
-                new Vector2(0.5f, 0f), new Vector2(0f, 108f), new Vector2(560f, 96f));
+                new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(600f, 118f));
             var inner = UiKit.Inner(panel);
             var s = _data.Strings;
             bool choosePosition = _error == null || _error == "err.same_location";
             var status = UiKit.Text(inner, "Placement status", 16, choosePosition ? UiTheme.Ink : UiTheme.Bad,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
-            status.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, 21f), new Vector2(520f, 30f));
+            status.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, 34f), new Vector2(560f, 30f));
+            var near = UiKit.Text(inner, "Placement neighbors", 14, UiTheme.InkMuted, TextAnchor.MiddleCenter);
+            near.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(560f, 22f));
+            near.text = NeighborLine(world); // 이웃이 될 시설 (23.3 화면: 만남을 보며 고른다)
             status.text = choosePosition
                 ? s.Get(_anchor.HasValue ? "facilities.free_placement" : "facilities.placement", FacilityOrders.PlaceName(_data, _placementId))
                 : s.Get(_error);
@@ -335,6 +341,18 @@ namespace Talehold.View.Fortress
                 .GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(-90f, -20f), new Vector2(150f, 34f));
             cancel.text = s.Get("jobs.close");
             return panel;
+        }
+
+        string NeighborLine(World world)
+        {
+            var s = _data.Strings;
+            var entry = world.Map.Facilities.Find(_placementId);
+            if (entry == null || !_anchor.HasValue) return "";
+            int target = entry.Level + (_placementMove ? 0 : 1);
+            var shape = ConstructionSite.ShapeRect(entry.Def, target);
+            var rect = new[] { _anchor.Value.X, _anchor.Value.Y, shape[2], shape[3] };
+            var names = FacilityBoardModel.NeighborsAt(world, _data, _placementId, rect).Select(id => FacilityOrders.PlaceName(_data, id)).ToList();
+            return names.Count == 0 ? s.Get("facilities.no_neighbors") : s.Get("facilities.neighbors", string.Join(" · ", names));
         }
 
         void ConfirmPlacement(World world)
@@ -356,6 +374,7 @@ namespace Talehold.View.Fortress
                 return s.Get(row.Level >= row.MaxLevel ? "facilities.max" : "facilities.demand");
             var c = row.NextCost;
             string cost = s.Get("facilities.cost", c.Silver.ToString(), c.Material.ToString(), c.Work.ToString());
+            if (row.Blocked == "err.facility_locked") return FacilityBoardModel.UnlockText(_data, row.Def) ?? s.Get(row.Blocked); // 23.5 조건은 보인다
             return row.Blocked == null ? cost : cost + " · " + s.Get(row.Blocked);
         }
 

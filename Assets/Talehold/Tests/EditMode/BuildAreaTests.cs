@@ -117,6 +117,9 @@ namespace Talehold.Tests
             var offset = ConstructionSite.OffsetFor(plot, anchor);
             var spot = Tile.From(_data.Map("first_winter").Workplaces["farm"][0]);
             Assert.IsTrue(Send(w, new OrderBuildCommand("farm", anchor)).Accepted);
+            // 건물 없는 시설이 고른 자리에서 공사 중일 때도 다른 시설 검사가 깨지지 않는다 (2026-12-02 화면 점검에서 찾은 NRE)
+            Assert.DoesNotThrow(() => FacilityOrders.Check(w, "training_ground", true));
+            Assert.DoesNotThrow(() => Talehold.View.Fortress.FacilityBoardModel.Rows(w));
             RunUntilBuilt(w);
             Assert.AreEqual(1, farm.Level);
             Assert.AreEqual(offset, farm.Offset);
