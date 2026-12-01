@@ -61,7 +61,7 @@ namespace Talehold.Tests
         [Test]
         public void BuildersUseSiteMotionsWhileConstructionIsQueued()
         {
-            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+            var w = ClassicRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
             var c = w.Characters.Present().OrderBy(x => x.Id.Value).First();
             c.JobId = "laborer";
             var work = _data.Actions.Find(a => a.Id == "L1_Work");

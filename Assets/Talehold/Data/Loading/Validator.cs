@@ -436,6 +436,18 @@ namespace Talehold.Data
                     if (f.Kind == FacilityKinds.Core && !map.Workplaces.ContainsKey(f.Id ?? "")) errors.Add(new DataError(src, $"{at}: core 시설은 맵 workplaces에 장소가 있어야 합니다"));
                     if (!FacilityStarts.All.Contains(f.Start ?? "")) errors.Add(new DataError(src, $"{at}: start '{f.Start}' (built·open·locked, 16.4)"));
                     if (f.Fixed && f.Start != FacilityStarts.Built) errors.Add(new DataError(src, $"{at}: fixed 시설은 start가 built여야 합니다"));
+                    if ((f.Start == FacilityStarts.Locked) != (f.Unlock.Count > 0)) errors.Add(new DataError(src, $"{at}: locked 시설만, 그리고 반드시 unlock 조건을 가진다 (23.5)"));
+                    foreach (var u in f.Unlock)
+                    {
+                        if (!UnlockTypes.All.Contains(u.Type ?? "")) { errors.Add(new DataError(src, $"{at}: unlock type '{u.Type}'")); continue; }
+                        if (u.Count < 1 || u.Days < 1) errors.Add(new DataError(src, $"{at}: unlock count·days는 1 이상"));
+                        if ((u.Type == UnlockTypes.Interest || u.Type == UnlockTypes.Skill) && data.Skills.All(k => k.Id != u.Skill))
+                            errors.Add(new DataError(src, $"{at}: unlock 기술 '{u.Skill}'가 skills.json에 없습니다"));
+                        if (u.Type == UnlockTypes.Interest && (u.Min < 1 || u.Min > 2)) errors.Add(new DataError(src, $"{at}: unlock interest min은 1(흥미)·2(열정)"));
+                        if (u.Type == UnlockTypes.Skill && u.Min < 1) errors.Add(new DataError(src, $"{at}: unlock skill min은 1 이상"));
+                        if (u.Type == UnlockTypes.Fact && !u.FactKinds.Any()) errors.Add(new DataError(src, $"{at}: unlock fact는 kind나 kinds가 필요합니다"));
+                        if (u.Type == UnlockTypes.Metric && !UnlockMetrics.All.Contains(u.Metric ?? "")) errors.Add(new DataError(src, $"{at}: unlock metric '{u.Metric}'"));
+                    }
                     if (f.Start != FacilityStarts.Built && f.Levels.Count > 0 && f.Levels[0].Cost != null && f.Levels[0].Cost.Work <= 0)
                         errors.Add(new DataError(src, $"{at}: 지어야 하는 시설의 Lv1은 cost.work가 양수여야 합니다 (16.5)"));
                     if (f.Levels.Count == 0) errors.Add(new DataError(src, $"{at}: 레벨이 없습니다"));

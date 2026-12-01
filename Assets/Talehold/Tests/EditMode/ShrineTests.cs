@@ -27,7 +27,7 @@ namespace Talehold.Tests
             _data = result.Data;
         }
 
-        static World NewWorld() => NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+        static World NewWorld() => ClassicRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
         static ActionDef Pray => _data.Actions.Find(a => a.Id == "L12_Pray");
 
         static void BuildShrine(World w, int level = 1)

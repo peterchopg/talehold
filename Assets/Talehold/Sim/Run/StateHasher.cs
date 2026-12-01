@@ -71,6 +71,7 @@ namespace Talehold.Sim.Run
                 {
                     if (f.Level != f.Def.StartLevel) sb.Append("facility ").Append(f.Def.Id).Append(' ').Append(f.Level).Append('\n');
                     if (f.Offset != default) sb.Append("facility-location ").Append(f.Def.Id).Append(' ').Append(f.Offset).Append('\n');
+                    if (f.Unlocked != f.Def.StartsUnlocked) sb.Append("facility-unlocked ").Append(f.Def.Id).Append('\n'); // 열림 (23.5)
                 }
             if (world.Map != null) // 수요 성장 (16.7 단계 7)
             {
