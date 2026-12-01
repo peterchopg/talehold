@@ -196,12 +196,19 @@ namespace Talehold.Sim.Social
             var ra = ShapeOf(world, a);
             var rb = ShapeOf(world, b);
             if (ra == null || rb == null) return false;
-            int dx = Math.Max(0, Math.Max(ra[0] - (rb[0] + rb[2]), rb[0] - (ra[0] + ra[2])));
-            int dy = Math.Max(0, Math.Max(ra[1] - (rb[1] + rb[3]), rb[1] - (ra[1] + ra[3])));
-            return Math.Max(dx, dy) <= _data.Balance.Facilities.NeighborDistance;
+            return RectGap(ra, rb) <= _data.Balance.Facilities.NeighborDistance;
         }
 
-        static int[] ShapeOf(World world, string place)
+        /// <summary>두 사각형 [x, y, 가로, 세로] 사이 빈 칸 수 (체비셰프). 닿거나 겹치면 0.</summary>
+        public static int RectGap(int[] ra, int[] rb)
+        {
+            int dx = Math.Max(0, Math.Max(ra[0] - (rb[0] + rb[2]), rb[0] - (ra[0] + ra[2])));
+            int dy = Math.Max(0, Math.Max(ra[1] - (rb[1] + rb[3]), rb[1] - (ra[1] + ra[3])));
+            return Math.Max(dx, dy);
+        }
+
+        /// <summary>지어진 시설의 지금 모양: 합친 맵의 건물 사각형, 건물이 없으면 옮긴 부지 견본. 없으면 null.</summary>
+        public static int[] ShapeOf(World world, string place)
         {
             var e = world.Map?.Facilities.Find(place);
             if (e == null || e.Level <= 0) return null;

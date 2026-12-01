@@ -211,6 +211,9 @@ namespace Talehold.View.Main3D
             _facilities = Make<Fortress.FacilityBoardPanel>("Facilities"); _facilities.Build(_runner);
             _facilities.PlacementCenter = () => World3D.World3dPlan.ToTile(_cam.Target);
             _facilities.FocusPlacement = tile => { _following = null; _cam.Target = World3D.World3dPlan.ToWorld(tile.X, tile.Y); };
+            var ghost = new GameObject("PlacementGhost").AddComponent<PlacementGhost3D>(); // 3D 자리 고르기 윤곽 (23.3 화면)
+            ghost.gameObject.SetActive(false);
+            _facilities.PlacementPreview = ghost.Show;
             world.Events.Subscribe(OnSimEvents);
 
             _hud = Make<Ui.GameHud>("HUD");

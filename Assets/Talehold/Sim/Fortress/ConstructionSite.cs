@@ -87,9 +87,9 @@ namespace Talehold.Sim.Fortress
             foreach (var site in map.Facilities.Queue.Where(site => site.Def.Id != entry.Def.Id))
             {
                 var other = map.Facilities.Find(site.Def.Id);
-                var target = site.Def.Level(site.TargetLevel).Building;
+                var target = ShapeRect(site.Def, site.TargetLevel); // 건물 없는 시설(밭)은 부지 견본 기준 (16.6)
                 Tile? siteAnchor = site.PlacementOffset is Tile offset
-                    ? new Tile(target.Rect[0] + offset.X, target.Rect[1] + offset.Y) : (Tile?)null;
+                    ? new Tile(target[0] + offset.X, target[1] + offset.Y) : (Tile?)null;
                 reserved.UnionWith(PlacementTiles(other, site.TargetLevel, siteAnchor));
                 reserved.UnionWith(Tiles(site.SourceRect));
             }
