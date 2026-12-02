@@ -262,13 +262,17 @@ namespace Talehold.Tools.Editor
         {
             string inDir = Arg("-motionsIn");
             if (string.IsNullOrEmpty(inDir) || !Directory.Exists(inDir)) { Debug.LogError("[Main3D] -motionsIn 폴더 없음: " + inDir); return; }
+            ImportVarcoMotions(inDir, Array.IndexOf(Environment.GetCommandLineArgs(), "-motionsAll") >= 0);
+        }
+
+        public static void ImportVarcoMotions(string inDir, bool all)
+        {
             var cfg = Main3DConfig.Load();
             EnsureFolder(M3Motions);
             string tmp = T2Anim + "/VarcoTmp"; // /Animations/ 아래라 DioramaImport가 Humanoid로 가져온다
             EnsureFolder(tmp);
             int done = 0;
             // -motionsAll: 폴더의 FBX를 모두 후보로(Motions/Candidates/{이름}.anim) 뽑는다 — 상황별 동작 비교표용
-            bool all = Array.IndexOf(Environment.GetCommandLineArgs(), "-motionsAll") >= 0;
             string outDir = all ? M3Motions + "/Candidates" : M3Motions;
             EnsureFolder(outDir);
             var list = all

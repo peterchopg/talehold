@@ -224,12 +224,29 @@ namespace Talehold.Sim.Fortress
     public sealed class FacilityConstructionSystem : ITickSystem
     {
         readonly GameData _data;
-        readonly HashSet<string> _builderJobs = new HashSet<string>(StringComparer.Ordinal);
 
         public FacilityConstructionSystem(GameData data)
         {
             _data = data;
-            foreach (var j in data.Jobs) if (j.Builds) _builderJobs.Add(j.Id);
+        }
+
+        /// <summary>현재 현장에서 한 게임 분에 쌓을 수 있는 작업량. 자재 상한은 별도로 적용한다.</summary>
+        public static (int Workers, float Rate) WorkRate(World world, GameData data, FacilityLevels.Construction site)
+        {
+            var facilities = world.Map?.Facilities;
+            if (facilities == null || facilities.Queue.Count == 0 || facilities.Queue[0] != site)
+                return (0, 0f);
+
+            int workers = 0;
+            var entry = facilities.Find(site.Def.Id);
+            foreach (var c in world.Characters.Present())
+                if (c.Status == CharacterStatus.Active && c.Activity == Activity.Working && c.JobId != null &&
+                    data.Job(c.JobId)?.Builds == true && ConstructionSite.AtSite(site, c.Position, entry))
+                    workers++;
+
+            if (world.Run.Phase != RunPhase.Life) return (workers, 0f);
+            if (world.Options.TestWorkTicks > 0) return (workers, 1f);
+            return (workers, workers * facilities.EffectProduct(FacilityEffects.BuildSpeed));
         }
 
         public void Tick(World world)
@@ -246,13 +263,10 @@ namespace Talehold.Sim.Fortress
                 return;
             }
 
-            int workers = 0;
-            foreach (var c in world.Characters.Present())
-                if (c.Status == CharacterStatus.Active && c.Activity == Activity.Working && c.JobId != null && _builderJobs.Contains(c.JobId)
-                    && ConstructionSite.AtSite(site, c.Position, facilities.Find(site.Def.Id))) workers++; // 현장에서 일하는 사람만 (단계 9b)
-            if (workers == 0) return;
+            var (_, rate) = WorkRate(world, _data, site);
+            if (rate <= 0f) return;
             // 받은 자재 비율만큼만 쌓인다 (20.4 3단계)
-            site.WorkMinutes = Math.Min(site.WorkCap, site.WorkMinutes + workers * facilities.EffectProduct(FacilityEffects.BuildSpeed)); // 목공소 (16.5 단계 8b)
+            site.WorkMinutes = Math.Min(site.WorkCap, site.WorkMinutes + rate);
             if (site.WorkMinutes < site.RequiredMinutes) return;
 
             Complete(world, site);

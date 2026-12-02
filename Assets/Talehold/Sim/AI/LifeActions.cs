@@ -30,6 +30,7 @@ namespace Talehold.Sim.AI
         /// <summary>대상 행동의 대상 (04 4.8).</summary>
         public CharacterId? Target { get; internal set; }
         public FarmTask? FarmTask { get; internal set; }
+        public bool HerbTreatment { get; internal set; }
 
         /// <summary>상호작용이 끝나는 틱 (interact). 시작 전에는 −1.</summary>
         public long InteractUntil { get; internal set; } = -1;
@@ -170,6 +171,14 @@ namespace Talehold.Sim.AI
                     continue;
                 }
 
+                if (exec.RequireTool && c.Tool?.Item != exec.Tool && !c.Move.Moving)
+                {
+                    c.Activity = Activity.Idle;
+                    if (a.NextReevalTick == long.MaxValue) a.NextReevalTick = now + _reevaluateMinutes;
+                    BeginErrand(world, c, a, _data, c.Position);
+                    continue;
+                }
+
                 if (!a.Performing && !c.Move.Moving)
                 {
                     // 도착: 수행을 시작하고, 최소 지속은 여기서부터 센다 (이동 중에는 재평가하지 않는다).
@@ -278,6 +287,7 @@ namespace Talehold.Sim.AI
                 if (Social.InteractionSystem.Distance(c, t) <= near)
                 {
                     c.Move.Clear();
+                    a.HerbTreatment = Treatment.TryUseHerb(world, _data, c, t);
                     a.PerformStartTick = now;
                     a.NextReevalTick = ActionState.FirstReeval(a.Def, now, _reevaluateMinutes);
                     c.Activity = ParseActivity(a.Def.Exec.Activity);
@@ -286,7 +296,7 @@ namespace Talehold.Sim.AI
                 if (!c.Move.Moving && !MovementSystem.StartMove(world, c, t.Position)) Finish(c, a);
                 return;
             }
-            if (now - a.PerformStartTick < Treatment.Minutes(_data, c, t)) return;
+            if (now - a.PerformStartTick < Treatment.Minutes(_data, c, t, a.HerbTreatment)) return;
             Treatment.Apply(world, _data, c, t);
             Complete(world, c, a);
         }
@@ -503,6 +513,8 @@ namespace Talehold.Sim.AI
             var map = world.Map;
             if (map == null) return null;
             if (exec.Kind == ExecKinds.Wander) return WanderTarget(world, c, exec.Radius);
+            if (exec.Place == ExecPlaces.Workplace && exec.Activity == nameof(Activity.Working) &&
+                world.Timber?.WorkDestination(c.Id) is Tile herbSite) return herbSite;
 
             string place = PlaceOf(world, exec, c, data);
             if (place == ExecPlaces.SubjectWorkplace) // 대상(고인)이 일하던 곳 (L15 추모)

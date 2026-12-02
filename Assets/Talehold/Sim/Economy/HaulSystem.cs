@@ -49,6 +49,10 @@ namespace Talehold.Sim.Economy
 
         public HaulSystem(GameData data) { _data = data; _b = data.Balance.Haul; }
 
+        public int Capacity(World w, string item) => item == ItemIds.Material
+            ? _b.MaterialCarry + (w.Timber?.MaterialBonus ?? 0)
+            : _b.CarryAmount + (w.Timber?.FoodBonus ?? 0);
+
         /// <summary>시설 ID 순 더미 (해시·보기용).</summary>
         public IEnumerable<(string facility, IReadOnlyList<PileLot> lots)> Piles =>
             _piles.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => (p.Key, (IReadOnlyList<PileLot>)p.Value));
@@ -105,7 +109,7 @@ namespace Talehold.Sim.Economy
             if (!site.HasValue) return 0;
             // 들고 오는 중인 자재와, 창고로 집으러 가는 중인 사람의 몫(한 번에 드는 양)을 뺀다 — 여럿이 같은 자재를 가지러 몰리지 않게
             var store = StoreOf(w);
-            int carry = w.Haul?._b.MaterialCarry ?? 0;
+            int carry = w.Haul?.Capacity(w, ItemIds.Material) ?? 0;
             int carried = 0;
             foreach (var c in w.Characters.All)
             {
@@ -221,7 +225,7 @@ namespace Talehold.Sim.Economy
             var store = StoreOf(w);
             if (store.HasValue && store.Value.facility == facility)
             {
-                int amount = Math.Min(_b.MaterialCarry, MaterialToFetch(w, c));
+                int amount = Math.Min(Capacity(w, ItemIds.Material), MaterialToFetch(w, c));
                 var site = SiteDropOf(w);
                 if (amount <= 0 || !site.HasValue || c.Carrying != null) return 0;
                 var load = new Cargo(ItemIds.Material);
@@ -231,7 +235,7 @@ namespace Talehold.Sim.Economy
             }
             if (!_piles.TryGetValue(facility, out var list) || list.Count == 0) return 0;
             var cargo = c.Carrying ?? new Cargo(ItemIds.Food);
-            int want = _b.CarryAmount - cargo.Total, taken = 0;
+            int want = Capacity(w, ItemIds.Food) - cargo.Total, taken = 0;
             while (want > 0 && list.Count > 0)
             {
                 var lot = list[0];

@@ -40,6 +40,9 @@ namespace Talehold.Sim.Core
         /// <summary>런 옵션 (튜토리얼 등).</summary>
         public RunOptions Options { get; internal set; } = new RunOptions();
         public Economy.FarmSystem Farm { get; internal set; }
+        public Economy.ProductionSystem Production { get; internal set; }
+        public Economy.TimberSearch Timber { get; internal set; }
+        public Economy.OutdoorGathering Outdoor { get; internal set; }
         /// <summary>산출 더미와 나르기 (20.4 2단계).</summary>
         public Economy.HaulSystem Haul { get; internal set; }
 

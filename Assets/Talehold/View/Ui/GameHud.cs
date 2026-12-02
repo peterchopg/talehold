@@ -211,7 +211,7 @@ namespace Talehold.View.Ui
         {
             if (_sceneryTile == tile) return;
             _sceneryTile = tile;
-            if (tile.HasValue && _facility != null) { _facility = null; OnFacilitySelection?.Invoke(null); } // 자원을 고르면 시설 선택은 풀린다
+            if (tile.HasValue && _facility != null) { _facility = null; _farmTile = null; OnFacilitySelection?.Invoke(null); } // 자원을 고르면 시설 선택은 풀린다
             OnScenerySelection?.Invoke(tile);
             RefreshSceneryPanel(_runner.World);
         }
@@ -243,16 +243,24 @@ namespace Talehold.View.Ui
             bool waiting = _sceneryPending == _sceneryTile;
             _sceneryLabel.text = _data.Strings.Get("scenery.selection", _data.Strings.Get("scenery." + kind),
                 _data.Economy.ClearingMaterial(kind).ToString());
-            _sceneryRemoveLabel.text = _data.Strings.Get(waiting ? "scenery.queued" : "scenery.remove");
-            _sceneryRemove.interactable = !waiting;
+            var outdoor = world.Outdoor;
+            bool outside = outdoor != null && Talehold.Sim.Economy.OutdoorGathering.IsExterior(world.Map, _sceneryTile.Value);
+            _sceneryRemoveLabel.text = _data.Strings.Get(outside ? "scenery.outdoor_" + kind : waiting ? "scenery.queued" : "scenery.remove");
+            _sceneryRemove.interactable = outside ? outdoor.Check(world, _sceneryTile.Value) == null : !waiting;
             _sceneryPanel.gameObject.SetActive(true);
         }
 
         void RemoveScenery()
         {
             if (!(_sceneryTile is Tile tile) || _sceneryPending == tile) return;
+            var world = _runner.World;
+            if (world.Outdoor != null && Talehold.Sim.Economy.OutdoorGathering.IsExterior(world.Map, tile))
+            {
+                world.Enqueue(new Talehold.Sim.Economy.OrderOutdoorGatherCommand(tile));
+                return;
+            }
             _sceneryPending = tile;
-            _runner.World.Enqueue(new ClearSceneryCommand(tile));
+            world.Enqueue(new ClearSceneryCommand(tile));
             RefreshSceneryPanel(_runner.World);
         }
 

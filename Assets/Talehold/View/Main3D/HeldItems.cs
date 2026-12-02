@@ -9,6 +9,13 @@ namespace Talehold.View.Main3D
         /// <summary>겨누지 않을 때 돌아갈 한 손 자세(손 뼈 기준).</summary>
         public Vector3 RestPosition;
         public Quaternion RestRotation;
+        public Vector3 Spout;
+        public LineRenderer Water;
+
+        void OnDestroy()
+        {
+            if (Water != null) Main3DPlan.Kill(Water.sharedMaterial);
+        }
     }
 
     /// <summary>
@@ -29,6 +36,41 @@ namespace Talehold.View.Main3D
             }
         }
 
+        static GameObject GatherTool(string model, Transform hand, Material material)
+        {
+            if (model != "hand_axe" && model != "hand_pickaxe") return null;
+            var root = new GameObject(model);
+            root.transform.SetParent(hand, false);
+            var wood = new Color(0.33f, 0.19f, 0.09f);
+            var metal = new Color(0.55f, 0.60f, 0.62f);
+            void Part(string name, Vector3 at, Vector3 size, float angle, Color color)
+            {
+                var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                part.name = name;
+                part.transform.SetParent(root.transform, false);
+                part.transform.localPosition = at;
+                part.transform.localScale = size;
+                part.transform.localRotation = Quaternion.Euler(0, 0, angle);
+                Main3DPlan.Kill(part.GetComponent<Collider>());
+                var renderer = part.GetComponent<Renderer>();
+                if (material != null) renderer.sharedMaterial = material;
+                var properties = new MaterialPropertyBlock();
+                properties.SetColor("_BaseColor", color);
+                properties.SetColor("_Color", color);
+                renderer.SetPropertyBlock(properties);
+            }
+            Part("Handle", new Vector3(0, 0.47f, 0), new Vector3(0.065f, 0.94f, 0.065f), 0, wood);
+            Part("Socket", new Vector3(0, 0.84f, 0), new Vector3(0.15f, 0.09f, 0.11f), 0, metal);
+            if (model == "hand_axe")
+                Part("Blade", new Vector3(0.13f, 0.82f, 0), new Vector3(0.17f, 0.22f, 0.055f), -9, metal);
+            else
+            {
+                Part("Point", new Vector3(0.16f, 0.80f, 0), new Vector3(0.25f, 0.05f, 0.08f), -19, metal);
+                Part("Chisel", new Vector3(-0.15f, 0.80f, 0), new Vector3(0.21f, 0.06f, 0.09f), 17, metal);
+            }
+            return root;
+        }
+
         /// <summary>
         /// 규칙대로 모델을 뼈 밑에 놓는다. 크기는 세계 높이 rule.height(유닛), 위치는 뼈 기준 rule.offset(유닛), 회전은 rule.euler.
         /// 모델·뼈가 없으면 null.
@@ -39,10 +81,11 @@ namespace Talehold.View.Main3D
             if (animator == null || ReferenceEquals(art, null) || rule == null || !animator.isHuman) return null;
             var model = art.Find(rule.model);
             var bone = Bone(animator, BoneOf(rule.grip));
-            if (model == null || bone == null) return null;
-            var go = Object.Instantiate(model.prefab, bone);
+            if (bone == null) return null;
+            var go = model == null ? GatherTool(rule.model, bone, art.Find("hand_hammer")?.material) : Object.Instantiate(model.prefab, bone);
+            if (go == null) return null;
             go.name = "Held_" + rule.model;
-            if (model.material != null)
+            if (model?.material != null)
                 foreach (var r in go.GetComponentsInChildren<Renderer>())
                 {
                     var mats = r.sharedMaterials;
@@ -51,14 +94,15 @@ namespace Talehold.View.Main3D
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
             // 쥐는 점(모델 자기 좌표): 회전 없이 세운 상태의 범위에서 비율로 고른다
-            Vector3 gripLocal = Vector3.zero;
+            Vector3 gripLocal = Vector3.zero, spout = Vector3.zero;
             if (rule.HasGrip)
             {
                 go.transform.rotation = Quaternion.identity;
                 go.transform.localScale = Vector3.one;
                 var mb = Bounds(go);
-                var p = new Vector3(Mathf.Lerp(mb.min.x, mb.max.x, rule.gripAt[0]), Mathf.Lerp(mb.min.y, mb.max.y, rule.gripAt[1]), Mathf.Lerp(mb.min.z, mb.max.z, rule.gripAt[2]));
-                gripLocal = go.transform.InverseTransformPoint(p);
+                gripLocal = go.transform.InverseTransformPoint(BoundsPoint(mb, rule.gripAt));
+                if (rule.spoutAt?.Length >= 3)
+                    spout = go.transform.InverseTransformPoint(BoundsPoint(mb, rule.spoutAt));
             }
             // 주먹 쥐기(rule.fist): 자루 축이 손가락과 직각으로 손바닥을 지나고, 날은 엄지 쪽으로 나간다
             Vector3 thumb = Vector3.zero, fingers = Vector3.zero;
@@ -82,6 +126,23 @@ namespace Talehold.View.Main3D
                     g.Local = gripLocal;
                     g.RestPosition = go.transform.localPosition;
                     g.RestRotation = go.transform.localRotation;
+                    if (rule.spoutAt?.Length >= 3)
+                    {
+                        g.Spout = spout;
+                        var shader = Shader.Find("Sprites/Default");
+                        if (shader != null)
+                        {
+                            g.Water = new GameObject("Water stream").AddComponent<LineRenderer>();
+                            g.Water.transform.SetParent(go.transform, false);
+                            g.Water.sharedMaterial = new Material(shader);
+                            g.Water.positionCount = 5;
+                            g.Water.startWidth = 0.025f;
+                            g.Water.endWidth = 0.009f;
+                            g.Water.startColor = new Color(0.55f, 0.8f, 0.94f, 0.85f);
+                            g.Water.endColor = new Color(0.55f, 0.8f, 0.94f, 0.2f);
+                            g.Water.enabled = false;
+                        }
+                    }
                 }
                 return go;
             }
@@ -98,7 +159,7 @@ namespace Talehold.View.Main3D
         /// 양손 연장 겨누기(09-resident-motion-3d 밭 갈기): 동작이 끝난 손 자리에서, 쥐는 점을 grip 손에 두고
         /// 모델 축(rule.axis)이 다른 손(rule.aimAt)을 지나게 돌린다. 매 프레임 동작 평가 뒤(LateUpdate)에 부른다.
         /// </summary>
-        public static void Aim(GameObject held, Animator animator, Main3DConfig.HeldItem rule)
+        public static void Aim(GameObject held, Animator animator, Main3DConfig.HeldItem rule, float? previewPhase = null)
         {
             if (held == null || animator == null || rule == null || !rule.Aims) return;
             var grip = held.GetComponent<HeldGrip>();
@@ -108,25 +169,58 @@ namespace Talehold.View.Main3D
             var basis = animator.transform.parent != null ? animator.transform.parent : animator.transform;
             var front = animator.transform.parent != null ? basis.forward : -basis.forward;
             Vector3 dir;
+            float tilt = 0f;
             if (rule.AimsAtHand)
             {
                 var other = Bone(animator, BoneOf(rule.aimAt));
                 if (other == null) return;
                 dir = other.position - hand.position;
                 var side = Vector3.Cross(Vector3.up, front);
-                if (dir.sqrMagnitude > 1e-6f && Mathf.Abs(Vector3.Dot(dir.normalized, side.normalized)) >= rule.aimMaxSide)
+                if (dir.sqrMagnitude < 1e-6f || dir.y > 0f || Vector3.Dot(dir, front) < 0f ||
+                    Mathf.Abs(Vector3.Dot(dir.normalized, side.normalized)) >= rule.aimMaxSide)
                 {
-                    held.transform.localPosition = grip.RestPosition; // 두 손이 양옆: 한 손으로 든다
-                    held.transform.localRotation = grip.RestRotation;
-                    return;
+                    if (rule.aimDir == null || rule.aimDir.Length < 3)
+                    {
+                        held.transform.localPosition = grip.RestPosition;
+                        held.transform.localRotation = grip.RestRotation;
+                        return;
+                    }
+                    dir = Quaternion.LookRotation(front, Vector3.up) * Direction(rule.aimDir);
                 }
             }
-            else dir = Quaternion.LookRotation(front, Vector3.up) * new Vector3(rule.aimDir[0], rule.aimDir[1], rule.aimDir[2]);
+            else
+            {
+                var aim = Direction(rule.aimDir);
+                if (rule.pourDir?.Length >= 3)
+                {
+                    var state = animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0) : animator.GetCurrentAnimatorStateInfo(0);
+                    float phase = previewPhase ?? Mathf.Repeat(state.normalizedTime, 1f);
+                    tilt = Mathf.SmoothStep(0f, 1f, Mathf.Min(Mathf.InverseLerp(0.2f, 0.4f, phase), Mathf.InverseLerp(0.9f, 0.65f, phase)));
+                    aim = Vector3.Lerp(aim, Direction(rule.pourDir), tilt);
+                }
+                dir = Quaternion.LookRotation(front, Vector3.up) * aim;
+            }
             if (dir.sqrMagnitude < 1e-6f) return;
             held.transform.rotation = AimRotation(dir, front, rule.Axis, rule.Face);
             held.transform.position = hand.position + held.transform.rotation * Vector3.Scale(rule.Offset, Vector3.one)
                 - held.transform.rotation * Vector3.Scale(grip.Local, held.transform.lossyScale);
+
+            if (grip.Water == null) return;
+            grip.Water.enabled = tilt > 0.65f;
+            if (!grip.Water.enabled) return;
+            var nozzle = held.transform.TransformPoint(grip.Spout);
+            for (int i = 0; i < grip.Water.positionCount; i++)
+            {
+                float progress = (float)i / (grip.Water.positionCount - 1);
+                grip.Water.SetPosition(i, nozzle + dir.normalized * (0.3f * progress) +
+                    Vector3.down * (0.5f * progress * progress));
+            }
         }
+
+        static Vector3 BoundsPoint(Bounds bounds, float[] position) =>
+            bounds.min + Vector3.Scale(bounds.size, Direction(position));
+
+        static Vector3 Direction(float[] xyz) => new Vector3(xyz[0], xyz[1], xyz[2]);
 
         static readonly System.Collections.Generic.Dictionary<(Avatar, string), (Vector3 thumb, Vector3 fingers)> _fistAxes =
             new System.Collections.Generic.Dictionary<(Avatar, string), (Vector3, Vector3)>();

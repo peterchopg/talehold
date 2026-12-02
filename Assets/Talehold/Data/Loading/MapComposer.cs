@@ -21,6 +21,7 @@ namespace Talehold.Data
             map.OwnWorkplaces ??= new Dictionary<string, List<int[]>>(map.Workplaces, map.Workplaces.Comparer);
             map.Workplaces = new Dictionary<string, List<int[]>>(map.OwnWorkplaces, map.OwnWorkplaces.Comparer);
 
+            var outdoorPlots = new Dictionary<string, int[]>(StringComparer.Ordinal);
             var buildings = new List<BuildingDef>(map.OwnBuildings);
             var furniture = new List<FurniturePlacementDef>(map.OwnFurniture);
             for (int i = 0; i < map.OwnFurniture.Count; i++) map.OwnFurniture[i].Source ??= "map:" + i;
@@ -34,6 +35,8 @@ namespace Talehold.Data
                     Tile offset = offsetOf?.Invoke(f) ?? default;
                     if (level.Building != null)
                         buildings.Add(Translate(level.Building, f.Id, offset));
+                    else if (f.PlotValid)
+                        outdoorPlots.Add(f.Id, ShiftRect(f.Plot, offset));
                     for (int i = 0; i < level.Furniture.Count; i++)
                     {
                         var p = level.Furniture[i];
@@ -51,6 +54,7 @@ namespace Talehold.Data
                     if (rule == null) continue;
                     furniture.AddRange(DecorPlanner.Plan(b, furniture, map.FurnitureTypes, rule, map.PlacementOverrides, placementError));
                 }
+            map.OutdoorFacilityPlots = outdoorPlots;
             map.Buildings = buildings;
             map.Furniture = furniture;
             // 구역 슬롯: 맵 파일의 슬롯 뒤에 시설 목록 순서대로 레벨의 zoneSlots를 붙인다 (16.5 단계 8c).

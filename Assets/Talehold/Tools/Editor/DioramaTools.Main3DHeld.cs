@@ -29,11 +29,15 @@ namespace Talehold.Tools.Editor
         [MenuItem("Talehold/Main3D/손 도구 점검")]
         public static void HeldCheckMain3D()
         {
-            string outDir = Arg("-heldOut") ?? "Temp/HeldCheck";
+            HeldCheckMain3D(Arg("-heldOut") ?? "Temp/HeldCheck");
+        }
+
+        public static void HeldCheckMain3D(string outDir)
+        {
             // -heldTimes 0.1,0.3 · -heldYaws 200: 찍을 순간(클립 길이 비율)과 방향
             HeldTimes = (Arg("-heldTimes") ?? "0.1,0.35,0.6,0.85").Split(',').Select(float.Parse).ToArray();
             HeldYaws = (Arg("-heldYaws") ?? "200,290").Split(',').Select(float.Parse).ToArray();
-            var motions = (Arg("-heldMotions") ?? "dig,sow,water,harvest").Split(',');
+            var motions = (Arg("-heldMotions") ?? "dig,sow,water,harvest,harvest_pull,practice").Split(',');
             var models = (Arg("-heldModels") ?? "garon,ella,albert").Split(',');
             // -heldAxis "1,0,0;-1,0,0": 첫 모델로 줄마다 축 후보를 바꿔 본다(규칙의 aimDir가 있을 때)
             var axes = Arg("-heldAxis")?.Split(';').Select(a => a.Split(',').Select(float.Parse).ToArray()).ToArray();
@@ -77,7 +81,7 @@ namespace Talehold.Tools.Editor
                 string stateName = Main3DPlan.Lookup(cfg.Clips, motion, cfg.defaultClip);
                 var state = ctrl.layers[0].stateMachine.states.Select(s => s.state).FirstOrDefault(s => s.name == stateName);
                 var clip = state?.motion as AnimationClip;
-                var rule = cfg.HeldOf(motion);
+                var rule = cfg.HeldOf(motion) ?? (motion == "practice" ? cfg.HeldOfItem("sword") : null);
                 log.AppendLine($"{motion}: 상태 {stateName} 클립 {(clip != null ? clip.name : "없음")} 도구 {(rule != null ? rule.model + "@" + rule.grip : "없음")}");
                 if (axes != null && rule != null) { RenderAxes(Path.Combine(outDir, "held_" + motion + ".png"), art, cfg, ctrl, cam, rt, models, clip, state, rule, axes, log); continue; }
                 RenderRows(Path.Combine(outDir, "held_" + motion + ".png"), art, cfg, ctrl, cam, rt, models, Enumerable.Repeat(clip, models.Length).ToArray(), state, rule, log);
@@ -126,7 +130,7 @@ namespace Talehold.Tools.Editor
                     graph.Evaluate();
                     graph.Evaluate(); // 에디터에서 첫 평가는 자세가 안 먹을 때가 있다
                     graph.Destroy();
-                    HeldItems.Aim(held, anim, rule);
+                    HeldItems.Aim(held, anim, rule, t);
                     // 걸어 나가는 동작(루트 이동)은 엉덩이를 가운데로 당겨 화면 안에 둔다
                     root.position = Vector3.zero;
                     var hips = HeldItems.Bone(anim, HumanBodyBones.Hips).position;

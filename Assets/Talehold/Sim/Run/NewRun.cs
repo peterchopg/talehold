@@ -66,7 +66,8 @@ namespace Talehold.Sim.Run
             world.Pipeline.Register(TickStage.ActionProgress, new LifeActionSystem(data, interactions));
             var passive = new Social.PassiveInteractionSystem(data, interactions);
             if (world.Farm != null) world.Farm.Collaboration = passive; // 밭 작업의 협업 계수 (13.5 2026-12-01)
-            world.Pipeline.Register(TickStage.ActionProgress, new ProductionSystem(data, passive)); // 근무 구간 끝의 산출 확정 (13.5)
+            world.Production = new ProductionSystem(data, passive);
+            world.Pipeline.Register(TickStage.ActionProgress, world.Production); // 근무 구간 끝의 산출 확정 (13.5)
             world.Pipeline.Register(TickStage.ActionProgress, new FacilityConstructionSystem(data)); // 행동 진행 끝: 공사·완공 (16.9)
             world.Pipeline.Register(TickStage.Decisions, new DecisionSystem(data, interactions));
             world.Pipeline.Register(TickStage.Thresholds, new Log.ThresholdSystem(data));
@@ -100,6 +101,13 @@ namespace Talehold.Sim.Run
             // 경제 (13): 런 시작 자금과 주민 지갑. 외부에서 들어오는 돈이라 Mint. 지갑은 CharacterId 순, Generation 스트림.
             var economy = new EconomyState(data.Economy, data.Balance.Log, job => data.Job(job)?.Kind);
             world.AttachEconomy(economy);
+            if (data.Economy.TimberSearch != null)
+                world.Timber = new TimberSearch(world, data);
+            if (data.Economy.OutdoorGathering != null)
+            {
+                world.Outdoor = new OutdoorGathering(world, data);
+                world.Pipeline.Register(TickStage.ActionProgress, world.Outdoor);
+            }
             ClearSceneryCommand.Register(world, data.Economy);
             int treasury = world.Options.TestWorkTicks > 0 ? Math.Max(10000, data.Economy.StartTreasury) : data.Economy.StartTreasury;
             economy.Mint(economy.Treasury, treasury);

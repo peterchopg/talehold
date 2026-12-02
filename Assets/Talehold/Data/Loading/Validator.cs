@@ -1104,6 +1104,24 @@ namespace Talehold.Data
                     errors.Add(new DataError(src, "crops: expected unique crop IDs, valid season windows, growth, moisture, yield and seed stock"));
             if (e.TreeClearMaterial < 0 || e.RockClearMaterial < 0)
                 errors.Add(new DataError(src, "treeClearMaterial 및 rockClearMaterial은 0 이상이어야 합니다"));
+            if (e.OutdoorGathering is OutdoorGatheringDef outdoor && (outdoor.ChopMinutes <= 0 || outdoor.MineMinutes <= 0))
+                errors.Add(new DataError(src, "outdoorGathering 작업 시간은 양수여야 합니다"));
+            if (e.TimberSearch is TimberSearchDef search &&
+                (search.Minutes <= 0 || !(search.Chance >= 0f && search.Chance <= 1f) || search.FoodBonus <= 0 || search.MaterialBonus <= 0))
+                errors.Add(new DataError(src, "timberSearch의 시간·용량 보너스는 양수, 확률은 0~1이어야 합니다"));
+            if (e.TimberSearch?.Herbs is HerbSearchDef herbs)
+            {
+                if (herbs.Minutes <= 0 || herbs.Capacity <= 0 || !(herbs.Chance >= 0f && herbs.Chance <= 1f) ||
+                    !(herbs.TreatmentFactor > 0f && herbs.TreatmentFactor < 1f) || herbs.Sites == null || herbs.Sites.Count == 0)
+                    errors.Add(new DataError(src, "timberSearch.herbs의 시간·재고·확률·치료 배율·장소를 확인하세요"));
+                else foreach (var site in herbs.Sites)
+                {
+                    var map = data.Map(site.Key);
+                    if (map?.Grid == null || site.Value == null || site.Value.Count == 0 ||
+                        site.Value.Any(p => p?.Length != 2 || !map.Grid.IsWalkable(Tile.From(p))))
+                        errors.Add(new DataError(src, $"약초숲 후보가 걸을 수 있는 칸이 아닙니다: {site.Key}"));
+                }
+            }
             if (e.StartTreasury < 0) errors.Add(new DataError(src, "startTreasury는 0 이상이어야 합니다"));
             if (e.StartWallet == null || e.StartWallet.Min < 0 || e.StartWallet.Max < e.StartWallet.Min)
                 errors.Add(new DataError(src, "startWallet은 0 ≤ min ≤ max여야 합니다"));

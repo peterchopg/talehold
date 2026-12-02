@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Talehold.Data;
 using Talehold.Sim.AI;
 using Talehold.Sim.Core;
 using Talehold.Sim.Fortress;
@@ -180,6 +181,7 @@ namespace Talehold.View.Main3D
                 _cam.Yaw = _startYaw; // 메뉴 동안 돈 각도를 되돌린다
                 var spawn = world.Map.Def.Spawn ?? new[] { world.Map.Grid.Width / 2, world.Map.Grid.Height / 2 };
                 _cam.Target = World3D.World3dPlan.ToWorld(spawn[0], spawn[1]);
+                _map.Rebuild(world.Map.Def, data.Balance.PlaceholderArt, data.Balance.World3d);
             }
 
             // 게임 화면 안 배치 편집(09 9.0.12, 에디터 Play 전용, F2)
@@ -425,6 +427,20 @@ namespace Talehold.View.Main3D
             }
         }
 
+        string ConstructionAt(Talehold.Data.Tile tile)
+        {
+            var facilities = _runner.World.Map.Facilities;
+            foreach (var site in facilities.Queue)
+            {
+                var entry = facilities.Find(site.Def.Id);
+                var rect = ConstructionSite.TargetRect(site, entry);
+                if (rect != null && tile.X >= rect[0] && tile.X < rect[0] + rect[2] &&
+                    tile.Y >= rect[1] && tile.Y < rect[1] + rect[3])
+                    return site.Def.Id;
+            }
+            return null;
+        }
+
         /// <summary>시설 건물 바닥 가운데(월드). 자동 캡처가 카메라를 옮길 때 쓴다.</summary>
         public Vector3? FacilityCenter(string place)
         {
@@ -502,9 +518,21 @@ namespace Talehold.View.Main3D
             {
                 _markers.Selected = _residents.Pick(screen);
                 // 주민이 아니면 건물(07 7.3 Main3D 2층 시설), 그것도 아니면 자원
-                string place = !_markers.Selected.HasValue && tile.HasValue ? _map.PlaceAt(tile.Value) : null;
+                var farm = _runner.World.Farm;
+                Tile? plot = null;
+                string place = null;
+                if (!_markers.Selected.HasValue && tile is Tile clicked)
+                {
+                    place = ConstructionAt(clicked);
+                    if (place == null && farm?.PlotAt(_runner.World, clicked) != null)
+                    {
+                        place = farm.Place;
+                        plot = clicked;
+                    }
+                    place ??= _map.PlaceAt(clicked);
+                }
                 bool facility = place != null && _runner.World.Map.Facilities.Find(place) != null;
-                _hud.SelectFacility(facility ? place : null);
+                _hud.SelectFacility(facility ? place : null, plot);
                 bool scenery = !_markers.Selected.HasValue && !facility && tile.HasValue && _runner.World.Map.ResourceAt(tile.Value) != null;
                 _hud.SelectScenery(scenery ? tile : null);
             }

@@ -3,7 +3,10 @@ using System.Globalization;
 using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Core;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Economy;
 using Talehold.Sim.Fortress;
+using Talehold.Sim.Run;
 using Talehold.View.Fortress;
 using Talehold.View.Portraits;
 using UnityEngine;
@@ -20,6 +23,8 @@ namespace Talehold.View.Ui
         const int MaxFacilityFaces = 4;
 
         string _facility;
+        Tile? _farmTile;
+        string _fChainTip;
         RectTransform _fCard, _fWarn, _fFaceRow;
         Text _fGlyph, _fName, _fSub, _fDesc, _fChain, _fWorkers, _fWarnText, _fFoot, _fOrderLabel;
         Button _fOrder;
@@ -31,13 +36,17 @@ namespace Talehold.View.Ui
         public string SelectedFacility => _facility;
 
         /// <summary>시설을 고른다(null이면 푼다). 주민·자원 선택은 풀린다.</summary>
-        public void SelectFacility(string id)
+        public void SelectFacility(string id) => SelectFacility(id, null);
+
+        public void SelectFacility(string id, Tile? farmTile)
         {
             if (id != null && _runner.World.Map?.Facilities.Find(id) == null) id = null;
             if (id != null) { _markers.Selected = null; SelectScenery(null); }
-            if (_facility == id) return;
+            bool changed = _facility != id;
+            if (!changed && _farmTile == farmTile) return;
+            _farmTile = id == null ? null : farmTile;
             _facility = id;
-            OnFacilitySelection?.Invoke(id);
+            if (changed) OnFacilitySelection?.Invoke(id);
             Refresh(true);
         }
 
@@ -73,6 +82,7 @@ namespace Talehold.View.Ui
             _fChain = UiKit.Text(inner, "Chain", 17, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
             _fChain.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 118), new Vector2(CardW - 40, 30));
             _fChain.font = UiTheme.TitleFont;
+            HudTip.On(_fChain, () => _fChainTip);
             UiKit.Image(inner, "Rule", UiTheme.Rule, Color.white, false).rectTransform
                 .Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 152), new Vector2(CardW - 60, 4));
 
@@ -125,12 +135,12 @@ namespace Talehold.View.Ui
 
         void RefreshFacilityCard(World world)
         {
-            if (_markers.Selected.HasValue && _facility != null) { _facility = null; OnFacilitySelection?.Invoke(null); }
+            if (_markers.Selected.HasValue && _facility != null) { _facility = null; _farmTile = null; OnFacilitySelection?.Invoke(null); }
             var entry = _facility == null ? null : world.Map?.Facilities.Find(_facility);
             _fCard.gameObject.SetActive(entry != null);
             if (entry == null) return;
             var s = _data.Strings;
-            var row = FacilityBoardModel.Rows(world).FirstOrDefault(r => r.Def.Id == entry.Def.Id);
+            var row = FacilityBoardModel.Rows(world, _data).FirstOrDefault(r => r.Def.Id == entry.Def.Id);
             string name = FacilityOrders.PlaceName(_data, entry.Def.Id);
             _fGlyph.text = name.Substring(0, 1);
             _fName.text = name;
@@ -152,6 +162,27 @@ namespace Talehold.View.Ui
             var area = FacilityArea?.Invoke(entry.Def.Id);
             var present = world.Characters.Present().ToList();
             var workers = present.Where(c => c.JobId != null && jobs.Any(j => j.Id == c.JobId)).OrderBy(c => c.Id.Value).ToList();
+            _fChainTip = null;
+            if (entry.Level > 0 && world.Farm?.Place == entry.Def.Id)
+                RefreshFarmStatus(world, world.Farm);
+            else if (entry.Level > 0 && output != null && !output.RequiresOrder && world.Production != null)
+            {
+                _fChainTip = s.Get("hud.work.production_base", _fChain.text);
+                _fChain.text = s.Get("hud.work.production_idle");
+                if (world.Run.Phase == RunPhase.Life && world.Options.TestWorkTicks == 0)
+                {
+                    float total = 0f;
+                    foreach (var worker in workers)
+                    {
+                        var job = world.Production.OutputJob(world, worker);
+                        if (job?.Output.Item == output.Item && worker.Status == CharacterStatus.Active && worker.Activity == Activity.Working)
+                            total += world.Production.CurrentRate(world, worker, job).Rate;
+                    }
+                    if (total > 0f) _fChain.text = s.Get("hud.work.rate", Item(output.Item), Factor(total));
+                }
+            }
+            else if (output?.RequiresOrder == true)
+                _fChain.text = s.Get("hud.work.production_order");
             int inside = area.HasValue ? present.Count(c => area.Value.Contains(new Vector2Int(c.Position.X, c.Position.Y))) : 0;
             _fWorkers.text = jobs.Count > 0 ? s.Get("hud.fac.workers", workers.Count.ToString(), inside.ToString()) : s.Get("hud.fac.no_workers_job", inside.ToString());
             _fFaceIds.Clear();
@@ -170,8 +201,8 @@ namespace Talehold.View.Ui
             _fFaceRow.gameObject.SetActive(hasFaces);
 
             // 경고 한 줄
-            string warn = world.DamagedFacilities.Contains(entry.Def.Id) ? s.Get("hud.fac.warn.damaged")
-                : row?.Building != null ? s.Get("hud.fac.warn.building", row.Building.Value.ToString(), row.Progress.ToString()) + StallWhy(world, entry.Def.Id)
+            string warn = row?.Building != null ? row.WorkSummary
+                : world.DamagedFacilities.Contains(entry.Def.Id) ? s.Get("hud.fac.warn.damaged")
                 : row?.Blocked != null && row.NextCost != null ? s.Get(row.Blocked) // 막힌 강화·짓기의 이유: 회색 단추 바로 위 (07 시설 카드)
                 : jobs.Count > 0 && workers.Count == 0 && entry.Level > 0 ? s.Get("hud.fac.warn.no_workers")
                 : entry.TurnedAwayCount > 0 ? s.Get("hud.fac.warn.turned_away", entry.TurnedAwayCount.ToString())
@@ -198,7 +229,47 @@ namespace Talehold.View.Ui
                 _fOrderLabel.color = UiTheme.InkMuted;
             }
             _fFoot.text = output == null || effects == s.Get("hud.fac.no_effects") ? "" : effects;
+            if (entry.Level > 0 && entry.Def.Id == _data.Balance.Treatment.Place && world.Timber?.HerbOption != null)
+                _fFoot.text = s.Get("facilities.herb_stock", world.Timber.HerbStock.ToString(), world.Timber.HerbOption.Capacity.ToString());
+            if (row?.Building == null && entry.Def.Demand is FacilityDemandDef demand)
+            {
+                if (entry.BusyDays > 0)
+                    _fFoot.text = s.Get("hud.work.demand_grow", entry.BusyDays.ToString(), demand.GrowDays.ToString());
+                else if (entry.QuietDays > 0)
+                    _fFoot.text = s.Get("hud.work.demand_shrink", entry.QuietDays.ToString(), demand.ShrinkDays.ToString());
+            }
             _fCard.sizeDelta = new Vector2(CardW, CardH - shift);
+        }
+
+        void RefreshFarmStatus(World world, FarmSystem farm)
+        {
+            var s = _data.Strings;
+            int growing = 0, dry = 0, ripe = 0;
+            foreach (var p in farm.Plots.Values)
+            {
+                if (p.Soil != FarmSoil.Planted) continue;
+                if (farm.GrowthFraction(world, p) >= 1f) ripe++;
+                else if (p.Moisture <= 0) dry++;
+                else growing++;
+            }
+            string summary = s.Get("hud.work.farm_overview", growing.ToString(), dry.ToString(), ripe.ToString());
+            _fChain.text = summary;
+            if (_farmTile is not Tile tile) return;
+            var plot = farm.PlotAt(world, tile);
+            if (plot == null) return;
+            _fChainTip = summary;
+            if (plot.Soil != FarmSoil.Planted)
+            {
+                _fChain.text = s.Get("hud.work.plot." + plot.Soil);
+                return;
+            }
+
+            string crop = s.Get("farm.crop." + plot.Crop);
+            int required = farm.GrowthMinutes(world, plot);
+            _fChain.text = s.Get("hud.work.plot_growth", crop, plot.Growth.ToString(), required.ToString());
+            _fDesc.text = plot.Growth >= required
+                ? s.Get(world.Haul?.Full(world, farm.Place) == true ? "hud.work.plot_pile_full" : "hud.work.plot_ready")
+                : plot.Moisture <= 0 ? s.Get("hud.work.plot_dry") : s.Get("hud.work.plot_water", plot.Moisture.ToString());
         }
 
         /// <summary>
@@ -223,9 +294,7 @@ namespace Talehold.View.Ui
             return "";
         }
 
-        string StallWhy(World world, string facility) => StallWhy(world, _data, facility);
-
-        /// <summary>
+            /// <summary>
         /// 효과가 없는 단계의 쓰임: 앉는 자리가 있는 가구 수와 다음 단계의 수 ("허수아비 5→8개"). 없으면 null (07 시설 카드 효과 줄).
         /// </summary>
         public static string FurnitureText(GameData data, FacilityDef def, int levelNo)

@@ -31,7 +31,7 @@
   },
   {
     "id": "L2_Train", "motionFrom": "trainSkill", "category": "life", "base": 45, "minCommitMinutes": 60, "labelKey": "action.train",
-    "exec": { "kind": "stay", "place": "training_ground", "activity": "Training", "tool": "sword" },
+    "exec": { "kind": "stay", "place": "training_ground", "activity": "Training", "tool": "sword", "requireTool": true },
     "gate": ["self.training != '' || self.hasPassion", "facilityOpen('training_ground')"],
     "considerations": [
       { "input": "schedule.train", "curve": "linear" },
@@ -142,7 +142,7 @@
   },
   {
     "id": "L14_Practice", "motionFrom": "trainSkill", "category": "life", "base": 35, "minCommitMinutes": 60, "labelKey": "action.practice",
-    "exec": { "kind": "stay", "place": "training_ground", "activity": "Training", "tool": "sword" },
+    "exec": { "kind": "stay", "place": "training_ground", "activity": "Training", "tool": "sword", "requireTool": true },
     "gate": ["motive(self, 'shame') >= 30", "facilityOpen('training_ground')"],
     "considerations": [
       { "input": "self.motive", "arg": "shame", "curve": "linear" },

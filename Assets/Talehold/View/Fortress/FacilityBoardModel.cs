@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Globalization;
+using Talehold.Sim.Run;
 using Talehold.Data;
 using Talehold.Sim.Core;
 using Talehold.Sim.Economy;
@@ -17,6 +19,7 @@ namespace Talehold.View.Fortress
         public int? Building { get; set; }
         /// <summary>공사 진행 0~100.</summary>
         public int Progress { get; set; }
+        public string WorkSummary { get; set; }
         /// <summary>보낼 명령: 레벨 0이면 짓기, 아니면 강화. 최고 레벨·수요 성장만이면 null.</summary>
         public bool? Build { get; set; }
         /// <summary>다음 레벨 비용. 없으면 null.</summary>
@@ -50,23 +53,24 @@ namespace Talehold.View.Fortress
         }
 
         /// <summary>facilities.json 순서. 지어진 시설이 먼저, 그다음 빈 부지.</summary>
-        public static List<FacilityRow> Rows(World world)
+        public static List<FacilityRow> Rows(World world, GameData data = null)
         {
             var facilities = world.Map?.Facilities;
             if (facilities == null) return new List<FacilityRow>();
             return facilities.All
                 .Select((e, i) => (e, i))
                 .OrderBy(p => p.e.Level >= 1 ? 0 : 1).ThenBy(p => p.i)
-                .Select(p => Row(world, p.e)).ToList();
+                .Select(p => Row(world, p.e, data)).ToList();
         }
 
-        static FacilityRow Row(World world, FacilityLevels.Entry e)
+        static FacilityRow Row(World world, FacilityLevels.Entry e, GameData data)
         {
             var row = new FacilityRow { Def = e.Def, Level = e.Level, MaxLevel = e.Def.Levels.Count };
             var site = world.Map.Facilities.Pending(e.Def.Id);
             if (site != null)
             {
                 row.Building = site.TargetLevel;
+                if (data != null) row.WorkSummary = WorkSummary(world, data, site);
                 row.Progress = site.RequiredMinutes <= 0 ? 100 : (int)System.Math.Min(100f, site.WorkMinutes * 100f / site.RequiredMinutes);
             }
             var next = e.Def.Level(e.Level + 1);
@@ -79,6 +83,41 @@ namespace Talehold.View.Fortress
                     (row.Blocked != null && ConstructionSite.Obstructed(world.Map, e, e.Level + 1)));
             }
             return row;
+        }
+
+        static string WorkSummary(World world, GameData data, FacilityLevels.Construction site)
+        {
+            var strings = data.Strings;
+            var (workers, rate) = FacilityConstructionSystem.WorkRate(world, data, site);
+            bool testSpeed = world.Options.TestWorkTicks > 0;
+            string work = strings.Get("facilities.work_amount",
+                site.WorkMinutes.ToString("0.#", CultureInfo.InvariantCulture), site.RequiredMinutes.ToString());
+            string status;
+            if (world.Map.Facilities.Queue[0] != site)
+                status = strings.Get("facilities.work_queued");
+            else if (world.Run.Phase != RunPhase.Life)
+                status = strings.Get("facilities.work_phase");
+            else if (!testSpeed && site.WaitingMaterial)
+                status = strings.Get("facilities.work_material", site.MaterialDelivered.ToString(), site.MaterialNeeded.ToString());
+            else if (rate <= 0f)
+                status = strings.Get("facilities.work_no_workers");
+            else
+            {
+                status = testSpeed ? strings.Get("facilities.work_test_speed") : strings.Get("facilities.work_speed",
+                    workers.ToString(), (rate * SimClock.MinutesPerHour).ToString("0.#", CultureInfo.InvariantCulture));
+                if (!testSpeed && site.MaterialDelivered < site.MaterialNeeded)
+                    status += " · " + strings.Get("facilities.work_material_incoming", site.MaterialDelivered.ToString(), site.MaterialNeeded.ToString());
+                else
+                {
+                    double minutes = System.Math.Max(0d, System.Math.Ceiling((site.RequiredMinutes - site.WorkMinutes) / (double)rate));
+                    double hours = System.Math.Floor(minutes / SimClock.MinutesPerHour);
+                    string time = hours > 0
+                        ? strings.Get("facilities.work_hours_minutes", hours.ToString("0"), (minutes % SimClock.MinutesPerHour).ToString("0"))
+                        : strings.Get("facilities.work_minutes", minutes.ToString("0"));
+                    status += " · " + strings.Get("facilities.work_eta", time);
+                }
+            }
+            return work + "\n" + status;
         }
 
         /// <summary>
@@ -132,7 +171,7 @@ namespace Talehold.View.Fortress
 
         /// <summary>판을 다시 지을지 정하는 열쇠.</summary>
         public static string Signature(IReadOnlyList<FacilityRow> rows, string status) =>
-            string.Join(";", rows.Select(r => r.Def.Id + "=" + r.Level + "/" + (r.Building?.ToString() ?? "-") + "/" + r.Progress + "/" + (r.Blocked ?? "ok") + "/" + r.SiteObstructed))
+            string.Join(";", rows.Select(r => r.Def.Id + "=" + r.Level + "/" + (r.Building?.ToString() ?? "-") + "/" + r.Progress + "/" + (r.Blocked ?? "ok") + "/" + r.SiteObstructed + "/" + r.WorkSummary))
             + "|" + status;
     }
 }
