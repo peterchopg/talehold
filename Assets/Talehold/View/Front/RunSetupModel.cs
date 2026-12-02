@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Talehold.Data;
+using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Log;
 using Talehold.Sim.Run;
@@ -110,6 +111,23 @@ namespace Talehold.View.Front
 
         /// <summary>미리보기와 [부임한다]가 함께 쓰는 세계 (22.6 구현 규칙).</summary>
         public World Build(RunPhase phase) => NewRun.Create(_data, RunSeed, Map, phase, Campaign?.Id, Options());
+
+        /// <summary>
+        /// 일터가 없어 시작 직무가 기본 일로 바뀐 사람이면 원래 직무(원형의 기본 직무), 아니면 null (02 2.5, 22.6).
+        /// </summary>
+        public static string OriginalJobIfReplaced(GameData data, Character c)
+        {
+            string original = data.Archetypes.Find(a => a.Id == c.ArchetypeId)?.DefaultJob;
+            return original != null && original != c.JobId && data.Job(c.JobId ?? JobKinds.None)?.Basic == true ? original : null;
+        }
+
+        /// <summary>미리보기 세계에서 이 사람이 근거가 되어 열린 시설 이름 (23.5 FacilityUnlocked의 주어, 22.6 카드).</summary>
+        public static List<string> Unlocks(GameData data, World world, CharacterId who) =>
+            world.Log.Permanent.Concat(world.Log.Volatile)
+                .Where(e => e.SubType == Talehold.Sim.Fortress.FacilityUnlockSystem.UnlockedKind && e.Actors != null && e.Actors.Contains(who))
+                .OrderBy(e => e.Id.Value)
+                .Select(e => e.TextArgs.Count > 0 ? e.TextArgs[e.TextArgs.Count - 1] : "")
+                .Where(n => n.Length > 0).Distinct().ToList();
 
         /// <summary>시작 관계 쌍 (05 5.2 시작 템플릿): 런 생성 때 남은 Backstory 사실. (가, 나, 문구 키)</summary>
         public static List<(CharacterId A, CharacterId B, string TextKey)> StartingPairs(World world) =>

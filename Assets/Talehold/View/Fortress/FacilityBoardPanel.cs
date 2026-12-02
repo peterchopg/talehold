@@ -31,6 +31,8 @@ namespace Talehold.View.Fortress
         bool _placementMove;
         Tile? _anchor;
         bool _placementBlocked;
+        /// <summary>비축 구매 버튼 한 번에 사는 자재 수.</summary>
+        const int BuyBatch = 10;
         public System.Action<IReadOnlyList<Tile>, bool> PlacementPreview { private get; set; }
         public System.Func<Tile> PlacementCenter { private get; set; }
         public System.Action<Tile> FocusPlacement { private get; set; }
@@ -119,6 +121,7 @@ namespace Talehold.View.Fortress
             string status = _error ?? (_sent.Count > 0 ? _data.Strings.Get("facilities.sent") : _data.Strings.Get("facilities.hint"));
             string sig = FacilityBoardModel.Signature(rows, status) + "|" + Mathf.RoundToInt(_root.rect.height);
             if (world.Farm != null) sig += "|" + ShownFarmPreference(world) + "|" + FarmInfo(world);
+            if (world.Economy != null) sig += "|m" + world.Economy.Market.Stock(ItemIds.Material) + "/" + world.Economy.Stockpile.Material; // 비축 구매 버튼
             if (sig == _sig && _panel != null) return;
             Remove();
             _panel = BuildPanel(world, rows, status, _error != null);
@@ -157,6 +160,13 @@ namespace Talehold.View.Fortress
             UiKit.Button(head, "Close", Close, out var closeLabel, 16)
                 .GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(84, 30));
             closeLabel.text = s.Get("jobs.close");
+            // 비축 구매 (13.9 OrderStockpile, 23.10 단계 10): 시장의 자재를 한 번에 BuyBatch만큼(있는 만큼) 사서 창고로
+            int market = world.Economy?.Market.Stock(ItemIds.Material) ?? 0;
+            int batch = Mathf.Min(BuyBatch, market);
+            var buy = UiKit.Button(head, "BuyMaterial", () => { if (batch > 0) Order(world, new OrderStockpileCommand(ItemIds.Material, batch)); }, out var buyLabel, 15);
+            buy.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-100, 0), new Vector2(220, 30));
+            buyLabel.text = batch > 0 ? s.Get("facilities.buy_material", batch.ToString(), (batch * world.Economy.Price(world, ItemIds.Material)).ToString()) : s.Get("facilities.buy_material_none");
+            buy.interactable = batch > 0 && StockpileOrders.Check(world, ItemIds.Material, batch) == null;
 
             float w = Width - Pad * 2f;
             float y = HeaderHeight + Gap;
@@ -262,8 +272,7 @@ namespace Talehold.View.Fortress
 
         void StartMove(World world, FacilityLevels.Entry entry)
         {
-            var template = entry.Def.Level(entry.Level).Building;
-            var r = MapComposer.ShiftRect(template.Rect, entry.Offset);
+            var r = MapComposer.ShiftRect(ConstructionSite.ShapeRect(entry.Def, entry.Level), entry.Offset); // 건물 없는 시설은 부지 견본
             _placementId = entry.Def.Id;
             _placementBuild = false;
             _placementMove = true;

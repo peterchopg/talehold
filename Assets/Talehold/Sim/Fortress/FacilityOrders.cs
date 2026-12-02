@@ -102,7 +102,7 @@ namespace Talehold.Sim.Fortress
             if (entry == null) return "err.unknown_facility";
             if (entry.Def.Fixed || !ConstructionSite.CanRelocate(map, entry)) return "err.facility_fixed";
             if (map.Facilities.Pending(facilityId) != null) return "err.under_construction";
-            var template = entry.Def.Level(entry.Level).Building;
+            var template = ConstructionSite.ShapeRect(entry.Def, entry.Level); // 건물이 없으면 부지 견본
             if (AnchorFits(map, template, anchor) && ConstructionSite.OffsetFor(template, anchor) == entry.Offset)
                 return "err.same_location";
             if (!AnchorFits(map, template, anchor) || ConstructionSite.Obstructed(map, entry, entry.Level, anchor))
@@ -122,8 +122,8 @@ namespace Talehold.Sim.Fortress
             if (error != null) return CommandResult.Reject(error);
             var facilities = world.Map.Facilities;
             var entry = facilities.Find(cmd.Facility);
-            var template = entry.Def.Level(entry.Level).Building;
-            var origin = MapComposer.ShiftRect(template.Rect, entry.Offset);
+            var template = ConstructionSite.ShapeRect(entry.Def, entry.Level);
+            var origin = MapComposer.ShiftRect(template, entry.Offset);
             var offset = ConstructionSite.OffsetFor(template, cmd.Anchor);
             var fact = world.Log.Record(world.Clock.Tick, LogType.Economy, "FacilityMoveOrdered", 2, null,
                 new[] { new CauseCandidate(world.CommandFact(cmd), CauseKind.Command, 1f) },

@@ -16,8 +16,9 @@ namespace Talehold.Sim.Fortress
 
         public static bool CanRelocate(FortressMap map, FacilityLevels.Entry entry)
         {
-            var building = entry?.Def.Level(entry.Level)?.Building;
-            return building?.Valid == true && !map.Def.Keep.Area.Any(p => building.Contains(Tile.From(p)));
+            if (entry == null || entry.Level <= 0 || entry.Def.Fixed) return false;
+            var shape = MapComposer.ShiftRect(ShapeRect(entry.Def, entry.Level), entry.Offset); // 건물이 없으면 부지 견본 (23.10 단계 10)
+            return shape != null && !map.Def.Keep.Area.Any(p => Tiles(shape).Contains(Tile.From(p)));
         }
 
         public static Tile OffsetFor(BuildingDef template, Tile anchor) =>

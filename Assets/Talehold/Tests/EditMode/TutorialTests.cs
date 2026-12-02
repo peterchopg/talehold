@@ -71,14 +71,15 @@ namespace Talehold.Tests
             var w = NewWorld(true);
             RunUntil(w, 1, 8);
             var first = Guides(w);
-            Assert.AreEqual(1, first.Count);
+            Assert.AreEqual(2, first.Count, "환영, 그리고 07:00 첫 짓기 안내 (22.7)");
             Assert.AreEqual("guide_welcome", first[0].SubType);
+            Assert.AreEqual("guide_first_build", first[1].SubType);
             Assert.AreEqual((long)_data.Balance.StartHour * SimClock.MinutesPerHour + 1, first[0].Tick, "시작 직후 첫 틱 (1일 06:01)");
             Assert.AreEqual("adjutant.guide_welcome", first[0].TextKey);
 
             RunUntil(w, 2, 10);
             // 관계 안내(guide_relation)는 첫 모욕 사실에 따라 뜨므로 시각이 정해져 있지 않다. 시간표 안내만 순서를 본다.
-            CollectionAssert.AreEqual(new[] { "guide_welcome", "guide_why", "guide_inbox" }, Guides(w).Select(e => e.SubType).Where(id => id != "guide_relation").ToArray());
+            CollectionAssert.AreEqual(new[] { "guide_welcome", "guide_first_build", "guide_why", "guide_inbox" }, Guides(w).Select(e => e.SubType).Where(id => id != "guide_relation").ToArray());
         }
 
         [Test]

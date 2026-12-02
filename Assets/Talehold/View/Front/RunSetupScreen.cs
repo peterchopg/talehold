@@ -174,6 +174,8 @@ namespace Talehold.View.Front
             string race = _data.Races.Find(r => r.Id == c.RaceId)?.Name ?? c.RaceId;
             string age = _data.Ages.Find(a => a.Id == c.AgeId)?.Name ?? c.AgeId;
             string job = c.JobId == null ? S.Get("info.no_job") : _data.Job(c.JobId)?.Name ?? c.JobId;
+            string original = RunSetupModel.OriginalJobIfReplaced(_data, c);
+            if (original != null) job = S.Get("front.setup.card.replaced", job, _data.Job(original)?.Name ?? original); // 일터가 없어 기본 일로 시작 (02 2.5)
             var meta = UiKit.Text(card, "Meta", 16, UiTheme.InkMuted, TextAnchor.UpperLeft);
             meta.text = S.Get("front.setup.card.meta", race, age, job) + "\n" + S.Get("front.setup.card.potential", S.Get("front.potential." + c.Potential));
             meta.rectTransform.Place(new Vector2(0, 1), new Vector2(130, -54), new Vector2(165, 64));
@@ -186,8 +188,12 @@ namespace Talehold.View.Front
 
             var ties = pairs.Where(p => p.A == c.Id || p.B == c.Id)
                 .Select(p => S.Get("front.setup.pair." + Template(p.TextKey)) + ": " + Name(world, p.A == c.Id ? p.B : p.A)).ToList();
+            var opens = RunSetupModel.Unlocks(_data, world, c.Id);
+            if (opens.Count > 0) // 이 사람이 여는 시설 (22.6, 23.5)
+                ties.Add("<color=#" + ColorUtility.ToHtmlStringRGB(UiTheme.Ink) + ">" + S.Get("front.setup.card.unlocks", string.Join(" · ", opens)) + "</color>");
             var tie = UiKit.Text(card, "Ties", 16, UiTheme.Bad, TextAnchor.UpperLeft, FontStyle.Bold);
             tie.text = string.Join("\n", ties);
+            tie.resizeTextForBestFit = true; tie.resizeTextMinSize = 11; tie.resizeTextMaxSize = 16;
             tie.rectTransform.Place(new Vector2(0, 1), new Vector2(14, -176), new Vector2(w - 28, 40));
 
             var b = Btn(card, S.Get("front.setup.reroll"), () => { if (_model.Reroll(index)) Refresh(); }, new Vector2(0, 12), new Vector2(w - 40, 40), new Vector2(0.5f, 0), 18);
