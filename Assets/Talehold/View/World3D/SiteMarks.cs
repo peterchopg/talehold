@@ -58,14 +58,24 @@ namespace Talehold.View.World3D
             }
             // 빈 부지(레벨 0, 공사 줄에 없음): 부지 가운데에 말뚝 표지판
             if (!string.IsNullOrEmpty(look.Sign))
+            {
+                // 자유 배치된 야외 시설은 Buildings에 없으므로 실제 시설·공사 모양도 본다.
+                var occupied = new HashSet<SimTile>();
+                foreach (var e in map.Facilities.All)
+                    if (e.Level > 0)
+                        occupied.UnionWith(ConstructionSite.Tiles(MapComposer.ShiftRect(ConstructionSite.ShapeRect(e.Def, e.Level), e.Offset)));
+                foreach (var site in map.Facilities.Queue)
+                    occupied.UnionWith(ConstructionSite.Tiles(ConstructionSite.TargetRect(site, map.Facilities.Find(site.Def.Id))));
+
                 foreach (var e in map.Facilities.All)
                 {
                     var p = e.Def.Plot;
                     if (e.Level >= 1 || map.Facilities.Pending(e.Def.Id) != null || p == null || p.Length != 4) continue;
                     var center = new SimTile(p[0] + p[2] / 2, p[1] + p[3] / 2);
-                    if (map.Grid.IsWalkable(center) && !map.Def.Buildings.Any(b => b.Contains(center)))
+                    if (!occupied.Contains(center) && map.Grid.IsWalkable(center) && !map.Def.Buildings.Any(b => b.Contains(center)))
                         marks.Props.Add((center, look.Sign));
                 }
+            }
             return marks;
 
             void AddMarker(SimTile? t, string sprite)

@@ -43,7 +43,7 @@ namespace Talehold.Tests
                 CollectionAssert.Contains(places, p, "막힌 칸 덩어리 → 가장 가까운 작업장");
             Assert.IsTrue(layout.Buildings.All(b => b.tiles.All(t => !Map.Grid.IsWalkable(t))));
             Assert.IsNotEmpty(layout.Field, "농장 밭");
-            Assert.IsFalse(layout.Field.Overlaps(layout.Path), "길은 밭이 아니다");
+            Assert.IsFalse(layout.Props.Any(p => p.Kind == "fence" && layout.Path.Contains(p.Tile)), "길 위에는 울타리를 세우지 않는다");
         }
 
         [Test]
@@ -51,7 +51,8 @@ namespace Talehold.Tests
         {
             var layout = MapScenery.Analyze(Map, _data.Balance.PlaceholderArt);
             Assert.IsTrue(layout.Path.Contains(SimTile.From(Map.Spawn)));
-            foreach (var kv in Map.Workplaces)
+            foreach (var kv in Map.Workplaces.Where(kv => kv.Key != "farm" && kv.Key != "training_ground" ||
+                Map.OutdoorFacilityPlots.ContainsKey(kv.Key)))
                 Assert.IsTrue(layout.Path.Contains(SimTile.From(kv.Value[0])), kv.Key);
             Assert.IsTrue(Map.GatePassage.Any(g => layout.Path.Contains(SimTile.From(g))), "성문에서 시작");
 

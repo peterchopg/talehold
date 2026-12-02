@@ -99,6 +99,8 @@ namespace Talehold.Data
     {
         public FarmBalance Farm { get; set; } = new FarmBalance();
         public List<CropDef> Crops { get; set; } = new List<CropDef>();
+        public TimberSearchDef TimberSearch { get; set; }
+        public OutdoorGatheringDef OutdoorGathering { get; set; }
         public int TreeClearMaterial { get; set; }
         public int RockClearMaterial { get; set; }
 
@@ -136,6 +138,30 @@ namespace Talehold.Data
         public BrokeDef Broke { get; set; } = new BrokeDef();
         /// <summary>장터 1 (13.6 장터 단계 15): 좌판 주인·저녁 장·재료 장보기.</summary>
         public StallsDef Stalls { get; set; } = new StallsDef();
+    }
+
+    public sealed class OutdoorGatheringDef
+    {
+        public int ChopMinutes { get; set; }
+        public int MineMinutes { get; set; }
+    }
+
+    public sealed class TimberSearchDef
+    {
+        public int Minutes { get; set; }
+        public float Chance { get; set; }
+        public int FoodBonus { get; set; }
+        public int MaterialBonus { get; set; }
+        public HerbSearchDef Herbs { get; set; }
+    }
+
+    public sealed class HerbSearchDef
+    {
+        public int Minutes { get; set; }
+        public float Chance { get; set; }
+        public int Capacity { get; set; }
+        public float TreatmentFactor { get; set; }
+        public Dictionary<string, List<int[]>> Sites { get; set; } = new Dictionary<string, List<int[]>>();
     }
 
     /// <summary>economy.json stalls (13.6 장터 단계 15).</summary>

@@ -10,14 +10,14 @@ namespace Talehold.Tests
     public class TrainMotionTests
     {
         [Test]
-        public void PracticeUsesTheComboButBattleKeepsItsOwnClip()
+        public void PracticeUsesTheSingleSlashButBattleKeepsItsOwnClip()
         {
             var cfg = Main3DConfig.Parse(File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Data", "view3d.json")));
-            Assert.AreEqual("SwordCombo", cfg.Clips["practice"], "훈련은 연속 베기");
+            Assert.AreEqual("SwordDrill", cfg.Clips["practice"]);
             Assert.AreEqual("SwordPractice", cfg.Clips["attack"], "전투 공격은 팀원 몫이라 그대로");
-            var combo = cfg.motionClips.First(m => m.state == "SwordCombo");
-            Assert.Greater(combo.end, combo.start, "앞으로 뛰어드는 뒤쪽을 잘라 쓴다");
-            Assert.IsTrue(combo.loop);
+            var drill = cfg.motionClips.First(m => m.state == "SwordDrill");
+            Assert.AreEqual("mx_sword_inward", drill.file);
+            Assert.IsTrue(drill.loop);
         }
 
         [Test]

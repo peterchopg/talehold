@@ -108,6 +108,8 @@ namespace Talehold.Data
         [JsonIgnore] public IReadOnlyDictionary<string, PlacementOverride> PlacementOverrides { get; set; }
         /// <summary>이 맵의 시설 ID (facilities.json). 작업장 곁 소품은 지어진 시설에만 둔다 (MapScenery, 23.4).</summary>
         [JsonIgnore] public IReadOnlyCollection<string> FacilityIds { get; set; }
+        /// <summary>현재 완성된 야외 시설의 부지. 이전 중에는 목록에서 뺀다.</summary>
+        [JsonIgnore] public IReadOnlyDictionary<string, int[]> OutdoorFacilityPlots { get; set; }
 
         public PlacementOverride OverrideFor(string source) =>
             source != null && PlacementOverrides != null && PlacementOverrides.TryGetValue(source, out var edit) ? edit : null;

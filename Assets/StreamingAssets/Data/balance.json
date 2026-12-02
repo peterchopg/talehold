@@ -257,7 +257,7 @@
     "props": {
       "wallKinds": ["fence"],
       "solidKinds": ["barrel", "crate", "sack", "table", "anvil", "fountain", "vegcrate", "produce_cart", "archery_target"],
-      "margin": 6, "treeOutside": 0.3, "treeInside": 0.02, "treeClear": 2, "treeScaleMin": 0.85, "treeScaleMax": 1.2,
+      "margin": 6, "treeOutside": 0.20, "treeInside": 0.02, "treeClear": 2, "treeScaleMin": 0.85, "treeScaleMax": 1.2,
       "cropsPerTile": 2, "nearRadius": 2,
       "near": {
         "training_ground": ["archery_target", "archery_target", "barrel"],

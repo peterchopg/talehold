@@ -47,6 +47,28 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void OutdoorFacilityHidesOverlappingTemplateSignDuringAndAfterConstruction()
+        {
+            var w = NewWorld();
+            var facilities = w.Map.Facilities;
+            var farm = facilities.Find("farm");
+            var plot = facilities.Find("shrine").Def.Plot;
+            var center = new Tile(plot[0] + plot[2] / 2, plot[1] + plot[3] / 2);
+            Assert.IsTrue(SiteMarks.From(w, Look).Props.Contains((center, Look.Sign)));
+
+            // 지붕 없는 시설을 다른 시설의 견본 표지가 있던 위치로 옮긴다.
+            var shape = ConstructionSite.ShapeRect(farm.Def, farm.Level);
+            var anchor = new Tile(center.X - shape[2] / 2, center.Y - shape[3] / 2);
+            var origin = MapComposer.ShiftRect(shape, farm.Offset);
+            facilities.Enqueue(farm.Def, farm.Level, 60, default, ConstructionSite.OffsetFor(shape, anchor), origin);
+            var site = facilities.Pending(farm.Def.Id);
+            Assert.IsFalse(SiteMarks.From(w, Look).Props.Contains((center, Look.Sign)), "공사 범위와 겹친 견본 표지를 숨긴다");
+
+            facilities.Finish(site);
+            Assert.IsFalse(SiteMarks.From(w, Look).Props.Contains((center, Look.Sign)), "야외 시설 완공 뒤에도 표지가 다시 뜨지 않는다");
+        }
+
+        [Test]
         public void DustCoversTheChangedBuildingEdge()
         {
             var shrine = _data.FacilitiesOf("first_winter").First(f => f.Id == "shrine");

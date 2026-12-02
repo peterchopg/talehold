@@ -791,9 +791,10 @@
       "key": "tend",
       "value": "Plant"
     },
-    { "key": "sow", "value": "Plant" },
-    { "key": "water", "value": "Idle" },
-    { "key": "harvest", "value": "Plant" },
+    { "key": "sow", "value": "FarmSow" },
+    { "key": "water", "value": "FarmWater" },
+    { "key": "harvest", "value": "FarmCut" },
+    { "key": "harvest_pull", "value": "FarmPull" },
     {
       "key": "treat",
       "value": "Treat"
@@ -852,8 +853,17 @@
       "value": "SwordPractice"
     },
     {
+      "key": "outdoor_chop", "value": "OutdoorChop"
+    },
+    {
+      "key": "outdoor_mine", "value": "OutdoorMine"
+    },
+    {
+      "key": "outdoor_stone_load", "value": "Carry"
+    },
+    {
       "key": "practice",
-      "value": "SwordCombo"
+      "value": "SwordDrill"
     },
     {
       "key": "punch",
@@ -887,6 +897,13 @@
   "defaultClip": "Idle",
   "motionClipsComment": "주민 동작(09 9.0.12): VARCO 애니메이션 스튜디오(피아에 붙여 받음)와 Mixamo(X Bot, Without Skin) 동작을 Motions/{file}.anim으로 뽑는다(도구: Talehold/Main3D/VARCO 동작 가져오기). 고른 근거는 docs/art/main3d/motions/index.html. hold ≥ 0이면 그 시점에 멈춘 자세, yaw는 클립 방향 보정.",
   "motionClips": [
+    { "state": "OutdoorMine", "file": "mx_outdoor_mine", "source": "Mixamo Standing Melee Attack Downward", "loop": true, "speed": 0.82 },
+    { "state": "OutdoorChop", "file": "mx_outdoor_chop", "source": "Mixamo Standing Melee Attack Horizontal", "loop": true, "speed": 0.9 },
+    { "state": "SwordDrill", "file": "mx_sword_inward", "source": "Mixamo Stable Sword Inward Slash", "loop": true, "speed": 0.84 },
+    { "state": "FarmSow", "file": "mx_farm_sow", "source": "Mixamo Farming Pack / Dig and Plant Seeds", "loop": true, "speed": 0.95 },
+    { "state": "FarmWater", "file": "mx_farm_water", "source": "Mixamo Farming Pack / Watering", "loop": true, "speed": 1 },
+    { "state": "FarmCut", "file": "mx_farm_cut", "source": "Mixamo Farming Pack / Pull Plant (2), low harvest loop", "start": 1.45, "end": 3.65, "pingPong": true, "loop": true, "speed": 0.9 },
+    { "state": "FarmPull", "file": "mx_farm_pull", "source": "Mixamo Farming Pack / Pull Plant", "loop": true, "speed": 1 },
     {
       "state": "Idle",
       "file": "mx_idle_breathing",
@@ -1423,13 +1440,13 @@
   "sleepPoses": ["Sleep", "SleepBack"],
   "beds": ["bedroll"],
   "bedRest": 0.15,
-  "farmPlots": { "tilled": "plot_tilled", "sprout": "plot_sprout", "stubble": "plot_stubble", "crops": [ { "key": "turnip", "value": "crop_turnip" }, { "key": "barley", "value": "crop_barley" } ],
+  "farmPlots": { "harvestMotions": [{ "key": "turnip", "value": "harvest_pull" }], "tilled": "plot_tilled", "sprout": "plot_sprout", "stubble": "plot_stubble", "crops": [ { "key": "turnip", "value": "crop_turnip" }, { "key": "barley", "value": "crop_barley" } ],
     "plotHeight": 0.25, "cropHeight": 0.7, "sproutUntil": 0.25, "minScale": 0.35, "plotSink": 0.45, "cropSink": 0.15, "style": "terrain", "paintLayers": [ { "name": "tilled", "from": "soil", "tint": "8C7466" }, { "name": "wet", "from": "soil", "tint": "66564F" }, { "name": "dry", "from": "dirt", "tint": "E8D2A8" } ], "paint": [ { "state": "tilled", "mix": ["tilled:1"] }, { "state": "planted", "mix": ["tilled:1"] }, { "state": "sprout", "mix": ["tilled:0.85", "darkgrass:0.15"] }, { "state": "wet", "mix": ["wet:1"] }, { "state": "stubble", "mix": ["dry:1"] }, { "state": "withered", "mix": ["dirt:0.7", "soil:0.3"] } ], "cropSinkGround": 0.22, "wetTint": "6B5A48", "witheredTint": "6E5A3A" },
   "heldItems": [
-    { "motion": "dig", "model": "hand_shovel", "grip": "right", "anchor": "center", "height": 1.2, "offset": [0, 0, 0], "euler": [180, 0, 0], "gripAt": [0.5, 0.92, 0.5], "aimAt": "left", "axis": [0, -1, 0], "face": [0, 0, 1] },
-    { "motion": "sow", "model": "hand_seedbag", "grip": "left", "anchor": "center", "height": 0.25, "offset": [0, 0.1, 0], "euler": [0, 0, 0] },
-    { "motion": "water", "model": "hand_wateringcan", "grip": "right", "anchor": "center", "height": 0.4, "offset": [0, 0, 0], "euler": [0, 0, 30], "gripAt": [0.5, 0.95, 0.5], "aimDir": [0.25, -0.6, 1], "axis": [0, 0, 1], "face": [0, 1, 0] },
-    { "motion": "harvest", "model": "hand_sickle", "grip": "right", "anchor": "center", "height": 0.45, "offset": [0, 0.05, 0], "euler": [0, 0, 90], "gripAt": [0.5, 0.1, 0.5] },
+    { "motion": "dig", "model": "hand_shovel", "grip": "right", "height": 1.05, "gripAt": [0.5, 0.92, 0.5], "aimAt": "left", "aimDir": [0, -0.9, 0.55], "axis": [0, -1, 0], "face": [0, 0, 1] },
+    { "motion": "sow", "model": "hand_seedbag", "grip": "left", "height": 0.31, "offset": [0, 0.03, 0], "gripAt": [0.5, 0.85, 0.5], "euler": [0, 0, 0] },
+    { "motion": "water", "model": "hand_wateringcan", "grip": "right", "height": 0.4, "gripAt": [0.5, 0.95, 0.5], "aimDir": [0, 0, 1], "pourDir": [0, -0.65, 1], "spoutAt": [0.5, 0.55, 0.98], "axis": [0, 0, 1], "face": [0, 1, 0] },
+    { "motion": "harvest", "model": "hand_sickle", "grip": "right", "height": 0.40, "euler": [0, 0, 90], "gripAt": [0.5, 0.15, 0.5], "fist": true, "palm": 0.07, "axis": [0, 1, 0], "face": [0, 0, 1] },
     {
       "motion": "drink",
       "model": "hand_mug",
@@ -1531,6 +1548,18 @@
         0.9,
         0.5
       ]
+    },
+    {
+      "motion": "outdoor_stone_load", "model": "rock", "grip": "both", "anchor": "center", "height": 0.42,
+      "offset": [0, 0.05, -0.3], "euler": [0, 90, 0]
+    },
+    {
+      "motion": "outdoor_chop", "model": "hand_axe", "grip": "right", "height": 0.85,
+      "gripAt": [0.36, 0.29, 0.5], "fist": true, "palm": 0.05, "axis": [0, 1, 0], "face": [0, 0, 1]
+    },
+    {
+      "motion": "outdoor_mine", "model": "hand_pickaxe", "grip": "right", "height": 0.9,
+      "gripAt": [0.5, 0.32, 0.5], "fist": true, "palm": 0.05, "axis": [0, 1, 0], "face": [0, 0, 1]
     },
     {
       "motion": "strike",

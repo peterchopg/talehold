@@ -23,7 +23,7 @@ namespace Talehold.View.Main3D
         public static int GroundOf(SimTile t, MapScenery.Layout layout, int width, int height, ICollection<SimTile> built = null)
         {
             if (t.X < 0 || t.Y < 0 || t.X >= width || t.Y >= height) return DarkGrass;
-            if (layout.Field.Contains(t)) return Soil;
+            if (layout.Field.Contains(t)) return layout.Path.Contains(t) ? Dirt : Soil;
             if (layout.Yards.TryGetValue(t, out var yard)) { int i = Array.IndexOf(GroundNames, yard); if (i >= 0) return i; }
             if (layout.Path.Contains(t) || layout.Paving.Contains(t)) return Dirt;
             if (layout.Inside.Contains(t)) return Grass;

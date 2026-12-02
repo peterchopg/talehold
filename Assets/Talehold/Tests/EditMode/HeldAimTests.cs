@@ -28,7 +28,12 @@ namespace Talehold.Tests
             Assert.Less(dig.aimMaxSide, 1f);
             var water = cfg.HeldOf("water");
             Assert.IsTrue(water.Aims, "물뿌리개는 앞·아래로 기운다");
-            Assert.Less(water.aimDir[1], 0f);
+            Assert.AreEqual(0f, water.aimDir[1]);
+            Assert.Less(water.pourDir[1], 0f);
+            Assert.AreEqual("FarmWater", cfg.Clips["water"]);
+            Assert.IsTrue(cfg.HeldOf("harvest").fist);
+            Assert.AreEqual("harvest_pull", cfg.farmPlots.HarvestMotion("turnip", "harvest"));
+            Assert.IsNull(cfg.HeldOf("harvest_pull"));
             Assert.AreNotEqual("Serve", cfg.Clips["water"], "건네기 동작은 손이 배 앞이라 물뿌리개가 몸에 묻힌다");
         }
     }

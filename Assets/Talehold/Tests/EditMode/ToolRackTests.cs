@@ -95,7 +95,7 @@ namespace Talehold.Tests
         }
 
         [Test]
-        public void FullRackMeansBareHandsAndHolderKeepsSwordForSameTool()
+        public void FullRackWaitsUntilSwordIsReturnedAndHolderKeepsSameTool()
         {
             var world = NewWorld(out var a);
             var b = AddResident(world, new Tile(7, 5));
@@ -106,15 +106,30 @@ namespace Talehold.Tests
 
             var s = LifeActionSystem.Start(world, a, Train, _data);
             Assert.IsNull(s.Errand, "걸이가 비면 들르지 않는다");
-            Assert.IsNull(a.Tool, "맨손으로 연습한다");
+            Assert.IsNull(a.Tool);
             Assert.AreEqual(Yard, a.Move.Destination);
 
             var sb = LifeActionSystem.Start(world, b, Train, _data);
             Assert.IsNull(sb.Errand, "같은 도구가 필요하면 든 채로 간다");
             Assert.AreEqual("sword", b.Tool?.Item);
 
-            c.Status = CharacterStatus.Dead;
-            Assert.AreEqual(1, ToolRacks.Free(world, RackTile, ToolRacks.HoldsAt(world.Map, RackTile)), "성 안에 없는 사람의 검은 걸이로 돌아간 것으로 본다");
+            a.Position = Yard;
+            a.Move.Clear();
+            var life = new LifeActionSystem(_data);
+            life.Tick(world);
+            Assert.AreEqual(Activity.Idle, a.Activity);
+            Assert.IsFalse(s.Performing);
+
+            LifeActionSystem.Start(world, c, Wander, _data);
+            HandleAtRack(world, c, life);
+            life.Tick(world);
+            Assert.AreEqual(ToolErrandKind.Fetch, s.Errand?.Kind);
+            HandleAtRack(world, a, life);
+            a.Position = Yard;
+            a.Move.Clear();
+            life.Tick(world);
+            Assert.AreEqual(Activity.Training, a.Activity);
+            Assert.AreEqual("sword", a.Tool?.Item);
         }
 
         [Test]

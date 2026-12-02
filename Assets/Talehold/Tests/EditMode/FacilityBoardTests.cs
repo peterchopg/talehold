@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using Talehold.Data;
 using Talehold.Sim.Core;
+using Talehold.Sim.Characters;
 using Talehold.Sim.Fortress;
 using Talehold.Sim.Run;
 using Talehold.View.Fortress;
@@ -53,6 +54,49 @@ namespace Talehold.Tests
             Assert.AreEqual(2, smithy.Building, "공사 중 목표 단계");
             Assert.That(smithy.Progress, Is.InRange(0, 100));
             Assert.AreEqual("err.under_construction", smithy.Blocked);
+        }
+
+        [Test]
+        public void WorkSummaryReflectsCrewAndSuppressesEtaWhenMaterialsAreMissing()
+        {
+            var world = NewWorld();
+            world.Enqueue(new OrderUpgradeCommand("smithy"));
+            world.Tick();
+            var site = world.Map.Facilities.Pending("smithy");
+            Assert.IsNotNull(site);
+            var crew = world.Characters.Present().Take(2).ToArray();
+            foreach (var resident in world.Characters.Present()) resident.Activity = Activity.Idle;
+
+            string Summary() => FacilityBoardModel.Rows(world, _data).Single(r => r.Def.Id == "smithy").WorkSummary;
+            site.MaterialDelivered = site.MaterialNeeded;
+            Assert.That(Summary(), Does.Contain("현장 작업자 대기"));
+            Assert.That(Summary(), Does.Not.Contain("남음"));
+
+            var construction = world.Map.Facilities.Find("smithy");
+            var workTile = ConstructionSite.Spots(world.Map, site).First();
+            foreach (var resident in crew)
+            {
+                resident.JobId = "laborer";
+                resident.Activity = Activity.Working;
+                resident.Position = workTile;
+            }
+            Assert.IsTrue(ConstructionSite.AtSite(site, workTile, construction));
+            var rate = FacilityConstructionSystem.WorkRate(world, _data, site);
+            Assert.AreEqual(2, rate.Workers);
+            Assert.AreEqual(2f * world.Map.Facilities.EffectProduct(FacilityEffects.BuildSpeed), rate.Rate);
+            Assert.That(Summary(), Does.Contain("2명"));
+            Assert.That(Summary(), Does.Contain("남음"));
+
+            crew[1].Activity = Activity.Idle;
+            Assert.That(Summary(), Does.Contain("1명"));
+            float before = site.WorkMinutes;
+            new FacilityConstructionSystem(_data).Tick(world);
+            Assert.That(site.WorkMinutes - before, Is.EqualTo(rate.Rate / 2f).Within(0.001f));
+
+            site.MaterialNeeded = 2;
+            site.MaterialDelivered = 0;
+            Assert.That(Summary(), Does.Contain("자재 대기"));
+            Assert.That(Summary(), Does.Not.Contain("남음"));
         }
 
         [Test]

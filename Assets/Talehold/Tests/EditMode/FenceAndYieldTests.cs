@@ -45,6 +45,9 @@ namespace Talehold.Tests
         {
             var world = NewRun.Create(_data, 1UL, "first_winter", RunPhase.Life);
             var map = world.Map;
+            Assert.IsFalse(map.Grid.HasWalls, "시설이 없는 시작 지도에는 농장·훈련장 울타리가 없다");
+            world = ClassicRun.Create(_data, 1UL, "first_winter", RunPhase.Life);
+            map = world.Map;
             Assert.IsTrue(map.Grid.HasWalls, "울타리 벽이 세워진다");
             var reach = map.Grid.Reachable(map.Spawn);
             foreach (var s in map.Seats.All)

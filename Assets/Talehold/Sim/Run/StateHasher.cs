@@ -111,6 +111,20 @@ namespace Talehold.Sim.Run
                 foreach (var x in econ.Treasury.Ledger.Items) sb.Append(" [").Append(x.Entry.Value).Append(' ').Append(F(x.Delta)).Append(']');
                 sb.Append('\n');
                 sb.Append("low ").Append(econ.TreasuryLowActive).Append(' ').Append(econ.TreasuryLowFact.Value).Append('\n');
+                if (world.Timber is { } timber && (timber.Worker.HasValue || timber.Stock > 0 || timber.Improved))
+                    sb.Append("timber ").Append(timber.Worker?.Value ?? 0).Append(' ').Append(timber.Progress).Append(' ')
+                        .Append(timber.Stock).Append(' ').Append(timber.Improved).Append(' ').Append(timber.Cause.Value)
+                        .Append(' ').Append(timber.Destination?.X).Append(',').Append(timber.Destination?.Y).Append('\n');
+                if (world.Timber is { } herbs && (herbs.SearchingHerbs || herbs.HerbStock > 0))
+                {
+                    sb.Append("herbs ").Append(herbs.HerbSite?.X).Append(',').Append(herbs.HerbSite?.Y)
+                        .Append(' ').Append(herbs.StoredTimberFact.Value);
+                    foreach (var lot in herbs.HerbLots) sb.Append(' ').Append(lot.Value);
+                    sb.Append('\n');
+                }
+                if (world.Outdoor is { Worker: not null } outdoor)
+                    sb.Append("outdoor ").Append(outdoor.Worker.Value.Value).Append(' ').Append(outdoor.Resource).Append(' ')
+                        .Append(outdoor.Stand).Append(' ').Append(outdoor.Progress).Append(' ').Append(outdoor.Load).Append(' ').Append(outdoor.Cause.Value).Append('\n');
                 foreach (var r in econ.Arrears)
                     sb.Append("arrears ").Append(r.Who.Value).Append(' ').Append(r.Amount).Append(' ').Append(r.SinceDay).Append(' ').Append(r.StartFact.Value).Append('\n');
                 sb.Append("stalls ").Append(econ.Stalls.ChosenTick);
@@ -185,6 +199,7 @@ namespace Talehold.Sim.Run
                   .Append(' ').Append(a.NextReevalTick).Append(' ').Append(a.Completed).Append(' ').Append(a.DecisionFact.Value).Append('\n');
             if (c.Carrying != null)
                 sb.Append(" cargo ").Append(c.Carrying.Item).Append(string.Concat(c.Carrying.Lots.Select(l => " " + l.Owner.Value + "x" + l.Quantity + "@" + l.Fact.Value))).Append('\n');
+            if (a?.HerbTreatment == true && !a.Completed) sb.Append(" herb-treatment");
             if (a?.Haul is Economy.HaulTask haul)
                 sb.Append(" haul ").Append(haul.From ?? "-").Append(' ').Append(haul.Pile.X).Append(',').Append(haul.Pile.Y).Append(' ').Append(haul.Dropoff.X).Append(',').Append(haul.Dropoff.Y)
                   .Append(' ').Append(a.HaulPhase).Append(' ').Append(a.HaulUntil).Append(' ').Append(a.HaulMoves).Append('\n');

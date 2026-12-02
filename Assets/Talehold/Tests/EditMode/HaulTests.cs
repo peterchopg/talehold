@@ -6,8 +6,10 @@ using Talehold.Sim.AI;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Economy;
+using Talehold.Sim.Fortress;
 using Talehold.Sim.Log;
 using Talehold.Sim.Run;
+using Talehold.Sim.Save;
 using UnityEngine;
 
 namespace Talehold.Tests
@@ -28,6 +30,168 @@ namespace Talehold.Tests
         static World NewWorld() => ClassicRun.Create(_data, 7UL, "first_winter", RunPhase.Life);
         static ActionDef Haul => _data.Actions.Find(a => a.Id == "L16_Haul");
         static int MarketFood(World w) => w.Economy.Market.Stock(ItemIds.Food);
+
+        [TestCase("tree", false)]
+        [TestCase("tree", true)]
+        [TestCase("rock", false)]
+        [TestCase("rock", true)]
+        public void OutdoorGatheringCrossesGateAndCreditsOnlyOnArrival(string kind, bool hasStore)
+        {
+            var facilities = hasStore ? new[] { "storehouse" } : new string[0];
+            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life,
+                options: new RunOptions { PrebuiltFacilities = facilities });
+            var target = kind == "rock" ? new Tile(36, 62) : new Tile(30, 63);
+            int startingMaterial = w.Economy.Stockpile.Material;
+            Assert.AreEqual(kind, w.Map.ResourceAt(target));
+            w.Enqueue(new OrderOutdoorGatherCommand(target));
+            w.Tick();
+            Assert.IsTrue(w.Outdoor.Worker.HasValue);
+            var worker = w.Characters.Get(w.Outdoor.Worker.Value);
+            var gate = w.Map.Def.GatePassage.Select(Tile.From).ToArray();
+            bool crossedGate = false, worked = false, returned = false;
+            for (int ticks = 0; ticks < SimClock.MinutesPerDay && w.Outdoor.Worker.HasValue; ticks++)
+            {
+                w.Tick();
+                crossedGate |= gate.Contains(worker.Position);
+                if (w.Outdoor.IsWorking(worker))
+                {
+                    worked = true;
+                    Assert.IsTrue(OutdoorGathering.IsExterior(w.Map, worker.Position));
+                }
+                if (!w.Outdoor.Returning) continue;
+                Assert.IsNull(w.Map.ResourceAt(target));
+                Assert.AreEqual(startingMaterial, w.Economy.Stockpile.Material);
+                if (!returned)
+                {
+                    var replay = SaveBuilder.Load(_data, SaveBuilder.Build(w, _data));
+                    Assert.AreEqual(StateHasher.HashText(w), StateHasher.HashText(replay));
+                }
+                returned = true;
+            }
+            Assert.IsTrue(crossedGate && worked && returned);
+            Assert.IsFalse(w.Outdoor.Worker.HasValue);
+            Assert.AreEqual(startingMaterial + _data.Economy.ClearingMaterial(kind), w.Economy.Stockpile.Material);
+            Assert.AreEqual(hasStore ? HaulSystem.StoreOf(w).Value.tile : Tile.From(w.Map.Def.Workplaces["keep"][0]), worker.Position);
+        }
+
+        [TestCase(0f)]
+        [TestCase(1f)]
+        public void TimberSearchReplaysAndOnlyDeliveredTimberImprovesHauling(float chance)
+        {
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            data.Economy.TimberSearch.Minutes = 4;
+            data.Economy.TimberSearch.Chance = chance;
+            var w = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life,
+                options: new RunOptions { PrebuiltFacilities = new[] { "farm", "storehouse" } });
+            if (!w.Characters.Present().Any(c => c.JobId == "gatherer"))
+            {
+                w.Enqueue(new AssignJobCommand(w.Characters.All[0].Id, "gatherer"));
+                w.Tick();
+            }
+
+            w.Enqueue(new OrderTimberSearchCommand());
+            w.Tick();
+            Assert.IsTrue(w.Timber.Worker.HasValue);
+            int baseFood = w.Haul.Capacity(w, ItemIds.Food);
+            int baseMaterial = w.Haul.Capacity(w, ItemIds.Material);
+            bool inTransit = false;
+            for (int i = 0; i < 3 * SimClock.MinutesPerDay && w.Timber.Worker.HasValue; i++)
+            {
+                w.Tick();
+                if (!w.Timber.Returning) continue;
+                inTransit = true;
+                Assert.AreEqual(0, w.Timber.Stock, "운반 중인 목재는 창고 재고가 아니다");
+            }
+            Assert.IsFalse(w.Timber.Worker.HasValue, "탐색과 운반이 끝난다");
+            Assert.AreEqual(chance > 0, inTransit);
+            Assert.AreEqual((int)chance, w.Timber.Stock);
+            w.Enqueue(new ImproveHaulToolsCommand());
+            w.Tick();
+            Assert.AreEqual(chance > 0, w.Timber.Improved);
+            Assert.AreEqual(0, w.Timber.Stock);
+            Assert.AreEqual(baseFood + (int)chance * data.Economy.TimberSearch.FoodBonus, w.Haul.Capacity(w, ItemIds.Food));
+            Assert.AreEqual(baseMaterial + (int)chance * data.Economy.TimberSearch.MaterialBonus, w.Haul.Capacity(w, ItemIds.Material));
+            var replay = SaveBuilder.Load(data, SaveBuilder.Build(w, data));
+            Assert.AreEqual(StateHasher.HashText(w), StateHasher.HashText(replay));
+
+            var hauler = w.Characters.Present().First(c => c.Carrying == null);
+            w.Haul.Add(w, "farm", hauler.Id, baseFood + data.Economy.TimberSearch.FoodBonus, default);
+            Assert.AreEqual(w.Haul.Capacity(w, ItemIds.Food), w.Haul.Take(w, hauler, "farm"));
+        }
+
+        [Test]
+        public void HerbExpeditionUsesAnotherSiteAndOnlySpeedsTreatmentAtTheInfirmary()
+        {
+            var loaded = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
+            Assert.IsTrue(loaded.IsValid);
+            var data = loaded.Data;
+            var herbs = data.Economy.TimberSearch.Herbs;
+            herbs.Chance = 1f;
+            var w = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life,
+                options: new RunOptions { PrebuiltFacilities = new[] { "storehouse", "infirmary" } });
+            if (!w.Characters.Present().Any(c => c.JobId == "gatherer"))
+            {
+                w.Enqueue(new AssignJobCommand(w.Characters.All[0].Id, "gatherer"));
+                w.Tick();
+            }
+            w.Enqueue(new OrderHerbSearchCommand());
+            w.Tick();
+            Assert.IsTrue(w.Timber.SearchingHerbs);
+            var worker = w.Characters.Get(w.Timber.Worker.Value);
+            var site = w.Timber.WorkDestination(worker.Id);
+            Assert.IsTrue(site.HasValue);
+            Assert.AreNotEqual(Tile.From(w.Map.Def.Workplaces["gather_site"][0]), site.Value);
+            Assert.IsTrue(OutdoorGathering.IsExterior(w.Map, site.Value));
+            Assert.AreEqual(herbs.Minutes, w.Timber.Required);
+
+            int worked = 0;
+            for (int i = 0; i < 3 * SimClock.MinutesPerDay && w.Timber.Worker.HasValue; i++)
+            {
+                int before = w.Timber.Progress;
+                w.Tick();
+                if (w.Timber.Progress > before)
+                {
+                    worked++;
+                    Assert.AreEqual(site.Value, worker.Position);
+                    Assert.AreEqual(0, w.Timber.HerbStock);
+                }
+            }
+            Assert.AreEqual(herbs.Minutes, worked);
+            Assert.AreEqual(1, w.Timber.HerbStock);
+            Assert.AreEqual(0, w.Timber.Stock);
+            Assert.AreEqual(StateHasher.HashText(w), StateHasher.HashText(SaveBuilder.Load(data, SaveBuilder.Build(w, data))));
+
+            var patient = w.Characters.Present().First(c => c.Id != worker.Id);
+            var healer = w.Characters.Present().First(c => c.Id != worker.Id && c.Id != patient.Id);
+            Talehold.Sim.Combat.Aftermath.Injure(w, data, patient, InjuryLevel.Light);
+            var treat = data.Actions.Find(a => a.Exec?.Kind == ExecKinds.Treat);
+            patient.Move.Clear();
+            healer.Move.Clear();
+            healer.Position = patient.Position;
+            var treatment = new ActionState(treat, w.Clock.Tick) { Target = patient.Id };
+            healer.Action = treatment;
+            var life = new LifeActionSystem(data);
+            patient.Action = null;
+            life.Tick(w);
+            Assert.IsFalse(treatment.HerbTreatment, "야외 치료는 약초 재고를 소비하지 않는다");
+            Assert.AreEqual(1, w.Timber.HerbStock);
+
+            healer.Position = patient.Position = Tile.From(w.Map.Def.Workplaces[data.Balance.Treatment.Place][0]);
+            var rest = data.Actions.Find(a => a.Exec?.Place == data.Balance.Treatment.Place);
+            patient.Action = new ActionState(rest, w.Clock.Tick) { PerformStartTick = w.Clock.Tick };
+            healer.Action = treatment = new ActionState(treat, w.Clock.Tick) { Target = patient.Id };
+            life.Tick(w);
+            Assert.IsTrue(treatment.HerbTreatment);
+            Assert.AreEqual(0, w.Timber.HerbStock);
+            int required = Treatment.Minutes(data, healer, patient, herb: true);
+            Assert.AreEqual((int)System.Math.Ceiling(Treatment.Minutes(data, healer, patient) * herbs.TreatmentFactor), required);
+            for (int i = 0; i < required - 1; i++) w.Clock.Advance();
+            life.Tick(w);
+            Assert.IsFalse(patient.InjuryTreated);
+            w.Clock.Advance();
+            life.Tick(w);
+            Assert.IsTrue(patient.InjuryTreated);
+        }
 
         [Test]
         public void DataHasFarmPileAndMarketDropoffOnWalkableTiles()

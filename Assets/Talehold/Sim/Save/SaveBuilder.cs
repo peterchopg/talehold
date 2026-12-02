@@ -89,6 +89,9 @@ namespace Talehold.Sim.Save
                 case DebugMoveCommand m:
                     i.Args.Add(Id(m.Character)); i.Args.Add(m.Destination.X.ToString(Inv)); i.Args.Add(m.Destination.Y.ToString(Inv));
                     break;
+                case Economy.OrderOutdoorGatherCommand outdoor:
+                    i.Args.Add(outdoor.Tile.X.ToString(Inv)); i.Args.Add(outdoor.Tile.Y.ToString(Inv));
+                    break;
                 case ClearSceneryCommand clear:
                     i.Args.Add(clear.Tile.X.ToString(Inv)); i.Args.Add(clear.Tile.Y.ToString(Inv));
                     break;
@@ -97,6 +100,10 @@ namespace Talehold.Sim.Save
                     break;
                 case Economy.OrderStockpileCommand stock:
                     i.Args.Add(stock.Item); i.Args.Add(stock.Quantity.ToString(Inv));
+                    break;
+                case Economy.OrderTimberSearchCommand _:
+                case Economy.OrderHerbSearchCommand _:
+                case Economy.ImproveHaulToolsCommand _:
                     break;
                 case SaveDeploymentCommand s:
                     foreach (var e in s.Plan.Entries) i.Args.Add("e|" + Id(e.Resident) + "|" + e.Zone + "|" + e.Slot.ToString(Inv));
@@ -144,9 +151,13 @@ namespace Talehold.Sim.Save
                 case nameof(Fortress.OrderUpgradeCommand): return new Fortress.OrderUpgradeCommand(a[0]);
                 case nameof(ChooseDecisionCommand): return new ChooseDecisionCommand(int.Parse(a[0], Inv), a[1]);
                 case nameof(DebugMoveCommand): return new DebugMoveCommand(Char(a[0]), new Tile(int.Parse(a[1], Inv), int.Parse(a[2], Inv)));
+                case nameof(Economy.OrderOutdoorGatherCommand): return new Economy.OrderOutdoorGatherCommand(new Tile(int.Parse(a[0], Inv), int.Parse(a[1], Inv)));
                 case nameof(ClearSceneryCommand): return new ClearSceneryCommand(new Tile(int.Parse(a[0], Inv), int.Parse(a[1], Inv)));
                 case nameof(Economy.SetPolicyCommand): return new Economy.SetPolicyCommand(a[0], a[1]);
                 case nameof(Economy.OrderStockpileCommand): return new Economy.OrderStockpileCommand(a[0], int.Parse(a[1], Inv));
+                case nameof(Economy.OrderTimberSearchCommand): return new Economy.OrderTimberSearchCommand();
+                case nameof(Economy.OrderHerbSearchCommand): return new Economy.OrderHerbSearchCommand();
+                case nameof(Economy.ImproveHaulToolsCommand): return new Economy.ImproveHaulToolsCommand();
                 case nameof(SaveDeploymentCommand):
                     var plan = new DeploymentPlan();
                     foreach (var line in a)

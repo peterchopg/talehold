@@ -188,6 +188,39 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void TrainingYardMovesItsGroundAndFenceCollisionAndRestoresOnLoad()
+        {
+            var w = NewWorld();
+            var map = w.Map;
+            var entry = map.Facilities.Find("training_ground");
+            var oldPlot = map.Def.OutdoorFacilityPlots[entry.Def.Id];
+            var oldLayout = MapScenery.Analyze(map.Def, _data.Balance.PlaceholderArt);
+            var oldEdges = oldLayout.Props.Where(p => p.Kind == "fence" &&
+                oldLayout.Yards.TryGetValue(p.Tile, out var ground) && ground == "sand" &&
+                map.Grid.HasWall(p.Tile, p.Dir)).ToArray();
+            Assert.IsNotEmpty(oldEdges);
+
+            bool OldFootprint(Tile tile) => entry.Def.InPlot(tile.X, tile.Y);
+            var anchor = FindAnchor(map, t => FacilityOrders.CheckMove(w, entry.Def.Id, t) == null &&
+                !ConstructionSite.PlacementTiles(entry, entry.Level, t).Any(OldFootprint));
+            Assert.IsTrue(Send(w, new OrderMoveFacilityCommand(entry.Def.Id, anchor)).Accepted);
+            Assert.IsFalse(map.Def.OutdoorFacilityPlots.ContainsKey(entry.Def.Id));
+            Assert.IsFalse(oldEdges.Any(p => map.Grid.HasWall(p.Tile, p.Dir)));
+
+            var saved = Talehold.Sim.Save.SaveBuilder.Build(w, _data, 0);
+            var restored = Talehold.Sim.Save.SaveBuilder.Load(_data, saved);
+            Assert.IsFalse(restored.Map.Def.OutdoorFacilityPlots.ContainsKey(entry.Def.Id));
+            Assert.IsFalse(oldEdges.Any(p => restored.Map.Grid.HasWall(p.Tile, p.Dir)));
+
+            Complete(w, map.Facilities.Pending(entry.Def.Id));
+            var moved = MapScenery.Analyze(map.Def, _data.Balance.PlaceholderArt);
+            CollectionAssert.AreEqual(new[] { anchor.X, anchor.Y, oldPlot[2], oldPlot[3] }, map.Def.OutdoorFacilityPlots[entry.Def.Id]);
+            Assert.IsTrue(moved.Props.Any(p => p.Kind == "fence" && moved.Yards.TryGetValue(p.Tile, out var ground) &&
+                ground == "sand" && map.Grid.HasWall(p.Tile, p.Dir)));
+            Assert.IsFalse(oldEdges.Any(p => map.Grid.HasWall(p.Tile, p.Dir)));
+        }
+
+        [Test]
         public void RelocationClosesBothSitesAndMovesTheBuildingAtCompletion()
         {
             var w = NewWorld();

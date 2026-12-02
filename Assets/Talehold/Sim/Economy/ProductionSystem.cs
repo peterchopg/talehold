@@ -54,13 +54,14 @@ namespace Talehold.Sim.Economy
         public void Tick(World world)
         {
             if (world.Run.Phase != RunPhase.Life || world.Economy == null) return;
+            var searching = world.Timber?.Advance(world);
             CountCrews(world);
             foreach (var c in world.Characters.Present())
             {
                 if (c.Status != CharacterStatus.Active) continue;
-                if (!_jobs.TryGetValue(c.JobId ?? JobKinds.None, out var job) || job.Output == null || job.Output.RequiresOrder) continue;
-                if (world.Farm != null && job.Workplace == world.Farm.Place) continue;
-                if (world.Map?.Facilities.Pending(job.Workplace)?.IsMove == true) continue;
+                var job = OutputJob(world, c);
+                if (job == null) continue;
+                if (searching == c.Id || world.Outdoor?.Worker == c.Id) continue;
 
                 int testTicks = world.Options.TestWorkTicks;
                 if (testTicks > 0 && c.Activity == Activity.Working && !c.Move.Moving)
@@ -79,6 +80,13 @@ namespace Talehold.Sim.Economy
                 else if (c.ProductionProgress >= 1f)
                     Deliver(world, c, job);
             }
+        }
+
+        public JobDef OutputJob(World world, Character c)
+        {
+            if (!_jobs.TryGetValue(c.JobId ?? JobKinds.None, out var job) || job.Output == null || job.Output.RequiresOrder) return null;
+            if (world.Farm != null && job.Workplace == world.Farm.Place) return null;
+            return world.Map?.Facilities.Pending(job.Workplace)?.IsMove == true ? null : job;
         }
 
         void CountCrews(World world)
@@ -101,8 +109,10 @@ namespace Talehold.Sim.Economy
             int n = 0;
             if (Working(c)) _crew.TryGetValue(c.JobId ?? JobKinds.None, out n);
             if (n < 1) n = 1;
-            return 1f + _data.Balance.Facilities.Collab * (1f - 1f / n);
+            return CrewMultiplier(n);
         }
+
+        float CrewMultiplier(int n) => 1f + _data.Balance.Facilities.Collab * (1f - 1f / Math.Max(1, n));
 
         /// <summary>시설 계수 (16.8): 작업장 시설의 지금 레벨 effects.facility. 시설이 아니거나 값이 없으면 1.</summary>
         public static float FacilityFactor(World world, JobDef job)
@@ -116,7 +126,16 @@ namespace Talehold.Sim.Economy
         public static float FatigueFactor(ProductionDef p, Character c) => c.Fatigue >= p.FatigueFrom ? p.FatigueFactor : 1f;
 
         /// <summary>13.5 시간당 산출 (16.8 인원 계수·시설 계수 포함).</summary>
-        public float RatePerHour(World world, Character c, JobDef job)
+        public float RatePerHour(World world, Character c, JobDef job) =>
+            RateFactors(world, c, job, CrewFactor(world, c)).Rate;
+
+        /// <summary>보기에서 읽는 현재 속도. 틱의 인원 캐시를 변경하지 않는다.</summary>
+        public (float Rate, float Ability, float Mood, float Facility, float Collaboration, float Fatigue, float Season, float Adapt, float Crew)
+            CurrentRate(World world, Character c, JobDef job) =>
+            RateFactors(world, c, job, CrewMultiplier(Working(c) ? world.Characters.Present().Count(o => o.JobId == c.JobId && Working(o)) : 1));
+
+        (float Rate, float Ability, float Mood, float Facility, float Collaboration, float Fatigue, float Season, float Adapt, float Crew)
+            RateFactors(World world, Character c, JobDef job, float crew)
         {
             var o = job.Output;
             float factor = o.StatFactor != null
@@ -124,13 +143,28 @@ namespace Talehold.Sim.Economy
                 : _p.SkillFactorBase + (c.Skill(job.Skill)?.Level ?? 0) * _p.SkillFactorPerLevel;
             // 효율 = 기분 계수 × 시설 계수(16.8) × 협업 계수(05 5.4) × 피로 계수(13.5 2026-12-01), 범위 제한.
             float collab = _collab?.CollaborationFactor(world, c) ?? 1f;
-            float efficiency = Clamp((1f + c.Mood / _p.MoodDivisor) * FacilityFactor(world, job) * collab * FatigueFactor(_p, c), _p.EfficiencyMin, _p.EfficiencyMax);
+            float mood = 1f + c.Mood / _p.MoodDivisor;
+            float facility = FacilityFactor(world, job);
+            float fatigue = FatigueFactor(_p, c);
+            float efficiency = Clamp(mood * facility * collab * fatigue, _p.EfficiencyMin, _p.EfficiencyMax);
             float season = o.Seasonal ? SeasonFactor(world.Clock.Day) : 1f;
             // 직무를 바꾼 직후 적응 (13.4).
             var jc = _data.Economy.JobChange;
             float adapt = c.JobChangedTick >= 0 && world.Clock.Tick - c.JobChangedTick < (long)jc.AdaptHours * SimClock.MinutesPerHour
                 ? jc.AdaptProductionFactor : 1f;
-            return o.PerHour * factor * efficiency * season * adapt * CrewFactor(world, c);
+            return (o.PerHour * factor * efficiency * season * adapt * crew, factor, mood, facility, collab, fatigue, season, adapt, crew);
+        }
+
+        /// <summary>미납 생산분 한 개도 납품할 수 없을 때 먼저 막히는 조건.</summary>
+        public string DeliveryBlock(World world, Character c, JobDef job)
+        {
+            var o = job.Output;
+            var econ = world.Economy;
+            if (o.StockCap > 0 && econ.Market.Stock(o.Item) >= o.StockCap) return "hud.work.stock_full";
+            if (o.Input == null || (int)Math.Floor(c.InputCredit / o.InputPerOutput + 1e-4f) > 0) return null;
+            int need = (int)Math.Ceiling(o.InputPerOutput - c.InputCredit - 1e-4f);
+            if (econ.Market.Stock(o.Input) < need) return "hud.work.input_short";
+            return AffordableInput(world, c, o, _p.InputReserveDays, _mealsPerDay) < need ? "hud.work.input_money" : null;
         }
 
         public float SeasonFactor(int day)

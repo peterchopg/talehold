@@ -1,5 +1,13 @@
 {
   "treeClearMaterial": 2,
+  "outdoorGathering": { "chopMinutes": 30, "mineMinutes": 45 },
+  "timberSearch": {
+    "minutes": 60, "chance": 0.35, "foodBonus": 6, "materialBonus": 3,
+    "herbs": {
+      "minutes": 90, "chance": 0.50, "capacity": 2, "treatmentFactor": 0.75,
+      "sites": { "first_winter": [[52, 62], [51, 62], [50, 62]] }
+    }
+  },
   "rockClearMaterial": 3,
   "startTreasury": 1800,
   "stockpileImportance": 1,

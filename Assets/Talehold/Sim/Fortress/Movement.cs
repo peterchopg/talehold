@@ -173,6 +173,7 @@ namespace Talehold.Sim.Fortress
         {
             var move = c.Move;
             float budget = SpeedOf(c);
+            if (c.Carrying == null && (world.Timber?.IsReturning(c.Id) == true || world.Outdoor?.IsReturning(c.Id) == true)) budget *= _carrySpeed;
             // 비킨 칸에서 상대가 지나가길 기다린다 (15 마주쳐 비키기)
             if (move.PauseAt.HasValue && c.Position == move.PauseAt.Value && move.Progress <= 0f)
             {

@@ -19,6 +19,8 @@ namespace Talehold.Sim.Fortress
                 if (w.Run.Phase != RunPhase.Life) return CommandResult.Reject("err.wrong_phase");
                 string kind = w.Map.ResourceAt(cmd.Tile);
                 if (kind == null) return CommandResult.Reject("err.no_scenery");
+                if (w.Outdoor != null && Economy.OutdoorGathering.IsExterior(w.Map, cmd.Tile))
+                    return CommandResult.Reject("err.outdoor_order");
                 int amount = economy.ClearingMaterial(kind);
                 w.Map.ClearResource(cmd.Tile);
                 w.Economy.Stockpile.Material += amount;
@@ -60,9 +62,10 @@ namespace Talehold.Sim.Fortress
         readonly IReadOnlyList<MapScenery.Prop> _trees;
         readonly IReadOnlyList<Tile> _rocks;
         /// <summary>막을 후보 마당 소품 칸(solidKinds, y·x 순). 막기 검사를 통과한 것만 막는다 (15.3).</summary>
-        readonly IReadOnlyList<Tile> _solidProps;
+        IReadOnlyList<Tile> _solidProps;
+        readonly PlaceholderArtBalance _scenery;
         /// <summary>울타리 변 (15 울타리): (칸, 직선 방향), 칸 순.</summary>
-        readonly IReadOnlyList<(Tile tile, int dir)> _fenceWalls;
+        IReadOnlyList<(Tile tile, int dir)> _fenceWalls;
         /// <summary>지금 막고 있는 마당 소품 칸.</summary>
         public IReadOnlyCollection<Tile> SolidProps => _solidPropsOn;
         readonly HashSet<Tile> _solidPropsOn = new HashSet<Tile>();
@@ -78,22 +81,28 @@ namespace Talehold.Sim.Fortress
             _ownDef = scenery != null;
             Facilities = new FacilityLevels(facilities);
             _furniture = furniture;
+            _scenery = scenery;
             var layout = scenery == null ? null : MapScenery.Analyze(def, scenery);
             _trees = Def.Trees ?? layout?.Props.Where(p => p.Kind == MapScenery.TreeKind).ToArray();
-            var solidKinds = scenery?.Props?.SolidKinds;
-            _solidProps = layout == null || solidKinds == null || solidKinds.Count == 0 ? (IReadOnlyList<Tile>)System.Array.Empty<Tile>() :
-                layout.Props.Where(p => solidKinds.Contains(p.Kind))
-                    .Select(p => new Tile((int)System.Math.Round(p.X), (int)System.Math.Round(p.Y)))
-                    .Distinct().OrderBy(t => t.Y).ThenBy(t => t.X).ToArray();
-            var wallKinds = scenery?.Props?.WallKinds;
-            _fenceWalls = layout == null || wallKinds == null || wallKinds.Count == 0 ? (IReadOnlyList<(Tile, int)>)System.Array.Empty<(Tile, int)>() :
-                layout.Props.Where(p => wallKinds.Contains(p.Kind) && p.Dir >= 0 && p.Dir < WalkableGrid.StraightDirections)
-                    .Select(p => (new Tile((int)System.Math.Round(p.X), (int)System.Math.Round(p.Y)), p.Dir))
-                    .Distinct().OrderBy(w => w.Item1.Y).ThenBy(w => w.Item1.X).ThenBy(w => w.Item2).ToArray();
+            UpdateScenery(layout);
             _rocks = def.RockTiles.Select(Tile.From).ToArray();
             RebuildNavigation();
             Seats = new SeatMap(Def, furniture);
             _inside = Inside(def);
+        }
+
+        void UpdateScenery(MapScenery.Layout layout)
+        {
+            var solidKinds = _scenery?.Props?.SolidKinds;
+            _solidProps = layout == null || solidKinds == null || solidKinds.Count == 0 ? (IReadOnlyList<Tile>)System.Array.Empty<Tile>() :
+                layout.Props.Where(p => solidKinds.Contains(p.Kind))
+                    .Select(p => new Tile((int)System.Math.Round(p.X), (int)System.Math.Round(p.Y)))
+                    .Distinct().OrderBy(t => t.Y).ThenBy(t => t.X).ToArray();
+            var wallKinds = _scenery?.Props?.WallKinds;
+            _fenceWalls = layout == null || wallKinds == null || wallKinds.Count == 0 ? (IReadOnlyList<(Tile, int)>)System.Array.Empty<(Tile, int)>() :
+                layout.Props.Where(p => wallKinds.Contains(p.Kind) && p.Dir >= 0 && p.Dir < WalkableGrid.StraightDirections)
+                    .Select(p => (new Tile((int)System.Math.Round(p.X), (int)System.Math.Round(p.Y)), p.Dir))
+                    .Distinct().OrderBy(w => w.Item1.Y).ThenBy(w => w.Item1.X).ThenBy(w => w.Item2).ToArray();
         }
 
         void RebuildNavigation()
@@ -238,6 +247,7 @@ namespace Talehold.Sim.Fortress
             if (!_ownDef) { Def = Def.CloneForRun(); _ownDef = true; }
             MapComposer.Compose(Def, Facilities.Defs, Facilities.LevelOf,
                 f => Facilities.Find(f.Id).Offset, f => Facilities.Pending(f.Id)?.IsMove == true);
+            if (_scenery != null) UpdateScenery(MapScenery.Analyze(Def, _scenery));
             BlockConstruction();
             RebuildNavigation();
             _inside = Inside(Def);

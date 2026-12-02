@@ -30,6 +30,13 @@ namespace Talehold.Data
 
         static readonly (int dx, int dy)[] Dirs = { (0, -1), (1, 0), (0, 1), (-1, 0) }; // 북·동·남·서
 
+        static IEnumerable<SimTile> Rectangle(int[] rect)
+        {
+            for (int y = rect[1]; y < rect[1] + rect[3]; y++)
+                for (int x = rect[0]; x < rect[0] + rect[2]; x++)
+                    yield return new SimTile(x, y);
+        }
+
         public static Layout Analyze(MapDef map, PlaceholderArtBalance b)
         {
             var grid = map.Grid;
@@ -68,7 +75,12 @@ namespace Talehold.Data
                 foreach (var g in gate.OrderBy(t => t.X).ThenBy(t => t.Y).Take(1))
                     foreach (var t in Route(g, plaza.Value, walk)) layout.Path.Add(t);
                 foreach (var key in map.Workplaces.Keys.OrderBy(k => k, System.StringComparer.Ordinal))
-                    foreach (var t in Route(plaza.Value, SimTile.From(map.Workplaces[key][0]), walk)) layout.Path.Add(t);
+                {
+                    var points = map.Workplaces[key];
+                    if (points.Count == 0 || ((key == "farm" || key == "training_ground") &&
+                        map.FacilityIds?.Contains(key) == true && map.OutdoorFacilityPlots?.ContainsKey(key) != true)) continue;
+                    foreach (var t in Route(plaza.Value, SimTile.From(points[0]), walk)) layout.Path.Add(t);
+                }
                 foreach (var t in Square(plaza.Value, b.PlazaRadius)) if (In(t) && grid.IsWalkable(t)) layout.Paving.Add(t);
             }
 
@@ -80,29 +92,36 @@ namespace Talehold.Data
                 for (int y = a.Y; y <= c.Y; y++)
                     for (int x = a.X; x <= c.X; x++) layout.Paving.Add(new SimTile(x, y));
             }
-            if (map.Workplaces.TryGetValue("farm", out var farm))
-                foreach (var p in farm)
-                    foreach (var t in Square(SimTile.From(p), b.FieldRadius))
-                        if (In(t) && grid.IsWalkable(t) && layout.Inside.Contains(t) && !layout.Path.Contains(t)) layout.Field.Add(t);
-            // 밭 시설 가구(밭고랑)와 그 자리 둘레 한 칸도 밭이다: 울타리가 Sim 밭고랑·농부 자리를 감싼다 (21.5 묶음 2)
-            if (map.Furniture != null)
-                foreach (var f in map.Furniture)
-                    if (f.Place == "farm" && f.Pos != null && f.Pos.Length >= 2)
-                        foreach (var t in Square(SimTile.From(f.Pos), 1))
-                            if (In(t) && grid.IsWalkable(t) && layout.Inside.Contains(t) && !layout.Path.Contains(t)) layout.Field.Add(t);
-
-            // 야외 장소 마당: 작업장 첫 점 둘레 사각형(성 안 걸을 칸, 밭 제외). 길 칸도 마당 땅을 깐다.
-            foreach (var y in b.Yards ?? new List<YardDef>())
+            bool Available(SimTile tile) => In(tile) && grid.IsWalkable(tile) && layout.Inside.Contains(tile);
+            bool IsFacility(string id) => map.FacilityIds?.Contains(id) == true;
+            if (map.OutdoorFacilityPlots?.TryGetValue("farm", out var farmPlot) == true)
             {
-                if (y?.Place == null || !map.Workplaces.TryGetValue(y.Place, out var pts) || pts.Count == 0) continue;
-                var c = SimTile.From(pts[0]);
-                for (int ty = c.Y - y.HalfHeight; ty <= c.Y + y.HalfHeight; ty++)
-                    for (int tx = c.X - y.HalfWidth; tx <= c.X + y.HalfWidth; tx++)
-                    {
-                        var t = new SimTile(tx, ty);
-                        if (In(t) && grid.IsWalkable(t) && layout.Inside.Contains(t) && !layout.Field.Contains(t) && !layout.Yards.ContainsKey(t))
-                            layout.Yards[t] = y.Ground;
-                    }
+                foreach (var tile in Rectangle(farmPlot))
+                    if (Available(tile)) layout.Field.Add(tile);
+            }
+            else if (!IsFacility("farm") && map.Workplaces.TryGetValue("farm", out var farm))
+            {
+                foreach (var pos in farm)
+                    foreach (var tile in Square(SimTile.From(pos), b.FieldRadius))
+                        if (Available(tile) && !layout.Path.Contains(tile)) layout.Field.Add(tile);
+            }
+
+            foreach (var yard in b.Yards ?? new List<YardDef>())
+            {
+                if (yard?.Place == null) continue;
+                IEnumerable<SimTile> tiles;
+                if (map.OutdoorFacilityPlots?.TryGetValue(yard.Place, out var plot) == true)
+                    tiles = Rectangle(plot);
+                else if (!IsFacility(yard.Place) && map.Workplaces.TryGetValue(yard.Place, out var points) && points.Count > 0)
+                {
+                    var center = SimTile.From(points[0]);
+                    tiles = Rectangle(new[] { center.X - yard.HalfWidth, center.Y - yard.HalfHeight, yard.HalfWidth * 2 + 1, yard.HalfHeight * 2 + 1 });
+                }
+                else continue;
+
+                foreach (var tile in tiles)
+                    if (Available(tile) && !layout.Field.Contains(tile) && !layout.Yards.ContainsKey(tile))
+                        layout.Yards[tile] = yard.Ground;
             }
 
             PlaceProps(map, b, layout);
@@ -184,7 +203,7 @@ namespace Talehold.Data
                 for (int d = 0; d < Dirs.Length; d++)
                 {
                     var nb = new SimTile(t.X + Dirs[d].dx, t.Y + Dirs[d].dy);
-                    if (!layout.Field.Contains(nb) && !layout.Path.Contains(nb))
+                    if (!layout.Field.Contains(nb) && !layout.Path.Contains(t) && !layout.Path.Contains(nb))
                         layout.Props.Add(new Prop { Kind = "fence", X = t.X, Y = t.Y, Dir = d, Scale = 1f });
                 }
             }

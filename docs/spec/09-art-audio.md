@@ -109,7 +109,8 @@ The Scouring과 1차 시험의 가장 큰 차이는 땅이다. Sim 격자는 그
   - 질감(2단계): 석판 지붕·이엉 지붕·성벽 큰 돌(`mod_tex_roof_slate`·`mod_tex_roof_thatch`·`mod_tex_wall_stone`). 재질마다 질감 반복 배율 `uvScale`(큰 돌은 0.5 = 2유닛에 한 장).
   - 간판은 그 시설 것만 단다(`piece_sign_<시설>`). 숙소·병영·사당은 간판 없이 모양으로 읽힌다.
 
-  - **공사 (2026-11-25, 건물·장소 완성 6단계)**: 공사 줄(16.6)의 현장마다 목표 범위 둘레에 나무 비계(`construction.scaffoldEvery` 칸마다, 바깥 반 칸), 현장 칸(16.6 `Spots`)에 자재 더미와 손수레, 레벨 0 빈 부지 가운데에 말뚝 표지를 둔다. 자리 규칙은 2D와 같다(`SiteMarks`).
+  - **공사 (2026-11-25, 건물·장소 완성 6단계)**: 공사 줄(16.6)의 현장마다 목표 범위 둘레에 나무 비계(`construction.scaffoldEvery` 칸마다, 바깥 반 칸), 현장 칸(16.6 `Spots`)에 자재 더미와 손수레를 둔다. 레벨 0 시설의 견본 부지 가운데에는 말뚝 표지를 두되, 실제로 지어진 시설(농장·훈련소 포함)이나 공사의 목표 범위 안에 든 표지는 숨긴다. 자리 규칙은 2D와 같다(`SiteMarks`).
+  - **성 밖 채집**: 성문 밖 플레이 영역과 경계 숲의 나무 밀도를 낮춰 자원과 작업자를 드러낸다. 작업자는 대상 쪽을 바라보고 벌목·채석 동작에 맞는 손 도구를 든다. 입고에는 기존 Mixamo 운반 동작과 자재 소품을 사용한다. 벌목에는 Mixamo의 Standing Melee Attack Horizontal, 채석에는 Standing Melee Attack Downward를 작업용으로 리타기팅해 반복한다.
     - 새로 짓는 조립 건물은 진행(작업분 ÷ 필요 작업분)이 문턱(`construction.stages`, 지금 35%·75%)을 넘을 때마다 드러난다: 기단·허리 아래 벽 → 위 벽·목골조·창 → 지붕. 강화(이미 선 건물을 넓힘)는 지금 건물을 두고 비계만 세운다.
     - 공사 층은 단계가 바뀔 때만 다시 짓는다(View가 매 프레임 단계 열쇠만 비교).
   - **야외 장소 (2026-11-25, 건물·장소 완성 4단계)**: 건물이 없는 장소는 땅·울타리·소품으로 읽히게 한다.
@@ -117,7 +118,7 @@ The Scouring과 1차 시험의 가장 큰 차이는 땅이다. Sim 격자는 그
 | 장소 | 땅 (`placeholderArt.yards`) | 울타리 | 작업장 곁 소품 (`props.near`) |
 |------|-----------------------------|--------|-------------------------------|
 | 밭 | 밭흙 (작업장 둘레 `fieldRadius`) | 가장자리, 길 쪽은 비움 | 작물 |
-| 훈련장 | 다진 모래 (±5 × ±3칸) | 가장자리, 길이 지나는 곳은 입구 | 과녁 둘·통 |
+| 훈련장 | 현재 시설 부지의 다진 모래 | 가장자리, 길이 지나는 곳은 입구 | 과녁 둘·통 |
 | 시장 | 돌길 (±4 × ±2칸) | 없음 | 채소 상자·손수레·자루·통 |
 | 채집지 | — | — | 상자·자루 |
 
@@ -210,7 +211,7 @@ The Scouring과 1차 시험의 가장 큰 차이는 땅이다. Sim 격자는 그
 **주민 동작**: 위치는 `MovementSystem.ContinuousPosition`을 틱 사이 보간(`TickAlpha`), 방향은 이동 방향. 동작은 `ResidentMotion.State` → `MotionPlan.Choose`가 고른 동작 ID를 `view3d.json` `clips`로 상태 이름에 잇는다(없는 ID는 `defaultClip` = Idle).
 - **동작은 VARCO 애니메이션 스튜디오와 Mixamo의 사람 체형 동작**이다(2026-11-23). VARCO는 주민 한 명(피아)에 동작을 붙여, Mixamo는 X Bot "Without Skin"으로 FBX를 받는다. 도구(Talehold/Main3D/VARCO 동작 가져오기)가 동작만 `Assets/Art3D/Trial2/Motions/{file}.anim`으로 뽑는다(모델 FBX는 저장소에 두지 않는다). 상태 표는 `motionClips`(state·file·source·loop·speed·hold·yaw).
 - 고르는 법: 한 주민(미라) 기준 상황별 동작표(`docs/art/main3d/motions/index.html`, 움직이는 GIF)를 만들어 사용자가 고른다. 새 동작을 넣을 때도 이 표에 줄을 더한다(도구: 동작 프레임).
-- 표(감정 대기는 03 3.9·이 문서 동작 표의 `emotionIdles`): idle·guard→Idle(Breathing Idle), cheerful→Happy(Happy Idle), sulk→Sulk(팔짱), fidget→Fidget(Weight Shift), mourn→Sad(Sad Idle), tremble→Terrified, slump→Tired(하품), sway→Drunk, hurt→Injured(Injured Idle), walk→Walk(Standard Walk), carry→Carry(Box Walk Arc, 상자 들고 걷기), run→Run(Jogging), limp→Limp(VARCO 부상자 걸음), sit·eat→Sit(바닥에 앉기), drink→DrinkStand(Mixamo Drinking, 서서 마시기). 의자 모델이 놓인 가구의 자리에서는 동작별 `chairClips`: sit→SitChair(Mixamo Sitting Idle 의자 앉기), eat·drink→SitEat(Mixamo Sitting Drinking에서 손을 입으로 가져가는 구간만 잘라 반복, 식사·음주 겸용), lie·fall→Sleep(Sleeping, 엎드림. 침구에서는 밤마다 SleepBack(KayKit Lie_Idle, 똑바로)과 번갈아, 09-resident-motion-3d L4_Sleep), dig→Dig(삽질), tend→Plant(무릎 꿇고 심기), reach→PickUp(VARCO 줍기), console→Console(Mixamo Patting 등 토닥이기, 21 묶음 4), treat→Treat(Mixamo Kneeling Inspecting), pray→Pray(무릎 꿇고 기도), shout→Argue, cheer→Cheer, salute→Salute(이상 Mixamo), strike·build·saw→Hammer, punch→Punch(Mixamo Punch Combo), practice→SwordCombo(Mixamo One Hand Sword Combo, 2026-11-26 사용자 플레이: 바깥 베기 한 번만 반복해 어색했다. 후보 셋을 병사에게 칼을 쥐여 비교하고 사용자가 골랐다) · attack→SwordPractice(Mixamo Stable Sword Outward Slash, 전투는 팀원 몫이라 그대로), serve→Serve(Mixamo Bartending, 따르고 건네기), talk→Talk, refuse→Refuse, stir→Hands(이상 VARCO 외 표시한 것).
+- 표(감정 대기는 03 3.9·이 문서 동작 표의 `emotionIdles`): idle·guard→Idle(Breathing Idle), cheerful→Happy(Happy Idle), sulk→Sulk(팔짱), fidget→Fidget(Weight Shift), mourn→Sad(Sad Idle), tremble→Terrified, slump→Tired(하품), sway→Drunk, hurt→Injured(Injured Idle), walk→Walk(Standard Walk), carry→Carry(Box Walk Arc, 상자 들고 걷기), run→Run(Jogging), limp→Limp(VARCO 부상자 걸음), sit·eat→Sit(바닥에 앉기), drink→DrinkStand(Mixamo Drinking, 서서 마시기). 의자 모델이 놓인 가구의 자리에서는 동작별 `chairClips`: sit→SitChair(Mixamo Sitting Idle 의자 앉기), eat·drink→SitEat(Mixamo Sitting Drinking에서 손을 입으로 가져가는 구간만 잘라 반복, 식사·음주 겸용), lie·fall→Sleep(Sleeping, 엎드림. 침구에서는 밤마다 SleepBack(KayKit Lie_Idle, 똑바로)과 번갈아, 09-resident-motion-3d L4_Sleep), dig→Dig(삽질), tend→Plant(무릎 꿇고 심기), sow→FarmSow(파종), water→FarmWater(물 주기), harvest→FarmCut(보리), harvest_pull→FarmPull(순무), reach→PickUp(VARCO 줍기), console→Console(Mixamo Patting 등 토닥이기, 21 묶음 4), treat→Treat(Mixamo Kneeling Inspecting), pray→Pray(무릎 꿇고 기도), shout→Argue, cheer→Cheer, salute→Salute(이상 Mixamo), strike·build·saw→Hammer, punch→Punch(Mixamo Punch Combo), practice→SwordDrill(Mixamo Stable Sword Inward Slash, 검을 쥔 주민의 평시 연습) · attack→SwordPractice(Mixamo Stable Sword Outward Slash, 전투는 팀원 몫이라 그대로), serve→Serve(Mixamo Bartending, 따르고 건네기), talk→Talk, refuse→Refuse, stir→Hands(이상 VARCO 외 표시한 것).
   - 2026-11-25 직무 동작 교체(건물·장소 완성 5단계): Mixamo에 솥 젓기·톱질 동작이 없어 요리사는 손 모으기(Hands), 목수는 망치질(Hammer) 그대로다(대체 후보 Working On Device는 바닥에 쪼그려 앉아 화덕 앞과 맞지 않았다). 검 연습·나르기는 손에 든 물건이 없어 빈손으로 휘두르고 안는다 — 손에 물건 붙이기(다음 과제)와 함께 완성한다.
 - **KayKit 동작을 쓰지 않는 이유**: KayKit은 머리가 큰 작은 몸 비율용이라 VARCO 몸에 입히면 팔이 벌어지고 뻣뻣하며, 의자 앉기는 의자 없이 공중에 뒤로 기대 앉는다. VARCO 모델은 A자(팔 53~67° 아래)로 리깅됐지만 Humanoid 아바타는 T자 기준으로 맞게 보정된다(근육 0 자세의 팔 각도가 KayKit T자 리그와 4° 안, 리그 점검 도구 `RigCheckMain3D`). 그러니 A자 자세는 원인이 아니다.
 - 의자 앉기는 실내 꾸밈(9.0.6)이 탁자 자리 칸에 걸상을 놓으면서 쓴다(2026-11-23): 자리의 가구 종류가 `seatModels`에 있으면 그 자리에서 `chairClips`(Sit → SitChair)로 바꾼다. 자리 칸·방향이 걸상 칸·방향과 같아 따로 맞추지 않는다. 음료 마시기는 아직 쓰지 않는다. 스튜디오의 달리기는 껑충 뛰는 동작이라 쓰지 않는다. 원본이 옆이나 뒤를 보는 클립은 `yaw`로 돌린다(부상자 걸음 180°).
@@ -1336,3 +1337,10 @@ PixelLab은 픽셀 아트, 방향별 캐릭터, 스프라이트 애니메이션,
 - 결과는 docs/art/comparison.md 또는 해당 시험 보고서·PR에 실제 캡처/파일/시간/비용/검사 결과와 함께 기록한다. 자동 검사 통과와 미술 승인, 실게임 통합 승인을 구분하며 실패 원인과 미검증 범위를 명시한다.
 
 장기 방향은 **구조와 규격은 코드로 통제하고, 표현은 AI·공개 원본·수작업으로 풍부하게 하며, 동적인 변화는 View에서 데이터로 표현한다**는 것이다. 에셋 제작기의 확장은 게임의 핵심 개발과 발표 일정을 지연시키지 않는 범위에서 진행한다.
+
+### Main3D 야외 시설과 작업 도구 보정
+
+- 농장은 현재 시설 부지 바깥을 한 번 둘러싼다. 통·수레마다 별도 울타리를 만들지 않는다. 훈련장은 현재 부지에 모래와 울타리를 놓는다. 길과 접근 가능성에 따라 출입구를 남긴다.
+- 평시 검술 연습은 실제 손에 검이 있을 때 재생한다. 검을 빌리지 못한 주민은 다음 훈련 기회를 기다리는 자세를 취하며, 전투 모션에는 적용하지 않는다. 검술 클립은 허수아비 앞에서 한 번 베고 준비 자세로 돌아오는 동작을 우선한다.
+- 삽질의 주 손은 손잡이에 고정하고 삽날은 작업 구간에서 흙을 향하게 한다. 낫은 손목과 떨어지지 않도록 손잡이 중심을 손바닥에 맞춘다. 보리 수확은 낫을 쓰고 순무 수확은 손으로 뽑는 모습을 쓴다. 물 주기는 물뿌리개를 목표 밭 쪽으로 들고 기울이며, 파종은 씨앗 자루를 받치는 손과 씨를 뿌리는 손을 구별한다.
+- 야외 시설은 기본 위치·이전·저장 재개를 비교한다. 도구는 체형이 다른 주민의 준비·접촉·회복 자세를 기본 줌과 가까운 줌에서 확인한다.

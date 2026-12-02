@@ -128,6 +128,8 @@ namespace Talehold.Tests
                 new Talehold.Sim.Fortress.ClearSceneryCommand(new Tile(20, 30)),
                 new Talehold.Sim.Economy.SetPolicyCommand("ration", "all"),
                 new Talehold.Sim.Economy.OrderStockpileCommand("material", 12),
+                new OrderTimberSearchCommand(), new OrderHerbSearchCommand(), new ImproveHaulToolsCommand(),
+                new OrderOutdoorGatherCommand(new Tile(30, 63)),
             };
             var battle = new BattleCommand[]
             {

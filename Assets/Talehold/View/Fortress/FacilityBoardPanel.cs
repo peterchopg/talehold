@@ -19,6 +19,7 @@ namespace Talehold.View.Fortress
     {
         const float Width = 900f, Pad = 18f, HeaderHeight = 52f, StatusHeight = 30f, Gap = 6f;
         const float RowPreferred = 48f, RowMin = 30f, ButtonWidth = 96f, ScreenMargin = 104f;
+        const float TimberHeight = 34f;
 
         SimRunner _runner;
         GameData _data;
@@ -122,10 +123,13 @@ namespace Talehold.View.Fortress
                 return;
             }
 
-            var rows = FacilityBoardModel.Rows(world);
+            var rows = FacilityBoardModel.Rows(world, _data);
             string status = _error ?? (_sent.Count > 0 ? _data.Strings.Get("facilities.sent") : _data.Strings.Get("facilities.hint"));
             string sig = FacilityBoardModel.Signature(rows, status) + "|" + Mathf.RoundToInt(_root.rect.height) + "|" + stock;
             if (world.Farm != null) sig += "|" + ShownFarmPreference(world) + "|" + FarmInfo(world);
+            var timber = world.Timber;
+            if (timber != null) sig += "|" + TimberStatus(world) + "|" + TimberError(world)
+                + "|" + timber.CheckHerbs(world) + "|" + timber.HerbStock;
             if (world.Economy != null) sig += "|m" + world.Economy.Market.Stock(ItemIds.Material) + "/" + world.Economy.Stockpile.Material; // 비축 구매 버튼
             if (sig == _sig && _panel != null) return;
             Remove();
@@ -154,7 +158,8 @@ namespace Talehold.View.Fortress
         RectTransform BuildPanel(World world, List<FacilityRow> rows, string status, bool statusBad, string stock)
         {
             var s = _data.Strings;
-            float fixedHeight = HeaderHeight + Gap + StatusHeight + Gap + Pad * 2f;
+            float fixedHeight = HeaderHeight + Gap + StatusHeight + Gap + Pad * 2f
+                + (world.Timber != null ? TimberHeight + Gap : 0);
             float available = Mathf.Max(0f, _root.rect.height - ScreenMargin - fixedHeight);
             float rowHeight = Jobs.JobBoardModel.RowHeight(rows.Count, available, RowPreferred, RowMin);
             float height = fixedHeight + rows.Count * rowHeight;
@@ -183,12 +188,76 @@ namespace Talehold.View.Fortress
             stockText.text = stock;
             y += StatusHeight + Gap;
 
+            if (world.Timber is TimberSearch timber)
+            {
+                var strip = UiKit.Image(inner, "Timber", UiTheme.PanelPlain, UiTheme.ParchmentDark).rectTransform;
+                Top(strip, Pad, y, w, TimberHeight);
+                var detail = UiKit.Text(strip, "Timber status", 15, UiTheme.Ink);
+                Top(detail.rectTransform, 10f, 0f, w - 365f, TimberHeight);
+                detail.text = TimberStatus(world);
+                bool pending = _sent.Any(cmd => cmd is OrderTimberSearchCommand || cmd is OrderHerbSearchCommand || cmd is ImproveHaulToolsCommand);
+                if (!timber.Improved && !timber.Worker.HasValue)
+                {
+                    bool improve = timber.Stock > 0;
+                    string blocked = TimberError(world);
+                    var button = UiKit.Button(strip, "Timber action", () =>
+                    {
+                        if (improve) Order(world, new ImproveHaulToolsCommand());
+                        else Order(world, new OrderTimberSearchCommand());
+                    }, out var label, 14);
+                    Top(button.GetComponent<RectTransform>(), w - 345f, 3f, 168f, 28f);
+                    label.text = s.Get(improve ? "facilities.timber_improve" : "facilities.timber_near");
+                    button.interactable = blocked == null && !pending;
+                    HudTip.On(button, () => blocked != null ? s.Get(blocked) : improve ? s.Get("facilities.timber_improve_tip")
+                        : s.Get("facilities.timber_near_tip", timber.TimberMinutes.ToString(), timber.TimberChance.ToString("P0")));
+                }
+                if (timber.HerbOption is HerbSearchDef herbs && !timber.Worker.HasValue)
+                {
+                    string blocked = timber.CheckHerbs(world);
+                    var button = UiKit.Button(strip, "Herb search", () => Order(world, new OrderHerbSearchCommand()), out var label, 14);
+                    Top(button.GetComponent<RectTransform>(), w - 175f, 3f, 168f, 28f);
+                    label.text = s.Get("facilities.herb_far");
+                    button.interactable = blocked == null && !pending;
+                    HudTip.On(button, () => blocked != null ? s.Get(blocked)
+                        : s.Get("facilities.herb_far_tip", herbs.Minutes.ToString(), herbs.Chance.ToString("P0"),
+                            (1f - herbs.TreatmentFactor).ToString("P0")));
+                }
+                y += TimberHeight + Gap;
+            }
+
             for (int i = 0; i < rows.Count; i++)
             {
                 BuildRow(inner, world, rows[i], Pad, y, w, rowHeight - 4f, i);
                 y += rowHeight;
             }
             return panel;
+        }
+
+        string TimberError(World world) => world.Timber.Stock > 0
+            ? world.Timber.CheckUpgrade(world) : world.Timber.CheckSearch(world);
+
+        string TimberStatus(World world)
+        {
+            var timber = world.Timber;
+            var s = _data.Strings;
+            string herbStock = timber.HerbOption != null ? " · " + s.Get("facilities.herb_stock", timber.HerbStock.ToString(),
+                timber.HerbOption.Capacity.ToString()) : "";
+            if (timber.Worker.HasValue && timber.SearchingHerbs)
+            {
+                string explorer = world.Characters.Get(timber.Worker.Value)?.Name ?? "";
+                return timber.Returning ? s.Get("facilities.herb_return", explorer)
+                    : s.Get("facilities.herb_progress", explorer, timber.Progress.ToString(), timber.Required.ToString());
+            }
+            if (timber.Worker.HasValue)
+            {
+                string worker = world.Characters.Get(timber.Worker.Value)?.Name ?? "";
+                return timber.Returning ? s.Get("facilities.timber_return", worker)
+                    : s.Get("facilities.timber_progress", worker, timber.Progress.ToString(), timber.Required.ToString());
+            }
+            if (timber.Improved)
+                return s.Get("facilities.timber_improved", world.Haul.Capacity(world, ItemIds.Food).ToString(),
+                    world.Haul.Capacity(world, ItemIds.Material).ToString()) + herbStock;
+            return s.Get("facilities.timber_stock", timber.Stock.ToString()) + herbStock;
         }
 
         void BuildRow(Transform parent, World world, FacilityRow row, float x, float y, float w, float h, int index)
@@ -205,6 +274,22 @@ namespace Talehold.View.Fortress
             var level = UiKit.Text(t, "Level", 15, UiTheme.Ink, TextAnchor.MiddleLeft);
             Top(level.rectTransform, 196f, 0f, 150f, h);
             level.text = row.Level == 0 ? s.Get("facilities.unbuilt") : s.Get("facilities.level", row.Level.ToString(), row.MaxLevel.ToString());
+
+            if (row.Building != null)
+            {
+                float detailsWidth = w - 366f;
+                level.text = s.Get("facilities.building", row.Building.Value.ToString(), row.Progress.ToString());
+                var details = UiKit.Text(t, "Construction Details", 13, UiTheme.Ink, TextAnchor.MiddleLeft);
+                details.lineSpacing = 0.9f;
+                details.text = row.WorkSummary;
+                Top(details.rectTransform, 350f, 0f, detailsWidth, h - 3f);
+
+                var track = UiKit.Image(t, "Construction Progress", null, UiTheme.Parchment);
+                Top(track.rectTransform, 350f, h - 3f, detailsWidth, 2f);
+                var fill = UiKit.Image(track.transform, "Completed Work", null, UiTheme.Gold);
+                Top(fill.rectTransform, 0f, 0f, detailsWidth * row.Progress / 100f, 2f);
+                return;
+            }
 
             var info = UiKit.Text(t, "Info", 14, UiTheme.InkMuted, TextAnchor.MiddleLeft);
             Top(info.rectTransform, 350f, 0f, w - 350f - 2f * ButtonWidth - 28f, h);
@@ -223,7 +308,6 @@ namespace Talehold.View.Fortress
                 info.text = FarmInfo(world);
             }
 
-            if (row.Building != null) return;
             var entry = world.Map.Facilities.Find(row.Def.Id);
             float bh = Mathf.Min(30f, h - 6f);
             if (PlacementPreview != null && ConstructionSite.CanRelocate(world.Map, entry))
@@ -406,7 +490,6 @@ namespace Talehold.View.Fortress
         string Info(FacilityRow row)
         {
             var s = _data.Strings;
-            if (row.Building != null) return s.Get("facilities.building", row.Building.Value.ToString(), row.Progress.ToString());
             if (row.Build == null)
                 return s.Get(row.Level >= row.MaxLevel ? "facilities.max" : "facilities.demand");
             var c = row.NextCost;

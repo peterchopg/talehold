@@ -77,15 +77,25 @@ namespace Talehold.View.Ui
             string descKey = "scenery.desc." + kind;
             _rDesc.text = s.Has(descKey) ? s.Get(descKey) : "";
 
+            var resource = _sceneryTile.Value;
+            var outdoor = world.Outdoor;
+            bool outside = outdoor != null && Talehold.Sim.Economy.OutdoorGathering.IsExterior(world.Map, resource);
+            bool assigned = outside && outdoor.Worker.HasValue && outdoor.Resource == resource;
             bool life = world.Run.Phase == RunPhase.Life;
-            _rWarn.gameObject.SetActive(!life);
-            if (!life) _rWarnText.text = s.Get("scenery.not_life");
+            string warning = !life ? "scenery.not_life" : outside && !assigned ? outdoor.Check(world, resource) : null;
+            _rWarn.gameObject.SetActive(warning != null);
+            if (warning != null) _rWarnText.text = s.Get(warning);
             bool waiting = _sceneryPending == _sceneryTile;
-            _rClear.interactable = life && !waiting;
-            _rClearLabel.text = waiting ? s.Get("scenery.queued") : s.Get("scenery.clear", amount.ToString());
+            _rClear.interactable = warning == null && !waiting && !assigned;
+            if (assigned)
+                _rClearLabel.text = outdoor.Progress == 0 ? s.Get("hud.work.outdoor_travel")
+                    : s.Get("scenery.outdoor_progress", outdoor.Progress.ToString(), outdoor.Required.ToString());
+            else
+                _rClearLabel.text = waiting ? s.Get("scenery.queued") : outside ? s.Get("scenery.outdoor_" + kind)
+                    : s.Get("scenery.clear", amount.ToString());
             _rClear.image.color = _rClear.interactable ? UiTheme.Navy : UiTheme.ParchmentDark;
             _rClearLabel.color = _rClear.interactable ? UiTheme.BarInk : UiTheme.InkMuted;
-            _rCard.sizeDelta = new Vector2(CardW, ResourceCardH - (life ? 44 : 0));
+            _rCard.sizeDelta = new Vector2(CardW, ResourceCardH - (warning == null ? 44 : 0));
             _rCard.gameObject.SetActive(true);
         }
     }

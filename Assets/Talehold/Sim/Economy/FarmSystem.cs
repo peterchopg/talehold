@@ -117,15 +117,24 @@ namespace Talehold.Sim.Economy
         public int WorkMinutes(World w, Character worker, int normal)
         {
             if (w.Options.TestWorkTicks > 0) return w.Options.TestWorkTicks;
+            var (skill, facility, collab, fatigue) = WorkFactors(w, worker);
+            float efficiency = Math.Max(_b.MinEfficiency, skill * facility * collab * fatigue);
+            return Math.Max(1, (int)Math.Ceiling(normal / efficiency));
+        }
+
+        public (float Skill, float Facility, float Collaboration, float Fatigue) WorkFactors(World w, Character worker)
+        {
             var production = _data.Economy.Production;
             var job = _data.Job(worker.JobId);
             float skill = production.SkillFactorBase + (worker.Skill(job.Skill)?.Level ?? 0) * production.SkillFactorPerLevel;
             float collab = Collaboration?.CollaborationFactor(w, worker) ?? 1f; // 밭도 함께 일하는 사람의 관계와 피로가 닿는다 (13.5 2026-12-01)
-            float efficiency = Math.Max(_b.MinEfficiency, skill * ProductionSystem.FacilityFactor(w, job) * collab * ProductionSystem.FatigueFactor(production, worker));
-            return Math.Max(1, (int)Math.Ceiling(normal / efficiency));
+            return (skill, ProductionSystem.FacilityFactor(w, job), collab, ProductionSystem.FatigueFactor(production, worker));
         }
+
+        public int GrowthMinutes(World w, FarmPlot plot) => ClockMinutes(w, _crops[plot.Crop].GrowthMinutes);
+
         public float GrowthFraction(World w, FarmPlot plot) =>
-            plot?.Crop != null ? Math.Min(1f, (float)plot.Growth / ClockMinutes(w, _crops[plot.Crop].GrowthMinutes)) : 0f;
+            plot?.Crop != null ? Math.Min(1f, (float)plot.Growth / GrowthMinutes(w, plot)) : 0f;
 
         public void Tick(World w)
         {

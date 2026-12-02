@@ -573,11 +573,11 @@ namespace Talehold.View.Main3D
                 bool late = k > 24 * 60; // 하루가 지나도 칼 든 사람이 없으면 빈손이라도 찍는다
                 if (k % 600 == 0)
                     foreach (var c in world.Characters.Present())
-                        if (boot.Residents.ClipOf(c.Id) == "SwordCombo")
+                        if (boot.Residents.ClipOf(c.Id) == "SwordDrill")
                             Debug.Log($"[TrainShot] {world.Clock.Day}일 {world.Clock.Hour}시 {c.Name} 직무 {c.JobId} 도구 {c.Tool?.Item ?? "없음"} 손 {boot.Residents.HeldOf(c.Id) ?? "없음"}");
                 foreach (var c in world.Characters.Present())
                 {
-                    if (boot.Residents.ClipOf(c.Id) != "SwordCombo") continue;
+                    if (boot.Residents.ClipOf(c.Id) != "SwordDrill") continue;
                     if (boot.Residents.HeldOf(c.Id) != "sword" && !late) continue;
                     var at = boot.Residents.PositionOf(c.Id);
                     if (!at.HasValue) continue;

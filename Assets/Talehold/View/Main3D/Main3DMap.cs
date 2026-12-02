@@ -54,6 +54,9 @@ namespace Talehold.View.Main3D
             foreach (var (p, area) in _places) if (p == place) return area;
             return null;
         }
+        MapScenery.Layout _groundLayout;
+        TerrainData _runtimeTerrainData;
+
         const float WallHeight = 2.4f, TowerHeight = 4.0f, BuildingHeight = 3.8f, AlphaPerTile = 4f;
 
         /// <param name="baked">에디터 도구가 장면에 구워 둔 지형(같은 맵이면 그대로 쓴다). 빌드에서는 장면에 지형이 있어야 지형 셰이더가 빠지지 않는다.</param>
@@ -65,6 +68,16 @@ namespace Talehold.View.Main3D
             _static = new GameObject("Static").transform; _static.SetParent(transform, false);
             if (baked != null) baked.gameObject.SetActive(true);
             _terrain = baked != null ? baked : CreateTerrain(map, layout, look, cfg, _static, null);
+            if (baked != null)
+            {
+                _runtimeTerrainData = Instantiate(baked.terrainData);
+                _terrain.terrainData = _runtimeTerrainData;
+            }
+            else
+            {
+                _runtimeTerrainData = _terrain.terrainData;
+                _groundLayout = layout;
+            }
             BuildForest(map);
             BuildWalls(map, layout);
             Rebuild(map, art, w3);
@@ -184,6 +197,7 @@ namespace Talehold.View.Main3D
             Doors.Clear();
             _mapDef = map;
             var layout = MapScenery.Analyze(map, art);
+            RefreshGround(map, layout);
             foreach (var b in World3dPlan.Blocks(map, layout, w3).Where(b => b.Building))
                 PlaceBuilding(b);
             PlaceProps(map, layout);
@@ -278,30 +292,7 @@ namespace Talehold.View.Main3D
                     h[z, x] = (0.6f + hill) / 8f;
                 }
             td.SetHeights(0, 0, h);
-            int L = Mathf.Max(1, _art.groundLayers.Length);
-            var built = new HashSet<SimTile>();
-            foreach (var (tiles, _) in layout.Buildings) foreach (var bt in tiles) built.Add(bt);
-            foreach (var d in map.Buildings.Where(d => d.Valid))
-                for (int by = d.Rect[1]; by < d.Rect[1] + d.Rect[3]; by++)
-                    for (int bx = d.Rect[0]; bx < d.Rect[0] + d.Rect[2]; bx++) built.Add(new SimTile(bx, by));
-            var a = new float[res, res, L];
-            for (int z = 0; z < res; z++)
-                for (int x = 0; x < res; x++)
-                {
-                    float tx = -m - 0.5f + (x + 0.5f) / res * size, ty = -m - 0.5f + (1 - (z + 0.5f) / res) * size;
-                    // 칸 경계를 흐린다: 잡음으로 흔든 점 주변 칸을 쌍선형으로 섞는다
-                    float jx = tx + (Mathf.PerlinNoise(tx * 0.7f, ty * 0.7f) - 0.5f) * 0.9f, jy = ty + (Mathf.PerlinNoise(tx * 0.7f + 31, ty * 0.7f + 17) - 0.5f) * 0.9f;
-                    int x0 = Mathf.FloorToInt(jx), y0 = Mathf.FloorToInt(jy);
-                    float fx = jx - x0, fy = jy - y0;
-                    for (int k = 0; k < 4; k++)
-                    {
-                        int dx = k & 1, dy = k >> 1;
-                        float wgt = (dx == 0 ? 1 - fx : fx) * (dy == 0 ? 1 - fy : fy);
-                        int layer = Mathf.Min(L - 1, Main3DPlan.GroundOf(new SimTile(x0 + dx, y0 + dy), layout, W, H, built));
-                        a[z, x, layer] += wgt;
-                    }
-                }
-            td.SetAlphamaps(0, 0, a);
+            PaintGround(td, map, layout, m);
             td.SyncHeightmap();
             var go = Terrain.CreateTerrainGameObject(td);
             go.name = "Terrain";
@@ -336,7 +327,7 @@ namespace Talehold.View.Main3D
                     float px = x + (Hash(x, y, 1) - 0.5f) * 1.8f, py = y + (Hash(x, y, 2) - 0.5f) * 1.8f;
                     float d = Mathf.Max(Mathf.Max(-px, px - (W - 1)), Mathf.Max(-py, py - (H - 1)));
                     if (d < 0.6f) continue;
-                    if (Hash(x, y, 3) > Mathf.Lerp(0.45f, 0.97f, Mathf.Clamp01(d / 6f))) continue;
+                    if (Hash(x, y, 3) > Mathf.Lerp(0.31f, 0.76f, Mathf.Clamp01(d / 6f))) continue;
                     string kind = kinds[(int)(Hash(x, y, 4) * kinds.Length) % kinds.Length];
                     if (_art.Find(kind) == null) kind = "pine";
                     float hgt = (kind == "pine" ? 4.4f : 3.8f) * (0.8f + Hash(x, y, 5) * 0.5f);
@@ -360,6 +351,64 @@ namespace Talehold.View.Main3D
                 AttachFixed(map, Place(root, model, pos, yaw, height, shadows), key, role, "경계 숲", model,
                     tile, pos, height, InTerrain, floorHeight: Floor);
             }
+        }
+
+        static void PaintGround(TerrainData td, MapDef map, MapScenery.Layout layout, int m)
+        {
+            int W = map.Grid.Width, H = map.Grid.Height, res = td.alphamapResolution;
+            int L = td.alphamapLayers;
+            if (L == 0) return;
+            float size = td.size.x;
+            var built = new HashSet<SimTile>();
+            foreach (var (tiles, _) in layout.Buildings) foreach (var bt in tiles) built.Add(bt);
+            foreach (var d in map.Buildings.Where(d => d.Valid))
+                for (int by = d.Rect[1]; by < d.Rect[1] + d.Rect[3]; by++)
+                    for (int bx = d.Rect[0]; bx < d.Rect[0] + d.Rect[2]; bx++) built.Add(new SimTile(bx, by));
+            var a = new float[res, res, L];
+            for (int z = 0; z < res; z++)
+                for (int x = 0; x < res; x++)
+                {
+                    float tx = -m - 0.5f + (x + 0.5f) / res * size, ty = -m - 0.5f + (1 - (z + 0.5f) / res) * size;
+                    // 칸 경계를 흐린다: 잡음으로 흔든 점 주변 칸을 쌍선형으로 섞는다
+                    float jx = tx + (Mathf.PerlinNoise(tx * 0.7f, ty * 0.7f) - 0.5f) * 0.9f, jy = ty + (Mathf.PerlinNoise(tx * 0.7f + 31, ty * 0.7f + 17) - 0.5f) * 0.9f;
+                    int x0 = Mathf.FloorToInt(jx), y0 = Mathf.FloorToInt(jy);
+                    float fx = jx - x0, fy = jy - y0;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int dx = k & 1, dy = k >> 1;
+                        float wgt = (dx == 0 ? 1 - fx : fx) * (dy == 0 ? 1 - fy : fy);
+                        int layer = Mathf.Min(L - 1, Main3DPlan.GroundOf(new SimTile(x0 + dx, y0 + dy), layout, W, H, built));
+                        a[z, x, layer] += wgt;
+                    }
+                }
+            td.SetAlphamaps(0, 0, a);
+        }
+
+        void RefreshGround(MapDef map, MapScenery.Layout layout)
+        {
+            if (_groundLayout != null && _groundLayout.Field.SetEquals(layout.Field) &&
+                _groundLayout.Path.SetEquals(layout.Path) && _groundLayout.Yards.Count == layout.Yards.Count &&
+                _groundLayout.Yards.All(entry => layout.Yards.TryGetValue(entry.Key, out var ground) && ground == entry.Value))
+                return;
+
+            var td = _terrain.terrainData;
+            PaintGround(td, map, layout, _cfg.forestMargin);
+            _groundLayout = layout;
+            if (_paintData != null)
+                _paintBase = td.GetAlphamaps(0, 0, td.alphamapWidth, td.alphamapHeight);
+            ClearShownFarmPlots();
+        }
+
+        void ClearShownFarmPlots()
+        {
+            foreach (var shown in _plotShown.Values)
+                if (shown.go != null) Main3DPlan.Kill(shown.go);
+            _plotShown.Clear();
+        }
+
+        void OnDestroy()
+        {
+            if (_runtimeTerrainData != null) Main3DPlan.Kill(_runtimeTerrainData);
         }
 
         // ───────── 성벽 ─────────
@@ -751,7 +800,7 @@ namespace Talehold.View.Main3D
         {
             var look = _cfg?.farmPlots;
             var farm = world?.Farm;
-            if (look == null || farm == null) return;
+            if (look == null || farm == null || world.Map?.Def.OutdoorFacilityPlots?.ContainsKey(farm.Place) != true) return;
             if (_farmRoot == null) { _farmRoot = new GameObject("FarmPlots").transform; _farmRoot.SetParent(transform, false); }
             if (look.style == "terrain") { UpdateFarmPaint(world, look, farm); return; }
             foreach (var kv in farm.Plots)
@@ -822,7 +871,7 @@ namespace Talehold.View.Main3D
         {
             if (_paintData != null) return true;
             if (_terrain == null || _terrain.terrainData == null) return false;
-            var td = Instantiate(_terrain.terrainData);
+            var td = _terrain.terrainData;
             var layers = td.terrainLayers.ToList();
             var names = Main3DPlan.GroundNames.Take(layers.Count).ToList();
             foreach (var pl in look.paintLayers)
@@ -840,7 +889,6 @@ namespace Talehold.View.Main3D
                 names.Add(pl.name);
             }
             td.terrainLayers = layers.ToArray();
-            _terrain.terrainData = td;
             _paintData = td;
             _layerNames = names.ToArray();
             _paintBase = td.GetAlphamaps(0, 0, td.alphamapWidth, td.alphamapHeight);

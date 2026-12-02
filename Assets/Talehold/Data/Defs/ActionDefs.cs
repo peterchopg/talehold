@@ -116,6 +116,8 @@ namespace Talehold.Data
         public bool JobBeds { get; set; }
         /// <summary>수행하려면 손에 들 도구(가구 holds의 item). 시작할 때 남은 걸이에 들러 꺼낸다 (20.3 1b단계).</summary>
         public string Tool { get; set; }
+        /// <summary>도구를 빌릴 수 있을 때까지 도착지에서 대기한다.</summary>
+        public bool RequireTool { get; set; }
         /// <summary>오늘 좌판 주인이면 자기 노점의 이 활동 자리로 간다 (13.6 장터 단계 15, L17 좌판 서기).</summary>
         public bool OwnStall { get; set; }
         /// <summary>완료할 때 가공 직무의 재료를 stalls.shopInputHours시간치 산다 (13.6 장보기 단계 15, L18 재료 장보기).</summary>

@@ -60,6 +60,7 @@ namespace Talehold.Sim.AI
                     c.Activity = Activity.Resting;
                     continue;
                 }
+                if (world.Timber?.IsReturning(c.Id) == true || world.Outdoor?.Worker == c.Id) continue;
                 // 상호작용으로 묶인 동안은 결정하지 않는다. 풀리면 하던 행동을 끝내고 다시 고른다 (05 5.3 구현 규칙).
                 if (c.BusyUntilTick > now) continue;
                 if (c.BusyUntilTick >= 0)

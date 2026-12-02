@@ -146,6 +146,8 @@ namespace Talehold.View.Main3D
             public string aimAt;
             /// <summary>한 손 연장(물뿌리개): 있으면 axis를 주민 기준 이 방향(x 오른쪽·y 위·z 앞)으로 돌린다. aimAt보다 뒤.</summary>
             public float[] aimDir;
+            /// <summary>물뿌리기 중반의 방향. 시작과 끝에는 aimDir로 돌아간다.</summary>
+            public float[] pourDir, spoutAt;
             public bool AimsAtHand => !string.IsNullOrEmpty(aimAt);
             /// <summary>
             /// 주먹 쥐기(검): 사람형 기준 자세에서 잰 엄지·손가락 방향으로, axis(쥐는 점 → 날 끝)를 손가락과 직각인 엄지 쪽으로,
@@ -204,6 +206,13 @@ namespace Talehold.View.Main3D
         {
             public string tilled, sprout, stubble;
             public Pair[] crops = new Pair[0];
+            public Pair[] harvestMotions = new Pair[0];
+            public string HarvestMotion(string crop, string fallback)
+            {
+                foreach (var pair in harvestMotions)
+                    if (pair.key == crop) return pair.value;
+                return fallback;
+            }
             public float plotHeight = 0.25f, cropHeight = 0.7f, sproutUntil = 0.25f, minScale = 0.35f;
             /// <summary>땅에 심기(21 밭 칸 보기): 흙 블록은 높이의 plotSink만큼, 작물 모델은 붙은 흙 부분 cropSink만큼 땅에 묻는다.</summary>
             public float plotSink, cropSink;

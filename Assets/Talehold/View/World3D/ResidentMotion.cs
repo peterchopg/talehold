@@ -67,7 +67,7 @@ namespace Talehold.View.World3D
                 Injury = (int)c.Injury,
                 Gait = GaitOf(c, data),
                 // 짐을 들면 나르는 걸음 (20.4 2단계)
-                MoveMotion = c.Carrying != null ? data.Balance.Haul.CarryMotion
+                MoveMotion = c.Carrying != null || world.Timber?.IsReturning(c.Id) == true ? data.Balance.Haul.CarryMotion
                     : a != null && !a.Completed ? (site && job.SiteMoveMotion != null ? job.SiteMoveMotion : a.Def.MoveMotion) : null,
                 // 걸이 앞에서 도구를 꺼내거나 돌려놓는 동안은 손 뻗기 (20.3 1b단계)
                 Action = a != null && !a.Completed && ((a.Errand != null && a.ErrandUntil >= 0) || (a.Haul.HasValue && a.HaulUntil >= 0)) ? data.Balance.Tools.HandleMotion

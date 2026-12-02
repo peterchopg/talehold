@@ -5,6 +5,10 @@ using Talehold.Sim.Core;
 using Talehold.View.Portraits;
 using UnityEngine;
 using UnityEngine.UI;
+using Talehold.Sim.AI;
+using Talehold.Sim.Characters;
+using Talehold.Sim.Fortress;
+using Talehold.Sim.Run;
 
 namespace Talehold.View.Ui
 {
@@ -18,7 +22,7 @@ namespace Talehold.View.Ui
 
         RectTransform _eCard, _eConcern, _eRelRow;
         Image _ePortrait, _eNowIcon;
-        Text _eName, _eSub, _eNow, _eConcernText, _eFoot, _eFollowLabel;
+        Text _eName, _eSub, _eNow, _eWork, _eConcernText, _eFoot, _eFollowLabel;
         readonly List<(Text label, RectTransform fill, Image img)> _eBars = new List<(Text, RectTransform, Image)>();
         readonly List<(RectTransform root, Image ring, Image face, Text label)> _eRels = new List<(RectTransform, Image, Image, Text)>();
         readonly List<CharacterId> _eRelIds = new List<CharacterId>();
@@ -57,6 +61,9 @@ namespace Talehold.View.Ui
             _eNowIcon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(28, 28));
             _eNow = UiKit.Text(now, "Text", 15, UiTheme.Ink);
             _eNow.rectTransform.Fill(46, 2, 10, 2);
+            _eWork = UiKit.Text(now, "Work status", 14, UiTheme.Navy);
+            _eWork.rectTransform.Fill(46, 2, 10, 19);
+            HudTip.On(now, WorkTip);
 
             string[] names = { s.Get("hud.card.mood"), s.Get("hud.card.stress"), s.Get("hud.card.loyalty") };
             for (int i = 0; i < 3; i++)
@@ -148,7 +155,11 @@ namespace Talehold.View.Ui
             _eName.text = card.Name;
             string fame = card.Fame == s.Get("hud.card.fame.0") ? null : card.Fame;
             _eSub.text = string.Join(" · ", new[] { card.Subtitle, card.Job, fame, card.Hero ? s.Get("hud.card.hero") : null }.Where(t => !string.IsNullOrEmpty(t)));
-            _eNow.text = card.Action;
+            _eNow.text = world.Timber?.IsReturning(c.Id) == true ? s.Get("hud.work.timber_carry") : card.Action;
+            var work = WorkStatus(world, c);
+            _eNow.rectTransform.Fill(46, work.Line == null ? 2 : 19, 10, 2);
+            _eWork.gameObject.SetActive(work.Line != null);
+            _eWork.text = work.Line;
 
             SetCardBar(0, (card.Mood + 100f) / 200f, card.MoodLabel, card.Mood >= 0 ? UiTheme.Good : UiTheme.Bad);
             int st = Bands.Of(hud.StressBands, card.Stress);
@@ -214,6 +225,134 @@ namespace Talehold.View.Ui
         }
 
         // ---------- 툴팁(올린 순간 만든다) ----------
+
+        string WorkTip()
+        {
+            var world = _runner.World;
+            if (!_markers.Selected.HasValue) return null;
+            var c = world.Characters.Get(_markers.Selected.Value);
+            return c == null ? null : WorkStatus(world, c, true).Tip;
+        }
+
+        (string Line, string Tip) WorkStatus(World world, Character c, bool includeTip = false)
+        {
+            if (world.Run.Phase != RunPhase.Life || c.Status != CharacterStatus.Active) return default;
+            var s = _data.Strings;
+            if (world.Outdoor?.Worker == c.Id)
+            {
+                var outdoor = world.Outdoor;
+                if (outdoor.Returning) return (s.Get("hud.work.outdoor_return", outdoor.Load.ToString()), null);
+                if (!outdoor.IsWorking(c)) return (s.Get("hud.work.outdoor_travel"), null);
+                return (s.Get("hud.work.outdoor_" + outdoor.Kind, outdoor.Progress.ToString(), outdoor.Required.ToString()), null);
+            }
+            if (world.Timber?.Worker == c.Id)
+            {
+                var timber = world.Timber;
+                if (timber.Returning) return (s.Get(timber.SearchingHerbs ? "hud.work.herb_return" : "hud.work.timber_return"), null);
+                string progress = s.Get(timber.SearchingHerbs ? "hud.work.herb_progress" : "hud.work.timber_progress",
+                    timber.Progress.ToString(), timber.Required.ToString());
+                if (timber.IsSearching(world, c)) return (progress, null);
+                bool toHerbs = timber.SearchingHerbs && c.Move.Destination == timber.WorkDestination(c.Id) && c.Move.Moving;
+                return (s.Get(toHerbs ? "hud.work.herb_travel" : timber.SearchingHerbs ? "hud.work.herb_wait" : "hud.work.timber_wait"), progress);
+            }
+            var production = world.Production;
+            var action = c.Action;
+            var exec = action?.Completed == false ? action.Def.Exec : null;
+            if (exec != null)
+            {
+                if (action.Errand != null)
+                    return (s.Get(action.Errand.Kind == ToolErrandKind.Return ? "hud.work.tool_return" : "hud.work.tool_fetch"), null);
+                if (action.Haul.HasValue)
+                {
+                    var task = action.Haul.Value;
+                    string target = FacilityOrders.PlaceName(_data, action.HaulPhase == 0 ? task.From : task.To);
+                    string line = c.Carrying != null
+                        ? s.Get("hud.work.cargo", Item(c.Carrying.Item), c.Carrying.Total.ToString(), target)
+                        : s.Get("hud.work.pickup", target);
+                    string item = c.Carrying?.Item ?? (world.Map.Facilities.Pending(task.To) != null ? ItemIds.Material : ItemIds.Food);
+                    string capacity = s.Get("hud.work.haul_capacity", world.Haul.Capacity(world, item).ToString());
+                    return (line, capacity);
+                }
+                if (exec.RequireTool && c.Tool?.Item != exec.Tool)
+                    return (s.Get("hud.work.tool_wait"), null);
+                if (action.FarmTask.HasValue)
+                {
+                    var farm = world.Farm;
+                    if (!action.Performing || c.Move.Moving) return (s.Get("hud.work.to_plot"), null);
+                    int minutes = farm.WorkMinutes(world, c, exec.DurationMinutes);
+                    if (!includeTip || world.Options.TestWorkTicks > 0) return (WorkElapsed(world, action, minutes), null);
+                    var f = farm.WorkFactors(world, c);
+                    string tip = s.Get("hud.work.farm_factors", Factor(f.Skill), Factor(f.Facility), Factor(f.Collaboration), Factor(f.Fatigue));
+                    return (WorkElapsed(world, action, minutes), tip);
+                }
+                if (exec.Kind == ExecKinds.Treat && action.Target.HasValue)
+                {
+                    var patient = world.Characters.Get(action.Target.Value);
+                    if (patient == null) return default;
+                    int duration = Treatment.Minutes(_data, c, patient, action.HerbTreatment);
+                    string line = action.Performing ? WorkElapsed(world, action, duration) : s.Get("hud.work.to_patient", patient.Name);
+                    int level = c.Skill(_data.Balance.Treatment.Skill)?.Level ?? 0;
+                    string tip = s.Get("hud.work.treatment_tip", patient.Name, level.ToString());
+                    return (line, action.HerbTreatment ? tip + "\n" + s.Get("hud.work.herb_treatment") : tip);
+                }
+                if (exec.Activity == nameof(Activity.Training))
+                {
+                    if (!action.Performing || c.Move.Moving) return (s.Get("hud.work.to_training"), null);
+                    var skill = c.Skill(c.TrainingSkill);
+                    if (skill == null) return default;
+                    string name = _data.Skills.Find(k => k.Id == skill.Id)?.Name ?? skill.Id;
+                    var balance = _data.Balance.Skills;
+                    string line = skill.Level >= balance.MaxLevel ? s.Get("hud.work.max_skill", name, skill.Level.ToString())
+                        : s.Get("hud.work.xp", name, Factor(skill.Xp), (balance.XpPerLevelStep * (skill.Level + 1)).ToString());
+                    return (line, s.Get("hud.work.training_tip"));
+                }
+                if (exec.Place == ExecPlaces.Workplace && exec.Activity == nameof(Activity.Working))
+                {
+                    string place = LifeActionSystem.PlaceOf(world, exec, c, _data);
+                    if (!action.Performing || c.Move.Moving)
+                        return (s.Get(place == ConstructionSite.Place ? "hud.work.to_construction" : "hud.work.to_workplace"), null);
+                    if (place == ConstructionSite.Place)
+                    {
+                        var site = world.Map.Facilities.Queue.FirstOrDefault();
+                        if (site != null) return (s.Get("hud.work.at_construction", FacilityOrders.PlaceName(_data, site.Def.Id)), null);
+                    }
+                }
+            }
+
+            var job = production?.OutputJob(world, c);
+            if (job == null || world.Economy == null) return default;
+            if (c.ProductionProgress >= 1f)
+            {
+                string blocked = production.DeliveryBlock(world, c, job);
+                if (blocked != null)
+                    return (s.Get(blocked), s.Get("hud.work.buffer", Factor(c.ProductionProgress), Item(job.Output.Item)));
+            }
+            if (c.Activity != Activity.Working)
+                return c.ProductionProgress >= 1f ? (s.Get("hud.work.delivering"), null) : default;
+            if (world.Options.TestWorkTicks > 0) return (s.Get("hud.work.test_progress", Factor(c.ProductionProgress)), null);
+
+            var rate = production.CurrentRate(world, c, job);
+            string lineRate = s.Get("hud.work.rate", Item(job.Output.Item), Factor(rate.Rate));
+            if (!includeTip) return (lineRate, null);
+            var tipLines = new List<string>
+            {
+                s.Get("hud.work.buffer", Factor(c.ProductionProgress), Item(job.Output.Item)),
+                s.Get("hud.work.ability", Factor(rate.Ability))
+            };
+            if (rate.Facility != 1f) tipLines.Add(s.Get("hud.work.facility_factor", Factor(rate.Facility)));
+            if (rate.Collaboration != 1f) tipLines.Add(s.Get("hud.work.collab_factor", Factor(rate.Collaboration)));
+            if (rate.Mood != 1f) tipLines.Add(s.Get("hud.work.mood_factor", Factor(rate.Mood)));
+            if (rate.Fatigue != 1f) tipLines.Add(s.Get("hud.work.fatigue_factor", Factor(rate.Fatigue)));
+            if (rate.Season != 1f) tipLines.Add(s.Get("hud.work.season_factor", Factor(rate.Season)));
+            if (rate.Adapt != 1f) tipLines.Add(s.Get("hud.work.adapt_factor", Factor(rate.Adapt)));
+            if (rate.Crew != 1f) tipLines.Add(s.Get("hud.work.crew_factor", Factor(rate.Crew)));
+            return (lineRate, string.Join("\n", tipLines));
+        }
+
+        static string Factor(float value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+        string WorkElapsed(World world, ActionState action, int minutes) =>
+            _data.Strings.Get("hud.work.elapsed", System.Math.Min(world.Clock.Tick - action.PerformStartTick, minutes).ToString(), minutes.ToString());
 
         Info.ResidentInfo SelectedInfo() => _markers.Selected.HasValue ? Info.ResidentInfo.Build(_runner.World, _data, _markers.Selected.Value) : null;
 

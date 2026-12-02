@@ -90,13 +90,22 @@ namespace Talehold.Sim.AI
         }
 
         /// <summary>치료 시간 (03 3.9): 기본 시간 × (timeBase − 치료 기술 × timePerSkill), 최소 timeMin배.</summary>
-        public static int Minutes(GameData data, Character healer, Character patient)
+        public static int Minutes(GameData data, Character healer, Character patient, bool herb = false)
         {
             var b = data.Balance.Treatment;
             if (!b.TreatMinutes.TryGetValue(patient.Injury.ToString(), out var baseMinutes)) return 0;
             int skill = healer.Skill(b.Skill)?.Level ?? 0;
             float factor = Math.Max(b.TimeMin, b.TimeBase - skill * b.TimePerSkill);
-            return Math.Max(1, (int)Math.Round(baseMinutes * factor));
+            int minutes = Math.Max(1, (int)Math.Round(baseMinutes * factor));
+            return herb && data.Economy.TimberSearch?.Herbs is HerbSearchDef herbs
+                ? Math.Max(1, (int)Math.Ceiling(minutes * herbs.TreatmentFactor)) : minutes;
+        }
+
+        internal static bool TryUseHerb(World world, GameData data, Character healer, Character patient)
+        {
+            string place = data.Balance.Treatment.Place;
+            return WaitingAtPlace(data, patient) && world.Map?.Facilities.IsOperating(place) == true &&
+                !world.DamagedFacilities.Contains(place) && world.Timber?.UseHerb(world, healer, patient) == true;
         }
 
         /// <summary>치료된 중상의 고비 사망 확률 (03 3.9): max(최소, 기본 − 치료 기술 × 기술당).</summary>

@@ -110,10 +110,20 @@ namespace Talehold.View.Main3D
                 bool walking = move.sqrMagnitude > 1e-6f && !down;
                 var partner = c.Action != null && !c.Action.Completed && c.Action.Target.HasValue ? FigureOf(c.Action.Target.Value) : null;
                 var seat = battle == null && c.Action != null && c.Action.Performing ? world.Map?.Seats.Of(c.Id) : null;
-                if (partner != null && partner.Root.gameObject.activeSelf && (partner.Root.position - feet).sqrMagnitude > 1e-4f) f.Facing = partner.Root.position - feet;
+                var outdoor = battle == null ? world.Outdoor : null;
+                bool gathering = outdoor?.IsWorking(c) == true;
+                bool carryingResources = outdoor?.IsReturning(c.Id) == true;
+                if (gathering) f.Facing = World3dPlan.ToWorld(outdoor.Resource.X, outdoor.Resource.Y) - feet;
+                else if (partner != null && partner.Root.gameObject.activeSelf && (partner.Root.position - feet).sqrMagnitude > 1e-4f) f.Facing = partner.Root.position - feet;
                 else if (walking) f.Facing = move;
                 else if (battle == null && c.Action?.Errand != null && c.Action.ErrandUntil >= 0) // 걸이 앞에서 손을 뻗는 동안 걸이를 본다(20.3 1b단계)
                     f.Facing = World3dPlan.ToWorld(c.Action.Errand.Rack.X, c.Action.Errand.Rack.Y) - feet;
+                else if (battle == null && c.Action?.FarmTask is Talehold.Sim.Economy.FarmTask task && c.Action.Performing)
+                {
+                    var target = world.Farm.PlotTile(world, task.Plot);
+                    var facing = World3dPlan.ToWorld(target.X, target.Y) - feet;
+                    if (facing.sqrMagnitude > 1e-4f) f.Facing = facing;
+                }
                 else if (seat != null) f.Facing = World3dPlan.ToWorld(seat.Facing.X, seat.Facing.Y);
                 f.Facing.y = 0;
                 if (f.Facing.sqrMagnitude > 1e-6f)
@@ -129,6 +139,13 @@ namespace Talehold.View.Main3D
                     motion = life ? Main3DPlan.ResidentLifeMotion(state, _data.Motions, _ => true)
                         : MotionPlan.Choose(state, _data.Motions, _ => true);
                 }
+                if (gathering) motion = outdoor.Kind == "tree" ? "outdoor_chop" : "outdoor_mine";
+                else if (carryingResources && walking) motion = outdoor.Kind == "rock" ? "outdoor_stone_load" : "carry";
+                else if (carryingResources) motion = "idle";
+                if (battle == null && motion == "practice" && c.Tool?.Item != "sword")
+                    motion = "idle";
+                if (battle == null && motion == "harvest" && c.Action?.FarmTask.HasValue == true)
+                    motion = _cfg.farmPlots?.HarvestMotion(c.Action.FarmTask.Value.Crop, motion) ?? motion;
                 string clip = Main3DPlan.Lookup(_cfg.Clips, motion, _cfg.defaultClip);
                 if (seat != null && !walking) clip = Main3DPlan.ChairClip(motion, clip, seat.Furniture, _cfg.SeatModels, _cfg.ChairClips); // 걸상에 앉기
                 // 침구에 누우면 그 밤의 자세를 고르고 몸을 침구에 맞춘다 (09-resident-motion-3d L4_Sleep)
@@ -149,8 +166,14 @@ namespace Talehold.View.Main3D
                     f.Clip = clip;
                 }
                 // 손에 든 물건(20.3): 든 도구(1b단계)가 먼저, 없으면 동작 규칙. 바뀔 때만 바꿔 단다
-                var held = battle == null ? ((c.Action != null && c.Action.Performing && _cfg.HeldOf(motion) != null ? _cfg.HeldOf(motion) : null)
-                    ?? _cfg.HeldOfItem(c.Tool?.Item) ?? _cfg.HeldOfItem(c.Carrying?.Item) ?? _cfg.HeldOf(motion)) : null;
+                Main3DConfig.HeldItem held = null;
+                if (gathering) held = _cfg.HeldOf(motion);
+                else if (carryingResources) held = outdoor.Kind == "rock" ? _cfg.HeldOf("outdoor_stone_load") : _cfg.HeldOfItem(ItemIds.Material);
+                else if (battle == null)
+                    held = (c.Action?.Performing == true ? _cfg.HeldOf(motion) : null)
+                        ?? _cfg.HeldOfItem(c.Tool?.Item) ?? _cfg.HeldOfItem(c.Carrying?.Item)
+                        ?? (world.Timber?.IsReturning(c.Id) == true ? _cfg.HeldOfItem(ItemIds.Material) : null)
+                        ?? _cfg.HeldOf(motion);
                 string heldMotion = held == null ? null : held.item ?? held.motion;
                 if (heldMotion != f.HeldMotion)
                 {
