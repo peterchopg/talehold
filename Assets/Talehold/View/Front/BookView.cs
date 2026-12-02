@@ -33,7 +33,11 @@ namespace Talehold.View.Front
 
         public void Destroy()
         {
-            if (_view != null) UnityEngine.Object.Destroy(_view.gameObject);
+            if (_view != null)
+            {
+                _view.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(_view.gameObject);
+            }
             _view = null;
         }
 
@@ -50,44 +54,64 @@ namespace Talehold.View.Front
             var dim = UiKit.Image(_view, "Dim", null, new Color(0, 0, 0, 0.7f));
             dim.rectTransform.Fill();
             dim.raycastTarget = true;
-            var bookPanel = UiKit.Panel(_view, "Book").Place(new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(1100, 860));
+            var bookPanel = UiKit.Panel(_view, "Book");
+            bookPanel.anchorMin = new Vector2(0.20f, 0.11f);
+            bookPanel.anchorMax = new Vector2(0.80f, 0.92f);
+            bookPanel.offsetMin = bookPanel.offsetMax = Vector2.zero;
             var inner = UiKit.Inner(bookPanel);
             var p = _book.pages[_page];
             var title = UiKit.Text(inner, "Title", 40, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
             title.font = UiTheme.TitleFont;
             title.text = p.title;
             title.resizeTextForBestFit = true; title.resizeTextMinSize = 24; title.resizeTextMaxSize = 40;
-            title.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(1000, 64));
+            title.rectTransform.Fill(28, 0, 28, 0);
+            title.rectTransform.anchorMin = new Vector2(0, 1);
+            title.rectTransform.offsetMin = new Vector2(28, -88);
+            title.rectTransform.offsetMax = new Vector2(-28, -24);
 
-            float y = -100;
+            var content = ScrollBody(inner);
             if (p.cast.Count > 0) // 삽화 칸: 배역 초상화 2~3개 (07 7.10 구현 규칙)
             {
-                var frame = UiKit.Image(inner, "Illustration", UiTheme.ButtonFace, UiTheme.ParchmentDark);
-                frame.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(140 * p.cast.Count + 40, 150));
+                var frame = UiKit.Image(content, "Illustration", UiTheme.ButtonFace, UiTheme.ParchmentDark);
+                var layout = frame.gameObject.AddComponent<LayoutElement>();
+                layout.preferredWidth = 140 * p.cast.Count + 40;
+                layout.preferredHeight = 150;
                 for (int i = 0; i < p.cast.Count; i++)
                 {
                     var img = UiKit.Image(frame.transform, "Face", Portrait(p.cast[i]), Color.white, false);
                     img.preserveAspect = true;
-                    img.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(20 + i * 140, 0), new Vector2(130, 130));
+                    img.rectTransform.anchorMin = new Vector2((float)i / p.cast.Count, 0);
+                    img.rectTransform.anchorMax = new Vector2((float)(i + 1) / p.cast.Count, 1);
+                    img.rectTransform.offsetMin = new Vector2(8, 10);
+                    img.rectTransform.offsetMax = new Vector2(-8, -10);
                 }
-                y -= 166;
             }
 
             bool dense = p.lines.Count > 6;
             foreach (var l in p.lines)
             {
-                float h = dense ? 68 : 60;
+                var row = UiKit.Rect("Row", content);
+                var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+                layout.spacing = 12;
+                layout.childControlWidth = layout.childControlHeight = true;
+                layout.childForceExpandWidth = false;
+                var rowSize = row.gameObject.AddComponent<LayoutElement>();
+                rowSize.minHeight = dense ? 68 : 60;
+                rowSize.flexibleWidth = 1;
                 if (l.hasFace && l.face != null)
                 {
-                    var face = UiKit.Image(inner, "Face", Portrait(l.face), Color.white, false);
+                    var slot = UiKit.Rect("Portrait", row);
+                    var size = slot.gameObject.AddComponent<LayoutElement>();
+                    size.minWidth = size.preferredWidth = rowSize.minHeight - 6;
+                    var face = UiKit.Image(slot, "Face", Portrait(l.face), Color.white, false);
                     face.preserveAspect = true;
-                    face.rectTransform.Place(new Vector2(0, 1), new Vector2(60, y), new Vector2(h - 6, h - 6));
+                    face.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * size.minWidth);
                 }
-                bool withFace = l.hasFace && l.face != null;
-                var line = UiKit.Text(inner, "Line", dense ? 18 : 21, UiTheme.Ink, TextAnchor.MiddleLeft);
+                var line = UiKit.Text(row, "Line", dense ? 18 : 21, UiTheme.Ink, TextAnchor.MiddleLeft);
                 line.text = l.text;
-                line.rectTransform.Place(new Vector2(0, 1), new Vector2(withFace ? 60 + h + 6 : 60, y), new Vector2(withFace ? 980 - h - 6 : 980, h));
-                y -= h + 4;
+                var textSize = line.gameObject.AddComponent<LayoutElement>();
+                textSize.minWidth = textSize.preferredWidth = 0;
+                textSize.flexibleWidth = 1;
             }
 
             var counter = UiKit.Text(inner, "Page", 18, UiTheme.InkMuted, TextAnchor.MiddleCenter);
@@ -102,6 +126,54 @@ namespace Talehold.View.Front
             Btn(_view, s.Get("chronicle.save.book"), SaveBook, true, new Vector2(0.5f, 0), new Vector2(130, 14), 240);
             _message = UiKit.Text(_view, "Message", 18, UiTheme.Parchment, TextAnchor.MiddleCenter);
             _message.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(1400, 30));
+        }
+
+        static RectTransform ScrollBody(Transform parent)
+        {
+            var viewport = UiKit.Image(parent, "Body", null, Color.clear, false);
+            viewport.raycastTarget = true;
+            viewport.rectTransform.Fill(52, 88, 52, 100);
+            viewport.gameObject.AddComponent<RectMask2D>();
+
+            var content = UiKit.Rect("Content", viewport.transform);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = Vector2.one;
+            content.pivot = new Vector2(0.5f, 1);
+            content.offsetMin = content.offsetMax = Vector2.zero;
+            var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.spacing = 4;
+            layout.childAlignment = TextAnchor.UpperCenter;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var track = UiKit.Image(parent, "Scrollbar", UiTheme.ButtonFace, UiTheme.ParchmentDark);
+            track.raycastTarget = true;
+            track.rectTransform.anchorMin = new Vector2(1, 0);
+            track.rectTransform.anchorMax = Vector2.one;
+            track.rectTransform.offsetMin = new Vector2(-42, 88);
+            track.rectTransform.offsetMax = new Vector2(-26, -100);
+            var slide = UiKit.Rect("Sliding Area", track.transform).Fill(2, 2, 2, 2);
+            var thumb = UiKit.Image(slide, "Handle", UiTheme.ButtonFace, UiTheme.Gold);
+            thumb.raycastTarget = true;
+            thumb.rectTransform.Fill();
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.handleRect = thumb.rectTransform;
+            bar.targetGraphic = thumb;
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.value = 1;
+
+            var scroll = UiKit.Rect("Scroll", parent).Fill().gameObject.AddComponent<ScrollRect>();
+            viewport.transform.SetParent(scroll.transform, false);
+            track.transform.SetParent(scroll.transform, false);
+            scroll.viewport = viewport.rectTransform;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 36;
+            scroll.verticalScrollbar = bar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            return content;
         }
 
         void SavePage()

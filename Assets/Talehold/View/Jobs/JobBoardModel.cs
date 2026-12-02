@@ -69,6 +69,14 @@ namespace Talehold.View.Jobs
             return System.Math.Max(min, System.Math.Min(preferred, available / rows));
         }
 
+        public static string AssignmentBlock(World world, GameData data, CharacterId resident, string job)
+        {
+            var facilities = world.Map?.Facilities;
+            if (facilities == null) return null;
+            if (!facilities.HasWorkplace(data, job)) return "err.no_workplace";
+            return facilities.HasRoom(world, data, job, resident) ? null : "err.job_full";
+        }
+
         /// <summary>
         /// 고른 주민을 그 직무에 둘 때의 미리보기 1차 (07 7.5 예상 영향): 직무 기술 레벨·관심도, 고용 직무 급여 변화.
         /// 이미 그 직무면 null.

@@ -41,7 +41,8 @@ namespace Talehold.View.Front
             string fortress = ChronicleBook.Fortress(world, data);
             var book = new Book
             {
-                fortress = fortress, result = ChronicleBook.Result(world, data), savedUtc = savedUtc, days = world.Clock.Day,
+                fortress = fortress, result = ChronicleBook.Result(world, data), savedUtc = savedUtc,
+                days = ChronicleBook.ResultDays(world, ChronicleBook.Fallen(world)),
                 id = savedUtc + "-" + new string(fortress.Where(ch => !Path.GetInvalidFileNameChars().Contains(ch) && !char.IsWhiteSpace(ch)).ToArray()),
             };
             foreach (var p in ChronicleBook.Build(world, data))

@@ -31,7 +31,10 @@ namespace Talehold.View.Jobs
         string _sig;
         bool _open;
         CharacterId? _selected;
-        string _error;
+        World _observedWorld;
+        int _historyRead;
+        CharacterId? _lastResult;
+        readonly Dictionary<CharacterId, (string Text, bool Rejected)> _results = new Dictionary<CharacterId, (string, bool)>();
         readonly List<AssignJobCommand> _sent = new List<AssignJobCommand>();
 
         public bool IsOpen => _open;
@@ -59,7 +62,6 @@ namespace Talehold.View.Jobs
         {
             _open = true;
             _runner.Hold("jobs", true); // 열면 시간이 멈춘다 (7.5)
-            _error = null;
             Refresh();
         }
 
@@ -85,12 +87,26 @@ namespace Talehold.View.Jobs
         /// <summary>보낸 명령의 결과: 처리되면 목록에서 빼고, 거절되면 그 사유를 보여 준다.</summary>
         void Collect(World world)
         {
-            if (_sent.Count == 0) return;
-            foreach (var r in world.Commands.History.Reverse().Take(64))
+            var history = world.Commands.History;
+            if (_observedWorld != world)
             {
-                if (!(r.Command is AssignJobCommand cmd) || !_sent.Contains(cmd)) continue;
-                _sent.Remove(cmd);
-                if (!r.Result.Accepted) _error = _data.Strings.Get(r.Result.ErrorKey);
+                _observedWorld = world;
+                _historyRead = history.Count;
+                _sent.Clear();
+                _results.Clear();
+                _lastResult = null;
+            }
+            for (; _historyRead < history.Count; _historyRead++)
+            {
+                var r = history[_historyRead];
+                if (!(r.Command is AssignJobCommand cmd) || !_sent.Remove(cmd)) continue;
+                var s = _data.Strings;
+                var name = world.Characters.Get(cmd.Character)?.Name ?? "-";
+                var job = _data.Job(cmd.Job)?.Name ?? cmd.Job;
+                _results[cmd.Character] = r.Result.Accepted
+                    ? (s.Get("jobs.applied", name, job), false)
+                    : (s.Get("jobs.rejected", name, job, s.Get(r.Result.ErrorKey)), true);
+                _lastResult = cmd.Character;
             }
         }
 
@@ -110,14 +126,19 @@ namespace Talehold.View.Jobs
             var rows = JobBoardModel.Rows(world, _data);
             var selected = _selected.HasValue ? world.Characters.Get(_selected.Value) : null;
             bool canAssign = world.Run.Phase == RunPhase.Life || world.Run.Phase == RunPhase.Muster;
+            var resultId = _selected ?? _lastResult;
+            var pending = selected == null ? _sent.LastOrDefault() : _sent.LastOrDefault(cmd => cmd.Character == selected.Id);
+            var result = resultId.HasValue && _results.TryGetValue(resultId.Value, out var recorded) ? recorded : default;
             string status = !canAssign ? s.Get("err.wrong_phase")
-                : _error ?? (selected == null ? s.Get("jobs.pick")
-                : s.Get("jobs.selected", selected.Name, _data.Job(selected.JobId ?? JobKinds.None)?.Name ?? ""));
+                : pending != null ? PendingLabel(world, pending)
+                : result.Text ?? (selected == null ? s.Get("jobs.pick")
+                    : s.Get("jobs.selected", selected.Name, _data.Job(selected.JobId ?? JobKinds.None)?.Name ?? ""));
+            bool statusBad = !canAssign || (pending == null && result.Rejected);
             string sig = JobBoardModel.Signature(rows, _selected, _sent.Select(c => (c.Character, c.Job)), status, canAssign)
                          + "|" + Mathf.RoundToInt(_root.rect.height); // 화면 높이가 바뀌면 줄 높이를 다시 맞춘다
             if (sig == _sig && _panel != null) return;
             Remove();
-            _panel = BuildPanel(world, rows, selected, canAssign, status, !canAssign || _error != null);
+            _panel = BuildPanel(world, rows, selected, canAssign, status, statusBad);
             _sig = sig;
         }
 
@@ -204,9 +225,9 @@ namespace Talehold.View.Jobs
             foreach (var c in row.Members)
             {
                 var pending = _sent.LastOrDefault(cmd => cmd.Character == c.Id);
-                string label = pending == null ? c.Name : s.Get("jobs.pending", c.Name + " → " + (_data.Job(pending.Job)?.Name ?? pending.Job));
+                string label = pending == null ? c.Name : PendingLabel(world, pending);
                 var id = c.Id;
-                var b = UiKit.Button(t, "Chip " + c.Name, () => { _selected = _selected == id ? (CharacterId?)null : id; _error = null; Refresh(); }, out var text, 15);
+                var b = UiKit.Button(t, "Chip " + c.Name, () => { _selected = _selected == id ? (CharacterId?)null : id; Refresh(); }, out var text, 15);
                 b.GetComponent<Image>().color = _selected == c.Id ? UiTheme.GoldLight : UiTheme.Parchment;
                 text.text = label;
                 text.alignment = TextAnchor.MiddleLeft;
@@ -227,17 +248,23 @@ namespace Talehold.View.Jobs
             if (selected == null || !canAssign) return;
             string hint = JobBoardModel.Hint(_data, selected, row.Job);
             if (hint == null) return; // 이미 그 직무
+            string blocked = JobBoardModel.AssignmentBlock(world, _data, selected.Id, row.Job.Id);
+            bool pendingForSelected = _sent.Any(cmd => cmd.Character == selected.Id);
             var jobId = row.Job.Id;
             var who = selected.Id;
             var assign = UiKit.Button(t, "Assign", () => Assign(world, who, jobId), out var assignLabel, 16);
-            assign.GetComponent<Image>().color = UiTheme.Gold;
+            assign.interactable = blocked == null && !pendingForSelected;
+            assign.GetComponent<Image>().color = assign.interactable ? UiTheme.Gold : UiTheme.Parchment;
             assignLabel.text = s.Get("jobs.assign");
             float ah = Mathf.Min(30f, h - 8f);
             Top(assign.GetComponent<RectTransform>(), maxX + 6f, (h - ah) / 2f, AssignWidth, ah);
             var hintText = UiKit.Text(t, "Hint", 14, UiTheme.Ink);
             Top(hintText.rectTransform, maxX + AssignWidth + 12f, 2f, RightWidth - AssignWidth - 18f, h - 4f);
-            hintText.text = hint;
+            hintText.text = blocked == "err.job_full" ? s.Get("jobs.full") : blocked == null ? hint : s.Get(blocked);
         }
+
+        string PendingLabel(World world, AssignJobCommand cmd) =>
+            _data.Strings.Get("jobs.pending", world.Characters.Get(cmd.Character)?.Name + " → " + (_data.Job(cmd.Job)?.Name ?? cmd.Job));
 
         Sprite Face(Character c)
         {
@@ -248,11 +275,11 @@ namespace Talehold.View.Jobs
 
         void Assign(World world, CharacterId who, string jobId)
         {
+            if (JobBoardModel.AssignmentBlock(world, _data, who, jobId) != null || _sent.Any(cmd => cmd.Character == who)) return;
             var cmd = new AssignJobCommand(who, jobId);
             world.Enqueue(cmd);
             _sent.Add(cmd);
             _selected = null;
-            _error = null;
             Refresh();
         }
 

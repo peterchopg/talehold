@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Core;
+using Talehold.Sim.Economy;
 using Talehold.Sim.Fortress;
 
 namespace Talehold.View.Fortress
@@ -31,6 +32,23 @@ namespace Talehold.View.Fortress
     /// </summary>
     public static class FacilityBoardModel
     {
+        public static (int Warehouse, int Market) MaterialStock(World world) =>
+            (world.Economy?.Stockpile.Material ?? 0, world.Economy?.Market.Stock(ItemIds.Material) ?? 0);
+
+        public static (int Quantity, long Price, string Blocked) MaterialPurchase(World world, int required)
+        {
+            var (warehouse, market) = MaterialStock(world);
+            int shortage = required - warehouse;
+            if (shortage <= 0) return (0, 0, null);
+            if (market < shortage) return (0, 0, "facilities.material_market_short");
+            string blocked = StockpileOrders.Check(world, ItemIds.Material, shortage);
+            if (blocked != null) return (0, 0, blocked);
+            long price = (long)shortage * world.Economy.Price(world, ItemIds.Material);
+            return price <= world.Economy.Treasury.Balance
+                ? (shortage, price, null)
+                : (0, 0, "err.no_silver");
+        }
+
         /// <summary>facilities.json 순서. 지어진 시설이 먼저, 그다음 빈 부지.</summary>
         public static List<FacilityRow> Rows(World world)
         {

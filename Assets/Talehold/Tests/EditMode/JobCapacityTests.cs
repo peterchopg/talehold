@@ -68,6 +68,25 @@ namespace Talehold.Tests
         static int FacilityLevelsCount(World w, string job) => Talehold.Sim.Fortress.FacilityLevels.JobCount(w, job);
 
         [Test]
+        public void TwoReservationsForOneSeat_PreviewMatchesTheAppliedOccupancy()
+        {
+            var w = NewWorld();
+            foreach (var incumbent in w.Characters.Present().Where(c => c.JobId == "smith").ToList())
+                Assign(w, incumbent.Id, "none");
+            var residents = w.Characters.Present().Take(2).ToList();
+            foreach (var resident in residents)
+            {
+                Assert.IsNull(JobBoardModel.AssignmentBlock(w, _data, resident.Id, "smith"));
+                w.Enqueue(new AssignJobCommand(resident.Id, "smith"));
+            }
+            w.Tick();
+            Assert.IsTrue(w.Commands.History[w.Commands.History.Count - 2].Result.Accepted);
+            Assert.AreEqual("err.job_full", w.Commands.History.Last().Result.ErrorKey);
+            Assert.AreEqual("smith", residents[0].JobId);
+            Assert.AreEqual("err.job_full", JobBoardModel.AssignmentBlock(w, _data, residents[1].Id, "smith"));
+        }
+
+        [Test]
         public void BoardShowsCountOverCapacity()
         {
             var w = NewWorld();
