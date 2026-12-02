@@ -4,7 +4,9 @@ using NUnit.Framework;
 using Talehold.Data;
 using Talehold.Sim.Core;
 using Talehold.Sim.Economy;
+using Talehold.Sim.Fortress;
 using Talehold.Sim.Run;
+using Talehold.View.Fortress;
 using UnityEngine;
 
 namespace Talehold.Tests
@@ -47,6 +49,33 @@ namespace Talehold.Tests
             Assert.AreEqual(total, w.Economy.Treasury.Balance + w.Characters.All.Sum(c => (long)c.Wallet.Balance), "은화는 안에서만 오간다 (13.3)");
             var fact = w.Log.Permanent.Concat(w.Log.Volatile).Last(e => e.SubType == StockpileOrders.BoughtKind);
             Assert.AreEqual(Talehold.Sim.Log.LogType.Command, w.Log.Get(fact.Causes.Single().Entry).Type);
+        }
+
+        [Test]
+        public void BuyingShortage_ChangesBuildCheckFromMissingMaterialsToAccepted()
+        {
+            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+            var farm = w.Map.Facilities.Find("farm");
+            int required = farm.Def.Level(1).Cost.Material;
+            Assert.Greater(required, 0);
+            w.Economy.Stockpile.Material = required;
+            var grid = w.Map.Grid;
+            var anchor = Enumerable.Range(0, grid.Width * grid.Height).Select(grid.At)
+                .First(tile => FacilityOrders.Check(w, "farm", true, tile) == null);
+            w.Economy.Stockpile.Material = required - 1;
+            var seller = w.Characters.Present().First();
+            w.Economy.Market.Deposit(w, seller.Id, ItemIds.Material, 3);
+            Assert.AreEqual("err.no_material", FacilityOrders.Check(w, "farm", true, anchor));
+            Assert.AreEqual(required - 1, FacilityBoardModel.MaterialStock(w).Warehouse);
+            Assert.GreaterOrEqual(FacilityBoardModel.MaterialStock(w).Market, 3);
+            var purchase = FacilityBoardModel.MaterialPurchase(w, required);
+            Assert.AreEqual(1, purchase.Quantity);
+            Assert.IsNull(purchase.Blocked);
+
+            Assert.IsTrue(Send(w, new OrderStockpileCommand(ItemIds.Material, purchase.Quantity)).Accepted);
+            Assert.IsNull(FacilityOrders.Check(w, "farm", true, anchor));
+            Assert.IsTrue(Send(w, new OrderBuildCommand("farm", anchor)).Accepted);
+            Assert.IsNotNull(w.Map.Facilities.Pending("farm"));
         }
 
         [Test]

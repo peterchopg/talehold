@@ -9,6 +9,8 @@ using Talehold.Sim.Core;
 using Talehold.Sim.Run;
 using Talehold.View.Front;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using LogType = Talehold.Sim.Log.LogType;
 
 namespace Talehold.Tests
@@ -64,6 +66,57 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void MidnightEnding_UsesCompletedDaysAcrossResultAndProfile()
+        {
+            var world = new World(23UL, 20L * SimClock.MinutesPerDay, RunPhase.Ending);
+            Assert.AreEqual(21, world.Clock.Day);
+            StringAssert.Contains("20일을 버텨 냈다", ChronicleBook.Result(world, _data));
+            Assert.AreEqual("20일을 버텨 냈다", PlayerProfile.Summarize(world, _data));
+            Assert.AreEqual(20, ChronicleArchive.From(world, _data, "test").days);
+        }
+
+        [TestCase(1920, 1080, 8)]
+        [TestCase(1920, 1080, 14)]
+        [TestCase(1280, 720, 8)]
+        [TestCase(1280, 720, 14)]
+        public void PeoplePage_ScrollReachesLastRowAndKeepsPageControlsVisible(int width, int height, int count)
+        {
+            var root = new GameObject("Book test", typeof(RectTransform));
+            var events = new GameObject("Book events", typeof(EventSystem));
+            try
+            {
+                var rect = (RectTransform)root.transform;
+                rect.sizeDelta = new Vector2(width, height);
+                var book = new ChronicleArchive.Book();
+                var people = new ChronicleArchive.Page { title = _data.Strings.Get("chronicle.people") };
+                for (int i = 0; i < count; i++)
+                    people.lines.Add(new ChronicleArchive.Line { text = "주민 " + (i + 1) + " · 마지막까지 요새에 남았다" });
+                book.pages.Add(people);
+                book.pages.Add(new ChronicleArchive.Page { title = _data.Strings.Get("chronicle.last") });
+                new BookView(rect, _data, book, () => { }, "ending.next").Show();
+                var scroll = root.GetComponentInChildren<ScrollRect>();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);
+                var viewport = scroll.viewport;
+                var last = scroll.content.GetChild(count - 1);
+                var next = root.GetComponentsInChildren<Button>().Single(b => b.GetComponentInChildren<Text>().text == _data.Strings.Get("ending.next"));
+                var position = next.transform.position;
+                Assert.IsFalse(next.transform.IsChildOf(viewport));
+                Assert.IsTrue(next.interactable);
+
+                scroll.OnScroll(new PointerEventData(events.GetComponent<EventSystem>()) { scrollDelta = new Vector2(0, -100) });
+                var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(viewport, last);
+                Assert.GreaterOrEqual(bounds.min.y, viewport.rect.yMin - 1, "마지막 행의 아래까지 읽을 수 있다");
+                Assert.LessOrEqual(bounds.max.y, viewport.rect.yMax + 1, "마지막 행이 본문 안에 들어온다");
+                Assert.AreEqual(position, next.transform.position);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(events);
+            }
+        }
+
+        [Test]
         public void Fallen_SaysFallenDayAndSurvivors()
         {
             var w = Run();
@@ -72,6 +125,7 @@ namespace Talehold.Tests
             Assert.AreEqual(RunPhase.Chronicle, w.Run.Phase);
             Assert.IsTrue(ChronicleBook.Fallen(w));
             Assert.AreEqual($"세린 스트롱홀드는 {w.Clock.Day}일째 무너졌다", ChronicleBook.Result(w, _data));
+            Assert.AreEqual($"{w.Clock.Day}일째 무너졌다", PlayerProfile.Summarize(w, _data));
             Assert.AreEqual(w.Characters.All.Count(c => c.Status == CharacterStatus.Active), ChronicleBook.Survivors(w).Count, "남은 사람 = 아직 요새에 있는 사람");
             Assert.IsFalse(ChronicleBook.Survivors(w).Any(c => c.Id == w.Characters.All[0].Id), "죽은 사람은 빠진다");
             var people = ChronicleBook.Build(w, _data).First(p => p.Title == _data.Strings.Get("chronicle.people"));

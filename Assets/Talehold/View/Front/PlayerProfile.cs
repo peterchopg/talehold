@@ -1,11 +1,8 @@
 using System;
 using System.IO;
-using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Core;
-using Talehold.Sim.Log;
 using UnityEngine;
-using LogType = Talehold.Sim.Log.LogType;
 
 namespace Talehold.View.Front
 {
@@ -75,9 +72,9 @@ namespace Talehold.View.Front
         /// <summary>끝난 판 한 줄 (22.3 메뉴의 "지난 이야기"): 함락이면 며칠째 무너졌는지, 아니면 며칠을 버텼는지.</summary>
         public static string Summarize(World world, GameData data)
         {
-            bool fallen = world.Log.Permanent.Concat(world.Log.Volatile)
-                .Any(e => e.Type == LogType.Phase && e.SubType == nameof(Talehold.Sim.Run.RunPhase.Fallen));
-            return data.Strings.Get(fallen ? "front.last.fallen" : "front.last.survived", world.Clock.Day.ToString());
+            bool fallen = ChronicleBook.Fallen(world);
+            return data.Strings.Get(fallen ? "front.last.fallen" : "front.last.survived",
+                ChronicleBook.ResultDays(world, fallen).ToString());
         }
     }
 }

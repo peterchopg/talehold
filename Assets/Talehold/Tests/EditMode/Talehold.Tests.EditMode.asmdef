@@ -5,6 +5,7 @@
         "Talehold.Sim",
         "Talehold.Data",
         "Talehold.View",
+        "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

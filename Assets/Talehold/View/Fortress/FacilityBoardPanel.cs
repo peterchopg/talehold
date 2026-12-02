@@ -108,23 +108,28 @@ namespace Talehold.View.Fortress
             if (world == null || _root == null) return;
             Collect(world);
             if (!_open) { Remove(); return; }
+            var (warehouse, market) = FacilityBoardModel.MaterialStock(world);
+            string stock = _data.Strings.Get("facilities.material_stock", warehouse.ToString(), market.ToString());
             if (_placementId != null)
             {
-                if (_panel != null && _sig == "placement|" + _error) return;
+                string neighbors = NeighborLine(world);
+                string placementSig = "placement|" + _error + "|" + stock + "|" + neighbors
+                    + "|" + world.Economy?.Treasury.Balance + "|" + world.Economy?.Price(world, ItemIds.Material);
+                if (_panel != null && _sig == placementSig) return;
                 Remove();
-                _panel = BuildPlacementPanel(world);
-                _sig = "placement|" + _error;
+                _panel = BuildPlacementPanel(world, stock, neighbors);
+                _sig = placementSig;
                 return;
             }
 
             var rows = FacilityBoardModel.Rows(world);
             string status = _error ?? (_sent.Count > 0 ? _data.Strings.Get("facilities.sent") : _data.Strings.Get("facilities.hint"));
-            string sig = FacilityBoardModel.Signature(rows, status) + "|" + Mathf.RoundToInt(_root.rect.height);
+            string sig = FacilityBoardModel.Signature(rows, status) + "|" + Mathf.RoundToInt(_root.rect.height) + "|" + stock;
             if (world.Farm != null) sig += "|" + ShownFarmPreference(world) + "|" + FarmInfo(world);
             if (world.Economy != null) sig += "|m" + world.Economy.Market.Stock(ItemIds.Material) + "/" + world.Economy.Stockpile.Material; // 비축 구매 버튼
             if (sig == _sig && _panel != null) return;
             Remove();
-            _panel = BuildPanel(world, rows, status, _error != null);
+            _panel = BuildPanel(world, rows, status, _error != null, stock);
             _sig = sig;
         }
 
@@ -146,7 +151,7 @@ namespace Talehold.View.Fortress
             return r;
         }
 
-        RectTransform BuildPanel(World world, List<FacilityRow> rows, string status, bool statusBad)
+        RectTransform BuildPanel(World world, List<FacilityRow> rows, string status, bool statusBad, string stock)
         {
             var s = _data.Strings;
             float fixedHeight = HeaderHeight + Gap + StatusHeight + Gap + Pad * 2f;
@@ -171,8 +176,11 @@ namespace Talehold.View.Fortress
             float w = Width - Pad * 2f;
             float y = HeaderHeight + Gap;
             var statusText = UiKit.Text(inner, "Status", 16, statusBad ? UiTheme.Bad : UiTheme.InkMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Top(statusText.rectTransform, Pad, y, w, StatusHeight);
+            Top(statusText.rectTransform, Pad, y, w - 270, StatusHeight);
             statusText.text = status;
+            var stockText = UiKit.Text(inner, "Material stock", 15, UiTheme.Ink, TextAnchor.MiddleRight);
+            Top(stockText.rectTransform, Pad + w - 260, y, 260, StatusHeight);
+            stockText.text = stock;
             y += StatusHeight + Gap;
 
             for (int i = 0; i < rows.Count; i++)
@@ -327,27 +335,47 @@ namespace Talehold.View.Fortress
             PlacementPreview?.Invoke(null, false);
         }
 
-        RectTransform BuildPlacementPanel(World world)
+        RectTransform BuildPlacementPanel(World world, string stock, string neighbors)
         {
+            var facility = world.Map.Facilities.Find(_placementId);
+            var nextCost = facility.Def.Level(facility.Level + 1)?.Cost;
+            var (silver, material) = _placementMove ? FacilityOrders.MoveCost(facility.Def)
+                : (nextCost?.Silver ?? 0, nextCost?.Material ?? 0);
+            var purchase = _error == "err.no_material" ? FacilityBoardModel.MaterialPurchase(world, material) : default;
             var panel = UiKit.Panel(_root, "Confirm placement").Place(
-                new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(600f, 118f));
+                new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(680f, 152f));
             var inner = UiKit.Inner(panel);
             var s = _data.Strings;
             bool choosePosition = _error == null || _error == "err.same_location";
             var status = UiKit.Text(inner, "Placement status", 16, choosePosition ? UiTheme.Ink : UiTheme.Bad,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
-            status.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, 34f), new Vector2(560f, 30f));
+            status.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, 54f), new Vector2(640f, 26f));
+            var materials = UiKit.Text(inner, "Placement materials", 15, UiTheme.Ink, TextAnchor.MiddleCenter);
+            materials.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, 29f), new Vector2(640f, 22f));
+            materials.text = s.Get("facilities.material_required", material.ToString(), stock);
             var near = UiKit.Text(inner, "Placement neighbors", 14, UiTheme.InkMuted, TextAnchor.MiddleCenter);
-            near.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(560f, 22f));
-            near.text = NeighborLine(world); // 이웃이 될 시설 (23.3 화면: 만남을 보며 고른다)
+            near.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, 5f), new Vector2(640f, 22f));
+            near.text = neighbors;
             status.text = choosePosition
                 ? s.Get(_anchor.HasValue ? "facilities.free_placement" : "facilities.placement", FacilityOrders.PlaceName(_data, _placementId))
                 : s.Get(_error);
-            UiKit.Button(inner, "Confirm", () => ConfirmPlacement(world), out var confirm, 16)
-                .GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(90f, -20f), new Vector2(150f, 34f));
-            confirm.text = s.Get(_placementMove ? "facilities.move" : _placementBuild ? "facilities.build" : "facilities.upgrade");
+            if (purchase.Blocked != null) status.text += " " + s.Get(purchase.Blocked);
+            bool buy = purchase.Quantity > 0;
+            if (buy && purchase.Price + silver > world.Economy.Treasury.Balance)
+                status.text += " " + s.Get("facilities.material_purchase_funds");
+            var action = UiKit.Button(inner, "Confirm", () =>
+            {
+                if (!buy) { ConfirmPlacement(world); return; }
+                ClearPlacement();
+                Order(world, new OrderStockpileCommand(ItemIds.Material, purchase.Quantity));
+                Close();
+            }, out var confirm, 16);
+            action.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(115f, -29f), new Vector2(210f, 34f));
+            action.interactable = buy || _error == null;
+            confirm.text = buy ? s.Get("facilities.buy_shortage", purchase.Quantity.ToString(), purchase.Price.ToString())
+                : s.Get(_placementMove ? "facilities.move" : _placementBuild ? "facilities.build" : "facilities.upgrade");
             UiKit.Button(inner, "Cancel", () => { ClearPlacement(); Refresh(); }, out var cancel, 16)
-                .GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(-90f, -20f), new Vector2(150f, 34f));
+                .GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(-85f, -29f), new Vector2(150f, 34f));
             cancel.text = s.Get("jobs.close");
             return panel;
         }

@@ -69,9 +69,15 @@ namespace Talehold.View.Front
 
         public static string Fortress(World world, GameData data) => RunSetupModel.FortressName(data, world.Setup?.LordName);
 
+        public static int ResultDays(World world, bool fallen) => fallen ? world.Clock.Day : world.Clock.Day - 1;
+
         /// <summary>결말 한 줄: "덴마 스트롱홀드는 23일째 무너졌다" / "…20일을 버텨 냈다".</summary>
-        public static string Result(World world, GameData data) =>
-            data.Strings.Get(Fallen(world) ? "chronicle.result.fallen" : "chronicle.result.survived", Fortress(world, data), world.Clock.Day.ToString());
+        public static string Result(World world, GameData data)
+        {
+            bool fallen = Fallen(world);
+            return data.Strings.Get(fallen ? "chronicle.result.fallen" : "chronicle.result.survived",
+                Fortress(world, data), ResultDays(world, fallen).ToString());
+        }
 
         /// <summary>엔딩 판정 (02 2.7): 함락이 아니고 캠페인에 엔딩이 있으면.</summary>
         public static EndingJudge.Result Ending(World world, GameData data)
