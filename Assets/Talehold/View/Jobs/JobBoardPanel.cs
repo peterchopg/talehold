@@ -185,7 +185,9 @@ namespace Talehold.View.Jobs
             var name = UiKit.Text(t, "Name", 18, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
             Top(name.rectTransform, 12f, tall ? 4f : 0f, LeftWidth - 16f, tall ? h * 0.55f : h);
             name.text = row.Job.Name;
-            string count = row.Capacity.HasValue ? s.Get("jobs.count_cap", row.Members.Count.ToString(), row.Capacity.Value.ToString()) : s.Get("jobs.count", row.Members.Count.ToString());
+            string count = row.MissingWorkplace != null ? s.Get("jobs.no_workplace", Talehold.Sim.Fortress.FacilityOrders.PlaceName(_data, row.MissingWorkplace)) // 일터부터 지어야 한다 (13.4)
+                : row.Capacity.HasValue ? s.Get("jobs.count_cap", row.Members.Count.ToString(), row.Capacity.Value.ToString()) : s.Get("jobs.count", row.Members.Count.ToString());
+            if (row.MissingWorkplace != null) band.color = new Color(0.86f, 0.82f, 0.74f); // 흐리게
             string sub = s.Get("jobs.kind." + row.Job.Kind) + " · " + count
                          + (row.DailyWages > 0 ? " · " + s.Get("jobs.wages", row.DailyWages.ToString()) : "");
             if (tall)

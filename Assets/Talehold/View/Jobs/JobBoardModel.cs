@@ -14,13 +14,16 @@ namespace Talehold.View.Jobs
         public int DailyWages { get; }
         /// <summary>시설 정원 (16.5 단계 4). 없으면 null.</summary>
         public int? Capacity { get; }
+        /// <summary>일터 시설이 아직 지어지지 않았으면 그 시설 ID (13.4 직무 = 일터, 23.10 단계 10). 있으면 null.</summary>
+        public string MissingWorkplace { get; }
 
-        public JobRow(JobDef job, IReadOnlyList<Character> members, int dailyWages, int? capacity = null)
+        public JobRow(JobDef job, IReadOnlyList<Character> members, int dailyWages, int? capacity = null, string missingWorkplace = null)
         {
             Job = job;
             Members = members;
             DailyWages = dailyWages;
             Capacity = capacity;
+            MissingWorkplace = missingWorkplace;
         }
     }
 
@@ -41,7 +44,9 @@ namespace Talehold.View.Jobs
                 .Select(j =>
                 {
                     var members = people.Where(c => (c.JobId ?? JobKinds.None) == j.Id).ToList();
-                    return new JobRow(j, members, j.Kind == JobKinds.Employed ? j.Wage * members.Count : 0, world.Map?.Facilities?.JobCapacity(data, j.Id));
+                    var facilities = world.Map?.Facilities;
+                    string missing = facilities != null && !facilities.HasWorkplace(data, j.Id) ? j.Workplace : null;
+                    return new JobRow(j, members, j.Kind == JobKinds.Employed ? j.Wage * members.Count : 0, facilities?.JobCapacity(data, j.Id), missing);
                 }).ToList();
         }
 
@@ -50,7 +55,7 @@ namespace Talehold.View.Jobs
         /// </summary>
         public static string Signature(IReadOnlyList<JobRow> rows, CharacterId? selected, IEnumerable<(CharacterId who, string job)> pending, string status, bool canAssign)
         {
-            var parts = rows.Select(r => r.Job.Id + "=" + string.Join(",", r.Members.Select(c => c.Id.Value)) + "/" + (r.Capacity?.ToString() ?? "-"));
+            var parts = rows.Select(r => r.Job.Id + "=" + string.Join(",", r.Members.Select(c => c.Id.Value)) + "/" + (r.Capacity?.ToString() ?? "-") + (r.MissingWorkplace != null ? "!" : ""));
             var sent = pending.Select(p => p.who.Value + ">" + p.job);
             return string.Join(";", parts) + "|" + (selected?.Value.ToString() ?? "-") + "|" + string.Join(",", sent) + "|" + status + "|" + canAssign;
         }
