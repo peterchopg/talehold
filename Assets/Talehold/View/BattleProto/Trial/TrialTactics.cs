@@ -258,7 +258,7 @@ namespace Talehold.View.BattleProto.Trial
             var def = forced != null ? Cfg.Incidents.Find(i => i.Id == forced) : null;
             if (def == null)
             {
-                var weights = Cfg.Incidents.Select(i => i.WeatherWeight.TryGetValue(Weather, out var w) ? w : 1f).ToList();
+                var weights = Cfg.Incidents.Select(i => NoSpawnEvents && i.Bad == "spawn" ? 0f : i.WeatherWeight.TryGetValue(Weather, out var w) ? w : 1f).ToList();
                 float roll = (float)_rng.NextDouble() * weights.Sum();
                 int k = 0;
                 while (k < weights.Count - 1 && roll >= weights[k]) { roll -= weights[k]; k++; }

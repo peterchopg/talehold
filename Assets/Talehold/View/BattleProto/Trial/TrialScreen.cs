@@ -141,6 +141,7 @@ namespace Talehold.View.BattleProto.Trial
 
         public void Toggle()
         {
+            if (Watching) return;
             if (Open) { if (!InBattle) Close(); }
             else Show();
         }
@@ -421,6 +422,21 @@ namespace Talehold.View.BattleProto.Trial
             if (kb != null && kb.escapeKey.wasPressedThisFrame && _phase == Phase.Prelude) EndPrelude();
             if (_sim == null) return;
 
+            if (Watching) // 부대 지도전의 교전을 보는 중: 진행은 바깥이 한다
+            {
+                UpdateWatch();
+                if (!Watching || _sim == null) return;
+                DrawUnits(Mathf.Clamp01(ExternalAlpha));
+                DrawFx();
+                DrawWeather();
+                DrawBubbles();
+                DrawCards();
+                DrawTop();
+                _topText.text = WatchTop();
+                UpdateCamera();
+                return;
+            }
+
             bool hold = UpdateTactics();
             if (hold) _accumulator = 0f;
             else if (!_sim.Over && !_paused)
@@ -456,7 +472,7 @@ namespace Talehold.View.BattleProto.Trial
                 if (!_figs.TryGetValue(u.Id, out var f))
                 {
                     if (u.Fled) continue;
-                    var member = _state.MemberOf(u);
+                    var member = _watchMember != null ? _watchMember(u) : _state?.MemberOf(u);
                     string model = u.Model;
                     float height = 1.7f;
                     if (member != null && member.ArchetypeId != null) { model = _figures.ResidentModel(member.ArchetypeId, member.RaceId); height = _figures.HeightOf(member.ArchetypeId); }

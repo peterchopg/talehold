@@ -221,9 +221,12 @@ namespace Talehold.View.BattleProto.Trial
         }
 
         /// <summary>시작 날씨를 정하고 판정 카드를 남긴다.</summary>
+        /// <summary>정해 두면 시작 날씨로 쓴다(부대 지도전: 지도 전체가 같은 날씨). 비우면 확률로 고른다.</summary>
+        public string FixedWeather;
+
         protected TrialWeatherDef StartWeather()
         {
-            var w = PickWeather(null);
+            var w = (FixedWeather != null ? Cfg.Weather(FixedWeather) : null) ?? PickWeather(null);
             Weather = w.Id;
             var j = Card("날씨", "weather");
             j.Lines.Add(("시작 날씨", w.Name));
@@ -750,7 +753,10 @@ namespace Talehold.View.BattleProto.Trial
             }
         }
 
-        float Weight(TrialEventDef e) => e.Id == "siege" && _sieges >= Cfg.SiegeMax ? 0f : e.WeatherWeight.TryGetValue(Weather, out var w) ? w : 1f;
+        /// <summary>참이면 적 증원을 부르는 재앙(공성 돌격)을 고르지 않는다 — 부대 지도전의 교전처럼 적 수가 지도에서 정해질 때.</summary>
+        public bool NoSpawnEvents;
+
+        float Weight(TrialEventDef e) => e.Id == "siege" && (NoSpawnEvents || _sieges >= Cfg.SiegeMax) ? 0f : e.WeatherWeight.TryGetValue(Weather, out var w) ? w : 1f;
 
         void Lightning()
         {
