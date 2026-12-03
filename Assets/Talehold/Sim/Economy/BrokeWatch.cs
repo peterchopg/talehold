@@ -21,7 +21,8 @@ namespace Talehold.Sim.Economy
         public const string Ended = "BrokeEnded";
         readonly BrokeDef _def;
 
-        public BrokeWatch(GameData data) => _def = data.Economy.Broke;
+        readonly GameData _data;
+        public BrokeWatch(GameData data) { _data = data; _def = data.Economy.Broke; }
 
         public static void Register(World world, GameData data) => world.Pipeline.Register(TickStage.Hourly, new BrokeWatch(data));
 
@@ -31,6 +32,7 @@ namespace Talehold.Sim.Economy
             long now = world.Clock.Tick;
             foreach (var c in world.Characters.All) // ID 순
             {
+                JobAssignment.ReviewRequest(world, _data, c);
                 if (c.Status != CharacterStatus.Active) continue;
                 bool canEat = world.Economy.CanEat(world, c);
                 bool hungry = c.Need(NeedIds.Hunger) < _def.HungerBelow;

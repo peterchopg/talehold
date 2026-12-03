@@ -220,7 +220,10 @@ namespace Talehold.Sim.Characters
         public Core.EntryId JobChangeFact { get; internal set; }
         /// <summary>마지막으로 태업 사실을 남긴 날 (하루 한 번, 04 4.9). 없으면 −1.</summary>
         public int LastShirkDay { get; internal set; } = -1;
-        /// <summary>마지막으로 빈털터리 사실을 남긴 날 (13.11, 하루 한 번). 없으면 −1.</summary>
+        /// <summary>성주가 직무 보드에서 승인할 수 있는 현재의 생활 직무 요청.</summary>
+        public string RequestedJob { get; internal set; }
+        public bool RequestsFoodAccess { get; internal set; }
+
         /// <summary>빈털터리 시작 사실 (13.11, 17.14). 없으면 빈털터리가 아니다.</summary>
         public Core.EntryId BrokeOnset { get; internal set; }
         public long BrokeSinceTick { get; internal set; } = -1;

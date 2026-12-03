@@ -27,6 +27,43 @@ namespace Talehold.Sim.Economy
     /// </summary>
     public static class JobAssignment
     {
+        internal static void ReviewRequest(World w, GameData data, Character c)
+        {
+            var econ = w.Economy;
+            JobDef wanted = null;
+            bool food = false;
+            var sites = w.Map?.Facilities;
+            bool hungry = c.Need(NeedIds.Hunger) < data.Economy.Broke.HungerBelow;
+            if (c.Status == CharacterStatus.Active && sites != null &&
+                (c.Wallet.Balance < econ.Price(w, ItemIds.Meal) || (hungry && !econ.CanEat(w, c))))
+            {
+                int wage = data.Job(c.JobId ?? JobKinds.None)?.Wage ?? 0;
+                int payroll = w.Characters.All.Where(p => p.Status == CharacterStatus.Active || p.Status == CharacterStatus.Away)
+                    .Sum(p => data.Job(p.JobId ?? JobKinds.None)?.Wage ?? 0);
+                int available = econ.Treasury.Balance - econ.Arrears.Sum(a => a.Amount) - payroll + wage;
+                bool ProvidesFood(JobDef j) => (j.Output?.Item == ItemIds.Food && w.Farm?.Plots.Count > 0)
+                    || (j.SearchesTimber && w.Outdoor?.HasFruitInWorkArea(w) == true);
+                var choices = data.Jobs.Where(j => j.Kind != JobKinds.None && sites.HasWorkplace(data, j.Id)
+                    && (j.Id == c.JobId || sites.HasRoom(w, data, j.Id, c.Id))).ToList();
+                bool Paid(JobDef j) => j.Wage > 0 && j.Wage <= available;
+                food = (hungry || !choices.Any(Paid)) && choices.Any(ProvidesFood);
+                var suitable = choices.Where(j => food ? ProvidesFood(j) : Paid(j));
+                // An already viable livelihood takes precedence over switching for marginal gains.
+                if (!suitable.Any(j => j.Id == c.JobId))
+                    wanted = suitable.OrderByDescending(j => j.Skill == null ? 0 : c.Skill(j.Skill)?.Level ?? 0)
+                        .ThenByDescending(j => j.Skill == null ? 0 : (int)(c.Skill(j.Skill)?.Interest ?? InterestLevel.None))
+                        .ThenByDescending(j => j.Wage).FirstOrDefault();
+            }
+            bool wantsFood = wanted != null && food;
+            if (c.RequestedJob == wanted?.Id && c.RequestsFoodAccess == wantsFood) return;
+            c.RequestedJob = wanted?.Id;
+            c.RequestsFoodAccess = wantsFood;
+            if (wanted != null)
+                w.Log.Record(w.Clock.Tick, Talehold.Sim.Log.LogType.Economy, "JobRequested", data.Economy.Broke.EndImportance,
+                    new[] { c.Id }, textKey: food ? "jobs.request.food" : "jobs.request.pay",
+                    textArgs: new[] { c.Name, wanted.Name });
+        }
+
         public static void RegisterCommands(World world, GameData data)
         {
             world.Commands.Register<AssignJobCommand>((w, cmd) =>
@@ -81,6 +118,8 @@ namespace Talehold.Sim.Economy
             c.PreviousJobDays = (int)((now - Math.Max(0L, c.JobChangedTick)) / SimClock.MinutesPerDay);
             c.JobChangeFact = cause;
             c.JobId = job;
+            c.RequestedJob = null;
+            c.RequestsFoodAccess = false;
             c.JobChangedTick = now;
             c.ProductionProgress = 0f; // 이전 직무의 진행도는 새 직무 산출이 아니다
 

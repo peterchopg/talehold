@@ -75,6 +75,8 @@ namespace Talehold.View.Info
         /// <summary>기억 (03 3.12): 핵심 먼저, 그다음 강도 순.</summary>
         public List<string> Memories { get; } = new List<string>();
         public string Mood { get; private set; }
+        public int MoodValue { get; private set; }
+        public float Fatigue { get; private set; }
         /// <summary>(라벨, 0~100).</summary>
         public List<(string label, float value)> Needs { get; } = new List<(string, float)>();
         public string Loyalty { get; private set; }
@@ -84,8 +86,12 @@ namespace Talehold.View.Info
         public float StressValue { get; private set; }
         public List<string> StressWhy { get; } = new List<string>();
         public string Wallet { get; private set; }
+        public string Silver { get; private set; }
         /// <summary>밀린 급여가 없으면 null.</summary>
         public string Arrears { get; private set; }
+        public List<(string label, int value, int max)> Stats { get; } = new List<(string, int, int)>();
+        public List<(string label, int level, int max, float xp, float nextXp, string interest)> Skills { get; }
+            = new List<(string, int, int, float, float, string)>();
 
         public List<RelationLine> Relations { get; } = new List<RelationLine>();
         public string LifeTitle { get; private set; }
@@ -109,6 +115,8 @@ namespace Talehold.View.Info
             BuildAction(info, world, c, data);
 
             info.Mood = s.Get("info.mood", c.Mood.ToString());
+            info.MoodValue = c.Mood;
+            info.Fatigue = c.Fatigue;
             foreach (var f in c.MoodFactors.Items)
             {
                 var def = data.MoodFactors.Find(d => d.Id == f.DefId);
@@ -147,8 +155,20 @@ namespace Talehold.View.Info
             Contributors(info.StressWhy, c.StressTrack, world, data, b.WhyContributors, now);
 
             info.Wallet = s.Get("info.wallet", c.Wallet.Balance.ToString());
+            info.Silver = s.Get("info.detail.silver", c.Wallet.Balance.ToString());
             int owed = world.Economy?.Arrears.Where(a => a.Who == id).Sum(a => a.Amount) ?? 0;
             if (owed > 0) info.Arrears = s.Get("info.arrears", owed.ToString());
+
+            foreach (var stat in FixedIds.Stats)
+                info.Stats.Add((s.Get("info.detail.stat." + stat), c.Stats[StatBlock.Parse(stat)], data.Balance.Generation.StatMax));
+            var growth = data.Balance.Skills;
+            foreach (var def in data.Skills)
+            {
+                var skill = c.Skills.Find(x => x.Id == def.Id);
+                int level = skill?.Level ?? 0;
+                info.Skills.Add((def.Name, level, growth.MaxLevel, skill?.Xp ?? 0f,
+                    growth.XpPerLevelStep * (level + 1), s.Get("info.detail.interest." + (skill?.Interest ?? InterestLevel.None))));
+            }
 
             BuildRelations(info, world, data, c);
 

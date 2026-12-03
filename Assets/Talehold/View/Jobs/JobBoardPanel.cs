@@ -33,6 +33,7 @@ namespace Talehold.View.Jobs
         CharacterId? _selected;
         World _observedWorld;
         int _historyRead;
+        int _requestIndex;
         CharacterId? _lastResult;
         readonly Dictionary<CharacterId, (string Text, bool Rejected)> _results = new Dictionary<CharacterId, (string, bool)>();
         readonly List<AssignJobCommand> _sent = new List<AssignJobCommand>();
@@ -136,9 +137,15 @@ namespace Talehold.View.Jobs
             bool statusBad = !canAssign || (pending == null && result.Rejected);
             string sig = JobBoardModel.Signature(rows, _selected, _sent.Select(c => (c.Character, c.Job)), status, canAssign)
                          + "|" + Mathf.RoundToInt(_root.rect.height); // 화면 높이가 바뀌면 줄 높이를 다시 맞춘다
+            var requests = world.Characters.Present().Where(c => c.Status == CharacterStatus.Active && c.RequestedJob != null
+                && canAssign && !_sent.Any(cmd => cmd.Character == c.Id)
+                && JobBoardModel.AssignmentBlock(world, _data, c.Id, c.RequestedJob) == null).ToList();
+            if (_requestIndex >= requests.Count) _requestIndex = 0;
+            var request = requests.Count > 0 ? requests[_requestIndex] : null;
+            sig += $"|{request?.Id.Value}|{request?.RequestedJob}|{request?.RequestsFoodAccess}|{_requestIndex}|{requests.Count}";
             if (sig == _sig && _panel != null) return;
             Remove();
-            _panel = BuildPanel(world, rows, selected, canAssign, status, statusBad);
+            _panel = BuildPanel(world, rows, selected, canAssign, status, statusBad, request, requests.Count);
             _sig = sig;
         }
 
@@ -160,7 +167,7 @@ namespace Talehold.View.Jobs
             return r;
         }
 
-        RectTransform BuildPanel(World world, List<JobRow> rows, Character selected, bool canAssign, string status, bool statusBad)
+        RectTransform BuildPanel(World world, List<JobRow> rows, Character selected, bool canAssign, string status, bool statusBad, Character request, int requestCount)
         {
             var s = _data.Strings;
             float fixedHeight = HeaderHeight + Gap + StatusHeight + Gap + FooterHeight + Pad * 2f;
@@ -182,15 +189,34 @@ namespace Talehold.View.Jobs
             statusText.text = status;
             y += StatusHeight + Gap;
 
+            var note = UiKit.Text(inner, "Note", 14, UiTheme.InkMuted);
+            Top(note.rectTransform, Pad, y + rows.Count * rowHeight + Gap, w, FooterHeight - Gap);
+            if (request == null) note.text = s.Get("jobs.applyNote");
+            else
+            {
+                note.color = UiTheme.Ink;
+                note.fontStyle = FontStyle.Bold;
+                note.fontSize = 16;
+                var job = _data.Job(request.RequestedJob);
+                Top(note.rectTransform, Pad, y + Gap, w - 220, FooterHeight - Gap);
+                note.text = s.Get(request.RequestsFoodAccess ? "jobs.request.food" : "jobs.request.pay", request.Name, job.Name);
+                var accept = UiKit.Button(inner, "Accept request", () => Assign(world, request.Id, job.Id), out var acceptText, 14);
+                Top(accept.GetComponent<RectTransform>(), Pad + w - 212, y, 100, FooterHeight);
+                acceptText.text = s.Get("jobs.request.accept");
+                if (requestCount > 1)
+                {
+                    var next = UiKit.Button(inner, "Next request", () => { _requestIndex = (_requestIndex + 1) % requestCount; Refresh(); }, out var nextText, 14);
+                    Top(next.GetComponent<RectTransform>(), Pad + w - 106, y, 106, FooterHeight);
+                    nextText.text = s.Get("jobs.request.next", (_requestIndex + 1).ToString(), requestCount.ToString());
+                }
+            }
+            if (request != null) y += FooterHeight;
             for (int i = 0; i < rows.Count; i++)
             {
                 BuildRow(inner, world, rows[i], selected, canAssign, Pad, y, w, rowHeight - 4f, i);
                 y += rowHeight;
             }
 
-            var note = UiKit.Text(inner, "Note", 14, UiTheme.InkMuted);
-            Top(note.rectTransform, Pad, y + Gap, w, FooterHeight - Gap);
-            note.text = s.Get("jobs.applyNote");
             return panel;
         }
 
