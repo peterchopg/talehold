@@ -35,7 +35,7 @@ namespace Talehold.View.Ui
             if (string.IsNullOrEmpty(id)) return null;
             var art = Art.ArtRegistry.Current.Find(new Art.ArtKey(Art.ArtKind.Icon, id));
             if (art != null) return art;
-            if (Cache.TryGetValue(id, out var cached)) return cached;
+            if (Cache.TryGetValue(id, out var cached) && cached != null) return cached;
             var sprite = Draw(id);
             Cache[id] = sprite;
             return sprite;

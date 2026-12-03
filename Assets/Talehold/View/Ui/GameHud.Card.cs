@@ -238,12 +238,11 @@ namespace Talehold.View.Ui
         {
             if (world.Run.Phase != RunPhase.Life || c.Status != CharacterStatus.Active) return default;
             var s = _data.Strings;
-            if (world.Outdoor?.Worker == c.Id)
+            if (world.Outdoor?.WorkOf(c.Id) is { } outdoor)
             {
-                var outdoor = world.Outdoor;
                 if (outdoor.Returning) return (s.Get("hud.work.outdoor_return", outdoor.Load.ToString()), null);
                 if (!outdoor.IsWorking(c)) return (s.Get("hud.work.outdoor_travel"), null);
-                return (s.Get("hud.work.outdoor_" + outdoor.Kind, outdoor.Progress.ToString(), outdoor.Required.ToString()), null);
+                return (s.Get("hud.work.outdoor_" + outdoor.Kind, outdoor.Progress.ToString(), world.Outdoor.RequiredFor(outdoor).ToString()), null);
             }
             if (world.Timber?.Worker == c.Id)
             {

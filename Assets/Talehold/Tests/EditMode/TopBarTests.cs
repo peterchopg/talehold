@@ -39,6 +39,7 @@ namespace Talehold.Tests
             var world = NewRun.Create(_data, 1UL, "first_winter", RunPhase.Life);
             for (int i = 0; i < SimClock.MinutesPerDay + 125; i++) world.Tick();
 
+            world.Economy.Market.Deposit(world, world.Characters.All[0].Id, ItemIds.Material, 13);
             var bar = TopBar.Build(world, _data, false, 0);
             var clock = world.Clock;
             Assert.AreEqual($"{clock.Day}일 {clock.Hour:00}:{clock.Minute:00} · 가을", bar.Date.Text);
@@ -49,7 +50,7 @@ namespace Talehold.Tests
             Assert.AreEqual($"식량 {food + foodMarket}", bar.Food.Text, "창고 + 시장");
             Assert.AreEqual($"창고 {food} · 시장 {foodMarket}", bar.Food.Tooltip);
             int mat = eco.Stockpile.Material, matMarket = eco.Market.Stock(ItemIds.Material);
-            Assert.AreEqual($"자재 {mat + matMarket}", bar.Material.Text);
+            Assert.AreEqual($"자재 {mat}", bar.Material.Text);
             Assert.AreEqual($"창고 {mat} · 시장 {matMarket}", bar.Material.Tooltip);
 
             foreach (var cell in new[] { bar.Date, bar.Silver, bar.Food, bar.Material })

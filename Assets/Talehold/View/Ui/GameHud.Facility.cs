@@ -46,7 +46,7 @@ namespace Talehold.View.Ui
             if (!changed && _farmTile == farmTile) return;
             _farmTile = id == null ? null : farmTile;
             _facility = id;
-            if (changed) OnFacilitySelection?.Invoke(id);
+            if (changed) { _marketDetails = false; _marketPage = 0; OnFacilitySelection?.Invoke(id); }
             Refresh(true);
         }
 
@@ -123,13 +123,17 @@ namespace Talehold.View.Ui
             jobs.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(18 + bw + 8, 40), new Vector2(bw, 34));
             jobsLabel.text = s.Get("hud.fac.workers_btn");
             jobsLabel.font = UiTheme.TitleFont;
-            var more = UiKit.Button(inner, "More", () => _facilities?.Toggle(), out var moreLabel, 15);
+            var more = UiKit.Button(inner, "More", () =>
+            {
+                if (_marketDetails) { _marketDetails = false; Refresh(true); }
+                else _facilities?.Toggle();
+            }, out _facilityMore, 15);
             more.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(18 + 2 * (bw + 8), 40), new Vector2(bw, 34));
-            moreLabel.text = s.Get("hud.card.more");
-            moreLabel.font = UiTheme.TitleFont;
+            _facilityMore.font = UiTheme.TitleFont;
 
             _fFoot = UiKit.Text(inner, "Foot", 13, UiTheme.InkMuted, TextAnchor.MiddleCenter);
             _fFoot.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(CardW - 40, 22));
+            BuildMarketCard(root);
             _fCard.gameObject.SetActive(false);
         }
 
@@ -137,10 +141,14 @@ namespace Talehold.View.Ui
         {
             if (_markers.Selected.HasValue && _facility != null) { _facility = null; _farmTile = null; OnFacilitySelection?.Invoke(null); }
             var entry = _facility == null ? null : world.Map?.Facilities.Find(_facility);
-            _fCard.gameObject.SetActive(entry != null);
+            bool market = entry != null && entry.Level > 0 && entry.Def.Id == world.Economy?.Def.Stalls.Place;
+            _marketCard.gameObject.SetActive(market && !_marketDetails);
+            _fCard.gameObject.SetActive(entry != null && (!market || _marketDetails));
+            if (market && !_marketDetails) { RefreshMarket(world); return; }
             if (entry == null) return;
             var s = _data.Strings;
             var row = FacilityBoardModel.Rows(world, _data).FirstOrDefault(r => r.Def.Id == entry.Def.Id);
+            _facilityMore.text = s.Get(market ? "market.shop" : "hud.card.more");
             string name = FacilityOrders.PlaceName(_data, entry.Def.Id);
             _fGlyph.text = name.Substring(0, 1);
             _fName.text = name;
@@ -155,7 +163,7 @@ namespace Talehold.View.Ui
             var output = jobs.Select(j => j.Output).FirstOrDefault(o => o != null);
             string effects = EffectsText(entry.Def, entry.Level);
             _fChain.text = output == null ? effects
-                : output.Input != null ? s.Get("hud.fac.chain", Item(output.Input), Item(output.Item), output.PerHour.ToString("0.#", CultureInfo.InvariantCulture))
+                : output.Input != null ? s.Get("hud.fac.chain", output.AlternateInput == null ? Item(output.Input) : Item(output.Input) + " / " + Item(output.AlternateInput), Item(output.Item), output.PerHour.ToString("0.#", CultureInfo.InvariantCulture))
                 : s.Get("hud.fac.chain_free", Item(output.Item), output.PerHour.ToString("0.#", CultureInfo.InvariantCulture));
 
             // 일꾼: 그 직무를 가진 주민 · 지금 건물 안에 있는 수
@@ -229,6 +237,8 @@ namespace Talehold.View.Ui
                 _fOrderLabel.color = UiTheme.InkMuted;
             }
             _fFoot.text = output == null || effects == s.Get("hud.fac.no_effects") ? "" : effects;
+            if (entry.Level > 0 && output?.Item == ItemIds.Meal && world.Economy != null)
+                _fFoot.text = s.Get("hud.fac.canteen_stock", world.Economy.Canteen.Stock(ItemIds.Meal).ToString(), world.Economy.Price(world, ItemIds.Meal).ToString());
             if (entry.Level > 0 && entry.Def.Id == _data.Balance.Treatment.Place && world.Timber?.HerbOption != null)
                 _fFoot.text = s.Get("facilities.herb_stock", world.Timber.HerbStock.ToString(), world.Timber.HerbOption.Capacity.ToString());
             if (row?.Building == null && entry.Def.Demand is FacilityDemandDef demand)

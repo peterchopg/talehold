@@ -95,7 +95,7 @@ namespace Talehold.View.Ui
             var eco = world.Economy;
             if (eco != null)
             {
-                _foodStock.text = s.Get("hud.food.stock", eco.Market.Stock(ItemIds.Food).ToString(), eco.Market.Stock(ItemIds.Meal).ToString(), eco.Stockpile.Food.ToString());
+                _foodStock.text = s.Get("hud.food.stock", eco.Market.Stock(ItemIds.Food).ToString(), eco.Canteen.Stock(ItemIds.Meal).ToString(), eco.Stockpile.Food.ToString());
                 int M(string method) => eco.MealsByMethod.TryGetValue(method, out var n) ? n : 0;
                 _foodMeals.text = s.Get("hud.food.meals", M(MealMethods.Canteen).ToString(), M(MealMethods.Ration).ToString(), M(MealMethods.Raw).ToString(), M(MealMethods.Starve).ToString(), M(MealMethods.Own).ToString());
             }

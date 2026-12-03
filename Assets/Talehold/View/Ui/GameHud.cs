@@ -80,7 +80,7 @@ namespace Talehold.View.Ui
         Tile? _sceneryTile, _sceneryPending;
         RectTransform _sceneryPanel;
         Text _sceneryLabel, _sceneryRemoveLabel;
-        Button _sceneryRemove;
+        Button _sceneryRemove, _sceneryContract;
         public System.Action<Tile?> OnScenerySelection;
 
         public Canvas Canvas => _canvas;
@@ -219,12 +219,15 @@ namespace Talehold.View.Ui
         void BuildSceneryPanel(RectTransform root)
         {
             _sceneryPanel = UiKit.Panel(root, "Scenery selection").Place(
-                new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(450, 76));
+                new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(560, 76));
             var inner = UiKit.Inner(_sceneryPanel);
             _sceneryLabel = UiKit.Text(inner, "Resource", 20, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
             _sceneryLabel.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(12, 0), new Vector2(205, 42));
             _sceneryRemove = UiKit.Button(inner, "Remove scenery", RemoveScenery, out _sceneryRemoveLabel, 16);
-            _sceneryRemove.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-78, 0), new Vector2(136, 36));
+            _sceneryRemove.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-12, 0), new Vector2(136, 36));
+            _sceneryContract = UiKit.Button(inner, "Timber contract", OpenSceneryContract, out var contractLabel, 16);
+            _sceneryContract.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(-156, 0), new Vector2(136, 36));
+            contractLabel.text = _data.Strings.Get("contract.title");
             _sceneryPanel.gameObject.SetActive(false);
         }
 
@@ -247,7 +250,15 @@ namespace Talehold.View.Ui
             bool outside = outdoor != null && Talehold.Sim.Economy.OutdoorGathering.IsExterior(world.Map, _sceneryTile.Value);
             _sceneryRemoveLabel.text = _data.Strings.Get(outside ? "scenery.outdoor_" + kind : waiting ? "scenery.queued" : "scenery.remove");
             _sceneryRemove.interactable = outside ? outdoor.Check(world, _sceneryTile.Value) == null : !waiting;
+            _sceneryContract.gameObject.SetActive(outside && _facilities != null && outdoor.ContractAreaFor(world, _sceneryTile.Value) != null);
             _sceneryPanel.gameObject.SetActive(true);
+        }
+
+        void OpenSceneryContract()
+        {
+            var world = _runner.World;
+            if (_sceneryTile is Tile tile && world.Outdoor?.ContractAreaFor(world, tile) is string area)
+                _facilities?.OpenContract(world, area);
         }
 
         void RemoveScenery()
@@ -293,7 +304,7 @@ namespace Talehold.View.Ui
 
             float x = 250f;
             Resource(bar, ref x, "hud_food", s.Get("hud.icon.food"), UiTheme.IconFood, s.Get("hud.res.food"), out _food, out _foodDelta);
-            Resource(bar, ref x, "hud_material", s.Get("hud.icon.material"), UiTheme.IconMaterial, s.Get("hud.res.material"), out _material, out _materialDelta);
+            Resource(bar, ref x, "hud_material", s.Get("hud.icon.material"), UiTheme.IconMaterial, s.Get("hud.res.material") + " · " + s.Get("place.storehouse"), out _material, out _materialDelta);
             Resource(bar, ref x, "hud_silver", s.Get("hud.icon.silver"), UiTheme.IconSilver, s.Get("hud.res.silver"), out _silver, out _silverDelta);
             Resource(bar, ref x, "hud_people", s.Get("hud.icon.people"), UiTheme.IconPeople, s.Get("hud.res.people"), out _people, out _);
             Resource(bar, ref x, "hud_mood", s.Get("hud.icon.mood"), UiTheme.IconMood, s.Get("hud.res.mood"), out _mood, out _);
@@ -331,7 +342,7 @@ namespace Talehold.View.Ui
             title.resizeTextForBestFit = true; title.resizeTextMinSize = 14; title.resizeTextMaxSize = title.fontSize;
             float x = 226f;
             Resource(bar, ref x, "hud_food", s.Get("hud.icon.food"), UiTheme.IconFood, s.Get("hud.res.food"), out _food, out _foodDelta);
-            Resource(bar, ref x, "hud_material", s.Get("hud.icon.material"), UiTheme.IconMaterial, s.Get("hud.res.material"), out _material, out _materialDelta);
+            Resource(bar, ref x, "hud_material", s.Get("hud.icon.material"), UiTheme.IconMaterial, s.Get("hud.res.material") + " · " + s.Get("place.storehouse"), out _material, out _materialDelta);
             Resource(bar, ref x, "hud_silver", s.Get("hud.icon.silver"), UiTheme.IconSilver, s.Get("hud.res.silver"), out _silver, out _silverDelta);
             Resource(bar, ref x, "hud_people", s.Get("hud.icon.people"), UiTheme.IconPeople, s.Get("hud.res.people"), out _people, out _);
             Resource(bar, ref x, "hud_mood", s.Get("hud.icon.mood"), UiTheme.IconMood, s.Get("hud.res.mood"), out _mood, out _);
@@ -416,11 +427,12 @@ namespace Talehold.View.Ui
             if (eco != null)
             {
                 int food = eco.Stockpile.Food + eco.Market.Stock(ItemIds.Food);
-                int material = eco.Stockpile.Material + eco.Market.Stock(ItemIds.Material);
+                var (warehouse, market) = Fortress.FacilityBoardModel.MaterialStock(world);
                 _foodDay = _foodRolling.Update(world.Clock.Tick, food); // 쪽지는 최근 24시간 (07 7.3)
-                _materialNow = material;
+                _materialNow = warehouse + market; // 채집 인력 부족 안내는 지역 전체 재고를 본다.
                 SetValue(_food, _foodDelta, food, _foodChange.Update(day, food));
-                SetValue(_material, _materialDelta, material, _materialChange.Update(day, material));
+                SetValue(_material, _materialDelta, warehouse, _materialChange.Update(day, warehouse),
+                    $"  <size=14>{s.Get("place.market")} {market:N0}</size>");
                 SetValue(_silver, _silverDelta, eco.Treasury.Balance, _silverChange.Update(day, eco.Treasury.Balance));
             }
             int present = world.Characters.Present().Count();
@@ -456,9 +468,9 @@ namespace Talehold.View.Ui
             _waveBack.color = UiTheme.Estate ? (urgent ? UiTheme.Bad : UiTheme.NavyLight) : urgent ? UiTheme.Urgent : UiTheme.ParchmentDark;
         }
 
-        static void SetValue(Text value, Text delta, long v, long change)
+        static void SetValue(Text value, Text delta, long v, long change, string detail = null)
         {
-            value.text = v.ToString("N0");
+            value.text = v.ToString("N0") + detail;
             delta.text = change == 0 ? "" : DailyChange.Format(change);
             delta.color = change >= 0 ? UiTheme.Good : UiTheme.Bad;
             if (UiTheme.Estate) delta.color = Color.Lerp(delta.color, Color.white, 0.45f); // 남색 띠 위라 밝게
