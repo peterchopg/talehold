@@ -27,6 +27,9 @@ namespace Talehold.Data
         public ulong ContentHash { get; set; } = FnvOffset;
         public const ulong FnvOffset = 14695981039346656037UL;
         public string ContentHashHex => ContentHash.ToString("x16");
+        public OldGrowthDef OldGrowth { get; set; }
+        public RegionalTerrainsDef Terrains { get; set; }
+        public string TerrainWorkHash { get; internal set; }
         internal Dictionary<string, Dictionary<string, PlacementOverride>> PlacementOverrides { get; set; } =
             new Dictionary<string, Dictionary<string, PlacementOverride>>(StringComparer.Ordinal);
 
@@ -148,7 +151,8 @@ namespace Talehold.Data
             "moodFactors.json", "memories.json", "motives.json", "weapons.json", "tools.json", "abilities.json", "jobs.json",
             "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json",
             "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json", "motions.json", "furniture.json", "decor.json",
-            PlacementOverride.FileName, "maps", "campaigns", "storylets", "lines", "strings", "anchors",
+            PlacementOverride.FileName, "maps", "campaigns", "storylets", "lines", "strings", "anchors", OldGrowthDef.FileName,
+            RegionalTerrainsDef.FileName,
         };
 
         sealed class Loader
@@ -202,6 +206,8 @@ namespace Talehold.Data
             ["archetypes.json"] = new Loader(true, (path, data) => data.Archetypes = JsonData.LoadFile<List<ArchetypeDef>>(path)),
             ["heroes.json"] = new Loader(true, (path, data) => data.Heroes = JsonData.LoadFile<HeroesDef>(path)),
             ["maps"] = new Loader(true, (path, data) => data.Maps.Add(LoadMap(path))),
+            [OldGrowthDef.FileName] = new Loader(false, LoadOldGrowth),
+            [RegionalTerrainsDef.FileName] = new Loader(false, LoadTerrains),
             ["storylets"] = new Loader(false, (path, data) => data.Storylets.AddRange(JsonData.LoadFile<List<StoryletDef>>(path))),
             ["campaigns"] = new Loader(false, (path, data) => data.Campaigns.Add(JsonData.LoadFile<CampaignDef>(path))),
         };
@@ -216,6 +222,86 @@ namespace Talehold.Data
                 throw new InvalidDataException("size는 [폭, 높이]여야 합니다");
             map.Grid = WalkableGrid.Decode(map.Size[0], map.Size[1], map.Walkable);
             return map;
+        }
+
+        static void LoadOldGrowth(string path, GameData data)
+        {
+            var config = JsonData.LoadFile<OldGrowthDef>(path);
+            if (data.Map(config.Map) == null || config.Campaigns == null ||
+                config.Campaigns.Any(id => data.Campaign(id)?.Map != config.Map) ||
+                config.Variants == null || config.Variants.Any(v => v == null || string.IsNullOrEmpty(v.Id)) ||
+                config.Variants.Select(v => v.Id).Distinct(StringComparer.Ordinal).Count() != config.Variants.Count ||
+                !config.Variants.Any(v => v.Id == config.Fallback) || config.BuiltFacilities == null ||
+                config.FoodSources?.Distinct(StringComparer.Ordinal).Count() != 2 ||
+                config.BuiltFacilities.Concat(config.FoodSources).Any(id => !data.FacilitiesOf(config.Map).Any(f => f.Id == id)) ||
+                config.WorkOffsets?.Count is null or 0 || config.WorkOffsets.Any(p => p?.Length != 2) ||
+                config.Strings == null || config.Strings.Any(p => p.Value == null))
+                throw new InvalidDataException("고목림의 맵·캠페인·시작 시설·식량 원천·기본 배치를 확인하십시오");
+
+            MergeTerrainStrings(data, config.Strings);
+            data.OldGrowth = config;
+        }
+
+        static void LoadTerrains(string path, GameData data)
+        {
+            var config = JsonData.LoadFile<RegionalTerrainsDef>(path);
+            if (data.Map(config.Map) == null || config.Campaigns == null ||
+                config.Campaigns.Any(id => data.Campaign(id)?.Map != config.Map) ||
+                config.Choices?.Count is null or 0 || config.Choices.Distinct(StringComparer.Ordinal).Count() != config.Choices.Count ||
+                config.BuiltFacilities == null || config.FoodSources?.Distinct(StringComparer.Ordinal).Count() != 2 ||
+                config.BuiltFacilities.Concat(config.FoodSources).Any(id => !data.FacilitiesOf(config.Map).Any(f => f.Id == id)) ||
+                config.Regions == null || config.Regions.Any(r => r == null || string.IsNullOrEmpty(r.Id) || r.Size?.Length != 2 ||
+                    r.Variants?.Count is null or 0 || r.Variants.Any(v => v == null || string.IsNullOrEmpty(v.Id)) ||
+                    r.Variants.Select(v => v.Id).Distinct(StringComparer.Ordinal).Count() != r.Variants.Count ||
+                    !r.Variants.Any(v => v.Id == r.Fallback)) ||
+                config.Regions.Select(r => r.Id).Distinct(StringComparer.Ordinal).Count() != config.Regions.Count ||
+                config.Choices.Any(id => id != "old_growth" && !config.Regions.Any(r => r.Id == id)) ||
+                config.Strings == null || config.Strings.Any(p => p.Value == null))
+                throw new InvalidDataException("지역 지형의 맵·선택지·시작 시설·식량 원천·기본 배치를 확인하십시오");
+
+            if (config.Work is TerrainWorkDef work)
+            {
+                ValidateTerrainWork(config, work);
+                string content = Newtonsoft.Json.JsonConvert.SerializeObject(work);
+                data.TerrainWorkHash = Fnv(GameData.FnvOffset, System.Text.Encoding.UTF8.GetBytes(content)).ToString("x16");
+            }
+            MergeTerrainStrings(data, config.Strings);
+            data.Terrains = config;
+        }
+
+        static void ValidateTerrainWork(RegionalTerrainsDef config, TerrainWorkDef work)
+        {
+            if (!ValidCycle(work.Wind) || !ValidCycle(work.Water) || work.Importance < 1 || work.Importance > 5 ||
+                work.CaveMaterial <= 0 || work.FordFood <= 0 || work.Orders == null)
+                throw new InvalidDataException("지형 작업의 주기·중요도·적재량을 확인하십시오");
+            var jobs = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var order in work.Orders)
+            {
+                var region = config.Regions.FirstOrDefault(r => r.Id == order?.Terrain);
+                if (region == null || string.IsNullOrEmpty(order.Job) || !jobs.Add(order.Job) || order.Minutes <= 0 ||
+                    order.Material < 0 || string.IsNullOrEmpty(order.Site) ||
+                    region.Variants.Any(v => v.Sites == null || !v.Sites.Any(s => s?.Id == order.Site)))
+                    throw new InvalidDataException("지형 작업의 종류·작업 시간·자재·현장 위치를 확인하십시오");
+            }
+        }
+
+        static bool ValidCycle(TerrainConditionDef cycle) =>
+            cycle != null && cycle.FromMinute >= 0 && cycle.FromMinute < 24 * 60 && cycle.Duration > 0 && cycle.Duration < 24 * 60;
+
+        static void MergeTerrainStrings(GameData data, Dictionary<string, Dictionary<string, string>> strings)
+        {
+            foreach (var entry in strings.OrderBy(p => p.Key, StringComparer.Ordinal))
+            {
+                var table = data.Languages.TryGetValue(entry.Key, out var original) ?
+                    original.Keys.ToDictionary(key => key, original.Raw, StringComparer.Ordinal) :
+                    new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var text in entry.Value.OrderBy(p => p.Key, StringComparer.Ordinal))
+                {
+                    if (text.Value == null || !table.TryAdd(text.Key, text.Value))
+                        throw new InvalidDataException($"지형의 문자열 '{text.Key}'가 비었거나 기존 키와 겹칩니다");
+                }
+                data.Languages[entry.Key] = new Talehold.Data.Text.Strings(table);
+            }
         }
 
         /// <summary>등록된 로더가 있는 항목. LoadOrder 순서를 따른다.</summary>
@@ -335,7 +421,8 @@ namespace Talehold.Data
         {
             try
             {
-                if (source != PlacementOverride.FileName)
+                // 이미 시작한 런은 생성 후보 파일 대신 저장된 확정 지형을 읽는다 (19.5).
+                if (source != PlacementOverride.FileName && source != OldGrowthDef.FileName && source != RegionalTerrainsDef.FileName)
                     data.ContentHash = Fnv(Fnv(data.ContentHash, System.Text.Encoding.UTF8.GetBytes(source)), File.ReadAllBytes(path)); // 08 8.8
                 loader.Load(path, data);
             }

@@ -132,7 +132,7 @@ void Update() {
 | 1 | Command 적용 | 큐에 들어온 순서대로. 검증 실패는 거절 사유 기록 |
 | 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보. 00:00에 시설 수요 성장 판정(16.7), 06:00에 시설 열림 판정(23.5, 시설 ID 순, 런을 만들 때도 한 번, 2026-12-01), 동기 강도 감쇠(04 4.15), 빌린 돈 기한 검사(13.7). 16:00 좌판 주인 정하기(13.6 장터, 2026-11-27). 18:00 급여 지급(장면 `payday`는 그 사실을 따라가는 연출, 13.8) |
 | 3 | 상태 감쇠 | 욕구·피로·체력 회복·기분 요인 만료·스트레스 (03 3.9) |
-| 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소, **장면 진행**(모임·차례·끝나면 효과, 05 5.7), 끝난 행동의 결과 처리(생산, 상호작용 결과 — 빌려주기·갚기 포함, 치료), 단골 자리 사용 횟수(15.3), 끝에 **사건으로 생기는 시설**(16.5 묘지)과 시설 완공과 맵 바꾸기(16.9) 이후 성 밖 벌목·채석의 채집 및 반납 확정(13.5) |
+| 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소, **장면 진행**(모임·차례·끝나면 효과, 05 5.7), 끝난 행동의 결과 처리(생산, 상호작용 결과 — 빌려주기·갚기 포함, 치료), 단골 자리 사용 횟수(15.3), 끝에 **사건으로 생기는 시설**(16.5 묘지)과 시설 완공과 맵 바꾸기(16.9) 이후 성 밖 벌목·채석의 채집 및 반납 확정(13.5), 지형 환경 전환 및 명령 작업(19.5) |
 | 5 | 의사결정 | 결정 시점이 된 캐릭터만(04 4.2), `CharacterId` 순 |
 | 6 | 이동 | 경로 진행 |
 | 7 | 정시 처리 (분 = 0일 때만) | 수동 상호작용(05 5.4, 이웃 일터·상비 분대 훈련 포함), 요새 지표(05 5.6), 동기 풀림 판정(04 4.15), 스토리렛 `hourly` 판정(05 5.7), 결정 기한 만료 |
@@ -177,7 +177,7 @@ void Update() {
 ## 8.6 데이터 정의
 
 ### 로딩
-1. `StreamingAssets/Data/`의 파일을 정해진 순서로 읽는다: balance → schedule → races → ages → skills → traits → moodFactors → memories → motives (04 4.15) → weapons → tools → abilities → jobs → facilities → policies → economy → actions → interactions → traitRules → archetypes → titles → heroes → enemies → motions → furniture → maps → campaigns → storylets → lines → strings → anchors.
+1. `StreamingAssets/Data/`의 파일을 정해진 순서로 읽는다: balance → schedule → races → ages → skills → traits → moodFactors → memories → motives (04 4.15) → weapons → tools → abilities → jobs → facilities → policies → economy → actions → interactions → traitRules → archetypes → titles → heroes → enemies → motions → furniture → maps → campaigns → storylets → lines → strings → anchors → old-growth → terrains (19.5).
 2. 파일마다 정의 객체로 바꾼다(`MissingMemberHandling.Error`, 이미 구현된 `JsonData`).
 3. **검증기**가 전체를 한 번에 검사하고 오류를 **모아서** 보여준다: 없는 ID 참조, 상반 특성 불일치, 잘못된 DSL 식, 범위 밖 수치, 중복 ID.
 4. 오류가 하나라도 있으면 런을 시작하지 않는다(개발 빌드는 오류 목록 화면, 릴리스 빌드는 "데이터 오류" 화면).
@@ -218,6 +218,8 @@ void Update() {
 | 적 | `raider` 약탈병 · `archer` 궁수 · `siege` 공성병 · `assault` 돌격대 · `commander` 지휘관 |
 | 능력 | `shield_bash` · `taunt` · `whirlwind` · `aimed_shot` · `volley` · `first_aid` · `fireball` · `barrier` · `rally_cry` · `charge_signal` |
 | 구역 | `north_wall` · `west_wall` · `east_wall` · `gate` · `keep_front` · `tower_n` · `tower_w` · `tower_e` · `tower_s` |
+| 지형 | `old_growth` 고목림 · `coast` 해안 요새 · `cave` 바위산과 동굴 · `ford` 굽이치는 강가 |
+| 지역 작업터 | `landing` 바닷가 나루 · `gallery` 열린 갱도 · `far_bank` 강 건너 둔치 · `timber` 벌목터 · `stone` 채석터 |
 | 정책 | `tax_rate` 소득세율 · `rationing` 배급 · `relief` 구호 · `work_hours` 노동 시간 · `drinking` 음주 · `curfew` 통금 |
 | 사실 타입 (`LogType`) | 12.3의 목록 |
 
@@ -249,7 +251,9 @@ void Update() {
 - **틱 번호**: `World.Ticks`는 `World.Tick()`을 부른 횟수다(전투 스텝도 한 번). 시계(`Clock.Tick`)는 전투 중 20스텝마다 1분이라 입력 시각으로 쓸 수 없다.
 - **입력 기록**(`World.Inputs`): `World.Enqueue`와 `BattleSim.Enqueue`로 들어온 입력을 그때의 `World.Ticks`와 함께 저장 DTO 한 줄(`SaveInput { at, kind, args }`)로 바로 옮겨 둔다(넣은 뒤 원본 객체가 바뀌어도 기록은 그대로). Sim 안의 시스템은 Command를 넣지 않는다(봇·View만 넣는다). 종류는 Command 타입 이름, 전투 Command는 `battle.` 접두. 정의는 문자열 ID로 쓴다(8.6).
 - **저장 DTO**(`Data/Save/SaveData`): `version`, `dataHash`, 런 설정, `ticks`, `stateHash`, `day`, `playSeconds`, `inputs`. 직렬화는 `SaveSerializer`(Newtonsoft). Sim 쪽 변환은 `Sim/Save/SaveBuilder`(DTO ↔ Command, 저장 만들기, 불러오기).
+- **확정 지형**(19.5): 고목림은 `oldGrowth`에 기본 격자, 시작 시설, 성벽·길·등성이·작업터·약초 좌표를 담는다. 해안·동굴·강가는 `terrain`에 지형 버전과 종류, 기본 격자, 시작 시설, 자연 지형과 높이, 성벽·길·작업터·자원·남쪽 접근로 좌표를 담는다. 두 키가 없는 저장은 원래 고정 맵을 사용한다. 채집과 운송은 입력 기록으로 재생한다.
 - **데이터 해시**: `DataLoader`가 읽은 파일(경로 + 바이트, 읽는 순서)의 FNV-1a 64비트. 배치 편집 고정 목록(09 9.0.12)은 내용 중 Sim을 바꾸는 자동 꾸밈의 이동·삭제만 지도와 출처 키 순으로 해시에 넣는다. 표시 전용 수정과 빈 목록은 세이브 호환성에 영향을 주지 않는다.
+- `old-growth.json`과 `terrains.json`의 생성 후보와 추가 문자열은 공통 데이터 해시에서 제외한다. 시작한 런은 저장한 확정 지형을 사용한다. 지역 작업 규칙은 지역 지형을 사용한 런의 `terrainWorkHash`로 검사한다.
 - **캐릭터 성별**은 입력 재생 중 캐릭터가 생성될 때 원형 데이터에서 복원한다(03 3.4). 저장 DTO에는 별도 성별 필드가 없고, `archetypes.json`의 성별이 바뀌면 데이터 해시 검사에 따라 변경 전 저장을 불러올 수 없다.
 - **불러오기**: 버전·데이터 해시 확인 → `NewRun.Create`(같은 설정) → `World.Ticks`가 저장의 `ticks`가 될 때까지, 각 틱 전에 `at`이 그 틱인 입력을 기록 순서대로 넣고 `Tick()` → 상태 해시 비교. 실패하면 `err.save_*` 문구로 알리고 새 런을 시작한다.
 - **View**(`SaveService`): `persistentDataPath/Saves/run.json`, 임시 파일에 쓴 뒤 이름 바꾸기. `SimRunner`가 자동 저장 시점(02 2.9)과 종료 시 저장을 한다. 메인 메뉴 전까지는 `SimRunner.resume`(기본 켬)이 켜져 있고 저장이 있으면 시작할 때 이어한다. `Chronicle` 확인(→ `Over`) 때 저장을 지운다.

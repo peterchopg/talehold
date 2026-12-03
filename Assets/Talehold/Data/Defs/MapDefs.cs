@@ -63,6 +63,62 @@ namespace Talehold.Data
         public int Hp { get; set; }
     }
 
+    public sealed class OldGrowthWorkAreaDef
+    {
+        public string Id { get; set; }
+        public int[] Access { get; set; }
+        public List<int[]> Trees { get; set; } = new List<int[]>();
+    }
+
+    /// <summary>19.5: 확정 지형. 이 좌표는 이후의 벌목이나 시설 건설로 바뀌지 않는다.</summary>
+    public sealed class OldGrowthLayoutDef
+    {
+        public const int CurrentVersion = 1;
+        public int Version { get; set; }
+        public string Variant { get; set; }
+        public int[] Size { get; set; }
+        public string Walkable { get; set; }
+        public int WorkClearRadius { get; set; }
+        public int TrailClearRadius { get; set; }
+        public List<string> BuiltFacilities { get; set; } = new List<string>();
+        public List<string> FoodSources { get; set; } = new List<string>();
+        public List<int[]> Walls { get; set; } = new List<int[]>();
+        public List<int[]> Trails { get; set; } = new List<int[]>();
+        public List<int[]> Herbs { get; set; } = new List<int[]>();
+        public List<int[]> Ridge { get; set; } = new List<int[]>();
+        public List<OldGrowthWorkAreaDef> Areas { get; set; } = new List<OldGrowthWorkAreaDef>();
+    }
+
+    public sealed class OldGrowthVariantDef
+    {
+        public string Id { get; set; }
+        /// <summary>기존 성벽에서 열 부분과 새로 놓을 부분 [x, y, 가로, 세로].</summary>
+        public List<int[]> OpenWall { get; set; } = new List<int[]>();
+        public List<int[]> Wall { get; set; } = new List<int[]>();
+        /// <summary>성문부터 일터로 잇는 직교 경로의 꺾이는 점(작업 구역과 같은 순서).</summary>
+        public List<List<int[]>> Trail { get; set; } = new List<List<int[]>>();
+        public List<int[]> Herbs { get; set; } = new List<int[]>();
+        public List<int[]> Ridge { get; set; } = new List<int[]>();
+        public List<OldGrowthWorkAreaDef> Areas { get; set; } = new List<OldGrowthWorkAreaDef>();
+    }
+
+    public sealed class OldGrowthDef
+    {
+        public const string FileName = "old-growth.json";
+        public string Map { get; set; }
+        public List<string> Campaigns { get; set; } = new List<string>();
+        public int[] Size { get; set; }
+        public int WorkClearRadius { get; set; }
+        public int TrailClearRadius { get; set; }
+        public List<string> BuiltFacilities { get; set; } = new List<string>();
+        public List<string> FoodSources { get; set; } = new List<string>();
+        public List<int[]> WorkOffsets { get; set; } = new List<int[]>();
+        public string Fallback { get; set; }
+        public List<OldGrowthVariantDef> Variants { get; set; } = new List<OldGrowthVariantDef>();
+        public Dictionary<string, Dictionary<string, string>> Strings { get; set; } =
+            new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+    }
+
     /// <summary>maps/*.json 하나.</summary>
     public sealed class MapDef
     {
@@ -99,6 +155,8 @@ namespace Talehold.Data
 
         /// <summary>walkable을 풀어 둔 격자. 로더가 채운다.</summary>
         [JsonIgnore] public WalkableGrid Grid { get; set; }
+        [JsonIgnore] public OldGrowthLayoutDef OldGrowth { get; set; }
+        [JsonIgnore] public RegionalTerrainLayoutDef Terrain { get; set; }
         [JsonIgnore] public IReadOnlyList<MapScenery.Prop> Trees { get; set; }
         [JsonIgnore] public IReadOnlyList<Tile> Rocks { get; set; }
         [JsonIgnore] public Dictionary<string, List<int[]>> OwnWorkplaces { get; set; }

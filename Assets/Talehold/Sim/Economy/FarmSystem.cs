@@ -214,6 +214,14 @@ namespace Talehold.Sim.Economy
                     float priority = 0;
                     switch (work)
                     {
+                        case FarmWork.Till:
+                            // 빈 밭도 개간해 전체 부지를 활용한다. 가까운 수확 뒤 고랑만 반복하지 않는다.
+                            if (plot.Soil == FarmSoil.Fallow)
+                            {
+                                label = "farm.cause.fallow";
+                                priority = _b.TillFallowBonus;
+                            }
+                            break;
                         case FarmWork.Plant:
                             var crop = _crops[cropId];
                             label = lowFood ? "farm.cause.quick" : "farm.cause.yield";

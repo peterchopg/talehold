@@ -10,10 +10,11 @@ namespace Talehold.Data
         public const string Food = "food";
         public const string Material = "material";
         public const string Meal = "meal";
+        public const string Fruit = "fruit";
         public const string Drink = "drink";
         public const string Gear = "gear";
 
-        public static readonly IReadOnlyList<string> All = new[] { Food, Material, Meal, Drink, Gear };
+        public static readonly IReadOnlyList<string> All = new[] { Food, Material, Meal, Drink, Gear, Fruit };
     }
 
     public sealed class IntRange
@@ -65,6 +66,7 @@ namespace Talehold.Data
         public float MinEfficiency { get; set; }
         public int ProximityCapTiles { get; set; }
         public float ProximityWeight { get; set; }
+        public float TillFallowBonus { get; set; }
         public float PlantQuickBase { get; set; }
         public float PlantQuickGrowthMinutesPerPoint { get; set; } = 1f;
         public float PlantYieldWeight { get; set; }
@@ -144,6 +146,14 @@ namespace Talehold.Data
     {
         public int ChopMinutes { get; set; }
         public int MineMinutes { get; set; }
+        public int FruitMinutes { get; set; }
+        public int FruitYield { get; set; }
+        public int FruitTreeEvery { get; set; }
+        public int FruitMarketTarget { get; set; }
+        public float SoundTimberChance { get; set; }
+        public float RockHerbChance { get; set; }
+        /// <summary>One-way path tiles per additional silver of contract unit price.</summary>
+        public int ContractDistancePerSilver { get; set; } = 40;
     }
 
     public sealed class TimberSearchDef
@@ -245,6 +255,7 @@ namespace Talehold.Data
         public bool Seasonal { get; set; }
         /// <summary>가공 직무의 재료. 없으면 원료 직무.</summary>
         public string Input { get; set; }
+        public string AlternateInput { get; set; }
         public float InputPerOutput { get; set; }
         /// <summary>그 품목 시장 재고 총량 상한. 0이면 없음.</summary>
         public int StockCap { get; set; }

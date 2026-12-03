@@ -1,0 +1,18 @@
+seed=41, area=near, hours=12, startTick=360, endTick=1080, resource=8->0, herbs=3->2, herbChance=50 %->33 %, inFlight=2, trips=3, delivered=6, netStock=6
+out=47, back=47, minutes=179, wood=2, tick=579
+out=47, back=47, minutes=181, wood=2, tick=760
+out=48, back=48, minutes=185, wood=2, tick=945
+seed=41, area=near, hours=24, startTick=360, endTick=1800, resource=8->0, herbs=3->2, herbChance=50 %->33 %, inFlight=0, trips=4, delivered=8, netStock=8
+out=47, back=47, minutes=179, wood=2, tick=579
+out=47, back=47, minutes=181, wood=2, tick=760
+out=48, back=48, minutes=185, wood=2, tick=945
+out=49, back=49, minutes=186, wood=2, tick=1131
+seed=41, area=deep, hours=12, startTick=360, endTick=1080, resource=10->4, herbs=3->3, herbChance=50 %->50 %, inFlight=2, trips=2, delivered=4, netStock=4
+out=65, back=65, minutes=234, wood=2, tick=634
+out=63, back=63, minutes=228, wood=2, tick=862
+seed=41, area=deep, hours=24, startTick=360, endTick=1800, resource=10->0, herbs=3->3, herbChance=50 %->50 %, inFlight=0, trips=5, delivered=10, netStock=10
+out=65, back=65, minutes=234, wood=2, tick=634
+out=63, back=63, minutes=228, wood=2, tick=862
+out=65, back=64, minutes=235, wood=2, tick=1097
+out=65, back=65, minutes=235, wood=2, tick=1332
+out=67, back=67, minutes=241, wood=2, tick=1573

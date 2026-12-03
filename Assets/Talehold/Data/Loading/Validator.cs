@@ -1104,8 +1104,12 @@ namespace Talehold.Data
                     errors.Add(new DataError(src, "crops: expected unique crop IDs, valid season windows, growth, moisture, yield and seed stock"));
             if (e.TreeClearMaterial < 0 || e.RockClearMaterial < 0)
                 errors.Add(new DataError(src, "treeClearMaterial 및 rockClearMaterial은 0 이상이어야 합니다"));
-            if (e.OutdoorGathering is OutdoorGatheringDef outdoor && (outdoor.ChopMinutes <= 0 || outdoor.MineMinutes <= 0))
+            if (e.OutdoorGathering is OutdoorGatheringDef outdoor && (outdoor.ChopMinutes <= 0 || outdoor.MineMinutes <= 0 || outdoor.ContractDistancePerSilver <= 0))
                 errors.Add(new DataError(src, "outdoorGathering 작업 시간은 양수여야 합니다"));
+            if (e.OutdoorGathering is OutdoorGatheringDef fruit &&
+                (fruit.FruitMinutes < 0 || fruit.FruitYield < 0 || fruit.FruitTreeEvery < 0 || fruit.FruitMarketTarget < 0 ||
+                 (fruit.FruitTreeEvery > 0 && (fruit.FruitMinutes <= 0 || fruit.FruitYield <= 0))))
+                errors.Add(new DataError(src, "outdoorGathering: invalid fruit gathering configuration"));
             if (e.TimberSearch is TimberSearchDef search &&
                 (search.Minutes <= 0 || !(search.Chance >= 0f && search.Chance <= 1f) || search.FoodBonus <= 0 || search.MaterialBonus <= 0))
                 errors.Add(new DataError(src, "timberSearch의 시간·용량 보너스는 양수, 확률은 0~1이어야 합니다"));
@@ -1205,6 +1209,8 @@ namespace Talehold.Data
                 if (o == null) continue;
                 if (!ItemIds.All.Contains(o.Item ?? "")) errors.Add(new DataError(jobsSrc, $"{j.Id}: 산출 품목 '{o.Item}'가 없습니다"));
                 if (o.PerHour <= 0f) errors.Add(new DataError(jobsSrc, $"{j.Id}: perHour는 양수여야 합니다"));
+                if (o.AlternateInput != null && (o.Input == null || !ItemIds.All.Contains(o.AlternateInput) || !e.Prices.TryGetValue(o.AlternateInput, out int alternatePrice) || alternatePrice <= 0))
+                    errors.Add(new DataError(jobsSrc, $"{j.Id}: 대체 재료와 양수 시세가 필요합니다"));
                 if (o.Input != null && (!ItemIds.All.Contains(o.Input) || o.InputPerOutput <= 0f))
                     errors.Add(new DataError(jobsSrc, $"{j.Id}: 재료 '{o.Input}'와 양수 inputPerOutput이 필요합니다"));
                 if (o.StockCap < 0) errors.Add(new DataError(jobsSrc, $"{j.Id}: stockCap은 0 이상이어야 합니다"));

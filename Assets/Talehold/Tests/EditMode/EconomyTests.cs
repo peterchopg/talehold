@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -6,6 +6,7 @@ using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Economy;
+using Talehold.Sim.Fortress;
 using Talehold.Sim.Log;
 using Talehold.Sim.Run;
 using Talehold.Sim.AI;
@@ -218,6 +219,67 @@ namespace Talehold.Tests
             Assert.AreEqual("turnip", world.Farm.Plan(world, farmer, FarmWork.Plant).task.Value.Crop);
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void Farm_AllRowsHaveReachableDistinctWorkSeats(int level)
+        {
+            var world = ClassicRun.Create(_data, 1, "first_winter", RunPhase.Life);
+            var facility = world.Map.Facilities.Find("farm");
+            world.Map.Facilities.SetLevel(facility, level);
+            FacilityChange.Apply(world);
+            world.Farm.Tick(world);
+
+            var seats = world.Map.Seats.All.Where(s => s.Serves("farm", "Working")).ToArray();
+            var cropTiles = world.Map.Def.Furniture.Where(p => p.Place == "farm" && _data.FurnitureType(p.Type).Plot)
+                .Select(p => Tile.From(p.Pos)).ToHashSet();
+            var bodies = world.Map.Def.Furniture.Where(p => p.Place == "farm").Select(p => Tile.From(p.Pos)).ToHashSet();
+            var pile = Tile.From(facility.Def.Level(level).Pile.Pos);
+            var reach = world.Map.Pathfinder.CostField(world.Map.Spawn);
+            Assert.AreEqual(49, cropTiles.Count);
+            Assert.AreEqual(cropTiles.Count, world.Farm.Plots.Count);
+            Assert.AreEqual(cropTiles.Count, seats.Select(s => s.Tile).Distinct().Count());
+            foreach (var seat in seats)
+            {
+                Assert.IsFalse(bodies.Contains(seat.Tile), "작업 칸은 고랑이나 장식과 겹치지 않는다");
+                Assert.AreNotEqual(pile, seat.Tile, "수확 더미를 비워 둔다");
+                Assert.GreaterOrEqual(reach[world.Map.Grid.Index(seat.Tile)], 0, $"작업 칸 {seat.Tile}에 걸어서 닿는다");
+                Assert.IsTrue(cropTiles.Contains(new Tile(seat.Tile.X + seat.Facing.X, seat.Tile.Y + seat.Facing.Y)));
+            }
+
+            var worker = world.Characters.All[0];
+            worker.JobId = "farmer";
+            for (int i = 0; i < cropTiles.Count; i++)
+            {
+                var task = world.Farm.Plan(world, worker, FarmWork.Till).task;
+                Assert.IsTrue(task.HasValue, $"아직 갈 수 있는 밭 {i}");
+                worker.Position = task.Value.Stand;
+                LifeActionSystem.Start(world, worker, _data.Actions.First(a => a.Id == "L1_FarmTill"), _data, farmTask: task.Value);
+                world.Farm.Complete(world, worker, task.Value);
+                world.Map.Seats.Release(worker.Id);
+            }
+            Assert.IsTrue(world.Farm.Plots.Values.All(p => p.Soil == FarmSoil.Tilled));
+        }
+
+        [Test]
+        public void Farm_TillPrefersUnusedRowsOverNearbyStubble()
+        {
+            var world = ClassicRun.Create(_data, 1, "first_winter", RunPhase.Life);
+            world.Farm.Tick(world);
+            var worker = world.Characters.All[0];
+            worker.JobId = "farmer";
+            var seats = world.Map.Seats.All.Where(s => s.Serves("farm", "Working")).ToArray();
+            var nearest = seats[0];
+            var nearPlot = new Tile(nearest.Tile.X + nearest.Facing.X, nearest.Tile.Y + nearest.Facing.Y);
+            var farPlot = new Tile(seats.Last().Tile.X + seats.Last().Facing.X, seats.Last().Tile.Y + seats.Last().Facing.Y);
+            foreach (var plot in world.Farm.Plots.Values) plot.Soil = FarmSoil.Tilled;
+            world.Farm.Plots[nearPlot].Soil = FarmSoil.Stubble;
+            world.Farm.Plots[farPlot].Soil = FarmSoil.Fallow;
+            worker.Position = nearest.Tile;
+            Assert.AreEqual(farPlot, world.Farm.Plan(world, worker, FarmWork.Till).task.Value.Plot,
+                "가까운 수확 뒤 고랑보다 개간하지 않은 고랑을 먼저 살핀다");
+        }
+
         [Test]
         public void Farm_TenDaysFarmerTillsPlantsWatersHarvests()
         {
@@ -307,10 +369,38 @@ namespace Talehold.Tests
             int walletBefore = cook.Wallet.Balance;
             world.Tick();
 
-            Assert.AreEqual(12, world.Economy.Market.Stock(ItemIds.Meal), "식사 재고 상한 12");
+            Assert.AreEqual(12, world.Economy.Canteen.Stock(ItemIds.Meal), "식당 재고 상한 12");
             Assert.AreEqual(8, world.Economy.Market.Stock(ItemIds.Food), "식량 12개를 재료로 샀다");
             Assert.Less(cook.Wallet.Balance, walletBefore, "재료 대금은 요리사 지갑에서");
             Assert.AreEqual(8f, cook.ProductionProgress, 1e-3, "상한에 막힌 진행도는 남는다");
+        }
+
+        [Test]
+        public void CookBuysFruitAndServesPaidMealsAtTheCanteen()
+        {
+            var (world, people) = EconWorld(3, wallet: 100);
+            var cook = people[0];
+            var gatherer = people[1];
+            var diner = people[2];
+            var economy = world.Economy;
+            cook.JobId = "cook";
+            economy.Market.Deposit(world, gatherer.Id, ItemIds.Fruit, 2);
+            int received = 0, spent = 0;
+            cook.Wallet.BalanceChanged += n => { if (n > 0) received += n; };
+            diner.Wallet.BalanceChanged += n => { if (n < 0) spent -= n; };
+            cook.ProductionProgress = 2;
+            world.Pipeline.Register(TickStage.ActionProgress, Production());
+            world.Tick();
+            Assert.Zero(economy.Market.Stock(ItemIds.Fruit));
+            Assert.Greater(gatherer.Wallet.Balance, 100);
+            Assert.Zero(economy.Market.Stock(ItemIds.Meal));
+            Assert.AreEqual(2, economy.Canteen.StockOf(cook.Id, ItemIds.Meal));
+            long marketTurnover = economy.SalesTotal;
+            Assert.IsTrue(economy.Eat(world, diner, _data.MoodFactors));
+            Assert.AreEqual(1, economy.Canteen.StockOf(cook.Id, ItemIds.Meal));
+            Assert.AreEqual(economy.Price(world, ItemIds.Meal), spent);
+            Assert.AreEqual(spent - (int)System.Math.Floor(spent * (double)economy.TaxRate), received);
+            Assert.AreEqual(marketTurnover, economy.SalesTotal);
         }
 
         [Test]

@@ -17,12 +17,19 @@ namespace Talehold.Sim.Economy
             Balance = initial;
         }
 
-        internal void Add(int amount) => Balance += amount;
+        public event Action<int> BalanceChanged;
+
+        internal void Add(int amount)
+        {
+            Balance += amount;
+            if (amount != 0) BalanceChanged?.Invoke(amount);
+        }
 
         internal void Take(int amount)
         {
             if (amount > Balance) throw new InvalidOperationException($"{Name}: 잔액 {Balance} < {amount}");
             Balance -= amount;
+            if (amount != 0) BalanceChanged?.Invoke(-amount);
         }
 
         public override string ToString() => $"{Name} {Balance}";

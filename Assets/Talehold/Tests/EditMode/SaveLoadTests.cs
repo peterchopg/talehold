@@ -128,8 +128,12 @@ namespace Talehold.Tests
                 new Talehold.Sim.Fortress.ClearSceneryCommand(new Tile(20, 30)),
                 new Talehold.Sim.Economy.SetPolicyCommand("ration", "all"),
                 new Talehold.Sim.Economy.OrderStockpileCommand("material", 12),
+                new OrderStockpileCommand("meal", 1, new CharacterId(3)),
+                new PostTimberContractCommand("west", 2, 7, MapScenery.RockKind),
                 new OrderTimberSearchCommand(), new OrderHerbSearchCommand(), new ImproveHaulToolsCommand(),
                 new OrderOutdoorGatherCommand(new Tile(30, 63)),
+                new SetGatherAreaCommand("west"), new PostTimberContractCommand("west", 7, 5), new CancelTimberContractCommand(),
+                new OrderTerrainWorkCommand(TerrainJob.BuildDock),
             };
             var battle = new BattleCommand[]
             {

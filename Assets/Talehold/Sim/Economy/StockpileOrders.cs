@@ -10,7 +10,9 @@ namespace Talehold.Sim.Economy
     {
         public string Item { get; }
         public int Quantity { get; }
-        public OrderStockpileCommand(string item, int quantity) { Item = item; Quantity = quantity; }
+        public int Received { get; internal set; }
+        public CharacterId? Seller { get; }
+        public OrderStockpileCommand(string item, int quantity, CharacterId? seller = null) { Item = item; Quantity = quantity; Seller = seller; }
     }
 
     /// <summary>
@@ -27,12 +29,13 @@ namespace Talehold.Sim.Economy
             {
                 string error = Check(w, cmd.Item, cmd.Quantity);
                 if (error != null) return CommandResult.Reject(error);
+                if (cmd.Seller.HasValue && w.Economy.Market.StockOf(cmd.Seller.Value, cmd.Item) == 0) return CommandResult.Reject("err.no_stock");
                 var eco = w.Economy;
                 int before = eco.Treasury.Balance;
-                var p = eco.Buy(w, eco.Treasury, cmd.Item, cmd.Quantity);
+                var p = eco.Buy(w, eco.Treasury, cmd.Item, cmd.Quantity, cmd.Seller);
                 if (p.Quantity <= 0) return CommandResult.Reject("err.no_silver");
-                if (cmd.Item == ItemIds.Food) eco.Stockpile.Food += p.Quantity;
-                else eco.Stockpile.Material += p.Quantity;
+                eco.Stockpile.Receive(cmd.Item, p.Quantity);
+                cmd.Received = p.Quantity;
                 int spent = before - eco.Treasury.Balance;
                 var fact = w.Log.Record(w.Clock.Tick, LogType.Economy, BoughtKind, data.Economy.StockpileImportance, null,
                     new[] { new CauseCandidate(w.CommandFact(cmd), CauseKind.Command, 1f) },
@@ -47,7 +50,7 @@ namespace Talehold.Sim.Economy
         public static string Check(World w, string item, int quantity)
         {
             if (w.Run.Phase != RunPhase.Life) return "err.wrong_phase";
-            if (w.Economy == null || (item != ItemIds.Food && item != ItemIds.Material)) return "err.unknown_item";
+            if (w.Economy == null || string.IsNullOrEmpty(item) || !w.Economy.Def.Prices.TryGetValue(item, out int price) || price <= 0) return "err.unknown_item";
             if (quantity <= 0) return "err.bad_quantity";
             if (w.Economy.Market.Stock(item) <= 0) return "err.no_stock";
             if (w.Economy.Treasury.Balance < w.Economy.Price(w, item)) return "err.no_silver";

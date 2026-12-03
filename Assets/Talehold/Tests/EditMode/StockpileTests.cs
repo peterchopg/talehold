@@ -52,6 +52,61 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void ResidentAndFortressBuyFromTheSameListings()
+        {
+            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+            var people = w.Characters.Present().Take(3).ToArray();
+            var eco = w.Economy;
+            eco.Market.Deposit(w, people[0].Id, ItemIds.Material, 3);
+            eco.Market.Deposit(w, people[1].Id, ItemIds.Material, 2);
+            Assert.AreEqual(1, eco.Buy(w, people[2].Wallet, ItemIds.Material, 1, people[1].Id).Quantity);
+            var order = new OrderStockpileCommand(ItemIds.Material, 2, people[1].Id);
+            Assert.IsTrue(Send(w, order).Accepted);
+            Assert.AreEqual(1, order.Received);
+            Assert.AreEqual(3, eco.Market.StockOf(people[0].Id, ItemIds.Material));
+            Assert.AreEqual("err.no_stock", Send(w, new OrderStockpileCommand(ItemIds.Material, 1, people[1].Id)).ErrorKey);
+        }
+
+        [Test]
+        public void MarketCommissionWaitsForResidentsAndRefundsOnlyUnfilledUnits()
+        {
+            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+            var eco = w.Economy;
+            var owner = w.Characters.Present().First();
+            int price = eco.Price(w, ItemIds.Meal);
+            eco.Market.Deposit(w, Market.Fortress, ItemIds.Meal, 2);
+            eco.Market.Deposit(w, owner.Id, ItemIds.Meal, 1);
+            Assert.IsTrue(Send(w, new PostTimberContractCommand(OutdoorGathering.MarketOrderArea, 3, price - 1, ItemIds.Meal)).Accepted);
+            Assert.AreEqual(0, w.Outdoor.Contract.Delivered);
+            Assert.IsTrue(Send(w, new CancelTimberContractCommand()).Accepted);
+            int wallet = owner.Wallet.Balance;
+            Assert.IsTrue(Send(w, new PostTimberContractCommand(OutdoorGathering.MarketOrderArea, 3, price + 1, ItemIds.Meal)).Accepted);
+            Assert.AreEqual(1, w.Outdoor.Contract.Delivered);
+            Assert.AreEqual(1, eco.Stockpile.Count(ItemIds.Meal));
+            Assert.AreEqual(2 * (price + 1), w.Outdoor.Contract.Escrow);
+            Assert.Greater(owner.Wallet.Balance, wallet);
+            int treasury = eco.Treasury.Balance;
+            Assert.IsTrue(Send(w, new CancelTimberContractCommand()).Accepted);
+            Assert.AreEqual(treasury + 2 * (price + 1), eco.Treasury.Balance);
+            Assert.AreEqual(2, eco.Market.StockOf(Market.Fortress, ItemIds.Meal));
+        }
+
+        [Test]
+        public void ListedGoods_ReceiveOnlyFilledQuantityUnderTheirOwnItem()
+        {
+            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+            var eco = w.Economy;
+            var seller = w.Characters.Present().First();
+            eco.Market.Deposit(w, seller.Id, ItemIds.Meal, 2);
+            int material = eco.Stockpile.Material;
+            var order = new OrderStockpileCommand(ItemIds.Meal, 3);
+            Assert.IsTrue(Send(w, order).Accepted);
+            Assert.AreEqual(2, order.Received);
+            Assert.AreEqual(2, eco.Stockpile.Count(ItemIds.Meal));
+            Assert.AreEqual(material, eco.Stockpile.Material);
+        }
+
+        [Test]
         public void BuyingShortage_ChangesBuildCheckFromMissingMaterialsToAccepted()
         {
             var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);

@@ -50,13 +50,20 @@ namespace Talehold.Data
                     layout.Inside.Add(t);
 
             // 막힌 칸 덩어리: 성 밖 걸을 수 있는 칸이나 맵 가장자리에 닿으면 성벽, 아니면 건물
+            if (map.OldGrowth != null)
+                layout.Walls.UnionWith(map.OldGrowth.Walls.Select(SimTile.From));
             var seen = new HashSet<SimTile>();
+            if (map.Terrain is { } terrain)
+            {
+                layout.Walls.UnionWith(terrain.Walls.Select(SimTile.From));
+                seen.UnionWith(terrain.Features.Where(f => !f.Walkable).SelectMany(f => f.Tiles).Select(SimTile.From));
+            }
             for (int y = 0; y < grid.Height; y++)
                 for (int x = 0; x < grid.Width; x++)
                 {
                     var start = new SimTile(x, y);
-                    if (grid.IsWalkable(start) || seen.Contains(start)) continue;
-                    var comp = Flood(start, t => In(t) && !grid.IsWalkable(t)).ToList();
+                    if (grid.IsWalkable(start) || seen.Contains(start) || layout.Walls.Contains(start)) continue;
+                    var comp = Flood(start, t => In(t) && !grid.IsWalkable(t) && !seen.Contains(t) && !layout.Walls.Contains(t)).ToList();
                     foreach (var t in comp) seen.Add(t);
                     bool wall = comp.Any(t => Dirs.Any(d =>
                     {
@@ -83,6 +90,10 @@ namespace Talehold.Data
                 }
                 foreach (var t in Square(plaza.Value, b.PlazaRadius)) if (In(t) && grid.IsWalkable(t)) layout.Paving.Add(t);
             }
+            if (map.OldGrowth != null)
+                layout.Path.UnionWith(map.OldGrowth.Trails.Select(SimTile.From));
+            if (map.Terrain != null)
+                layout.Path.UnionWith(map.Terrain.Trails.SelectMany(t => t).Select(SimTile.From));
 
             // 성채 구역 돌바닥, 농장 밭
             if (map.Keep.Area.Count == 2)
@@ -162,6 +173,21 @@ namespace Talehold.Data
             }
             foreach (var kv in map.Workplaces) foreach (var p in kv.Value) reserved.Add(SimTile.From(p));
             foreach (var g in map.GatePassage) reserved.Add(SimTile.From(g));
+            if (map.OldGrowth != null)
+            {
+                var meadow = map.OldGrowth;
+                reserved.UnionWith(meadow.Herbs.Select(SimTile.From));
+                foreach (var p in meadow.Areas.SelectMany(a => a.Trees.Append(a.Access)))
+                    reserved.UnionWith(Square(SimTile.From(p), meadow.WorkClearRadius));
+                foreach (var p in meadow.Trails)
+                    reserved.UnionWith(Square(SimTile.From(p), meadow.TrailClearRadius));
+            }
+            if (map.Terrain is { } terrain)
+            {
+                reserved.UnionWith(terrain.Features.SelectMany(f => f.Tiles).Select(SimTile.From));
+                foreach (var p in terrain.Sites.SelectMany(s => s.Resources.Prepend(s.Access)).Concat(terrain.Trails.SelectMany(t => t)))
+                    reserved.UnionWith(Square(SimTile.From(p), terrain.TrailClearRadius));
+            }
             var occupied = new HashSet<SimTile>();
             var plaza = map.Spawn != null ? SimTile.From(map.Spawn) : (SimTile?)null;
 
@@ -262,7 +288,7 @@ namespace Talehold.Data
                 layout.Props.AddRange(map.Trees);
                 return;
             }
-            int m = Math.Max(0, pb.Margin);
+            int m = map.Terrain == null ? Math.Max(0, pb.Margin) : 0;
             var rockTiles = new HashSet<SimTile>(map.RockTiles.Select(SimTile.From));
             int treeIndex = 0;
             for (int y = -m; y < grid.Height + m; y++)
@@ -275,17 +301,24 @@ namespace Talehold.Data
                     if (Noise(x + 101, y + 57) >= (inside ? pb.TreeInside : pb.TreeOutside)) continue;
                     if (Square(t, pb.TreeClear).Any(structures.Contains)) continue;
                     if (inside && Square(t, 1).Any(reserved.Contains)) continue; // 성 안은 길·밭·자리에서 한 칸 띄운다
-                    layout.Props.Add(new Prop
-                    {
-                        Kind = TreeKind,
-                        Dir = treeIndex++,
-                        X = x + (Noise(x + 13, y + 3) - 0.5f) * 0.4f,
-                        Y = y + (Noise(x + 7, y + 21) - 0.5f) * 0.4f,
-                        Scale = Lerp(pb.TreeScaleMin, pb.TreeScaleMax, Noise(x + 31, y + 17)),
-                        Flip = Noise(x + 5, y + 9) > 0.5f,
-                    });
+                    layout.Props.Add(TreeAt(t, treeIndex++, pb));
                 }
+            if (map.OldGrowth != null)
+                foreach (var p in map.OldGrowth.Areas.SelectMany(a => a.Trees))
+                    layout.Props.Add(TreeAt(SimTile.From(p), treeIndex++, pb));
+            if (map.Terrain != null)
+                foreach (var p in map.Terrain.Sites.Where(s => s.ResourceKind == TreeKind).SelectMany(s => s.Resources))
+                    layout.Props.Add(TreeAt(SimTile.From(p), treeIndex++, pb));
         }
+
+        static Prop TreeAt(SimTile t, int index, PlaceholderPropsBalance b) => new Prop
+        {
+            Kind = TreeKind, Dir = index,
+            X = t.X + (Noise(t.X + 13, t.Y + 3) - 0.5f) * 0.4f,
+            Y = t.Y + (Noise(t.X + 7, t.Y + 21) - 0.5f) * 0.4f,
+            Scale = Lerp(b.TreeScaleMin, b.TreeScaleMax, Noise(t.X + 31, t.Y + 17)),
+            Flip = Noise(t.X + 5, t.Y + 9) > 0.5f,
+        };
 
         static IEnumerable<SimTile> Square(SimTile c, int r)
         {

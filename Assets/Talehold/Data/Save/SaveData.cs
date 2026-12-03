@@ -35,6 +35,13 @@ namespace Talehold.Data
         /// <summary>시험용 시작 시설 (RunOptions.PrebuiltFacilities). 게임 저장에는 없다(null이면 쓰지 않는다).</summary>
         [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public List<string> PrebuiltFacilities { get; set; }
+        /// <summary>확정 지형 (19.5). 없으면 기존 고정 맵으로 재생한다.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public OldGrowthLayoutDef OldGrowth { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public RegionalTerrainLayoutDef Terrain { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string TerrainWorkHash { get; set; }
         /// <summary>저장 시점의 World.Ticks.</summary>
         public long Ticks { get; set; }
         /// <summary>저장 시점 상태 해시 (StateHasher, 16진). 불러온 뒤 같아야 한다.</summary>

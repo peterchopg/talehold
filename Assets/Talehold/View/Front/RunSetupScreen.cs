@@ -28,8 +28,11 @@ namespace Talehold.View.Front
 
         RectTransform _namePanel, _setupPanel, _runPanel, _cards, _pairs;
         InputField _nameField, _seedField;
-        Text _namePreview, _rerollsText, _seedText;
+        Text _namePreview, _rerollsText;
         bool _seedOpen;
+        (string map, string campaign, ulong seed, string terrain)? _terrainInput;
+        RunTerrainPreview _terrain;
+        Texture2D _terrainTexture;
 
         /// <summary>이름 화면의 [오프닝 다시 보기] (22.4). 없으면 단추를 두지 않는다.</summary>
         public Action ReplayOpening;
@@ -42,6 +45,7 @@ namespace Talehold.View.Front
             _back = back;
             _enter = enter;
             _model = runner.NewSetup();
+            _model.TerrainChoice = "auto";
             _model.Prefill(prefill); // 같은 사람들로 다시·새 판 (22.10)
         }
 
@@ -52,6 +56,7 @@ namespace Talehold.View.Front
             if (_namePanel != null) UnityEngine.Object.Destroy(_namePanel.gameObject);
             if (_setupPanel != null) UnityEngine.Object.Destroy(_setupPanel.gameObject);
             _namePanel = _setupPanel = null;
+            ReleaseTerrain();
         }
 
         // ---------- 영주 이름 (22.5) ----------
@@ -153,7 +158,27 @@ namespace Talehold.View.Front
                 Line(_pairs, RunSetupModel.Hint(_data, world, p) ?? S.Get(p.TextKey, Name(world, p.A), Name(world, p.B)), ref y);
             }
 
+            var terrainInput = (_model.Map, _model.CampaignId, _model.RunSeed, _model.SelectedTerrain);
+            if (!_terrainInput.HasValue || _terrainInput.Value != terrainInput)
+            {
+                ReleaseTerrain();
+                _terrainInput = terrainInput;
+                _terrain = _model.PreviewTerrain(world);
+                if (_terrain != null) _terrainTexture = RunSetupMap.Texture(world.Map, _terrain);
+            }
             BuildRunPanel();
+        }
+
+        void ReleaseTerrain()
+        {
+            if (_terrainTexture != null)
+            {
+                if (Application.isPlaying) UnityEngine.Object.Destroy(_terrainTexture);
+                else UnityEngine.Object.DestroyImmediate(_terrainTexture);
+            }
+            _terrainTexture = null;
+            _terrain = null;
+            _terrainInput = null;
         }
 
         void CardView(World world, Character c, int index, List<(CharacterId A, CharacterId B, string TextKey)> pairs)
@@ -207,43 +232,126 @@ namespace Talehold.View.Front
             var head = UiKit.Text(inner, "Head", 32, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
             head.font = UiTheme.TitleFont;
             head.text = S.Get("front.setup.run");
-            head.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -44), new Vector2(400, 56));
-
-            float y = -110;
-            Label(inner, S.Get("front.setup.campaign"), ref y);
-            foreach (var id in new[] { "first_winter", "demo" }.Where(id => _data.Campaign(id) != null))
+            head.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(400, 48));
+            var campaign = UiKit.Text(inner, "Campaign", 18, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            campaign.text = S.Get("front.setup.campaign");
+            campaign.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -70), new Vector2(380, 24));
+            var top = new Vector2(0.5f, 1);
+            var campaigns = new[] { "first_winter", "demo" }.Where(id => _data.Campaign(id) != null).ToArray();
+            for (int i = 0; i < campaigns.Length; i++)
             {
+                string id = campaigns[i];
                 string text = (id == _model.CampaignId ? "● " : "○ ") + S.Get("front.setup.campaign." + id);
-                Btn(inner, text, () => { _model.SetCampaign(id); Refresh(); }, new Vector2(0, y), new Vector2(380, 50), new Vector2(0.5f, 1), 20);
-                y -= 58;
+                float x = campaigns.Length == 1 ? 0 : i == 0 ? -96 : 96;
+                Btn(inner, text, () => { _model.SetCampaign(id); Refresh(); }, new Vector2(x, -96), new Vector2(184, 40), top, 17);
             }
-            y -= 14;
-            var diff = Btn(inner, S.Get("front.setup.difficulty"), null, new Vector2(0, y), new Vector2(380, 50), new Vector2(0.5f, 1), 18);
+            var diff = Btn(inner, S.Get("front.setup.difficulty"), null, new Vector2(-96, -144), new Vector2(184, 40), top, 15);
             diff.interactable = false; // 06 6.5 표시는 전투 쪽 작업 (22.6 구현 규칙)
-            y -= 58;
             Btn(inner, S.Get(_model.Tutorial ? "front.setup.tutorial.on" : "front.setup.tutorial.off"), () => { _model.Tutorial = !_model.Tutorial; BuildRunPanel(); },
-                new Vector2(0, y), new Vector2(380, 50), new Vector2(0.5f, 1), 20);
-            y -= 72;
+                new Vector2(96, -144), new Vector2(184, 40), top, 17);
 
             if (_model.SeedLocked)
             {
-                _seedText = UiKit.Text(inner, "Seed", 17, UiTheme.InkMuted, TextAnchor.MiddleCenter);
-                _seedText.text = S.Get("front.setup.seed", _model.RunSeed.ToString()) + "\n" + S.Get("front.setup.seed.locked");
-                _seedText.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, y - 20), new Vector2(380, 56));
-                return;
+                var seed = UiKit.Text(inner, "Seed", 16, UiTheme.InkMuted, TextAnchor.MiddleCenter);
+                seed.text = S.Get("front.setup.seed", _model.RunSeed.ToString()) + "  ·  " + S.Get("front.setup.seed.locked");
+                seed.rectTransform.Place(top, new Vector2(0, -191), new Vector2(380, 40));
             }
-            if (!_seedOpen)
+            else if (!_seedOpen)
             {
-                Btn(inner, S.Get("front.setup.seed.show"), () => { _seedOpen = true; BuildRunPanel(); }, new Vector2(0, y), new Vector2(380, 50), new Vector2(0.5f, 1), 18);
-                return;
+                Btn(inner, S.Get("front.setup.seed.show"), () => { _seedOpen = true; BuildRunPanel(); },
+                    new Vector2(0, -191), new Vector2(376, 40), top, 17);
             }
-            _seedField = Field(inner, "Seed Field", 22, _model.Seed.ToString(), "");
-            _seedField.contentType = InputField.ContentType.IntegerNumber;
-            ((RectTransform)_seedField.transform).Place(new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(380, 52));
-            _seedField.onEndEdit.AddListener(v => { if (ulong.TryParse(v, out var seed)) { _model.SetSeed(seed); Refresh(); } });
-            y -= 60;
-            Btn(inner, S.Get("front.setup.seed.new"), () => { _model.SetSeed(SimRunner.FreshSeed()); Refresh(); }, new Vector2(0, y), new Vector2(380, 50), new Vector2(0.5f, 1), 18);
+            else
+            {
+                _seedField = Field(inner, "Seed Field", 19, _model.Seed.ToString(), "");
+                _seedField.contentType = InputField.ContentType.IntegerNumber;
+                ((RectTransform)_seedField.transform).Place(top, new Vector2(-66, -191), new Vector2(244, 40));
+                _seedField.onEndEdit.AddListener(v =>
+                {
+                    if (!ulong.TryParse(v, out var seed)) { _seedField.SetTextWithoutNotify(_model.Seed.ToString()); return; }
+                    if (seed == _model.Seed) return;
+                    _model.SetSeed(seed);
+                    Refresh();
+                });
+                Btn(inner, S.Get("front.setup.seed.new"), () => { _model.SetSeed(SimRunner.FreshSeed()); Refresh(); },
+                    new Vector2(126, -191), new Vector2(124, 40), top, 17);
+            }
+
+            var choices = new[] { "auto" }.Concat(_model.TerrainChoices).Concat(new[] { "fixed" }).ToArray();
+            if (choices.Length > 2)
+            {
+                int index = Array.IndexOf(choices, _model.TerrainChoice);
+                void Cycle(int direction)
+                {
+                    _model.TerrainChoice = choices[(index + direction + choices.Length) % choices.Length];
+                    Refresh();
+                }
+                Btn(inner, "◀", () => Cycle(-1), new Vector2(-162, -239), new Vector2(52, 40), top, 17);
+                Btn(inner, "▶", () => Cycle(1), new Vector2(162, -239), new Vector2(52, 40), top, 17);
+                var name = UiKit.Text(inner, "Terrain selection", 19, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+                name.text = (_model.TerrainChoice == "auto" ? S.Get("terrain.ui.auto") + " · " : "")
+                    + S.Get("front.setup.terrain." + (_model.SelectedTerrain ?? "fixed"));
+                name.rectTransform.Place(top, new Vector2(0, -239), new Vector2(262, 40));
+            }
+
+            if (_terrainTexture != null) DrawTerrain(inner);
         }
+
+        void DrawTerrain(Transform inner)
+        {
+            var top = new Vector2(0.5f, 1);
+            var heading = UiKit.Text(inner, "Estate Map Title", 22, UiTheme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            heading.text = S.Get(_model.SelectedTerrain == "old_growth" ? "front.setup.terrain.title" : "terrain.ui.map");
+            heading.rectTransform.Place(top, new Vector2(0, -291), new Vector2(380, 32));
+
+            const float mapWidth = 380, mapHeight = 342;
+            float scale = Mathf.Min(mapWidth / _terrainTexture.width, mapHeight / _terrainTexture.height);
+            var mapSize = new Vector2(_terrainTexture.width, _terrainTexture.height) * scale;
+            var map = UiKit.Rect("Estate Map", inner).Place(top,
+                new Vector2(0, -326 - (mapHeight - mapSize.y) * 0.5f), mapSize).gameObject.AddComponent<RawImage>();
+            map.texture = _terrainTexture;
+            map.raycastTarget = false;
+
+            var key = UiKit.Text(inner, "Map Key", 16, UiTheme.InkMuted, TextAnchor.MiddleCenter);
+            key.text = S.Get(_model.SelectedTerrain == "old_growth" ? "front.setup.terrain.key" : "terrain.ui.key");
+            key.rectTransform.Place(top, new Vector2(0, -671), new Vector2(380, 27));
+
+            for (int i = 0; i < _terrain.Routes.Count; i++)
+            {
+                var route = _terrain.Routes[i];
+                float y = -704 - i * 31;
+                Color color = RunSetupMap.RouteColor(i);
+                var row = UiKit.Rect("Route " + route.Id, inner).Place(top, new Vector2(0, y), new Vector2(380, 29));
+                if (i == 0)
+                    UiKit.Image(row, "Solid Route", null, color, false).rectTransform
+                        .Place(new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(32, 3));
+                else
+                    for (int dash = 0; dash < 3; dash++)
+                        UiKit.Image(row, "Dashed Route", null, color, false).rectTransform
+                            .Place(new Vector2(0, 0.5f), new Vector2(dash * 12, 0), new Vector2(8, 3));
+
+                var caption = UiKit.Text(row, "Distance and Passage", 17, color, TextAnchor.MiddleLeft, FontStyle.Bold);
+                caption.text = route.Passable
+                    ? S.Get("front.setup.terrain.distance", AreaName(route), Distance(route.RoundTripTiles.Value))
+                    : S.Get("front.setup.terrain.blocked", AreaName(route));
+                caption.rectTransform.Fill(42, 0, 0, 0);
+            }
+
+            var accessible = _terrain.Routes.Where(r => r.Passable).OrderBy(r => r.RoundTripTiles.Value).ToArray();
+            if (accessible.Length != 2) return;
+            var near = accessible[0];
+            var far = accessible[1];
+            float difference = far.RoundTripTiles.Value - near.RoundTripTiles.Value;
+            var summary = UiKit.Text(inner, "Estate Summary", 17, UiTheme.Ink, TextAnchor.UpperLeft);
+            summary.text = _model.SelectedTerrain != "old_growth" ? S.Get("terrain.ui.hint." + _model.SelectedTerrain) : Mathf.Approximately(difference, 0)
+                ? S.Get("front.setup.terrain.equal")
+                : S.Get("front.setup.terrain.summary", AreaName(near), AreaName(far), Distance(difference));
+            summary.rectTransform.Place(top, new Vector2(0, -778), new Vector2(380, 68));
+        }
+
+        string AreaName(RunTerrainRoute route) => S.Get("outdoor.area." + route.Id);
+
+        static string Distance(float value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
         void Start()
         {
@@ -256,14 +364,6 @@ namespace Talehold.View.Front
             textKey != null && textKey.StartsWith(BackstoryPrefix, StringComparison.Ordinal) ? textKey.Substring(BackstoryPrefix.Length) : textKey;
 
         static string Name(World world, CharacterId id) => world.Characters.Get(id)?.Name ?? "-";
-
-        void Label(Transform parent, string text, ref float y)
-        {
-            var t = UiKit.Text(parent, "Label " + text, 20, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            t.text = text;
-            t.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(380, 30));
-            y -= 40;
-        }
 
         static void Line(Transform parent, string text, ref float y)
         {

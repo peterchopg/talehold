@@ -229,12 +229,12 @@ namespace Talehold.Tests
 
             // 팔 자리만큼만 산다: 식사 재고가 상한 2개 앞이면 재료도 2개치까지
             int room = 2;
-            int meals = w.Economy.Market.Stock(job.Item);
-            if (meals < job.StockCap - room) w.Economy.Market.Deposit(w, Market.Fortress, job.Item, job.StockCap - room - meals);
+            int meals = w.Economy.SalesCounter(job.Item).Stock(job.Item);
+            if (meals < job.StockCap - room) w.Economy.SalesCounter(job.Item).Deposit(w, Market.Fortress, job.Item, job.StockCap - room - meals);
             w.Economy.Market.Deposit(w, Market.Fortress, job.Input, 50);
             cook.InputCredit = 0f;
             int bought = ProductionSystem.ShopInput(w, _data, cook);
-            Assert.LessOrEqual(bought, System.Math.Max(0, job.StockCap - w.Economy.Market.Stock(job.Item)) * job.InputPerOutput + 1e-3f, "재고 상한까지 남은 자리만큼");
+            Assert.LessOrEqual(bought, System.Math.Max(0, job.StockCap - w.Economy.SalesCounter(job.Item).Stock(job.Item)) * job.InputPerOutput + 1e-3f, "재고 상한까지 남은 자리만큼");
             Assert.Greater(bought, 0);
         }
 
@@ -259,7 +259,7 @@ namespace Talehold.Tests
             // 식당에서 먹을 수 있으면(돈이 넉넉하고 식사 재고) 노점에 가지 않는다
             foreach (var s in w.Map.Seats.All) if (s.Serves(Place, nameof(Activity.Eating))) s.Occupant = null;
             w.Economy.Mint(c.Wallet, 50);
-            w.Economy.Market.Deposit(w, Market.Fortress, ItemIds.Meal, 3);
+            w.Economy.Canteen.Deposit(w, Market.Fortress, ItemIds.Meal, 3);
             Assert.AreNotEqual(MealMethods.Raw, w.Economy.MealMethodFor(w, c));
             Assert.AreEqual(eat.Exec.Place, LifeActionSystem.PlaceOf(w, eat.Exec, c, _data));
         }

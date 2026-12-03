@@ -13,6 +13,26 @@ namespace Talehold.Sim.Economy
     {
         public int Food { get; internal set; }
         public int Material { get; internal set; }
+
+        readonly SortedDictionary<string, int> _goods = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        public IReadOnlyDictionary<string, int> Goods => _goods;
+        public int Count(string item) => item == ItemIds.Food ? Food : item == ItemIds.Material ? Material
+            : _goods.TryGetValue(item, out int quantity) ? quantity : 0;
+
+        internal void Receive(string item, int quantity)
+        {
+            if (item == ItemIds.Food) Food += quantity;
+            else if (item == ItemIds.Material) Material += quantity;
+            else _goods[item] = Count(item) + quantity;
+        }
+
+        internal void ChangeForTerrainWork(string item, int amount, EntryId fact)
+        {
+            if (!fact.IsValid) throw new ArgumentException("지형 자원 변동에는 원인 사실이 필요합니다", nameof(fact));
+            if (item == ItemIds.Food) Food += amount;
+            else if (item == ItemIds.Material) Material += amount;
+            else throw new ArgumentOutOfRangeException(nameof(item));
+        }
     }
 
     /// <summary>
@@ -25,6 +45,8 @@ namespace Talehold.Sim.Economy
 
         public Treasury Treasury { get; }
         public Market Market { get; } = new Market();
+        public Market Canteen { get; } = new Market();
+        public Market SalesCounter(string item) => item == ItemIds.Meal ? Canteen : Market;
         public Stockpile Stockpile { get; } = new Stockpile();
         /// <summary>소득세율. 정책(13.9)이 생기면 SetPolicy가 바꾼다.</summary>
         public float TaxRate { get; set; }
@@ -83,10 +105,10 @@ namespace Talehold.Sim.Economy
         public long SalesTotal { get; private set; }
 
         /// <summary>시장에서 산다. 세금은 오늘 세수에 더한다.</summary>
-        public Purchase Buy(World world, Account buyer, string item, int quantity)
+        public Purchase Buy(World world, Account buyer, string item, int quantity, CharacterId? owner = null, int? offeredPrice = null)
         {
-            var p = Market.Buy(buyer, item, quantity, Price(world, item), TaxRate, Treasury,
-                id => id == Market.Fortress ? Treasury : world.Characters.Get(id)?.Wallet);
+            var p = Market.Buy(buyer, item, quantity, offeredPrice ?? Price(world, item), TaxRate, Treasury,
+                id => id == Market.Fortress ? Treasury : world.Characters.Get(id)?.Wallet, owner);
             TaxToday += p.Tax;
             StockSalesToday += p.ToTreasury;
             SalesTotal += p.Paid;
@@ -122,12 +144,12 @@ namespace Talehold.Sim.Economy
         public int StarvedNoFood { get; private set; }
         public int StarvedNoMoney { get; private set; }
 
-        /// <summary>방법이 지금 가능한가. 배급은 정책(단계 6) 전까지 항상 불가.</summary>
         bool Possible(World world, Character c, MealMethodDef m)
         {
             switch (m.Method)
             {
                 case MealMethods.Canteen:
+                    return Canteen.Stock(m.Item) > 0 && c.Wallet.Balance >= Price(world, m.Item);
                 case MealMethods.Raw:
                     return Market.Stock(m.Item) > 0 && c.Wallet.Balance >= Price(world, m.Item);
                 case MealMethods.Starve:
@@ -183,11 +205,18 @@ namespace Talehold.Sim.Economy
                     if (c.InputCredit >= 1f) { c.InputCredit -= 1f; ate = true; }
                     else ate = Market.TakeOwn(c.Id, m.Item);
                 }
+                else if (m.Method == MealMethods.Canteen)
+                {
+                    var sale = Canteen.Buy(c.Wallet, m.Item, 1, Price(world, m.Item), TaxRate, Treasury,
+                        id => id == Market.Fortress ? Treasury : world.Characters.Get(id)?.Wallet);
+                    TaxToday += sale.Tax;
+                    ate = sale.Quantity == 1;
+                }
                 else ate = Buy(world, c.Wallet, m.Item, 1).Quantity == 1;
                 if (!ate) continue;
                 if (m.Method == MealMethods.Starve)
                 {
-                    bool anyFood = _def.MealMethods.Any(x => x.Item != null && Market.Stock(x.Item) > 0);
+                    bool anyFood = _def.MealMethods.Any(x => x.Item != null && SalesCounter(x.Item).Stock(x.Item) > 0);
                     if (anyFood) StarvedNoMoney++;
                     else StarvedNoFood++;
                 }
@@ -247,7 +276,7 @@ namespace Talehold.Sim.Economy
         /// <summary>금고 + 모든 캐릭터 지갑. 내부 거래로는 변하지 않는다 (13.3 보존 법칙).</summary>
         public long TotalSilver(World world)
         {
-            long total = Treasury.Balance;
+            long total = (long)Treasury.Balance + (world.Outdoor?.Contract?.Escrow ?? 0);
             foreach (var c in world.Characters.All) total += c.Wallet.Balance;
             return total;
         }

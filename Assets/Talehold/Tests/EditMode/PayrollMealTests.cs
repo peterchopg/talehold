@@ -51,7 +51,7 @@ namespace Talehold.Tests
             var (world, p) = EconWorld(2, wallet: 10, treasury: 0);
             var econ = world.Economy;
             var eater = p[0];
-            econ.Market.Deposit(world, p[1].Id, ItemIds.Meal, 1);
+            econ.Canteen.Deposit(world, p[1].Id, ItemIds.Meal, 1);
             econ.Market.Deposit(world, p[1].Id, ItemIds.Food, 1);
 
             Assert.IsTrue(econ.Eat(world, eater, _data.MoodFactors));
@@ -71,7 +71,7 @@ namespace Talehold.Tests
         public void Meal_NoMoneyMeansStarving()
         {
             var (world, p) = EconWorld(2, wallet: 1, treasury: 0);
-            world.Economy.Market.Deposit(world, p[1].Id, ItemIds.Meal, 5);
+            world.Economy.Canteen.Deposit(world, p[1].Id, ItemIds.Meal, 5);
             Assert.IsFalse(world.Economy.CanEat(world, p[0]), "돈이 없으면 식사 방법 1~3이 모두 불가 (13.12)");
             Assert.IsFalse(world.Economy.Eat(world, p[0], _data.MoodFactors));
         }

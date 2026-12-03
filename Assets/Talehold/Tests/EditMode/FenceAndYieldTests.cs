@@ -61,6 +61,98 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void OccupiedTrainingStationsCannotStartAnotherTrainingAction()
+        {
+            var world = ClassicRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+            var action = _data.Actions.First(a => a.Exec?.Activity == nameof(Activity.Training));
+            var trainees = world.Characters.Present().ToArray();
+            var stations = world.Map.Seats.All.Where(s => s.Serves(action.Exec.Place, action.Exec.Activity))
+                .Select(s => s.Tile).Distinct().ToArray();
+            Assert.IsNotEmpty(stations);
+            Assert.Less(stations.Length, trainees.Length);
+            for (int i = 0; i < stations.Length; i++) trainees[i].Position = stations[i];
+            var next = trainees.Last();
+            Assert.IsTrue(Talehold.Sim.AI.LifeActionSystem.SeatBlocked(world, next, action, _data));
+            Assert.IsTrue(Talehold.Sim.AI.LifeActionSystem.Start(world, next, action, _data).Completed);
+            Assert.IsFalse(next.Move.Moving);
+            trainees[0].Position = world.Map.Spawn;
+            Assert.IsFalse(Talehold.Sim.AI.LifeActionSystem.SeatBlocked(world, next, action, _data));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void GathererDeliversOnceAtBusyDropoff(bool working)
+        {
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            data.Economy.OutdoorGathering.FruitTreeEvery = 0;
+            data.Economy.OutdoorGathering.FruitMarketTarget = 0;
+            var world = ClassicRun.Create(data, 41UL, "first_winter", RunPhase.Life);
+            world.Enqueue(new Talehold.Sim.Economy.OrderOutdoorGatherCommand(new Tile(30, 63)));
+            for (int i = 0; i < SimClock.MinutesPerDay && !world.Outdoor.Returning; i++) world.Tick();
+            Assert.IsTrue(world.Outdoor.Returning);
+            var carrier = world.Characters.Get(world.Outdoor.Worker.Value);
+            var home = Talehold.Sim.Economy.OutdoorGathering.Dropoff(world).Value;
+            var idle = world.Characters.Present().First(c => c != carrier && c.Carrying == null);
+            world.Map.Seats.Release(idle.Id);
+            idle.Action = null;
+            idle.Activity = working ? Activity.Working : Activity.Idle;
+            idle.BusyUntilTick = -1;
+            idle.Move.Clear();
+            idle.Position = home;
+            int stock = world.Economy.Stockpile.Material, load = world.Outdoor.Load;
+            var movement = new MovementSystem(_data);
+            for (int i = 0; i < SimClock.MinutesPerDay && world.Outdoor.Trips.Count == 0; i++)
+            {
+                world.Outdoor.Tick(world);
+                movement.Tick(world);
+            }
+            if (working) Assert.AreEqual(home, idle.Position);
+            else Assert.AreNotEqual(home, idle.Position);
+            Assert.AreEqual(1, world.Outdoor.Trips.Count);
+            Assert.AreEqual(stock, world.Economy.Stockpile.Material);
+            Assert.AreEqual(load, world.Economy.Market.Lots.Single(lot => lot.Owner == carrier.Id &&
+                lot.Item == ItemIds.Material && lot.DepositTick == world.Outdoor.Trips[0].DeliveredAt).Quantity);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DoorwayTrafficClearsWithoutGivingUp(bool stationary)
+        {
+            // A one-tile hall with a passing bay two steps behind the blocker.
+            const int width = 9;
+            var cells = new bool[width * 3];
+            for (int x = 0; x < width; x++) cells[width + x] = true;
+            cells[3] = cells[7] = true;
+            var grid = new WalkableGrid(width, 3, cells);
+            var map = new MapDef { Id = "door", Size = new[] { width, 3 }, Grid = grid,
+                Walkable = grid.Encode(), Spawn = new[] { 0, 1 } };
+            var world = new World(3UL, 0, RunPhase.Life, _data.Balance.Log);
+            world.AttachMap(map, new FurnitureDef[0]);
+            Character Add(int x)
+            {
+                var c = new Character(world.Ids.NextCharacter(), "worker", "worker", "human", "adult")
+                    { Position = new Tile(x, 1) };
+                world.Characters.Add(c);
+                return c;
+            }
+            var blocker = Add(5);
+            var first = Add(6);
+            var follower = Add(8);
+            if (!stationary) MovementSystem.StartMove(world, blocker, new Tile(8, 1));
+            MovementSystem.StartMove(world, first, new Tile(0, 1));
+            MovementSystem.StartMove(world, follower, new Tile(1, 1));
+            var system = new MovementSystem(_data);
+            for (int tick = 0; tick < 100; tick++)
+            {
+                system.Tick(world);
+                Assert.AreEqual(3, world.Characters.Present().Select(c => c.Position).Distinct().Count());
+            }
+            Assert.AreEqual(new Tile(0, 1), first.Position);
+            Assert.AreEqual(new Tile(1, 1), follower.Position);
+            if (!stationary) Assert.AreEqual(new Tile(8, 1), blocker.Position);
+        }
+
+        [Test]
         public void HeadOnInCorridorOneStepsAsideAndBothArrive()
         {
             // 7×3, 가운데 줄만 복도이고 (3,0)에 옆으로 빠질 칸 하나

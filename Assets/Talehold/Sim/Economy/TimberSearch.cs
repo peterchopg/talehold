@@ -22,6 +22,7 @@ namespace Talehold.Sim.Economy
         EntryId _cause;
         Tile? _destination;
         Tile? _herbSite;
+        Tile? _herbPatch;
         EntryId _timberFact;
         readonly Queue<EntryId> _herbs = new Queue<EntryId>();
 
@@ -40,6 +41,7 @@ namespace Talehold.Sim.Economy
         internal EntryId Cause => _cause;
         internal Tile? Destination => _destination;
         internal Tile? HerbSite => _herbSite;
+        internal Tile? HerbPatch => _herbPatch;
         internal EntryId StoredTimberFact => _timberFact;
         public int FoodBonus => Improved ? _def.FoodBonus : 0;
         public int MaterialBonus => Improved ? _def.MaterialBonus : 0;
@@ -53,7 +55,9 @@ namespace Talehold.Sim.Economy
                 var worker = Candidate(w);
                 string error = CheckSearch(w, worker);
                 if (error != null) return CommandResult.Reject(error);
+                if (w.Outdoor != null && !w.Outdoor.TimberStand(w, worker).HasValue) return CommandResult.Reject("err.outdoor_path");
                 Worker = worker.Id;
+                RestartWork(w, worker);
                 Record(w, "TimberSearchOrdered", worker, w.CommandFact(cmd), CauseKind.Command);
                 return CommandResult.Ok();
             });
@@ -72,10 +76,11 @@ namespace Talehold.Sim.Economy
             world.Commands.Register<OrderHerbSearchCommand>((w, cmd) =>
             {
                 var worker = Candidate(w);
-                string error = CheckHerbs(w, worker, out var site, verifyPath: true);
+                string error = CheckHerbs(w, worker, out var site, out var patch, verifyPath: true);
                 if (error != null) return CommandResult.Reject(error);
                 Worker = worker.Id;
                 _herbSite = site;
+                _herbPatch = patch;
                 RestartWork(w, worker);
                 Record(w, "HerbSearchOrdered", worker, w.CommandFact(cmd), CauseKind.Command);
                 return CommandResult.Ok();
@@ -83,36 +88,88 @@ namespace Talehold.Sim.Economy
         }
 
         public bool IsReturning(CharacterId id) => Worker == id && Returning;
+        internal Tile? SearchStand(World w, Character c) => Worker == c.Id && !SearchingHerbs ? w.Outdoor?.TimberStand(w, c) : null;
         public Tile? WorkDestination(CharacterId id) => Worker == id ? _herbSite : null;
         public bool IsSearching(World world, Character c) =>
             Worker == c.Id && !Returning && world.Run.Phase == RunPhase.Life && Eligible(c) &&
             !c.Move.Moving && c.Carrying == null && c.BusyUntilTick <= world.Clock.Tick && c.Activity == Activity.Working &&
-            (!SearchingHerbs || c.Position == _herbSite.Value) &&
+            (SearchingHerbs ? c.Position == _herbSite.Value : world.Outdoor == null ||
+                (OutdoorGathering.IsExterior(world.Map, c.Position) && world.Map.Def.Trees.Any(p =>
+                    OutdoorGathering.IsExterior(world.Map, p.Tile) && System.Math.Abs(p.Tile.X - c.Position.X) + System.Math.Abs(p.Tile.Y - c.Position.Y) == 1))) &&
             c.Action is { Performing: true, Completed: false } a && a.Def.Exec?.Place == ExecPlaces.Workplace &&
             a.Def.Exec.Activity == nameof(Activity.Working);
 
         public string CheckSearch(World w) => CheckSearch(w, Candidate(w));
-        public string CheckHerbs(World w) => CheckHerbs(w, Candidate(w), out _);
+        public string CheckHerbs(World w) => CheckHerbs(w, Candidate(w), out _, out _);
 
-        string CheckHerbs(World w, Character worker, out Tile? site, bool verifyPath = false)
+        public float HerbChance(World w)
+        {
+            if (_def.Herbs == null) return 0f;
+            if (w.Map.Def.OldGrowth is not { } layout) return _def.Herbs.Chance;
+            int available = layout.Herbs.Count(p => OutdoorGathering.HerbAvailable(w, Tile.From(p)));
+            return layout.Herbs.Count == 0 ? 0f : _def.Herbs.Chance * available / layout.Herbs.Count;
+        }
+
+        internal bool TryChooseHerbs(World w, Character c)
+        {
+            if (Worker.HasValue || HerbStock > 0 || !w.Characters.Present().Any(patient => patient.Injury >= InjuryLevel.Severe))
+                return false;
+            if (CheckHerbs(w, c, out var site, out var patch, verifyPath: true, autonomous: true) != null) return false;
+            Worker = c.Id;
+            _herbSite = site;
+            _herbPatch = patch;
+            Record(w, "HerbSearchOrdered", c, c.JobChangeFact, CauseKind.Trigger);
+            return true;
+        }
+
+        string CheckHerbs(World w, Character worker, out Tile? site, out Tile? patch, bool verifyPath = false, bool autonomous = false)
         {
             site = null;
+            patch = null;
             if (w.Run.Phase != RunPhase.Life) return "err.wrong_phase";
             if (Worker.HasValue) return "err.timber_busy";
             if (!Store(w).HasValue) return "err.timber_store";
             if (worker == null) return "err.timber_worker";
             var map = w.Map;
-            if (_def.Herbs == null || !_def.Herbs.Sites.TryGetValue(map.Def.Id, out var points)) return "err.herb_path";
+            if (_def.Herbs == null) return "err.herb_path";
             if (HerbStock >= _def.Herbs.Capacity) return "err.herb_full";
+            if (map.Def.OldGrowth is { } layout)
+            {
+                var start = worker.Move.NextTile ?? worker.Position;
+                foreach (var herb in layout.Herbs.Select(Tile.From))
+                {
+                    if (w.Outdoor?.Reserved(herb) == true || !OutdoorGathering.HerbAvailable(w, herb)) continue;
+                    var stands = map.Grid.IsWalkable(herb) ? new[] { herb } : OutdoorGathering.Stands(map, herb);
+                    foreach (var stand in stands)
+                    {
+                        if (w.Outdoor?.Reserved(stand) == true || !Allowed(herb, stand) || map.Def.Buildings.Any(b => b.Contains(stand)) ||
+                            (verifyPath && map.Pathfinder.FindPath(start, stand) == null)) continue;
+                        site = stand;
+                        patch = herb;
+                        return null;
+                    }
+                }
+                return "err.herb_path";
+            }
+            if (!_def.Herbs.Sites.TryGetValue(map.Def.Id, out var points)) return "err.herb_path";
             foreach (var p in points)
             {
                 var t = Tile.From(p);
-                if (!map.Grid.IsWalkable(t) || map.Def.Buildings.Any(b => b.Contains(t)) ||
+                if (w.Outdoor?.Reserved(t) == true || !Allowed(t, t) || !map.Grid.IsWalkable(t) || map.Def.Buildings.Any(b => b.Contains(t)) ||
                     (verifyPath && map.Pathfinder.FindPath(worker.Position, t) == null)) continue;
                 site = t;
                 return null;
             }
             return "err.herb_path";
+
+            bool Allowed(Tile node, Tile stand)
+            {
+                if (!autonomous) return true;
+                if (!OutdoorGathering.IsExterior(map, stand)) return false;
+                string preferred = w.Outdoor.PreferredArea;
+                return preferred == null || w.Outdoor.Areas.Any(area => area.Id == preferred &&
+                    area.Trees.Any(point => Tile.From(point) == node));
+            }
         }
 
         string CheckSearch(World w, Character worker)
@@ -139,7 +196,7 @@ namespace Talehold.Sim.Economy
                 !w.DamagedFacilities.Contains(store.Value.facility) ? store.Value.tile : (Tile?)null;
         }
 
-        Character Candidate(World w) => w.Characters.Present().Where(c => Eligible(c) && w.Outdoor?.Worker != c.Id).OrderBy(c => c.Id.Value).FirstOrDefault();
+        Character Candidate(World w) => w.Characters.Present().Where(c => Eligible(c) && w.Outdoor?.WorkOf(c.Id) == null && w.TerrainWork?.Worker != c.Id).OrderBy(c => c.Id.Value).FirstOrDefault();
 
         bool Eligible(Character c) => c != null && c.Status == CharacterStatus.Active && c.Injury != InjuryLevel.Dying &&
             _data.Job(c.JobId ?? JobKinds.None)?.SearchesTimber == true;
@@ -151,6 +208,7 @@ namespace Talehold.Sim.Economy
             var c = w.Characters.Get(Worker.Value);
             var store = Store(w);
             if (!Eligible(c) || !store.HasValue ||
+                (!Returning && _herbPatch is Tile patch && !OutdoorGathering.HerbAvailable(w, patch)) ||
                 (!Returning && _herbSite is Tile work && (!w.Map.Grid.IsWalkable(work) || w.Map.Def.Buildings.Any(b => b.Contains(work)))))
             {
                 Stop(w, c, SearchingHerbs ? "HerbSearchInterrupted" : "TimberSearchInterrupted");
@@ -179,7 +237,7 @@ namespace Talehold.Sim.Economy
             }
             if (!IsSearching(w, c)) return null;
             if (++Progress < Required) return c.Id;
-            if (!w.Rng[RngStream.Events].Chance(SearchingHerbs ? _def.Herbs.Chance : _def.Chance))
+            if (!w.Rng[RngStream.Events].Chance(SearchingHerbs ? HerbChance(w) : _def.Chance))
             {
                 Stop(w, c, SearchingHerbs ? "HerbSearchFailed" : "TimberSearchFailed");
                 return c.Id;
@@ -208,6 +266,7 @@ namespace Talehold.Sim.Economy
             Progress = 0;
             _destination = null;
             _herbSite = null;
+            _herbPatch = null;
             _cause = _timberFact;
             return fact;
         }
@@ -220,6 +279,20 @@ namespace Talehold.Sim.Economy
             c.Move.Clear();
             w.Map.Seats.Release(c.Id);
             c.Activity = Activity.Idle;
+        }
+
+        internal void InspectGatheredLoad(World w, Character c, string kind, EntryId delivery)
+        {
+            var settings = _data.Economy.OutdoorGathering;
+            bool timber = kind == MapScenery.TreeKind;
+            if (timber ? Improved || Stock > 0 || Worker.HasValue : _def.Herbs == null || HerbStock >= _def.Herbs.Capacity ||
+                (SearchingHerbs && HerbStock + 1 >= _def.Herbs.Capacity)) return;
+            if (!w.Rng[RngStream.Events].Chance(timber ? settings.SoundTimberChance : settings.RockHerbChance)) return;
+            var fact = w.Log.Record(w.Clock.Tick, LogType.Economy, timber ? "OutdoorSoundTimber" : "OutdoorRockHerb", 2,
+                new[] { c.Id }, new[] { new CauseCandidate(delivery, CauseKind.Trigger, 1f) },
+                textKey: timber ? "log.economy.OutdoorSoundTimber" : "log.economy.OutdoorRockHerb", textArgs: c.Name).Id;
+            if (timber) { Stock++; _timberFact = _cause = fact; }
+            else _herbs.Enqueue(fact);
         }
 
         internal bool UseHerb(World w, Character healer, Character patient)

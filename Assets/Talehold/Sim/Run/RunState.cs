@@ -102,8 +102,9 @@ namespace Talehold.Sim.Run
             Phase = next;
             world.Raise(new PhaseChanged(from, next));
             // 단계 전환 사실: 원인 없음 (12.3 LogType.Phase).
-            world.Log.Record(world.Clock.Tick, LogType.Phase, next.ToString(), world.Log.Balance.PhaseImportance, null,
+            var phaseFact = world.Log.Record(world.Clock.Tick, LogType.Phase, next.ToString(), world.Log.Balance.PhaseImportance, null,
                 textKey: "log.phase." + next);
+            world.Outdoor?.InterruptContractOnPhaseChange(world, phaseFact.Id);
             if (PauseOnEnter.Contains(next)) world.RequestPause();
             if (next == RunPhase.Fallen) TransitionTo(world, RunPhase.Chronicle); // 함락 → 즉시 연대기 (02 2.3)
         }

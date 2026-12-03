@@ -204,6 +204,8 @@ namespace Talehold.View.Front
                 CampaignId = setup?.Campaign,
                 Seed = again && setup != null ? setup.Seed : SimRunner.FreshSeed(),
                 LordName = setup?.LordName,
+                TerrainChoice = again ? (_runner.World.Map?.Def.Terrain?.Id ?? (_runner.World.Map?.Def.OldGrowth != null ? "old_growth" : "fixed")) : "auto",
+                GenerateOldGrowth = again ? _runner.World.Map?.Def.OldGrowth != null : (bool?)null,
                 Rerolls = again && setup?.Rerolls != null ? setup.Rerolls.ToList() : new List<int>(),
             };
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);

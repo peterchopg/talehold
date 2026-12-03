@@ -100,7 +100,8 @@ namespace Talehold.Tests.EditMode
         {
             var cfg = Config();
             Assert.AreEqual("SitChair", Main3DPlan.ChairClip("sit", "Sit", "table", cfg.SeatModels, cfg.ChairClips), "탁자 자리 = 걸상");
-            Assert.AreEqual("SitEat", Main3DPlan.ChairClip("eat", "Sit", "table", cfg.SeatModels, cfg.ChairClips), "걸상에서 먹기");
+            Assert.AreEqual("hand_ladle", cfg.HeldOf("table_spoon").model);
+            Assert.AreEqual("SitChair", Main3DPlan.ChairClip("eat", "Sit", "table", cfg.SeatModels, cfg.ChairClips), "걸상에서 먹기");
             Assert.AreEqual("Sit", Main3DPlan.ChairClip("eat", "Sit", "bedroll", cfg.SeatModels, cfg.ChairClips), "깔개는 바닥 앉기");
             Assert.AreEqual("Hammer", Main3DPlan.ChairClip("strike", "Hammer", "table", cfg.SeatModels, cfg.ChairClips), "다른 동작은 그대로");
             foreach (var c in cfg.ChairClips.Values) Assert.IsTrue(cfg.motionClips.Any(m => m.state == c), "동작 표에 있다: " + c);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Combat;
@@ -47,7 +48,7 @@ namespace Talehold.Sim.Save
     public static class SaveBuilder
     {
         /// <summary>저장 형식·규칙 코드 버전. 재실행 결과가 달라지는 변경이면 올린다.</summary>
-        public const int Version = 4;
+        public const int Version = 5;
         const string BattlePrefix = "battle.";
         /// <summary>SaveBuilder가 모르는 입력의 종류 앞에 붙는다.</summary>
         public const string Unsupported = "?";
@@ -61,6 +62,7 @@ namespace Talehold.Sim.Save
             switch (c)
             {
                 case AcknowledgeCommand _:
+                case Economy.CancelTimberContractCommand _:
                 case ConfirmDeploymentCommand _:
                     break;
                 case AssignJobCommand a:
@@ -89,8 +91,17 @@ namespace Talehold.Sim.Save
                 case DebugMoveCommand m:
                     i.Args.Add(Id(m.Character)); i.Args.Add(m.Destination.X.ToString(Inv)); i.Args.Add(m.Destination.Y.ToString(Inv));
                     break;
+                case Economy.SetGatherAreaCommand preference: i.Args.Add(preference.AreaId); break;
+                case Economy.PostTimberContractCommand contract:
+                    i.Args.Add(contract.AreaId); i.Args.Add(contract.Quantity.ToString(Inv)); i.Args.Add(contract.UnitPrice.ToString(Inv));
+                    if (contract.Kind != MapScenery.TreeKind) i.Args.Add(contract.Kind);
+                    break;
                 case Economy.OrderOutdoorGatherCommand outdoor:
-                    i.Args.Add(outdoor.Tile.X.ToString(Inv)); i.Args.Add(outdoor.Tile.Y.ToString(Inv));
+                    if (outdoor.AreaId is string areaId) i.Args.Add(areaId);
+                    else { i.Args.Add(outdoor.Tile.X.ToString(Inv)); i.Args.Add(outdoor.Tile.Y.ToString(Inv)); }
+                    break;
+                case OrderTerrainWorkCommand terrainWork:
+                    i.Args.Add(((int)terrainWork.Job).ToString(Inv));
                     break;
                 case ClearSceneryCommand clear:
                     i.Args.Add(clear.Tile.X.ToString(Inv)); i.Args.Add(clear.Tile.Y.ToString(Inv));
@@ -100,6 +111,7 @@ namespace Talehold.Sim.Save
                     break;
                 case Economy.OrderStockpileCommand stock:
                     i.Args.Add(stock.Item); i.Args.Add(stock.Quantity.ToString(Inv));
+                    if (stock.Seller.HasValue) i.Args.Add(stock.Seller.Value.Value.ToString(Inv));
                     break;
                 case Economy.OrderTimberSearchCommand _:
                 case Economy.OrderHerbSearchCommand _:
@@ -151,10 +163,16 @@ namespace Talehold.Sim.Save
                 case nameof(Fortress.OrderUpgradeCommand): return new Fortress.OrderUpgradeCommand(a[0]);
                 case nameof(ChooseDecisionCommand): return new ChooseDecisionCommand(int.Parse(a[0], Inv), a[1]);
                 case nameof(DebugMoveCommand): return new DebugMoveCommand(Char(a[0]), new Tile(int.Parse(a[1], Inv), int.Parse(a[2], Inv)));
-                case nameof(Economy.OrderOutdoorGatherCommand): return new Economy.OrderOutdoorGatherCommand(new Tile(int.Parse(a[0], Inv), int.Parse(a[1], Inv)));
+                case nameof(Economy.SetGatherAreaCommand): return new Economy.SetGatherAreaCommand(a[0]);
+                case nameof(Economy.PostTimberContractCommand): return new Economy.PostTimberContractCommand(a[0], int.Parse(a[1], Inv), int.Parse(a[2], Inv), a.Count > 3 ? a[3] : MapScenery.TreeKind);
+                case nameof(Economy.CancelTimberContractCommand): return new Economy.CancelTimberContractCommand();
+                case nameof(Economy.OrderOutdoorGatherCommand): return a.Count == 1
+                    ? new Economy.OrderOutdoorGatherCommand(a[0])
+                    : new Economy.OrderOutdoorGatherCommand(new Tile(int.Parse(a[0], Inv), int.Parse(a[1], Inv)));
+                case nameof(OrderTerrainWorkCommand): return new OrderTerrainWorkCommand((TerrainJob)int.Parse(a[0], Inv));
                 case nameof(ClearSceneryCommand): return new ClearSceneryCommand(new Tile(int.Parse(a[0], Inv), int.Parse(a[1], Inv)));
                 case nameof(Economy.SetPolicyCommand): return new Economy.SetPolicyCommand(a[0], a[1]);
-                case nameof(Economy.OrderStockpileCommand): return new Economy.OrderStockpileCommand(a[0], int.Parse(a[1], Inv));
+                case nameof(Economy.OrderStockpileCommand): return new Economy.OrderStockpileCommand(a[0], int.Parse(a[1], Inv), a.Count > 2 ? new CharacterId(int.Parse(a[2], Inv)) : (CharacterId?)null);
                 case nameof(Economy.OrderTimberSearchCommand): return new Economy.OrderTimberSearchCommand();
                 case nameof(Economy.OrderHerbSearchCommand): return new Economy.OrderHerbSearchCommand();
                 case nameof(Economy.ImproveHaulToolsCommand): return new Economy.ImproveHaulToolsCommand();
@@ -211,7 +229,10 @@ namespace Talehold.Sim.Save
                 NextWaveDay = world.Waves.Where(w => !w.Fought).OrderBy(w => w.Tick).Select(w => w.Def.Day).FirstOrDefault(),
                 Rerolls = setup.Rerolls?.ToList() ?? new List<int>(),
                 PrebuiltFacilities = setup.PrebuiltFacilities?.ToList(),
+                OldGrowth = world.Map.Def.OldGrowth,
+                Terrain = world.Map.Def.Terrain,
                 Ticks = world.Ticks,
+                TerrainWorkHash = world.Map.Def.Terrain == null ? null : data.TerrainWorkHash,
                 StateHash = StateHasher.HashText(world),
                 Day = world.Clock.Day,
                 PlaySeconds = playSeconds,
@@ -231,9 +252,23 @@ namespace Talehold.Sim.Save
         {
             if (save.Version != Version) throw new SaveLoadException("err.save_version", $"저장 버전 {save.Version} ≠ {Version}");
             if (save.DataHash != data.ContentHashHex) throw new SaveLoadException("err.save_data", "데이터가 저장 때와 다릅니다");
+            if (save.Terrain != null && save.TerrainWorkHash != data.TerrainWorkHash)
+                throw new SaveLoadException("err.save_data", "지형 작업의 규칙이 저장 때와 다릅니다");
             if (!Enum.TryParse(save.StartPhase, out RunPhase phase)) throw new SaveLoadException("err.save_corrupt", "시작 단계");
 
-            var world = NewRun.Create(data, save.Seed, save.Map, phase, save.Campaign, new RunOptions { Tutorial = save.Tutorial, LordName = save.LordName, Rerolls = save.Rerolls, PrebuiltFacilities = save.PrebuiltFacilities });
+            World world;
+            try
+            {
+                world = NewRun.Create(data, save.Seed, save.Map, phase, save.Campaign, new RunOptions
+                {
+                    Tutorial = save.Tutorial, LordName = save.LordName, Rerolls = save.Rerolls,
+                    PrebuiltFacilities = save.PrebuiltFacilities, SavedOldGrowth = save.OldGrowth, SavedTerrain = save.Terrain
+                });
+            }
+            catch (InvalidDataException e)
+            {
+                throw new SaveLoadException("err.save_corrupt", e.Message);
+            }
             if (save.DebugUsed) world.Run.MarkDebugUsed(); // Command 밖의 디버그 표시 (08 8.8)
             int next = 0;
             var inputs = save.Inputs;

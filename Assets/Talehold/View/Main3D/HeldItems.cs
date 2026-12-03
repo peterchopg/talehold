@@ -120,10 +120,15 @@ namespace Talehold.View.Main3D
             {
                 go.transform.localPosition = rule.Offset / s - go.transform.localRotation * (gripLocal * k);
                 if (fist) go.transform.localPosition += fingers.normalized * (rule.palm / s); // 손목이 아니라 손바닥 가운데
-                if (rule.Aims)
+                if (rule.Aims || rule.model == "hand_ladle")
                 {
                     var g = go.AddComponent<HeldGrip>();
                     g.Local = gripLocal;
+                    if (rule.model == "hand_ladle")
+                    {
+                        var bounds = Bounds(go);
+                        g.Spout = go.transform.InverseTransformPoint(2f * bounds.center - go.transform.TransformPoint(gripLocal));
+                    }
                     g.RestPosition = go.transform.localPosition;
                     g.RestRotation = go.transform.localRotation;
                     if (rule.spoutAt?.Length >= 3)

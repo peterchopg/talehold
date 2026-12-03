@@ -106,6 +106,14 @@ namespace Talehold.Sim.Fortress
         }
 
         /// <summary>쓸 수 있는 자리가 있는가: 비었거나 who가 쥔 자리.</summary>
+        internal bool AnyFreeWorkpoint(World world, string place, string activity, Character c)
+        {
+            foreach (var seat in _seats)
+                if (seat.Serves(place, activity) && (!seat.Occupant.HasValue || seat.Occupant.Value == c.Id) &&
+                    !c.Move.RetryLater(seat.Tile, world.Clock.Tick) && !LifeActionSystem.WorkpointClaimed(world, seat.Tile, c.Id)) return true;
+            return false;
+        }
+
         public bool AnyFree(string place, string activity, CharacterId who)
         {
             foreach (var s in _seats)
@@ -178,6 +186,7 @@ namespace Talehold.Sim.Fortress
             foreach (var s in _seats)
             {
                 if (!s.Serves(place, activity) || s.Occupant.HasValue && s.Occupant.Value != c.Id) continue;
+                if (LifeActionSystem.NeedsWorkpoint(holder?.Def.Exec) && (c.Move.RetryLater(s.Tile, world.Clock.Tick) || LifeActionSystem.WorkpointClaimed(world, s.Tile, c.Id))) continue;
                 float steps;
                 if (field != null && grid != null && grid.InBounds(s.Tile))
                 {

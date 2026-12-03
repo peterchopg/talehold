@@ -49,12 +49,6 @@ namespace Talehold.Tests
             Assert.IsFalse(p.AreNeighbors(w, "smithy", "smithy"));
         }
 
-        static int PassiveBetween(World w, CharacterId a, CharacterId b) =>
-            w.Log.Permanent.Concat(w.Log.Volatile).Count(e =>
-                (e.SubType == InteractionIds.Chat || e.SubType == InteractionIds.PassiveTeach || e.SubType == InteractionIds.Friction)
-                && e.Actors.Contains(a) && e.Actors.Contains(b)
-                && e.Causes.Any(c => w.Log.Get(c.Entry)?.Type == Talehold.Sim.Log.LogType.Command));
-
         static int RunNeighborPair(float factor)
         {
             float old = _data.Balance.Passive.NeighborFactor;
@@ -67,8 +61,19 @@ namespace Talehold.Tests
                 if (cook == null) { cook = people.First(c => c.JobId != "farmer"); Assert.IsTrue(Send(w, new AssignJobCommand(cook.Id, "cook")).Accepted); }
                 var farmer = people.First(c => c.Id != cook.Id && c.JobId != "farmer");
                 Assert.IsTrue(Send(w, new AssignJobCommand(farmer.Id, "farmer")).Accepted);
-                for (int i = 0; i < 6 * SimClock.MinutesPerDay; i++) w.Tick();
-                return PassiveBetween(w, farmer.Id, cook.Id);
+                // Exercise a shared shift explicitly so unrelated residents' schedules cannot prevent the pair meeting.
+                var passive = Passive();
+                foreach (var person in new[] { farmer, cook })
+                {
+                    person.Move.Clear();
+                    person.Position = Tile.From(w.Map.Def.Workplaces[_data.Job(person.JobId).Workplace][0]);
+                    person.Activity = Activity.Working;
+                }
+                for (int hour = 0; hour < 6 * SimClock.MinutesPerDay / SimClock.MinutesPerHour; hour++) passive.Tick(w);
+                return w.Log.Permanent.Concat(w.Log.Volatile).Count(e =>
+                    (e.SubType == InteractionIds.Chat || e.SubType == InteractionIds.PassiveTeach || e.SubType == InteractionIds.Friction)
+                    && e.Actors.Contains(farmer.Id) && e.Actors.Contains(cook.Id)
+                    && e.Causes.Any(c => w.Log.Get(c.Entry)?.Type == Talehold.Sim.Log.LogType.Command));
             }
             finally { _data.Balance.Passive.NeighborFactor = old; }
         }

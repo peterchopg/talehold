@@ -74,7 +74,7 @@ namespace Talehold.Sim.Economy
         /// buyer가 item을 최대 quantity개 산다. 돈이 모자라면 살 수 있는 만큼만. 판매자 지갑은 resolveOwner로 찾는다.
         /// </summary>
         public Purchase Buy(Account buyer, string item, int quantity, int unitPrice, float taxRate, Treasury treasury,
-            Func<CharacterId, Account> resolveOwner)
+            Func<CharacterId, Account> resolveOwner, CharacterId? owner = null)
         {
             if (quantity <= 0 || unitPrice <= 0) return default;
             int affordable = Math.Min(quantity, buyer.Balance / unitPrice);
@@ -82,7 +82,7 @@ namespace Talehold.Sim.Economy
 
             while (bought < affordable)
             {
-                var lot = Oldest(item);
+                var lot = Oldest(item, owner);
                 if (lot == null) break;
                 int take = Math.Min(lot.Quantity, affordable - bought);
                 int amount = take * unitPrice;
@@ -140,12 +140,12 @@ namespace Talehold.Sim.Economy
             return removed;
         }
 
-        Lot Oldest(string item)
+        Lot Oldest(string item, CharacterId? owner = null)
         {
             Lot best = null;
             foreach (var l in _lots)
             {
-                if (l.Item != item) continue;
+                if (l.Item != item || (owner.HasValue && l.Owner != owner.Value)) continue;
                 if (best == null || l.DepositTick < best.DepositTick || (l.DepositTick == best.DepositTick && l.Owner.Value < best.Owner.Value))
                     best = l;
             }

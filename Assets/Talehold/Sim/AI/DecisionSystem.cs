@@ -60,7 +60,7 @@ namespace Talehold.Sim.AI
                     c.Activity = Activity.Resting;
                     continue;
                 }
-                if (world.Timber?.IsReturning(c.Id) == true || world.Outdoor?.Worker == c.Id) continue;
+                if (c.Move.ClearingPassage || world.Timber?.IsReturning(c.Id) == true || world.Outdoor?.WorkOf(c.Id) != null) continue;
                 // 상호작용으로 묶인 동안은 결정하지 않는다. 풀리면 하던 행동을 끝내고 다시 고른다 (05 5.3 구현 규칙).
                 if (c.BusyUntilTick > now) continue;
                 if (c.BusyUntilTick >= 0)
@@ -107,6 +107,9 @@ namespace Talehold.Sim.AI
             foreach (var def in _candidates)
             {
                 if (!DslEvaluator.AllTrue(def.ParsedGate, gates)) continue;
+                if (!workSlot && world.Outdoor?.Contract?.Status == TimberContractStatus.Accepted &&
+                    world.Outdoor.Contract.Worker == c.Id && def.Exec.Place == ExecPlaces.Workplace &&
+                    def.Exec.Activity == nameof(Activity.Working)) continue;
                 if (def.Exec.FarmTask != null)
                 {
                     if (world.Farm == null || !Enum.TryParse(def.Exec.FarmTask, out FarmWork work)) continue;
