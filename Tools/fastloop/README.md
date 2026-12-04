@@ -27,10 +27,10 @@ python Tools/agent/fast.py unity-types               # Unity 형식 이름 목�
 
 | 일 | 시간 |
 |---|---|
-| 전체 테스트 | 약 3분 (Unity EditMode가 같은 PC에서 함께 돌 때 180~202초. 빌드는 3~5초) |
-| `--filter GoldenSeed` | 약 35초 |
+| 전체 테스트 | 약 3분 (다른 일이 없을 때 177초, Unity EditMode가 같은 PC에서 함께 돌 때 180~202초. 빌드는 3~5초) |
+| `--filter GoldenSeed` | 약 36초 |
 | `--runtime core` 전체 | 약 53초 |
-| 헤드리스 4시드 × 7일 (나란히) | 약 23초 (차례로 돌리면 49초. Unity EditMode가 함께 돌 때) |
+| 헤드리스 4시드 × 7일 (나란히) | 약 22초 (차례로 돌리면 49초) |
 
 테스트 시간은 가장 느린 테스트 클래스(스토리렛 20일 런 등)가 정한다. 클래스 안의 테스트는 차례로 돈다.
 
@@ -110,13 +110,14 @@ float 계산의 끝자리는 런타임마다 다르다. 끝자리 하나가 달�
 - 중복(껍데기 쪽 약 60줄): 인자 해석, 시드 반복, 결과 쓰기, `FactLine`·`Json`. `HeadlessRunner.cs`를 고치면 같이 고친다.
 - 더한 것: `-data`(데이터 폴더), `-jobs N`(시드를 나란히. 일꾼마다 데이터를 따로 읽는다). 차례로 돌린 결과와 `runs.csv`·`summary.md`가 바이트 단위로 같은 것을 4시드 × 7일로 확인했다. `--facts`면 차례로 돈다.
 - 기본값은 Unity 러너와 같다: 봇 `idle`, 캠페인 `first_winter`. 단 `fast.py headless`는 `unity.py headless`처럼 봇 기본값을 `basic`으로 넘긴다.
+- Unity 헤드리스와 견준 값(2026-12-05, `fix/baseline-tests` `56136a9`의 코드, 기본 봇 6시드 × 10일): `unity.py headless`와 `fast.py headless`가 쓴 `runs.csv`·`summary.md`가 바이트 단위로 같다(시드별 상태 해시와 지표 79칸).
 
 ## 보장하는 것과 보장하지 않는 것
 
 보장(이 고리에서 확인되는 것):
 - Data·Sim이 .NET Standard 2.1, C# 9.0으로 컴파일되고, Sim이 Newtonsoft를 직접 쓰지 않는다.
 - 포함된 테스트 파일이 .NET Standard 2.1 API만으로 컴파일된다.
-- Unity의 64비트 Mono에서 낸 Sim 테스트 결과와 골든 해시. 2026-12-05에 두 브랜치에서 Unity EditMode와 같은 해시를 냈다("런타임"의 표). 같다는 것은 잰 결과다. 컴파일러가 달라(dotnet SDK와 Unity에 든 Roslyn) IL이 다를 수 있어서 늘 같다는 보장은 아니다.
+- Unity의 64비트 Mono에서 낸 Sim 테스트 결과와 골든 해시. 2026-12-05에 두 브랜치에서 Unity EditMode와 같은 해시를 냈고("런타임"의 표), 헤드리스 결과 파일도 Unity와 같았다("헤드리스"). 같다는 것은 잰 결과다. 컴파일러가 달라(dotnet SDK와 Unity에 든 Roslyn) IL이 다를 수 있어서 늘 같다는 보장은 아니다.
 
 보장하지 않는 것:
 - **View·에디터 도구·장면·Unity 직렬화·에셋**은 보지 않는다. 제외된 테스트 72개 파일은 Unity에서만 돈다.
