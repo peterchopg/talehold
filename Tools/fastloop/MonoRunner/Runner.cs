@@ -1,6 +1,6 @@
 // Unity의 Mono(MonoBleedingEdge)로 NUnit 테스트를 돌리는 아주 작은 실행기.
 // NUnit 프레임워크 안의 NUnitTestAssemblyRunner만 쓴다(따로 받는 콘솔 러너 없음).
-// 왜 Mono인가: CoreCLR과 Mono는 float 계산의 끝자리가 달라 같은 시드도 결과가 갈린다(README "런타임").
+// 왜 Unity의 64비트 Mono인가: 런타임마다 float 계산의 끝자리가 달라 같은 시드도 결과가 갈린다(README "런타임").
 //
 // 인자: <테스트 dll> <결과 파일> [--filter 정규식] [--workers N]
 // 결과 파일: 줄마다 "상태<TAB>전체 이름<TAB>메시지(줄바꿈은 \n)". fast.py가 읽는다.

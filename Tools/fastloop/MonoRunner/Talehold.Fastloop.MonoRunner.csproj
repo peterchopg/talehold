@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Unity의 Mono로 테스트를 돌리는 실행기. netstandard2.1 실행 dll이라 mono.exe가 바로 돌린다. -->
+  <!-- Unity의 Mono로 테스트를 돌리는 실행기. netstandard2.1 실행 dll이라 Mono가 바로 돌린다(unity_mono_host.py). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>netstandard2.1</TargetFramework>
