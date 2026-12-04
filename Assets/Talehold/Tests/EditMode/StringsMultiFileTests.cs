@@ -106,6 +106,55 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Strings_DuplicateKeyInsideOneFile_IsErrorNamingKeyAndFile()
+        {
+            Write("strings/ko.json", "{ \"dup.key\": \"앞\", \"ok.key\": \"좋다\", \"dup.key\": \"뒤\" }");
+            var result = DataLoader.LoadAll(_dir);
+            var errors = StringErrors(result);
+            Assert.AreEqual(1, errors.Count, Join(errors));
+            StringAssert.Contains("겹", errors[0].Message);
+            StringAssert.Contains("dup.key", errors[0].Message);
+            StringAssert.Contains("strings/ko.json", errors[0].Message);
+            Assert.AreEqual("strings/ko.json", errors[0].Source);
+            Assert.IsFalse(result.Data.Strings.Has("dup.key"), "오류가 난 파일의 키는 하나도 합치지 않는다");
+            Assert.IsFalse(result.Data.Strings.Has("ok.key"), "오류가 난 파일의 키는 하나도 합치지 않는다");
+        }
+
+        [Test]
+        public void Strings_DuplicateKeysInsideOneFile_AreCollectedInOneError()
+        {
+            Write("strings/ko/a.json", "{ \"x.one\": \"1\", \"y.two\": \"2\", \"x.one\": \"3\", \"y.two\": \"4\", \"z.ok\": \"5\" }");
+            var errors = StringErrors(DataLoader.LoadAll(_dir));
+            Assert.AreEqual(1, errors.Count, Join(errors));
+            StringAssert.Contains("x.one", errors[0].Message);
+            StringAssert.Contains("y.two", errors[0].Message);
+            StringAssert.DoesNotContain("z.ok", errors[0].Message);
+            StringAssert.Contains("strings/ko/a.json", errors[0].Message);
+        }
+
+        [Test]
+        public void Strings_SameNameAtNestedDepth_IsNotADuplicateKeyError()
+        {
+            // 문자열 파일은 평평한 객체다. 값이 객체면 겹침이 아니라 지금까지의 읽기 오류다.
+            Write("strings/ko.json", "{ \"a.one\": \"x\", \"n\": { \"a.one\": \"y\", \"a.one\": \"z\" } }");
+            var errors = StringErrors(DataLoader.LoadAll(_dir));
+            Assert.IsNotEmpty(errors, "값이 문자열이 아니면 지금처럼 오류다");
+            Assert.IsFalse(errors.Any(e => e.Message.Contains("겹")), Join(errors));
+        }
+
+        [Test]
+        public void Strings_EmptyObjectEmptyFileAndBrokenJson_KeepErrorPointingAtTheFile()
+        {
+            Write("strings/ko/a.json", "{}");
+            Assert.AreEqual(0, StringErrors(DataLoader.LoadAll(_dir)).Count);
+            Write("strings/ko/b.json", "");
+            Write("strings/ko/c.json", "{ \"k\": \"v\", \"k\": ");
+            var errors = StringErrors(DataLoader.LoadAll(_dir));
+            Assert.IsTrue(errors.Any(e => e.Source == "strings/ko/b.json"), Join(errors));
+            Assert.IsTrue(errors.Any(e => e.Source == "strings/ko/c.json"), Join(errors));
+        }
+
+        [Test]
         public void Strings_EmptyFolder_IsFine()
         {
             Directory.CreateDirectory(Path.Combine(_dir, "strings", "ko"));

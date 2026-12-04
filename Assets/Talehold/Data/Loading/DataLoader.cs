@@ -220,6 +220,10 @@ namespace Talehold.Data
         /// </summary>
         static void LoadStrings(string path, GameData data, string language, string source)
         {
+            var inFile = DuplicateTopLevelKeys(path);
+            if (inFile.Count > 0)
+                throw new InvalidDataException("문자열 키가 겹칩니다: " +
+                    string.Join(", ", inFile.Select(key => $"'{key}'({source} 한 파일 안에서 두 번 이상)")));
             var file = JsonData.LoadFile<Dictionary<string, string>>(path);
             data.StringSources.TryGetValue(language, out var sources);
             var table = data.Languages.TryGetValue(language, out var original) ?
@@ -237,6 +241,34 @@ namespace Talehold.Data
             if (sources == null) data.StringSources[language] = sources = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var key in file.Keys) sources[key] = source;
             data.Languages[language] = new Talehold.Data.Text.Strings(table);
+        }
+
+        /// <summary>
+        /// 한 파일의 최상위 객체에서 두 번 이상 나온 속성 이름을 서수 순으로 돌려준다. JSON 파서는 같은 이름이면 뒤의 것을
+        /// 조용히 취하므로 읽기 전에 따로 센다. 깊이가 다른 이름은 세지 않는다. 깨진 JSON·빈 파일·객체가 아닌 최상위는
+        /// 여기서 판단하지 않고(빈 목록), 이어지는 읽기가 그 파일을 가리키는 오류를 낸다.
+        /// </summary>
+        static List<string> DuplicateTopLevelKeys(string path)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var duplicates = new SortedSet<string>(StringComparer.Ordinal);
+            try
+            {
+                using (var reader = new Newtonsoft.Json.JsonTextReader(new StringReader(File.ReadAllText(path))))
+                {
+                    while (reader.Read())
+                    {
+                        if (reader.TokenType == Newtonsoft.Json.JsonToken.PropertyName && reader.Depth == 1 &&
+                            !seen.Add((string)reader.Value))
+                            duplicates.Add((string)reader.Value);
+                    }
+                }
+            }
+            catch (Newtonsoft.Json.JsonException)
+            {
+                duplicates.Clear();
+            }
+            return duplicates.ToList();
         }
 
         /// <summary>
