@@ -467,6 +467,8 @@
 | `lord.attentionPerDay` | 2 | 하루 끼어듦 목표 3~6번 가운데 짬이 드는 것 둘 | 원안 |
 | `lord.attentionHour` | 6 | 06:00 하루 처리에 붙인다 | 원안 |
 | `lord.attentionAfterWave` | 1 | 웨이브 뒤 생활로 돌아올 때 더 찬다(24.3). 0이면 없다 | 결정(PM 2026-12-05, 사용자 승인 전) |
+| `lord.refilledImportance` | 1 | `AttentionRefilled`의 중요도(24.12). 피드는 2부터 보인다 | 결정(PM 2026-12-05, 사용자 승인 전). 값은 24.12 표 그대로, 단계 1a에서 데이터로 뺐다 |
+| `lord.cancelledImportance` | 2 | `OccasionCancelled`의 중요도(24.12) | 결정(PM 2026-12-05, 사용자 승인 전). 값은 24.12 표 그대로, 단계 1a에서 데이터로 뺐다 |
 | `notices.boardMax` | 5 | 판에 보이는 수 | 원안 |
 | `notices.maxPerDay` | 6 | 확률 굴림이 없으니 도배를 막는다 | 결정(PM 2026-12-05, 사용자 승인 전) |
 | `promises.maxOpen` | 5 | 한꺼번에 걸 수 있는 약속 | 원안 |
@@ -525,6 +527,7 @@
 - 큰 식탁(`feast`, 24.5)은 단계 9에서 더한다.
 - 은화 20·50은 금고 규모(시작 `economy.json` `startTreasury`)와 하루 급여에 견줘 단계 3에서 다시 본다(24.15 손볼 손잡이).
 - 둘러보기(`inspection`)는 24.10 단계에서 더한다.
+- **단계 1a의 파일**(2026-12-05): 1a가 실제로 읽는 필드만 둔다. `dinner` 하나에 `id`·`labelKey`·`participants`·`attention`·`dailyPerPerson`·`unavailableCategories`·`gather`(`when`·`hour`·`place`·`furniture`·`furnitureCount`·`perDay`)·`cost.foodPerGuest`. `gather.action`·`timeoutMinutes`·`durationMinutes`·`talkEveryMinutes`·`baseEffects`·`options`는 그 필드를 읽는 단계(1b·2)가 더한다. 정의에 갈래가 없으면 빈 값이 아닌 `option`은 `err.unknown_option`이다. 결정(PM 2026-12-05, 사용자 승인 전).
 
 검증기가 확인할 것: 인원 범위(1 ≤ 최소 ≤ 최대 ≤ 막는 가구들의 자리 수 합), `gather.place`가 시설 ID, `gather.furniture`가 그 시설 Lv1 가구에 `gather.furnitureCount`개 이상 있음, `gather.talkEveryMinutes` ≥ 1(있으면), `gather.action`이 `actions.json`의 `scene` 범주, `gather.slots`가 `schedule.json`의 칸 이름, `unavailableCategories`가 `actions.json`의 범주, 효과식 파싱(배역 `guest`·`victim`만), `citeKinds`가 비지 않고 알려진 `SubType`(24.6), 같은 `citeGroup` 안의 `citeKinds`가 같음, 갈래 ID 중복, 문자열 키.
 
@@ -743,7 +746,7 @@
 | `recall.line` | "{0}일째, {1}. {2}" |
 | `cause.notice` | "징후를 보고" |
 | `err.unknown_occasion` | "알 수 없는 자리입니다." |
-| `err.unknown_option` | "그 자리에서 할 수 없는 일입니다." |
+| `err.unknown_option` | (있음, `ko.json` "그런 선택지가 없습니다." 그대로 쓴다. 2026-12-05 단계 1a 확인) |
 | `err.occasion_size` | "부를 수 있는 인원이 아닙니다." |
 | `err.occasion_unavailable` | "지금 올 수 없는 사람이 있습니다." |
 | `err.occasion_daily_limit` | "오늘은 이미 불린 사람입니다." |
