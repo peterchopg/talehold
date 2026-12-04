@@ -309,7 +309,9 @@ namespace Talehold.Tests.EditMode
                 if (h.item != null) Assert.AreSame(h, cfg.HeldOfItem(h.item), "든 도구 규칙(20.3 1b단계)");
                 else
                 {
-                    Assert.IsTrue(cfg.Clips.ContainsKey(h.motion), "동작 표에 없는 동작: " + h.motion);
+                    // table_spoon은 동작이 아니라 식탁 식사 중 View(Main3DResidents)가 직접 찾는 손 소품 키다(09 9.18.2).
+                    // 식사 동작은 eat 클립이 따로 재생한다. 그 밖의 키는 동작 표(clips)에 있어야 한다.
+                    Assert.IsTrue(h.motion == "table_spoon" || cfg.Clips.ContainsKey(h.motion), "동작 표에 없는 동작: " + h.motion);
                     Assert.AreSame(h, cfg.HeldOf(h.motion));
                 }
                 CollectionAssert.Contains(new[] { "right", "left", "both", "shoulder" }, h.grip, key);
