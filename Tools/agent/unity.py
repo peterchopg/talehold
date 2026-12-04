@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Unity 배치모드 실행 도우미 (EditMode 테스트, 헤드리스 측정, 결과 요약).
+"""Unity 배치모드 실행 도우미 (EditMode 테스트, 헤드리스 측정, 빌드, 결과 요약).
 
 긴 명령을 외우지 않게 하고, 자주 틀리는 것(에디터가 열려 있음, 옛 결과 파일,
 결과 XML 읽기)을 대신 처리한다.
@@ -11,6 +11,7 @@
     python Tools/agent/unity.py headless --seeds 4 --days 7           # 짧은 진단
     python Tools/agent/unity.py headless --seeds 20 --days 30 --bot basic
     python Tools/agent/unity.py summary 경로/결과.xml       # 이미 있는 결과 요약
+    python Tools/agent/unity.py build                      # Windows 실행 파일 (Builds/Talehold/Talehold.exe)
 
 결과는 기본으로 저장소 밖 임시 폴더에 둔다(--out으로 바꾼다).
 Unity 위치는 환경 변수 TALEHOLD_UNITY로 바꿀 수 있다.
@@ -179,6 +180,52 @@ def cmd_headless(args: argparse.Namespace) -> int:
     return 0 if code == 0 else 2
 
 
+def git_text(*git_args: str) -> str:
+    try:
+        res = subprocess.run(["git", "-C", ROOT, *git_args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    return res.stdout.strip() if res.returncode == 0 else ""
+
+
+def cmd_build(args: argparse.Namespace) -> int:
+    """Windows 실행 파일을 만든다. 빌드 설정에 켜 둔 장면을 담는다(Talehold.Tools.BuildTools)."""
+    ensure_not_open()
+    out = os.path.abspath(args.out) if args.out else os.path.join(ROOT, "Builds", "Talehold")
+    os.makedirs(out, exist_ok=True)
+    exe = os.path.join(out, "Talehold.exe")
+    report = os.path.join(out, "build-report.txt")
+    log = os.path.join(out_dir(None, "build"), "unity.log")
+    for old in (exe, report):
+        if os.path.exists(old):
+            os.remove(old)  # 옛 결과를 새 결과로 착각하지 않게 먼저 지운다
+    unity_args = ["-executeMethod", "Talehold.Tools.BuildTools.BuildWindows", "-buildOut", out, "-quit"]
+    if args.dev:
+        unity_args += ["-buildDev", "1"]
+    if args.scenes:
+        unity_args += ["-buildScenes", args.scenes]
+    code = run_unity(unity_args, log)
+    print(f"로그: {log}")
+    if code != 0 or not os.path.exists(exe) or not os.path.exists(report):
+        for e in compile_errors(log):
+            print(f"  {e}", file=sys.stderr)
+        fail("빌드가 끝나지 않았다. 로그를 본다")
+    # 무엇으로 만들었는지 보고서에 덧붙인다(Unity 쪽은 git을 모른다).
+    dirty = [ln for ln in git_text("status", "--porcelain").splitlines() if ln.strip()]
+    with open(report, "a", encoding="utf-8", newline="\n") as f:
+        f.write(f"만든 때: {time.strftime('%Y-%m-%d %H:%M')}\n")
+        f.write(f"커밋: {git_text('rev-parse', 'HEAD') or '알 수 없음'}\n")
+        f.write(f"브랜치: {git_text('rev-parse', '--abbrev-ref', 'HEAD') or '알 수 없음'}\n")
+        f.write(f"커밋하지 않은 변경: {len(dirty)}개 파일\n")
+    with open(report, "r", encoding="utf-8", errors="replace") as f:
+        print("\n" + f.read())
+    print(f"실행 파일: {exe}")
+    extra = sorted(n for n in os.listdir(out) if n.endswith("_DoNotShip"))
+    if extra:
+        print("제출물에 넣지 않는 폴더: " + ", ".join(extra))
+    return 0
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         try:
@@ -201,6 +248,12 @@ def main() -> int:
     h.add_argument("--campaign", help="캠페인 ID (기본: 러너 기본값)")
     h.add_argument("--out", help="결과 폴더 (기본: 임시 폴더)")
     h.set_defaults(func=cmd_headless)
+
+    b = sub.add_parser("build", help="Windows 실행 파일을 만든다 (10.5)")
+    b.add_argument("--out", help="결과 폴더 (기본: Builds/Talehold, git이 무시한다)")
+    b.add_argument("--dev", action="store_true", help="개발 빌드 (화면에 Development Build 표시가 뜬다)")
+    b.add_argument("--scenes", help="담을 장면 경로를 ;로 이어서 (기본: 빌드 설정에 켜 둔 장면)")
+    b.set_defaults(func=cmd_build)
 
     s = sub.add_parser("summary", help="이미 있는 결과 XML 요약")
     s.add_argument("xml")
