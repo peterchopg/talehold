@@ -17,6 +17,7 @@ namespace Talehold.Sim.Fortress
             world.Commands.Register<ClearSceneryCommand>((w, cmd) =>
             {
                 if (w.Run.Phase != RunPhase.Life) return CommandResult.Reject("err.wrong_phase");
+                if (w.TerrainWork?.InGallery(cmd.Tile) == true) return CommandResult.Reject("err.terrain_gallery");
                 string kind = w.Map.ResourceAt(cmd.Tile);
                 if (kind == null) return CommandResult.Reject("err.no_scenery");
                 if (w.Outdoor != null && Economy.OutdoorGathering.IsExterior(w.Map, cmd.Tile))
@@ -54,6 +55,8 @@ namespace Talehold.Sim.Fortress
         public IReadOnlyList<Tile> ConstructionTiles => _construction;
         readonly List<Tile> _construction = new List<Tile>();
 
+        WalkableGrid _dryGrid;
+        IReadOnlyCollection<Tile> _waterObstacles;
         bool[] _inside;
         bool _ownDef;
         readonly IReadOnlyList<FurnitureDef> _furniture;
@@ -69,6 +72,7 @@ namespace Talehold.Sim.Fortress
         /// <summary>지금 막고 있는 마당 소품 칸.</summary>
         public IReadOnlyCollection<Tile> SolidProps => _solidPropsOn;
         readonly HashSet<Tile> _solidPropsOn = new HashSet<Tile>();
+        readonly Dictionary<Tile, string> _resources = new Dictionary<Tile, string>();
         readonly HashSet<Tile> _cleared = new HashSet<Tile>();
         public IEnumerable<Tile> ClearedResources => _cleared;
         readonly HashSet<Tile> _solidTiles = new HashSet<Tile>();
@@ -108,14 +112,16 @@ namespace Talehold.Sim.Fortress
         void RebuildNavigation()
         {
             _solidTiles.Clear();
+            _resources.Clear();
             if (_trees != null)
             {
                 // Older saves can already own a building over one of the initial tree tiles.
                 Def.Trees = _trees.Where(p => ResourceAvailable(p.Tile)).ToArray();
-                foreach (var tree in Def.Trees) _solidTiles.Add(tree.Tile);
+                foreach (var tree in Def.Trees) { _solidTiles.Add(tree.Tile); _resources[tree.Tile] = MapScenery.TreeKind; }
             }
             Def.Rocks = _rocks.Where(ResourceAvailable).ToArray();
             _solidTiles.UnionWith(Def.Rocks);
+            foreach (var tile in Def.Rocks) _resources[tile] = MapScenery.RockKind;
             if (_furniture != null)
                 foreach (var p in Def.Furniture)
                 {
@@ -125,9 +131,21 @@ namespace Talehold.Sim.Fortress
                         _solidTiles.Add(Tile.From(p.Pos));
                 }
             BlockSolidProps();
-            Grid = _solidTiles.Count == 0 && _construction.Count == 0 ? Def.Grid :
+            var grid = _solidTiles.Count == 0 && _construction.Count == 0 ? Def.Grid :
                 Def.Grid.WithObstacles(_solidTiles.Concat(_construction));
-            Grid = RaiseFences(Grid);
+            _dryGrid = RaiseFences(grid);
+            ApplyWaterObstacles();
+        }
+
+        internal void SetWaterObstacles(IReadOnlyCollection<Tile> blocked)
+        {
+            _waterObstacles = blocked;
+            ApplyWaterObstacles();
+        }
+
+        void ApplyWaterObstacles()
+        {
+            Grid = _waterObstacles == null ? _dryGrid : _dryGrid.WithObstacles(_waterObstacles);
             Pathfinder = new Pathfinder(Grid);
         }
 
@@ -219,9 +237,7 @@ namespace Talehold.Sim.Fortress
 
         public string ResourceAt(Tile tile)
         {
-            if (!Grid.InBounds(tile)) return null;
-            if (Def.Rocks.Contains(tile)) return MapScenery.RockKind;
-            return Def.Trees?.Any(p => p.Tile == tile) == true ? MapScenery.TreeKind : null;
+            return Grid.InBounds(tile) && _resources.TryGetValue(tile, out var kind) ? kind : null;
         }
 
         internal void ClearResource(Tile tile)

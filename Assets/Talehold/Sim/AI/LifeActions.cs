@@ -181,6 +181,15 @@ namespace Talehold.Sim.AI
 
                 if (!a.Performing && !c.Move.Moving)
                 {
+                    if (a.Seat?.Seat is Seat reserved && c.Position != reserved.Tile)
+                    {
+                        if (reserved.Occupant != c.Id || !MovementSystem.StartMove(world, c, reserved.Tile))
+                        {
+                            world.Map.Seats.Release(c.Id);
+                            Finish(c, a);
+                        }
+                        continue;
+                    }
                     // 도착: 수행을 시작하고, 최소 지속은 여기서부터 센다 (이동 중에는 재평가하지 않는다).
                     a.PerformStartTick = now;
                     a.NextReevalTick = ActionState.FirstReeval(a.Def, now, _reevaluateMinutes);
@@ -367,7 +376,15 @@ namespace Talehold.Sim.AI
             if (allowFetch && BeginErrand(world, c, a, data, a.ThenTo)) return;
             var to = a.ThenTo;
             a.ThenTo = null;
-            if (to.HasValue && to.Value != c.Position && MovementSystem.StartMove(world, c, to.Value)) return;
+            if (to.HasValue && to.Value != c.Position)
+            {
+                if (MovementSystem.StartMove(world, c, to.Value)) return;
+                if (NeedsWorkpoint(a.Def.Exec))
+                {
+                    world.Map.Seats.Release(c.Id);
+                    Finish(c, a);
+                }
+            }
             c.Move.Clear();
         }
 
@@ -467,6 +484,15 @@ namespace Talehold.Sim.AI
             c.Activity = Activity.Idle;
             world.Map?.Seats.Release(c.Id); // 새 행동은 쥔 자리를 놓고 시작한다 (15.3)
 
+            if (def.Exec.Place == ExecPlaces.Workplace && def.Exec.Activity == nameof(Activity.Working) &&
+                world.Outdoor != null && data.Job(c.JobId ?? JobKinds.None)?.SearchesTimber == true &&
+                world.Timber?.Worker != c.Id)
+            {
+                state.Completed = true;
+                world.Outdoor.StartShift(world, c);
+                return state;
+            }
+
             if (farmTask.HasValue)
             {
                 var task = farmTask.Value;
@@ -501,9 +527,23 @@ namespace Talehold.Sim.AI
             var target = targeted
                 ? (actionTarget.HasValue ? world.Characters.Get(actionTarget.Value)?.Position : null)
                 : Destination(world, c, def.Exec, data, state);
+            if (NeedsWorkpoint(def.Exec) && !target.HasValue)
+            {
+                c.Move.Clear();
+                Finish(c, state);
+                return state;
+            }
             // 걸이 들르기 (20.3 1b단계): 대상에게 가는 행동은 든 도구를 그대로 들고 간다
             if (!targeted && BeginErrand(world, c, state, data, target)) return state;
-            if (target.HasValue && target.Value != c.Position && MovementSystem.StartMove(world, c, target.Value)) return state;
+            if (target.HasValue && target.Value != c.Position)
+            {
+                if (MovementSystem.StartMove(world, c, target.Value)) return state;
+                if (NeedsWorkpoint(def.Exec))
+                {
+                    world.Map.Seats.Release(c.Id);
+                    Finish(c, state);
+                }
+            }
             c.Move.Clear(); // 지금 자리에서 수행
             return state;
         }
@@ -514,7 +554,7 @@ namespace Talehold.Sim.AI
             if (map == null) return null;
             if (exec.Kind == ExecKinds.Wander) return WanderTarget(world, c, exec.Radius);
             if (exec.Place == ExecPlaces.Workplace && exec.Activity == nameof(Activity.Working) &&
-                world.Timber?.WorkDestination(c.Id) is Tile herbSite) return herbSite;
+                (world.Timber?.WorkDestination(c.Id) ?? world.Timber?.SearchStand(world, c)) is Tile herbSite) return herbSite;
 
             string place = PlaceOf(world, exec, c, data);
             if (place == ExecPlaces.SubjectWorkplace) // 대상(고인)이 일하던 곳 (L15 추모)
@@ -539,7 +579,33 @@ namespace Talehold.Sim.AI
                 return choice?.Seat.Tile;
             }
             if (!map.Def.Workplaces.TryGetValue(place, out var points) || points.Count == 0) return null;
+            if (NeedsWorkpoint(exec))
+                return FreeWorkpoint(world, c, points);
             return Tile.From(points[c.Id.Value % points.Count]);
+        }
+
+        internal static bool NeedsWorkpoint(ExecDef exec) => exec != null &&
+            (exec.Place == ExecPlaces.Workplace || exec.Activity == nameof(Activity.Training));
+
+        static Tile? FreeWorkpoint(World world, Character c, List<int[]> points)
+        {
+            for (int offset = 0; offset < points.Count; offset++)
+            {
+                var tile = Tile.From(points[(c.Id.Value + offset) % points.Count]);
+                if (!c.Move.RetryLater(tile, world.Clock.Tick) && world.Map.Grid.IsWalkable(tile) && !WorkpointClaimed(world, tile, c.Id)) return tile;
+            }
+            return null;
+        }
+
+        internal static bool WorkpointClaimed(World world, Tile tile, CharacterId who)
+        {
+            foreach (var other in world.Characters.Present())
+            {
+                if (other.Id == who || other.Status != CharacterStatus.Active) continue;
+                if ((other.Position == tile && !other.Move.Moving) || other.Move.Destination == tile ||
+                    (other.Action is { Completed: false } action && action.ThenTo == tile)) return true;
+            }
+            return false;
         }
 
         /// <summary>행동의 장소 ID: here·wander·interact면 null, workplace면 직무의 작업장.</summary>
@@ -582,7 +648,14 @@ namespace Talehold.Sim.AI
                 int? stall = world.Economy?.Stalls.StallOf(c.Id);
                 return place == null || !stall.HasValue || seats.FreeOn(stall.Value, place, def.Exec.Activity, c.Id) == null;
             }
-            return place != null && seats.Covers(place, def.Exec.Activity) && !seats.AnyFree(place, def.Exec.Activity, c.Id);
+            if (place == null) return false;
+            if (seats.Covers(place, def.Exec.Activity))
+                return NeedsWorkpoint(def.Exec)
+                    ? !seats.AnyFreeWorkpoint(world, place, def.Exec.Activity, c)
+                    : !seats.AnyFree(place, def.Exec.Activity, c.Id);
+            return NeedsWorkpoint(def.Exec) && data.Job(c.JobId ?? JobKinds.None)?.SearchesTimber != true &&
+                world.Map.Def.Workplaces.TryGetValue(place, out var points) && points.Count > 0 &&
+                !FreeWorkpoint(world, c, points).HasValue;
         }
 
         /// <summary>반경 안에서 걸어서 닿는 칸을 AI 스트림으로 고른다. 몇 번 실패하면 제자리.</summary>

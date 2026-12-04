@@ -1,0 +1,670 @@
+{
+  "map": "first_winter",
+  "campaigns": ["demo", "first_winter"],
+  "choices": ["old_growth", "coast", "cave", "ford"],
+  "trailClearRadius": 1,
+  "builtFacilities": ["storehouse", "farm"],
+  "foodSources": ["market", "farm"],
+  "strings": {
+    "ko": {
+      "front.setup.terrain.coast": "갈매기 절벽",
+      "front.setup.terrain.cave": "별빛 갱구",
+      "front.setup.terrain.ford": "버들 여울",
+      "outdoor.area.landing": "바닷가 나루",
+      "outdoor.area.gallery": "조사할 갱구",
+      "outdoor.area.far_bank": "강 건너 둔치",
+      "outdoor.area.timber": "벌목터",
+      "outdoor.area.stone": "채석터",
+      "terrain.ui.map": "영지 지도",
+      "terrain.ui.auto": "시드 배정",
+      "terrain.ui.key": "■ 창고   ◆ 성문·일터   ━ 실선   ┄ 점선",
+      "terrain.ui.hint.coast": "나루를 지으면 연안을 정찰할 수 있다. 강풍이 오면 귀항이 늦어진다.",
+      "terrain.ui.hint.cave": "노천석은 바로 캘 수 있다. 갱구의 상태는 조사한 뒤에 알게 된다.",
+      "terrain.ui.hint.ford": "물이 불면 여울이 잠긴다. 높은 건널목은 짐을 들고도 돌아올 수 있는 길이다.",
+      "terrain.ui.wind": "강풍",
+      "terrain.ui.calm": "잔잔한 바다",
+      "terrain.ui.found": "정박지 발견",
+      "terrain.ui.built": "나루 완공",
+      "terrain.ui.unbuilt": "나루 터",
+      "terrain.ui.closed": "갱구 폐쇄",
+      "terrain.ui.braced": "갱목 보강",
+      "terrain.ui.surveyed": "지지대 균열 발견",
+      "terrain.ui.repair": "갱구 복구·보강",
+      "terrain.ui.ore": "남은 광석 {0}개",
+      "terrain.ui.unknown": "미조사",
+      "terrain.ui.highwater": "높은 수위",
+      "terrain.ui.lowwater": "여울 통행 가능",
+      "terrain.ui.cargo": "강 건너 짐 {0}개",
+      "terrain.ui.cost": "자재 {0}",
+      "terrain.ui.minutes": "현장 작업 {0}분",
+      "terrain.ui.stage.None": "대기",
+      "terrain.ui.stage.ToStore": "창고로 이동",
+      "terrain.ui.stage.ToSite": "현장으로 이동",
+      "terrain.ui.stage.Working": "작업 중",
+      "terrain.ui.stage.Away": "연안 정찰 중",
+      "terrain.ui.stage.Returning": "귀환 중",
+      "terrain.ui.job.BuildDock": "나루 건설",
+      "terrain.ui.job.ScoutCoast": "연안 정찰",
+      "terrain.ui.job.SurveyCave": "갱구 조사",
+      "terrain.ui.job.ReinforceCave": "갱목 보강",
+      "terrain.ui.job.MineCave": "광맥 채굴",
+      "terrain.ui.job.HaulFord": "강 건너 짐 회수",
+      "outdoor.area.shallows": "낮은 여울",
+      "outdoor.area.high_crossing": "높은 건널목",
+      "terrain.ui.windChange": "바람 변화까지 {0}분",
+      "terrain.ui.waterChange": "수위 변화까지 {0}분",
+      "err.terrain_job": "이 영지에서 할 수 없는 작업입니다.",
+      "err.terrain_busy": "지형 작업이 이미 진행 중입니다.",
+      "err.terrain_done": "이미 완료한 작업입니다.",
+      "err.terrain_dock": "먼저 나루를 세워야 합니다.",
+      "err.terrain_gallery": "갱구의 광물은 지형 작업에서 조사하고 채굴할 수 있습니다.",
+      "err.terrain_survey": "먼저 갱구를 조사해야 합니다.",
+      "err.terrain_closed": "낙석으로 갱도가 닫혔습니다.",
+      "err.terrain_empty": "가져올 짐이 없습니다.",
+      "err.terrain_material": "창고에 필요한 자재가 부족합니다.",
+      "err.terrain_path": "현장으로 가는 길이 막혔습니다.",
+      "log.command.OrderTerrainWork": "성주가 지형 작업을 명령했다.",
+      "log.terrain.TerrainWorkOrdered": "{0}이(가) 지형 작업을 맡았다.",
+      "log.terrain.TerrainCargoSetDown": "{0}이(가) 들고 가던 짐 {1}개를 내려놓았다.",
+      "log.terrain.TerrainCargoRecovered": "{0}이(가) 기다리던 짐 {1}개를 다시 실었다.",
+      "log.terrain.TerrainWorkInterrupted": "{0}의 지형 작업이 중단되었다.",
+      "log.terrain.TerrainMaterialPickedUp": "{0}이(가) 창고에서 자재 {1}개를 집었다.",
+      "log.terrain.TerrainMaterialDelivered": "{0}이(가) 현장에 자재 {1}개를 내려놓았다.",
+      "log.terrain.CoastDockBuilt": "{0}이(가) 나루를 완성했다.",
+      "log.terrain.CoastDeparted": "{0}이(가) 나루에서 정찰을 떠났다.",
+      "log.terrain.CoastStrongWind": "해안에 강풍이 불기 시작했다.",
+      "log.terrain.CoastWindCalmed": "해안의 바람이 잦아들었다.",
+      "log.terrain.COAST_RETURN_LATE": "강풍으로 {0}의 귀항이 늦어졌다.",
+      "log.terrain.CoastReturned": "{0}이(가) 나루로 돌아왔다.",
+      "log.terrain.CoastAnchorageFound": "{0}이(가) 돌아와 새 정박지를 알렸다.",
+      "log.terrain.CaveCracksObserved": "{0}이(가) 갱도에서 균열과 광물 {1}개 분량을 발견했다.",
+      "log.terrain.CaveReopened": "{0}이(가) 갱도를 보강하고 다시 열었다.",
+      "log.terrain.CaveReinforced": "{0}이(가) 갱도를 보강했다.",
+      "log.terrain.CaveMiningShookGallery": "{0}이(가) 채굴을 시작하자 균열이 흔들렸다.",
+      "log.terrain.CAVE_GALLERY_CLOSED": "낙석으로 {0}이(가) 작업하던 갱도가 닫혔다.",
+      "log.terrain.CaveOreMined": "{0}이(가) 광물 {1}개를 캤다.",
+      "log.terrain.CaveOreDelivered": "{0}이(가) 창고에 광물 {1}개를 입고했다.",
+      "log.terrain.FordWaterRose": "강 수위가 올라 낮은 여울이 잠겼다.",
+      "log.terrain.FordWaterFell": "강 수위가 내려 낮은 여울이 드러났다.",
+      "log.terrain.FordDetour": "{0}이(가) 잠긴 여울을 피해 높은 건널목으로 향했다.",
+      "log.terrain.FordCargoPickedUp": "{0}이(가) 강 건너에서 식량 {1}개를 실었다.",
+      "log.terrain.FordRetreated": "{0}이(가) 잠기는 여울에서 강둑으로 물러났다.",
+      "log.terrain.FordCargoDelivered": "{0}이(가) 창고에 식량 {1}개를 입고했다.",
+      "log.terrain.FORD_CARGO_STRANDED": "여울이 잠겨 {0}이(가) 식량 {1}개를 들고 높은 건널목으로 돌아간다."
+    }
+  },
+  "regions": [
+    {
+      "id": "coast",
+      "size": [64, 92],
+      "fallback": "sheltered",
+      "variants": [
+        {
+          "id": "sheltered",
+          "openWall": [[8, 60, 8, 1], [51, 60, 5, 1]],
+          "wall": [[7, 52, 10, 1], [7, 53, 1, 7], [16, 53, 1, 7], [50, 56, 7, 1], [50, 57, 1, 3], [56, 57, 1, 3]],
+          "layers": [
+            {
+              "kind": "water",
+              "walkable": false,
+              "height": -2.4,
+              "rectangles": [[0, 64, 12, 5], [0, 69, 16, 13], [0, 82, 20, 10]]
+            },
+            {
+              "kind": "cliff",
+              "walkable": false,
+              "height": 0.35,
+              "rectangles": [[12, 64, 5, 5], [16, 69, 5, 2], [16, 78, 5, 4], [20, 82, 5, 10]]
+            },
+            {
+              "kind": "beach",
+              "walkable": true,
+              "height": -0.2,
+              "rectangles": [[16, 71, 3, 7], [19, 72, 3, 5]]
+            }
+          ],
+          "trails": [[[32, 60], [32, 73], [16, 73]], [[32, 60], [32, 68], [40, 68]], [[32, 60], [32, 80], [24, 80]]],
+          "sites": [
+            {
+              "id": "landing",
+              "access": [16, 73],
+              "resourceKind": "fish",
+              "resources": [[15, 73], [15, 74], [15, 72]],
+              "resourceFeature": "water"
+            },
+            {
+              "id": "timber",
+              "access": [40, 68],
+              "resourceKind": "tree",
+              "resources": [[41, 68], [40, 69], [42, 71]]
+            },
+            {
+              "id": "stone",
+              "access": [24, 80],
+              "resourceKind": "rock",
+              "resources": [[24, 81], [23, 80], [25, 81]]
+            }
+          ],
+          "southApproach": [[32, 95], [32, 91], [32, 63]]
+        },
+        {
+          "id": "headland",
+          "openWall": [[8, 60, 8, 1], [51, 60, 5, 1]],
+          "wall": [[7, 53, 10, 1], [7, 54, 1, 6], [16, 54, 1, 6], [50, 57, 7, 1], [50, 58, 1, 2], [56, 58, 1, 2]],
+          "layers": [
+            {
+              "kind": "water",
+              "walkable": false,
+              "height": -2.4,
+              "rectangles": [[0, 64, 13, 5], [0, 69, 17, 13], [0, 82, 21, 10]]
+            },
+            {
+              "kind": "cliff",
+              "walkable": false,
+              "height": 0.35,
+              "rectangles": [[13, 64, 5, 5], [17, 69, 5, 2], [17, 78, 5, 4], [21, 82, 5, 10]]
+            },
+            {
+              "kind": "beach",
+              "walkable": true,
+              "height": -0.2,
+              "rectangles": [[17, 71, 3, 7], [20, 72, 3, 5]]
+            }
+          ],
+          "trails": [[[32, 60], [32, 74], [17, 74]], [[32, 60], [32, 68], [41, 68]], [[32, 60], [32, 80], [25, 80]]],
+          "sites": [
+            {
+              "id": "landing",
+              "access": [17, 74],
+              "resourceKind": "fish",
+              "resources": [[16, 74], [16, 75], [16, 73]],
+              "resourceFeature": "water"
+            },
+            {
+              "id": "timber",
+              "access": [41, 68],
+              "resourceKind": "tree",
+              "resources": [[42, 68], [41, 69], [43, 71]]
+            },
+            {
+              "id": "stone",
+              "access": [25, 80],
+              "resourceKind": "rock",
+              "resources": [[25, 81], [24, 80], [26, 81]]
+            }
+          ],
+          "southApproach": [[32, 95], [32, 91], [32, 63]]
+        },
+        {
+          "id": "crescent",
+          "openWall": [[8, 60, 8, 1], [51, 60, 5, 1]],
+          "wall": [[7, 54, 10, 1], [7, 55, 1, 5], [16, 55, 1, 5], [50, 58, 7, 1], [50, 59, 1, 1], [56, 59, 1, 1]],
+          "layers": [
+            {
+              "kind": "water",
+              "walkable": false,
+              "height": -2.4,
+              "rectangles": [[0, 64, 14, 5], [0, 69, 18, 13], [0, 82, 22, 10]]
+            },
+            {
+              "kind": "cliff",
+              "walkable": false,
+              "height": 0.35,
+              "rectangles": [[14, 64, 5, 5], [18, 69, 5, 2], [18, 78, 5, 4], [22, 82, 5, 10]]
+            },
+            {
+              "kind": "beach",
+              "walkable": true,
+              "height": -0.2,
+              "rectangles": [[18, 71, 3, 7], [21, 72, 3, 5]]
+            }
+          ],
+          "trails": [[[32, 60], [32, 75], [18, 75]], [[32, 60], [32, 68], [42, 68]], [[32, 60], [32, 80], [26, 80]]],
+          "sites": [
+            {
+              "id": "landing",
+              "access": [18, 75],
+              "resourceKind": "fish",
+              "resources": [[17, 75], [17, 76], [17, 74]],
+              "resourceFeature": "water"
+            },
+            {
+              "id": "timber",
+              "access": [42, 68],
+              "resourceKind": "tree",
+              "resources": [[43, 68], [42, 69], [44, 71]]
+            },
+            {
+              "id": "stone",
+              "access": [26, 80],
+              "resourceKind": "rock",
+              "resources": [[26, 81], [25, 80], [27, 81]]
+            }
+          ],
+          "southApproach": [[32, 95], [32, 91], [32, 63]]
+        }
+      ]
+    },
+    {
+      "id": "cave",
+      "size": [64, 92],
+      "fallback": "ledge",
+      "variants": [
+        {
+          "id": "ledge",
+          "openWall": [[8, 60, 8, 1], [51, 60, 5, 1]],
+          "wall": [[7, 52, 10, 1], [7, 53, 1, 7], [16, 53, 1, 7], [50, 56, 7, 1], [50, 57, 1, 3], [56, 57, 1, 3]],
+          "layers": [
+            {
+              "kind": "rock",
+              "walkable": false,
+              "height": 2.1,
+              "rectangles": [[42, 67, 22, 6], [42, 76, 22, 13], [56, 73, 8, 3]]
+            },
+            {
+              "kind": "rock",
+              "walkable": false,
+              "height": 1.15,
+              "rectangles": [[40, 69, 2, 4], [40, 76, 2, 12]]
+            },
+            {
+              "kind": "cave_floor",
+              "walkable": true,
+              "height": -0.18,
+              "rectangles": [[42, 73, 14, 3]]
+            }
+          ],
+          "trails": [[[32, 60], [32, 74], [54, 74]], [[32, 60], [32, 81], [37, 81]], [[32, 60], [32, 70], [18, 70]]],
+          "sites": [
+            {
+              "id": "gallery",
+              "access": [54, 74],
+              "resourceKind": "rock",
+              "resources": [[55, 74], [54, 75], [53, 73]]
+            },
+            {
+              "id": "stone",
+              "access": [37, 81],
+              "resourceKind": "rock",
+              "resources": [[38, 81], [37, 82], [36, 82]]
+            },
+            {
+              "id": "timber",
+              "access": [18, 70],
+              "resourceKind": "tree",
+              "resources": [[17, 70], [18, 71], [16, 72]]
+            }
+          ],
+          "southApproach": [[32, 95], [32, 91], [32, 63]]
+        },
+        {
+          "id": "cleft",
+          "openWall": [[8, 60, 8, 1], [51, 60, 5, 1]],
+          "wall": [[7, 53, 10, 1], [7, 54, 1, 6], [16, 54, 1, 6], [50, 57, 7, 1], [50, 58, 1, 2], [56, 58, 1, 2]],
+          "layers": [
+            {
+              "kind": "rock",
+              "walkable": false,
+              "height": 2.1,
+              "rectangles": [[43, 67, 21, 7], [43, 77, 21, 12], [57, 74, 7, 3]]
+            },
+            {
+              "kind": "rock",
+              "walkable": false,
+              "height": 1.15,
+              "rectangles": [[41, 69, 2, 5], [41, 77, 2, 11]]
+            },
+            {
+              "kind": "cave_floor",
+              "walkable": true,
+              "height": -0.18,
+              "rectangles": [[43, 74, 14, 3]]
+            }
+          ],
+          "trails": [[[32, 60], [32, 75], [55, 75]], [[32, 60], [32, 82], [38, 82]], [[32, 60], [32, 70], [19, 70]]],
+          "sites": [
+            {
+              "id": "gallery",
+              "access": [55, 75],
+              "resourceKind": "rock",
+              "resources": [[56, 75], [55, 76], [54, 74]]
+            },
+            {
+              "id": "stone",
+              "access": [38, 82],
+              "resourceKind": "rock",
+              "resources": [[39, 82], [38, 83], [37, 83]]
+            },
+            {
+              "id": "timber",
+              "access": [19, 70],
+              "resourceKind": "tree",
+              "resources": [[18, 70], [19, 71], [17, 72]]
+            }
+          ],
+          "southApproach": [[32, 95], [32, 91], [32, 63]]
+        },
+        {
+          "id": "hollow",
+          "openWall": [[8, 60, 8, 1], [51, 60, 5, 1]],
+          "wall": [[7, 54, 10, 1], [7, 55, 1, 5], [16, 55, 1, 5], [50, 58, 7, 1], [50, 59, 1, 1], [56, 59, 1, 1]],
+          "layers": [
+            {
+              "kind": "rock",
+              "walkable": false,
+              "height": 2.1,
+              "rectangles": [[44, 67, 20, 8], [44, 78, 20, 11], [58, 75, 6, 3]]
+            },
+            {
+              "kind": "rock",
+              "walkable": false,
+              "height": 1.15,
+              "rectangles": [[42, 69, 2, 6], [42, 78, 2, 10]]
+            },
+            {
+              "kind": "cave_floor",
+              "walkable": true,
+              "height": -0.18,
+              "rectangles": [[44, 75, 14, 3]]
+            }
+          ],
+          "trails": [[[32, 60], [32, 76], [56, 76]], [[32, 60], [32, 83], [39, 83]], [[32, 60], [32, 70], [20, 70]]],
+          "sites": [
+            {
+              "id": "gallery",
+              "access": [56, 76],
+              "resourceKind": "rock",
+              "resources": [[57, 76], [56, 77], [55, 75]]
+            },
+            {
+              "id": "stone",
+              "access": [39, 83],
+              "resourceKind": "rock",
+              "resources": [[40, 83], [39, 84], [38, 84]]
+            },
+            {
+              "id": "timber",
+              "access": [20, 70],
+              "resourceKind": "tree",
+              "resources": [[19, 70], [20, 71], [18, 72]]
+            }
+          ],
+          "southApproach": [[32, 95], [32, 91], [32, 63]]
+        }
+      ]
+    },
+    {
+      "id": "ford",
+      "size": [64, 92],
+      "fallback": "gravel",
+      "closureFeature": "shallows",
+      "alternateFeature": "high_ground",
+      "variants": [
+        {
+          "id": "gravel",
+          "openWall": [[8, 60, 8, 1], [51, 60, 5, 1]],
+          "wall": [[7, 52, 10, 1], [7, 53, 1, 7], [16, 53, 1, 7], [50, 56, 7, 1], [50, 57, 1, 3], [56, 57, 1, 3]],
+          "layers": [
+            {
+              "kind": "water",
+              "walkable": false,
+              "height": -0.75,
+              "rectangles": [[0, 67, 8, 10], [8, 68, 9, 9], [17, 69, 10, 9], [27, 70, 26, 8], [53, 71, 4, 9], [57, 73, 7, 9]]
+            },
+            {
+              "kind": "shallows",
+              "walkable": true,
+              "height": -0.25,
+              "rectangles": [[30, 70, 4, 8]]
+            },
+            {
+              "kind": "high_ground",
+              "walkable": true,
+              "height": 0.28,
+              "rectangles": [[48, 68, 4, 1], [48, 79, 4, 1]]
+            },
+            {
+              "kind": "high_ground",
+              "walkable": true,
+              "height": 0.56,
+              "rectangles": [[48, 69, 4, 1], [48, 78, 4, 1]]
+            },
+            {
+              "kind": "high_ground",
+              "walkable": true,
+              "height": 0.84,
+              "rectangles": [[48, 70, 4, 8]]
+            },
+            {
+              "kind": "meadow",
+              "walkable": true,
+              "height": 0.03,
+              "rectangles": [[29, 83, 7, 6]]
+            }
+          ],
+          "trails": [
+            [[32, 60], [32, 66], [31, 66], [31, 84]],
+            [[32, 60], [32, 67], [49, 67], [49, 81], [31, 81], [31, 84]],
+            [[32, 60], [32, 65], [18, 65]],
+            [[32, 60], [32, 64], [54, 64]]
+          ],
+          "sites": [
+            {
+              "id": "far_bank",
+              "access": [31, 84],
+              "resourceKind": "forage",
+              "resources": [[31, 85], [32, 84], [32, 85]]
+            },
+            {
+              "id": "timber",
+              "access": [18, 65],
+              "resourceKind": "tree",
+              "resources": [[17, 65], [18, 66], [16, 67]]
+            },
+            {
+              "id": "stone",
+              "access": [54, 64],
+              "resourceKind": "rock",
+              "resources": [[54, 63], [55, 64], [56, 65]]
+            }
+          ],
+          "southApproach": [[49, 95], [49, 91], [49, 67], [32, 67], [32, 63]]
+        },
+        {
+          "id": "bend",
+          "openWall": [[8, 60, 8, 1], [51, 60, 5, 1]],
+          "wall": [[7, 53, 10, 1], [7, 54, 1, 6], [16, 54, 1, 6], [50, 57, 7, 1], [50, 58, 1, 2], [56, 58, 1, 2]],
+          "layers": [
+            {
+              "kind": "water",
+              "walkable": false,
+              "height": -0.75,
+              "rectangles": [[0, 67, 9, 10], [9, 68, 9, 9], [18, 69, 10, 9], [28, 70, 25, 8], [53, 71, 4, 9], [57, 73, 7, 9]]
+            },
+            {
+              "kind": "shallows",
+              "walkable": true,
+              "height": -0.25,
+              "rectangles": [[31, 70, 4, 8]]
+            },
+            {
+              "kind": "high_ground",
+              "walkable": true,
+              "height": 0.28,
+              "rectangles": [[47, 68, 4, 1], [47, 79, 4, 1]]
+            },
+            {
+              "kind": "high_ground",
+              "walkable": true,
+              "height": 0.56,
+              "rectangles": [[47, 69, 4, 1], [47, 78, 4, 1]]
+            },
+            {
+              "kind": "high_ground",
+              "walkable": true,
+              "height": 0.84,
+              "rectangles": [[47, 70, 4, 8]]
+            },
+            {
+              "kind": "meadow",
+              "walkable": true,
+              "height": 0.03,
+              "rectangles": [[30, 83, 7, 6]]
+            }
+          ],
+          "trails": [
+            [[32, 60], [32, 66], [32, 66], [32, 84]],
+            [[32, 60], [32, 67], [48, 67], [48, 81], [32, 81], [32, 84]],
+            [[32, 60], [32, 65], [19, 65]],
+            [[32, 60], [32, 64], [55, 64]]
+          ],
+          "sites": [
+            {
+              "id": "far_bank",
+              "access": [32, 84],
+              "resourceKind": "forage",
+              "resources": [[32, 85], [33, 84], [33, 85]]
+            },
+            {
+              "id": "timber",
+              "access": [19, 65],
+              "resourceKind": "tree",
+              "resources": [[18, 65], [19, 66], [17, 67]]
+            },
+            {
+              "id": "stone",
+              "access": [55, 64],
+              "resourceKind": "rock",
+              "resources": [[55, 63], [56, 64], [57, 65]]
+            }
+          ],
+          "southApproach": [[48, 95], [48, 91], [48, 67], [32, 67], [32, 63]]
+        },
+        {
+          "id": "shoal",
+          "openWall": [[8, 60, 8, 1], [51, 60, 5, 1]],
+          "wall": [[7, 54, 10, 1], [7, 55, 1, 5], [16, 55, 1, 5], [50, 58, 7, 1], [50, 59, 1, 1], [56, 59, 1, 1]],
+          "layers": [
+            {
+              "kind": "water",
+              "walkable": false,
+              "height": -0.75,
+              "rectangles": [[0, 67, 10, 10], [10, 68, 9, 9], [19, 69, 10, 9], [29, 70, 24, 8], [53, 71, 4, 9], [57, 73, 7, 9]]
+            },
+            {
+              "kind": "shallows",
+              "walkable": true,
+              "height": -0.25,
+              "rectangles": [[32, 70, 4, 8]]
+            },
+            {
+              "kind": "high_ground",
+              "walkable": true,
+              "height": 0.28,
+              "rectangles": [[46, 68, 4, 1], [46, 79, 4, 1]]
+            },
+            {
+              "kind": "high_ground",
+              "walkable": true,
+              "height": 0.56,
+              "rectangles": [[46, 69, 4, 1], [46, 78, 4, 1]]
+            },
+            {
+              "kind": "high_ground",
+              "walkable": true,
+              "height": 0.84,
+              "rectangles": [[46, 70, 4, 8]]
+            },
+            {
+              "kind": "meadow",
+              "walkable": true,
+              "height": 0.03,
+              "rectangles": [[31, 83, 7, 6]]
+            }
+          ],
+          "trails": [
+            [[32, 60], [32, 66], [33, 66], [33, 84]],
+            [[32, 60], [32, 67], [47, 67], [47, 81], [33, 81], [33, 84]],
+            [[32, 60], [32, 65], [20, 65]],
+            [[32, 60], [32, 64], [56, 64]]
+          ],
+          "sites": [
+            {
+              "id": "far_bank",
+              "access": [33, 84],
+              "resourceKind": "forage",
+              "resources": [[33, 85], [34, 84], [34, 85]]
+            },
+            {
+              "id": "timber",
+              "access": [20, 65],
+              "resourceKind": "tree",
+              "resources": [[19, 65], [20, 66], [18, 67]]
+            },
+            {
+              "id": "stone",
+              "access": [56, 64],
+              "resourceKind": "rock",
+              "resources": [[56, 63], [57, 64], [58, 65]]
+            }
+          ],
+          "southApproach": [[47, 95], [47, 91], [47, 67], [32, 67], [32, 63]]
+        }
+      ]
+    }
+  ],
+  "work": {
+    "wind": {
+      "fromMinute": 660,
+      "duration": 120
+    },
+    "water": {
+      "fromMinute": 540,
+      "duration": 120
+    },
+    "caveMaterial": 12,
+    "fordFood": 12,
+    "importance": 3,
+    "orders": [
+      {
+        "job": "BuildDock",
+        "terrain": "coast",
+        "site": "landing",
+        "minutes": 25,
+        "material": 4
+      },
+      {
+        "job": "ScoutCoast",
+        "terrain": "coast",
+        "site": "landing",
+        "minutes": 75
+      },
+      {
+        "job": "SurveyCave",
+        "terrain": "cave",
+        "site": "gallery",
+        "minutes": 20
+      },
+      {
+        "job": "ReinforceCave",
+        "terrain": "cave",
+        "site": "gallery",
+        "minutes": 25,
+        "material": 4
+      },
+      {
+        "job": "MineCave",
+        "terrain": "cave",
+        "site": "gallery",
+        "minutes": 26
+      },
+      {
+        "job": "HaulFord",
+        "terrain": "ford",
+        "site": "far_bank",
+        "minutes": 8
+      }
+    ],
+    "unreinforcedCollapse": true
+  }
+}

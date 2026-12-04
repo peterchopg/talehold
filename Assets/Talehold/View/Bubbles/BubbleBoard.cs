@@ -9,6 +9,7 @@ namespace Talehold.View.Bubbles
     public sealed class Bubble
     {
         public long FactId;
+        public bool Spoken;
         public CharacterId Speaker;
         /// <summary>아이콘 자리 (화이트박스에서는 상호작용 이름).</summary>
         public string Icon;

@@ -113,7 +113,7 @@ namespace Talehold.Sim.Economy
             int carried = 0;
             foreach (var c in w.Characters.All)
             {
-                if (c.Status != CharacterStatus.Active || c == exclude) continue;
+                if (c.Status != CharacterStatus.Active || c == exclude || w.TerrainWork?.Worker == c.Id) continue;
                 if (c.Carrying?.Item == ItemIds.Material) carried += c.Carrying.Total;
                 else if (c.Action != null && !c.Action.Completed && c.Action.HaulPhase == 0 && c.Action.Haul is HaulTask h
                          && store.HasValue && h.From == store.Value.facility) carried += carry;

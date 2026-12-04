@@ -1,6 +1,7 @@
 using System.Linq;
 using System;
 using System.Text;
+using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Log;
@@ -29,6 +30,40 @@ namespace Talehold.Sim.Run
                 var (state, inc) = world.Rng[s].Snapshot;
                 sb.Append("rng ").Append(s).Append(' ').Append(state.ToString("x16")).Append(' ').Append(inc.ToString("x16")).Append('\n');
             }
+            if (world.Map?.Def.OldGrowth is { } oldGrowth)
+            {
+                sb.Append("terrain ").Append(oldGrowth.Version).Append(' ').Append(oldGrowth.Variant).Append(' ')
+                    .Append(string.Join("x", oldGrowth.Size)).Append(' ').Append(oldGrowth.Walkable).Append('\n');
+                sb.Append("terrain clear ").Append(oldGrowth.WorkClearRadius).Append(' ').Append(oldGrowth.TrailClearRadius).Append('\n');
+                foreach (var site in oldGrowth.Areas)
+                    sb.Append("terrain site ").Append(site.Id).Append(' ').Append(Tile.From(site.Access)).Append(' ')
+                        .Append(string.Join(" ", site.Trees.Select(Tile.From))).Append('\n');
+                sb.Append("terrain trail ").Append(string.Join(" ", oldGrowth.Trails.Select(Tile.From))).Append('\n');
+                sb.Append("terrain herb ").Append(string.Join(" ", oldGrowth.Herbs.Select(Tile.From))).Append('\n');
+                sb.Append("terrain ridge ").Append(string.Join(" ", oldGrowth.Ridge.Select(Tile.From))).Append('\n');
+            }
+            if (world.Map?.Def.Terrain is { } terrain)
+            {
+                sb.Append("region ").Append(terrain.Version).Append(' ').Append(terrain.Id).Append(' ').Append(terrain.Variant).Append(' ')
+                    .Append(string.Join("x", terrain.Size)).Append(' ').Append(terrain.Walkable).Append('\n');
+                sb.Append("region rules ").Append(terrain.TrailClearRadius).Append(' ').Append(terrain.ClosureFeature).Append(' ')
+                    .Append(terrain.AlternateFeature).Append(' ').AppendJoin(',', terrain.BuiltFacilities).Append(' ')
+                    .AppendJoin(',', terrain.FoodSources).Append('\n');
+                sb.Append("region wall ").AppendJoin(' ', terrain.Walls.Select(Tile.From)).Append('\n');
+                sb.Append("region rock ").AppendJoin(' ', terrain.Rocks.Select(Tile.From)).Append('\n');
+                sb.Append("region approach south ").AppendJoin(' ', terrain.SouthApproach.Select(Tile.From)).Append('\n');
+                foreach (var trail in terrain.Trails)
+                    sb.Append("region trail ").AppendJoin(' ', trail.Select(Tile.From)).Append('\n');
+                foreach (var feature in terrain.Features)
+                    sb.Append("region ground ").Append(feature.Kind).Append(' ').Append(feature.Walkable).Append(' ')
+                        .Append(BitConverter.SingleToInt32Bits(feature.Height).ToString("x8")).Append(' ')
+                        .AppendJoin(' ', feature.Tiles.Select(Tile.From)).Append('\n');
+                foreach (var site in terrain.Sites)
+                    sb.Append("region site ").Append(site.Id).Append(' ').Append(Tile.From(site.Access)).Append(' ')
+                        .Append(site.ResourceKind).Append(' ').Append(site.ResourceFeature).Append(' ')
+                        .AppendJoin(' ', site.Resources.Select(Tile.From)).Append('\n');
+            }
+            world.TerrainWork?.AppendHash(sb);
             var ids = world.Ids;
             sb.Append("ids ").Append(ids.Characters.Last).Append(' ').Append(ids.Entries.Last).Append(' ')
               .Append(ids.Memories.Last).Append(' ').Append(ids.Enemies.Last).Append(' ').Append(ids.Lots.Last).Append('\n');
@@ -108,6 +143,8 @@ namespace Talehold.Sim.Run
             {
                 sb.Append("treasury ").Append(econ.Treasury.Balance).Append(" taxToday ").Append(econ.TaxToday)
                   .Append(" taxRate ").Append(F(econ.TaxRate)).Append(" stockSales ").Append(econ.StockSalesToday).Append(" stock ").Append(econ.Stockpile.Food).Append(',').Append(econ.Stockpile.Material);
+                foreach (var goods in econ.Stockpile.Goods)
+                    sb.Append(" goods ").Append(goods.Key).Append('=').Append(goods.Value);
                 foreach (var x in econ.Treasury.Ledger.Items) sb.Append(" [").Append(x.Entry.Value).Append(' ').Append(F(x.Delta)).Append(']');
                 sb.Append('\n');
                 sb.Append("low ").Append(econ.TreasuryLowActive).Append(' ').Append(econ.TreasuryLowFact.Value).Append('\n');
@@ -119,17 +156,44 @@ namespace Talehold.Sim.Run
                 {
                     sb.Append("herbs ").Append(herbs.HerbSite?.X).Append(',').Append(herbs.HerbSite?.Y)
                         .Append(' ').Append(herbs.StoredTimberFact.Value);
+                    if (herbs.HerbPatch is Tile patch) sb.Append(' ').Append(patch);
                     foreach (var lot in herbs.HerbLots) sb.Append(' ').Append(lot.Value);
                     sb.Append('\n');
                 }
-                if (world.Outdoor is { Worker: not null } outdoor)
-                    sb.Append("outdoor ").Append(outdoor.Worker.Value.Value).Append(' ').Append(outdoor.Resource).Append(' ')
-                        .Append(outdoor.Stand).Append(' ').Append(outdoor.Progress).Append(' ').Append(outdoor.Load).Append(' ').Append(outdoor.Cause.Value).Append('\n');
+                if (world.Outdoor is { } gathering)
+                {
+                    if (gathering.Contract is { } contract)
+                        sb.Append("timber contract ").Append(contract.AreaId).Append(' ').Append(contract.Quantity).Append(' ')
+                            .Append(contract.UnitPrice).Append(' ').Append(contract.Delivered).Append(' ').Append(contract.Escrow)
+                            .Append(' ').Append(contract.Status).Append(' ').Append(contract.Worker?.Value).Append(' ')
+                            .Append(contract.Cause.Value).Append(' ').Append(gathering.ContractTrip).Append(' ')
+                            .Append(contract.WaitingTargetReason).Append(' ').Append(contract.FailureReason).Append('\n');
+                    if (gathering.Contract != null && gathering.Contract.Kind != MapScenery.TreeKind) sb.Append("contract kind ").Append(gathering.Contract.Kind).Append('\n');
+                    if (gathering.PreferredArea != null) sb.Append("gather area ").Append(gathering.PreferredArea).Append('\n');
+                    foreach (var work in gathering.Active)
+                        sb.Append("outdoor ").Append(work.Worker.Value).Append(' ').Append(work.Resource).Append(' ')
+                            .Append(work.Stand).Append(' ').Append(work.Kind).Append(' ').Append(work.Progress).Append(' ')
+                            .Append(work.Load).Append(' ').Append(work.Cause.Value).Append(' ').Append(work.AreaId).Append(' ')
+                            .Append(work.Rallying).Append(' ').Append(work.RepeatArea).Append(' ').Append(work.RoutineTrip).Append(' ')
+                            .Append(work.ContractTrip).Append(' ').Append(work.DepartedAt).Append(' ')
+                            .Append(work.OutboundTiles).Append(' ').Append(work.InboundTiles).Append('\n');
+                    foreach (var pile in gathering.LeftAtStump)
+                        sb.Append("outdoor stump ").Append(pile.Key).Append(' ').Append(pile.Value).Append('\n');
+                    foreach (var fruit in gathering.FruitTrees)
+                        sb.Append("outdoor fruit ").Append(fruit.Key).Append(' ').Append(gathering.FruitAt(world, fruit.Key)).Append('\n');
+                    foreach (var trip in gathering.Trips)
+                        sb.Append("outdoor trip ").Append(trip.AreaId).Append(' ').Append(trip.OutboundTiles).Append(' ')
+                            .Append(trip.InboundTiles).Append(' ').Append(trip.Minutes).Append(' ').Append(trip.Amount).Append(' ')
+                            .Append(trip.DeliveredAt).Append(' ').Append(trip.Item).Append('\n');
+                }
                 foreach (var r in econ.Arrears)
                     sb.Append("arrears ").Append(r.Who.Value).Append(' ').Append(r.Amount).Append(' ').Append(r.SinceDay).Append(' ').Append(r.StartFact.Value).Append('\n');
                 sb.Append("stalls ").Append(econ.Stalls.ChosenTick);
                 foreach (var o in econ.Stalls.Owners) sb.Append(' ').Append(o.Furniture).Append(':').Append(o.Owner.Value).Append('x').Append(o.Stock).Append('@').Append(o.Fact.Value);
                 sb.Append('\n');
+                foreach (var l in econ.Canteen.Lots)
+                    sb.Append("kitchen ").Append(l.Id.Value).Append(' ').Append(l.Owner.Value).Append(' ')
+                        .Append(l.Quantity).Append(' ').Append(l.DepositTick).Append('\n');
                 foreach (var l in econ.Market.Lots)
                     sb.Append("lot ").Append(l.Id.Value).Append(' ').Append(l.Item).Append(' ').Append(l.Owner.Value).Append(' ')
                       .Append(l.Quantity).Append(' ').Append(l.DepositTick).Append('\n');
@@ -189,6 +253,9 @@ namespace Talehold.Sim.Run
 
             var m = c.Move;
             sb.Append(" move ").Append(m.Moving).Append(' ').Append(m.Next).Append(' ').Append(F(m.Progress));
+            if (m.ClearingPassage || m.Waiting > 0 || m.PauseAt.HasValue || m.BlockedGoal.HasValue)
+                sb.Append(" traffic ").Append(m.ClearingPassage).Append(' ').Append(m.Waiting).Append(' ')
+                    .Append(m.PauseAt).Append(' ').Append(m.PauseTicks).Append(' ').Append(m.BlockedGoal).Append(' ').Append(m.RetryTick);
             if (m.Path != null)
                 foreach (var t in m.Path) sb.Append(' ').Append(t.X).Append(',').Append(t.Y);
             sb.Append('\n');

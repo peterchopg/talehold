@@ -42,12 +42,18 @@ namespace Talehold.Sim.Run
 
             var world = new World(seed, (long)data.Balance.StartHour * SimClock.MinutesPerHour, initialPhase, data.Balance.Log);
             var prebuilt = options?.PrebuiltFacilities;
-            if (prebuilt != null) // 시험용 시작 시설: 맵을 붙이기 전에 합쳐 풍경(나무)도 그 시설이 있는 맵으로 정한다
+            var terrain = RegionalTerrain.Create(world, data, map, campaignId, options) ??
+                          OldGrowthTerrain.Create(world, data, map, campaignId, options);
+            if (terrain != null) world.AttachMap(terrain);
+            else
             {
-                map = map.CloneForRun();
-                MapComposer.Compose(map, data.FacilitiesOf(mapId), f => prebuilt.Contains(f.Id) ? Math.Max(1, f.StartLevel) : f.StartLevel);
+                if (prebuilt != null) // 시험용 시작 시설도 풍경(나무) 전에 맵에 합친다
+                {
+                    map = map.CloneForRun();
+                    MapComposer.Compose(map, data.FacilitiesOf(mapId), f => prebuilt.Contains(f.Id) ? Math.Max(1, f.StartLevel) : f.StartLevel);
+                }
+                world.AttachMap(map, data.Furniture, data.FacilitiesOf(mapId), data.Balance.PlaceholderArt);
             }
-            world.AttachMap(map, data.Furniture, data.FacilitiesOf(mapId), data.Balance.PlaceholderArt);
             world.Options = options ?? new RunOptions(); // 튜토리얼 등 (07 7.13)
             if (prebuilt != null) FacilityOrders.Prebuild(world, prebuilt);
             world.Haul = new HaulSystem(data); // 산출 더미와 나르기 (20.4 2단계)
@@ -107,6 +113,11 @@ namespace Talehold.Sim.Run
             {
                 world.Outdoor = new OutdoorGathering(world, data);
                 world.Pipeline.Register(TickStage.ActionProgress, world.Outdoor);
+            }
+            if (data.Terrains?.Work != null && world.Map.Def.Terrain != null)
+            {
+                world.TerrainWork = new TerrainWork(world, data);
+                world.Pipeline.Register(TickStage.ActionProgress, world.TerrainWork);
             }
             ClearSceneryCommand.Register(world, data.Economy);
             int treasury = world.Options.TestWorkTicks > 0 ? Math.Max(10000, data.Economy.StartTreasury) : data.Economy.StartTreasury;

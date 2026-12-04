@@ -904,6 +904,10 @@ for f in ["Shirked", "Broke", "WageArrearsStarted", "InjuryLight", "InjurySevere
 ensure_fact("(성주 명령)", "성주 명령 사실")
 
 CODE_RULES = [
+    dict(id="C:timberContract", name="목재 납품 의뢰", kind="사건", cat="경제", trigger="성주가 채집 구역에 수량과 보상을 게시",
+         roles="성주·채집꾼", gate=["생활 단계", "총 보상을 예치할 수 있는 금고", "채집할 목재"], prob="근무·보상·경로에 따른 수락",
+         branches=[br("납품", "창고 도착", ["실제 운반량만 입고하고 보상 지급"], set()),
+                   br("취소·중단", "미납 수량이 남음", ["미정산 예치금 반환"], set())], source="OutdoorGathering"),
     dict(id="C:outdoorGather", name="성 밖 벌목·채석", kind="사건", cat="경제", trigger="성 밖 자원 카드에서 채집 주문",
          roles="채집꾼", gate=["성 밖 자원과 걸어갈 수 있는 작업 칸", "활동 가능한 채집꾼"], prob="판정 없음",
          branches=[br("수확", "늘", ["현장 작업 후 자원 제거", "창고나 성채에 도착하면 자재 입고"], set()),

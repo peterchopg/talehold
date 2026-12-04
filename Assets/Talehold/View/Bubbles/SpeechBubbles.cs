@@ -147,6 +147,7 @@ namespace Talehold.View.Bubbles
                     {
                         FactId = e.Id.Value,
                         Speaker = e.Actors[si],
+                        Spoken = true,
                         Icon = "",
                         IconId = rule.Icon,
                         Tint = ColorUtility.TryParseHtmlString("#" + rule.Tint, out var c) ? c : Color.gray,
@@ -175,6 +176,7 @@ namespace Talehold.View.Bubbles
                 {
                     FactId = e.Id.Value,
                     Speaker = speakerId,
+                    Spoken = !string.IsNullOrEmpty(e.LineId),
                     Icon = kind?.Name ?? e.SubType,
                     IconId = bb.Icons.TryGetValue(e.SubType, out var iconId) ? iconId : null,
                     Tint = tint,

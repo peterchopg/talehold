@@ -132,7 +132,7 @@ namespace Talehold.View.Main3D
         }
 
         /// <summary>카메라와 디오라마(맵 데이터만으로 지을 수 있는 것). 메뉴 배경과 게임 화면이 같이 쓴다.</summary>
-        void BuildStage(Talehold.Data.MapDef mapDef)
+        void BuildStage(Talehold.Data.MapDef mapDef, World world = null)
         {
             var data = _runner.Data;
             int w = mapDef.Size != null && mapDef.Size.Length >= 2 ? mapDef.Size[0] : 64;
@@ -152,7 +152,21 @@ namespace Talehold.View.Main3D
             var baked = BakedTerrain != null && BakedMapId == mapDef.Id ? BakedTerrain : null;
             if (BakedTerrain != null && baked == null) BakedTerrain.gameObject.SetActive(false);
             _map.FurnitureDefs = data.Furniture;
-            _map.Build(mapDef, data.Balance.PlaceholderArt, data.Balance.World3d, Art, _cfg, _cam, baked);
+            _map.Build(mapDef, data.Balance.PlaceholderArt, data.Balance.World3d, Art, _cfg, _cam, baked, world);
+            if (mapDef.Terrain != null) SetRegionalOpeningFrame();
+        }
+
+        void SetRegionalOpeningFrame()
+        {
+            _cam.GroundHeight = _map.SurfaceY;
+            var local = _map.RegionalSite;
+            var from = _cam.Target;
+            _cam.Target = Vector3.Lerp(from, local, 0.57f);
+            var view = _map.RegionalViewDirection;
+            if (view.sqrMagnitude > 0.01f)
+                _cam.Yaw = Mathf.Atan2(view.x, view.z) * Mathf.Rad2Deg + 24f;
+            float span = Vector3.Distance(from, local);
+            _cam.SetZoom01(Mathf.Clamp(_cam.DefaultZoom01 + span * 0.015f, 0.34f, 0.69f));
         }
 
         void OnDestroy() => Ui.UiTheme.ResetPalette(); // 다른 장면(Main)은 양피지 그대로
@@ -175,13 +189,16 @@ namespace Talehold.View.Main3D
             _markers.transform.SetParent(transform, false);
             _markers.Build(world, _map2d.Grid, data.Balance.PlaceholderArt);
 
-            if (_cam == null || _map == null) BuildStage(world.Map.Def); // 메뉴 배경이 있으면 그대로 이어 쓴다 (22.3)
+            if (_cam == null || _map == null) BuildStage(world.Map.Def, world); // 메뉴 배경이 있으면 그대로 이어 쓴다 (22.3)
             else
             {
                 _cam.Yaw = _startYaw; // 메뉴 동안 돈 각도를 되돌린다
+                _cam.SetMapBounds(new RectInt(0, 0, world.Map.Grid.Width, world.Map.Grid.Height));
                 var spawn = world.Map.Def.Spawn ?? new[] { world.Map.Grid.Width / 2, world.Map.Grid.Height / 2 };
                 _cam.Target = World3D.World3dPlan.ToWorld(spawn[0], spawn[1]);
-                _map.Rebuild(world.Map.Def, data.Balance.PlaceholderArt, data.Balance.World3d);
+                _map.Rebuild(world.Map.Def, data.Balance.PlaceholderArt, data.Balance.World3d, world: world);
+                if (world.Map.Def.Terrain != null) SetRegionalOpeningFrame();
+                else _cam.GroundHeight = null;
             }
 
             // 게임 화면 안 배치 편집(09 9.0.12, 에디터 Play 전용, F2)
@@ -190,12 +207,14 @@ namespace Talehold.View.Main3D
 
             _residents = new GameObject("Residents 3D").AddComponent<Main3DResidents>();
             _residents.transform.SetParent(transform, false);
+            _residents.Landscape = _map;
             _residents.Build(world, data, Art, _cfg, _cam);
             _markers.Focused = id => { var at = _residents.PositionOf(id); if (at.HasValue) _cam.Target = at.Value; };
 
             _bubbles = new GameObject("Bubbles (data)").AddComponent<SpeechBubbles>();
             _bubbles.transform.SetParent(transform, false);
             _bubbles.Build(world, data, _markers, _cam.Camera, _map2d);
+            _residents.Speaking = id => _bubbles.Board.Active.Any(b => b.Spoken && b.Speaker == id);
             _markers.HasBubble = id => _bubbles.Board.Active.Any(b => b.Speaker == id);
             _overlay = new GameObject("Overlay 3D").AddComponent<Main3DOverlay>();
             _overlay.transform.SetParent(transform, false);
@@ -284,7 +303,7 @@ namespace Talehold.View.Main3D
             {
                 _mapDirty = false;
                 _open.Clear(); // 다시 그린 맵은 모두 닫힌 채로 시작한다
-                _map.Rebuild(_runner.World.Map.Def, _runner.Data.Balance.PlaceholderArt, _runner.Data.Balance.World3d);
+                _map.Rebuild(_runner.World.Map.Def, _runner.Data.Balance.PlaceholderArt, _runner.Data.Balance.World3d, world: _runner.World);
             }
             _map.UpdateConstruction(_runner.World); // 공사 단계가 바뀔 때만 다시 짓는다(09 9.0.6 공사)
             FocusNewConstruction(_runner.World);
@@ -301,6 +320,8 @@ namespace Talehold.View.Main3D
         public void Refresh(bool everything)
         {
             float alpha = _runner.Stopped ? 1f : _runner.TickAlpha;
+            _map.UpdateOldGrowth(_runner.World);
+            _map.UpdateRegionalScenery(_runner.World, alpha);
             _markers.Refresh(_runner.World, alpha); // 숨김: 선택·이름 상태만 갱신
             _residents.Refresh(_runner.World, alpha, _markers.Selected);
             if (_following.HasValue)

@@ -2,7 +2,7 @@
   { "id": "farmer", "workMotion": "dig", "name": "농부", "kind": "livelihood", "workplace": "farm", "skill": "farming",
     "output": { "item": "food", "perHour": 2.0, "seasonal": true } },
   { "id": "cook", "workMotion": "stir", "name": "요리사", "kind": "livelihood", "workplace": "canteen", "skill": "cooking",
-    "output": { "item": "meal", "perHour": 4, "input": "food", "inputPerOutput": 1, "stockCap": 12 } },
+    "output": { "item": "meal", "perHour": 4, "input": "food", "alternateInput": "fruit", "inputPerOutput": 1, "stockCap": 12 } },
   { "id": "innkeeper", "workMotion": "serve", "name": "선술집 주인", "kind": "livelihood", "workplace": "tavern", "skill": "cooking",
     "output": { "item": "drink", "perHour": 3, "input": "food", "inputPerOutput": 0.5, "stockCap": 10 } },
   { "id": "gatherer", "name": "채집꾼", "kind": "livelihood", "basic": true, "workplace": "gather_site", "searchesTimber": true, "workMotion": "reach",

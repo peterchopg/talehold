@@ -43,6 +43,7 @@ namespace Talehold.Sim.Core
         public Economy.ProductionSystem Production { get; internal set; }
         public Economy.TimberSearch Timber { get; internal set; }
         public Economy.OutdoorGathering Outdoor { get; internal set; }
+        public Economy.TerrainWork TerrainWork { get; internal set; }
         /// <summary>산출 더미와 나르기 (20.4 2단계).</summary>
         public Economy.HaulSystem Haul { get; internal set; }
 
@@ -99,9 +100,12 @@ namespace Talehold.Sim.Core
 
         public void AttachMap(MapDef def, IReadOnlyList<FurnitureDef> furniture = null,
             IReadOnlyList<FacilityDef> facilities = null, PlaceholderArtBalance scenery = null)
+            => AttachMap(new FortressMap(def, furniture, facilities, scenery));
+
+        internal void AttachMap(FortressMap map)
         {
             if (Map != null) throw new InvalidOperationException("맵은 한 번만 붙인다");
-            Map = new FortressMap(def, furniture, facilities, scenery);
+            Map = map;
         }
 
         /// <summary>이번 틱에서 자동 일시정지를 요청했는가 (07 7.7). 매 틱 시작 때 지워진다.</summary>

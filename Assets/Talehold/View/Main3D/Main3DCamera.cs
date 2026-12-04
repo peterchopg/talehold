@@ -23,6 +23,7 @@ namespace Talehold.View.Main3D
         public Light Sun { get; private set; }
         public Vector3 Target;
         public float Yaw = 25f;
+        public System.Func<Vector3, float> GroundHeight { get; set; }
         public readonly List<Light> Lamps = new List<Light>();
         public readonly List<(Renderer r, Material day, Material night)> NightSwaps = new List<(Renderer, Material, Material)>();
         bool? _lampState;
@@ -74,6 +75,8 @@ namespace Talehold.View.Main3D
 
         public void SetZoom01(float z) { _zoom = _zoomGoal = Mathf.Clamp01(z); Apply(); }
 
+        public void SetMapBounds(RectInt mapTiles) => _bounds = mapTiles;
+
         public void Apply()
         {
             Target.x = Mathf.Clamp(Target.x, _bounds.xMin - 2, _bounds.xMax + 1);
@@ -111,6 +114,26 @@ namespace Talehold.View.Main3D
             float t = -ray.origin.y / ray.direction.y;
             if (t < 0) return null;
             var p = ray.origin + ray.direction * t;
+            if (GroundHeight != null)
+            {
+                float above = Mathf.Max(0, (8f - ray.origin.y) / ray.direction.y);
+                float below = (-5f - ray.origin.y) / ray.direction.y;
+                for (float at = above; at <= below; at += 0.4f)
+                {
+                    var q = ray.GetPoint(at);
+                    if (q.y > GroundHeight(q)) continue;
+                    float lo = Mathf.Max(above, at - 0.4f), hi = at;
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float mid = (lo + hi) * 0.5f;
+                        var test = ray.GetPoint(mid);
+                        if (test.y > GroundHeight(test)) lo = mid;
+                        else hi = mid;
+                    }
+                    p = ray.GetPoint(hi);
+                    break;
+                }
+            }
             return new SimTile(Mathf.RoundToInt(p.x), Mathf.RoundToInt(-p.z));
         }
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
+using Talehold.Sim.Economy;
 using Talehold.Sim.Run;
 using Talehold.View.Bubbles;
 using Talehold.View.Ui;
@@ -21,6 +22,22 @@ namespace Talehold.View.Main3D
             public Text Title, Body;
         }
 
+        sealed class WalletNotice
+        {
+            public CharacterId Id;
+            public Account Wallet;
+            public long Incoming, Outgoing;
+            public float Until;
+            public Text Label;
+            public void OnChange(int delta)
+            {
+                if (delta > 0) Incoming += delta;
+                else Outgoing -= (long)delta;
+            }
+        }
+
+        readonly List<WalletNotice> _wallets = new List<WalletNotice>();
+        const float CoinSeconds = 1.65f;
         Canvas _canvas;
         Main3DResidents _residents;
         BubbleBoard _board;
@@ -48,6 +65,12 @@ namespace Talehold.View.Main3D
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = -10; // HUD(기본 0) 아래
             gameObject.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            foreach (var resident in world.Characters.All)
+            {
+                var notice = new WalletNotice { Id = resident.Id, Wallet = resident.Wallet };
+                notice.Wallet.BalanceChanged += notice.OnChange;
+                _wallets.Add(notice);
+            }
             _name = MakeSlot("Name", 15, 0);
             _hoverName = MakeSlot("HoverName", 14, 0);
             _price = MakeSlot("PriceBoard", 14, 13);
@@ -76,6 +99,53 @@ namespace Talehold.View.Main3D
             _price.Body.text = body;
             _price.Root.gameObject.SetActive(true);
             taken.Add(new Rect(sp.x - w / 2, sp.y, w, height));
+        }
+
+        void OnDestroy()
+        {
+            foreach (var notice in _wallets) notice.Wallet.BalanceChanged -= notice.OnChange;
+        }
+
+        void RefreshMoney(Main3DCamera cam, List<Rect> taken)
+        {
+            float now = Time.unscaledTime;
+            foreach (var notice in _wallets)
+            {
+                if (notice.Incoming != 0 || notice.Outgoing != 0)
+                {
+                    if (notice.Label == null)
+                    {
+                        notice.Label = UiKit.Text(transform, "Wallet " + notice.Id.Value, 18, UiTheme.Hex("FFD468"), TextAnchor.MiddleCenter, FontStyle.Bold);
+                        var shadow = notice.Label.gameObject.AddComponent<Outline>();
+                        shadow.effectColor = UiTheme.Hex("4C311D");
+                        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+                        var rect = notice.Label.rectTransform;
+                        rect.anchorMin = rect.anchorMax = Vector2.zero;
+                        rect.pivot = new Vector2(0.5f, 0f);
+                    }
+                    string income = notice.Incoming > 0 ? "+" + notice.Incoming : "";
+                    string expense = notice.Outgoing > 0 ? "−" + notice.Outgoing : "";
+                    notice.Label.text = income + (income.Length > 0 && expense.Length > 0 ? "   " : "") + expense + "닢";
+                    notice.Incoming = notice.Outgoing = 0;
+                    notice.Until = now + CoinSeconds;
+                }
+                if (notice.Label == null) continue;
+                var at = _residents.HeadOf(notice.Id);
+                var sp = at.HasValue ? cam.ToScreen(at.Value) : Vector3.back;
+                float left = notice.Until - now;
+                bool visible = left > 0 && sp.z > 0 && sp.x >= 0 && sp.x <= Screen.width && sp.y >= 0 && sp.y <= Screen.height;
+                notice.Label.gameObject.SetActive(visible);
+                if (!visible) continue;
+                float width = Mathf.Max(55, notice.Label.preferredWidth + 8);
+                var box = new Rect(sp.x - width / 2, sp.y + 10 + (CoinSeconds - left) * 14, width, 30);
+                for (int i = 0; i < taken.Count; i++)
+                    if (box.Overlaps(taken[i])) box.y = taken[i].yMax + 2;
+                taken.Add(box);
+                var rectTransform = notice.Label.rectTransform;
+                rectTransform.sizeDelta = box.size;
+                rectTransform.anchoredPosition = new Vector2(box.center.x, box.y);
+                notice.Label.canvasRenderer.SetAlpha(Mathf.Clamp01(left / 0.45f));
+            }
         }
 
         Slot MakeSlot(string name, int titleSize, int bodySize)
@@ -201,6 +271,7 @@ namespace Talehold.View.Main3D
             bool showInjuries = _world.Run.Phase == RunPhase.Life;
             RefreshPriceBoard(cam, taken);
             RefreshInjuries(cam, selected, taken, showInjuries);
+            RefreshMoney(cam, taken);
 
             // 고른 주민과 말풍선이 있는 주민의 경고는 기존대로 감춘다.
             int warnUsed = 0;

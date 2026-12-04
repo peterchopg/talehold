@@ -5,7 +5,9 @@ using System.Text;
 using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
+using Talehold.Sim.Economy;
 using Talehold.Sim.Log;
+using Talehold.Sim.Fortress;
 using Talehold.Sim.Run;
 
 namespace Talehold.View.Front
@@ -25,6 +27,15 @@ namespace Talehold.View.Front
         public string CampaignId { get; private set; }
         public ulong Seed { get; private set; }
         public bool Tutorial { get; set; }
+        public string TerrainChoice { get; set; } = "fixed";
+        public bool GenerateOldGrowth
+        {
+            get => TerrainChoice == "old_growth";
+            set => TerrainChoice = value ? "old_growth" : "fixed";
+        }
+        public IReadOnlyList<string> TerrainChoices => RegionalTerrain.Available(_data, Map, Campaign?.Id);
+        public string SelectedTerrain => TerrainChoice == "auto" ? RegionalTerrain.Choose(_data, RunSeed, Map, Campaign?.Id)
+            : TerrainChoices.Contains(TerrainChoice) ? TerrainChoice : null;
         public string FallbackMap { get; set; }
         public IReadOnlyList<int> Rerolls => _rerolls;
 
@@ -46,6 +57,11 @@ namespace Talehold.View.Front
         public ulong RunSeed => Campaign?.Seed ?? Seed;
 
         public string Map => Campaign?.Map ?? FallbackMap;
+
+        public bool CanGenerateOldGrowth => _data.OldGrowth != null && _data.OldGrowth.Map == Map &&
+            _data.OldGrowth.Campaigns.Contains(Campaign?.Id);
+
+        public bool UsesOldGrowth => GenerateOldGrowth && CanGenerateOldGrowth;
 
         public int RerollsLeft => Math.Max(0, _data.Balance.Generation.StartingRerolls - _rerolls.Count);
 
@@ -86,6 +102,8 @@ namespace Talehold.View.Front
             if (request == null) return;
             if (!string.IsNullOrEmpty(request.CampaignId) && _data.Campaign(request.CampaignId) != null) CampaignId = request.CampaignId;
             Seed = request.Seed;
+            if (request.TerrainChoice != null) TerrainChoice = request.TerrainChoice;
+            else if (request.GenerateOldGrowth.HasValue) GenerateOldGrowth = request.GenerateOldGrowth.Value;
             if (!string.IsNullOrEmpty(request.LordName)) LordName = CleanName(_data, request.LordName);
             _rerolls.Clear();
             foreach (int card in request.Rerolls ?? new List<int>()) Reroll(card);
@@ -107,10 +125,57 @@ namespace Talehold.View.Front
             return true;
         }
 
-        public RunOptions Options() => new RunOptions { Tutorial = Tutorial, LordName = LordName, Rerolls = _rerolls.ToList() };
+        public RunOptions Options() => new RunOptions
+        {
+            Tutorial = Tutorial, LordName = LordName, Rerolls = _rerolls.ToList(), TerrainId = SelectedTerrain, GenerateOldGrowth = SelectedTerrain == "old_growth",
+        };
 
         /// <summary>미리보기와 [부임한다]가 함께 쓰는 세계 (22.6 구현 규칙).</summary>
         public World Build(RunPhase phase) => NewRun.Create(_data, RunSeed, Map, phase, Campaign?.Id, Options());
+
+        /// <summary>창고와 일터 접근 칸 사이의 두 방향을 실제 이동 격자에서 찾는다 (07 7.13).</summary>
+        public RunTerrainPreview PreviewTerrain(World world)
+        {
+            var map = world.Map;
+            if (map?.Def.OldGrowth == null && map?.Def.Terrain == null) return null;
+            var store = OutdoorGathering.Dropoff(world);
+            if (!store.HasValue) return null;
+
+            var routes = new List<RunTerrainRoute>();
+            void Add(string id, Tile access, Pathfinder paths)
+            {
+                var outbound = paths.FindPath(store.Value, access);
+                var back = paths.FindPath(access, store.Value);
+                float? distance = outbound == null || back == null ? (float?)null :
+                    PathLength(store.Value, outbound) + PathLength(access, back);
+                routes.Add(new RunTerrainRoute(id, access, outbound, back, distance));
+            }
+            if (map.Def.OldGrowth != null)
+                foreach (var area in map.Def.OldGrowth.Areas) Add(area.Id, Tile.From(area.Access), map.Pathfinder);
+            else
+            {
+                var region = map.Def.Terrain;
+                if (!string.IsNullOrEmpty(region.ClosureFeature))
+                {
+                    var access = Tile.From(region.Sites[0].Access);
+                    Add("shallows", access, map.Pathfinder);
+                    Add("high_crossing", access, new Pathfinder(map.Grid.WithObstacles(region.Cells(region.ClosureFeature))));
+                }
+                else foreach (var site in region.Sites.Take(2)) Add(site.Id, Tile.From(site.Access), map.Pathfinder);
+            }
+            return new RunTerrainPreview(store.Value, routes);
+        }
+
+        float PathLength(Tile start, IReadOnlyList<Tile> path)
+        {
+            int diagonals = 0;
+            foreach (var step in path)
+            {
+                if (start.X != step.X && start.Y != step.Y) diagonals++;
+                start = step;
+            }
+            return path.Count - diagonals + diagonals * _data.Balance.Movement.DiagonalStepLength;
+        }
 
         /// <summary>
         /// 일터가 없어 시작 직무가 기본 일로 바뀐 사람이면 원래 직무(원형의 기본 직무), 아니면 null (02 2.5, 22.6).
@@ -143,6 +208,37 @@ namespace Talehold.View.Front
             string key = "front.setup.hint." + pair.TextKey.Substring(prefix.Length);
             if (!data.Strings.Has(key)) return null;
             return data.Strings.Get(key, world.Characters.Get(pair.A)?.Name ?? "-", world.Characters.Get(pair.B)?.Name ?? "-");
+        }
+    }
+
+    public sealed class RunTerrainPreview
+    {
+        public Tile Store { get; }
+        public IReadOnlyList<RunTerrainRoute> Routes { get; }
+
+        internal RunTerrainPreview(Tile store, IReadOnlyList<RunTerrainRoute> routes)
+        {
+            Store = store;
+            Routes = routes;
+        }
+    }
+
+    public sealed class RunTerrainRoute
+    {
+        public string Id { get; }
+        public Tile Access { get; }
+        public IReadOnlyList<Tile> Outbound { get; }
+        public IReadOnlyList<Tile> Return { get; }
+        public float? RoundTripTiles { get; }
+        public bool Passable => RoundTripTiles.HasValue;
+
+        internal RunTerrainRoute(string id, Tile access, IReadOnlyList<Tile> outbound, IReadOnlyList<Tile> back, float? distance)
+        {
+            Id = id;
+            Access = access;
+            Outbound = outbound;
+            Return = back;
+            RoundTripTiles = distance;
         }
     }
 }

@@ -126,7 +126,7 @@ namespace Talehold.Tests
             var eco = w.Economy;
             Exec(w, new SetPolicyCommand(PolicyIds.Ration, RationOptions.All));
             var c = w.Characters.Present().First();
-            eco.Market.Deposit(w, Market.Fortress, ItemIds.Meal, 1);
+            eco.Canteen.Deposit(w, Market.Fortress, ItemIds.Meal, 1);
             int stock = eco.Stockpile.Food;
             eco.Eat(w, c, _data.MoodFactors);
             Assert.AreEqual(1, eco.MealsByMethod[MealMethods.Canteen], "식당이 먼저");

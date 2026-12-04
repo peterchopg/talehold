@@ -3,6 +3,7 @@ using System.Linq;
 using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
+using Talehold.Sim.Economy;
 using Talehold.Sim.Fortress;
 using Talehold.View.World3D;
 using UnityEngine;
@@ -23,6 +24,10 @@ namespace Talehold.View.Main3D
             public Vector2 From, To;
             public Vector3 Facing = Vector3.back;
             public string Clip;
+            public Transform Pot;
+            public GameObject Bowl;
+            public int Table = -1;
+            public bool SpeakingAtTable;
             public float Height;
             /// <summary>손에 든 물건(20.3)과 그 동작.</summary>
             public GameObject Held;
@@ -37,9 +42,11 @@ namespace Talehold.View.Main3D
         Main3DConfig _cfg;
         Main3DArt _art;
         Main3DCamera _cam;
+        public Main3DMap Landscape { get; set; }
         long _lastTick = long.MinValue;
         Transform _ring;
 
+        public System.Func<CharacterId, bool> Speaking;
         public IEnumerable<CharacterId> Ids => _figures.Select(f => f.Character.Id);
         /// <summary>전투 중 그 유닛이 방금 공격했나 (전투 프로토타입이 채운다). 없으면 공격 동작 없음.</summary>
         public System.Func<Talehold.Sim.Combat.UnitKey, bool> Attacking;
@@ -91,9 +98,16 @@ namespace Talehold.View.Main3D
             foreach (var f in _figures)
             {
                 var c = f.Character;
-                bool present = c.Status == CharacterStatus.Active;
+                var deck = Landscape?.BoatDeck(world, c.Id);
+                bool present = c.Status == CharacterStatus.Active || deck.HasValue;
                 f.Root.gameObject.SetActive(present);
-                if (!present) continue;
+                if (!present)
+                {
+                    if (f.Bowl != null) Destroy(f.Bowl);
+                    f.Table = -1;
+                    f.Pot = null;
+                    continue;
+                }
                 var unit = battle?.Unit(Talehold.Sim.Combat.UnitKey.Resident(c.Id));
                 if (newTick)
                 {
@@ -103,6 +117,8 @@ namespace Talehold.View.Main3D
                 }
                 var p = Vector2.Lerp(f.From, f.To, alpha);
                 var feet = World3dPlan.ToWorld(p.x, p.y);
+                if (Landscape != null) feet.y = Landscape.SurfaceY(feet);
+                if (deck.HasValue) feet = deck.Value;
                 f.Root.position = feet;
 
                 var move = World3dPlan.ToWorld(f.To.x, f.To.y) - World3dPlan.ToWorld(f.From.x, f.From.y);
@@ -110,10 +126,29 @@ namespace Talehold.View.Main3D
                 bool walking = move.sqrMagnitude > 1e-6f && !down;
                 var partner = c.Action != null && !c.Action.Completed && c.Action.Target.HasValue ? FigureOf(c.Action.Target.Value) : null;
                 var seat = battle == null && c.Action != null && c.Action.Performing ? world.Map?.Seats.Of(c.Id) : null;
-                var outdoor = battle == null ? world.Outdoor : null;
+                var outdoor = battle == null ? world.Outdoor?.WorkOf(c.Id) : null;
+                var terrain = battle == null && world.TerrainWork?.Worker == c.Id ? world.TerrainWork : null;
+                bool terrainWork = terrain?.Stage == TerrainWorkStage.Working;
                 bool gathering = outdoor?.IsWorking(c) == true;
-                bool carryingResources = outdoor?.IsReturning(c.Id) == true;
-                if (gathering) f.Facing = World3dPlan.ToWorld(outdoor.Resource.X, outdoor.Resource.Y) - feet;
+                bool carryingResources = outdoor?.Returning == true;
+                bool performing = life && !walking && c.Action is { Completed: false, Performing: true };
+                bool dining = performing && c.Activity == Activity.Eating && seat?.Furniture == "table"
+                    && world.Economy?.CanEat(world, c) == true;
+                f.Pot = performing && c.JobId == "cook" && c.Activity == Activity.Working && seat?.Furniture == "stove"
+                    ? Landscape?.CookingPot(seat.FurnitureIndex) : null;
+                int table = dining ? seat.FurnitureIndex : -1;
+                if (f.Table != table || (dining && f.Bowl == null))
+                {
+                    if (f.Bowl != null) Destroy(f.Bowl);
+                    f.Table = table;
+                    f.Bowl = dining ? Landscape?.ServeBowl(table, feet) : null;
+                }
+                f.SpeakingAtTable = dining && Speaking?.Invoke(c.Id) == true;
+                if (f.Pot != null) f.Facing = f.Pot.position - feet;
+                else if (dining) f.Facing = World3dPlan.ToWorld(seat.Facing.X, seat.Facing.Y);
+                else if (deck.HasValue) f.Facing = Landscape.RegionalBoatHeading;
+                else if (terrainWork && Landscape != null) f.Facing = -Landscape.RegionalApproach;
+                else if (gathering) f.Facing = World3dPlan.ToWorld(outdoor.Resource.X, outdoor.Resource.Y) - feet;
                 else if (partner != null && partner.Root.gameObject.activeSelf && (partner.Root.position - feet).sqrMagnitude > 1e-4f) f.Facing = partner.Root.position - feet;
                 else if (walking) f.Facing = move;
                 else if (battle == null && c.Action?.Errand != null && c.Action.ErrandUntil >= 0) // 걸이 앞에서 손을 뻗는 동안 걸이를 본다(20.3 1b단계)
@@ -139,9 +174,16 @@ namespace Talehold.View.Main3D
                     motion = life ? Main3DPlan.ResidentLifeMotion(state, _data.Motions, _ => true)
                         : MotionPlan.Choose(state, _data.Motions, _ => true);
                 }
-                if (gathering) motion = outdoor.Kind == "tree" ? "outdoor_chop" : "outdoor_mine";
+                if (dining) motion = "eat";
+                if (f.Pot != null) motion = "stir";
+                if (gathering) motion = outdoor.Kind == OutdoorGathering.FruitKind ? "reach" : outdoor.Kind == "tree" ? "outdoor_chop" : "outdoor_mine";
                 else if (carryingResources && walking) motion = outdoor.Kind == "rock" ? "outdoor_stone_load" : "carry";
                 else if (carryingResources) motion = "idle";
+                if (deck.HasValue) motion = "sit";
+                else if (terrainWork && terrain.Current == TerrainJob.MineCave) motion = "outdoor_mine";
+                else if (terrainWork && (terrain.Current == TerrainJob.BuildDock || terrain.Current == TerrainJob.ReinforceCave))
+                    motion = "build";
+                else if (terrain?.Load > 0 && walking) motion = "carry";
                 if (battle == null && motion == "practice" && c.Tool?.Item != "sword")
                     motion = "idle";
                 if (battle == null && motion == "harvest" && c.Action?.FarmTask.HasValue == true)
@@ -167,8 +209,13 @@ namespace Talehold.View.Main3D
                 }
                 // 손에 든 물건(20.3): 든 도구(1b단계)가 먼저, 없으면 동작 규칙. 바뀔 때만 바꿔 단다
                 Main3DConfig.HeldItem held = null;
-                if (gathering) held = _cfg.HeldOf(motion);
-                else if (carryingResources) held = outdoor.Kind == "rock" ? _cfg.HeldOf("outdoor_stone_load") : _cfg.HeldOfItem(ItemIds.Material);
+                if (dining) held = _cfg.HeldOf("table_spoon");
+                else if (deck.HasValue) held = null;
+                else if (terrainWork || gathering) held = _cfg.HeldOf(motion);
+                else if (terrain?.Load > 0) held = terrain.Current == TerrainJob.MineCave
+                    ? _cfg.HeldOf("outdoor_stone_load") : _cfg.HeldOf(motion) ?? _cfg.HeldOfItem(ItemIds.Material);
+                else if (carryingResources) held = outdoor.Kind == "rock" ? _cfg.HeldOf("outdoor_stone_load")
+                    : _cfg.HeldOfItem(outdoor.Kind == OutdoorGathering.FruitKind ? ItemIds.Food : ItemIds.Material);
                 else if (battle == null)
                     held = (c.Action?.Performing == true ? _cfg.HeldOf(motion) : null)
                         ?? _cfg.HeldOfItem(c.Tool?.Item) ?? _cfg.HeldOfItem(c.Carrying?.Item)
@@ -191,9 +238,81 @@ namespace Talehold.View.Main3D
         {
             foreach (var f in _figures)
             {
+                if (f.Root.gameObject.activeSelf && (f.Pot != null || f.Bowl != null))
+                    PoseMeal(f);
                 if (f.Bed.HasValue && f.Root.gameObject.activeSelf) FitToBed(f);
                 if (f.Held != null && f.HeldRule != null && f.HeldRule.Aims) HeldItems.Aim(f.Held, f.Animator, f.HeldRule);
             }
+        }
+
+        // Reach in world space so the same motion fits different arm lengths, seats and stove placements.
+        static void PoseMeal(Figure f)
+        {
+            if (!f.Animator.isHuman) return;
+            var upper = HeldItems.Bone(f.Animator, HumanBodyBones.RightUpperArm);
+            var elbow = HeldItems.Bone(f.Animator, HumanBodyBones.RightLowerArm);
+            var hand = HeldItems.Bone(f.Animator, HumanBodyBones.RightHand);
+            var head = HeldItems.Bone(f.Animator, HumanBodyBones.Head);
+            if (upper == null || elbow == null || hand == null || head == null) return;
+            var root = f.Root;
+            float seconds = Time.time + f.Character.Id.Value * 0.31f;
+            Vector3 tip, wrist;
+            if (f.Pot != null)
+            {
+                float angle = seconds * 2.8f;
+                tip = f.Pot.position + (root.right * Mathf.Cos(angle) + root.forward * Mathf.Sin(angle)) * 0.12f;
+                wrist = tip + Vector3.up * 0.35f - root.forward * 0.16f + root.right * 0.06f;
+            }
+            else
+            {
+                var dish = f.Bowl.transform.position + Vector3.up * 0.12f;
+                var mouth = head.position + (root.forward * 0.09f - Vector3.up * 0.01f) * f.Height;
+                float phase = Mathf.Repeat(seconds / 3.2f, 1f);
+                float bite = f.SpeakingAtTable ? 0f : Mathf.SmoothStep(0f, 1f,
+                    Mathf.Clamp01((0.40f - Mathf.Abs(phase - 0.5f)) / 0.29f));
+                tip = Vector3.Lerp(dish, mouth, bite);
+                wrist = tip + root.right * 0.10f - root.forward * 0.08f;
+                var left = HeldItems.Bone(f.Animator, HumanBodyBones.LeftHand);
+                var arm = HeldItems.Bone(f.Animator, HumanBodyBones.LeftUpperArm);
+                var forearm = HeldItems.Bone(f.Animator, HumanBodyBones.LeftLowerArm);
+                if (left != null && arm != null && forearm != null)
+                {
+                    var target = f.SpeakingAtTable
+                        ? arm.position + root.forward * (0.18f * f.Height) - root.right * 0.12f
+                          + Vector3.up * (0.05f * Mathf.Sin(seconds * 4f))
+                        : arm.position + (root.forward * 0.12f - Vector3.up * 0.23f) * f.Height;
+                    Reach(arm, forearm, left, target, -root.right);
+                }
+            }
+            Reach(upper, elbow, hand, wrist, root.right - Vector3.up);
+            if (f.Held != null)
+            {
+                var grip = f.Held.GetComponent<HeldGrip>();
+                if (grip != null)
+                {
+                    var tool = f.Held.transform;
+                    var pivot = tool.TransformPoint(grip.Local);
+                    var axis = tool.TransformVector(grip.Spout - grip.Local);
+                    tool.rotation = Quaternion.FromToRotation(axis, tip - pivot) * tool.rotation;
+                    tool.position += pivot - tool.TransformPoint(grip.Local);
+                }
+            }
+        }
+
+        static void Reach(Transform shoulder, Transform elbow, Transform hand, Vector3 target, Vector3 pole)
+        {
+            float upper = Vector3.Distance(shoulder.position, elbow.position);
+            float lower = Vector3.Distance(elbow.position, hand.position);
+            var delta = target - shoulder.position;
+            if (upper < 0.001f || lower < 0.001f || delta.sqrMagnitude < 0.000001f) return;
+            var axis = delta.normalized;
+            float distance = Mathf.Clamp(delta.magnitude, Mathf.Abs(upper - lower) + 0.0001f, upper + lower - 0.0001f);
+            float along = (upper * upper - lower * lower + distance * distance) / (2f * distance);
+            var bend = Vector3.ProjectOnPlane(pole, axis).normalized;
+            var fore = axis * along + bend * Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along));
+            shoulder.rotation = Quaternion.FromToRotation(elbow.position - shoulder.position, fore) * shoulder.rotation;
+            elbow.rotation = Quaternion.FromToRotation(hand.position - elbow.position,
+                shoulder.position + axis * distance - elbow.position) * elbow.rotation;
         }
 
         /// <summary>

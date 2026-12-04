@@ -1,6 +1,6 @@
 {
   "treeClearMaterial": 2,
-  "outdoorGathering": { "chopMinutes": 30, "mineMinutes": 45 },
+  "outdoorGathering": { "chopMinutes": 30, "fruitMinutes": 20, "fruitYield": 4, "fruitTreeEvery": 6, "fruitMarketTarget": 8, "mineMinutes": 45, "soundTimberChance": 0.12, "rockHerbChance": 0.18, "contractDistancePerSilver": 40 },
   "timberSearch": {
     "minutes": 60, "chance": 0.35, "foodBonus": 6, "materialBonus": 3,
     "herbs": {
@@ -20,6 +20,7 @@
     "minEfficiency": 0.25,
     "proximityCapTiles": 12,
     "proximityWeight": 0.8,
+    "tillFallowBonus": 10,
     "plantQuickBase": 26,
     "plantQuickGrowthMinutesPerPoint": 36,
     "plantYieldWeight": 0.75,
@@ -40,7 +41,7 @@
     { "id": "turnip", "plantFromDay": 1, "plantThroughDay": 90, "lastGrowingDay": 91, "growthMinutes": 360, "moistMinutes": 200, "yield": 12, "startSeeds": 8, "returnSeeds": 2 },
     { "id": "barley", "plantFromDay": 1, "plantThroughDay": 74, "lastGrowingDay": 78, "growthMinutes": 840, "moistMinutes": 360, "yield": 26, "startSeeds": 6, "returnSeeds": 2 }
   ],
-  "prices": { "food": 2, "material": 3, "meal": 4, "drink": 4, "gift": 6, "gearDelivery": 12 },
+  "prices": { "food": 2, "fruit": 2, "material": 3, "meal": 4, "drink": 4, "gift": 6, "gearDelivery": 12 },
   "foodShortageMarkupMax": 1.0,
   "targetFoodStockDays": 2,
   "foodSurplusStartMultiple": 3,
@@ -62,7 +63,7 @@
   "arrearsPaidMoodFactor": "arrears_paid",
   "broke": { "hungerBelow": 30, "importance": 3, "escalateDays": 3, "endHours": 12, "endImportance": 2 },
   "jobChange": { "adaptHours": 24, "adaptProductionFactor": 0.7, "churnDays": 3, "churnMoodFactor": "job_churn" },
-  "stalls": { "place": "market", "items": ["food", "material"], "chooseHour": 16, "eveningFrom": 16, "eveningTo": 21, "shopInputHours": 3 },
+  "stalls": { "place": "market", "items": ["food", "material", "fruit"], "chooseHour": 16, "eveningFrom": 16, "eveningTo": 21, "shopInputHours": 3 },
   "production": {
     "inputReserveDays": 1,
     "skillFactorBase": 0.5,

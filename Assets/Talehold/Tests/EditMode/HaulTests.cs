@@ -25,11 +25,103 @@ namespace Talehold.Tests
             var result = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
             Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
             _data = result.Data;
+            // These tests isolate the original material-hauling rules.
+            _data.Economy.OutdoorGathering.FruitTreeEvery = 0;
+            _data.Economy.OutdoorGathering.FruitMarketTarget = 0;
         }
 
         static World NewWorld() => ClassicRun.Create(_data, 7UL, "first_winter", RunPhase.Life);
         static ActionDef Haul => _data.Actions.Find(a => a.Id == "L16_Haul");
         static int MarketFood(World w) => w.Economy.Market.Stock(ItemIds.Food);
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TimberContractPaysOnlyDeliveredWoodAndReplays(bool cancelSecondLoad)
+        {
+            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life,
+                options: new RunOptions { PrebuiltFacilities = new[] { "storehouse" } });
+            var area = w.Outdoor.Areas.First(a => w.Outdoor.RemainingTimberInArea(w, a.Id) >= 3);
+            int stock = w.Economy.Stockpile.Material;
+            const int quantity = 3, price = 10;
+            w.Enqueue(new PostTimberContractCommand(area.Id, quantity, price));
+            w.Tick();
+            var contract = w.Outdoor.Contract;
+            Assert.NotNull(contract);
+            Assert.AreEqual(quantity * price, contract.Escrow);
+            Assert.IsTrue(w.Economy.Conserved(w));
+            for (int i = 0; i < SimClock.MinutesPerDay && !contract.Worker.HasValue; i++) w.Tick();
+            Assert.IsTrue(contract.Worker.HasValue);
+            var firstWorkAction = w.Characters.Get(contract.Worker.Value).Action;
+            for (int i = 0; i < SimClock.MinutesPerDay && contract.Delivered == 0; i++) w.Tick();
+            Assert.Greater(contract.Delivered, 0);
+            Assert.AreEqual(TimberContractStatus.Accepted, contract.Status);
+            if (w.Outdoor.ContractTrip)
+                Assert.AreNotSame(firstWorkAction, w.Characters.Get(contract.Worker.Value).Action,
+                    "Another trip requires a fresh work decision.");
+            Assert.AreEqual(StateHasher.HashText(w), StateHasher.HashText(SaveBuilder.Load(_data, SaveBuilder.Build(w, _data))));
+            for (int i = 0; i < 2 * SimClock.MinutesPerDay && !(w.Outdoor.ContractTrip && w.Outdoor.Returning && contract.Delivered > 0); i++)
+                w.Tick();
+            Assert.IsTrue(w.Outdoor.ContractTrip && w.Outdoor.Returning);
+            Assert.AreEqual(MapScenery.TreeKind, w.Outdoor.Kind);
+            Assert.AreEqual(stock + contract.Delivered, w.Economy.Stockpile.Material);
+            Assert.AreEqual(contract.Remaining * price, contract.Escrow);
+            Assert.AreEqual(StateHasher.HashText(w), StateHasher.HashText(SaveBuilder.Load(_data, SaveBuilder.Build(w, _data))));
+            var worker = w.Characters.Get(contract.Worker.Value);
+            int purse = worker.Wallet.Balance, balance = w.Economy.Treasury.Balance;
+            int paid = contract.Delivered, escrow = contract.Escrow;
+            if (cancelSecondLoad) w.Enqueue(new CancelTimberContractCommand());
+            for (int i = 0; i < SimClock.MinutesPerDay && contract.Active; i++) w.Tick();
+            Assert.AreEqual(cancelSecondLoad ? TimberContractStatus.Cancelled : TimberContractStatus.Completed, contract.Status);
+            Assert.AreEqual(cancelSecondLoad ? paid : quantity, contract.Delivered);
+            Assert.AreEqual(stock + contract.Delivered, w.Economy.Stockpile.Material);
+            Assert.Zero(contract.Escrow);
+            Assert.IsTrue(w.Economy.Conserved(w));
+            if (cancelSecondLoad) Assert.AreEqual(balance + escrow, w.Economy.Treasury.Balance);
+            else Assert.AreEqual(purse + escrow, worker.Wallet.Balance);
+        }
+
+        [Test]
+        public void StoneCommissionMinesTheSelectedAreaAndPaysOnDelivery()
+        {
+            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life,
+                options: new RunOptions { PrebuiltFacilities = new[] { "storehouse" } });
+            var area = w.Outdoor.Areas.First(a => w.Outdoor.AvailableForContract(w, a.Id, MapScenery.RockKind) > 0);
+            w.Enqueue(new PostTimberContractCommand(area.Id, 1, 25, MapScenery.RockKind));
+            w.Tick();
+            var c = w.Outdoor.Contract;
+            Assert.AreEqual(MapScenery.RockKind, c.Kind);
+            bool mining = false;
+            for (int i = 0; i < 2 * SimClock.MinutesPerDay && c.Active; i++)
+            {
+                if (w.Outdoor.ContractTrip && w.Outdoor.Kind == MapScenery.RockKind) mining = true;
+                w.Tick();
+            }
+            Assert.IsTrue(mining);
+            Assert.AreEqual(TimberContractStatus.Completed, c.Status);
+            Assert.AreEqual(1, c.Delivered);
+            Assert.Zero(c.Escrow);
+            Assert.AreEqual(StateHasher.HashText(w), StateHasher.HashText(SaveBuilder.Load(_data, SaveBuilder.Build(w, _data))));
+        }
+
+        [Test]
+        public void UnattractiveTimberOfferCanBeWithdrawnWithoutPhantomGoods()
+        {
+            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life,
+                options: new RunOptions { PrebuiltFacilities = new[] { "storehouse" } });
+            var area = w.Outdoor.Areas.First(a => w.Outdoor.RemainingTimberInArea(w, a.Id) > 0);
+            int balance = w.Economy.Treasury.Balance, stock = w.Economy.Stockpile.Material;
+            w.Enqueue(new PostTimberContractCommand(area.Id, 1, 1));
+            w.Tick();
+            Assert.AreEqual(TimberContractStatus.Waiting, w.Outdoor.Contract.Status);
+            Assert.AreEqual("err.contract_price", w.Outdoor.ContractWaitingReason(w));
+            Assert.AreEqual(balance - 1, w.Economy.Treasury.Balance);
+            w.Enqueue(new CancelTimberContractCommand());
+            w.Enqueue(new CancelTimberContractCommand());
+            w.Tick();
+            Assert.AreEqual(balance, w.Economy.Treasury.Balance);
+            Assert.AreEqual(stock, w.Economy.Stockpile.Material);
+            Assert.IsTrue(w.Economy.Conserved(w));
+        }
 
         [TestCase("tree", false)]
         [TestCase("tree", true)]
@@ -48,8 +140,9 @@ namespace Talehold.Tests
             Assert.IsTrue(w.Outdoor.Worker.HasValue);
             var worker = w.Characters.Get(w.Outdoor.Worker.Value);
             var gate = w.Map.Def.GatePassage.Select(Tile.From).ToArray();
-            bool crossedGate = false, worked = false, returned = false;
-            for (int ticks = 0; ticks < SimClock.MinutesPerDay && w.Outdoor.Worker.HasValue; ticks++)
+            bool crossedGate = false, worked = false, returned = false, arrivedLoaded = false;
+            var home = OutdoorGathering.Dropoff(w).Value;
+            for (int ticks = 0; ticks < SimClock.MinutesPerDay && w.Outdoor.Trips.Count == 0; ticks++)
             {
                 w.Tick();
                 crossedGate |= gate.Contains(worker.Position);
@@ -58,9 +151,11 @@ namespace Talehold.Tests
                     worked = true;
                     Assert.IsTrue(OutdoorGathering.IsExterior(w.Map, worker.Position));
                 }
+                if (w.Outdoor.Trips.Count > 0) break;
                 if (!w.Outdoor.Returning) continue;
                 Assert.IsNull(w.Map.ResourceAt(target));
                 Assert.AreEqual(startingMaterial, w.Economy.Stockpile.Material);
+                arrivedLoaded |= worker.Position == home;
                 if (!returned)
                 {
                     var replay = SaveBuilder.Load(_data, SaveBuilder.Build(w, _data));
@@ -69,9 +164,97 @@ namespace Talehold.Tests
                 returned = true;
             }
             Assert.IsTrue(crossedGate && worked && returned);
-            Assert.IsFalse(w.Outdoor.Worker.HasValue);
-            Assert.AreEqual(startingMaterial + _data.Economy.ClearingMaterial(kind), w.Economy.Stockpile.Material);
-            Assert.AreEqual(hasStore ? HaulSystem.StoreOf(w).Value.tile : Tile.From(w.Map.Def.Workplaces["keep"][0]), worker.Position);
+            Assert.AreEqual(1, w.Outdoor.Trips.Count);
+            Assert.AreEqual(startingMaterial, w.Economy.Stockpile.Material);
+            Assert.AreEqual(_data.Economy.ClearingMaterial(kind), w.Economy.Market.Lots
+                .Single(l => l.Owner == worker.Id && l.Item == ItemIds.Material && l.DepositTick == w.Outdoor.Trips[0].DeliveredAt).Quantity);
+            Assert.IsTrue(arrivedLoaded, "the load physically reached its drop-off before delivery");
+        }
+
+        [Test]
+        public void AutonomousFruitGathererKeepsTreeStandingAndConsignsOnlyActualLoad()
+        {
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            var w = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life,
+                options: new RunOptions { PrebuiltFacilities = new[] { "storehouse" } });
+            Assert.Contains(ItemIds.Fruit, w.Outdoor.OrderableGoods(w).ToList());
+            Assert.IsTrue(w.Map.Def.Trees.Any(p => w.Outdoor.FruitAt(w, p.Tile) > 0));
+            GatheringWork trip = null;
+            for (int i = 0; i < SimClock.MinutesPerDay && trip == null; i++)
+            {
+                w.Tick();
+                trip = w.Outdoor.Active.FirstOrDefault(job => job.Kind == OutdoorGathering.FruitKind && job.Returning);
+            }
+            Assert.NotNull(trip, "a gatherer should choose fruit autonomously");
+            int initialFruit = data.Economy.OutdoorGathering.FruitYield;
+            Assert.Greater(trip.Load, 0);
+            Assert.LessOrEqual(trip.Load, w.Haul.Capacity(w, ItemIds.Fruit));
+            Assert.AreEqual(initialFruit - trip.Load, w.Outdoor.FruitAt(w, trip.Resource));
+            Assert.AreEqual(MapScenery.TreeKind, w.Map.ResourceAt(trip.Resource));
+            Assert.IsFalse(w.Map.ClearedResources.Contains(trip.Resource));
+            Assert.IsFalse(w.Economy.Market.Lots.Any(l => l.Owner == trip.Worker && l.Item == ItemIds.Fruit));
+            var replay = SaveBuilder.Load(data, SaveBuilder.Build(w, data));
+            Assert.AreEqual(StateHasher.HashText(w), StateHasher.HashText(replay));
+            bool deposited = false;
+            w.Log.Recorded += fact =>
+            {
+                if (fact.SubType == "OutdoorGatherConsigned" && fact.Actors.Contains(trip.Worker))
+                    deposited |= w.Economy.Market.Lots.Any(l => l.Item == ItemIds.Fruit && l.Owner == trip.Worker &&
+                        l.DepositTick == w.Clock.Tick && l.Quantity == trip.Load);
+            };
+            for (int i = 0; i < SimClock.MinutesPerDay && !deposited; i++) { w.Tick(); replay.Tick(); }
+            Assert.IsTrue(deposited, "fruit must physically arrive at the store before consignment");
+            Assert.IsTrue(w.Outdoor.Trips.Any(t => t.Item == ItemIds.Fruit && t.Amount == trip.Load));
+            Assert.AreEqual(MapScenery.TreeKind, w.Map.ResourceAt(trip.Resource));
+            Assert.AreEqual(StateHasher.HashText(w), StateHasher.HashText(replay));
+        }
+
+        [Test]
+        public void OrdinaryWorkGathersOutsideAndHonoursAnAreaChosenInTransit()
+        {
+            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life,
+                options: new RunOptions { PrebuiltFacilities = new[] { "storehouse" } });
+            for (int i = 0; i < SimClock.MinutesPerDay && !w.Outdoor.Returning; i++) w.Tick();
+            Assert.IsTrue(w.Outdoor.Returning, "ordinary work must produce an actual carried load");
+            Assert.IsNull(w.Map.ResourceAt(w.Outdoor.Resource));
+            var area = w.Outdoor.Areas.First(a => a.Id != w.Outdoor.AreaId && w.Outdoor.RemainingInArea(w, a.Id) > 0);
+            var owner = w.Outdoor.Worker.Value;
+            long changed = w.Clock.Tick;
+            int load = w.Outdoor.WorkOf(owner).Load;
+            int stockBefore = w.Economy.Stockpile.Material;
+            Assert.Greater(w.Outdoor.Active.Count(), 1);
+            var cutting = w.Outdoor.Active.Where(job => !job.Returning).ToArray();
+            Assert.AreEqual(cutting.Length, cutting.Select(job => job.Resource).Distinct().Count());
+            Assert.AreEqual(StateHasher.HashText(w), StateHasher.HashText(SaveBuilder.Load(_data, SaveBuilder.Build(w, _data))));
+            w.Enqueue(new SetGatherAreaCommand(area.Id));
+            w.Tick();
+            Assert.AreEqual(area.Id, w.Outdoor.PreferredArea);
+            for (int i = 0; i < 2 * SimClock.MinutesPerDay && !w.Outdoor.Trips.Any(t => t.DeliveredAt - t.Minutes > changed); i++) w.Tick();
+            Assert.IsTrue(w.Economy.Market.Lots.Any(lot => lot.Owner == owner && lot.Item == ItemIds.Material &&
+                lot.Quantity == load && lot.DepositTick >= changed));
+            Assert.AreEqual(stockBefore, w.Economy.Stockpile.Material);
+            var later = w.Outdoor.Trips.Where(t => t.DeliveredAt - t.Minutes > changed).ToArray();
+            Assert.IsNotEmpty(later);
+            Assert.IsTrue(later.All(t => t.AreaId == area.Id && t.InboundTiles > 0));
+            Assert.AreEqual(StateHasher.HashText(w), StateHasher.HashText(SaveBuilder.Load(_data, SaveBuilder.Build(w, _data))));
+        }
+
+        [TestCase("tree", 30, 63)]
+        [TestCase("rock", 36, 62)]
+        public void FindsEnterUsableStockWithTheDelivery(string kind, int x, int y)
+        {
+            var data = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data")).Data;
+            data.Economy.OutdoorGathering.FruitTreeEvery = 0;
+            data.Economy.OutdoorGathering.FruitMarketTarget = 0;
+            data.Economy.OutdoorGathering.SoundTimberChance = data.Economy.OutdoorGathering.RockHerbChance = 1;
+            var w = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life,
+                options: new RunOptions { PrebuiltFacilities = new[] { "storehouse" } });
+            w.Enqueue(new OrderOutdoorGatherCommand(new Tile(x, y)));
+            for (int i = 0; i < SimClock.MinutesPerDay && !w.Outdoor.Returning; i++) w.Tick();
+            Assert.IsTrue(w.Outdoor.Returning);
+            Assert.AreEqual(0, w.Timber.Stock + w.Timber.HerbStock);
+            for (int i = 0; i < SimClock.MinutesPerDay && w.Outdoor.Trips.Count == 0; i++) w.Tick();
+            Assert.AreEqual(1, kind == MapScenery.TreeKind ? w.Timber.Stock : w.Timber.HerbStock);
         }
 
         [TestCase(0f)]
@@ -125,6 +308,8 @@ namespace Talehold.Tests
             var loaded = DataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Data"));
             Assert.IsTrue(loaded.IsValid);
             var data = loaded.Data;
+            data.Economy.OutdoorGathering.RockHerbChance = 0;
+            data.Economy.OutdoorGathering.SoundTimberChance = 0;
             var herbs = data.Economy.TimberSearch.Herbs;
             herbs.Chance = 1f;
             var w = NewRun.Create(data, 41UL, "first_winter", RunPhase.Life,

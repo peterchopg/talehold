@@ -61,7 +61,7 @@ namespace Talehold.Sim.Economy
                 if (c.Status != CharacterStatus.Active) continue;
                 var job = OutputJob(world, c);
                 if (job == null) continue;
-                if (searching == c.Id || world.Outdoor?.Worker == c.Id) continue;
+                if (searching == c.Id || world.Outdoor?.WorkOf(c.Id) != null || world.TerrainWork?.Worker == c.Id) continue;
 
                 int testTicks = world.Options.TestWorkTicks;
                 if (testTicks > 0 && c.Activity == Activity.Working && !c.Move.Moving)
@@ -85,6 +85,7 @@ namespace Talehold.Sim.Economy
         public JobDef OutputJob(World world, Character c)
         {
             if (!_jobs.TryGetValue(c.JobId ?? JobKinds.None, out var job) || job.Output == null || job.Output.RequiresOrder) return null;
+            if (world.Outdoor != null && job.SearchesTimber) return null;
             if (world.Farm != null && job.Workplace == world.Farm.Place) return null;
             return world.Map?.Facilities.Pending(job.Workplace)?.IsMove == true ? null : job;
         }
@@ -94,7 +95,7 @@ namespace Talehold.Sim.Economy
             _crew.Clear();
             foreach (var c in world.Characters.Present())
             {
-                if (!Working(c)) continue;
+                if (!Working(c) || world.TerrainWork?.Worker == c.Id) continue;
                 string job = c.JobId ?? JobKinds.None;
                 _crew.TryGetValue(job, out int n);
                 _crew[job] = n + 1;
@@ -160,11 +161,11 @@ namespace Talehold.Sim.Economy
         {
             var o = job.Output;
             var econ = world.Economy;
-            if (o.StockCap > 0 && econ.Market.Stock(o.Item) >= o.StockCap) return "hud.work.stock_full";
+            if (o.StockCap > 0 && econ.SalesCounter(o.Item).Stock(o.Item) >= o.StockCap) return "hud.work.stock_full";
             if (o.Input == null || (int)Math.Floor(c.InputCredit / o.InputPerOutput + 1e-4f) > 0) return null;
             int need = (int)Math.Ceiling(o.InputPerOutput - c.InputCredit - 1e-4f);
-            if (econ.Market.Stock(o.Input) < need) return "hud.work.input_short";
-            return AffordableInput(world, c, o, _p.InputReserveDays, _mealsPerDay) < need ? "hud.work.input_money" : null;
+            if (econ.Market.Stock(o.Input) + (o.AlternateInput == null ? 0 : econ.Market.Stock(o.AlternateInput)) < need) return "hud.work.input_short";
+            return PlanIngredients(world, c, o, need, _p.InputReserveDays, _mealsPerDay, false) < need ? "hud.work.input_money" : null;
         }
 
         public float SeasonFactor(int day)
@@ -181,7 +182,7 @@ namespace Talehold.Sim.Economy
             var econ = world.Economy;
             int units = (int)Math.Floor(c.ProductionProgress);
 
-            if (o.StockCap > 0) units = Math.Min(units, Math.Max(0, o.StockCap - econ.Market.Stock(o.Item)));
+            if (o.StockCap > 0) units = Math.Min(units, Math.Max(0, o.StockCap - econ.SalesCounter(o.Item).Stock(o.Item)));
 
             if (o.Input != null && units > 0)
             {
@@ -194,25 +195,36 @@ namespace Talehold.Sim.Economy
 
             if (units <= 0) return; // 진행도는 남겨 두고 다음 구간에 다시 시도
             c.ProductionProgress -= units;
-            econ.Market.Deposit(world, c.Id, o.Item, units);
+            econ.SalesCounter(o.Item).Deposit(world, c.Id, o.Item, units);
             world.Raise(new ProductionDeposited(c.Id, job.Workplace, o.Item, c.Position));
         }
 
         /// <summary>생활비를 남기고(13.5: 지갑 − 하루 생활비 × reserveDays) 살 수 있는 재료 수.</summary>
-        static int AffordableInput(World world, Character c, JobOutputDef o, float reserveDays, int mealsPerDay)
+        static int PlanIngredients(World world, Character c, JobOutputDef output, int wanted, float reserveDays, int mealsPerDay, bool buy)
         {
-            var econ = world.Economy;
-            int reserve = (int)Math.Ceiling(reserveDays * mealsPerDay * econ.Price(world, ItemIds.Meal));
-            int price = Math.Max(1, econ.Price(world, o.Input));
-            return Math.Max(0, (c.Wallet.Balance - reserve) / price);
+            var eco = world.Economy;
+            int reserve = (int)Math.Ceiling(reserveDays * mealsPerDay * eco.Price(world, ItemIds.Meal));
+            int budget = Math.Max(0, c.Wallet.Balance - reserve);
+            int filled = 0;
+            void Take(string item)
+            {
+                if (item == null || filled >= wanted || eco.Market.Stock(item) == 0) return;
+                int price = eco.Price(world, item);
+                int count = Math.Min(wanted - filled, Math.Min(eco.Market.Stock(item), budget / price));
+                if (buy && count > 0) count = eco.Buy(world, c.Wallet, item, count).Quantity;
+                filled += count;
+                budget -= price * count;
+            }
+            // Use the cheaper ingredient first. At the same price, cook with fresh fruit.
+            bool fruitFirst = output.AlternateInput != null && eco.Price(world, output.AlternateInput) <= eco.Price(world, output.Input);
+            Take(fruitFirst ? output.AlternateInput : output.Input);
+            Take(fruitFirst ? output.Input : output.AlternateInput);
+            return filled;
         }
 
-        /// <summary>재료를 need만큼(올림, 생활비 남김) 자기 지갑으로 사서 재료 몫에 더한다. 산 수를 돌려준다.</summary>
         static int BuyInput(World world, Character c, JobOutputDef o, float need, float reserveDays, int mealsPerDay)
         {
-            int want = Math.Min((int)Math.Ceiling(need - 1e-4f), AffordableInput(world, c, o, reserveDays, mealsPerDay));
-            if (want <= 0) return 0;
-            int bought = world.Economy.Buy(world, c.Wallet, o.Input, want).Quantity;
+            int bought = PlanIngredients(world, c, o, (int)Math.Ceiling(need - 1e-4f), reserveDays, mealsPerDay, true);
             c.InputCredit += bought;
             return bought;
         }
@@ -234,9 +246,8 @@ namespace Talehold.Sim.Economy
             var econ = world.Economy;
             if (o == null || econ == null) return false;
             if (c.InputCredit >= o.PerHour * o.InputPerOutput) return false;
-            if (o.StockCap > 0 && econ.Market.Stock(o.Item) >= o.StockCap) return false;
-            if (econ.Market.Stock(o.Input) <= 0) return false;
-            return AffordableInput(world, c, o, data.Economy.Production.InputReserveDays, data.Economy.MealsPerDay) >= 1;
+            if (o.StockCap > 0 && econ.SalesCounter(o.Item).Stock(o.Item) >= o.StockCap) return false;
+            return PlanIngredients(world, c, o, 1, data.Economy.Production.InputReserveDays, data.Economy.MealsPerDay, false) > 0;
         }
 
         /// <summary>
@@ -248,7 +259,7 @@ namespace Talehold.Sim.Economy
             var o = InputJob(data, c);
             if (o == null || world.Economy == null) return 0;
             float units = o.PerHour * data.Economy.Stalls.ShopInputHours;
-            if (o.StockCap > 0) units = Math.Min(units, Math.Max(0, o.StockCap - world.Economy.Market.Stock(o.Item)));
+            if (o.StockCap > 0) units = Math.Min(units, Math.Max(0, o.StockCap - world.Economy.SalesCounter(o.Item).Stock(o.Item)));
             float need = units * o.InputPerOutput - c.InputCredit;
             return need > 0f ? BuyInput(world, c, o, need, data.Economy.Production.InputReserveDays, data.Economy.MealsPerDay) : 0;
         }

@@ -36,7 +36,7 @@ namespace Talehold.Tests
         {
             var f = NewWorld().Map.Facilities;
             Assert.AreEqual(1, f.JobCapacity(_data, "smith"), "대장간 Lv1 대장장이 1");
-            Assert.AreEqual(4, f.JobCapacity(_data, "farmer"), "밭 Lv1 농부 4 (고랑 하나에 한 명)");
+            Assert.AreEqual(4, f.JobCapacity(_data, "farmer"), "밭 Lv1 농부 4 (시설 정원과 고랑 수는 별개)");
             Assert.IsNull(f.JobCapacity(_data, "soldier"), "훈련소 Lv1에 정원이 없으면 제한 없음");
             Assert.AreEqual(1, f.Find("smithy").Level);
         }

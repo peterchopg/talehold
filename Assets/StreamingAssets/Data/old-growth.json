@@ -1,0 +1,86 @@
+{
+  "map": "first_winter",
+  "campaigns": ["demo", "first_winter"],
+  "size": [64, 80],
+  "workClearRadius": 3,
+  "trailClearRadius": 1,
+  "builtFacilities": ["storehouse", "farm"],
+  "foodSources": ["market", "farm"],
+  "workOffsets": [[0, 0], [-1, 0], [1, 0], [0, 1]],
+  "fallback": "fern",
+  "strings": {
+    "ko": {
+      "front.setup.terrain.old_growth": "고목림",
+      "front.setup.terrain.fixed": "기존 요새",
+      "front.setup.terrain.title": "고목림 영지 지도",
+      "front.setup.terrain.key": "■ 창고    ◆ 성문    ▧ 약초 군락",
+      "front.setup.terrain.distance": "{0} · 왕복 {1}칸 · 통행 가능",
+      "front.setup.terrain.blocked": "{0} · 왕복 통행 불가",
+      "front.setup.terrain.summary": "{0}에서의 운반 거리가 짧습니다. {1}까지는 왕복 {2}칸 더 걷습니다.",
+      "front.setup.terrain.equal": "두 벌목지의 창고 왕복 거리가 같습니다.",
+      "err.outdoor_empty": "이 벌목 구역에 남은 자재가 없습니다.",
+      "scenery.outdoor_herb_risk": "이 나무를 베면 같은 칸의 약초 자리가 사라집니다.",
+      "log.economy.OutdoorSoundTimber": "{0}이(가) 운반한 나무에서 운반구 보강에 쓸 곧은 목재를 골라냈다.",
+    "log.economy.OutdoorRockHerb": "{0}이(가) 채석 중 바위틈에서 찾은 약초를 자재와 함께 입고했다.",
+    "outdoor.area.fringe": "숲 가장자리",
+    "outdoor.area.west": "성문 서쪽 외곽",
+    "outdoor.area.east": "성문 동쪽 외곽",
+    "outdoor.order_area": "이 구역 채집",
+    "outdoor.preferred": "지정 구역",
+    "outdoor.mixed": "나무·돌 탐색",
+    "log.economy.OutdoorGatherShiftStarted": "{0}이(가) 성밖으로 {1} 채집을 나섰다.",
+    "outdoor.area.near": "가까운 숲",
+      "outdoor.area.deep": "깊은 숲",
+      "outdoor.area_stock": "{0} · 남은 자재 {1} · {2}",
+      "outdoor.area_active": "채집·운반 중",
+      "outdoor.herb_risk": "벌목하면 약초 자리 {0}곳 소실",
+      "outdoor.herb_safe": "약초 자리 영향 없음",
+      "log.economy.OutdoorGatherCollected": "{0}이 그루터기에 남은 자재 {2}개를 거뒀다.",
+      "log.economy.OutdoorGatherHerbsLost": "{0}이 벤 나무와 같은 칸의 약초 자리가 사라졌다."
+    }
+  },
+  "variants": [
+    {
+      "id": "fern",
+      "openWall": [[8, 60, 7, 1], [51, 60, 5, 1]],
+      "wall": [[7, 53, 9, 1], [7, 54, 1, 6], [15, 54, 1, 6],
+               [50, 57, 7, 1], [50, 58, 1, 2], [56, 58, 1, 2]],
+      "trail": [[[32,60],[32,65],[41,65],[41,66]],
+                [[32,65],[32,70],[15,70],[15,73]]],
+      "herbs": [[42,66],[41,68],[40,66]],
+      "ridge": [[23,64],[22,65],[22,66],[21,67],[20,67],[20,68],[19,68],[18,69]],
+      "areas": [
+        {"id":"near","access":[41,66],"trees":[[42,66],[41,68],[43,68],[44,66]]},
+        {"id":"deep","access":[15,73],"trees":[[14,73],[15,75],[12,72],[12,75],[17,74]]}
+      ]
+    },
+    {
+      "id": "moss",
+      "openWall": [[8, 60, 8, 1], [52, 60, 4, 1]],
+      "wall": [[7, 52, 10, 1], [7, 53, 1, 7], [16, 53, 1, 7],
+               [51, 56, 6, 1], [51, 57, 1, 3], [56, 57, 1, 3]],
+      "trail": [[[32,60],[32,64],[40,64],[40,65]],
+                [[32,64],[32,71],[12,71],[12,73]]],
+      "herbs": [[41,65],[39,65],[38,66]],
+      "ridge": [[24,64],[23,65],[22,66],[21,67],[20,68],[19,69],[18,69],[17,70],[16,70]],
+      "areas": [
+        {"id":"near","access":[40,65],"trees":[[41,65],[40,67],[43,66],[42,68]]},
+        {"id":"deep","access":[12,73],"trees":[[11,73],[12,75],[9,72],[9,75],[14,74]]}
+      ]
+    },
+    {
+      "id": "bracken",
+      "openWall": [[9, 60, 6, 1], [52, 60, 5, 1]],
+      "wall": [[8, 54, 8, 1], [8, 55, 1, 5], [15, 55, 1, 5],
+               [51, 57, 7, 1], [51, 58, 1, 2], [57, 58, 1, 2]],
+      "trail": [[[32,60],[32,66],[44,66],[44,67]],
+                [[32,66],[32,72],[17,72],[17,75]]],
+      "herbs": [[45,67],[44,69],[46,69],[43,67]],
+      "ridge": [[26,65],[25,66],[24,67],[23,68],[22,69],[21,69],[20,70],[19,70],[18,71],[17,71]],
+      "areas": [
+        {"id":"near","access":[44,67],"trees":[[45,67],[44,69],[46,69],[47,67]]},
+        {"id":"deep","access":[17,75],"trees":[[16,75],[17,77],[14,74],[14,77],[19,76]]}
+      ]
+    }
+  ]
+}

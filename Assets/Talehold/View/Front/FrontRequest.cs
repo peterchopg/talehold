@@ -13,6 +13,8 @@ namespace Talehold.View.Front
             public string CampaignId;
             public ulong Seed;
             public string LordName;
+            public bool? GenerateOldGrowth;
+            public string TerrainChoice;
             public List<int> Rerolls = new List<int>();
         }
 

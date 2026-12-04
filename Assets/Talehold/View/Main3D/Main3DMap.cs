@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
+using Talehold.Sim.Core;
 using Talehold.View.World3D;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -12,7 +13,7 @@ namespace Talehold.View.Main3D
     /// 맵 정의 → 칠한 디오라마(09 9.0.12 표): 섞임 지도 지형, 숲 띠, 성벽·탑, 시설 외관, 소품.
     /// 시설이 바뀌면 Rebuild로 건물·소품만 다시 놓는다(지형은 그대로).
     /// </summary>
-    public sealed class Main3DMap : MonoBehaviour
+    public sealed partial class Main3DMap : MonoBehaviour
     {
         Main3DArt _art;
         Main3DConfig _cfg;
@@ -56,22 +57,42 @@ namespace Talehold.View.Main3D
         }
         MapScenery.Layout _groundLayout;
         TerrainData _runtimeTerrainData;
+        Terrain _borrowedTerrain;
+        TerrainData _borrowedTerrainData;
 
         const float WallHeight = 2.4f, TowerHeight = 4.0f, BuildingHeight = 3.8f, AlphaPerTile = 4f;
 
         /// <param name="baked">에디터 도구가 장면에 구워 둔 지형(같은 맵이면 그대로 쓴다). 빌드에서는 장면에 지형이 있어야 지형 셰이더가 빠지지 않는다.</param>
-        public void Build(MapDef map, PlaceholderArtBalance art, World3dBalance w3, Main3DArt look, Main3DConfig cfg, Main3DCamera cam, Terrain baked = null)
+        public void Build(MapDef map, PlaceholderArtBalance art, World3dBalance w3, Main3DArt look, Main3DConfig cfg, Main3DCamera cam, Terrain baked = null, World world = null)
         {
             _art = look; _cfg = cfg; _cam = cam;
             _wallKinds = new HashSet<string>(art?.Props?.WallKinds ?? new List<string>()); // 울타리 종류 (15 울타리)
-            var layout = MapScenery.Analyze(map, art);
+            Rebuild(map, art, w3, baked, world);
+        }
+
+        void BuildStatic(MapDef map, MapScenery.Layout layout, Terrain baked)
+        {
+            if (_static != null)
+            {
+                _cam.NightSwaps.RemoveAll(s => s.r == null || s.r.transform.IsChildOf(_static));
+                _static.gameObject.SetActive(false);
+                Main3DPlan.Kill(_static.gameObject);
+                ReleaseTerrain();
+            }
             _static = new GameObject("Static").transform; _static.SetParent(transform, false);
-            if (baked != null) baked.gameObject.SetActive(true);
-            _terrain = baked != null ? baked : CreateTerrain(map, layout, look, cfg, _static, null);
+            if (baked != null && (map.OldGrowth != null || map.Terrain != null))
+            {
+                baked.gameObject.SetActive(false);
+                baked = null;
+            }
+            _terrain = baked != null ? baked : CreateTerrain(map, layout, _art, _cfg, _static, null);
             if (baked != null)
             {
-                _runtimeTerrainData = Instantiate(baked.terrainData);
+                _borrowedTerrain = baked;
+                _borrowedTerrainData = baked.terrainData;
+                _runtimeTerrainData = Instantiate(_borrowedTerrainData);
                 _terrain.terrainData = _runtimeTerrainData;
+                baked.gameObject.SetActive(true);
             }
             else
             {
@@ -79,8 +100,10 @@ namespace Talehold.View.Main3D
                 _groundLayout = layout;
             }
             BuildForest(map);
-            BuildWalls(map, layout);
-            Rebuild(map, art, w3);
+            var gatePiers = map.OldGrowth == null ? null : BuildOldGrowthGate(map, layout);
+            BuildWalls(map, layout, gatePiers);
+            if (map.OldGrowth != null) BuildOldGrowthLandscape(map, layout);
+            BuildRegionalScenery(map);
         }
 
         // ───────── 공사 표시 (09 9.0.6 공사) ─────────
@@ -182,10 +205,15 @@ namespace Talehold.View.Main3D
         static bool IsRoofPart(string name) =>
             name == "Roof" || name == "RoofAnnex" || name == "RoofTrim" || name == "FlatRoof" || name == "Parapet" || name == "Towers";
 
-        public void Rebuild(MapDef map, PlaceholderArtBalance art, World3dBalance w3)
+        public void Rebuild(MapDef map, PlaceholderArtBalance art, World3dBalance w3, Terrain baked = null, World world = null)
         {
             _constructionKey = int.MinValue; // 맵을 다시 그리면 공사 층도 다시
-            if (_dynamic != null) { _cam.NightSwaps.RemoveAll(s => s.r == null || s.r.transform.IsChildOf(_dynamic)); Main3DPlan.Kill(_dynamic.gameObject); }
+            if (_dynamic != null)
+            {
+                _cam.NightSwaps.RemoveAll(s => s.r == null || s.r.transform.IsChildOf(_dynamic));
+                _dynamic.gameObject.SetActive(false);
+                Main3DPlan.Kill(_dynamic.gameObject);
+            }
             _dynamic = new GameObject("Facilities").transform; _dynamic.SetParent(transform, false);
             _places.Clear();
             _interiors.Clear();
@@ -195,15 +223,26 @@ namespace Talehold.View.Main3D
             _facadeObjects.Clear();
             _modular.Clear();
             Doors.Clear();
-            _mapDef = map;
             var layout = MapScenery.Analyze(map, art);
+            if (world != null && map.OldGrowth != null) FollowOldGrowthHaulRoutes(world, layout);
+            bool newStage = _mapDef == null || _mapDef.Id != map.Id || _mapDef.Grid.Width != map.Grid.Width ||
+                _mapDef.Grid.Height != map.Grid.Height || !ReferenceEquals(_mapDef.OldGrowth, map.OldGrowth) ||
+                !ReferenceEquals(_mapDef.Terrain, map.Terrain);
+            _mapDef = map;
+            if (newStage) BuildStatic(map, layout, baked);
             RefreshGround(map, layout);
             foreach (var b in World3dPlan.Blocks(map, layout, w3).Where(b => b.Building))
                 PlaceBuilding(b);
-            PlaceProps(map, layout);
+            PlaceProps(map, layout, world);
+            BuildOldGrowthScenery(map);
             PlaceShells(map);
             PlaceFurniture(map);
             PlaceDressing(map);
+            // Open-air stalls have a facility plot but no building shell to register for picking.
+            string marketId = world?.Economy?.Def.Stalls.Place;
+            var market = marketId == null ? null : world.Map.Facilities.Find(marketId);
+            if (market != null && market.Level > 0 && market.Def.Plot is { Length: 4 } plot)
+                _places.Add((marketId, new RectInt(plot[0] + market.Offset.X, plot[1] + market.Offset.Y, plot[2], plot[3])));
         }
 
         /// <summary>실내 꾸밈(09 9.0.6, View 전용): 건물마다 의자·깔개·소품을 실내 묶음에 넣는다(열릴 때만 보인다).</summary>
@@ -275,21 +314,25 @@ namespace Talehold.View.Main3D
             int W = map.Grid.Width, H = map.Grid.Height, m = _cfg.forestMargin;
             int tw = W + 2 * m, th = H + 2 * m;
             int res = Mathf.NextPowerOfTwo(Mathf.CeilToInt(Mathf.Max(tw, th) * AlphaPerTile));
-            var td = new TerrainData { heightmapResolution = 129, alphamapResolution = res, baseMapResolution = 512 };
+            int heightRes = map.Terrain == null ? 129 : 257;
+            float datum = map.Terrain == null ? 0.6f : 5f;
+            float verticalSize = map.Terrain == null ? 8f : 16f;
+            var td = new TerrainData { heightmapResolution = heightRes, alphamapResolution = res, baseMapResolution = 512 };
             td.SetDetailResolution(128, 16);
-            td.size = new Vector3(Mathf.Max(tw, th), 8f, Mathf.Max(tw, th));
+            td.size = new Vector3(tw, verticalSize, th);
             saveAsset?.Invoke(td); // 섞임 지도는 자산이 된 뒤에 넣어야 하위 자산으로 저장된다(2차 시험)
-            float size = td.size.x;
             td.terrainLayers = _art.groundLayers;
             // 높이: 맵 안 평평, 밖은 완만한 언덕
-            var h = new float[129, 129];
-            for (int z = 0; z < 129; z++)
-                for (int x = 0; x < 129; x++)
+            var regional = RegionalGround(map);
+            var h = new float[heightRes, heightRes];
+            float intervals = heightRes - 1;
+            for (int z = 0; z < heightRes; z++)
+                for (int x = 0; x < heightRes; x++)
                 {
-                    float tx = -m - 0.5f + x / 128f * size, ty = -m - 0.5f + (1 - z / 128f) * size; // 지형 z는 북쪽(−y)으로
-                    float d = Mathf.Max(0, Mathf.Max(Mathf.Max(-tx, tx - (W - 1)), Mathf.Max(-ty, ty - (H - 1))) - 1.5f);
-                    float hill = d <= 0 ? 0 : Mathf.SmoothStep(0, 1, d / 9f) * (0.5f + 0.9f * Mathf.PerlinNoise(tx * 0.09f + 3, ty * 0.09f + 7)) * 2f;
-                    h[z, x] = (0.6f + hill) / 8f;
+                    float tx = -m - 0.5f + x / intervals * tw;
+                    float ty = -m - 0.5f + (1 - z / intervals) * th;
+                    float hill = regional == null ? GroundY(tx, ty, W, H) : regional.Height(tx, ty);
+                    h[z, x] = Mathf.Clamp01((datum + hill) / verticalSize);
                 }
             td.SetHeights(0, 0, h);
             PaintGround(td, map, layout, m);
@@ -297,7 +340,7 @@ namespace Talehold.View.Main3D
             var go = Terrain.CreateTerrainGameObject(td);
             go.name = "Terrain";
             go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(-m - 0.5f, -0.6f, -(-m - 0.5f + size));
+            go.transform.position = new Vector3(-m - 0.5f, -datum, m + 0.5f - th);
             var t = go.GetComponent<Terrain>();
             if (_art.terrainMaterial != null) t.materialTemplate = _art.terrainMaterial;
             t.drawInstanced = true;
@@ -318,9 +361,12 @@ namespace Talehold.View.Main3D
         {
             int W = map.Grid.Width, H = map.Grid.Height, m = _cfg.forestMargin;
             var root = Group(_static, "Forest");
+            var regional = RegionalGround(map);
             var counts = new Dictionary<string, int>(System.StringComparer.Ordinal);
             bool InTerrain(SimTile t) => t.X >= -m && t.X < W + m && t.Y >= -m && t.Y < H + m;
-            string[] kinds = { "pine", "pine", "maple", "pine", "maple_b", "pine" };
+            string[] kinds = map.OldGrowth == null
+                ? new[] { "pine", "pine", "maple", "pine", "maple_b", "pine" }
+                : new[] { "pine", "pine", "pine", "maple_b", "pine", "pine" };
             for (float y = -m + 1; y < H + m - 1; y += 2.1f)
                 for (float x = -m + 1; x < W + m - 1; x += 2.1f)
                 {
@@ -343,8 +389,9 @@ namespace Talehold.View.Main3D
 
             void AddForestProp(string role, string model, float x, float y, float lift, float yaw, float height, bool shadows)
             {
-                float Floor(Vector3 at) => GroundY(at.x, -at.z, W, H) + lift;
                 var pos = new Vector3(x, 0f, -y);
+                if (regional?.WaterKind(TileAt(pos)) != null) return;
+                float Floor(Vector3 at) => (regional == null ? GroundY(at.x, -at.z, W, H) : SurfaceY(at)) + lift;
                 pos.y = Floor(pos);
                 var tile = TileAt(pos);
                 string key = FixedKey("forest:" + role, model, tile, default, counts);
@@ -358,17 +405,19 @@ namespace Talehold.View.Main3D
             int W = map.Grid.Width, H = map.Grid.Height, res = td.alphamapResolution;
             int L = td.alphamapLayers;
             if (L == 0) return;
-            float size = td.size.x;
+            float width = td.size.x, depth = td.size.z;
             var built = new HashSet<SimTile>();
             foreach (var (tiles, _) in layout.Buildings) foreach (var bt in tiles) built.Add(bt);
             foreach (var d in map.Buildings.Where(d => d.Valid))
                 for (int by = d.Rect[1]; by < d.Rect[1] + d.Rect[3]; by++)
                     for (int bx = d.Rect[0]; bx < d.Rect[0] + d.Rect[2]; bx++) built.Add(new SimTile(bx, by));
+            var oldGrowth = map.OldGrowth == null ? null : OldGrowthGround(map, layout);
+            var regional = RegionalGround(map);
             var a = new float[res, res, L];
             for (int z = 0; z < res; z++)
                 for (int x = 0; x < res; x++)
                 {
-                    float tx = -m - 0.5f + (x + 0.5f) / res * size, ty = -m - 0.5f + (1 - (z + 0.5f) / res) * size;
+                    float tx = -m - 0.5f + (x + 0.5f) / res * width, ty = -m - 0.5f + (1 - (z + 0.5f) / res) * depth;
                     // 칸 경계를 흐린다: 잡음으로 흔든 점 주변 칸을 쌍선형으로 섞는다
                     float jx = tx + (Mathf.PerlinNoise(tx * 0.7f, ty * 0.7f) - 0.5f) * 0.9f, jy = ty + (Mathf.PerlinNoise(tx * 0.7f + 31, ty * 0.7f + 17) - 0.5f) * 0.9f;
                     int x0 = Mathf.FloorToInt(jx), y0 = Mathf.FloorToInt(jy);
@@ -377,7 +426,11 @@ namespace Talehold.View.Main3D
                     {
                         int dx = k & 1, dy = k >> 1;
                         float wgt = (dx == 0 ? 1 - fx : fx) * (dy == 0 ? 1 - fy : fy);
-                        int layer = Mathf.Min(L - 1, Main3DPlan.GroundOf(new SimTile(x0 + dx, y0 + dy), layout, W, H, built));
+                        var tile = new SimTile(x0 + dx, y0 + dy);
+                        int layer = regional?.GroundLayer(tile, layout, built) ??
+                            (oldGrowth != null && oldGrowth.TryGetValue(tile, out int special)
+                                ? special : Main3DPlan.GroundOf(tile, layout, W, H, built));
+                        if (layer >= L) layer = Main3DPlan.Dirt < L ? Main3DPlan.Dirt : 0;
                         a[z, x, layer] += wgt;
                     }
                 }
@@ -408,12 +461,31 @@ namespace Talehold.View.Main3D
 
         void OnDestroy()
         {
+            ReleaseTerrain();
+        }
+
+        void ReleaseTerrain()
+        {
+            ReleaseRegionalAssets();
+            if (_borrowedTerrain != null)
+            {
+                _borrowedTerrain.gameObject.SetActive(false);
+                _borrowedTerrain.terrainData = _borrowedTerrainData;
+                _borrowedTerrain = null;
+                _borrowedTerrainData = null;
+            }
             if (_runtimeTerrainData != null) Main3DPlan.Kill(_runtimeTerrainData);
+            _runtimeTerrainData = null;
+            _groundLayout = null;
+            _paintData = null;
+            _paintBase = null;
+            _layerNames = null;
+            ClearShownFarmPlots();
         }
 
         // ───────── 성벽 ─────────
 
-        void BuildWalls(MapDef map, MapScenery.Layout layout)
+        void BuildWalls(MapDef map, MapScenery.Layout layout, HashSet<SimTile> gatePiers)
         {
             var root = Group(_static, "Walls");
             var towers = new HashSet<SimTile>(map.Towers.Select(t => SimTile.From(t.Pos)));
@@ -423,11 +495,12 @@ namespace Talehold.View.Main3D
                 foreach (var (start, n, horizontal) in Main3DPlan.WallRuns(layout.Walls))
                 {
                     var center = horizontal ? new Vector3(start.X + (n - 1) * 0.5f, 0, -start.Y) : new Vector3(start.X, 0, -(start.Y + (n - 1) * 0.5f));
-                    PlaceStretched(root, model, center, horizontal, n + 0.15f, WallHeight);
+                    PlaceStretched(root, model, center, horizontal, n + (map.OldGrowth == null ? 0.15f : 0.32f), WallHeight);
                 }
             }
             foreach (var t in towers.OrderBy(t => t.Y).ThenBy(t => t.X))
-                Place(root, "tower", new Vector3(t.X, 0, -t.Y), 0, TowerHeight);
+                if (gatePiers == null || !gatePiers.Contains(t))
+                    Place(root, "tower", new Vector3(t.X, 0, -t.Y), 0, TowerHeight);
         }
 
         /// <summary>긴 줄은 모델의 제 길이 토막으로 나눠 잇는다(한 토막을 길게 늘이면 텍스처가 늘어난다). 긴 축을 감지해 줄 방향에 맞춘다(2차 시험 2b).</summary>
@@ -541,10 +614,15 @@ namespace Talehold.View.Main3D
 
         HashSet<string> _wallKinds = new HashSet<string>();
 
-        void PlaceProps(MapDef map, MapScenery.Layout layout)
+        readonly Dictionary<SimTile, GameObject[]> _fruitClusters = new Dictionary<SimTile, GameObject[]>();
+
+        void PlaceProps(MapDef map, MapScenery.Layout layout, World world)
         {
+            _fruitClusters.Clear();
             var root = Group(_dynamic, "Props");
             var counts = new Dictionary<string, int>(System.StringComparer.Ordinal);
+            var ridge = map.OldGrowth == null ? null : new HashSet<SimTile>(map.OldGrowth.Ridge.Select(SimTile.From));
+            var workAccess = map.OldGrowth?.Areas.Select(a => SimTile.From(a.Access)).ToArray();
             foreach (var p in layout.Props)
             {
                 var rule = _cfg.PropOf(p.Kind);
@@ -554,8 +632,22 @@ namespace Talehold.View.Main3D
                 float yaw = rule.alongDir ? (p.Dir % 2 == 0 ? 0f : 90f) : Hash(p.X, p.Y, 11) * 360f;
                 var tile = TileAt(new Vector3(p.X, 0, -p.Y));
                 var pos = new Vector3(p.X, 0, -p.Y);
+                pos.y = SurfaceY(pos);
                 if (_wallKinds.Contains(p.Kind)) pos += EdgeOffset(p.Dir); // 울타리는 칸 사이 변 위 (15 울타리)
                 float height = rule.height * Mathf.Max(0.6f, p.Scale);
+                bool narrowCrown = false;
+                if (map.OldGrowth != null && p.Kind == MapScenery.TreeKind && !layout.Inside.Contains(tile))
+                {
+                    narrowCrown = NearTile(tile, workAccess, 3) || Nearby(tile, layout.Path);
+                    id = OldGrowthTree(p, rule.models, narrowCrown);
+                    height = OldGrowthTreeHeight(p, id, height);
+                    if (narrowCrown) height *= 0.81f;
+                    pos.y = GroundY(pos.x, -pos.z, map.Grid.Width, map.Grid.Height);
+                }
+                bool fruitTree = p.Kind == MapScenery.TreeKind && world?.Outdoor?.IsFruitTree(tile) == true;
+                if (fruitTree && _art.Find("oak") != null) id = "oak";
+                if (p.Kind == MapScenery.RockKind && ridge?.Contains(tile) == true)
+                    height *= Mathf.Lerp(0.85f, 1.65f, Hash(tile.X, tile.Y, 72));
                 string key = FixedKey("outdoor", p.Kind, tile, default, counts);
                 if (p.Kind == "crop" && _cfg.farmPlots != null) continue; // 밭은 Sim 밭 칸 보기만 그린다(고정 작물 장식 없음, 21.5 묶음 2)
                 // 세우지 않은 울타리 변은 입구라 그리지 않는다 (15 울타리). 고정 키 순서는 그대로 둔다.
@@ -564,8 +656,69 @@ namespace Talehold.View.Main3D
                 var go = stock.look != null
                     ? PlaceStock(root, stock.look, stock.holder, StockPlace(map, stock.look.place), tile, pos, yaw, height, rule.shadows)
                     : Place(root, id, pos, yaw, height, rule.shadows);
+                if (narrowCrown && go != null)
+                {
+                    go.transform.localScale = Vector3.Scale(go.transform.localScale, new Vector3(0.76f, 1f, 0.76f));
+                    Settle(go, pos, yaw + _cfg.ModelYawFix(id));
+                }
                 AttachFixed(map, go, key, p.Kind, "바깥", id,
                     tile, pos, height, map.Grid.InBounds);
+                if (fruitTree && go != null)
+                    BuildFruitClusters(go, tile, world.Outdoor.FruitAt(world, tile),
+                        world.Outdoor.FruitTreeCapacity);
+            }
+        }
+
+        // The groups follow the existing tree model and its placement edits.
+        // Each visible group represents one unit still on the tree.
+        void BuildFruitClusters(GameObject tree, SimTile tile, int available, int capacity)
+        {
+            if (_art.placeholder == null || capacity <= 0) return;
+            var bounds = BoundsOf(tree);
+            var color = new MaterialPropertyBlock();
+            color.SetTexture(Shader.PropertyToID("_BaseMap"), Texture2D.whiteTexture);
+            color.SetColor(BaseColorId, new Color(0.9f, 0.055f, 0.025f));
+            var clusters = new GameObject[capacity];
+            float size = Mathf.Clamp(bounds.size.y * 0.08f, 0.12f, 0.25f);
+            for (int i = 0; i < capacity; i++)
+            {
+                float angle = (i * 360f / capacity + Hash(tile.X, tile.Y, 93) * 360f) * Mathf.Deg2Rad;
+                var radial = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle));
+                var tangent = new Vector3(radial.z, 0, -radial.x);
+                var pos = new Vector3(bounds.center.x + radial.x * bounds.extents.x * 0.82f,
+                    bounds.min.y + bounds.size.y * (0.69f + (i % 2) * 0.14f),
+                    bounds.center.z + radial.z * bounds.extents.z * 0.82f);
+                var cluster = new GameObject("Fruit " + (i + 1));
+                cluster.transform.SetParent(tree.transform, false);
+                cluster.transform.position = pos;
+                for (int j = 0; j < 2; j++)
+                {
+                    var berry = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    Main3DPlan.Kill(berry.GetComponent<Collider>());
+                    berry.name = "Red fruit";
+                    berry.transform.position = pos + tangent * ((j - 0.5f) * size * 0.88f) +
+                        Vector3.up * (j * size * 0.28f);
+                    berry.transform.localScale = Vector3.one * size;
+                    berry.transform.SetParent(cluster.transform, true);
+                    var renderer = berry.GetComponent<Renderer>();
+                    renderer.sharedMaterial = _art.placeholder;
+                    renderer.SetPropertyBlock(color);
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                }
+                cluster.SetActive(i < available);
+                clusters[i] = cluster;
+            }
+            _fruitClusters[tile] = clusters;
+        }
+
+        void UpdateFruit(World world)
+        {
+            foreach (var pair in _fruitClusters)
+            {
+                int available = world.Outdoor?.FruitAt(world, pair.Key) ?? 0;
+                for (int i = 0; i < pair.Value.Length; i++)
+                    if (pair.Value[i] != null && pair.Value[i].activeSelf != (i < available))
+                        pair.Value[i].SetActive(i < available);
             }
         }
 
@@ -617,8 +770,30 @@ namespace Talehold.View.Main3D
         /// 맵의 가구 배치를 종류 → 모델 표로 놓는다. 높이 = look.size[1], 정면 = 첫 자리 쪽(없으면 남).
         /// 모델이 없으면 look 크기·색의 상자(임시). 건물 안 가구는 그 건물의 실내 묶음에 넣고 닫아 둔다.
         /// </summary>
+        readonly Dictionary<int, Transform> _cookingPots = new Dictionary<int, Transform>();
+        readonly Dictionary<int, (GameObject table, Renderer[] surfaces)> _diningTables = new Dictionary<int, (GameObject, Renderer[])>();
+
+        public Transform CookingPot(int index) => _cookingPots.TryGetValue(index, out var pot) ? pot : null;
+
+        public GameObject ServeBowl(int index, Vector3 diner)
+        {
+            if (!_diningTables.TryGetValue(index, out var setting) || setting.table == null || setting.surfaces.Length == 0) return null;
+            var table = setting.table;
+            var bounds = setting.surfaces[0].bounds;
+            foreach (var surface in setting.surfaces) bounds.Encapsulate(surface.bounds);
+            var toward = diner - bounds.center;
+            toward.y = 0;
+            var pos = bounds.center + toward.normalized * Mathf.Min(bounds.extents.x, bounds.extents.z) * 0.68f;
+            pos.y = bounds.max.y;
+            var bowl = Place(table.transform.parent, "hand_bowl", pos, 0, 0.14f);
+            if (bowl != null) bowl.transform.SetParent(table.transform, true);
+            return bowl;
+        }
+
         void PlaceFurniture(MapDef map)
         {
+            _cookingPots.Clear();
+            _diningTables.Clear();
             var outdoor = Group(_dynamic, "Furniture");
             int furnitureIndex = -1;
             foreach (var f in map.Furniture)
@@ -686,6 +861,22 @@ namespace Talehold.View.Main3D
                     ? Place(parent, id, pos, yaw, height)
                     : PlaceBox(parent, f.Type, pos, yaw + _cfg.ModelYawFix(id ?? f.Type),
                         new[] { size[0], height, size[2] }, def.Look?.Color);
+                if (f.Type == "table" && go != null)
+                    _diningTables[furnitureIndex] = (go, go.GetComponentsInChildren<Renderer>(true));
+                if (f.Type == "stove" && first != null && go != null)
+                {
+                    var potPos = pos + new Vector3(first[0], 0, -first[1]).normalized * 0.58f;
+                    var pot = Place(parent, "cauldron", potPos, yaw, 0.75f);
+                    if (pot != null)
+                    {
+                        pot.transform.SetParent(go.transform, true);
+                        var rim = BoundsOf(pot);
+                        var aim = new GameObject("Pot rim").transform;
+                        aim.position = new Vector3(rim.center.x, rim.max.y - 0.06f, rim.center.z);
+                        aim.SetParent(pot.transform, true);
+                        _cookingPots[furnitureIndex] = aim;
+                    }
+                }
                 if (f.AutomaticTile.HasValue)
                     AttachFixed(map, go, f.Source, f.Type, f.Place, id, origin, pos, height,
                         t => room != null && DecorPlanner.IsFloor(room, t), tile);
@@ -833,7 +1024,7 @@ namespace Talehold.View.Main3D
                 GameObject go = null;
                 if (model != null && _art.Find(model) != null)
                 {
-                    var at = new Vector3(tile.X, 0, -tile.Y);
+                    var at = RegionalPosition(tile);
                     bool crop = model != look.tilled && model != look.sprout && model != look.stubble;
                     go = Place(_farmRoot, model, at, Hash(tile.X, tile.Y, 21) * 360f, height);
                     // 땅에 심기(21): 흙 블록은 고랑 윗면만, 작물은 붙은 흙만 묻힌다
@@ -928,9 +1119,9 @@ namespace Talehold.View.Main3D
         {
             var td = _paintData;
             int res = td.alphamapResolution, L = td.alphamapLayers, m = _cfg.forestMargin;
-            float size = td.size.x;
-            int x0 = Mathf.FloorToInt((tile.X + m) / size * res), x1 = Mathf.CeilToInt((tile.X + m + 1) / size * res);
-            int z0 = Mathf.FloorToInt((1 - (tile.Y + m + 1) / size) * res), z1 = Mathf.CeilToInt((1 - (tile.Y + m) / size) * res);
+            float width = td.size.x, depth = td.size.z;
+            int x0 = Mathf.FloorToInt((tile.X + m) / width * res), x1 = Mathf.CeilToInt((tile.X + m + 1) / width * res);
+            int z0 = Mathf.FloorToInt((1 - (tile.Y + m + 1) / depth) * res), z1 = Mathf.CeilToInt((1 - (tile.Y + m) / depth) * res);
             x0 = Mathf.Clamp(x0, 0, res); x1 = Mathf.Clamp(x1, 0, res); z0 = Mathf.Clamp(z0, 0, res); z1 = Mathf.Clamp(z1, 0, res);
             if (x1 <= x0 || z1 <= z0) return;
             var w = new float[L];
@@ -986,6 +1177,7 @@ namespace Talehold.View.Main3D
                 }
                 if (crop != null && _art.Find(crop) != null)
                 {
+                    at.y = SurfaceY(at);
                     go = Place(_farmRoot, crop, at, Hash(tile.X, tile.Y, 21) * 360f, height);
                     if (go != null) go.transform.position += Vector3.down * (height * (tip ? look.tipSink : look.cropSinkGround));
                     if (go != null && withered && Hex(look.witheredTint) is Color wc)
