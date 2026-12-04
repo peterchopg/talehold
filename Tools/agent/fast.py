@@ -3,6 +3,7 @@
 """빠른 고리: Unity 에디터 없이 Sim 테스트와 헤드리스를 돌리는 도우미.
 
 Talehold.Data·Talehold.Sim은 순수 C#이라 dotnet SDK로 그대로 컴파일한다.
+Talehold.View 가운데 Unity에 기대지 않는 파일(View 모델)도 규칙으로 골라 함께 컴파일한다.
 EditMode 테스트 가운데 Unity에 기대지 않는 것만 골라 돌린다. 최종 판정은 Unity EditMode다.
 실행은 Unity 에디터가 쓰는 64비트 Mono 런타임으로 한다(Tools/fastloop/unity_mono_host.py).
 에디터와 실수 계산이 같아 골든 해시가 맞는다. 같이 깔리는 mono.exe는 32비트라 드물게 갈려서 쓰지 않는다.
@@ -11,7 +12,7 @@ EditMode 테스트 가운데 Unity에 기대지 않는 것만 골라 돌린다. 
 쓰는 법 (저장소 루트에서):
     python Tools/agent/fast.py test                        # 빌드 + 테스트 (약 2분)
     python Tools/agent/fast.py test --filter GoldenSeed    # 이름 거르기 (Mono: 전체 이름 정규식)
-    python Tools/agent/fast.py excluded                    # Unity에서만 도는 테스트 파일과 이유
+    python Tools/agent/fast.py excluded                    # Unity에서만 도는 테스트 파일과 이유 (--view: View 파일도)
     python Tools/agent/fast.py headless --seeds 4 --days 7
     python Tools/agent/fast.py headless --seeds 20 --days 30 --bot basic
     python Tools/agent/fast.py unity-types                 # Unity 형식 이름 목록 다시 만들기 (Unity 설치 필요, 드물게)
@@ -41,6 +42,8 @@ TESTS_DIR = os.path.join(ROOT, "Assets", "Talehold", "Tests", "EditMode")
 SHIM_FILE = os.path.join(LOOP, "UnityShim", "UnityEngineShim.cs")
 UNITY_TYPES_FILE = os.path.join(LOOP, "unity-engine-types.txt")
 GAME_SOURCES = [os.path.join(ROOT, "Assets", "Talehold", d) for d in ("Data", "Sim")]
+# View 가운데 Unity에 기대지 않는 파일(View 모델)만 따로 컴파일한다(Tools/fastloop/Talehold.View).
+VIEW_DIR = os.path.join(ROOT, "Assets", "Talehold", "View")
 TEST_PROJ = os.path.join(LOOP, "Talehold.Tests.EditMode", "Talehold.Tests.EditMode.csproj")
 HEADLESS_PROJ = os.path.join(LOOP, "Headless", "Talehold.Fastloop.Headless.csproj")
 RUNNER_PROJ = os.path.join(LOOP, "MonoRunner", "Talehold.Fastloop.MonoRunner.csproj")
@@ -53,8 +56,8 @@ MONO_HOST = os.path.join(LOOP, "unity_mono_host.py")
 UNITY_JIT_OPTIONS = ["--optimize=-float32"]
 
 # 테스트 파일에 이것이 보이면 Unity에서만 돈다.
+# Talehold.View는 여기 없다. View 모델(Unity에 기대지 않는 View 파일)만 쓰는 테스트는 빠른 고리에 든다(classify_view).
 FORBIDDEN_NAMESPACES = [
-    ("Talehold.View", "Talehold.View 참조"),
     ("Talehold.Tools", "Talehold.Tools 참조"),
     ("Talehold.Proto", "Talehold.Proto 참조"),
     ("UnityEditor", "UnityEditor 참조"),
@@ -177,10 +180,10 @@ def unity_type_names() -> set[str]:
 
 
 def project_type_names() -> set[str]:
-    """게임(Data·Sim)과 테스트 소스에서 선언한 형식 이름. 같은 이름의 Unity 형식으로 오인하지 않게 뺀다."""
+    """게임(Data·Sim·View)과 테스트 소스에서 선언한 형식 이름. 같은 이름의 Unity 형식으로 오인하지 않게 뺀다."""
     names: set[str] = set()
     pat = re.compile(r"\b(?:class|struct|enum|interface|record|delegate\s+[\w<>\[\],.]+)\s+(\w+)")
-    for base in GAME_SOURCES + [TESTS_DIR]:
+    for base in GAME_SOURCES + [VIEW_DIR, TESTS_DIR]:
         for path in glob.glob(os.path.join(base, "**", "*.cs"), recursive=True):
             with open(path, "r", encoding="utf-8-sig", errors="replace") as f:
                 names.update(pat.findall(strip_code(f.read())))
@@ -200,10 +203,103 @@ def local_member_names(code: str) -> set[str]:
     return names
 
 
-def classify() ->tuple[list[str], list[tuple[str, list[str]]]]:
+DECL_PAT = re.compile(r"\b(?:class|struct|enum|interface|record|delegate\s+[\w<>\[\],.]+)\s+(\w+)")
+IDENT_PAT = re.compile(r"\b[A-Za-z_]\w*\b")
+NAMESPACE_PAT = re.compile(r"\bnamespace\s+([\w.]+)")
+VIEW_USING_PAT = re.compile(r"\busing\s+(?:static\s+)?(Talehold\.View(?:\.\w+)*)\s*;")
+# View 파일이 Unity(또는 Newtonsoft)에 직접 기대는 표시. 하나라도 보이면 View 모델이 아니다.
+VIEW_UNITY_PAT = re.compile(
+    r"\busing\s+(?:static\s+)?(?:\w+\s*=\s*)?(UnityEngine|UnityEditor|TMPro|Unity\s*\.\s*\w+|Newtonsoft)\b"
+    r"|(?<![\w.])(UnityEngine|UnityEditor|TMPro|Newtonsoft)\s*\."
+    r"|(?<![\w.])(Unity)\s*\.\s*[A-Z]"
+    r"|^\s*#\s*(?:el)?if\b.*\b(UNITY_\w+)", re.M)
+
+
+def top_level_types(code: str) -> set[str]:
+    """namespace 바로 아래에 선언한 형식 이름. 중첩 형식은 밖에서 '바깥.안'으로 부르니 바깥 이름만 보면 된다."""
+    names: set[str] = set()
+    marks = [(m.start(), "{") for m in re.finditer(r"\{", code)] + [(m.start(), "}") for m in re.finditer(r"\}", code)]
+    marks += [(m.start(), m.group(1)) for m in DECL_PAT.finditer(code)]
+    stack: list[bool] = []  # True = namespace 블록
+    for pos, what in sorted(marks, key=lambda x: x[0]):
+        if what == "{":
+            head = code[max(code.rfind(";", 0, pos), code.rfind("}", 0, pos), code.rfind("{", 0, pos), 0):pos]
+            stack.append(bool(re.search(r"\bnamespace\s+[\w.]+\s*$", head)))
+        elif what == "}":
+            if stack:
+                stack.pop()
+        elif all(stack):
+            names.add(what)
+    return names
+
+
+def view_files() -> list[str]:
+    return sorted(glob.glob(os.path.join(VIEW_DIR, "**", "*.cs"), recursive=True))
+
+
+def classify_view() -> tuple[list[str], list[tuple[str, list[str]]], set[str], set[str]]:
+    """View 파일을 View 모델(Unity 없이 컴파일되는 것)과 Unity 전용으로 가른다.
+
+    1. Unity·TMPro·Newtonsoft를 쓰거나 UNITY_ 전처리 기호를 보면 Unity 전용이다.
+    2. Unity 전용 파일이 namespace 바로 아래 선언한 형식 이름을 쓰면 Unity 전용이다(이름으로 본다. 같은 이름이면 보수적으로 뺀다).
+    3. using 한 Talehold.View 이름공간에 View 모델 파일이 하나도 없으면 Unity 전용이다.
+    2·3을 더 바뀌지 않을 때까지 되풀이한다.
+    반환: (View 모델 파일, [(Unity 전용 파일, 이유들)], Unity 전용 형식 이름, View 모델 이름공간).
+    """
+    files = view_files()
+    code: dict[str, str] = {}
+    for p in files:
+        with open(p, "r", encoding="utf-8-sig", errors="replace") as f:
+            code[p] = strip_code(f.read())
+    tops = {p: top_level_types(code[p]) for p in files}
+    own = {p: set(DECL_PAT.findall(code[p])) for p in files}
+    idents = {p: set(IDENT_PAT.findall(code[p])) for p in files}
+    reasons: dict[str, list[str]] = {}
+    for p in files:
+        found = []
+        for m in VIEW_UNITY_PAT.finditer(code[p]):
+            name = next(g for g in m.groups() if g)
+            name = re.sub(r"\s+", "", name)
+            if name not in found:
+                found.append(name)
+        if found:
+            reasons[p] = [f"{n} 사용" for n in found]
+    while True:
+        unity_types: set[str] = set()
+        for p in reasons:
+            unity_types |= tops[p]
+        namespaces = view_namespaces([p for p in files if p not in reasons], code)
+        changed = False
+        for p in files:
+            if p in reasons:
+                continue
+            why = [f"Unity 전용 View 형식 {n}" for n in sorted(((idents[p] - own[p]) | tops[p]) & unity_types)]
+            why += [f"이름공간 {ns}에 View 모델이 없다" for ns in VIEW_USING_PAT.findall(code[p]) if ns not in namespaces]
+            if why:
+                reasons[p] = why
+                changed = True
+        if not changed:
+            break
+    models = [p for p in files if p not in reasons]
+    return models, [(p, reasons[p]) for p in files if p in reasons], unity_types, namespaces
+
+
+def view_namespaces(paths: list[str], code: dict[str, str]) -> set[str]:
+    """파일들이 선언한 이름공간과 그 윗 이름공간."""
+    out: set[str] = set()
+    for p in paths:
+        for ns in NAMESPACE_PAT.findall(code[p]):
+            parts = ns.split(".")
+            for i in range(1, len(parts) + 1):
+                out.add(".".join(parts[:i]))
+    return out
+
+
+def classify(view: tuple | None = None) -> tuple[list[str], list[tuple[str, list[str]]]]:
     """(포함 파일, [(제외 파일, 이유들)])."""
     shim = shim_members()
     unity = unity_type_names() - project_type_names()
+    _, _, view_unity_types, view_ns = view if view is not None else classify_view()
     included: list[str] = []
     excluded: list[tuple[str, list[str]]] = []
     for path in sorted(glob.glob(os.path.join(TESTS_DIR, "**", "*.cs"), recursive=True)):
@@ -213,6 +309,14 @@ def classify() ->tuple[list[str], list[tuple[str, list[str]]]]:
         for ns, why in FORBIDDEN_NAMESPACES:
             if re.search(r"\b" + re.escape(ns) + r"\b", code):
                 reasons.append(why)
+        # View는 Unity 전용 형식을 쓰거나, View 모델이 없는 이름공간을 쓰면 뺀다.
+        if re.search(r"\bTalehold\s*\.\s*View\b", code):
+            own = set(DECL_PAT.findall(code))
+            for n in sorted((set(IDENT_PAT.findall(code)) - own) & view_unity_types):
+                reasons.append(f"Unity 전용 View 형식 {n}")
+            for ns in VIEW_USING_PAT.findall(code):
+                if ns not in view_ns:
+                    reasons.append(f"이름공간 {ns}에 View 모델이 없다")
         # UnityEngine.하위이름 (UnityEngine.UI, UnityEngine.TestTools, UnityEngine.Vector3 …)
         for sub in sorted(set(re.findall(r"\bUnityEngine\s*\.\s*(\w+)", code))):
             if sub not in shim:
@@ -251,16 +355,24 @@ def msbuild_escape(path: str) -> str:
 
 
 def write_exclusions(wd: str, excluded: list[tuple[str, list[str]]]) -> str:
-    path = os.path.join(wd, "excluded.props")
+    return write_items(wd, "excluded.props", "FastloopExcluded", excluded)
+
+
+def write_view_models(wd: str, models: list[str]) -> str:
+    return write_items(wd, "view-models.props", "FastloopViewModel", [(p, []) for p in models])
+
+
+def write_items(wd: str, name: str, item: str, entries: list[tuple[str, list[str]]]) -> str:
+    path = os.path.join(wd, name)
     lines = [
         "<Project>",
         "  <!-- fast.py가 만든다. 손으로 고치지 않는다. -->",
         "  <ItemGroup>",
     ]
-    for p, reasons in excluded:
+    for p, reasons in entries:
         esc = msbuild_escape(p).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
         why = "; ".join(reasons).replace("--", "- -")
-        lines.append(f'    <FastloopExcluded Include="{esc}" /> <!-- {why} -->')
+        lines.append(f'    <{item} Include="{esc}" />' + (f" <!-- {why} -->" if why else ""))
     lines += ["  </ItemGroup>", "</Project>", ""]
     text = "\n".join(lines)
     # 내용이 같으면 다시 쓰지 않는다(증분 빌드가 깨지지 않게).
@@ -274,13 +386,23 @@ def write_exclusions(wd: str, excluded: list[tuple[str, list[str]]]) -> str:
 
 
 def cmd_excluded(args: argparse.Namespace) -> int:
-    included, excluded = classify()
-    print(f"빠른 고리에 드는 테스트 파일 {len(included)}개, Unity에서만 도는 파일 {len(excluded)}개\n")
+    view = classify_view()
+    models, view_unity = view[0], view[1]
+    included, excluded = classify(view)
+    print(f"빠른 고리에 드는 테스트 파일 {len(included)}개, Unity에서만 도는 파일 {len(excluded)}개")
+    print(f"View 파일 {len(models) + len(view_unity)}개 가운데 View 모델 {len(models)}개, Unity 전용 {len(view_unity)}개\n")
     for p, reasons in excluded:
         print(f"- {rel(p)}: {', '.join(reasons)}")
+    if args.view:
+        print("\nUnity 전용 View 파일:")
+        for p, reasons in view_unity:
+            print(f"- {rel(p)}: {', '.join(reasons[:4])}{' …' if len(reasons) > 4 else ''}")
     if args.included:
-        print("\n포함:")
+        print("\n포함한 테스트:")
         for p in included:
+            print(f"- {rel(p)}")
+        print("\nView 모델:")
+        for p in models:
             print(f"- {rel(p)}")
     return 0
 
@@ -438,9 +560,12 @@ def cmd_test(args: argparse.Namespace) -> int:
     start = time.time()
     wd = work_dir()
     runtime, mono = pick_runtime(args.runtime)
-    included, excluded = classify()
+    view = classify_view()
+    included, excluded = classify(view)
+    write_view_models(wd, view[0])
     write_exclusions(wd, excluded)
-    print(f"테스트 파일 {len(included)}개 포함, {len(excluded)}개 제외(Unity 전용, 목록: fast.py excluded)", flush=True)
+    print(f"테스트 파일 {len(included)}개 포함, {len(excluded)}개 제외(Unity 전용, 목록: fast.py excluded) · "
+          f"View 모델 {len(view[0])}개 포함, {len(view[1])}개 제외", flush=True)
     extra = [f"-p:FASTLOOP_SERIAL={'1' if args.serial else '0'}"]
     if runtime == "mono":
         build(RUNNER_PROJ, wd, None, extra)
@@ -538,7 +663,8 @@ def main() -> int:
     t.set_defaults(func=cmd_test)
 
     e = sub.add_parser("excluded", help="Unity에서만 도는 테스트 파일과 이유")
-    e.add_argument("--included", action="store_true", help="포함한 파일도 보인다")
+    e.add_argument("--included", action="store_true", help="포함한 테스트 파일과 View 모델 파일도 보인다")
+    e.add_argument("--view", action="store_true", help="Unity 전용 View 파일과 이유도 보인다")
     e.set_defaults(func=cmd_excluded)
 
     h = sub.add_parser("headless", help="헤드리스 측정 (08 8.9), Unity HeadlessRunner와 같은 지표")
