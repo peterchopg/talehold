@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unity의 Mono로 테스트를 돌리는 실행기. netstandard2.1 실행 dll이라 mono.exe가 바로 돌린다. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Talehold.Fastloop.MonoRunner</AssemblyName>
+    <RootNamespace>Talehold.Fastloop</RootNamespace>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Runner.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Talehold.Tests.EditMode\Talehold.Tests.EditMode.csproj" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+</Project>
