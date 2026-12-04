@@ -496,7 +496,11 @@ namespace Talehold.View.Main3D
         {
             var c = boot.Runner.World.Characters.Get(id);
             var (place, open) = boot.PlaceAndOpenOf(id);
-            Debug.Log($"[SmokeShot] {shot}: {c?.Name} 칸 {c?.Position.X},{c?.Position.Y} 행동 {c?.Action?.Def?.Id} 건물 {place ?? "없음"} 열림 {open} 확대 {boot.CameraRig.Zoom01:F2}");
+            var center = World3D.World3dPlan.ToTile(boot.CameraRig.Target);
+            var seen = boot.Residents.PositionOf(id);
+            var seenTile = seen.HasValue ? World3D.World3dPlan.ToTile(seen.Value) : center;
+            Debug.Log($"[SmokeShot] {shot}: {c?.Name} 칸 {c?.Position.X},{c?.Position.Y} 행동 {c?.Action?.Def?.Id} 건물 {place ?? "없음"} 열림 {open} 확대 {boot.CameraRig.Zoom01:F2}"
+                + $" · 보이는 위치 칸 {seenTile.X},{seenTile.Y} · 화면 가운데 칸 {center.X},{center.Y} 건물 {boot.MapView.PlaceAt(center) ?? "없음"}");
         }
 
             /// <summary>
