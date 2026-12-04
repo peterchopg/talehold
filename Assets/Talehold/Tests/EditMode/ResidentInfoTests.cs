@@ -104,6 +104,25 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void OverviewShowsPublicWalletStatusStatsAndTrainingSkills()
+        {
+            var c = _world.Characters.All.First();
+            var info = ResidentInfo.Build(_world, _data, c.Id);
+            var lines = InfoPanel.Lines(info, InfoPanel.Tab.Overview, false, new HashSet<int>(), _data.Strings);
+            Assert.AreEqual(8, lines.Count(l => l.Card == InfoPanel.CardKind.Status));
+            Assert.AreEqual(_data.Strings.Get("info.detail.silver", c.Wallet.Balance.ToString()), lines.Single(l => l.Kind == InfoPanel.LineKind.Wallet).Number);
+            Assert.AreEqual(FixedIds.Stats.Count, lines.Count(l => l.Kind == InfoPanel.LineKind.Stat));
+            for (int i = 0; i < info.Stats.Count; i++)
+            {
+                Assert.AreEqual(c.Stats[(Talehold.Sim.Characters.StatId)i], info.Stats[i].value);
+                Assert.AreEqual(_data.Balance.Generation.StatMax, info.Stats[i].max);
+            }
+            CollectionAssert.AreEqual(_data.Skills.Select(x => x.Name), lines.Where(l => l.Kind == InfoPanel.LineKind.Skill).Select(l => l.Text));
+            foreach (var line in lines)
+                StringAssert.DoesNotContain("‹", line.ToString());
+        }
+
+        [Test]
         public void ActionWhyListsTopFactorsRunnerUpAndSuppression()
         {
             var c = _world.Characters.All.First(x => x.Traces?.Latest?.RunnerUp != null);

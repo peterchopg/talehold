@@ -1,4 +1,8 @@
 {
+  "jobs.request.pay": "{0}의 요청 · 식비를 벌 수 있도록 {1} 일을 맡고 싶습니다.",
+  "jobs.request.food": "{0}의 요청 · 먹을 재료를 직접 구할 수 있도록 {1} 일을 맡고 싶습니다.",
+  "jobs.request.accept": "요청 승인",
+  "jobs.request.next": "다음 {0}/{1}",
   "contract.preferred": "선호 구역 지정됨",
   "contract.prefer": "일상 채집 구역 지정",
   "log.command.SetGatherArea": "성주가 평소 채집할 구역을 정했다.",

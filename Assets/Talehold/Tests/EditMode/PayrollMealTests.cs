@@ -68,6 +68,64 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void UnemployedResidentSavesLastMealMoneyByEatingCheaperFruit()
+        {
+            var (w, p) = EconWorld(2, wallet: 4, treasury: 0);
+            var e = w.Economy;
+            e.Canteen.Deposit(w, p[1].Id, ItemIds.Meal, 1);
+            e.Market.Deposit(w, p[1].Id, ItemIds.Fruit, 1);
+            Assert.AreEqual(MealMethods.Raw, e.MealMethodFor(w, p[0]));
+            Assert.IsTrue(e.Eat(w, p[0], _data.MoodFactors));
+            Assert.AreEqual(2, p[0].Wallet.Balance);
+            Assert.AreEqual(1, e.Canteen.Stock(ItemIds.Meal));
+        }
+
+        [Test]
+        public void RawFruitUsesOwnLotThenBuysFromSeller()
+        {
+            var (w, p) = EconWorld(2, wallet: 10, treasury: 0);
+            var e = w.Economy;
+            e.Market.Deposit(w, p[1].Id, ItemIds.Fruit, 1);
+            e.Market.Deposit(w, p[0].Id, ItemIds.Fruit, 1);
+            Assert.AreEqual(MealMethods.Own, e.MealMethodFor(w, p[0]));
+            Assert.IsTrue(e.Eat(w, p[0], _data.MoodFactors));
+            Assert.AreEqual(10, p[0].Wallet.Balance);
+            Assert.AreEqual(MealMethods.Raw, e.MealMethodFor(w, p[0]));
+            Assert.IsTrue(e.Eat(w, p[0], _data.MoodFactors));
+            Assert.Less(p[0].Wallet.Balance, 10);
+            Assert.AreEqual(0, e.Market.Stock(ItemIds.Fruit));
+        }
+
+        [Test]
+        public void HungryResidentRequestsFoodWorkAndCanAcceptOrRecover()
+        {
+            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+            var c = w.Characters.Present().First();
+            c.JobId = JobKinds.None;
+            Silver.Burn(c.Wallet, c.Wallet.Balance);
+            Silver.Mint(w.Economy.Treasury, 1000);
+            c.Needs[0] = 100;
+            JobAssignment.ReviewRequest(w, _data, c);
+            Assert.Greater(_data.Job(c.RequestedJob).Wage, 0);
+            Assert.IsFalse(c.RequestsFoodAccess);
+            c.Needs[0] = 0;
+            JobAssignment.ReviewRequest(w, _data, c);
+            Assert.IsTrue(c.RequestsFoodAccess);
+            string requested = c.RequestedJob;
+            Assert.AreEqual(JobKinds.None, c.JobId);
+            Silver.Mint(c.Wallet, 100);
+            w.Economy.Market.Deposit(w, c.Id, ItemIds.Food, 1);
+            JobAssignment.ReviewRequest(w, _data, c);
+            Assert.IsNull(c.RequestedJob);
+            Silver.Burn(c.Wallet, c.Wallet.Balance);
+            JobAssignment.ReviewRequest(w, _data, c);
+            w.Enqueue(new AssignJobCommand(c.Id, requested));
+            w.Tick();
+            Assert.AreEqual(requested, c.JobId);
+            Assert.IsNull(c.RequestedJob);
+        }
+
+        [Test]
         public void Meal_NoMoneyMeansStarving()
         {
             var (world, p) = EconWorld(2, wallet: 1, treasury: 0);

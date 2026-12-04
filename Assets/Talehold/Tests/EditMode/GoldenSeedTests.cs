@@ -67,9 +67,10 @@ namespace Talehold.Tests
             // 일상 채집 자재가 채집꾼 소유로 시장에 위탁되면서 재고·거래와 주민 행동이 달라진다.
             // 여러 채집꾼의 독립 경로·위탁 재고와 통행 양보를 반영한 10일 상태.
             // Canteen portions, full farm and harvestable fruit (2026-12-03).
-            [1] = "7ca7a57e34e473c8",
-            [2] = "6cc161d9d9e8558e",
-            [3] = "b9351f22e1fef1e0",
+            // Autonomous job petitions and edible fruit change the ten-day economy.
+            [1] = "fc89ada7e81ac00d",
+            [2] = "e261b1cae821e4a7",
+            [3] = "2b7abe3e616ed6c4",
         };
 
         static GameData _data;

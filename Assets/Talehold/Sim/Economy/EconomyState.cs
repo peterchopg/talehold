@@ -144,20 +144,38 @@ namespace Talehold.Sim.Economy
         public int StarvedNoFood { get; private set; }
         public int StarvedNoMoney { get; private set; }
 
+        /// <summary>시장 재고에서 거친 식사에 쓸 싼 재료를 고른다. 가격이 같으면 일반 식량을 쓴다.</summary>
+        string RawIngredient(World world, string usual)
+        {
+            if (Market.Stock(ItemIds.Fruit) > 0 &&
+                (Market.Stock(usual) == 0 || Price(world, ItemIds.Fruit) < Price(world, usual)))
+                return ItemIds.Fruit;
+            return usual;
+        }
+
         bool Possible(World world, Character c, MealMethodDef m)
         {
             switch (m.Method)
             {
                 case MealMethods.Canteen:
-                    return Canteen.Stock(m.Item) > 0 && c.Wallet.Balance >= Price(world, m.Item);
+                    int mealPrice = Price(world, m.Item);
+                    if (Canteen.Stock(m.Item) == 0 || c.Wallet.Balance < mealPrice) return false;
+                    if (c.Wallet.Balance - mealPrice >= Price(world, ItemIds.Food)) return true;
+                    bool uncertainIncome = c.JobId == null || c.JobId == JobKinds.None || c.RequestedJob != null
+                        || Arrears.Any(a => a.Who == c.Id);
+                    if (!uncertainIncome && c.Need(NeedIds.Hunger) >= _def.Broke.HungerBelow) return true;
+                    string cheaper = RawIngredient(world, ItemIds.Food);
+                    bool ownsFood = c.InputCredit >= 1 || Market.StockOf(c.Id, ItemIds.Food) > 0 || Market.StockOf(c.Id, ItemIds.Fruit) > 0;
+                    return !ownsFood && (Market.Stock(cheaper) == 0 || Price(world, cheaper) >= mealPrice);
                 case MealMethods.Raw:
-                    return Market.Stock(m.Item) > 0 && c.Wallet.Balance >= Price(world, m.Item);
+                    string raw = RawIngredient(world, m.Item);
+                    return Market.Stock(raw) > 0 && c.Wallet.Balance >= Price(world, raw);
                 case MealMethods.Starve:
                     return true;
                 case MealMethods.Ration:
                     return Stockpile.Food > 0 && RationTarget(world, c);
                 case MealMethods.Own:
-                    return c.InputCredit >= 1f || Market.StockOf(c.Id, m.Item) > 0;
+                    return c.InputCredit >= 1f || Market.StockOf(c.Id, m.Item) > 0 || Market.StockOf(c.Id, ItemIds.Fruit) > 0;
                 default:
                     return false; // ration: 배급 정책 대상이 생기면
             }
@@ -203,7 +221,7 @@ namespace Talehold.Sim.Economy
                 else if (m.Method == MealMethods.Own) // 자기 식량 (13.7 순서 3): 재료 몫 → 맡긴 Lot, 무료
                 {
                     if (c.InputCredit >= 1f) { c.InputCredit -= 1f; ate = true; }
-                    else ate = Market.TakeOwn(c.Id, m.Item);
+                    else ate = Market.TakeOwn(c.Id, m.Item) || Market.TakeOwn(c.Id, ItemIds.Fruit);
                 }
                 else if (m.Method == MealMethods.Canteen)
                 {
@@ -212,11 +230,11 @@ namespace Talehold.Sim.Economy
                     TaxToday += sale.Tax;
                     ate = sale.Quantity == 1;
                 }
-                else ate = Buy(world, c.Wallet, m.Item, 1).Quantity == 1;
+                else ate = Buy(world, c.Wallet, RawIngredient(world, m.Item), 1).Quantity == 1;
                 if (!ate) continue;
                 if (m.Method == MealMethods.Starve)
                 {
-                    bool anyFood = _def.MealMethods.Any(x => x.Item != null && SalesCounter(x.Item).Stock(x.Item) > 0);
+                    bool anyFood = Market.Stock(ItemIds.Fruit) > 0 || _def.MealMethods.Any(x => x.Item != null && SalesCounter(x.Item).Stock(x.Item) > 0);
                     if (anyFood) StarvedNoMoney++;
                     else StarvedNoFood++;
                 }
