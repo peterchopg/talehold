@@ -3,6 +3,7 @@
     Assets/Talehold/Tests/EditMode 의 테스트 가운데 Unity 없이 도는 것을 링크로 컴파일한다.
     어셈블리 이름은 asmdef와 같다(Sim의 InternalsVisibleTo("Talehold.Tests.EditMode")).
     뺄 파일 목록은 fast.py가 만든 excluded.props(산출물 폴더)에서 읽는다. 목록을 손으로 고치지 않는다.
+    View 모델(Unity에 기대지 않는 View 파일)을 쓰는 테스트는 ..\Talehold.View 프로젝트를 참조해 함께 돈다.
 
     대상 둘:
     - netstandard2.1: Mono 실행기(MonoRunner)가 Unity의 Mono로 돌린다. Unity와 같은 API·같은 실수 계산. 기본.
@@ -31,6 +32,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Talehold.Data\Talehold.Data.csproj" />
     <ProjectReference Include="..\Talehold.Sim\Talehold.Sim.csproj" />
+    <ProjectReference Include="..\Talehold.View\Talehold.View.csproj" />
     <ProjectReference Include="..\UnityShim\Talehold.Fastloop.UnityShim.csproj" />
   </ItemGroup>
 

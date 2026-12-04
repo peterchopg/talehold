@@ -14,13 +14,15 @@
 ## 0.5 빠른 고리 (Unity 에디터 없이, 수십 초~3분)
 
 ```bash
-python Tools/agent/fast.py test [--filter 이름]                  # Sim 테스트 727개, 약 3분 (필터 하나 약 35초)
+python Tools/agent/fast.py test [--filter 이름]                  # Sim·View 모델 테스트 909개, 약 4분 (필터 하나 약 35초)
 python Tools/agent/fast.py headless --seeds 4 --days 7           # 약 20초
-python Tools/agent/fast.py excluded                              # Unity에서만 도는 테스트 파일과 이유
+python Tools/agent/fast.py excluded [--view]                     # Unity에서만 도는 테스트 파일(과 View 파일)과 이유
 ```
 
-- Data·Sim과 Unity에 기대지 않는 테스트를 dotnet SDK로 컴파일하고 Unity 에디터가 쓰는 64비트 Mono 런타임으로 돌린다. 에디터가 열려 있어도 된다.
-- 한계: View·에디터 도구·Unity 직렬화·장면은 보지 않는다(테스트 파일 72개 제외). **최종 판정은 2절 EditMode다.** PR에는 "Fast N/M"과 "EditMode N/M"을 나눠 적는다.
+- Data·Sim, Unity에 기대지 않는 View 파일(View 모델), Unity에 기대지 않는 테스트를 dotnet SDK로 컴파일하고 Unity 에디터가 쓰는 64비트 Mono 런타임으로 돌린다. 에디터가 열려 있어도 된다.
+- 무엇이 드는지는 `fast.py`가 파일마다 규칙으로 정한다. View 파일 133개 가운데 29개, 테스트 파일 160개 가운데 116개가 든다(2026-12-05).
+- View 모델을 빠른 고리에 태우려면: 모델을 자기 파일에 두고, `using UnityEngine`(·`TMPro`·`UnityEngine.UI`) 없이, Unity에 기대는 클래스(MonoBehaviour, `GameHud`, `Main3DConfig` 등)를 참조하지 않게 쓴다. 테스트도 그 모델만 쓰면 저절로 든다. 규칙은 `Tools/fastloop/README.md` "View 모델".
+- 한계: Unity 전용 View·에디터 도구·Unity 직렬화·장면은 보지 않는다(테스트 파일 44개 제외). **최종 판정은 2절 EditMode다.** PR에는 "Fast N/M"과 "EditMode N/M"을 나눠 적는다.
 - `--runtime core`(dotnet)는 더 빠르지만 실수 끝자리가 Unity와 달라 골든 해시가 맞지 않는다. 자세한 것은 `Tools/fastloop/README.md`.
 
 ## 1. 규칙 검사 (몇 초)
