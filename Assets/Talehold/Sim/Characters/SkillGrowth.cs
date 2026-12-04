@@ -33,7 +33,7 @@ namespace Talehold.Sim.Characters
             var present = world.Characters.Present().Where(c => c.Status == CharacterStatus.Active).OrderBy(c => c.Id.Value).ToList();
             // 같은 정시의 상태로 모두 판정한다(앞사람의 레벨업이 뒷사람의 교관 판정에 끼지 않게 먼저 모은다)
             var gains = new List<(Character c, string skill, float xp, EntryId cause, CauseKind kind)>();
-            var places = present.ToDictionary(c => c.Id, c => _passive.WorkplaceOf(c));
+            var places = present.ToDictionary(c => c.Id, c => _passive.WorkplaceOf(world, c));
             foreach (var c in present)
             {
                 string place = places[c.Id];

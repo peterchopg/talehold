@@ -418,6 +418,35 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void OutdoorShift_SameArea_CountsAsWorkingTogether()
+        {
+            // 채집꾼의 직무 행동은 시작 즉시 성 밖 채집 근무로 넘어가 끝난 상태가 된다. 그 근무 중에는 구역이 일터다:
+            // 같은 구역으로 나간 사람끼리 함께 일한 시간이 쌓인다 (05 5.4 구현 2026-12-05).
+            var world = NewRun.Create(_data, 6UL, "first_winter", RunPhase.Life);
+            Assert.IsNotNull(world.Outdoor);
+            var sys = new PassiveInteractionSystem(_data, new InteractionSystem(_data, new RelationSystem(_data)));
+            Character a = null, b = null;
+            for (int i = 0; i < 2 * SimClock.MinutesPerDay && b == null; i++)
+            {
+                world.Tick();
+                var outside = world.Characters.Present().Where(c => c.Status == CharacterStatus.Active && world.Outdoor.WorkOf(c.Id)?.AreaId != null)
+                    .OrderBy(c => c.Id.Value).ToList();
+                a = outside.FirstOrDefault(c => outside.Any(o => o != c && world.Outdoor.WorkOf(o.Id).AreaId == world.Outdoor.WorkOf(c.Id).AreaId));
+                b = a == null ? null : outside.First(o => o != a && world.Outdoor.WorkOf(o.Id).AreaId == world.Outdoor.WorkOf(a.Id).AreaId);
+            }
+            Assert.IsNotNull(b, "이틀 안에 두 사람이 같은 구역으로 성 밖 채집을 나간다");
+            string area = world.Outdoor.WorkOf(a.Id).AreaId;
+            Assert.AreEqual(area, sys.WorkplaceOf(world, a), "성 밖 채집 근무 중에는 구역이 일터다");
+            Assert.AreEqual(area, sys.WorkplaceOf(world, b));
+            Assert.AreNotEqual(_data.Job(a.JobId).Workplace, sys.WorkplaceOf(world, a), "시설에 남아 일하는 사람과는 같은 일터가 아니다");
+            Assert.IsNull(sys.SpaceOf(world, a), "성 밖에는 시설 공간이 없어 곁은 칸 거리로 본다");
+
+            var before = world.Interactions.HoursWorkedNear(a.Id, b.Id);
+            sys.Tick(world);
+            Assert.AreEqual(before + 1, world.Interactions.HoursWorkedNear(a.Id, b.Id), "같은 구역의 한 시간은 함께 일한 한 시간이다");
+        }
+
+        [Test]
         public void Validator_CatchesBadPassiveBalance()
         {
             var original = _data.Balance.Passive;
