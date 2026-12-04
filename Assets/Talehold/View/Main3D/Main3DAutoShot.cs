@@ -435,8 +435,8 @@ namespace Talehold.View.Main3D
                 yield return new WaitForSecondsRealtime(1.2f);
                 at = boot.Residents.PositionOf(someone.Value);
                 if (at.HasValue) { cam.Target = at.Value; cam.Apply(); }
-                LogResident(boot, someone.Value, "smoke_resident");
                 yield return Shot("smoke_resident");
+                LogResident(boot, someone.Value, "smoke_resident"); // 찍은 뒤: 그 프레임의 LateUpdate가 연 상태를 본다
                 boot.Info.Show(someone.Value, Talehold.View.Info.InfoPanel.Tab.Overview);
                 yield return new WaitForSecondsRealtime(0.8f);
                 yield return Shot("smoke_info");
@@ -483,12 +483,12 @@ namespace Talehold.View.Main3D
             yield return new WaitForSecondsRealtime(1.2f);
             at = boot.Residents.PositionOf(inside.Value);
             if (at.HasValue) { cam.Target = at.Value; cam.Apply(); }
-            LogResident(boot, inside.Value, "smoke_resident_inside");
             yield return Shot("smoke_resident_inside");
+            LogResident(boot, inside.Value, "smoke_resident_inside");
             boot.SelectForShot(null);
             yield return new WaitForSecondsRealtime(0.5f);
-            LogResident(boot, inside.Value, "smoke_resident_deselect");
             yield return Shot("smoke_resident_deselect");
+            LogResident(boot, inside.Value, "smoke_resident_deselect");
             runner.Paused = false;
         }
 
