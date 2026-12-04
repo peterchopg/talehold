@@ -302,8 +302,16 @@ namespace Talehold.Sim.Run
         public double DecisionsPerFourDays => Days == 0 ? 0 : DecisionsOpened * 4.0 / Days;
         public SortedDictionary<string, int> Decisions = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public int ThresholdFacts;
-        /// <summary>상호작용 종류별 횟수 (05 5.3).</summary>
+        /// <summary>상호작용 종류별 횟수 (05 5.3). interactions.json에 있는 종류만 센다 (08 8.9, 2026-12-05).</summary>
         public SortedDictionary<string, int> Interactions = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>단골 자리 마찰 사실 수 (15.3). 사실 종류는 Interaction이지만 상호작용으로 세지 않는다 (08 8.9, 2026-12-05).</summary>
+        public int SeatTaken;
+        /// <summary>친구 비율을 재는 날 (08 8.9, 2026-12-05): 그날 23:59에 잰다.</summary>
+        public static readonly int[] FriendDays = { 4, 10, 20, 30 };
+        /// <summary>FriendDays마다 친구(자기→상대 친구 이상)가 1명 이상인 주민 비율. 그날까지 가지 못했으면 −1.</summary>
+        public double[] FriendShareByDay = { -1, -1, -1, -1 };
+        /// <summary>끝날 때 단짝(자기→상대)이 있는 주민 비율. 주민이 없으면 −1.</summary>
+        public double BestFriendShareEnd = -1;
         /// <summary>대사(05 5.9)를 고르지 못해 아이콘만 뜬 상호작용 비율. 대사 표가 모자라면 커진다.</summary>
         public int InteractionCount;
         public int SilentInteractions;
@@ -404,12 +412,7 @@ namespace Talehold.Sim.Run
                     if (e.SubType == "DiedOfWounds") m.WoundDeaths++;
                     if (e.SubType == "WoundFestering") m.WoundFestering++;
                     if (e.Type == LogType.StateChange && e.SubType.StartsWith("Injury", StringComparison.Ordinal)) m.Injuries++;
-                    if (e.Type == LogType.Interaction)
-                    {
-                        Increment(m.Interactions, e.SubType);
-                        m.InteractionCount++;
-                        if (e.LineId == null) m.SilentInteractions++;
-                    }
+                    CountInteraction(m, data, e);
                 }
             });
 
@@ -445,6 +448,8 @@ namespace Talehold.Sim.Run
                 var queue = world.Map?.Facilities?.Queue;
                 if (queue != null && queue.Count > 0 && queue[0].WaitingMaterial) m.MaterialWaitMinutes++;
                 lastClock = world.Clock.Tick;
+
+                SampleFriends(m, world, data);
 
                 if (world.Clock.Minute == 0 && world.Metrics.ComputedTick == world.Clock.Tick)
                 {
@@ -509,10 +514,65 @@ namespace Talehold.Sim.Run
                 foreach (var pair in world.Economy.Consumed) m.MealsByMethod["consumed_" + pair.Key] = pair.Value;
             }
             m.BattleSecondsAverage = m.Battles == 0 ? 0 : battleSeconds / m.Battles;
+            m.BestFriendShareEnd = FriendShares(world, data).best;
             m.EndDay = world.Clock.Day;
             m.FinalPhase = world.Run.Phase.ToString();
             m.StateHash = StateHasher.HashText(world);
             return m;
+        }
+
+        /// <summary>
+        /// 상호작용 수 (08 8.9, 2026-12-05): interactions.json에 있는 종류만 상호작용으로 센다.
+        /// 단골 자리 마찰(SeatTaken)은 사실 종류가 Interaction이어도 따로 센다.
+        /// </summary>
+        public static void CountInteraction(RunMetrics m, GameData data, LogEntry e)
+        {
+            if (e.Type != LogType.Interaction) return;
+            if (data.Interaction(e.SubType) != null)
+            {
+                Increment(m.Interactions, e.SubType);
+                m.InteractionCount++;
+                if (e.LineId == null) m.SilentInteractions++;
+            }
+            else if (e.SubType == Fortress.SeatMap.SeatTakenKind) m.SeatTaken++;
+        }
+
+        /// <summary>날별 친구 비율 (08 8.9, 2026-12-05): FriendDays의 그날 23:59 틱이면 잰다.</summary>
+        public static void SampleFriends(RunMetrics m, World world, GameData data)
+        {
+            if (world.Clock.MinuteOfDay != SimClock.MinutesPerDay - 1) return;
+            int at = Array.IndexOf(RunMetrics.FriendDays, world.Clock.Day);
+            if (at >= 0) m.FriendShareByDay[at] = FriendShares(world, data).friend;
+        }
+
+        /// <summary>단짝 라벨 ID (지표의 운영 기준, 05 5.1 관계 라벨).</summary>
+        public const string BestFriendLabel = "best_friend";
+
+        /// <summary>
+        /// 친구 지표 (08 8.9, 2026-12-05): 활동 중인 주민 가운데 자기→상대 라벨이 친구 이상(seats.friendLabels)인 상대가 요새에 1명 이상인 비율,
+        /// 단짝인 상대가 1명 이상인 비율. 주민이 없으면 (−1, −1). no_friends 기분 요인과 같이 지금 요새에 있는 상대만 센다.
+        /// </summary>
+        public static (double friend, double best) FriendShares(World world, GameData data)
+        {
+            var labels = data.Balance.Seats.FriendLabels;
+            int people = 0, withFriend = 0, withBest = 0;
+            foreach (var c in world.Characters.Present())
+            {
+                if (c.Status != CharacterStatus.Active) continue;
+                people++;
+                bool friend = false, best = false;
+                foreach (var o in world.Characters.Present())
+                {
+                    if (o == c) continue;
+                    string label = world.Relations.Get(c.Id, o.Id)?.Label;
+                    if (label == null) continue;
+                    if (labels.Contains(label)) friend = true;
+                    if (label == BestFriendLabel) best = true;
+                }
+                if (friend) withFriend++;
+                if (best) withBest++;
+            }
+            return people == 0 ? (-1, -1) : ((double)withFriend / people, (double)withBest / people);
         }
 
         static void Increment64(SortedDictionary<string, long> d, string key) => d[key] = (d.TryGetValue(key, out var v) ? v : 0) + 1;
@@ -543,6 +603,10 @@ namespace Talehold.Sim.Run
             header.AddRange(facts.Select(f => "facts_" + f));
             header.AddRange(decisions.Select(d => "decision_" + d));
             header.AddRange(meals.Select(x => "meals_" + x));
+            // 2026-12-05 (08 8.9): 있던 칸 뒤 끝에 붙인다. 그날까지 가지 못한 런은 빈칸.
+            header.Add("seat_taken");
+            header.AddRange(RunMetrics.FriendDays.Select(d => "friend_share_d" + d.ToString(Inv)));
+            header.Add("best_friend_share_end");
             sb.Append(string.Join(",", header)).Append('\n');
 
             foreach (var r in runs)
@@ -565,10 +629,16 @@ namespace Talehold.Sim.Run
                 row.AddRange(facts.Select(f => (r.FactsByType.TryGetValue(f, out var v) ? v : 0).ToString(Inv)));
                 row.AddRange(decisions.Select(d => (r.Decisions.TryGetValue(d, out var v) ? v : 0).ToString(Inv)));
                 row.AddRange(meals.Select(x => (r.MealsByMethod.TryGetValue(x, out var v) ? v : 0).ToString(Inv)));
+                row.Add(r.SeatTaken.ToString(Inv));
+                row.AddRange(r.FriendShareByDay.Select(Share));
+                row.Add(Share(r.BestFriendShareEnd));
                 sb.Append(string.Join(",", row)).Append('\n');
             }
             return sb.ToString();
         }
+
+        /// <summary>비율 칸: 음수(재지 못함)는 빈칸.</summary>
+        static string Share(double v) => v < 0 ? "" : v.ToString("0.###", Inv);
 
         /// <summary>summary.md: 지표별 평균·중앙값·최소·최대.</summary>
         public static string Summary(IReadOnlyList<RunMetrics> runs)
@@ -636,6 +706,17 @@ namespace Talehold.Sim.Run
             Row("종족 긴장도 (정시 평균)", r => r.RaceTensionAverage);
             foreach (var k in runs.SelectMany(r => r.Interactions.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
                 Row($"상호작용 {k} (런 합)", r => r.Interactions.TryGetValue(k, out var v) ? v : 0);
+            Row("단골 자리 마찰 SeatTaken (런 합, 상호작용 아님)", r => r.SeatTaken);
+            // 날별 친구 비율 (08 8.9, 2026-12-05): 그날까지 간 런만으로 잰다.
+            for (int i = 0; i < RunMetrics.FriendDays.Length; i++)
+            {
+                int idx = i;
+                var reached = runs.Where(r => r.FriendShareByDay[idx] >= 0).Select(r => r.FriendShareByDay[idx]).OrderBy(x => x).ToList();
+                if (reached.Count == 0) continue;
+                double med = reached.Count % 2 == 1 ? reached[reached.Count / 2] : (reached[reached.Count / 2 - 1] + reached[reached.Count / 2]) / 2;
+                sb.Append($"| {RunMetrics.FriendDays[idx]}일째 친구 1명 이상인 주민 비율 (그날까지 간 {reached.Count}/{runs.Count}개 런) | {reached.Average().ToString("0.###", Inv)} | {med.ToString("0.###", Inv)} | {reached[0].ToString("0.###", Inv)} | {reached[reached.Count - 1].ToString("0.###", Inv)} |\n");
+            }
+            if (runs.All(r => r.BestFriendShareEnd >= 0)) Row("끝날 때 단짝이 있는 주민 비율", r => r.BestFriendShareEnd);
             for (int i = 0; i < NeedIds.All.Count; i++)
             {
                 int idx = i;
