@@ -6,11 +6,11 @@
 |------|------|------|
 | 엔진 | Unity 6.3 LTS (6000.3.28f1) | |
 | 렌더 | URP Universal Renderer, 실시간 3D 마을과 리깅 주민. 후처리는 SSAO·LUT 중심, 블룸·심도 흐림은 약하게(09 §9.0.3) | Sim 격자·활동을 View가 읽는다. 도트 화면은 기존 기능 비교용이다(09 §9.0). |
-| 맵 | Sim 격자 → 3D 모듈 배치(`View/World3D`). 클릭은 카메라 광선 → 바닥 평면 → 타일 | 2D 대안: Tilemap *Isometric Z as Y*, Custom Axis (0, 1, 0) 정렬 |
+| 맵 | Sim 격자 → 3D 모듈 배치(`View/World3D`). 클릭은 카메라 광선 → 바닥 평면 → 타일 | (기록) 2D 대안: Tilemap *Isometric Z as Y*, Custom Axis (0, 1, 0) 정렬 |
 | 캐릭터 애니메이션 | **Unity Humanoid Animator**: 바탕 몸 3종이 같은 클립 공유, 나르기·들기는 상체 층, 소품은 손 뼈 소켓 (09 9.0.4·9.0.5) | 옛 설계(2D Animation + PSD 페이퍼돌, 09 9.2)는 쓰지 않음 |
 | 3D 가져오기 | FBX(Unity 기본). VARCO가 GLB만 내보내면 glTFast(`com.unity.cloud.gltfast`) | 09 9.0.9 |
 | 데이터 | JSON (`com.unity.nuget.newtonsoft-json`) | LLM이 쓰고 사람이 diff 보기 쉬움 |
-| UI | uGUI + TextMeshPro (확정) | 월드 공간 UI 포함 전부 uGUI. 07 문서 |
+| UI | uGUI (확정) | 월드 공간 UI 포함 전부 uGUI. 07 문서. TextMeshPro는 지금 쓰지 않는다(미구현(계획), 07 7.1). 글꼴은 07 7.12 |
 | 입력 | Input System 패키지 | |
 | 테스트 | Unity Test Framework (EditMode) | 시뮬레이션 로직 위주 |
 | 버전 관리 | Git + Git LFS (이미지·오디오) | `.gitattributes`에 png/psd/wav/ogg LFS 지정 |
@@ -20,7 +20,7 @@
 ```
 ┌──────────────────────────────┐
 │ Talehold.View (MonoBehaviour)  │  렌더, 애니메이션, UI, 입력, 카메라, 사운드
-│   - ISimView로 상태를 읽고 그림   │
+│   - World를 읽고 그림(8.2 아래)   │
 │   - 입력을 Command로 변환         │
 └───────┬───────────────┬──────┘
         │ 읽기·Command·구독 │ 정의·텍스트 읽기
@@ -38,61 +38,74 @@
 |----------|------|------|
 | `Talehold.Data` | Newtonsoft.Json | UnityEngine (`noEngineReferences`), Sim |
 | `Talehold.Sim` | Data | UnityEngine (`noEngineReferences`), Newtonsoft |
-| `Talehold.View` | Sim, Data, Input System, uGUI, TMP | — |
-| `Talehold.Tests.EditMode` | Sim, Data, NUnit | View (Sim 테스트에 MonoBehaviour를 쓰지 않는다) |
+| `Talehold.View` | Sim, Data, Input System, uGUI, TMP(참조만, 쓰지 않음), URP | — |
+| `Talehold.Tests.EditMode` | Sim, Data, View(순수 C# 모델 시험), uGUI, NUnit | — (Sim 테스트에 MonoBehaviour를 쓰지 않는다) |
 
 - View는 Sim을 **읽기만** 한다. 상태 변경은 반드시 `Command`를 통해 Sim에 전달한다. 전체 목록은 07 7.11.
-- View가 쓰는 Sim 인터페이스는 두 가지다: 상태를 읽는 `ISimView`(읽기 전용), 상태를 바꾸지 않는 가정 계산(예상 영향, 거부 위험)을 하는 `ISimQuery`.
+- 지금 View는 `SimRunner.World`(Sim의 `World`)를 직접 읽고, `World.Enqueue`로 Command를 넣고, `World.Events.Subscribe`로 틱 끝 사실 묶음을 받는다. 화면 계산은 View 어셈블리의 순수 C# 모델이 한다.
+- 미구현(계획): View가 쓰는 Sim 인터페이스를 두 가지로 나눈다: 상태를 읽는 `ISimView`(읽기 전용), 상태를 바꾸지 않는 가정 계산(예상 영향, 거부 위험)을 하는 `ISimQuery`.
 - 수학 타입은 Sim 내부에 자체 `Int2`/`Vec2`를 둔다(Unity 타입 의존 회피).
 - Sim은 **단일 스레드**다. View의 메인 스레드에서 `Tick()`을 부르고, 같은 프레임 안에서 읽는다.
 
 ## 8.3 폴더 구조
 
+> 2026-12-04 현행(실제 폴더를 2~3단계 깊이까지 옮겨 적음). 처음 쓴 목표 구조와 다른 곳은 아래 "계획했으나 없는 것"에 모았다.
+
 ```
 Assets/
   Talehold/
     Sim/                    (Talehold.Sim.asmdef, noEngineReferences)
-      Core/                 World, SimClock, Rng, CommandQueue, EventBus, Ids, TickPipeline
-      Characters/           Character, Stats, Skills, Traits, Needs, Mood, Memory, Health
-      AI/                   Schedule, UtilityScorer, Considerations, Actions, DecisionTrace
-      AI/Motives/           Motive, MotiveRules (04 4.15)
-      Social/               Relationship, Interactions, Prejudice, FortressMetrics, RelationHistory (05 5.1 관계 내력)
-      Social/Loans/         Loan (13.7)
-      Events/               Storylet, RoleBinder, Dsl, Storyteller, Decisions
-      Events/Scenes/        Scene, SceneRunner (05 5.7 장면), Arc
-      Combat/               BattleSim, Squads, Fear, EnemyAI, Orders, Scouting
-      Fortress/             Map, Zones, Workplaces, Policies, Structures
-      Economy/              Treasury, Wallet, Stockpile, Market, Production, Payroll (13 문서)
-      Run/                  RunPhase, Campaign, RunFactory, Ending (02 문서)
-      Log/                  EventLog, LogEntry, Ledger, Chronicle (12 문서)
+      Core/                 World, SimClock, Rng, Commands, EventBus, Ids, TickPipeline
+      Characters/           캐릭터·생성·시작 주민·기억·기분 요인·동기(04 4.15)·일과·기술 성장·특성 규칙·영웅
+      AI/                   Utility 점수·결정, 생활 행동 실행, DecisionTrace, 태업·탈영·치료
+      Social/               관계, 상호작용, 수동 상호작용, 대사, 요새 지표
+      Events/               스토리렛, 스토리텔러, 결정, 이야기 장면(StoryScenes, 17.13)
+        Dsl/                DSL 평가기 (05 5.7)
+      Combat/               전투 시뮬레이션·배치·전투 Command (전투 담당)
+      Fortress/             맵, 길찾기, 시설·공사·이전(FacilityOrders), 이동
+      Economy/              금고·지갑·창고·시장·생산·급여·농장·채집·지형 작업 (13장)
+      Run/                  RunState(단계), NewRun(런 만들기), Chapters, HeadlessRun, StateHasher, 지형 생성
+      Log/                  EventLog, LogEntry, Ledger, SourceRef, 임계값 검사 (12장)
       Save/                 SaveBuilder (Sim 상태 ↔ SaveData DTO)
-      Query/                ISimView, ISimQuery 구현
     Data/                   (Talehold.Data.asmdef)
       Defs/                 정의 클래스 (TraitDef, ActionDef ...)
-      Loading/              JsonData, DefLoader, Validator
+      Loading/              JsonData, DataLoader, Validator, MapComposer, DecorPlanner 등
       Dsl/                  DSL 토큰·파서·식 트리·어휘 검사 (05 5.7)
       Save/                 SaveData DTO, SaveSerializer
       Text/                 Strings, Josa (조사 처리, 07 7.12)
-    View/                   (Talehold.View.asmdef)
-      Map/  Characters/  Bubbles/  UI/  Camera/  Audio/  SimRunner
-    Tools/                  헤드리스 러너, 봇, 맵 내보내기, 디버그 패널 (Editor 전용 포함)
-    Proto/                  실험 씬 (`Talehold.Proto`). Interior3D(지난 3D 시험), Diorama3D(09 9.0.11). Main 씬과 분리
+    View/                   (Talehold.View.asmdef) 바로 아래: SimRunner, WhiteboxBootstrap(도트 화면)
+      Main3D/               시작 장면 Main3D의 부트스트랩·카메라·지도·배치 편집 모드 (09 9.0)
+      World3D/              Sim 격자 → 3D 디오라마 (09 9.0)
+      Ui/                   HUD(GameHud)·UiKit·UiTheme·HUD 모델 (07 7.3)
+      Hud/                  TopBar (07 7.3 상단 바)
+      Info/  Jobs/  Fortress/  Events/  Feed/  Portraits/   정보창·직무 보드·시설 보드·결정 창·알림 피드·초상화 목록
+      Front/                메뉴·런 준비·프롤로그·결말·연대기 책·이야기 보관소·설정 (22장, 07 7.10·7.14)
+      Battle/  BattleProto/ 배치 화면·전투 화면과 전투 프로토타입 (전투 담당)
+      Map/  Characters/  Bubbles/  Art/  Save/   도트 맵·주민 표식·말풍선·아트 레지스트리·SaveService
+    Main3D/                 Main3D 장면이 쓰는 재질·애니메이터·지형 에셋 (코드 아님)
+    Tools/Editor/           (Talehold.Tools.Editor.asmdef) 헤드리스 러너 진입점, 디오라마·아트 도구, 스냅샷 (Editor 전용)
+    Proto/                  실험 (`Talehold.Proto`). Interior3D(지난 3D 시험), Diorama3D(09 9.0.11), Trial2(디오라마 시험 장면)
     Tests/EditMode/         테스트
-  Art3D/                    3D 에셋 (09 9.0.9): Characters/ Buildings/ Props/ Nature/ Palette/
+  Art/  Art3D/  Resources/  3D·2D 에셋(09 9.0.9), 글꼴(`Resources/Fonts`, 07 7.12)·도트 블록(`Resources/Pixel2D`)
+  Scenes/                   Main3D.unity(시작), Main.unity(도트), GaronPreview.unity
   StreamingAssets/
     Data/
       balance.json  schedule.json  races.json  ages.json  traits.json  traitRules.json  skills.json
-      archetypes.json  memories.json  motives.json (04 4.15)  moodFactors.json  titles.json  heroes.json
+      archetypes.json  memories.json  motives.json (04 4.15)  moodFactors.json  heroes.json
       actions.json  interactions.json  storylets/*.json  lines/*.json
-      economy.json  jobs.json  facilities.json  policies.json
-      weapons.json  tools.json (09 9.18.11)  abilities.json  enemies.json  furniture.json (15.3)  motions.json (View 전용, 09 9.18)
+      economy.json  jobs.json  facilities.json  policies.json  decor.json (15.3)
+      weapons.json  tools.json (09 9.18.11)  enemies.json  furniture.json (15.3)  motions.json (View 전용, 09 9.18)  view3d.json (View 전용)
+      old-growth.json  terrains.json (19.5)
       anchors/*.json (원형별 손 기준점, 09 9.18.11)
-      maps/first_winter.json  campaigns/first_winter.json  campaigns/demo.json
+      maps/first_winter.json  campaigns/first_winter.json  campaigns/demo.json  campaigns/proto_fronts.json
       strings/ko.json
 docs/
   spec/                     이 명세
-CLAUDE.md                   바이브코딩 규칙 (8.13)
+Tools/agent/                에이전트 검사·측정 스크립트 (8.14)
+CLAUDE.md                   에이전트 작업 규칙 (8.14)
 ```
+
+- 계획했으나 없는 것: `Sim/AI/Motives/`(동기는 `Sim/Characters`), `Sim/Social/Loans/`(빌려주기 미구현, 13.7), `Sim/Events/Scenes/`(장면은 `Events/StoryScenes`), `Sim/Query/`(`ISimView`·`ISimQuery` 미구현, 8.2), `Run/RunFactory`(지금 `NewRun`), `Loading/DefLoader`(지금 `DataLoader`), `View/Camera/`·`View/Audio/`, `Tools/`의 Editor 밖 봇·디버그 패널(봇은 `Sim/Run/HeadlessRun`), 데이터 `titles.json`·`abilities.json`(`DataLoader.LoadOrder`에 이름만 있다).
 
 - 저장 직렬화는 Data에 있다. Sim은 Newtonsoft를 모르므로 `SaveBuilder`가 Sim 상태를 Data의 `SaveData` DTO(평범한 클래스)로 옮기고, Data의 `SaveSerializer`가 JSON으로 쓴다.
 
@@ -130,9 +143,9 @@ void Update() {
 | # | 단계 | 내용 |
 |---|------|------|
 | 1 | Command 적용 | 큐에 들어온 순서대로. 검증 실패는 거절 사유 기록 |
-| 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보. 00:00에 시설 수요 성장 판정(16.7), 06:00에 시설 열림 판정(23.5, 시설 ID 순, 런을 만들 때도 한 번, 2026-12-01), 동기 강도 감쇠(04 4.15), 빌린 돈 기한 검사(13.7). 16:00 좌판 주인 정하기(13.6 장터, 2026-11-27). 18:00 급여 지급(장면 `payday`는 그 사실을 따라가는 연출, 13.8) |
+| 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보. 00:00에 시설 수요 성장 판정(16.7), 06:00에 시설 열림 판정(23.5, 시설 ID 순, 런을 만들 때도 한 번, 2026-12-01), 동기 강도 감쇠(04 4.15), 빌린 돈 기한 검사(13.7, 미구현(계획)). 16:00 좌판 주인 정하기(13.6 시장, 2026-11-27). 18:00 급여 지급(장면 `payday`는 그 사실을 따라가는 연출, 13.8) |
 | 3 | 상태 감쇠 | 욕구·피로·체력 회복·기분 요인 만료·스트레스 (03 3.9) |
-| 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소(이야기 장면 행동 S1~S17도 보통 행동처럼 여기서 진행, 17.13. 옛 **장면 진행**(모임·차례·끝나면 효과)은 기록(폐기)), 끝난 행동의 결과 처리(생산, 상호작용 결과 — 빌려주기·갚기 포함, 치료), 단골 자리 사용 횟수(15.3), 끝에 **사건으로 생기는 시설**(16.5 묘지)과 시설 완공과 맵 바꾸기(16.9) 이후 성 밖 벌목·채석의 채집 및 반납 확정(13.5), 지형 환경 전환 및 명령 작업(19.5) |
+| 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소(이야기 장면 행동 S1~S17도 보통 행동처럼 여기서 진행, 17.13. 옛 **장면 진행**(모임·차례·끝나면 효과)은 기록(폐기)), 끝난 행동의 결과 처리(생산, 상호작용 결과 — 빌려주기·갚기 포함(빌려주기·갚기는 미구현(계획), 13.7), 치료), 단골 자리 사용 횟수(15.3), 끝에 **사건으로 생기는 시설**(16.5 묘지, 미구현(계획), 16.14 단계 11)과 시설 완공과 맵 바꾸기(16.9) 이후 성 밖 벌목·채석의 채집 및 반납 확정(13.5), 지형 환경 전환 및 명령 작업(19.5) |
 | 5 | 의사결정 | 결정 시점이 된 캐릭터만(04 4.2), `CharacterId` 순 |
 | 6 | 이동 | 경로 진행 |
 | 7 | 정시 처리 (분 = 0일 때만) | 수동 상호작용(05 5.4, 이웃 일터·상비 분대 훈련 포함), 요새 지표(05 5.6), 동기 풀림 판정(04 4.15), 스토리렛 `hourly` 판정(05 5.7), 결정 기한 만료 |
@@ -144,13 +157,13 @@ void Update() {
 - 전투 스텝의 순서는 06 6.6. `Battle` 단계에서 `Tick()` 한 번은 전투 1스텝이고, 20스텝마다 위 표의 생활 틱을 한 번 돈다(02 2.8, 06 6.5 구현 규칙).
 - 비싼 작업(Utility 평가)은 매 틱이 아니라 **결정 시점에만** 한다(04 4.2).
 - 캐릭터 이동은 Sim에서 타일 단위 경로 + 진행률로 관리하고, View가 보간한다.
-- 경로 탐색: 맵 그리드(48×48 → 16장 맵 v3에서 64×64) 8방향 A* 직접 구현. 같은 비용이면 정해진 방향 순서로 고른다(결정론).
+- 경로 탐색: 맵 그리드(고정 요새 64×64, 영지 지형 크기는 19.8. 기록: 맵 v2는 48×48) 8방향 A* 직접 구현. 같은 비용이면 정해진 방향 순서로 고른다(결정론).
   - 비용은 정수: 직선 10, 대각선 14. 휴리스틱은 옥타일 거리(같은 정수 비용).
   - 대각선 이동은 양옆 직선 칸이 둘 다 걸을 수 있을 때만(모서리 자르기 금지).
   - 이웃 순서: 북 · 동 · 남 · 서 · 북동 · 남동 · 남서 · 북서. 열린 목록은 (f, h, 넣은 순서)가 작은 것부터 꺼낸다. g가 같으면 먼저 찾은 경로를 유지한다.
   - 결과는 출발 칸을 뺀 도착 칸까지의 칸 목록. 닿을 수 없으면 경로 없음.
 - 생활 이동(6단계): 캐릭터마다 `CharacterId` 순으로, 한 틱에 생활 이동 속도(03 3.7, 타일/게임분)만큼 경로를 따라간다. 직선 한 칸은 길이 1, 대각선 한 칸은 `balance.json`의 `movement.diagonalStepLength`(1.4). 캐릭터는 지금 칸(`Position`)과 다음 칸으로의 진행률(0~1)을 갖고, View가 그 사이를 보간한다. 이동 중에 새 목적지를 받으면 가던 다음 칸까지는 마저 가고 거기서 새 경로를 잇는다. 도착하면 `CharacterArrived` 이벤트. 전투 단계에서는 전투 시뮬레이션(06 6.6)이 이동을 맡으므로 이 단계는 쉰다.
-  - 속도 기준 (2026-11-24 ×3): 하루 270초(1×)에서 게임 1분은 실제 3/16초다. 민첩 10(0.9타일/분)이면 화면에서 초당 약 4.8타일(예전과 같음), 20타일 출퇴근은 게임 약 22분(실제 약 4초). 예전(하루 90초, 0.3타일/분)에는 같은 출퇴근이 게임 67분이라 깨어 있는 시간의 64%를 걸었다(18.3). 이전 기록: 걷는 모습이 사람처럼 보이는 쪽을 택했고, 대신 출퇴근이 식사 칸 하나 정도를 쓴다. 사람처럼 보이는 초당 2~3타일까지 낮추면 출퇴근이 3시간을 넘어 일과가 깨지므로 그 아래로는 내리지 않는다.
+  - 속도 기준 (2026-11-24 ×3): 하루 270초(1×)에서 게임 1분은 실제 3/16초다. 민첩 10(0.9타일/분)이면 화면에서 초당 약 4.8타일(예전과 같음), 20타일 출퇴근은 게임 약 22분(실제 약 4초). 예전(하루 90초, 0.3타일/분)에는 같은 출퇴근이 게임 67분이라 깨어 있는 시간의 64%를 걸었다(18.3). (기록, 하루 90초 시절) 걷는 모습이 사람처럼 보이는 쪽을 택했고, 대신 출퇴근이 식사 칸 하나 정도를 쓴다. 사람처럼 보이는 초당 2~3타일까지 낮추면 출퇴근이 3시간을 넘어 일과가 깨지므로 그 아래로는 내리지 않는다.
 
 ## 8.5 결정론과 난수
 
@@ -161,24 +174,25 @@ void Update() {
 | 스트림 | 쓰는 곳 |
 |--------|---------|
 | `AI` | 근소한 차이 비례 선택(04 4.3), 노이즈 |
-| `Social` | 첫인상, 상호작용 종류·성공(빌려주기 포함), 구경꾼, 대사 |
+| `Social` | 첫인상, 상호작용 종류·성공(빌려주기 포함 — 빌려주기는 미구현(계획)), 구경꾼, 대사 |
 | `Events` | 스토리렛 배역·추첨, 스토리텔러, 장비 품질 |
 | `Combat` | 명중, 부상 판정, 정찰, 웨이브 구성 |
 | `Generation` | 런 생성, 합류 주민 변이, 지갑 |
 
-- 자리 고르기(15.3)·동기 가산·장면 배역은 난수를 쓰지 않는다(점수 동률은 번호 순). 장면 배역 추첨은 스토리렛 배역 묶기와 같은 `Events`.
+- 자리 고르기(15.3)·동기 가산은 난수를 쓰지 않는다(점수 동률은 번호 순).
+- 이야기 장면(17.13)은 스토리렛이 `Events` 스트림으로 묶은 배역을 그대로 쓰고, 장면을 시작할 때는 난수를 쓰지 않는다(`StoryScenes`).
 - **금지 목록** (Sim 안): `Dictionary`/`HashSet` 순회 결과에 의존, `DateTime.Now`, `Guid.NewGuid`, `GetHashCode()`를 정렬·저장에 사용, 스레드·`Task`, 정적 가변 상태.
 - 정렬은 항상 ID 기준. LINQ `OrderBy`는 안정 정렬이라 써도 되지만 키가 같을 때의 보조 키(ID)를 반드시 준다.
 - `float`는 써도 된다. 같은 머신·같은 빌드에서 같은 결과면 된다. 플랫폼 간 완전 일치는 목표로 하지 않는다.
-- **상태 해시**: `StateHasher`가 저장 DTO를 정규화한 JSON의 FNV-1a 64비트 해시를 낸다. 결정론 테스트와 디버그 패널이 쓴다.
+- **상태 해시**: `StateHasher`(`Sim/Run`)가 아래 정규 덤프의 UTF-8 바이트로 FNV-1a 64비트 해시를 낸다. 결정론 테스트와 디버그 패널이 쓴다.
   - 저장(8.8)은 입력 기록 방식이라 상태 DTO가 없다. 그래서 Sim이 자기 상태를 **정해진 순서의 텍스트**(정규 덤프)로 쓰고 그 UTF-8 바이트를 해시한다(`Sim/Run/StateHasher`). 실수는 비트 그대로(16진) 써서 반올림 차이를 숨기지 않는다. 담는 것: 시계·단계·디버그 표시, `Rng` 스트림 상태, ID 발급기, 캐릭터 전체(`GenderId`·상태·위치·이동·행동·기분 요인·추적 값과 장부), 로그의 모든 사실(원인 포함). 저장의 상태 해시도 이 값이다.
 - 같은 시드 + 같은 Command 기록 → 같은 상태 해시. 이를 테스트로 보장한다(8.12).
 
 ## 8.6 데이터 정의
 
 ### 로딩
-1. `StreamingAssets/Data/`의 파일을 정해진 순서로 읽는다: balance → schedule → races → ages → skills → traits → moodFactors → memories → motives (04 4.15) → weapons → tools → abilities → jobs → facilities → policies → economy → actions → interactions → traitRules → archetypes → titles → heroes → enemies → motions → furniture → maps → campaigns → storylets → lines → strings → anchors → old-growth → terrains (19.5).
-2. 파일마다 정의 객체로 바꾼다(`MissingMemberHandling.Error`, 이미 구현된 `JsonData`).
+1. `StreamingAssets/Data/`의 파일을 정해진 순서로 읽는다. 순서는 `DataLoader.LoadOrder`가 정한다 — 코드가 정본이다(데이터 해시가 읽는 순서에 기댄다, 8.8). 목록의 `abilities.json`·`titles.json`은 파일과 로더가 없다(미구현(계획)). `view3d.json`은 `DataLoader`가 읽지 않는다(View 전용).
+2. `DataLoader`가 파일마다 `JsonData`로 정의 객체로 바꾼다(`MissingMemberHandling.Error`).
 3. **검증기**가 전체를 한 번에 검사하고 오류를 **모아서** 보여준다: 없는 ID 참조, 상반 특성 불일치, 잘못된 DSL 식, 범위 밖 수치, 중복 ID.
 4. 오류가 하나라도 있으면 런을 시작하지 않는다(개발 빌드는 오류 목록 화면, 릴리스 빌드는 "데이터 오류" 화면).
 
@@ -203,30 +217,31 @@ void Update() {
 | 가치관 | `honor` 명예 · `survival` 생존 · `bond` 유대 · `order` 질서 · `freedom` 자유 |
 | 특성 (생성) | `coward` 겁쟁이 · `brave` 용맹 · `kind` 다정함 · `cold` 냉담 · `proud` 자존심 · `humble` 겸손 · `lazy` 게으름 · `workaholic` 일 중독 · `drunkard` 술꾼 · `teetotaler` 금주가 · `honorable` 명예 중시 · `rebel` 반골 · `loyal` 충직 · `sharp_tongue` 독설가 · `open_minded` 개방적 · `bigoted` 편협 · `glutton` 대식가 · `berserker` 광전사 · `night_owl` 올빼미 |
 | 특성 (런 중) | `overcomer` 극복한 자 · `war_trauma` 전쟁 트라우마 · `cynic` 냉소 · `limp` 다리를 저는 · `one_eyed` 한쪽 눈을 잃은 |
-| 감정 | `calm` 평온 · `joy` 기쁨 · `anxious` 불안 · `angry` 분노 · `sad` 슬픔 · `fear` 공포 |
+| 감정 | `calm` 평온 · `joy` 기쁨 · `anxiety` 불안 · `anger` 분노 · `sorrow` 슬픔 · `fear` 공포 |
+| 동기 | `grudge` 앙금 · `worry` 걱정 · `grief` 슬픔 · `shame` 수치 (04 4.15) |
 | 부상 | `none` · `minor` 경상 · `serious` 중상 · `critical` 빈사 · `dead` 사망 |
-| 직무 | `farmer` 농부 · `cook` 요리사 · `innkeeper` 선술집 주인 · `gatherer` 채집꾼 · `smith` 대장장이 · `knight` 기사 · `soldier` 병사 · `scout` 정찰병 · `healer` 치유사 · `laborer` 인부 · `carpenter` 목수 · `none` 무직 |
-| 시설 | `farm` 농장 · `training_ground` 훈련장 · `smithy` 대장간 · `quarters` 숙소 · `tavern` 선술집 · `canteen` 식당 · `infirmary` 의무실 · `market` 시장 · `keep` 성채 · `gather_site` 채집지(성 밖) |
-| 재화 | `silver` 은화 · `food` 식량 · `material` 자재 · `meal` 식사 · `drink` 술 · `gear` 장비 |
+| 직무 | `farmer` 농부 · `cook` 요리사 · `innkeeper` 선술집 주인 · `gatherer` 채집꾼 · `smith` 대장장이 · `knight` 기사 · `soldier` 병사 · `scout` 정찰병 · `healer` 치유사 · `laborer` 인부 · `handyman` 잡역 · `carpenter` 목수 · `none` 무직 |
+| 시설 | `farm` 농장 · `training_ground` 훈련장 · `smithy` 대장간 · `quarters` 숙소 · `tavern` 선술집 · `canteen` 식당 · `infirmary` 의무실 · `market` 시장 · `keep` 성 · `storehouse` 창고 · `workshop` 목공소 · `barracks` 병영 · `armory` 무기고 · `shrine` 사당 · 미구현(계획): `gather_site` 채집지(성 밖. 지금 성 밖 작업 지점은 아래 지역 작업터) |
+| 재화 | `silver` 은화 · `food` 식량 · `material` 자재 · `meal` 끼니 · `drink` 술 · `gear` 장비 |
 | 무기 | `unarmed` 맨손 · `pitchfork` 쇠스랑 · `kitchen_knife` 부엌칼 · `axe` 도끼 · `sword` 검 · `spear` 창 · `bow` 활 · `crossbow` 석궁 · `staff` 지팡이 |
 | 방어구·장신구 | `no_armor` · `leather` 가죽 · `chain` 사슬 · `plate` 판금 · `charm` 부적 · `ring` 반지 · `keepsake` 기념품 |
-| 행동 | `L1_FarmTill` · `L1_FarmPlant` · `L1_FarmWater` · `L1_FarmHarvest`(농부의 밭 작업, 13.5.1) · `L1_Work` · `L2_Train` · `L3_Eat` · `L4_Sleep` · `L5_Rest` · `L6_Drink` · `L7_Socialize` · `L8_Help` · `L9_GetTreatment` · `L10_Treat` · `L11_Wander` · `L12_Pray` · `L13_Visit` · `L14_Practice` · `L15_Mourn` · `L16_Haul` · `L17_Vend` · `L18_Shop`(13.6 장터, 2026-11-27) · `X1_Binge` · `X2_Withdraw` · `X3_Outburst` · `X4_Desert` · `X5_Vent` · `B1_Hold` · `B2_Engage` · `B3_Ability` · `B4_Rescue` · `B5_TreatAlly` · `B6_Retreat` · `B7_Flee` · `B8_Charge` · `B9_Freeze` · `B10_MoveZone` · `S1_SceneTalk` · `S2_SceneListen` · `S3_SceneComfort` · `S4_SceneToast` · `S5_SceneRaiseCup` · `S6_SceneSing` · `S7_SceneSingAlong` · `S8_SceneConfront` · `S9_SceneRetort` · `S10_SceneSneakEat` · `S11_SceneEatGift` · `S12_SceneHandOver` · `S13_SceneBrood` · `S14_SceneShaken` · `S15_SceneMourn` · `S16_SceneWorry` · `S17_SceneHurt`(이야기 장면, 17.13) · `M1_Muster` · `M2_Evacuate` |
-| 상호작용 | `chat` 잡담 · `deep_talk` 깊은 대화 · `compliment` 칭찬 · `comfort` 위로 · `teach` 가르침 · `drinking` 술자리 · `argue` 언쟁 · `insult` 모욕 · `brawl` 주먹다짐 · `reconcile` 화해 · `joke` 농담 · `gift` 선물 |
+| 행동 | `L1_FarmTill` · `L1_FarmPlant` · `L1_FarmWater` · `L1_FarmHarvest`(농부의 밭 작업, 13.5.1) · `L1_Work` · `L2_Train` · `L3_Eat` · `L4_Sleep` · `L5_Rest` · `L6_Drink` · `L7_Socialize` · `L8_Help` · `L9_GetTreatment` · `L10_Treat` · `L11_Wander` · `L12_Pray` · `L13_Visit` · `L14_Practice` · `L15_Mourn` · `L16_Haul` · `L17_Vend` · `L18_Shop`(13.6 시장, 2026-11-27) · `X1_Binge` · `X2_Withdraw` · `X3_Outburst` · `X4_Desert` · `X5_Vent` · `B1_Hold` · `B2_Engage` · `B3_Ability` · `B4_Rescue` · `B5_TreatAlly` · `B6_Retreat` · `B7_Flee` · `B8_Charge` · `B9_Freeze` · `B10_MoveZone` · `S1_SceneTalk` · `S2_SceneListen` · `S3_SceneComfort` · `S4_SceneToast` · `S5_SceneRaiseCup` · `S6_SceneSing` · `S7_SceneSingAlong` · `S8_SceneConfront` · `S9_SceneRetort` · `S10_SceneSneakEat` · `S11_SceneEatGift` · `S12_SceneHandOver` · `S13_SceneBrood` · `S14_SceneShaken` · `S15_SceneMourn` · `S16_SceneWorry` · `S17_SceneHurt`(이야기 장면, 17.13) · `M1_Muster` · `M2_Evacuate` |
+| 상호작용 | `chat` 잡담 · `deep_talk` 깊은 대화 · `compliment` 칭찬 · `comfort` 위로 · `argue` 언쟁 · `insult` 모욕 · `brawl` 주먹다짐 · `help` 돕기 · `outburst` 폭발 · `passive_teach` 가르침 · `friction` 마찰 · `reconcile` 화해 · `apologize` 사과 · 미구현(계획): `teach` · `drinking` 술자리 · `joke` 농담 · `gift` 선물 |
 | 기억 타입 | `SavedBy` · `Saved` · `FoughtTogether` · `Abandoned` · `WitnessedDeath` · `FriendDied` · `Taught` · `LearnedFrom` · `Insulted` · `Fought` · `Reconciled` · `Comforted` · `GiftReceived` · `Punished` · `WishGranted` · `WishDenied` |
 | 관계 라벨 | `best_friend` 단짝 · `friend` 친구 · `rival` 맞수 · `awkward` 어색함 · `hostile` 적대 · `nemesis` 숙적 · 특수: `mentor` 사제 · `comrade` 전우 · `benefactor` 은인 |
 | 영웅 분야 | `valor` 무용 · `command` 지휘 · `healing` 치유 · `farming` 농업 · `craft` 제작 · `cooking` 요리 |
-| 적 | `raider` 약탈병 · `archer` 궁수 · `siege` 공성병 · `assault` 돌격대 · `commander` 지휘관 |
-| 능력 | `shield_bash` · `taunt` · `whirlwind` · `aimed_shot` · `volley` · `first_aid` · `fireball` · `barrier` · `rally_cry` · `charge_signal` |
+| 적 | `raider` 약탈병 · `archer` 궁수 · `siege` 공성병 · 미구현(계획): `assault` 돌격대 · `commander` 지휘관 (`enemies.json`에 없다, 11 Q58) |
+| 능력 (미구현(계획), `abilities.json` 없음) | `shield_bash` · `taunt` · `whirlwind` · `aimed_shot` · `volley` · `first_aid` · `fireball` · `barrier` · `rally_cry` · `charge_signal` |
 | 구역 | `north_wall` · `west_wall` · `east_wall` · `gate` · `keep_front` · `tower_n` · `tower_w` · `tower_e` · `tower_s` |
 | 지형 | `old_growth` 고목림 · `coast` 갈매기 절벽 · `cave` 별빛 갱구 · `ford` 버들 여울 |
 | 지역 작업터 | `landing` 바닷가 나루 · `gallery` 열린 갱도 · `far_bank` 강 건너 둔치 · `timber` 벌목터 · `stone` 채석터 |
-| 정책 | `tax_rate` 소득세율 · `rationing` 배급 · `relief` 구호 · `work_hours` 노동 시간 · `drinking` 음주 · `curfew` 통금 |
+| 정책 | `ration` 배급 · 미구현(계획): `public_works` 공영 일터(13.9, 11 Q62) · `tax_rate` 소득세율 · `relief` 구호 · `work_hours` 노동 시간 · `drinking` 음주 · `curfew` 통금 |
 | 사실 타입 (`LogType`) | 12.3의 목록 |
 
 ### 규칙
 - 게임 규칙은 가능한 한 JSON 데이터로 정의한다: 특성, 행동과 고려 곡선, 상호작용, 스토리렛, 대사, 적, 웨이브, 캠페인, 정책, 경제.
 - 조건식과 효과는 작은 DSL로 쓴다. 문법은 05 5.7. 문법(파서·식 트리)과 어휘 검사는 `Talehold.Data`의 `Dsl/`에 두고(검증기가 로드 직후 모든 식을 파싱해 본다), 평가기는 Sim의 `Events/Dsl`에 둔다.
-- **핫 리로드(에디터 전용)**: 디버그 패널의 [데이터 다시 읽기]. 수치만 바뀐 경우 진행 중인 런에 바로 반영한다. ID가 추가·삭제되면 반영하지 않고 "새 런에서 적용" 경고를 띄운다.
+- **핫 리로드(에디터 전용, 미구현(계획))**: 디버그 패널의 [데이터 다시 읽기]. 수치만 바뀐 경우 진행 중인 런에 바로 반영한다. ID가 추가·삭제되면 반영하지 않고 "새 런에서 적용" 경고를 띄운다.
 
 ## 8.7 이벤트 버스와 로그
 
@@ -244,7 +259,7 @@ void Update() {
 | 쓰기 | 임시 파일에 쓴 뒤 이름 바꾸기(쓰다가 꺼져도 이전 저장이 남게) |
 | 버전 | 정수 `version`. **버전이 다르면 불러오지 않는다**("이 저장은 이전 버전에서 만들어졌습니다"). 대회 기간에는 마이그레이션을 만들지 않는다. 데이터 해시가 다르거나, 재실행 뒤 상태 해시가 저장 때와 다르면(규칙 코드가 바뀜) 역시 불러오지 않는다 |
 | 자동 저장 | 02 2.9 |
-| 이야기 보관소 | 런이 끝나면 연대기 데이터만 `persistentDataPath/Chronicles/{날짜}_{시드}.json` |
+| 이야기 보관소 | 런이 끝나면 연대기 책만 `persistentDataPath/chronicles/{보관 ID}.json` (07 7.10) |
 | 설정 | `persistentDataPath/settings.json` (07 7.14) |
 
 #### 구현 규칙 (W6 저장·불러오기)
@@ -274,15 +289,15 @@ void Update() {
 |----|------|------|
 | `idle` (방치) | 하한선 | 아무 Command도 보내지 않는다. 결정은 전부 기한 만료·기본 선택, 배치는 기본값(군인만) |
 | `basic` (기본) | **모든 밸런스 목표의 기준** | 아래 규칙 |
-| `planner` (설계) | "잘 설계한 요새는 버틴다"의 기준 (13.10 균형 원칙, 13.13) | `basic` 규칙 + 생업 ≥ 고용 유지, 상인 방문마다 남는 식량·자재 판매, 특산 주문 품목의 생산자를 방문 3일 전에 배치, 세율 20% |
+| `planner` (설계, 미구현(계획), 10 W9) | "잘 설계한 요새는 버틴다"의 기준 (13.10 균형 원칙, 13.13) | `basic` 규칙 + 생업 ≥ 고용 유지, 상인 방문마다 남는 식량·자재 판매, 특산 주문 품목의 생산자를 방문 3일 전에 배치, 세율 20% |
 | `builder` (공사) | 공사 자재 나르기 측정 (20.4 3단계) | `basic` 규칙 + 둘째 날 06:01 대장간 강화 주문, 인부가 없으면 무직(없으면 ID가 가장 큰 비농부·비병사) 한 명을 인부로. 지표: 공사 완공, 주문 → 완공 시간, 자재 기다린 분 |
 
 `basic` 봇 규칙 (매일 06:00과 경보 때 판단, 위에서부터):
 1. **식량**: 농부 1인 하루 산출 추정치로 필요한 농부 수 = ceil(인구 × 3 / 추정치). 시장 식량이 하루치(인구 × 3) 미만이면 한 명 더(W6: 추정치는 기술 5·결근 없음 기준이라 실제 산출이 모자라 시장이 자주 비었다). 모자라면 무직 → 채집꾼 → 생업 직무 순으로 농업이 가장 높은 주민을 농부로.
 2. **군인**: 병사 2명 유지(근접전 + 사격이 가장 높은 주민). 기사는 원형 기본값 그대로.
-3. **정찰**: 웨이브 D-6에 사격·지휘가 가장 높은 비군인 1명을 정찰병으로, D-2에 원래 직무로.
-4. **비축**: 상인 방문일 또는 60일 이후, 창고 식량 < 인구 × 3 × 10이면 금고의 30%까지 식량 구매.
-5. **건설**: 금고 > 300이고 자재 ≥ 20이면 망루를 남쪽부터 하나씩.
+3. **정찰** (미구현(계획), `HeadlessRun`에 없음): 웨이브 D-6에 사격·지휘가 가장 높은 비군인 1명을 정찰병으로, D-2에 원래 직무로.
+4. **비축** (미구현(계획). 지금은 규칙 0의 자재 비축 구매만 있다): 상인 방문일 또는 60일 이후, 창고 식량 < 인구 × 3 × 10이면 금고의 30%까지 식량 구매.
+5. **건설** (미구현(계획). 지금 짓기는 아래 v1의 규칙 0): 금고 > 300이고 자재 ≥ 20이면 망루를 남쪽부터 하나씩.
 6. **결정**: `urgent`는 주민 반응 합(3.11)이 가장 큰 선택지. `request`는 반응 합 ≥ 0이면 수락, 아니면 기한 만료.
 7. **배치**: 군인은 기본 구역. 남은 슬롯은 정찰 주공 방향 구역부터, 전투 점수(근접전 + 사격 + 근력/4)가 높은 순으로 채운다. 분대장은 지휘 최고. 교전 방침은 유연. 나머지는 대피.
 8. **전투**: 긴급 명령은 쓰지 않는다. 적이 성벽 위(`OnWall`)나 성 안(`Inside`·`Loot`)에 들어오면, 퇴각하지 않은 적이 노리는 구역(`EnemyBrain.Zone`, 그 적이 아직 성벽 밖일 때)이 아닌 성벽·성문 분대를 예비대(성채 앞)로 옮긴다(`MoveSquad`). 그 밖의 일반 명령은 보내지 않는다. (W6 밸런스: 명령이 전혀 없으면 덜 지켜진 성벽으로 넘어온 적이 예비대를 무너뜨리는 동안 다른 성벽의 주민이 반응하지 않아 웨이브 2에서 30시드 중 18개가 함락됐다. 6.5 "성주가 분대 이동으로 대응하는 것이 본래 흐름"의 가장 단순한 형태다.)
@@ -291,8 +306,8 @@ void Update() {
 ### v1 (W3)
 - 러너 핵심(`Sim/Run/HeadlessRun`)은 순수 C#이라 EditMode 테스트에서도 돈다. 에디터 진입점은 `Talehold.Tools.HeadlessRunner.Run`(배치모드) · 메뉴 `Talehold/Headless Run`. 인자 `-seeds N`(기본 20, 시드 1~N) · `-days D`(기본 90) · `-bot idle|basic|builder` · `-out 폴더`.
 - 런은 생활 단계로 바로 시작한다(프롤로그 확인 생략).
-- 봇: `basic`은 규칙에 필요한 Command가 생길 때마다 해당 규칙을 켠다. 경제 2차부터 규칙 1(식량: 농부 수)·2(군인: 병사 2명)가 `AssignJob`으로 동작한다. 농부 1인 하루 산출 추정치 = 시간당 산출 × 기본 일과의 근무 시간 × 기술 5의 계수(1.0). 규칙 0(2026-12-01, 23.4; 2026-12-02 단계 8): 06:00에 공사 줄이 비어 있으면 짓는 순서(아래)에서 열렸고 아직 없는 첫 시설을 견본 자리에 짓는다. 인부가 없으면 무직 → 채집꾼 가운데 한 명을 인부로 둔다. 그 시설이 자재만 모자라면 모자란 만큼 비축 구매를 하고 그날은 짓지 않는다. 은화·선행 시설·자리 때문에 못 지으면 다음 시설을 본다. 자재가 모자란데 채집꾼이 없으면 한 명을 채집꾼으로 두고, 규칙 1은 마지막 채집꾼을 농부로 돌리지 않는다. 짓는 순서는 밭 → 훈련소 → 의무실 → 대장간 → 창고 → 선술집 → 목공소 → 사당 → 병영 → 무기고(창고는 자재를 나르게 해 공사를 늦추므로 뒤로).
-- 경제 지표(경제 2차): 첫 급여 체불일, 빈털터리(지갑 < 식사 가격) 주민 수의 하루 평균(매일 00:00 표본), 은화 보존 위반 일수, 70일 식량(시장 + 창고, 70일 이상 돌릴 때), 마지막 금고, 식사 방법별 횟수.
+- 봇: `basic`은 규칙에 필요한 Command가 생길 때마다 해당 규칙을 켠다. 경제 2차부터 규칙 1(식량: 농부 수)·2(군인: 병사 2명)가 `AssignJob`으로 동작한다. 농부 1인 하루 산출 추정치 = 시간당 산출 × 기본 일과의 근무 시간 × 기술 5의 계수(1.0). 규칙 0(2026-12-01, 23.4; 2026-12-02 단계 8): 06:00에 공사 줄이 비어 있으면 짓는 순서(아래)에서 열렸고 아직 없는 첫 시설을 견본 자리에 짓는다. 인부가 없으면 무직 → 채집꾼 가운데 한 명을 인부로 둔다. 그 시설이 자재만 모자라면 모자란 만큼 비축 구매를 하고 그날은 짓지 않는다. 은화·선행 시설·자리 때문에 못 지으면 다음 시설을 본다. 자재가 모자란데 채집꾼이 없으면 한 명을 채집꾼으로 두고, 규칙 1은 마지막 채집꾼을 농부로 돌리지 않는다. 짓는 순서는 농장 → 훈련장 → 의무실 → 대장간 → 창고 → 선술집 → 목공소 → 사당 → 병영 → 무기고(창고는 자재를 나르게 해 공사를 늦추므로 뒤로).
+- 경제 지표(경제 2차): 첫 급여 체불일, 빈털터리(지갑 < 끼니 가격) 주민 수의 하루 평균(매일 00:00 표본), 은화 보존 위반 일수, 70일 식량(시장 + 창고, 70일 이상 돌릴 때), 마지막 금고, 식사 방법별 횟수.
 - v1 지표(지금 있는 시스템만): 행동별 시간 비율(전체 주민·전체 시간), 욕구 위급(10 미만) 분, 평균·최대 스트레스, 사실 종류별 수, 하루 중요도 3+ 사실 수, 의미 있는 결정 수(행동별), 임계 사실 수, 상태 해시. 아래 표의 나머지 지표는 해당 시스템과 함께 더한다.
 
 ### v2 (W6: 캠페인과 전투)
@@ -324,32 +339,33 @@ void Update() {
 | 끝까지 간 줄기 수, 줄기별 갈림길 분포 | 사건이 사건을 부르는가 | 05 5.11 단계 14 |
 | 사연 대사 비율 | "말하는 척"이 아닌가 (40% 이상) | 05 5.9 |
 | 첫 7일 세 조건 만족률 | 처음 몇 분에 이야기가 굴러가는가 (90% 이상) | 02 2.5 |
-| 빌려주기 건수·갚은 비율 | 돈이 관계를 만드는가 | 13.13 |
+| 빌려주기 건수·갚은 비율 (빌려주기 미구현(계획)) | 돈이 관계를 만드는가 | 13.13 |
 | 식탁 이웃 다양성 (서로 다른 쌍 수) | 자리·갈래 강화가 만남을 바꾸는가 | 15.3, 16.5 |
-| 두 봇의 첫 체불일 (`basic`·`planner`) | 설계로 버틸 수 있는가 | 13.13 |
+| 두 봇의 첫 체불일 (`basic`·`planner`, `planner`는 미구현(계획)) | 설계로 버틸 수 있는가 | 13.13 |
 
-- 중간발표 때 이 통계를 "창발 가설 검증" 근거로 쓸 수 있다.
+- (기록, 2026-11 계획) 중간발표 때 이 통계를 "창발 가설 검증" 근거로 쓸 수 있다.
 
 ## 8.10 디버그 도구 (인게임, 개발 빌드 전용)
 
-- `~` 키로 디버그 패널: 시간 점프, 자원 조작, 사건 강제 발생, 웨이브 즉시 시작, 데이터 다시 읽기, 되돌리기(직전 자동 저장 불러오기)
-- 상태 해시와 시드 표시·복사
-- 캐릭터 선택 시 Utility 점수표 실시간 오버레이
-- 관계 수치 직접 수정, 특성 부여·제거
-- 이벤트 로그 원본 보기 (causes 링크 포함), 선택한 사실의 인과 그래프
-- 디버그 조작도 Command(`Debug*`)로 보내 기록에 남긴다. 디버그 Command가 하나라도 있는 런은 연대기에 표시한다.
+- 지금 있는 것: `` ` `` 키(또는 F11)의 임시 디버그 도구 `DebugDateTool`(`View/BattleProto`, Main3D에 붙음) — 날짜·웨이브 경보·전투 시작까지 실제 Sim 틱을 빠르게 돌려 앞으로 간다(되돌리기 없음). Command를 거치지 않고 `RunState.MarkDebugUsed`로 디버그 사용을 켠다(8.8 "디버그 사용 표시"). 그리고 아래 표의 `DebugMove`.
+- 미구현(계획): `~` 키로 디버그 패널: 시간 점프, 자원 조작, 사건 강제 발생, 웨이브 즉시 시작, 데이터 다시 읽기, 되돌리기(직전 자동 저장 불러오기)
+- 미구현(계획): 상태 해시와 시드 표시·복사
+- 미구현(계획): 캐릭터 선택 시 Utility 점수표 실시간 오버레이
+- 미구현(계획): 관계 수치 직접 수정, 특성 부여·제거
+- 미구현(계획): 이벤트 로그 원본 보기 (causes 링크 포함), 선택한 사실의 인과 그래프
+- 디버그 조작은 Command(`Debug*`)로 보내 기록에 남기는 것이 원칙이다(지금 Command는 `DebugMove`뿐이고, 위 디버그 도구는 Command 밖에서 표시만 켠다). 디버그를 쓴 런(`RunState.DebugUsed`)은 연대기에 표시한다(연대기 표시는 미구현(계획). 지금은 저장과 상태 해시에만 들어간다).
 
 | 디버그 Command | 인자 | 가능한 상태 | 거절 키 |
 |----------------|------|-------------|---------|
 | `DebugMove` | 주민, 목적지 칸 | `Life`, `Muster` | `err.no_character` · `err.wrong_phase` · `err.unreachable` |
-| `DebugAddMotive` | 주민, 동기 종류, 강도, 대상(선택) | `Life` | `err.no_character` · `err.unknown_motive` |
-| `DebugStartStorylet` | 스토리렛 ID, 배역 지정(선택) | `Life` | `err.unknown_storylet` · `err.roles_unbound` |
+| `DebugAddMotive` (미구현(계획)) | 주민, 동기 종류, 강도, 대상(선택) | `Life` | `err.no_character` · `err.unknown_motive` |
+| `DebugStartStorylet` (미구현(계획)) | 스토리렛 ID, 배역 지정(선택) | `Life` | `err.unknown_storylet` · `err.roles_unbound` |
 
 - **새 시스템 보기** (2026-11-19, 데모 시드 고르기용): 주민의 동기 목록과 강도, 자리 점수 표(15.3, 고른 자리와 2·3위), **줄기 진행판**(어느 쌍이 어느 줄기 몇 단계인지, 다음 단계 조건 중 무엇이 아직 거짓인지). 보기만 하는 패널은 Command가 아니다.
 
 - 디버그 Command는 명령 사실(12.7 경로 A)을 만들지 않는다. 대신 수락되면 `RunState.DebugUsed`를 켠다.
 
-- `DebugMove`는 Utility AI(W3) 전에 화이트박스에서 이동을 보려고 쓴다. AI가 들어온 뒤에는 AI가 같은 이동 API를 부른다.
+- `DebugMove`는 Utility AI(W3) 전에 화이트박스에서 이동을 보려고 만들었다(기록). 지금은 AI가 같은 이동 API를 부르고, `DebugMove`는 도트·Main3D 화면의 디버그 이동으로 남아 있다.
 
 ## 8.11 성능 목표
 
@@ -366,7 +382,8 @@ void Update() {
 ## 8.12 테스트 규칙
 
 - **이름**: `시스템_조건_기대` (예: `Payroll_TreasuryShort_PaysProRata`).
-- **픽스처**: `TestWorldBuilder`로 필요한 정의만 인라인 JSON으로 만든다. 실제 `StreamingAssets` 데이터에 의존하는 테스트는 `DataIntegrityTests` 하나에 모은다(전체 데이터 로드 + 검증기 오류 0).
+- **픽스처**: 지금 많은 테스트(`GoldenSeedTests` 등)는 실제 `StreamingAssets` 데이터를 `DataLoader.LoadAll`로 읽고 세계를 만든다(`NewRun.Create`, 골든 시드는 `HeadlessRun.Run`). 데이터 전체 로드 + 검증기 오류 0은 `DataLoaderTests.DataIntegrity_StreamingAssetsLoadWithoutErrors`가 본다(검증기 규칙 시험은 같은 파일에서 실제 데이터를 임시 폴더에 복사해 한 파일만 바꾼다).
+- 미구현(계획): `TestWorldBuilder`로 필요한 정의만 인라인 JSON으로 만들고, 실제 데이터에 의존하는 테스트는 `DataIntegrityTests` 하나에 모은다.
 - **골든 시드 테스트**: 고정 시드 3개로 10일을 돌린 상태 해시를 기록해 둔다. 해시가 바뀌면 테스트가 실패한다. 의도한 변경이면 PR 설명에 이유를 적고 해시를 갱신한다. 해시는 `GoldenSeedTests`의 표에 두고, 실패 메시지가 새 해시를 알려 준다(`idle` 봇, `first_winter`, 생활 단계 시작).
 - **결정론 테스트**: 같은 시드 두 번 실행, 저장 → 불러오기 후 이어 실행이 같은 해시.
 - 각 문서의 "구현 순서와 완료 기준" 표가 그 시스템의 최소 테스트 목록이다.
@@ -379,9 +396,9 @@ void Update() {
 - **PR**: 무엇을 왜 바꿨는지, 고친 명세 절, 테스트 결과(통과 수/전체)를 적는다. 리뷰는 선택, 테스트 통과는 필수.
 - **커밋**: 새 `.cs`/`.asmdef`/에셋의 `.meta`를 함께 커밋한다. 바이너리 에셋은 LFS.
 - **역할 분담** (2026-11-19, 2026-12-04 갱신): 전투(06의 능력·조작·전투 중 상호작용·전투 표시, 스킬트리·장비)와 캠페인·세계관(14, 시나리오·장면 연출)은 각각 팀원 담당이다. 생활 쪽에서 필요한 것은 11에 열린 질문(Q21 등)으로 남기고 직접 고치지 않는다. 전투에 닿는 공용 변경(맵 크기·성벽·접근로, 11 결정됨 구 Q22)은 합의 뒤에 한다.
-- **실험**: 화면·에셋 실험은 별도 워크트리의 `Proto/` 씬에서 하고 `Main.unity`와 기존 경로를 건드리지 않는다(09 9.0.11 3D 시험 방식). 결과는 보고서와 PR로 남기고, 채택하면 명세를 먼저 고친 뒤 옮긴다.
-- **충돌 줄이기**: 씬(`Main.unity`)과 큰 프리팹은 한 번에 한 사람만 고친다. 기능은 가능하면 별도 프리팹으로 만들어 씬에는 끼우기만 한다. 데이터 JSON은 파일을 기능별로 쪼개 같은 파일을 동시에 고치지 않게 한다.
-- **CI**: 지금은 두지 않는다(로컬 테스트). 중간발표 뒤 필요하면 GameCI로 EditMode 테스트를 붙인다(11 Q18).
+- **실험**: 화면·에셋 실험은 별도 워크트리의 `Proto/` 씬에서 하고 시작 장면 `Main3D.unity`와 기존 경로를 건드리지 않는다(09 9.0.11 3D 시험 방식). 결과는 보고서와 PR로 남기고, 채택하면 명세를 먼저 고친 뒤 옮긴다.
+- **충돌 줄이기**: 씬(`Main3D.unity`)과 큰 프리팹은 한 번에 한 사람만 고친다. 기능은 가능하면 별도 프리팹으로 만들어 씬에는 끼우기만 한다. 데이터 JSON은 파일을 기능별로 쪼개 같은 파일을 동시에 고치지 않게 한다.
+- **CI**: 지금은 두지 않는다(로컬 테스트). 필요하면(처음 계획은 중간발표 뒤, 기록) GameCI로 EditMode 테스트를 붙인다(11 Q18).
 
 ## 8.14 에이전트와 일하는 규칙
 

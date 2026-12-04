@@ -201,7 +201,7 @@
 6. 화면 연출: 말풍선 + 이모트 (5.9)
 
 ### 구현 규칙 (W4 1차)
-- **대화 가능**: `Active`이고, 걷고 있지 않고, 지금 활동이 `balance.json` `interactions.interruptibleActivities`(`Idle` · `Resting` · `Socializing` · 장터의 `Vending` · `Shopping`, 2026-11-27 13.6 장터 단계 15: 좌판 앞은 말 걸기 좋은 곳) 중 하나이며, 다른 상호작용 중이 아니다. gate `count('talkable')`은 자기 말고 대화 가능한 주민 수다.
+- **대화 가능**: `Active`이고, 걷고 있지 않고, 지금 활동이 `balance.json` `interactions.interruptibleActivities`(`Idle` · `Resting` · `Socializing` · 시장의 `Vending` · `Shopping`, 2026-11-27 13.6 시장 단계 15: 좌판 앞은 말 걸기 좋은 곳) 중 하나이며, 다른 상호작용 중이 아니다. gate `count('talkable')`은 자기 말고 대화 가능한 주민 수다.
 - **진행**: L7(실행 종류 `interact`)은 고른 대상에게 걸어가서, 2타일 안에 닿았을 때 대상이 아직 대화 가능하면 상호작용을 시작한다. 그 순간 종류 추첨·성공 판정·결과 처리를 하고, 두 사람은 상호작용 시간 동안 `Socializing`으로 묶인다(대상은 그동안 결정하지 않고, 끝나면 하던 행동을 다시 고른다). 닿았을 때 대상이 대화할 수 없으면 아무 일 없이 L7이 끝난다.
 - **사교 욕구**: 성공한 비갈등 상호작용 또는 해결된 언쟁 1회마다 두 사람 모두 사교 +10, 관계 라벨에 따라 +4~+20(5.3 위, 03 3.9). 거절당한 비갈등 상호작용은 시도자 사교 −5(효과 `{ "who": "self", "need": "social", "delta": -5 }`), 잡담·칭찬·위로·사과는 시도자→대상 호감 −2(`selfToTarget`, 특성 배수는 관찰자인 시도자 기준). W4 1차에서 상호작용이 생겼으므로 사교 욕구 감소(`state.needDecayPerHour.social`, 03 3.9)를 시간당 2.5로 되돌렸다.
 - **결과 데이터**(`interactions.json`): 성공·실패 결과마다 효과 목록.
