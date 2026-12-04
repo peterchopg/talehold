@@ -21,8 +21,11 @@ namespace Talehold.View.BattleProto
     public sealed class FrontStage : MonoBehaviour
     {
         static readonly Vector3 StageOrigin = new Vector3(-4000f, 0f, 0f);
-        const float AlongScale = 1f, SideScale = 0.35f;
-        const float CamHeight = 2.4f, CamDistance = 15f, CamPitch = 6f, CamFov = 32f, CamFollow = 3f;
+        const float AlongScale = 1f, SideScale = 1f;
+        /// <summary>성벽: 높이, 두께(전선 방향), 길이(옆 방향 반쪽). 성벽 칸 위의 주민은 성벽 위에 선다.</summary>
+        const float WallHeight = 1.8f, WallThick = 1.4f, WallHalfLength = 18f;
+        /// <summary>조감도: 비스듬히 위에서(피치·요) 내려다본다.</summary>
+        const float CamDistance = 26f, CamPitch = 48f, CamYaw = 22f, CamFov = 32f, CamFollow = 3f;
         const float AttackShow = 0.45f, SplashSeconds = 1.4f;
         static readonly Color AllyBar = new Color(0.45f, 0.8f, 0.4f), EnemyBar = new Color(0.9f, 0.32f, 0.28f);
         static readonly Color Sky = new Color(0.62f, 0.7f, 0.78f);
@@ -50,6 +53,8 @@ namespace Talehold.View.BattleProto
 
         public bool Enabled { get; set; } = true;
         public bool Active { get; private set; }
+        /// <summary>전선 전투 화면의 UI 바탕(미니맵 등을 얹는다).</summary>
+        public RectTransform UiRoot => _overlay != null ? _overlay.Root : null;
         public FrontDef Current { get; private set; }
 
         public void Build(SimRunner runner, BattleFigures figures, int rendererIndex, Canvas hudCanvas)
@@ -88,28 +93,52 @@ namespace Talehold.View.BattleProto
             _overlay.Visible = false;
         }
 
+        Transform _wall;
+        Material _stone, _gateWood, _plaza;
+
         void BuildScenery()
         {
-            var ground = _figures.Solid(new Color(0.42f, 0.47f, 0.3f));
-            var dirt = _figures.Solid(new Color(0.5f, 0.42f, 0.3f));
-            var stone = _figures.Solid(new Color(0.55f, 0.53f, 0.5f));
-            var hill = _figures.Solid(new Color(0.33f, 0.42f, 0.32f));
-            var backdrop = _figures.Solid(Sky * 0.95f);
+            var ground = _figures.Solid(new Color(0.42f, 0.55f, 0.32f));
+            _stone = _figures.Solid(new Color(0.6f, 0.59f, 0.56f));
+            _gateWood = _figures.Solid(new Color(0.45f, 0.32f, 0.2f));
+            _plaza = _figures.Solid(new Color(0.66f, 0.62f, 0.52f));
             var o = StageOrigin;
-            _figures.Block(_stage, "Ground", o + new Vector3(20f, -0.1f, 0f), new Vector3(240f, 0.2f, 40f), ground);
-            _figures.Block(_stage, "Road", o + new Vector3(20f, -0.04f, 0f), new Vector3(240f, 0.1f, 3.2f), dirt);
-            _figures.Block(_stage, "Backdrop", o + new Vector3(20f, 15f, 18f), new Vector3(240f, 32f, 0.2f), backdrop);
-            for (int i = 0; i < 9; i++) // 먼 언덕
+            // 평지 하나: 성 바깥은 풀밭, 성 안쪽(왼쪽)은 마당
+            _figures.Block(_stage, "Ground", o + new Vector3(20f, -0.1f, 0f), new Vector3(240f, 0.2f, 80f), ground);
+            _figures.Block(_stage, "Yard", o + new Vector3(-30f, -0.05f, 0f), new Vector3(60f, 0.1f, 80f), _plaza);
+        }
+
+        /// <summary>그 전선의 성벽을 세운다: 전선 방향(x)에 직각으로 길게, 성문 전선이면 가운데가 성문. 위쪽 바깥 가장자리에 총안, 양끝에 탑.</summary>
+        void BuildWall(FrontDef front)
+        {
+            if (_wall != null) Destroy(_wall.gameObject);
+            _wall = new GameObject("Wall").transform;
+            _wall.SetParent(_stage, false);
+            var o = StageOrigin;
+            bool gate = front.Zone != null && _battle != null && _battle.Map.Def.Zones.Find(z => z.Id == front.Zone)?.Kind == ZoneKinds.Gate;
+            float gateHalf = gate ? 2f : 0f;
+            // 성벽 몸체(성문 자리는 비우고 양쪽으로)
+            foreach (var sign in new[] { -1f, 1f })
             {
-                float x = -20f + i * 11f;
-                float h = 3f + (i * 37 % 5);
-                _figures.Block(_stage, "Hill", o + new Vector3(x, h * 0.5f - 0.2f, 14f + (i % 3)), new Vector3(10f, h, 2f), hill);
+                float from = gateHalf, to = WallHalfLength;
+                float mid = (from + to) * 0.5f * sign;
+                // 세계 화면과 같은 wall·tower 모델(제 길이 토막으로 이음). 모델이 없으면 돌 상자 + 총안
+                if (_figures.PropRun(_wall, "wall", o + new Vector3(0f, 0f, from * sign), o + new Vector3(0f, 0f, to * sign), WallHeight, WallThick) == 0)
+                {
+                    _figures.Block(_wall, "Rampart", o + new Vector3(0f, WallHeight * 0.5f, mid), new Vector3(WallThick, WallHeight, to - from), _stone);
+                    for (float z = from + 0.6f; z < to - 0.3f; z += 1.3f)
+                        _figures.Block(_wall, "Merlon", o + new Vector3(WallThick * 0.5f - 0.2f, WallHeight + 0.25f, z * sign), new Vector3(0.4f, 0.5f, 0.6f), _stone);
+                }
+                var towerAt = o + new Vector3(0f, 0f, (WallHalfLength + 1.2f) * sign);
+                if (_figures.Prop(_wall, "tower", towerAt, 0f, WallHeight * 1.7f) == null)
+                    _figures.Block(_wall, "Tower", towerAt + new Vector3(0f, WallHeight * 0.85f, 0f), new Vector3(2.6f, WallHeight * 1.7f, 2.6f), _stone);
+                if (gate) _figures.Prop(_wall, "tower", o + new Vector3(0f, 0f, (gateHalf + 0.9f) * sign), 0f, WallHeight * 1.45f); // 문루
             }
-            // 왼쪽: 성벽과 총안 (아군 쪽)
-            _figures.Block(_stage, "Wall", o + new Vector3(-4.5f, 2.2f, 4f), new Vector3(5f, 4.4f, 6f), stone);
-            for (int i = 0; i < 4; i++)
-                _figures.Block(_stage, "Merlon", o + new Vector3(-6.4f + i * 1.3f, 4.75f, 1.3f), new Vector3(0.7f, 0.7f, 0.6f), stone);
-            _figures.Block(_stage, "Tower", o + new Vector3(-9f, 3.5f, 5f), new Vector3(3f, 7f, 3f), stone);
+            if (gate)
+            {
+                _figures.Block(_wall, "Gate", o + new Vector3(0.1f, WallHeight * 0.45f, 0f), new Vector3(WallThick * 0.8f, WallHeight * 0.9f, gateHalf * 2f), _gateWood);
+                _figures.Block(_wall, "Lintel", o + new Vector3(0f, WallHeight + 0.2f, 0f), new Vector3(WallThick, 0.4f, gateHalf * 2f + 0.6f), _stone);
+            }
         }
 
         void BuildUi(RectTransform root)
@@ -222,6 +251,7 @@ namespace Talehold.View.BattleProto
             _overlay.Visible = true;
             if (_hudCanvas != null) _hudCanvas.enabled = false;
             _camX = StageOrigin.x + 4f;
+            BuildWall(front);
             Splash(FrontName(front) + (announce ? " 교전!" : ""));
         }
 
@@ -296,7 +326,8 @@ namespace Talehold.View.BattleProto
                     first = true;
                 }
                 var (along, side) = BattleFronts.Project(Current, u.Position);
-                var target = StageOrigin + new Vector3(along * AlongScale, 0f, side * SideScale);
+                bool onWall = u.Key.Side == BattleSide.Resident && Mathf.Abs(along) <= WallThick * 0.5f + 0.1f && !u.Down;
+                var target = StageOrigin + new Vector3(along * AlongScale, onWall ? WallHeight : 0f, side * SideScale);
                 if (newStep || !f.Placed)
                 {
                     f.From = f.Placed && !first ? f.To : target;
@@ -362,9 +393,9 @@ namespace Talehold.View.BattleProto
             else if (enemyNear < float.MaxValue) goal = enemyNear - 3f;
             else goal = StageOrigin.x + 4f;
             _camX = Mathf.Lerp(_camX, goal, 1f - Mathf.Exp(-CamFollow * Time.unscaledDeltaTime));
-            var rot = Quaternion.Euler(CamPitch, 0f, 0f);
-            var look = new Vector3(_camX, 1.1f, StageOrigin.z);
-            _camera.transform.SetPositionAndRotation(look - rot * Vector3.forward * CamDistance + Vector3.up * (CamHeight - 1.1f), rot);
+            var rot = Quaternion.Euler(CamPitch, CamYaw, 0f);
+            var look = new Vector3(_camX, 0.6f, StageOrigin.z);
+            _camera.transform.SetPositionAndRotation(look - rot * Vector3.forward * CamDistance, rot);
         }
 
         void ClearFigures()

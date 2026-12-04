@@ -255,6 +255,13 @@ namespace Talehold.View.BattleProto.Trial
         void StartBattle()
         {
             _sim.PlanEnemies();
+            if (_sim.Omen == null) { BeginMap(); return; }
+            UiKit.Clear(_root); // 운명 판정(카드 + 주사위) → 지도전. 결과는 이번 웨이브의 모든 교전 시작에 걸린다
+            OmenView.Open(_root, _sim.Omen, $"방어 {_sim.Level}단계 · 정해진 운명은 이번 웨이브의 모든 교전이 시작될 때 걸린다", () => { _sim.SealOmen(); BeginMap(); });
+        }
+
+        void BeginMap()
+        {
             _started = true;
             _accumulator = 0f;
             _speed = 1;
@@ -277,7 +284,7 @@ namespace Talehold.View.BattleProto.Trial
             Btn(_root, "Keep", "성채 보기", new Vector2(0f, 1f), new Vector2(20f, -136f), new Vector2(250f, 40f), () => _bb.Focus(W(_sim.KeepX, _sim.KeepZ), 0.6f), 14);
 
             var panel = UiKit.Panel(_root, "Engagements");
-            panel.Place(new Vector2(1f, 1f), new Vector2(-20f, -90f), new Vector2(470f, 820f));
+            panel.Place(new Vector2(1f, 1f), new Vector2(-20f, -90f), new Vector2(470f, 600f)); // 아래는 미니맵
             var inner = UiKit.Inner(panel);
             Label(inner, "Title", 20, UiTheme.Ink, FontStyle.Bold, new Vector2(16f, -22f), new Vector2(440f, 30f), "교전 현황 — 누르면 횡스크롤로 본다");
             _list = UiKit.Rect("List", inner);
@@ -288,6 +295,79 @@ namespace Talehold.View.BattleProto.Trial
             _log = UiKit.Text(UiKit.Inner(logPanel), "Text", 15, UiTheme.Ink, TextAnchor.LowerLeft);
             _log.rectTransform.Fill(14, 10, 14, 10);
             Label(_root, "Hint", 15, UiTheme.InkMuted, FontStyle.Bold, new Vector2(20f, -186f), new Vector2(600f, 24f), "⚔ 표시를 클릭 · 마우스 휠로 바짝 당기기 · WASD·끌기로 지도 이동");
+            if (_sim.Omen != null && _sim.Omen.Resolved)
+            {
+                var om = _sim.Omen;
+                var chip = Label(_root, "Omen", 16, om.Effects.Any(OmenDraw.IsBadForUs) && !om.Effects.Any(e => !OmenDraw.IsBadForUs(e)) ? new Color(0.75f, 0.3f, 0.22f) : UiTheme.GoldLight, FontStyle.Bold,
+                    new Vector2(290f, -90f), new Vector2(700f, 40f), $"운명: {om.Card?.Name} · 주사위 {string.Join("+", om.Dice)} = {om.Total} {om.Band?.Name}");
+                chip.horizontalOverflow = HorizontalWrapMode.Overflow;
+                chip.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.7f);
+            }
+            // 돌발 사건 판정 소식: 교전마다 난 룰렛·슬롯을 작은 카드로 돌려 보여 준다 (전투는 계속)
+            _ticker = IncidentTicker.Create(_root, new Vector2(0f, 1f), new Vector2(20f, -222f), 4);
+            _incSeen.Clear();
+            // 오른쪽 아래 미니맵 + 화면 밖 주변 적 화살표
+            _minimap = BoardMinimap.Create(_root, _bb, new Vector2(-20f, 20f), 280f);
+            _minimap.Clicked = w => _bb.Focus(w, _bb.Zoom);
+            _arrows = new OffscreenArrows(_root);
+            _trial.MinimapBoard = _bb;
+            _trial.MinimapFill = mm => FillMinimap(mm, null);
+            _trial.MinimapClick = w =>
+            {
+                var near = _sim.Active.OrderBy(e => (W(e.X, e.Z) - w).sqrMagnitude).FirstOrDefault();
+                if (near != null && (W(near.X, near.Z) - w).sqrMagnitude < 36f && near != _watching) StartCoroutine(EnterEngagement(near));
+            };
+        }
+
+        BoardMinimap _minimap;
+        OffscreenArrows _arrows;
+
+        /// <summary>미니맵에 부대·교전을 찍는다. arrows가 있으면 화면 밖 적 부대 화살표도.</summary>
+        void FillMinimap(BoardMinimap mm, OffscreenArrows arrows)
+        {
+            var cam = _bb.Camera;
+            var from = cam != null ? cam.transform.position : W(_sim.KeepX, _sim.KeepZ);
+            arrows?.Begin();
+            int allies = 0, enemies = 0;
+            foreach (var q in _sim.Squads.OrderBy(q => q.Side).ThenBy(q => q.Id))
+            {
+                if (!q.Alive) continue;
+                var p = W(q.X, q.Z);
+                bool enemy = q.Side == 1;
+                if (enemy) enemies++; else allies++;
+                mm.Mark(p, enemy ? BoardMinimap.Enemy : BoardMinimap.Ally, q == _watching?.Ally || q == _watching?.Enemy ? 13f : 9f);
+                if (enemy) arrows?.Enemy(p, q.Name, from);
+            }
+            foreach (var e in _sim.Active) mm.Glyph(W(e.X, e.Z), "⚔", e == _watching ? Color.white : BoardMinimap.Fight, e == _watching ? 18 : 15);
+            mm.EndFrame(_trial.Watching ? null : cam, allies, enemies);
+            arrows?.End(cam);
+        }
+
+        IncidentTicker _ticker;
+        readonly Dictionary<int, int> _incSeen = new Dictionary<int, int>();
+
+        /// <summary>교전 시뮬마다 새로 판정이 끝난 돌발 사건을 찾아 소식판에 올린다. 보고 있는 교전은 자기 창이 있으니 뺀다.</summary>
+        void ScanIncidents()
+        {
+            var watched = _trial.WatchedSim;
+            foreach (var e in _sim.Engagements)
+            {
+                var hist = e.Sim.IncidentHistory;
+                _incSeen.TryGetValue(e.Id, out int seen);
+                while (seen < hist.Count)
+                {
+                    var inc = hist[seen];
+                    if (inc == e.Sim.PendingIncident || inc.Result < 0) break; // 아직 판정 전
+                    seen++;
+                    if (e.Sim == watched) continue;
+                    var ee = e;
+                    string where = $"{e.Ally.Name.Replace(" 부대", "")} · {e.Where}";
+                    System.Action open = () => { if (!ee.Over) StartCoroutine(EnterEngagement(ee)); };
+                    if (watched != null) _trial.PushOtherIncident(inc, where, open);
+                    else _ticker?.Push(inc, where, open);
+                }
+                _incSeen[e.Id] = seen;
+            }
         }
 
         void ToggleAutoFollow()
@@ -312,7 +392,7 @@ namespace Talehold.View.BattleProto.Trial
             }
             if (!_sim.Over && !_paused)
             {
-                _accumulator += Time.unscaledDeltaTime * _speed;
+                _accumulator += Time.unscaledDeltaTime * _speed * (_trial.Watching && _trial.CutInActive ? _trial.CutInSlowMo : 1f); // 스킬 컷인 동안 느리게
                 int steps = 0;
                 while (_accumulator >= _cfg.StepSeconds && steps++ < 60)
                 {
@@ -323,6 +403,7 @@ namespace Talehold.View.BattleProto.Trial
             }
             float alpha = _paused || _sim.Over ? 1f : Mathf.Clamp01(_accumulator / _cfg.StepSeconds);
             _trial.ExternalAlpha = alpha;
+            ScanIncidents();
             bool watching = _trial.Watching;
             if (_canvas.enabled == watching) _canvas.enabled = !watching;
             _overlay.Visible = !watching;
@@ -334,6 +415,7 @@ namespace Talehold.View.BattleProto.Trial
 
             DrawPanels();
             HandlePointer();
+            if (_minimap != null) { _minimap.BeginFrame(); FillMinimap(_minimap, _arrows); }
             // 새 교전이 벌어지면 시험의 장처럼 전투 화면으로 바로 넘어간다 (지도는 교전 사이의 전황판일 뿐)
             if (_autoFollow && !_transition && !_sim.Over)
             {

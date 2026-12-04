@@ -167,6 +167,89 @@ namespace Talehold.View.BattleProto
             return m;
         }
 
+        /// <summary>단색 기본 도형 하나(원기둥·구 등, 콜라이더 없음). 나무·바위·건초 더미 같은 작전판 장식용.</summary>
+        public GameObject Shape(Transform parent, PrimitiveType type, string name, Vector3 center, Vector3 size, Material mat, float yaw = 0f)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.position = center;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            go.transform.localScale = size;
+            Object.Destroy(go.GetComponent<Collider>());
+            var r = go.GetComponent<Renderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
+        }
+
+        public bool HasProp(string id) => _art != null && _art.Find(id)?.prefab != null;
+
+        /// <summary>세계 화면의 소품·건물 모델(Main3DArt.models)을 높이 height로 맞춰 pos(바닥 중심)에 세운다. 없으면 null.</summary>
+        public GameObject Prop(Transform parent, string id, Vector3 pos, float yaw, float height, bool shadows = true)
+        {
+            var go = SpawnProp(parent, id);
+            if (go == null) return null;
+            var b = BoundsOf(go);
+            go.transform.localScale = Vector3.one * (height / Mathf.Max(0.001f, b.size.y));
+            Main3DMap.Settle(go, pos, yaw + _cfg.ModelYawFix(id));
+            if (!shadows) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
+        }
+
+        /// <summary>소품 모델을 바닥 넓이(가로 x · 세로 z)와 높이에 맞춰 늘려 세운다(작전판 건물: 칸 넓이에 맞춤).</summary>
+        public GameObject PropFit(Transform parent, string id, Vector3 pos, Vector3 size, float yaw = 0f)
+        {
+            var go = SpawnProp(parent, id);
+            if (go == null) return null;
+            go.transform.rotation = Quaternion.Euler(0f, yaw + _cfg.ModelYawFix(id), 0f);
+            var b = BoundsOf(go);
+            go.transform.localScale = new Vector3(size.x / Mathf.Max(0.001f, b.size.x), size.y / Mathf.Max(0.001f, b.size.y), size.z / Mathf.Max(0.001f, b.size.z));
+            Main3DMap.Settle(go, pos, yaw + _cfg.ModelYawFix(id));
+            return go;
+        }
+
+        /// <summary>
+        /// 성벽 모델을 from→to 직선으로 잇는다. 한 모델을 길게 늘이면 판자처럼 보이므로(main3d.md 함정 5) 제 길이 토막으로 나눠 잇는다.
+        /// 토막 수를 돌려준다(모델이 없으면 0).
+        /// </summary>
+        public int PropRun(Transform parent, string id, Vector3 from, Vector3 to, float height, float thickness)
+        {
+            var probe = SpawnProp(parent, id);
+            if (probe == null) return 0;
+            var b0 = BoundsOf(probe);
+            Object.Destroy(probe);
+            bool longZ = b0.size.z > b0.size.x;
+            float s = height / Mathf.Max(0.001f, b0.size.y);
+            float natural = Mathf.Max(b0.size.x, b0.size.z) * s, deep = Mathf.Min(b0.size.x, b0.size.z) * s;
+            var d = to - from;
+            float length = new Vector2(d.x, d.z).magnitude;
+            if (length < 0.01f) return 0;
+            int n = Mathf.Max(1, Mathf.RoundToInt(length / Mathf.Max(0.3f, natural)));
+            float seg = length / n, k = seg / Mathf.Max(0.01f, natural) * 1.03f, t = thickness / Mathf.Max(0.01f, deep);
+            float baseYaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; // +z 기준
+            for (int i = 0; i < n; i++)
+            {
+                var go = SpawnProp(parent, id);
+                go.transform.localScale = longZ ? new Vector3(s * t, s, s * k) : new Vector3(s * k, s, s * t);
+                float yaw = baseYaw + (longZ ? 0f : 90f) + (i % 2 == 0 ? 0f : 180f);
+                Main3DMap.Settle(go, Vector3.Lerp(from, to, (i + 0.5f) / n), yaw);
+            }
+            return n;
+        }
+
+        GameObject SpawnProp(Transform parent, string id)
+        {
+            var model = _art?.Find(id);
+            if (model?.prefab == null) return null;
+            var go = Object.Instantiate(model.prefab, parent);
+            go.name = id;
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+                if (model.material != null) r.sharedMaterials = r.sharedMaterials.Select(_ => model.material).ToArray();
+            foreach (var c in go.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+            return go;
+        }
+
         /// <summary>단색 상자 하나(콜라이더 없음).</summary>
         public GameObject Block(Transform parent, string name, Vector3 center, Vector3 size, Material mat)
         {

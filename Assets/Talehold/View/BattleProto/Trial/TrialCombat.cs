@@ -46,6 +46,8 @@ namespace Talehold.View.BattleProto.Trial
         public float FrenzyUntil;
         // 돌발 사건 효과 (A)
         public float BuffAtk, BuffUntil;
+        /// <summary>운명 효과: 받는 피해 ±(TakenMod) 기한.</summary>
+        public float TakenMod, TakenUntil;
 
         public bool Alive => !Down && !Fled;
         public float HpRatio => MaxHp <= 0f ? 0f : Hp / MaxHp;
@@ -78,6 +80,14 @@ namespace Talehold.View.BattleProto.Trial
     {
         public string Kind; // bolt · boom · fizzle · heal · arrow · hole · trap · flash · charge · breath · summon · roots · gust
         public float X, Z, X2, Z2, Radius, Time;
+    }
+
+    /// <summary>육성한 주민이 능력을 쓴 순간(View가 스킬 컷인을 띄운다).</summary>
+    public sealed class TrialSkillCast
+    {
+        public TrialUnit Unit;
+        public string Ability;
+        public float Time;
     }
 
     public sealed class TrialPopup
@@ -115,6 +125,8 @@ namespace Talehold.View.BattleProto.Trial
         public readonly List<string> Log = new List<string>();
         public readonly List<TrialSpeech> Speeches = new List<TrialSpeech>();
         public readonly List<TrialFx> Fx = new List<TrialFx>();
+        /// <summary>주요 인물(육성한 주민)의 능력 발동 기록. 화면이 읽기만 한다.</summary>
+        public readonly List<TrialSkillCast> SkillCasts = new List<TrialSkillCast>();
         public readonly List<TrialPopup> Popups = new List<TrialPopup>();
         public readonly List<TrialTrap> Traps = new List<TrialTrap>();
         public bool Over { get; protected set; }
@@ -330,6 +342,8 @@ namespace Talehold.View.BattleProto.Trial
                 case "charge": used = u.Variant == "dragon" ? Breath(u) : Charge(u); break;
             }
             u.AbilityTimer = used ? c.AbilityCooldown : 0.5f;
+            if (used && u.Side == 0 && u.ResidentId != 0 && !u.Summoned)
+                SkillCasts.Add(new TrialSkillCast { Unit = u, Ability = c.Ability, Time = Time });
         }
 
         bool Volley(TrialUnit u)

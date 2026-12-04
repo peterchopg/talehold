@@ -1,6 +1,6 @@
 {
   "membersPerSquad": 3,
-  "moveScale": 0.42,
+  "moveScale": 1.0,
   "contactRadius": 1.3,
   "holdAggro": 6.0,
   "interceptAggro": 13.0,
@@ -23,5 +23,88 @@
   "mainShare": 0.4,
   "firstSpawn": 3.0,
   "spawnInterval": 14.0,
-  "timeLimit": 420.0
+  "timeLimit": 420.0,
+  "entries": [
+    {
+      "id": "north",
+      "name": "북쪽",
+      "dirX": 0.0,
+      "dirY": -1.0,
+      "kind": "ground",
+      "weight": 1.0,
+      "distance": 9.0
+    },
+    {
+      "id": "northeast",
+      "name": "북동쪽",
+      "dirX": 1.0,
+      "dirY": -1.0,
+      "kind": "ground",
+      "weight": 0.8,
+      "distance": 9.0
+    },
+    {
+      "id": "east",
+      "name": "동쪽",
+      "dirX": 1.0,
+      "dirY": 0.0,
+      "kind": "ground",
+      "weight": 1.0,
+      "distance": 9.0
+    },
+    {
+      "id": "southeast",
+      "name": "남동쪽",
+      "dirX": 1.0,
+      "dirY": 1.0,
+      "kind": "ground",
+      "weight": 0.8,
+      "distance": 9.0
+    },
+    {
+      "id": "south",
+      "name": "남쪽",
+      "dirX": 0.0,
+      "dirY": 1.0,
+      "kind": "ground",
+      "weight": 1.0,
+      "distance": 9.0
+    },
+    {
+      "id": "southwest",
+      "name": "남서쪽",
+      "dirX": -1.0,
+      "dirY": 1.0,
+      "kind": "ground",
+      "weight": 0.8,
+      "distance": 9.0
+    },
+    {
+      "id": "west",
+      "name": "서쪽",
+      "dirX": -1.0,
+      "dirY": 0.0,
+      "kind": "ground",
+      "weight": 1.0,
+      "distance": 9.0
+    },
+    {
+      "id": "northwest",
+      "name": "북서쪽",
+      "dirX": -1.0,
+      "dirY": -1.0,
+      "kind": "ground",
+      "weight": 0.8,
+      "distance": 9.0
+    },
+    {
+      "id": "sky",
+      "name": "하늘",
+      "dirX": 0.0,
+      "dirY": 0.0,
+      "kind": "air",
+      "weight": 0.0,
+      "distance": 0.0
+    }
+  ]
 }

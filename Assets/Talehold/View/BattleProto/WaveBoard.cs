@@ -53,6 +53,8 @@ namespace Talehold.View.BattleProto
         Transform _pieces;
         Material _matAlly, _matEnemy, _matPole, _matFight;
         Text _hint;
+        BoardMinimap _minimap, _stageMinimap;
+        OffscreenArrows _arrows;
 
         BattleSim _battle;
         List<FrontDef> _fronts = new List<FrontDef>();
@@ -93,7 +95,22 @@ namespace Talehold.View.BattleProto
             _hint.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(1200f, 28f));
             _hint.horizontalOverflow = HorizontalWrapMode.Overflow;
             _hint.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
-            _hint.text = "전황판 — 교전이 벌어지면 그 전선의 전투 화면으로 넘어간다 · Tab 전투 화면/전황판 · 휠·WASD 카메라";
+            _hint.text = "전황판 — 교전이 벌어지면 그 전선의 전투 화면으로 넘어간다 · Tab 전투 화면/전황판 · 휠·WASD 카메라 · 미니맵을 눌러 이동";
+            // 오른쪽 아래 미니맵(전황판·전선 전투 화면 둘 다) + 전황판의 화면 밖 주변 적 화살표
+            _minimap = BoardMinimap.Create(_overlay.Root, board, new Vector2(-20f, 20f), 280f);
+            _minimap.Clicked = w => _board.Focus(w, _board.Zoom);
+            _arrows = new OffscreenArrows(_overlay.Root);
+            if (stage.UiRoot != null)
+            {
+                _stageMinimap = BoardMinimap.Create(stage.UiRoot, board, new Vector2(-20f, 80f), 230f);
+                _stageMinimap.Clicked = w => // 누른 곳에서 가장 가까운 교전 전선으로
+                {
+                    if (_battle == null || _transition) return;
+                    var status = BattleFronts.Status(_battle, _fronts, _center);
+                    var best = status.Where(s => s.Engaged).OrderBy(s => (FrontPoint(s.Front) - w).sqrMagnitude).FirstOrDefault();
+                    if (best != null && best.Front.Approach != _stage.Current?.Approach) StartCoroutine(GoFront(best));
+                };
+            }
             _matAlly = figures.Solid(AllyCloth);
             _matEnemy = figures.Solid(EnemyCloth);
             _matPole = figures.Solid(new Color(0.35f, 0.28f, 0.2f));
@@ -120,6 +137,7 @@ namespace Talehold.View.BattleProto
 
             if (_stage.Active)
             {
+                if (_stageMinimap != null) { _stageMinimap.BeginFrame(); FillMinimap(_stageMinimap, null, status); }
                 _board.Visible = false;
                 _overlay.Visible = false;
                 _badges.Visible = false;
@@ -146,6 +164,8 @@ namespace Talehold.View.BattleProto
             _badges.Visible = true;
             _board.UpdateCamera();
             DrawSquads(alpha, status);
+            _minimap.BeginFrame();
+            FillMinimap(_minimap, _arrows, status);
 
             if (!_transition)
             {
@@ -304,6 +324,38 @@ namespace Talehold.View.BattleProto
             var flag = _figures.Block(q.Root, "Flag", Vector3.zero, new Vector3(0.05f, 0.45f, 0.7f), q.Enemy ? _matEnemy : _matAlly);
             flag.transform.localPosition = new Vector3(-0.35f, 2.35f, -0.5f);
             q.Flag = flag.transform;
+        }
+
+        /// <summary>전선 하나의 작전판 위치(그 전선의 적 평균, 없으면 성채 쪽).</summary>
+        Vector3 FrontPoint(FrontDef f)
+        {
+            var near = _battle.Units.Where(u => !u.Down && !u.Escaped && u.Key.Side == BattleSide.Enemy && BattleFronts.FrontOf(_fronts, _center, u) == f).ToList();
+            return near.Count == 0 ? W(_center.X, _center.Y) : W(near.Average(u => u.Position.X), near.Average(u => u.Position.Y));
+        }
+
+        /// <summary>미니맵에 부대(실제 전투 유닛 위치로)·교전 전선을 찍는다. arrows가 있으면 화면 밖 적 부대 화살표도.</summary>
+        void FillMinimap(BoardMinimap mm, OffscreenArrows arrows, List<FrontStatus> status)
+        {
+            var cam = _board.Camera;
+            var from = cam != null ? cam.transform.position : W(_center.X, _center.Y);
+            arrows?.Begin();
+            int allies = 0, enemies = 0;
+            foreach (var q in _squads)
+            {
+                var up = q.Members.Select(Unit).Where(u => u != null && !u.Down && !u.Escaped).ToList();
+                if (up.Count == 0) continue;
+                var p = W(up.Average(u => u.Position.X), up.Average(u => u.Position.Y));
+                if (q.Enemy) enemies++; else allies++;
+                mm.Mark(p, q.Enemy ? BoardMinimap.Enemy : BoardMinimap.Ally, 9f);
+                if (q.Enemy) arrows?.Enemy(p, q.Name, from);
+            }
+            foreach (var s in status.Where(s => s.Engaged))
+            {
+                bool current = _stage.Active && s.Front.Approach == _stage.Current?.Approach;
+                mm.Glyph(FrontPoint(s.Front), "⚔", current ? Color.white : BoardMinimap.Fight, current ? 18 : 15);
+            }
+            mm.EndFrame(_stage.Active ? null : cam, allies, enemies);
+            arrows?.End(cam);
         }
 
         void DrawSquads(float alpha, List<FrontStatus> status)

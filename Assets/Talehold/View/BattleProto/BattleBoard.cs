@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Talehold.Data;
 using Talehold.View.Ui;
@@ -126,15 +127,9 @@ namespace Talehold.View.BattleProto
             var grass = _figures.Solid(new Color(0.42f, 0.6f, 0.3f));
             var grassDark = _figures.Solid(new Color(0.34f, 0.5f, 0.25f));
             var grassLight = _figures.Solid(new Color(0.55f, 0.66f, 0.36f));
-            var hill = _figures.Solid(new Color(0.4f, 0.55f, 0.3f));
             var plaza = _figures.Solid(new Color(0.7f, 0.66f, 0.56f));
-            var road = _figures.Solid(new Color(0.68f, 0.57f, 0.4f));
             var stone = _figures.Solid(new Color(0.6f, 0.6f, 0.58f));
             var gateMat = _figures.Solid(new Color(0.45f, 0.32f, 0.2f));
-            var trunk = _figures.Solid(new Color(0.38f, 0.27f, 0.18f));
-            var leaf = _figures.Solid(new Color(0.22f, 0.4f, 0.2f));
-            var leaf2 = _figures.Solid(new Color(0.3f, 0.47f, 0.22f));
-            var rock = _figures.Solid(new Color(0.55f, 0.53f, 0.5f));
             var frame = _figures.Solid(new Color(0.3f, 0.2f, 0.13f));
 
             // 벌판: 요새 둘레로 넓게
@@ -145,88 +140,313 @@ namespace Talehold.View.BattleProto
             float half = size * 0.5f;
             foreach (var (dx, dz, sx, sz) in new[] { (0f, half, size + 2f, 2f), (0f, -half, size + 2f, 2f), (half, 0f, 2f, size + 2f), (-half, 0f, 2f, size + 2f) })
                 _figures.Block(_board, "Frame", center + new Vector3(dx, 0.3f, dz), new Vector3(sx, 1.2f, sz), frame);
-            // 들판 무늬·언덕·바위 (결정적 배치)
-            for (int i = 0; i < 40; i++)
+            // 평지: 납작한 풀빛 무늬 (길·언덕은 없다. 숲·바위·밭은 BuildCountryside)
+            for (int i = 0; i < 36; i++)
             {
                 float u = Hash(i * 7 + 11) * 2f - 1f, v = Hash(i * 7 + 12) * 2f - 1f;
                 var p = center + new Vector3(u * (reach - 6f), 0f, v * (reach - 6f));
-                if (Mathf.Abs(p.x - center.x) < _hx * InsideScale + 6f && Mathf.Abs(p.z - center.z) < _hy * InsideScale + 6f) continue;
+                if (Mathf.Abs(p.x - center.x) < _hx * InsideScale + 4f && Mathf.Abs(p.z - center.z) < _hy * InsideScale + 4f) continue;
                 float k = Hash(i * 7 + 13);
-                if (k < 0.45f)
-                {
-                    var patch = _figures.Block(_board, "Patch", p + new Vector3(0f, -0.06f, 0f), new Vector3(6f + k * 14f, 0.06f, 4f + Hash(i * 7 + 14) * 10f), k < 0.22f ? grassDark : grassLight);
-                    patch.transform.rotation = Quaternion.Euler(0f, Hash(i * 7 + 15) * 180f, 0f);
-                }
-                else if (k < 0.75f)
-                {
-                    var mound = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    var col = mound.GetComponent<Collider>();
-                    if (col != null) Destroy(col);
-                    mound.name = "Hill";
-                    mound.transform.SetParent(_board, false);
-                    float r = 3f + Hash(i * 7 + 16) * 5f;
-                    mound.transform.position = p + new Vector3(0f, -r * 0.18f, 0f);
-                    mound.transform.localScale = new Vector3(r * 1.6f, r * 0.5f, r);
-                    mound.transform.rotation = Quaternion.Euler(0f, Hash(i * 7 + 17) * 180f, 0f);
-                    mound.GetComponent<Renderer>().sharedMaterial = hill;
-                }
-                else
-                {
-                    var r = _figures.Block(_board, "Rock", p + new Vector3(0f, 0.3f, 0f), new Vector3(1.2f, 0.7f, 0.9f) * (0.7f + k), rock);
-                    r.transform.rotation = Quaternion.Euler(0f, Hash(i * 7 + 18) * 180f, 8f);
-                }
+                var patch = _figures.Block(_board, "Patch", p + new Vector3(0f, -0.06f, 0f), new Vector3(6f + k * 14f, 0.04f, 4f + Hash(i * 7 + 14) * 10f), k < 0.5f ? grassDark : grassLight);
+                patch.transform.rotation = Quaternion.Euler(0f, Hash(i * 7 + 15) * 180f, 0f);
             }
 
             // 성 안 바닥
             if (wallTiles.Count > 0)
             {
                 var a0 = W(minX, minY); var a1 = W(maxX, maxY);
+                _fortMin = Vector3.Min(a0, a1); _fortMax = Vector3.Max(a0, a1);
                 _figures.Block(_board, "Plaza", (a0 + a1) * 0.5f + new Vector3(0f, -0.02f, 0f), new Vector3(Mathf.Abs(a1.x - a0.x) + In(1f), 0.06f, Mathf.Abs(a1.z - a0.z) + In(1f)), plaza);
+                BuildWalls(map, minX, maxX, minY, maxY, stone, gateMat);
             }
-            // 접근로: 벌판 끝에서 성벽까지(점과 점 사이를 이어 그린다)
-            foreach (var kv in map.Approaches.OrderBy(k => k.Key, System.StringComparer.Ordinal))
-            {
-                var pts = kv.Value.OrderByDescending(p => (p[0] - _cx) * (p[0] - _cx) + (p[1] - _cy) * (p[1] - _cy)).Select(p => new Vector2(p[0], p[1])).ToList();
-                if (pts.Count == 0) continue;
-                var dir = (pts[0] - new Vector2(_cx, _cy)).normalized;
-                var far = pts[0] + dir * FieldTiles;
-                Road(far.x, far.y, pts[0].x, pts[0].y, road, 2.2f);
-                for (int i = 0; i + 1 < pts.Count; i++) Road(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, road, 2.2f);
-            }
-            // 성벽·성문: 칸마다 낮은 덩어리 하나(장식 없음)
-            foreach (var z in map.Zones.Where(z => z.Kind == ZoneKinds.Wall || z.Kind == ZoneKinds.Gate))
-            {
-                bool gate = z.Kind == ZoneKinds.Gate;
-                foreach (var t in z.Slots)
-                    _figures.Block(_board, gate ? "Gate" : "Wall", W(t[0], t[1], gate ? 0.35f : 0.45f), new Vector3(In(1.05f), gate ? 0.7f : 0.9f, In(1.05f)), gate ? gateMat : stone);
-            }
-            // 성채: 덩어리 하나
-            var ka = map.Keep?.Area;
-            if (ka != null && ka.Count >= 2)
-            {
-                float kx = (ka[0][0] + ka[1][0]) * 0.5f, ky = (ka[0][1] + ka[1][1]) * 0.5f;
-                float sx = Mathf.Abs(ka[1][0] - ka[0][0]) + 1f, sy = Mathf.Abs(ka[1][1] - ka[0][1]) + 1f;
-                _figures.Block(_board, "Keep", W(kx, ky, 0.6f), new Vector3(In(sx * 0.8f), 1.2f, In(sy * 0.8f)), stone);
-            }
-            // 나무: 성 밖 벌판에만 숲 덩어리로 (요새 안에는 아무것도 두지 않는다)
-            for (int g = 0; g < 18; g++)
-            {
-                float u = Hash(g * 5 + 101) * 2f - 1f, v = Hash(g * 5 + 102) * 2f - 1f;
-                var c = center + new Vector3(u * (reach - 8f), 0f, v * (reach - 8f));
-                if (Mathf.Abs(c.x - center.x) < _hx * InsideScale + 10f && Mathf.Abs(c.z - center.z) < _hy * InsideScale + 10f) continue;
-                int n = 4 + (int)(Hash(g * 5 + 103) * 8f);
-                for (int i = 0; i < n; i++)
-                {
-                    var p = c + new Vector3((Hash(g * 97 + i * 3) - 0.5f) * 12f, 0f, (Hash(g * 97 + i * 3 + 1) - 0.5f) * 12f);
-                    Tree(p, 1.4f + Hash(g * 97 + i * 3 + 2) * 1.0f, trunk, i % 3 == 0 ? leaf2 : leaf);
-                }
-            }
+            BuildTown(map, stone);
+            BuildCountryside(center, reach);
+            if (wallTiles.Count == 0) { _fortMin = center - Vector3.one; _fortMax = center + Vector3.one; }
             _minBound = center - new Vector3(reach, 0f, reach);
             _maxBound = center + new Vector3(reach, 0f, reach);
             _board.gameObject.SetActive(false);
         }
 
+        // ───────────────────────── 성벽 · 마을 · 들판 ─────────────────────────
+
+        const float WallH = 1.15f, WallT = 0.55f, TowerH = 2.1f, TowerW = 1.2f;
+
+        /// <summary>
+        /// 성벽 고리: 벽 칸의 바깥 테두리 직사각형을 한 바퀴 잇고(성문 칸은 비움), 모서리·맵 탑 자리에 탑, 성문 양옆에 문루.
+        /// 세계 화면과 같은 wall·tower 모델(토막으로 이음). 모델이 없으면 돌 상자 + 총안.
+        /// </summary>
+        void BuildWalls(MapDef map, float minX, float maxX, float minY, float maxY, Material stone, Material gateMat)
+        {
+            var root = new GameObject("Walls").transform;
+            root.SetParent(_board, false);
+            var gates = map.Zones.Where(z => z.Kind == ZoneKinds.Gate).SelectMany(z => z.Slots).ToList();
+            var corners = new[] { (minX, minY), (maxX, minY), (maxX, maxY), (minX, maxY) };
+            for (int side = 0; side < 4; side++)
+            {
+                var (ax, ay) = corners[side];
+                var (bx, by) = corners[(side + 1) % 4];
+                bool alongX = Mathf.Approximately(ay, by);
+                // 이 변 위의 성문 칸들 → 틈
+                var gaps = gates.Where(g => alongX ? Mathf.Abs(g[1] - ay) < 0.6f : Mathf.Abs(g[0] - ax) < 0.6f)
+                                .Select(g => (float)(alongX ? g[0] : g[1])).OrderBy(v => v).ToList();
+                float lo = alongX ? Mathf.Min(ax, bx) : Mathf.Min(ay, by), hi = alongX ? Mathf.Max(ax, bx) : Mathf.Max(ay, by);
+                var spans = new List<(float, float)>();
+                if (gaps.Count == 0) spans.Add((lo, hi));
+                else
+                {
+                    float g0 = gaps.First() - 0.5f, g1 = gaps.Last() + 0.5f;
+                    spans.Add((lo, g0));
+                    spans.Add((g1, hi));
+                    // 문루: 틈 양옆 탑, 나무 문짝, 위 다리
+                    Vector3 P(float v, float y = 0f) => alongX ? W(v, ay, y) : W(ax, v, y);
+                    Tower(root, P(g0 - 0.6f), TowerH * 0.9f, stone);
+                    Tower(root, P(g1 + 0.6f), TowerH * 0.9f, stone);
+                    var gc = (P(g0) + P(g1)) * 0.5f;
+                    float gw = (P(g1) - P(g0)).magnitude;
+                    var door = _figures.Block(root, "GateDoor", gc + new Vector3(0f, WallH * 0.4f, 0f), alongX ? new Vector3(gw, WallH * 0.8f, WallT * 0.35f) : new Vector3(WallT * 0.35f, WallH * 0.8f, gw), gateMat);
+                    _figures.Block(root, "GateBridge", gc + new Vector3(0f, WallH * 0.95f, 0f), alongX ? new Vector3(gw + 0.4f, WallH * 0.3f, WallT * 1.1f) : new Vector3(WallT * 1.1f, WallH * 0.3f, gw + 0.4f), stone);
+                }
+                foreach (var (s0, s1) in spans)
+                {
+                    if (s1 - s0 < 0.2f) continue;
+                    var from = alongX ? W(s0, ay) : W(ax, s0);
+                    var to = alongX ? W(s1, ay) : W(ax, s1);
+                    if (_figures.PropRun(root, "wall", from, to, WallH, WallT) == 0) StoneRun(root, from, to, stone);
+                }
+            }
+            foreach (var (cx, cy) in corners) Tower(root, W(cx, cy), TowerH, stone);
+            foreach (var t in map.Towers.Where(t => t.Pos != null && t.Pos.Length >= 2))
+                Tower(root, W(t.Pos[0], t.Pos[1]), TowerH, stone);
+        }
+
+        void Tower(Transform root, Vector3 at, float height, Material stone)
+        {
+            if (_figures.Prop(root, "tower", at, 0f, height) != null) return;
+            _figures.Block(root, "Tower", at + new Vector3(0f, height * 0.5f, 0f), new Vector3(TowerW, height, TowerW), stone);
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * Mathf.PI * 0.5f;
+                _figures.Block(root, "TowerMerlon", at + new Vector3(Mathf.Cos(a) * TowerW * 0.38f, height + 0.15f, Mathf.Sin(a) * TowerW * 0.38f), new Vector3(0.28f, 0.3f, 0.28f), stone);
+            }
+        }
+
+        /// <summary>wall 모델이 없을 때: 돌 상자 벽 + 바깥쪽 총안.</summary>
+        void StoneRun(Transform root, Vector3 from, Vector3 to, Material stone)
+        {
+            var d = to - from;
+            float len = new Vector2(d.x, d.z).magnitude;
+            var wall = _figures.Block(root, "Rampart", (from + to) * 0.5f + new Vector3(0f, WallH * 0.5f, 0f), new Vector3(WallT, WallH, len), stone);
+            wall.transform.rotation = Quaternion.LookRotation(new Vector3(d.x, 0f, d.z));
+            int n = Mathf.Max(1, Mathf.FloorToInt(len / 0.5f));
+            for (int i = 0; i < n; i += 2)
+            {
+                var m = _figures.Block(root, "Merlon", Vector3.Lerp(from, to, (i + 0.5f) / n) + new Vector3(0f, WallH + 0.12f, 0f), new Vector3(WallT * 0.9f, 0.24f, 0.24f), stone);
+                m.transform.rotation = wall.transform.rotation;
+            }
+        }
+
+        /// <summary>성 안: 맵 일터 자리에 세계 화면과 같은 시설 모델을 작게, 밭·훈련장·장터 소품. 모델이 없는 자리는 건너뛴다.</summary>
+        void BuildTown(MapDef map, Material stone)
+        {
+            var root = new GameObject("Town").transform;
+            root.SetParent(_board, false);
+            var keepC = W(_cx, _cy);
+            if (!map.Workplaces.ContainsKey("keep")) Tower(root, keepC, TowerH * 1.35f, stone); // 일터에 성채가 없는 맵: 성채 중심에
+            foreach (var kv in map.Workplaces.OrderBy(k => k.Key, System.StringComparer.Ordinal))
+            {
+                if (kv.Value == null || kv.Value.Count == 0) continue;
+                float px = (float)kv.Value.Average(t => t[0]), py = (float)kv.Value.Average(t => t[1]);
+                var at = W(px, py);
+                float face = Mathf.Atan2(keepC.x - at.x, keepC.z - at.z) * Mathf.Rad2Deg; // 성채를 바라본다
+                int seed = kv.Key.Length * 31 + (int)px * 7 + (int)py;
+                switch (kv.Key)
+                {
+                    case "keep":
+                        // 성채: 큰 탑 하나 + 깃발 (요새 안에서 가장 높다)
+                        Tower(root, at, TowerH * 1.35f, stone);
+                        _figures.Prop(root, "piece_banner", at + new Vector3(0.5f, 0f, 0.5f), 0f, 1.2f);
+                        break;
+                    case "farm":
+                        for (int i = 0; i < 4; i++)
+                            _figures.Prop(root, i % 2 == 0 ? "plot_sprout" : "plot_tilled", at + new Vector3((i % 2) * 0.9f - 0.45f, 0f, (i / 2) * 0.7f - 0.35f), 0f, 0.12f, false);
+                        _figures.Prop(root, "scarecrow", at + new Vector3(1.1f, 0f, 0f), face, 0.7f);
+                        break;
+                    case "training_ground":
+                        _figures.Prop(root, "archery_target", at + new Vector3(-0.4f, 0f, 0f), face, 0.5f);
+                        _figures.Prop(root, "dummy", at + new Vector3(0.4f, 0f, 0.2f), face, 0.55f);
+                        break;
+                    case "market":
+                        _figures.Prop(root, "stall_empty", at + new Vector3(-0.5f, 0f, 0f), face, 0.6f);
+                        _figures.Prop(root, "produce_cart", at + new Vector3(0.5f, 0f, 0.3f), face + 30f, 0.45f);
+                        break;
+                    default:
+                        if (_figures.HasProp(kv.Key)) _figures.Prop(root, kv.Key, at, face + 180f, 1.25f);
+                        break;
+                }
+                if (Hash(seed) < 0.6f) _figures.Prop(root, Hash(seed + 1) < 0.5f ? "barrel" : "crate", at + new Vector3(0.9f, 0f, -0.6f), Hash(seed + 2) * 360f, 0.25f, false);
+            }
+        }
+
+        /// <summary>
+        /// 성벽 밖 들판: 숲(나무 무리), 바위, 밭(이랑·울타리·건초·허수아비), 작은 연못. 길은 없다.
+        /// 적이 오는 여덟 방향(45° 간격) 길목과 성벽 바로 앞은 비워 부대가 가려지지 않게 한다.
+        /// </summary>
+        void BuildCountryside(Vector3 center, float reach)
+        {
+            var root = new GameObject("Countryside").transform;
+            root.SetParent(_board, false);
+            float wx = _hx * InsideScale, wz = _hy * InsideScale;
+            var leaf = new[] { _figures.Solid(new Color(0.22f, 0.42f, 0.2f)), _figures.Solid(new Color(0.28f, 0.5f, 0.22f)), _figures.Solid(new Color(0.18f, 0.36f, 0.22f)), _figures.Solid(new Color(0.42f, 0.5f, 0.2f)) };
+            var bark = _figures.Solid(new Color(0.36f, 0.25f, 0.16f));
+            var rock = new[] { _figures.Solid(new Color(0.55f, 0.55f, 0.53f)), _figures.Solid(new Color(0.46f, 0.46f, 0.45f)) };
+            var soil = _figures.Solid(new Color(0.48f, 0.36f, 0.22f));
+            var furrow = _figures.Solid(new Color(0.38f, 0.28f, 0.17f));
+            var crop = _figures.Solid(new Color(0.62f, 0.66f, 0.28f));
+            var hay = _figures.Solid(new Color(0.84f, 0.72f, 0.38f));
+            var water = _figures.Solid(new Color(0.3f, 0.5f, 0.66f));
+            var shore = _figures.Solid(new Color(0.6f, 0.58f, 0.44f));
+            var flower = new[] { _figures.Solid(new Color(0.95f, 0.9f, 0.5f)), _figures.Solid(new Color(0.92f, 0.62f, 0.7f)), _figures.Solid(new Color(0.9f, 0.92f, 0.95f)) };
+
+            bool Free(Vector3 p, float margin)
+            {
+                float dx = p.x - center.x, dz = p.z - center.z;
+                if (Mathf.Abs(dx) < wx + 2.5f + margin && Mathf.Abs(dz) < wz + 2.5f + margin) return false; // 성벽 앞
+                if (Mathf.Abs(dx) > reach - 1.5f - margin || Mathf.Abs(dz) > reach - 1.5f - margin) return false; // 판 가장자리
+                float ang = Mathf.Atan2(dz, dx) * Mathf.Rad2Deg;
+                float off = Mathf.Abs(Mathf.DeltaAngle(ang, Mathf.Round(ang / 45f) * 45f));
+                float dist = new Vector2(dx, dz).magnitude;
+                return off * Mathf.Deg2Rad * dist > 3.2f + margin; // 길목 폭(양옆 3.2)
+            }
+            Vector3 Spot(int n) => center + new Vector3((Hash(n) * 2f - 1f) * reach, 0f, (Hash(n + 1) * 2f - 1f) * reach);
+
+            // 숲: 나무 무리
+            int trees = 0;
+            for (int g = 0; g < 40 && trees < 170; g++)
+            {
+                var c = Spot(1000 + g * 13);
+                if (!Free(c, 1.5f)) continue;
+                int n = 4 + (int)(Hash(1003 + g * 13) * 8f);
+                for (int i = 0; i < n; i++)
+                {
+                    int h = 2000 + g * 97 + i * 5;
+                    var p = c + new Vector3((Hash(h) * 2f - 1f) * 3.2f, 0f, (Hash(h + 1) * 2f - 1f) * 3.2f);
+                    if (!Free(p, 0f)) continue;
+                    Tree(root, p, 0.8f + Hash(h + 2) * 0.7f, Hash(h + 3) < 0.55f, leaf[(int)(Hash(h + 4) * leaf.Length) % leaf.Length], bark);
+                    trees++;
+                }
+            }
+            // 외딴 나무
+            for (int i = 0; i < 40; i++)
+            {
+                var p = Spot(3000 + i * 7);
+                if (Free(p, 0f)) Tree(root, p, 0.7f + Hash(3002 + i * 7) * 0.6f, Hash(3003 + i * 7) < 0.4f, leaf[i % leaf.Length], bark);
+            }
+            // 바위
+            for (int i = 0; i < 34; i++)
+            {
+                var p = Spot(4000 + i * 11);
+                if (!Free(p, 0f)) continue;
+                int n = 1 + (int)(Hash(4002 + i * 11) * 3f);
+                for (int k = 0; k < n; k++)
+                {
+                    float sz = 0.35f + Hash(4003 + i * 11 + k) * 0.7f;
+                    var r = _figures.Shape(root, PrimitiveType.Cube, "Rock", p + new Vector3(k * 0.45f - 0.3f, sz * 0.3f, (k % 2) * 0.4f), new Vector3(sz, sz * 0.7f, sz * 0.85f), rock[k % 2]);
+                    r.transform.rotation = Quaternion.Euler(Hash(4004 + i + k) * 20f - 10f, Hash(4005 + i + k) * 90f, Hash(4006 + i + k) * 20f - 10f);
+                }
+            }
+            // 밭: 성벽 가까운 바깥, 대각 사이
+            int fields = 0;
+            for (int i = 0; i < 30 && fields < 7; i++)
+            {
+                float ang = (i * 45f + 22.5f + (Hash(5000 + i) - 0.5f) * 14f) * Mathf.Deg2Rad;
+                float dist = Mathf.Max(wx, wz) + 5f + Hash(5001 + i) * 9f;
+                var c = center + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * dist;
+                float fw = 4f + Hash(5002 + i) * 3f, fd = 3f + Hash(5003 + i) * 2f;
+                if (!Free(c, Mathf.Max(fw, fd) * 0.5f)) continue;
+                Field(root, c, fw, fd, Hash(5004 + i) * 30f - 15f, soil, furrow, crop, hay, fields);
+                fields++;
+            }
+            // 연못
+            for (int i = 0; i < 8; i++)
+            {
+                var p = Spot(6000 + i * 3);
+                if (!Free(p, 3f)) continue;
+                float rx = 3f + Hash(6002 + i) * 2.5f, rz = 2f + Hash(6003 + i) * 2f;
+                _figures.Shape(root, PrimitiveType.Cylinder, "Shore", p + new Vector3(0f, -0.05f, 0f), new Vector3(rx + 0.6f, 0.04f, rz + 0.6f), shore, Hash(6004 + i) * 180f);
+                _figures.Shape(root, PrimitiveType.Cylinder, "Pond", p + new Vector3(0f, -0.02f, 0f), new Vector3(rx, 0.04f, rz), water, Hash(6004 + i) * 180f);
+                break; // 하나만
+            }
+            // 들꽃
+            for (int i = 0; i < 160; i++)
+            {
+                var p = Spot(7000 + i * 3);
+                if (!Free(p, -1.5f)) continue;
+                _figures.Shape(root, PrimitiveType.Cube, "Flower", p + new Vector3(0f, 0.03f, 0f), new Vector3(0.14f, 0.06f, 0.14f), flower[i % flower.Length], Hash(7002 + i) * 90f);
+            }
+        }
+
+        void Tree(Transform root, Vector3 p, float h, bool conifer, Material leaf, Material bark)
+        {
+            _figures.Shape(root, PrimitiveType.Cylinder, "Trunk", p + new Vector3(0f, h * 0.25f, 0f), new Vector3(0.16f * h, h * 0.25f, 0.16f * h), bark);
+            if (conifer)
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    float w = (1.1f - k * 0.3f) * h;
+                    _figures.Shape(root, PrimitiveType.Sphere, "Needles", p + new Vector3(0f, h * (0.6f + k * 0.42f), 0f), new Vector3(w, h * 0.55f, w), leaf);
+                }
+            }
+            else
+            {
+                _figures.Shape(root, PrimitiveType.Sphere, "Crown", p + new Vector3(0f, h * 0.95f, 0f), new Vector3(h * 1.15f, h * 0.95f, h * 1.15f), leaf);
+                _figures.Shape(root, PrimitiveType.Sphere, "Crown2", p + new Vector3(h * 0.25f, h * 1.3f, h * 0.1f), new Vector3(h * 0.7f, h * 0.6f, h * 0.7f), leaf);
+            }
+        }
+
+        void Field(Transform root, Vector3 c, float w, float d, float yaw, Material soil, Material furrow, Material crop, Material hay, int index)
+        {
+            var g = new GameObject("Field").transform;
+            g.SetParent(root, false);
+            g.position = c;
+            g.rotation = Quaternion.Euler(0f, yaw, 0f);
+            void Local(PrimitiveType type, string name, Vector3 lp, Vector3 size, Material m)
+            {
+                var o = _figures.Shape(g, type, name, Vector3.zero, size, m);
+                o.transform.localPosition = lp;
+                o.transform.localRotation = Quaternion.identity;
+            }
+            Local(PrimitiveType.Cube, "Soil", new Vector3(0f, -0.03f, 0f), new Vector3(w, 0.05f, d), soil);
+            int rows = Mathf.Max(3, Mathf.RoundToInt(d / 0.5f));
+            for (int r = 0; r < rows; r++)
+            {
+                float z = -d * 0.5f + (r + 0.5f) * d / rows;
+                Local(PrimitiveType.Cube, "Row", new Vector3(0f, 0.01f, z), new Vector3(w - 0.3f, 0.06f, d / rows * 0.4f), index % 2 == 0 ? crop : furrow);
+            }
+            // 울타리: 긴 두 변
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                var a = g.TransformPoint(new Vector3(-w * 0.5f, 0f, sgn * (d * 0.5f + 0.15f)));
+                var b = g.TransformPoint(new Vector3(w * 0.5f, 0f, sgn * (d * 0.5f + 0.15f)));
+                _figures.PropRun(g, "fence", a, b, 0.35f, 0.12f);
+            }
+            if (index % 2 == 1)
+                for (int k = 0; k < 3; k++)
+                    Local(PrimitiveType.Cylinder, "Hay", new Vector3(w * 0.5f + 0.7f, 0.25f, (k - 1) * 0.7f), new Vector3(0.5f, 0.25f, 0.5f), hay);
+            else
+            {
+                var sc = _figures.Prop(g, "scarecrow", g.TransformPoint(new Vector3(0f, 0f, 0f)), yaw, 0.8f);
+                if (sc != null) sc.name = "Scarecrow";
+            }
+        }
+
         Vector3 _minBound = new Vector3(-1e6f, 0f, -1e6f), _maxBound = new Vector3(1e6f, 0f, 1e6f);
+        Vector3 _fortMin, _fortMax;
+        /// <summary>작전판 땅 범위(월드). 미니맵이 쓴다.</summary>
+        public Vector3 MinBound => _minBound;
+        public Vector3 MaxBound => _maxBound;
+        /// <summary>성벽 테두리 범위(월드).</summary>
+        public Vector3 FortressMin => _fortMin;
+        public Vector3 FortressMax => _fortMax;
 
         static float Hash(int n)
         {
@@ -236,29 +456,6 @@ namespace Talehold.View.BattleProto
                 x ^= x >> 15; x *= 2246822519u; x ^= x >> 13;
                 return (x & 0xFFFFFF) / (float)0x1000000;
             }
-        }
-
-        void Road(float x0, float y0, float x1, float y1, Material mat, float width = 1.6f)
-        {
-            var a = W(x0, y0, -0.01f);
-            var b = W(x1, y1, -0.01f);
-            float len = Vector3.Distance(a, b);
-            if (len < 0.1f) return;
-            var r = _figures.Block(_board, "Road", (a + b) * 0.5f, new Vector3(width, 0.04f, len + width), mat);
-            r.transform.rotation = Quaternion.LookRotation((b - a).normalized, Vector3.up);
-        }
-
-        void Tree(Vector3 at, float s, Material trunk, Material leaf)
-        {
-            _figures.Block(_board, "Trunk", at + new Vector3(0f, 0.4f * s, 0f), new Vector3(0.18f * s, 0.8f * s, 0.18f * s), trunk);
-            var crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            var col = crown.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-            crown.name = "Crown";
-            crown.transform.SetParent(_board, false);
-            crown.transform.position = at + new Vector3(0f, 1.1f * s, 0f);
-            crown.transform.localScale = new Vector3(0.95f, 1.1f, 0.95f) * s;
-            crown.GetComponent<Renderer>().sharedMaterial = leaf;
         }
 
         // ───────────────────────── 무대 켜고 끄기 ─────────────────────────

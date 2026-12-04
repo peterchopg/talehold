@@ -19,7 +19,8 @@ namespace Talehold.View.BattleProto.Trial
     public sealed partial class TrialScreen : MonoBehaviour
     {
         static readonly Vector3 StageOrigin = new Vector3(-8000f, 0f, 0f);
-        const float CamDistance = 23f, CamPitch = 11f, CamFov = 30f;
+        /// <summary>조감도: 비스듬히 위에서(피치·요) 내려다본다. 대화 중에는 낮게 다가간다.</summary>
+        const float CamDistance = 28f, CamPitch = 46f, CamYaw = 22f, CamFov = 30f, TalkPitch = 28f;
         static readonly Color AllyBar = new Color(0.45f, 0.8f, 0.4f), EnemyBar = new Color(0.9f, 0.32f, 0.28f);
         static readonly Color SkyClear = new Color(0.6f, 0.72f, 0.82f), SkyRain = new Color(0.36f, 0.42f, 0.5f), SkyFog = new Color(0.68f, 0.7f, 0.72f), SkyWind = new Color(0.55f, 0.62f, 0.68f);
         static readonly Color SkeletonTint = new Color(0.85f, 0.85f, 0.8f);
@@ -39,7 +40,8 @@ namespace Talehold.View.BattleProto.Trial
         Transform _stage, _units, _fxRoot;
         BattleOverlay _overlay;
         bool _wasPaused, _hudWasOn;
-        float _accumulator, _camX, _camDist;
+        float _accumulator, _camX, _camDist, _camPitch;
+        Transform _watchWall;
         int _speed = 1;
         bool _paused;
 
@@ -314,13 +316,28 @@ namespace Talehold.View.BattleProto.Trial
             var stone = _figures.Solid(new Color(0.58f, 0.55f, 0.5f));
             var blue = _figures.Solid(new Color(0.25f, 0.42f, 0.72f));
             var red = _figures.Solid(new Color(0.72f, 0.22f, 0.18f));
-            var hill = _figures.Solid(new Color(0.36f, 0.44f, 0.33f));
             _figures.Block(_stage, "Ground", o + new Vector3(20f, -0.1f, 0f), new Vector3(140f, 0.2f, 60f), grass);
             _figures.Block(_stage, "Arena", o + new Vector3(20f, -0.04f, 0f), new Vector3(44f, 0.1f, 8f), sand);
             for (int i = 0; i < 12; i++) // 관중석 같은 뒷벽
                 _figures.Block(_stage, "Stand", o + new Vector3(-2f + i * 4f, 1.2f, 6f), new Vector3(3.6f, 2.4f + (i % 2) * 0.6f, 1f), stone);
-            for (int i = 0; i < 8; i++)
-                _figures.Block(_stage, "Hill", o + new Vector3(-30f + i * 16f, 3f, 30f + (i % 3) * 3f), new Vector3(15f, 6f + (i % 3) * 2f, 2f), hill);
+            // 성벽: 부대 지도전 교전을 볼 때만 보인다(아군 뒤, 전선에 직각)
+            _watchWall = new GameObject("Watch Wall").transform;
+            _watchWall.SetParent(_stage, false);
+            foreach (var sign in new[] { -1f, 1f })
+            {
+                // 세계 화면과 같은 wall·tower 모델. 모델이 없으면 돌 상자 + 총안
+                if (_figures.PropRun(_watchWall, "wall", o + new Vector3(1.2f, 0f, sign * 2f), o + new Vector3(1.2f, 0f, sign * 11f), 1.8f, 1.4f) == 0)
+                {
+                    _figures.Block(_watchWall, "Rampart", o + new Vector3(1.2f, 0.9f, sign * 6.5f), new Vector3(1.4f, 1.8f, 9f), stone);
+                    for (float z = 2.6f; z < 11f; z += 1.3f)
+                        _figures.Block(_watchWall, "Merlon", o + new Vector3(1.7f, 2.05f, sign * z), new Vector3(0.4f, 0.5f, 0.6f), stone);
+                }
+                if (_figures.Prop(_watchWall, "tower", o + new Vector3(1.2f, 0f, sign * 11.8f), 0f, 3.2f) == null)
+                    _figures.Block(_watchWall, "Tower", o + new Vector3(1.2f, 1.6f, sign * 11.8f), new Vector3(2.6f, 3.2f, 2.6f), stone);
+                _figures.Prop(_watchWall, "tower", o + new Vector3(1.2f, 0f, sign * 2.9f), 0f, 2.6f); // 문루
+            }
+            _figures.Block(_watchWall, "Gate", o + new Vector3(1.0f, 0.8f, 0f), new Vector3(1.1f, 1.6f, 4f), _figures.Solid(new Color(0.45f, 0.32f, 0.2f)));
+            _watchWall.gameObject.SetActive(false);
             foreach (var (x, mat) in new[] { (-1.5f, blue), (41.5f, red) }) // 양 진영 깃발
             {
                 _figures.Block(_stage, "Pole", o + new Vector3(x, 2.5f, -3.8f), new Vector3(0.15f, 5f, 0.15f), stone);
@@ -437,17 +454,18 @@ namespace Talehold.View.BattleProto.Trial
                 return;
             }
 
+            UpdateCutIns();
             bool hold = UpdateTactics();
             if (hold) _accumulator = 0f;
             else if (!_sim.Over && !_paused)
             {
-                _accumulator += Time.unscaledDeltaTime * _speed;
+                _accumulator += Time.unscaledDeltaTime * _speed * (CutInActive ? _cfg.CutInSlowMo : 1f);
                 int steps = 0;
                 while (_accumulator >= _cfg.StepSeconds && steps++ < 40)
                 {
                     _sim.Step();
                     _accumulator -= _cfg.StepSeconds;
-                    if (_sim.Over || _sim.PendingIncident != null) break;
+                    if (_sim.Over || (_cfg.IncidentPausesBattle && _sim.PendingIncident != null)) break;
                 }
             }
             float alpha = _paused || _sim.Over || hold ? 1f : Mathf.Clamp01(_accumulator / _cfg.StepSeconds);
@@ -711,6 +729,8 @@ namespace Talehold.View.BattleProto.Trial
                 _logText.text = string.Join("\n", _sim.Log.Skip(System.Math.Max(0, _sim.Log.Count - 11)));
         }
 
+        const float UltCamDistance = 7.5f, UltCamPitch = 14f;
+
         void UpdateCamera()
         {
             float sum = 0f;
@@ -718,12 +738,25 @@ namespace Talehold.View.BattleProto.Trial
             foreach (var u in _sim.Units) if (u.Alive) { sum += u.X; n++; }
             float goal = StageOrigin.x + (n > 0 ? sum / n : 20f);
             if (_focusX.HasValue) goal = _focusX.Value; // 대화 중에는 말하는 사람을 비춘다
+            var ult = UltimateFocus();
+            if (ult.HasValue) // 필살기 컷신: 시전자에게 바짝 당긴다
+            {
+                float k = 1f - Mathf.Exp(-9f * Time.unscaledDeltaTime);
+                _camX = Mathf.Lerp(_camX, ult.Value.x, k);
+                _camDist = Mathf.Lerp(_camDist <= 0f ? CamDistance : _camDist, UltCamDistance, k);
+                _camPitch = Mathf.Lerp(_camPitch <= 0f ? CamPitch : _camPitch, UltCamPitch, k);
+                var r = Quaternion.Euler(_camPitch, CamYaw - 8f, 0f);
+                var at = new Vector3(_camX, ult.Value.y + 1.1f, ult.Value.z);
+                _camera.transform.SetPositionAndRotation(at - r * Vector3.forward * _camDist, r);
+                return;
+            }
             goal = Mathf.Clamp(goal, StageOrigin.x + 7f, StageOrigin.x + 33f);
-            float dist = _focusX.HasValue ? 13f : _phase == Phase.Strategy ? 26f : CamDistance;
+            float dist = _focusX.HasValue ? 15f : _phase == Phase.Strategy ? 32f : CamDistance;
             _camX = Mathf.Lerp(_camX, goal, 1f - Mathf.Exp(-(_focusX.HasValue ? 4f : 1.5f) * Time.unscaledDeltaTime));
             _camDist = Mathf.Lerp(_camDist <= 0f ? CamDistance : _camDist, dist, 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime));
-            var rot = Quaternion.Euler(CamPitch, 0f, 0f);
-            var look = new Vector3(_camX, _focusX.HasValue ? 1.4f : 1.2f, StageOrigin.z);
+            _camPitch = Mathf.Lerp(_camPitch <= 0f ? CamPitch : _camPitch, _focusX.HasValue ? TalkPitch : CamPitch, 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime));
+            var rot = Quaternion.Euler(_camPitch, CamYaw, 0f);
+            var look = new Vector3(_camX, _focusX.HasValue ? 1.2f : 0.6f, StageOrigin.z);
             _camera.transform.SetPositionAndRotation(look - rot * Vector3.forward * _camDist, rot);
         }
 

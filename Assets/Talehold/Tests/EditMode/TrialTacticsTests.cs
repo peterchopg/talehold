@@ -69,8 +69,43 @@ namespace Talehold.Tests
         }
 
         [Test]
-        public void IncidentPausesUntilTheWheelIsSpun()
+        public void IncidentCanStillPauseTheBattle()
         {
+            bool old = _cfg.IncidentPausesBattle;
+            _cfg.IncidentPausesBattle = true;
+            try
+            {
+                var sim = NewBattle();
+                sim.AutoResolveIncidents = false;
+                sim.Commit();
+                for (int i = 0; i < 40; i++) sim.Step();
+                Assert.IsNotNull(sim.PendingIncident ?? sim.StartIncident("arrows"));
+                float t = sim.Time;
+                for (int i = 0; i < 10; i++) sim.Step();
+                Assert.AreEqual(t, sim.Time, "옛 방식: 판정 전에는 전투가 멈춘다");
+            }
+            finally { _cfg.IncidentPausesBattle = old; }
+        }
+
+        [Test]
+        public void IncidentWaitsOnTheSideWhileTheBattleGoesOn()
+        {
+            Assert.IsFalse(_cfg.IncidentPausesBattle);
+            int Outcome(int wait)
+            {
+                var s = NewBattle();
+                s.AutoResolveIncidents = false;
+                s.Commit();
+                for (int i = 0; i < 3; i++) s.Step();
+                var started = s.PendingIncident ?? s.StartIncident("arrows");
+                float t0 = s.Time;
+                for (int i = 0; i < wait && !s.Over; i++) s.Step();
+                if (wait > 0 && !s.Over) Assert.Greater(s.Time, t0, "판정을 기다리는 동안에도 전투는 계속된다");
+                Assert.AreSame(started, s.PendingIncident, "기다리는 동안 새 사건이 겹치지 않는다");
+                return s.Spin();
+            }
+            Assert.AreEqual(Outcome(0), Outcome(15), "굴림은 사건이 날 때 정해져 누르는 때와 무관하다");
+
             var sim = NewBattle();
             sim.AutoResolveIncidents = false;
             sim.Commit();
@@ -78,8 +113,6 @@ namespace Talehold.Tests
             var inc = sim.PendingIncident ?? sim.StartIncident("arrows");
             Assert.IsNotNull(inc);
             float t = sim.Time;
-            for (int i = 0; i < 10; i++) sim.Step();
-            Assert.AreEqual(t, sim.Time, "룰렛을 돌리기 전에는 전투가 멈춘다");
             int k = sim.Spin();
             Assert.GreaterOrEqual(k, 0);
             Assert.IsTrue(inc.Spot > 0f && inc.Spot < 1f);
@@ -89,6 +122,24 @@ namespace Talehold.Tests
             sim.Step();
             Assert.Greater(sim.Time, t);
             Assert.IsTrue(sim.Judgments.Any(j => j.Title.StartsWith("돌발 사건")));
+        }
+
+        [Test]
+        public void OnlyTrainedResidentsLeaveSkillCastsForCutIns()
+        {
+            var sim = NewBattle();
+            sim.Commit();
+            for (int i = 0; i < 4000 && !sim.Over && sim.SkillCasts.Count < 3; i++) sim.Step();
+            Assert.Greater(sim.SkillCasts.Count, 0, "주민이 능력을 쓰면 컷인 기록이 남는다");
+            foreach (var c in sim.SkillCasts)
+            {
+                Assert.AreEqual(0, c.Unit.Side);
+                Assert.AreNotEqual(0, c.Unit.ResidentId, "의용병은 컷인 대상이 아니다");
+                Assert.IsFalse(c.Unit.Summoned);
+                Assert.AreEqual(c.Unit.Class.Ability, c.Ability);
+            }
+            foreach (var k in _cfg.Classes.Where(k => k.AbilityCooldown > 0f))
+                Assert.AreNotEqual(k.Ability, _cfg.SkillName(k.Ability, null), $"{k.Id}: 기술 이름이 있어야 한다");
         }
 
         [Test]

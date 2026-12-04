@@ -127,6 +127,8 @@ namespace Talehold.View.BattleProto.Trial
     /// </summary>
     public sealed class TrialIncidentDef
     {
+        /// <summary>방어 판정 장치: roulette(룰렛) · slot(슬롯 머신). 비우면 SlotShare 확률로 고른다.</summary>
+        public string Device { get; set; }
         public string Id { get; set; }
         public string Name { get; set; }
         public string Description { get; set; }
@@ -150,6 +152,39 @@ namespace Talehold.View.BattleProto.Trial
         public float Weight { get; set; }
         public float BadScale { get; set; }
         public float GoodScale { get; set; }
+    }
+
+    /// <summary>
+    /// 운명 효과 하나(전투 시작 카드·주사위). target: ally · enemy. kind: atk(공격 ±) · taken(받는 피해 ±) · morale(사기 ±) · heal(최대 체력 비율 회복) · hurt(최대 체력 비율 피해) · stun(기절 초).
+    /// seconds: atk·taken이 얼마나 가나(전투 시작부터).
+    /// </summary>
+    public sealed class TrialOmenEffect
+    {
+        public string Target { get; set; } = "ally";
+        public string Kind { get; set; }
+        public float Power { get; set; }
+        public float Seconds { get; set; }
+    }
+
+    /// <summary>운명의 카드 한 장. tone: good · bad · mixed (카드 앞면 색).</summary>
+    public sealed class TrialOmenCardDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public string Tone { get; set; } = "good";
+        public float Weight { get; set; } = 1f;
+        public List<TrialOmenEffect> Effects { get; set; } = new List<TrialOmenEffect>();
+    }
+
+    /// <summary>기세 주사위 합계 구간 하나 (min~max).</summary>
+    public sealed class TrialDiceBand
+    {
+        public int Min { get; set; }
+        public int Max { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public List<TrialOmenEffect> Effects { get; set; } = new List<TrialOmenEffect>();
     }
 
     public sealed class TrialConfig
@@ -242,9 +277,41 @@ namespace Talehold.View.BattleProto.Trial
         public float IncidentInterval { get; set; } = 14f;
         public float IncidentChance { get; set; } = 0.55f;
         public int IncidentMax { get; set; } = 3;
+        /// <summary>참이면 돌발 사건 판정이 끝날 때까지 전투가 멈춘다(옛 방식). 거짓이면 판정 창이 옆에 뜨고 전투는 계속된다.</summary>
+        public bool IncidentPausesBattle { get; set; }
+        /// <summary>전투가 계속될 때 판정을 기다리는 시간(전투 초). 지나면 화면이 자동으로 돌린다.</summary>
+        public float IncidentDecisionSeconds { get; set; } = 12f;
         /// <summary>방어 가중치 v(양수) → 방어 +v, 대성공 +v×이 값. 음수면 실패 +|v|, 대실패 +|v|×이 값.</summary>
         public float WheelEdgeShare { get; set; } = 0.5f;
         public float GamblerWheel { get; set; } = 1f;
+        /// <summary>돌발 사건의 장치를 정하지 않았을 때 슬롯 머신이 나올 확률(나머지는 룰렛).</summary>
+        public float SlotShare { get; set; } = 0.5f;
+
+        // 전투 시작: 운명의 카드(뽑을 장 수 중 하나 고르기) + 기세 주사위
+        public int OmenDrawCount { get; set; } = 3;
+        public int DiceCount { get; set; } = 2;
+        public int DiceSides { get; set; } = 6;
+        /// <summary>과적재 도박이 있으면 주사위를 하나 더 굴려 높은 DiceCount개를 쓴다.</summary>
+        public int GamblerExtraDice { get; set; } = 1;
+        /// <summary>
+        /// 필살기 컷신: 육성한 주민(의용병·적·소환수 제외)의 UltimateEvery번째 능력 발동마다 카메라를 당기고 삽화 + 기술 이름 + 외침 컷신을 띄운다.
+        /// 기술 이름은 "능력_변형"(예: volley_mage)을 먼저, 없으면 능력 ID로 찾는다. 외침은 대사 트리거 "cutin_능력"(없으면 "cutin").
+        /// </summary>
+        public bool CutInEnabled { get; set; } = true;
+        public Dictionary<string, string> SkillNames { get; set; } = new Dictionary<string, string>();
+        /// <summary>필살기 컷신 사이 최소 간격(전투 초).</summary>
+        public float CutInGap { get; set; } = 10f;
+        /// <summary>한 인물의 능력 발동 몇 번째마다 필살기 컷신인가(3이면 3·6·9번째).</summary>
+        public int UltimateEvery { get; set; } = 3;
+        /// <summary>컷신 동안 전투 속도 배율(0이면 멈춤).</summary>
+        public float CutInSlowMo { get; set; } = 0f;
+        /// <summary>컷신 길이(실제 초).</summary>
+        public float CutInSeconds { get; set; } = 2.6f;
+
+        public string SkillName(string ability, string variant) =>
+            variant != null && SkillNames.TryGetValue(ability + "_" + variant, out var v) ? v : SkillNames.TryGetValue(ability ?? "", out var n) ? n : ability;
+        public List<TrialOmenCardDef> OmenCards { get; set; } = new List<TrialOmenCardDef>();
+        public List<TrialDiceBand> DiceBands { get; set; } = new List<TrialDiceBand>();
         /// <summary>요새 레벨(1부터) → 분대 수.</summary>
         public List<int> SquadsByLevel { get; set; } = new List<int>();
 
@@ -275,6 +342,10 @@ namespace Talehold.View.BattleProto.Trial
             if (Strategies.Count == 0) Strategies.AddRange(d.Strategies);
             if (Incidents.Count == 0) Incidents.AddRange(d.Incidents);
             if (Outcomes.Count == 0) Outcomes.AddRange(d.Outcomes);
+            if (OmenCards.Count == 0) OmenCards.AddRange(d.OmenCards);
+            if (DiceBands.Count == 0) DiceBands.AddRange(d.DiceBands);
+            if (SkillNames == null) SkillNames = new Dictionary<string, string>();
+            foreach (var kv in d.SkillNames) if (!SkillNames.ContainsKey(kv.Key)) SkillNames[kv.Key] = kv.Value;
             foreach (var trig in d.Lines.Select(l => l.Trigger).Distinct().ToList())
                 if (!Lines.Any(l => l.Trigger == trig)) Lines.AddRange(d.Lines.Where(l => l.Trigger == trig));
             return this;
@@ -295,6 +366,12 @@ namespace Talehold.View.BattleProto.Trial
                 Targeting = targeting, Ability = ability, AbilityCooldown = abilityCd, AbilityPower = power, Model = model,
                 Affinity = affinity, Metal = metal, Heavy = heavy,
             };
+
+        static TrialOmenEffect Fx(string target, string kind, float power, float seconds) => new TrialOmenEffect { Target = target, Kind = kind, Power = power, Seconds = seconds };
+        static TrialOmenCardDef Card(string id, string name, string desc, string tone, float weight, params TrialOmenEffect[] fx) =>
+            new TrialOmenCardDef { Id = id, Name = name, Description = desc, Tone = tone, Weight = weight, Effects = new List<TrialOmenEffect>(fx) };
+        static TrialDiceBand Band(int min, int max, string name, string desc, params TrialOmenEffect[] fx) =>
+            new TrialDiceBand { Min = min, Max = max, Name = name, Description = desc, Effects = new List<TrialOmenEffect>(fx) };
 
         static TrialLineDef L(string trigger, string only, params string[] lines) => new TrialLineDef { Trigger = trigger, Only = only, Lines = new List<string>(lines) };
 
@@ -431,6 +508,17 @@ namespace Talehold.View.BattleProto.Trial
                 L("incident_good", null, "막아냈다!", "휴, 운이 좋았어!"),
                 L("incident_bad", null, "크윽… 당했다!", "이럴 수가!"),
                 L("incident_disaster", null, "최악이야…!", "모두 흩어져!"),
+                L("omen_good", null, "좋은 징조다!", "오늘은 운이 따른다."),
+                L("cutin", null, "지금이다!", "여기서 끝낸다!", "내 차례다!"),
+                L("cutin_volley", null, "한 발도 놓치지 않는다!", "쏴라, 쏴!"),
+                L("cutin_heal", null, "아직 쓰러지면 안 돼!", "버텨, 내가 있잖아!"),
+                L("cutin_summon", null, "일어나라, 망자들이여!", "내 부름에 답하라!"),
+                L("cutin_hymn", null, "모두 노래를 들어라!", "목소리를 높여라!"),
+                L("cutin_bomb", null, "다들 엎드려!", "불꽃놀이 시간이다!"),
+                L("cutin_aegis", null, "내 뒤로 숨어!", "아무도 지나가지 못한다!"),
+                L("cutin_entangle", null, "땅이여, 붙잡아라!", "움직이지 마!"),
+                L("cutin_charge", null, "길을 열어라!", "돌격—!"),
+                L("omen_bad", null, "불길한데…", "기분 탓이겠지…"),
                 L("reroll", "lucky", "잠깐, 한 번 더!", "행운의 여신이여, 한 번만 더!"),
             });
             c.Strategies.AddRange(new[]
@@ -469,6 +557,31 @@ namespace Talehold.View.BattleProto.Trial
                 new TrialIncidentDef { Id = "champion", Name = "적 용사의 일기토", Description = "적 용사가 앞으로 나와 결투를 청한다!", WeatherWeight = A("clear", 1.2, "rain", 1, "wind", 1, "fog", 0.8),
                     Bad = "rage", BadPower = 0.35f, BadSeconds = 15f, BadText = "결투에 져서 적의 기세가 하늘을 찌른다", Good = "stun", GoodPower = 2.5f, GoodText = "우리 용사가 이겨 적이 얼어붙었다",
                     Counters = A("class:warrior", 1.5, "class:lancer", 1.5, "class:paladin", 1, "trait:berserk", 1, "trait:brave", 1, "strategy:assault", 1.5, "trait:coward", -0.5) },
+            });
+            foreach (var (k, v) in new[]
+            {
+                ("volley", "일제 사격"), ("volley_mage", "화염구"), ("heal", "치유의 손길"), ("summon", "망자 소환"), ("hymn", "전장의 찬가"),
+                ("bomb", "화약 폭탄"), ("aegis", "수호의 방벽"), ("entangle", "덩굴 속박"), ("charge", "돌격 창"), ("charge_dragon", "용의 숨결"),
+                ("taunt", "도발"), ("cleave", "회전 베기"), ("dive", "급강하"), ("ambush", "기습"),
+            }) c.SkillNames[k] = v;
+            c.OmenCards.AddRange(new[]
+            {
+                Card("dawn_march", "새벽의 진군", "해 뜨기 전에 진을 쳤다. 첫 돌격이 날카롭다.", "good", 1f, Fx("ally", "atk", 0.15f, 20f)),
+                Card("blessed_shield", "축복받은 방패", "사제가 밤새 방패에 기도를 새겼다.", "good", 1f, Fx("ally", "taken", -0.2f, 25f)),
+                Card("supply_cart", "보급 마차", "늦게 도착한 마차에 약초와 빵이 가득하다.", "good", 1f, Fx("ally", "heal", 0.25f, 0f)),
+                Card("first_strike", "선제 기습", "정찰대가 적 진영에 불화살을 먼저 날렸다.", "good", 0.9f, Fx("enemy", "hurt", 0.1f, 0f)),
+                Card("crows", "까마귀 떼", "까마귀가 진영 위를 맴돈다. 불길하다.", "bad", 0.7f, Fx("ally", "morale", -15f, 0f)),
+                Card("cursed_blades", "저주받은 칼날", "적의 칼날이 검게 빛난다.", "bad", 0.7f, Fx("enemy", "atk", 0.15f, 20f)),
+                Card("dust_storm", "흙먼지 폭풍", "모래바람이 양쪽 모두를 덮친다.", "mixed", 0.8f, Fx("enemy", "stun", 1.5f, 0f), Fx("ally", "atk", -0.1f, 10f)),
+                Card("war_drums", "전쟁의 북소리", "양쪽 진영에서 북소리가 울린다.", "mixed", 0.8f, Fx("ally", "morale", 20f, 0f), Fx("enemy", "morale", 10f, 0f)),
+            });
+            c.DiceBands.AddRange(new[]
+            {
+                Band(2, 3, "대흉", "발이 얼어붙는다.", Fx("ally", "morale", -20f, 0f), Fx("ally", "atk", -0.1f, 15f)),
+                Band(4, 5, "흉", "어딘가 기운이 없다.", Fx("ally", "morale", -10f, 0f)),
+                Band(6, 8, "평", "평소와 같다."),
+                Band(9, 10, "길", "기세가 오른다!", Fx("ally", "morale", 10f, 0f), Fx("ally", "atk", 0.08f, 15f)),
+                Band(11, 12, "대길", "하늘이 돕는다!", Fx("ally", "atk", 0.15f, 20f), Fx("ally", "heal", 0.1f, 0f)),
             });
             return c;
         }

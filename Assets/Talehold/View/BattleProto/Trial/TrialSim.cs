@@ -120,8 +120,9 @@ namespace Talehold.View.BattleProto.Trial
             if (!Committed) Commit();
             if (PendingIncident != null)
             {
-                if (!AutoResolveIncidents) return; // 화면이 룰렛을 돌릴 때까지 전투는 멈춘다
-                AutoResolve();
+                if (AutoResolveIncidents) AutoResolve();
+                else if (Cfg.IncidentPausesBattle) return; // 옛 방식: 화면이 판정할 때까지 전투가 멈춘다
+                // 아니면 판정 창은 옆에 떠 있고 전투는 계속된다(결과 굴림은 사건이 날 때 미리 뽑아 두어 누르는 때와 무관하다)
             }
             float dt = Cfg.StepSeconds;
             BeginStep(dt);

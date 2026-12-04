@@ -30,8 +30,15 @@ namespace Talehold.View.BattleProto.Trial
         public readonly List<(string label, string value)> Reasons = new List<(string, string)>();
         /// <summary>룰렛 결과 칸 번호 (-1 아직 안 돌림).</summary>
         public int Result = -1;
+        /// <summary>판정 장치: roulette · slot. 결과 확률은 같고 보여 주는 방식만 다르다.</summary>
+        public string Device = "roulette";
         /// <summary>d100 같은 0~1 값 — 화면 바퀴가 칸 안 어디에 멈출지.</summary>
         public float Spot;
+        /// <summary>사건이 난 전투 시각.</summary>
+        public float StartTime;
+        /// <summary>미리 뽑아 둔 판정 굴림(첫 판정, 행운아 다시). 전투가 계속되는 동안 언제 눌러도 결과가 같다.</summary>
+        public float[] Rolls;
+        public int RollsUsed;
         public TrialUnit Lucky;
         public bool Rerolled;
         public string Summary;
@@ -91,7 +98,7 @@ namespace Talehold.View.BattleProto.Trial
                 if (foes.Count == 0) continue;
                 q.Opponent = foes.OrderBy(o => Math.Abs(o.LaneZ - q.LaneZ)).ThenBy(o => o.Id).First().Id;
             }
-            if (Cfg.Strategies.Count == 0) return;
+            if (Cfg.Strategies.Count == 0) { DrawOmen(); return; }
             foreach (var q in Squads.Where(q => q.Side == 1))
             {
                 var members = Members(q).ToList();
@@ -101,6 +108,7 @@ namespace Talehold.View.BattleProto.Trial
                 while (k < weights.Count - 1 && roll >= weights[k]) { roll -= weights[k]; k++; }
                 q.Strategy = Cfg.Strategies[k].Id;
             }
+            DrawOmen();
         }
 
         /// <summary>전략을 확정한다: 효과 적용, 상성 판정 카드, 선전포고·대화 대본. 고르지 않은 분대는 지구전.</summary>
@@ -138,6 +146,7 @@ namespace Talehold.View.BattleProto.Trial
                 AddLog($"{q.Id + 1}분대: {s.Name}" + (foe != null ? $" vs {Cfg.Strategy(foe.Strategy)?.Name}" : ""));
             }
             BuildPrelude();
+            ApplyOmen();
         }
 
         TrialStrategyDef StrategyOf(TrialUnit u) => u.Squad >= 0 && u.Squad < Squads.Count ? Cfg.Strategy(Squads[u.Squad].Strategy) : null;
@@ -162,7 +171,7 @@ namespace Talehold.View.BattleProto.Trial
             return b;
         }
 
-        protected override float TakenMultiplier(TrialUnit u) => StrategyOf(u)?.Taken ?? 1f;
+        protected override float TakenMultiplier(TrialUnit u) => (StrategyOf(u)?.Taken ?? 1f) * (Time < u.TakenUntil ? Math.Max(0.1f, 1f + u.TakenMod) : 1f);
         protected override float SpeedMultiplier(TrialUnit u) => StrategyOf(u)?.Speed ?? 1f;
         protected override float HealMultiplier(TrialUnit u) => StrategyOf(u)?.Heal ?? 1f;
 
@@ -266,6 +275,9 @@ namespace Talehold.View.BattleProto.Trial
             }
             var q = fronts[_rng.NextInt(fronts.Count)];
             var inc = new TrialIncident { Def = def, Squad = q.Id, Where = $"{q.Id + 1}분대 전선" };
+            inc.Device = def.Device ?? (_rng.Chance(Cfg.SlotShare) ? "slot" : "roulette");
+            inc.StartTime = Time;
+            inc.Rolls = new[] { (float)_rng.NextDouble(), (float)_rng.NextDouble() };
             BuildWheel(inc);
             PendingIncident = inc;
             IncidentHistory.Add(inc);
@@ -335,7 +347,7 @@ namespace Talehold.View.BattleProto.Trial
             var inc = PendingIncident;
             if (inc == null) return -1;
             float total = inc.Total;
-            float roll = (float)_rng.NextDouble() * total;
+            float roll = (inc.Rolls != null && inc.RollsUsed < inc.Rolls.Length ? inc.Rolls[inc.RollsUsed++] : (float)_rng.NextDouble()) * total;
             int k = 0;
             float acc = 0f;
             while (k < inc.Slots.Count - 1 && roll >= acc + inc.Slots[k].Weight) { acc += inc.Slots[k].Weight; k++; }
@@ -376,7 +388,7 @@ namespace Talehold.View.BattleProto.Trial
             j.Lines.Add(("전선", inc.Where));
             foreach (var r in inc.Reasons) j.Lines.Add(r);
             int pct = (int)Math.Round(inc.Slots[inc.Result].Weight / inc.Total * 100f);
-            j.Lines.Add(("룰렛", $"{o.Name} ({pct}% 칸){(inc.Rerolled ? " · 행운아가 다시 돌림" : "")}"));
+            j.Lines.Add((inc.Device == "slot" ? "슬롯" : "룰렛", $"{o.Name} ({pct}%){(inc.Rerolled ? " · 행운아가 다시 돌림" : "")}"));
 
             string summary;
             if (o.BadScale > 0f)
