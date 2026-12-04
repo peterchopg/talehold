@@ -4,7 +4,7 @@ Unity 에디터를 띄우지 않고 Sim 테스트와 헤드리스를 돌리는 �
 
 - `Talehold.Data`·`Talehold.Sim`은 순수 C#이다. dotnet SDK로 그대로 컴파일한다(소스는 복사하지 않고 `Assets/` 아래를 링크로 읽는다).
 - EditMode 테스트 가운데 Unity에 기대지 않는 파일만 골라 컴파일한다. 고르는 일은 스크립트가 규칙으로 한다.
-- 실행은 **Unity에 딸린 Mono**(`Editor/Data/MonoBleedingEdge/bin/mono.exe`)로 한다. Unity 에디터와 같은 런타임이라 실수 계산이 같고, 골든 해시가 Unity 값과 맞는다(아래 "런타임").
+- 실행은 **Unity 에디터가 쓰는 64비트 Mono 런타임**(`Editor/Data/MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll`)으로 한다. 에디터와 실수 계산이 같아 골든 해시가 Unity 값과 맞는다(아래 "런타임").
 
 ## 돌리는 법
 
@@ -21,18 +21,16 @@ python Tools/agent/fast.py headless --seeds 20 --days 30 --bot basic [--campaign
 python Tools/agent/fast.py unity-types               # Unity 형식 이름 목록 다시 만들기 (Unity 버전을 올렸을 때)
 ```
 
-출력은 `Fast N/M 통과 (실패 x, 건너뜀 y) · t초 · Mono` 한 줄과 실패 목록이다. 컴파일 오류면 `error CS` 줄을 보여 준다. 끝 코드는 0 통과, 1 실패 있음, 2 실행 못 함.
+출력은 `Fast N/M 통과 (실패 x, 건너뜀 y) · t초 · Mono 64비트` 한 줄과 실패 목록이다. 컴파일 오류면 `error CS` 줄을 보여 준다. 끝 코드는 0 통과, 1 실패 있음, 2 실행 못 함.
 
-잰 시간(2026-12-05, 12코어 Windows 10, 테스트 727개):
+잰 시간(2026-12-05, 12코어 Windows 10, 테스트 727개, 64비트 Mono):
 
 | 일 | 시간 |
 |---|---|
-| 처음 빌드 포함 전체 테스트 (산출물 폴더를 지운 뒤, NuGet 캐시는 있음) | 약 125초 (빌드 5초) |
-| 다시 돌릴 때 전체 | 약 118~125초 (빌드 2~3초) |
-| `--filter GoldenSeed` | 약 27초 |
+| 전체 테스트 | 약 3분 (Unity EditMode가 같은 PC에서 함께 돌 때 180~202초. 빌드는 3~5초) |
+| `--filter GoldenSeed` | 약 35초 |
 | `--runtime core` 전체 | 약 53초 |
-| 헤드리스 4시드 × 7일 (나란히) | 약 15초 (차례로 돌리면 35초) |
-| 헤드리스 20시드 × 30일 (나란히, 12개씩) | 약 111초 |
+| 헤드리스 4시드 × 7일 (나란히) | 약 23초 (차례로 돌리면 49초. Unity EditMode가 함께 돌 때) |
 
 테스트 시간은 가장 느린 테스트 클래스(스토리렛 20일 런 등)가 정한다. 클래스 안의 테스트는 차례로 돈다.
 
@@ -44,8 +42,9 @@ python Tools/agent/fast.py unity-types               # Unity 형식 이름 목�
 | `Talehold.Sim` | netstandard2.1 | `Assets/Talehold/Sim/**/*.cs`. Data만 참조 |
 | `UnityShim` | netstandard2.1 | UnityEngine 대역. 테스트만 참조한다 |
 | `Talehold.Tests.EditMode` | netstandard2.1 + net10.0 | 테스트 링크. 어셈블리 이름이 asmdef와 같아 Sim의 `InternalsVisibleTo`가 그대로 통한다. `UNITY_INCLUDE_TESTS` 정의 |
-| `MonoRunner` | netstandard2.1 실행 dll | NUnit 프레임워크 안의 `NUnitTestAssemblyRunner`로 테스트를 돌려 결과를 TSV로 쓴다. mono.exe가 돌린다 |
+| `MonoRunner` | netstandard2.1 실행 dll | NUnit 프레임워크 안의 `NUnitTestAssemblyRunner`로 테스트를 돌려 결과를 TSV로 쓴다. Unity의 Mono가 돌린다 |
 | `Headless` | netstandard2.1 + net10.0 실행 | Unity 껍데기 `HeadlessRunner.cs`를 다시 쓴 콘솔 |
+| `unity_mono_host.py` | 파이썬 스크립트 | Unity의 64비트 Mono 런타임 DLL을 불러 `mono_main`을 부른다. `mono` 명령과 같은 인자를 받는다. `fast.py`가 테스트와 헤드리스를 이것으로 돌린다 |
 
 공통 설정(`Directory.Build.props`)은 Unity 컴파일러에 맞춘다: C# 9.0, nullable 끔, unsafe 끔(asmdef `allowUnsafeCode: false`), 결정적 컴파일(ProjectSettings `useDeterministicCompilation: 1`), Unity가 끄는 경고(CS0169·CS0414·CS0649) 끔. asmdef의 `defineConstraints`·`versionDefines`는 Data·Sim에 없다. API 수준은 ProjectSettings `apiCompatibilityLevel: 6`(.NET Standard 2.1)에 맞춰 netstandard2.1이다.
 
@@ -77,20 +76,33 @@ python Tools/agent/fast.py unity-types               # Unity 형식 이름 목�
 
 저장소 루트는 환경 변수 `TALEHOLD_ROOT`(fast.py가 넣는다), 없으면 빌드 때 새긴 경로다.
 
-## 런타임: 왜 Mono인가
+## 런타임: 왜 Unity의 64비트 Mono인가
 
-같은 IL을 CoreCLR(dotnet)과 Mono에서 돌리면 float 계산의 끝자리가 갈린다. 시드 1의 첫 틱에서 한 주민의 이동 진행도가 Mono `0x3f666667`, CoreCLR `0x3f666666`이었다. 그 뒤로 런이 갈라져 10일 해시가 다르다.
+float 계산의 끝자리는 런타임마다 다르다. 끝자리 하나가 달라도 그 뒤로 런이 갈라져 10일 해시가 달라진다. 골든 해시를 Unity를 띄우기 전에 보려면 에디터와 같은 런타임을 같은 JIT 옵션으로 돌려야 한다.
 
-| 시드 | GoldenSeedTests 표 (= Mono) | CoreCLR(.NET 10, .NET 6 같음) |
+- Unity 에디터(64비트)가 쓰는 런타임은 `Editor/Data/MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll`이다. 실행 파일이 따로 없다. `unity_mono_host.py`가 64비트 파이썬에서 이 DLL을 불러 `mono_main`을 부른다.
+- JIT 옵션은 `--optimize=-float32`다(`fast.py`의 `UNITY_JIT_OPTIONS`). 이 옵션을 주지 않으면 64비트 Mono도 Unity와 다른 값을 낸다.
+- 같은 설치에 있는 `bin/mono.exe`는 32비트(x86)다. `main`의 코드에서는 골든 표와 같았는데 다른 브랜치에서 갈렸다. 그래서 쓰지 않는다.
+
+잰 값(2026-12-05, `GoldenSeedTests`와 같은 10일 런, 시드 1 · 2 · 3):
+
+| 런타임 | `main` `47888c8` | `fix/baseline-tests` `56136a9` |
 |---|---|---|
-| 1 | `fc89ada7e81ac00d` | `b389307889c91890` |
-| 2 | `e261b1cae821e4a7` | `1fcbe9f3a63d4bff` |
-| 3 | `2b7abe3e616ed6c4` | `35e5a644343cbdfd` |
+| Unity EditMode (기준) | `fc89ada7e81ac00d` · `e261b1cae821e4a7` · `2b7abe3e616ed6c4` | `0707cb82fd74bd5f` · `99fe1a6c077a44e6` · `e730160d81694c54` |
+| 64비트 Mono, `-float32` (지금 방식) | 같다 | 같다 |
+| 64비트 Mono, 기본 옵션 | `b389307889c91890` · `1fcbe9f3a63d4bff` · `35e5a644343cbdfd` | `2515a2e567daac48` · `c23306da8d0256c5` · `c359e5b1ce42b4ab` |
+| 32비트 `bin/mono.exe` | 같다 | `257a2ce39fb774d9` · 같다 · `a5475ac4c88ba313` |
+| CoreCLR (.NET 10) | `b389307889c91890` · `1fcbe9f3a63d4bff` · `35e5a644343cbdfd` | `2515a2e567daac48` · `c23306da8d0256c5` · `c359e5b1ce42b4ab` |
 
-Unity 에디터는 같은 MonoBleedingEdge 런타임을 쓴다. Mono로 돌리면 골든 표와 그대로 맞는다. 그래서 기본은 Mono다. Mono를 찾지 못하면 경고를 내고 CoreCLR로 돈다. 위치가 다르면 `TALEHOLD_MONO`(mono.exe) 또는 `TALEHOLD_UNITY`(Unity.exe)를 넣는다.
+- 32비트와 64비트가 수정 브랜치에서 처음 갈린 곳은 시드 1의 틱 1899다. 한 주민의 스트레스 값이 끝자리 하나만큼 달랐다(`0x3b23d70b` / `0x3b23d70a`). 처음에는 `mono.exe`로 돌렸고 `main`에서 6/6이 맞아 같은 런타임이라고 믿었다. Unity EditMode를 돌리고서야 드러났다.
+- 64비트 Mono의 기본 옵션과 CoreCLR은 두 브랜치 여섯 값이 모두 같다. Mono의 `float32` 최적화는 float 연산을 32비트 정밀도로 하게 하는 옵션이다. 끄면 연산을 64비트로 하고 저장할 때 깎는다. 그래서 끝자리가 달라진다. CoreCLR은 첫 틱부터 Unity와 다르다(시드 1에서 한 주민의 이동 진행도가 `0x3f666667` / `0x3f666666`).
+- Unity 에디터가 실제로 `float32`를 끄고 도는지는 Unity 소스로 확인하지 않았다. 끄면 Unity와 같고 켜면 다르다는 것만 쟀다.
+
+런타임을 쓸 수 없으면(Unity가 다른 곳에 깔렸다, 파이썬이 32비트다) 경고를 내고 CoreCLR로 돈다. 위치가 다르면 `TALEHOLD_UNITY`에 Unity.exe 경로를 넣는다. `--runtime mono`는 쓸 수 없을 때 멈춘다.
 
 `--runtime core`는 컴파일·논리 오류를 빨리 볼 때 쓴다. 골든 3개와 런 결과에 기대는 테스트가 Unity와 다르게 나올 수 있다.
 
+**골든 표는 Unity EditMode가 낸 값과 같을 때만 고친다.** 빠른 고리의 값은 미리 보는 값이다.
 ## 헤드리스
 
 `Headless/Program.cs`는 `HeadlessRunner.cs`(Unity 껍데기)의 인자 해석, 데이터 읽기, 시드 반복, `runs.csv`·`summary.md`·`facts.jsonl` 쓰기를 그대로 옮겼다. 시뮬레이션은 Sim의 `HeadlessRun.Run`·`HeadlessRun.Csv`·`HeadlessRun.Summary`를 그대로 부른다.
@@ -104,12 +116,13 @@ Unity 에디터는 같은 MonoBleedingEdge 런타임을 쓴다. Mono로 돌리�
 보장(이 고리에서 확인되는 것):
 - Data·Sim이 .NET Standard 2.1, C# 9.0으로 컴파일되고, Sim이 Newtonsoft를 직접 쓰지 않는다.
 - 포함된 테스트 파일이 .NET Standard 2.1 API만으로 컴파일된다.
-- Mono에서 Sim 테스트 결과와 골든 해시. Unity와 같은 런타임이라 같은 결과일 가능성이 높다.
+- Unity의 64비트 Mono에서 낸 Sim 테스트 결과와 골든 해시. 2026-12-05에 두 브랜치에서 Unity EditMode와 같은 해시를 냈다("런타임"의 표). 같다는 것은 잰 결과다. 컴파일러가 달라(dotnet SDK와 Unity에 든 Roslyn) IL이 다를 수 있어서 늘 같다는 보장은 아니다.
 
 보장하지 않는 것:
 - **View·에디터 도구·장면·Unity 직렬화·에셋**은 보지 않는다. 제외된 테스트 72개 파일은 Unity에서만 돈다.
 - Unity 컴파일러(버전·분석기)와 똑같지는 않다. 여기서 컴파일되는데 Unity에서 안 되는 드문 경우가 있을 수 있다.
 - 테스트를 클래스 단위로 나란히 돌린다(Unity는 차례로). 나란히 돌 때만 깨지는 것은 `--serial`로 가린다.
+- Windows에서만 돌려 봤다. `unity_mono_host.py`는 Windows의 런타임 DLL 이름만 안다(macOS·Linux는 CoreCLR로 돈다).
 - **최종 판정은 Unity EditMode다**(`python Tools/agent/unity.py test`). PR에는 Fast 결과와 EditMode 결과를 나눠 적는다.
 
 ## 쓴 NuGet 패키지

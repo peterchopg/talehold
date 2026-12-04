@@ -4,11 +4,12 @@
 
 Talehold.Data·Talehold.Sim은 순수 C#이라 dotnet SDK로 그대로 컴파일한다.
 EditMode 테스트 가운데 Unity에 기대지 않는 것만 골라 돌린다. 최종 판정은 Unity EditMode다.
-실행은 Unity에 딸린 Mono(MonoBleedingEdge)로 한다. Unity와 실수 계산이 같아 골든 해시가 맞는다.
-Mono가 없거나 --runtime core면 dotnet(CoreCLR)으로 돈다(빠르지만 실수 끝자리가 달라 해시가 갈린다).
+실행은 Unity 에디터가 쓰는 64비트 Mono 런타임으로 한다(Tools/fastloop/unity_mono_host.py).
+에디터와 실수 계산이 같아 골든 해시가 맞는다. 같이 깔리는 mono.exe는 32비트라 드물게 갈려서 쓰지 않는다.
+런타임이 없거나 --runtime core면 dotnet(CoreCLR)으로 돈다(빠르지만 실수 끝자리가 달라 해시가 갈린다).
 
 쓰는 법 (저장소 루트에서):
-    python Tools/agent/fast.py test                        # 빌드 + 테스트 (약 2분, Mono)
+    python Tools/agent/fast.py test                        # 빌드 + 테스트 (약 2분)
     python Tools/agent/fast.py test --filter GoldenSeed    # 이름 거르기 (Mono: 전체 이름 정규식)
     python Tools/agent/fast.py excluded                    # Unity에서만 도는 테스트 파일과 이유
     python Tools/agent/fast.py headless --seeds 4 --days 7
@@ -27,6 +28,7 @@ import glob
 import hashlib
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -44,6 +46,11 @@ HEADLESS_PROJ = os.path.join(LOOP, "Headless", "Talehold.Fastloop.Headless.cspro
 RUNNER_PROJ = os.path.join(LOOP, "MonoRunner", "Talehold.Fastloop.MonoRunner.csproj")
 # 테스트와 헤드리스가 같은 Release 빌드를 나눠 쓴다(Sim을 두 번 컴파일하지 않게, 실행도 빠르다).
 CONFIG = "Release"
+# Unity의 64비트 Mono 런타임을 불러 어셈블리를 돌리는 도우미.
+MONO_HOST = os.path.join(LOOP, "unity_mono_host.py")
+# 에디터와 같은 실수 계산을 내는 JIT 옵션. 64비트 Mono의 기본값(float32 켬)으로는 첫 한 시간 안에 해시가 갈리고,
+# 끄면 Unity EditMode의 골든 해시와 같았다(2026-12-05에 잰 값: Tools/fastloop/README.md '런타임').
+UNITY_JIT_OPTIONS = ["--optimize=-float32"]
 
 # 테스트 파일에 이것이 보이면 Unity에서만 돈다.
 FORBIDDEN_NAMESPACES = [
@@ -296,27 +303,33 @@ def unity_editor_dir() -> str:
     return rf"C:\Program Files\Unity\Hub\Editor\{editor_version()}\Editor"
 
 
-def find_mono() -> str | None:
-    """Unity에 딸린 Mono 실행 파일 (Editor/Data/MonoBleedingEdge/bin/mono.exe). TALEHOLD_MONO로 바꾼다."""
-    override = os.environ.get("TALEHOLD_MONO")
-    if override:
-        return override if os.path.isfile(override) else None
-    path = os.path.join(unity_editor_dir(), "Data", "MonoBleedingEdge", "bin", "mono.exe")
-    return path if os.path.isfile(path) else None
+def unity_mono_problem() -> str | None:
+    """Unity의 64비트 Mono 런타임을 쓸 수 없으면 그 까닭, 쓸 수 있으면 None."""
+    if struct.calcsize("P") * 8 != 64:
+        return "파이썬이 64비트가 아니다 (Unity의 Mono 런타임은 64비트다)"
+    runtime = os.path.join(unity_editor_dir(), "Data", "MonoBleedingEdge", "EmbedRuntime", "mono-2.0-bdwgc.dll")
+    if not os.path.isfile(runtime):
+        return f"Unity의 Mono 런타임을 찾지 못했다 ({runtime}). 위치가 다르면 TALEHOLD_UNITY에 Unity.exe 경로를 넣는다"
+    return None
 
 
 def pick_runtime(arg: str) -> tuple[str, str | None]:
-    """('mono', mono 경로) 또는 ('core', None)."""
+    """('mono', Unity Editor 폴더) 또는 ('core', None)."""
     if arg == "core":
         return "core", None
-    mono = find_mono()
-    if mono:
-        return "mono", mono
+    problem = unity_mono_problem()
+    if problem is None:
+        return "mono", unity_editor_dir()
     if arg == "mono":
-        fail("Unity의 Mono를 찾지 못했다 (Editor/Data/MonoBleedingEdge/bin/mono.exe). TALEHOLD_MONO에 경로를 넣는다")
-    print("[주의] Unity의 Mono를 찾지 못해 dotnet(CoreCLR)으로 돈다. 실수 끝자리가 Unity와 달라 "
+        fail(problem)
+    print(f"[주의] {problem}. dotnet(CoreCLR)으로 돈다. 실수 끝자리가 Unity와 달라 "
           "골든 해시·헤드리스 지표가 Unity와 갈린다 (Tools/fastloop/README.md '런타임').", file=sys.stderr)
     return "core", None
+
+
+def mono_cmd(editor_dir: str, dll: str, *args: str) -> list[str]:
+    """Unity의 64비트 Mono로 dll을 돌리는 명령줄."""
+    return [sys.executable, MONO_HOST, editor_dir, *UNITY_JIT_OPTIONS, dll, *args]
 
 
 def dotnet_env() -> dict[str, str]:
@@ -377,8 +390,8 @@ def run_tests_mono(wd: str, mono: str, filt: str | None) -> list[tuple[str, str,
     os.makedirs(os.path.dirname(out), exist_ok=True)
     if os.path.exists(out):
         os.remove(out)  # 옛 결과를 새 결과로 착각하지 않게 먼저 지운다
-    cmd = [mono, os.path.join(runner_dir, "Talehold.Fastloop.MonoRunner.dll"),
-           os.path.join(runner_dir, "Talehold.Tests.EditMode.dll"), out]
+    cmd = mono_cmd(mono, os.path.join(runner_dir, "Talehold.Fastloop.MonoRunner.dll"),
+                   os.path.join(runner_dir, "Talehold.Tests.EditMode.dll"), out)
     if filt:
         cmd += ["--filter", filt]
     res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=dotnet_env())
@@ -438,7 +451,7 @@ def cmd_test(args: argparse.Namespace) -> int:
     if not results:
         print("거른 결과 테스트가 하나도 없다.", file=sys.stderr)
         return 2
-    return report(results, time.time() - start, "Mono" if runtime == "mono" else "CoreCLR")
+    return report(results, time.time() - start, "Mono 64비트" if runtime == "mono" else "CoreCLR")
 
 
 # ---------------------------------------------------------------- headless
@@ -457,15 +470,16 @@ def cmd_headless(args: argparse.Namespace) -> int:
     else:
         out = os.path.join(tempfile.gettempdir(), "talehold", f"fast-headless-{time.strftime('%Y%m%d-%H%M%S')}")
     os.makedirs(out, exist_ok=True)
-    cmd = [mono if runtime == "mono" else "dotnet", dll, "-data", os.path.join(ROOT, "Assets", "StreamingAssets", "Data"),
-           "-seeds", str(args.seeds), "-days", str(args.days), "-bot", args.bot, "-out", out]
+    run_args = ["-data", os.path.join(ROOT, "Assets", "StreamingAssets", "Data"),
+                "-seeds", str(args.seeds), "-days", str(args.days), "-bot", args.bot, "-out", out]
+    cmd = mono_cmd(mono, dll, *run_args) if runtime == "mono" else ["dotnet", dll, *run_args]
     if args.campaign:
         cmd += ["-campaign", args.campaign]
     if args.facts:
         cmd += ["-facts", "1"]  # 사실 파일은 차례로 써야 해서 나란히 돌리지 않는다
     else:
         cmd += ["-jobs", str(args.jobs)]
-    label = "Mono" if runtime == "mono" else "CoreCLR"
+    label = "Mono 64비트" if runtime == "mono" else "CoreCLR"
     print(f"빌드 {time.time() - start:.0f}초. 실행({label}): {args.seeds}시드 × {args.days}일, 봇 {args.bot}", flush=True)
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dotnet_env())
     assert proc.stdout is not None
@@ -519,7 +533,8 @@ def main() -> int:
     t.add_argument("--filter", help="이름 일부(FullyQualifiedName~이름). '='·'~'가 있으면 dotnet test --filter 식 그대로")
     t.add_argument("--serial", action="store_true", help="테스트 클래스를 나란히 돌리지 않는다 (Unity처럼 차례로)")
     t.add_argument("--runtime", choices=["auto", "mono", "core"], default="auto",
-                   help="auto(기본): Unity의 Mono가 있으면 Mono. core: dotnet test(CoreCLR), 빠르지만 실수 끝자리가 Unity와 다르다")
+                   help="auto(기본): Unity의 64비트 Mono 런타임이 있으면 그것으로. mono: 없으면 멈춘다. "
+                        "core: dotnet test(CoreCLR), 빠르지만 실수 끝자리가 Unity와 다르다")
     t.set_defaults(func=cmd_test)
 
     e = sub.add_parser("excluded", help="Unity에서만 도는 테스트 파일과 이유")
