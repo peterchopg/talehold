@@ -192,9 +192,13 @@ namespace Talehold.Tests
         [Test]
         public void LogStrings_HaveNoFixedParticleAfterANameOrNumber()
         {
-            var path = Path.Combine(Application.streamingAssetsPath, "Data", "strings", "ko.json");
+            // strings/ko.json과 strings/ko/*.json 모두 본다 (07 7.12).
+            var strings = Path.Combine(Application.streamingAssetsPath, "Data", "strings");
+            var files = new List<string> { Path.Combine(strings, "ko.json") };
+            var folder = Path.Combine(strings, "ko");
+            if (Directory.Exists(folder)) files.AddRange(Directory.GetFiles(folder, "*.json"));
             var bad = new Regex(@"\{\d+\}(이\(가\)|을\(를\)|은\(는\)|와\(과\))");
-            var hits = File.ReadAllLines(path).Where(l => bad.IsMatch(l)).ToList();
+            var hits = files.Where(File.Exists).SelectMany(File.ReadAllLines).Where(l => bad.IsMatch(l)).ToList();
             Assert.IsEmpty(hits, string.Join("\n", hits));
         }
     }

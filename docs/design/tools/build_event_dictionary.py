@@ -61,7 +61,36 @@ JOBS = as_list(load("jobs.json"), "jobs")
 POLICIES = as_list(load("policies.json"), "policies")
 B = load("balance.json")
 ECON = load("economy.json")
-STR = load("strings/ko.json")
+def load_strings(lang):
+    """strings/<언어>.json을 먼저, 그다음 strings/<언어>/*.json을 파일 이름 서수 순으로 합친다 (07 7.12).
+    같은 키가 두 번 나오면 게임의 읽기 오류와 같게 멈춘다."""
+    files = []
+    if (DATA / "strings" / (lang + ".json")).is_file():
+        files.append("strings/" + lang + ".json")
+    folder = DATA / "strings" / lang
+    if folder.is_dir():
+        files += ["strings/" + lang + "/" + n for n in sorted(p.name for p in folder.glob("*.json") if p.is_file())]
+    def no_duplicates(pairs, name=None):
+        seen = set()
+        for key, _ in pairs:
+            if key in seen:
+                sys.exit("문자열 키 '%s'가 %s 한 파일 안에서 두 번 이상 나옵니다" % (key, name))
+            seen.add(key)
+        return dict(pairs)
+
+    table, origin = {}, {}
+    for name in files:
+        with open(DATA / name, encoding="utf-8-sig") as f:
+            # 최상위 객체만 본다(값이 문자열이 아니면 아래에서 그대로 오류가 난다).
+            strings = json.load(f, object_pairs_hook=lambda pairs, n=name: no_duplicates(pairs, n))
+        for key, text in strings.items():
+            if key in table:
+                sys.exit("문자열 키 '%s'가 %s와 %s에 겹칩니다" % (key, origin[key], name))
+            table[key], origin[key] = text, name
+    return table
+
+
+STR = load_strings("ko")
 
 TRAIT = {t["id"]: t["name"] for t in TRAITS}
 MEM = {m["id"]: m["name"] for m in MEMORIES}
