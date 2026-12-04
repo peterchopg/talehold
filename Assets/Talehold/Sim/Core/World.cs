@@ -85,6 +85,9 @@ namespace Talehold.Sim.Core
         /// <summary>대기 중인 성주 결정 (05 5.7). urgent가 있으면 생활 시계가 멈춘다.</summary>
         public Events.DecisionQueue Decisions { get; } = new Events.DecisionQueue();
 
+        /// <summary>스토리렛 장부 (05 5.7, 08 8.5): 발생 기록·쿨다운·대기 사실·대기 장면.</summary>
+        public Events.StoryletLedger StoryletLedger { get; } = new Events.StoryletLedger();
+
         /// <summary>전투가 끝난 스텝에 부르는 여파 처리 (NewRun이 붙인다).</summary>
         public Action<World, Combat.BattleSim> AftermathRunner { get; set; }
 

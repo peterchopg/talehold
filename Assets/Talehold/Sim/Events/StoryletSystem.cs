@@ -13,19 +13,16 @@ namespace Talehold.Sim.Events
     /// <summary>
     /// 스토리렛 엔진 (05 5.7 구현 규칙). hourly·scheduled는 정시 단계, onFact는 틱 9단계에서 처리한다.
     /// 무작위는 Events 스트림. 후보는 데이터 순서.
+    /// 틱을 넘는 상태(발생 기록·쿨다운·대기 사실·대기 장면)는 World.StoryletLedger에 둔다 (08 8.5).
+    /// 이 객체에는 정의에서 다시 만들 수 있는 것만 있다.
     /// </summary>
     public sealed class StoryletSystem
     {
         readonly GameData _data;
         readonly StoryletsBalance _b;
-        readonly Queue<(LogEntry fact, int depth)> _facts = new Queue<(LogEntry, int)>();
-        readonly Dictionary<string, long> _lastFired = new Dictionary<string, long>(StringComparer.Ordinal);
-        readonly Dictionary<(string, int), long> _roleCooldown = new Dictionary<(string, int), long>();
-        readonly HashSet<string> _fired = new HashSet<string>(StringComparer.Ordinal);
         readonly HashSet<string> _watched;
         readonly DecisionSystem _decisions;
-        readonly StoryScenes.Pending _scenes = new StoryScenes.Pending();
-        int _depth;
+        StoryletLedger _ledger; // Register한 World의 장부 (HasFired용)
 
         public StoryletSystem(GameData data, DecisionSystem decisions = null)
         {
@@ -38,19 +35,21 @@ namespace Talehold.Sim.Events
         /// <summary>틱 단계에 등록하고 사실 기록을 구독한다.</summary>
         public void Register(World world)
         {
+            _ledger = world.StoryletLedger;
             world.Pipeline.Register(TickStage.Hourly, new HourlyStep(this));
             world.Pipeline.Register(TickStage.FactReactions, new FactStep(this));
             var tb = _data.Balance.Storyteller;
+            var ledger = world.StoryletLedger;
             world.Log.Recorded += e =>
             {
                 world.Storyteller.Observe(e, tb); // 긴장도 (스토리텔러)
-                if (_watched.Contains(e.SubType)) _facts.Enqueue((e, _depth));
+                if (_watched.Contains(e.SubType)) ledger.EnqueueFact(e, ledger.Depth);
             };
             world.Daily.At(0, 0, "storyteller", w => w.Storyteller.DailyDecay(tb));
         }
 
-        /// <summary>한 번이라도 발생했나 (테스트·스토리텔러).</summary>
-        public bool HasFired(string id) => _fired.Contains(id);
+        /// <summary>한 번이라도 발생했나 (테스트·스토리텔러). 장부는 World.StoryletLedger.</summary>
+        public bool HasFired(string id) => _ledger != null && _ledger.HasFired(id);
 
         sealed class HourlyStep : ITickSystem
         {
@@ -65,7 +64,7 @@ namespace Talehold.Sim.Events
             public FactStep(StoryletSystem s) => _s = s;
             public void Tick(World world)
             {
-                _s._scenes.Flush(world, _s._data, world.Run.Phase == RunPhase.Life); // 전투 중 난 이야기의 장면 (17.13)
+                world.StoryletLedger.Scenes.Flush(world, _s._data, world.Run.Phase == RunPhase.Life); // 전투 중 난 이야기의 장면 (17.13)
                 _s.AtStart(world);
                 _s.Reactions(world);
             }
@@ -123,16 +122,17 @@ namespace Talehold.Sim.Events
 
         void Reactions(World world)
         {
-            while (_facts.Count > 0)
+            var ledger = world.StoryletLedger;
+            while (ledger.PendingFactCount > 0)
             {
-                var (fact, depth) = _facts.Dequeue();
+                var (fact, depth) = ledger.DequeueFact();
                 if (depth >= _b.MaxDepth || fact.Actors.Count == 0) continue; // fact.actor가 없으면 반응하지 않는다
                 foreach (var s in _data.Storylets)
                 {
                     if (s.Trigger.Type != StoryletTriggers.OnFact || s.Trigger.Fact != fact.SubType) continue;
-                    _depth = depth + 1; // 이 안에서 생긴 사실은 한 단계 깊다
+                    ledger.Depth = depth + 1; // 이 안에서 생긴 사실은 한 단계 깊다
                     TryFire(world, s, fact);
-                    _depth = 0;
+                    ledger.Depth = 0;
                 }
             }
         }
@@ -159,9 +159,10 @@ namespace Talehold.Sim.Events
             int day = world.Clock.Day;
             if (s.DayRange != null && (day < s.DayRange[0] || day > s.DayRange[1])) return null;
             if (s.Tutorial && !world.Options.Tutorial) return null; // 가이드 사건 (07 7.13)
-            if ((s.Once || s.Trigger.Type == StoryletTriggers.Scheduled) && _fired.Contains(s.Id)) return null;
+            var ledger = world.StoryletLedger;
+            if ((s.Once || s.Trigger.Type == StoryletTriggers.Scheduled) && ledger.HasFired(s.Id)) return null;
             bool perRole = s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:", StringComparison.Ordinal);
-            if (!perRole && s.CooldownDays > 0 && _lastFired.TryGetValue(s.Id, out var last) && now - last < s.CooldownDays * SimClock.MinutesPerDay) return null;
+            if (!perRole && s.CooldownDays > 0 && ledger.TryGetLastFired(s.Id, out var last) && now - last < s.CooldownDays * SimClock.MinutesPerDay) return null;
 
             var b = new Binding();
             var rng = world.Rng[RngStream.Events];
@@ -170,7 +171,7 @@ namespace Talehold.Sim.Events
                 var scored = new List<(Character c, double priority, List<SourceRef> sources)>();
                 foreach (var c in world.Characters.All.Where(c => c.Status == CharacterStatus.Active && !b.Order.Contains(c)).OrderBy(c => c.Id.Value))
                 {
-                    if (perRole && s.CooldownScope.Substring(8) == role.Name && _roleCooldown.TryGetValue((s.Id, c.Id.Value), out var cd)
+                    if (perRole && s.CooldownScope.Substring(8) == role.Name && ledger.TryGetRoleCooldown(s.Id, c.Id.Value, out var cd)
                         && now - cd < s.CooldownDays * SimClock.MinutesPerDay) continue;
                     var ctx = new StoryletContext(world, _data, b.Roles, c, fact);
                     var src = new List<SourceRef>();
@@ -215,7 +216,7 @@ namespace Talehold.Sim.Events
             if (s.Scene.Count > 0) // 이야기 장면 (17.13). 전투 중이면 생활로 돌아와서
             {
                 if (world.Run.Phase == RunPhase.Life) StoryScenes.Play(world, _data, s, b.Roles, entry.Id);
-                else _scenes.Add(s, b.Roles, entry.Id, now + (long)(_b.ScenePendingHours * SimClock.MinutesPerHour));
+                else world.StoryletLedger.Scenes.Add(s, b.Roles, entry.Id, now + (long)(_b.ScenePendingHours * SimClock.MinutesPerHour));
             }
             if (s.Decision != null)
             {
@@ -223,11 +224,10 @@ namespace Talehold.Sim.Events
                 world.Storyteller.LastDecision = now;
             }
 
-            _fired.Add(s.Id);
-            _lastFired[s.Id] = now;
+            world.StoryletLedger.MarkFired(s.Id, now);
             if (s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:", StringComparison.Ordinal)
                 && b.Roles.TryGetValue(s.CooldownScope.Substring(8), out var holder))
-                _roleCooldown[(s.Id, holder.Id.Value)] = now;
+                world.StoryletLedger.SetRoleCooldown(s.Id, holder.Id.Value, now);
         }
 
         /// <summary>경로 E (12.7): 장부 출처는 값의 부호 쪽 상위 기여자 2개, 기억은 그 원인 사실. 비중은 출처 수로 나눈다.</summary>

@@ -70,9 +70,11 @@ namespace Talehold.Tests
             // Autonomous job petitions and edible fruit change the ten-day economy.
             // 성 밖 채집 근무도 함께 일하기에 든다(같은 구역끼리): 함께 일한 시간·정시 잡담·신뢰가 다시 쌓인다 (05 5.4, 2026-12-05)
             // 위 줄의 시드 1·3은 32비트 Mono(mono.exe)로 구해 Unity 실행과 달랐다. Unity EditMode 실행 값으로 고친다 (2026-12-05).
-            [1] = "0707cb82fd74bd5f",
-            [2] = "99fe1a6c077a44e6",
-            [3] = "e730160d81694c54",
+            // 스토리렛 장부(발생 기록·마지막 발생·배역 쿨다운)가 World의 상태가 되어 상태 해시에 든다 (08 8.5, 2026-12-05).
+            // 판의 진행은 그대로다(헤드리스 6시드 × 10일 결과가 해시 칸만 다르다). Unity EditMode 실행 값이다.
+            [1] = "c92cb8b0ee8e9e99",
+            [2] = "7288625a47fd6f56",
+            [3] = "23f9a3ba6844132b",
         };
 
         static GameData _data;

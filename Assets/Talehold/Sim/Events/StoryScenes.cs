@@ -55,6 +55,9 @@ namespace Talehold.Sim.Events
 
             public int Count => _items.Count;
 
+            /// <summary>대기 중인 장면, 들어온 순서 (상태 해시, 08 8.5).</summary>
+            internal IEnumerable<(StoryletDef def, Dictionary<string, Character> roles, EntryId fact, long until)> Items => _items;
+
             public void Add(StoryletDef def, IReadOnlyDictionary<string, Character> roles, EntryId fact, long until) =>
                 _items.Add((def, roles.ToDictionary(kv => kv.Key, kv => kv.Value), fact, until));
 

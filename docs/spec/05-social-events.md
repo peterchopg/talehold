@@ -487,6 +487,7 @@ primary    := 숫자 | '문자열' | true | false | 경로 | 호출 ('.' 이름)
 - **발생**: 사건 사실(`LogType.Storylet`, `subType` = 스토리렛 ID, 중요도 `log.importance`, 관련 캐릭터 = 배역 순서) → 효과를 위에서부터(원인 = 사건 사실, 출처 = 스토리렛 ID) → 쿨다운 기록. `cooldownScope`가 `perRole:이름`이면 그 배역을 맡은 사람에게만 `cooldownDays` 동안 다시 묶이지 않는다.
 - **검증**: ID 중복, 트리거 종류·필드, 배역 이름 중복·`self`·`fact` 금지, `filter`·`priority`·조건 파싱과 어휘(그 시점까지 묶인 배역만), 효과 파싱과 `DslEffectCheck`, `cooldownScope`의 배역, `dayRange`, 중요도 1~5, 문자열 `story.{id}`.
 - 수치는 `balance.storylets`(`hourlyChance` 0.06, `bindTop` 3, `maxDepth` 3).
+- **스토리렛 장부**: 엔진이 틱을 넘어 기억하는 것(처리 대기 중인 계기 사실과 그 깊이, 스토리렛별 마지막 발생 시각, `perRole` 배역 쿨다운, 한 번이라도 발생한 스토리렛, 전투 중 미뤄 둔 이야기 장면 17.13)은 `World.StoryletLedger`에 둔다. `World`의 상태이고 상태 해시에 든다(8.5). `StoryletSystem`은 정의에서 다시 만들 수 있는 것(지켜보는 사실 종류)만 들고 있다. 동작은 옮기기 전과 같다. 결정(PM 2026-12-05, 사용자 승인 전). 해시에 든 내용이 늘어 이 변경 전에 만든 저장은 불러오지 못한다(8.8).
 
 #### 효과식 문법 (W6)
 ```
