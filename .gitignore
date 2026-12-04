@@ -53,13 +53,21 @@ crashlytics-build.properties
 # Headless runner output
 /HeadlessOutput/
 
+# 에이전트 개인 설정·작업 폴더 (저장소 공용 설정 .claude/settings.json·rules·skills·agents는 커밋한다)
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md
+.codex/
+/_parked*/
+
 # OS
 .DS_Store
 Thumbs.db
 desktop.ini
 
 # Test results
-TestResults.xml
+TestResults*.xml
+unity_test.log
 
 # 헤드리스 러너 결과 (08 8.9)
 /HeadlessResults/

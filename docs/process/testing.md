@@ -1,0 +1,102 @@
+# 검증: 테스트·측정·캡처
+
+무엇을 언제 돌리는지는 `pipeline.md` 4단계 표에 있다. 이 문서는 **어떻게** 돌리는지와 함정을 적는다. 지금의 통과 수와 골든 해시는 `docs/status/STATUS.md`에 있다.
+
+## 0. 먼저 알 것
+
+- **Unity 에디터가 프로젝트 폴더를 열고 있으면 그 폴더에서 배치모드는 실패한다**(프로젝트 잠금). `Tools/agent/unity.py`가 `Temp/UnityLockfile`을 보고 미리 알려 준다.
+  - 사용자에게 에디터를 닫아 달라고 하거나, 다른 워크트리에서 돌린다(워크트리는 폴더가 달라 잠기지 않는다. 다만 처음에는 에셋 임포트로 오래 걸린다).
+  - `tasklist`에 보이는 `Unity.exe`가 모두 에디터는 아니다. Unity Hub 도우미도 같은 이름이다.
+- Unity Hub는 unity.com 일반 설치판이어야 한다. Microsoft Store·winget(MSIX) 판은 배치모드가 라이선스를 찾지 못한다.
+- Unity 실행 파일이 기본 위치가 아니면 환경 변수 `TALEHOLD_UNITY`에 경로를 넣는다.
+- 결과 파일은 저장소 밖 임시 폴더에 둔다. 저장소 루트에 `TestResults*.xml`·로그를 남기지 않는다.
+
+## 1. 규칙 검사 (몇 초)
+
+```bash
+python Tools/agent/check_rules.py            # 브랜치에서 바꾼 파일
+python Tools/agent/check_rules.py --staged   # 커밋 전: 스테이징한 것 + 브랜치·금지 경로
+python Tools/agent/check_rules.py --all      # 저장소 전체
+```
+
+잡는 것: Sim·Data의 금지 API(UnityEngine, Newtonsoft, `System.Random`, `DateTime.Now`, `Guid.NewGuid`, 스레드, 실제 시간), 데이터 JSON 문법, 짝 없는 `.meta`, 커밋 금지 경로, `main` 직접 커밋.
+
+잡지 못하는 것: 매직 넘버, ID 분기, 순회 순서 의존, 원인 없는 상태 변경, 문자열 키 누락. 이것들은 테스트와 리뷰가 맡는다. 통과했다고 EditMode를 건너뛰지 않는다.
+
+Claude Code에서는 훅이 편집 직후와 커밋 직전에 같은 검사를 자동으로 돌린다(`.claude/settings.json`).
+
+## 2. EditMode 테스트
+
+```bash
+python Tools/agent/unity.py test                      # 전체, 6~8분
+python Tools/agent/unity.py test --filter GoldenSeed  # 이름으로 거르기
+python Tools/agent/unity.py summary 경로/TestResults.xml
+```
+
+- 전체는 백그라운드로 돌리고, 그동안 다른 일을 한다.
+- 끝나면 "EditMode N/M 통과 (실패 x, 건너뜀 y)" 한 줄이 나온다. PR에 그대로 적는다.
+- 결과 XML이 생기지 않으면 컴파일 오류다. 도우미가 로그에서 `error CS` 줄을 뽑아 준다.
+- 로그가 오래 멈추면 에셋 인덱싱 중일 수 있다. 10분 넘게 변화가 없으면 프로세스를 끄고 다시 돌린다.
+- 에디터에서 볼 때: Window → General → Test Runner → EditMode → Run All.
+
+### 테스트 쓰는 법 (08 8.12)
+
+- 이름은 `시스템_조건_기대` (예: `Payroll_TreasuryShort_PaysProRata`).
+- 필요한 정의만 인라인 JSON으로 만들어 쓴다. 같은 시스템의 기존 테스트가 세계를 만드는 방식을 먼저 보고 따른다. 실제 `StreamingAssets` 데이터에 기대는 테스트는 되도록 늘리지 않는다(데이터를 조정할 때마다 깨진다).
+- 버그 수정은 버그를 재현하는 테스트를 먼저 쓴다.
+- 같은 시드 두 번, 저장 → 불러오기 뒤 이어 돌리기가 같은 해시인지 보는 결정론 테스트를 깨지 않는다.
+
+### 짧은 진단
+
+로직이 왜 그렇게 도는지 볼 때는 임시 EditMode 테스트(`TempXxxDiagTests.cs`)를 쓰고 결과를 `Assert.Fail` 메시지로 낸다. **커밋하지 않고 지운다**(커밋 전 검사가 이름으로 막는다).
+
+## 3. 골든 시드
+
+고정 시드 3개로 10일을 돌린 상태 해시가 `Assets/Talehold/Tests/EditMode/GoldenSeedTests.cs`의 표에 있다. Sim 결과가 조금이라도 바뀌면 실패하고, 실패 메시지가 새 해시를 알려 준다.
+
+해시가 바뀌었을 때:
+1. **의도한 변화인가?** 규칙·수치·처리 순서를 바꿨다면 바뀌는 것이 정상이다. View·문서·도구만 바꿨는데 바뀌었다면 결정론을 깬 것이다. 원인을 찾는다(순회 순서, `Rng` 스트림을 건너뜀, 정적 상태).
+2. 의도했으면 표의 해시와 그 위 주석(바뀐 이유 한 줄)을 고친다.
+3. PR 본문에 시드별 옛 값 → 새 값과 이유를 적는다.
+4. `docs/status/STATUS.md`의 해시를 갱신한다.
+
+## 4. 헤드리스 측정 (08 8.9)
+
+화면 없이 봇이 성주 대신 Command를 보내며 여러 시드를 돌린다. "재미있는 일이 실제로 일어나는가"를 재는 도구다.
+
+```bash
+python Tools/agent/unity.py headless --seeds 4 --days 7              # 진단, 30초 안팎
+python Tools/agent/unity.py headless --seeds 20 --days 30 --bot basic  # 균형, 수 분
+python Tools/agent/unity.py headless --seeds 20 --days 90 --campaign first_winter
+```
+
+- 결과 폴더에 `summary.md`(지표별 평균·중앙·최소·최대)와 `runs.csv`(시드별 한 줄)가 생긴다.
+- 봇: `idle`(아무것도 안 함, 하한선) · `basic`(모든 균형 목표의 기준). 봇 규칙은 08 8.9.
+- **작게 먼저, 크게는 백그라운드로.** 진단은 4시드 × 7일로 방향을 본 뒤 20시드 × 30일로 확인한다.
+- 균형에 닿는 변경은 **바꾸기 전과 후를 같은 조건으로** 돌려 나란히 적는다. 표로 PR에 넣는다.
+- 목표 값은 명세에 있다(예: 사망 2~4명/런 03 3.9, 첫 체불 25~45일 13.13). 목표를 벗어나면 숨기지 않고 11에 질문으로 올린다.
+- 새 손잡이(Command)를 만들었는데 봇이 쓰지 않으면 측정에 드러나지 않는다. 봇 규칙을 함께 본다.
+
+## 5. 화면 확인
+
+View·UI·3D를 바꿨으면 눈으로 본다. 두 가지 방법이 있다.
+
+**에디터에서 직접**: `Assets/Scenes/Main3D.unity`를 열고 새 판을 시작한다. 무엇을 봤고 무엇을 보지 못했는지 적는다.
+
+**배치모드 캡처**:
+```bash
+"<Unity>" -batchmode -projectPath . -executeMethod Talehold.Tools.Editor.DioramaTools.SnapshotMain3D -protoOut <폴더> [-noBuild] [-ticks N] [-stageMind] [-stageInjury] -logFile <로그>
+```
+- **캡처 전에 세이브를 잠시 뺀다.** `%USERPROFILE%/AppData/LocalLow/Talehold/Talehold/Saves/run.json`을 임시 폴더로 복사 → 지움 → 캡처 → 되돌림 → `cmp`로 같은지 확인. 빼지 않으면 사용자의 진행 중인 판이 찍히거나 덮인다. **되돌리기까지가 캡처 작업이다.**
+- 배치 캡처에는 프레임 시간이 없다. 방향·클립 전환이 실제 플레이와 다를 수 있고 말풍선이 오래 남아 보일 수 있다. 캡처로 확인한 범위를 적는다.
+- 연출 옵션(`-stageInjury` 등)으로 만든 장면은 "연출한 장면"이라고 밝힌다. 자연스럽게 일어난 것처럼 쓰지 않는다.
+
+에디터 메뉴의 도구는 `Talehold/` 아래에 있다(Headless Run, Main3D/스냅샷·리그 점검·장면 만들기, Art/Reimport Art·Anchor Picker 등).
+
+## 6. 보고하는 법
+
+- 돌린 것: 명령, 조건(시드·일수·봇), 결과 숫자.
+- 본 것: 화면에서 직접 확인한 항목.
+- **보지 못한 것**: 돌리지 못한 검증과 이유, 테스트로만 확인하고 화면에서는 보지 않은 것.
+
+"아마 될 것이다"는 확인이 아니다. 확인하지 않았으면 그렇게 적는다.

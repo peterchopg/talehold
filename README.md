@@ -7,7 +7,10 @@
 ## 문서
 
 - [게임 명세서](docs/spec/README.md) — 비전, 게임 구조, 캐릭터, AI, 디펜스, UI, 기술, 아트, 로드맵
-- [CLAUDE.md](CLAUDE.md) — AI 코딩 도구와 함께 작업할 때의 규칙
+- [CLAUDE.md](CLAUDE.md) — 작업 헌법: 판단 기준, 불변 규칙, 무엇을 할 때 무엇을 읽는지 (사람과 AI 모두)
+- [지금 상태](docs/status/STATUS.md) — 일정, 기준 값, 열린 PR, 다음 할 일
+- [작업 파이프라인](docs/process/pipeline.md) — 착수 → 명세 → 계획 → 구현 → 검증 → PR → 머지 → 마무리
+- [문서 지도](docs/README.md) — 어떤 문서가 무엇의 원천인지
 
 ## 개발 환경
 
