@@ -11,6 +11,18 @@
 - Unity 실행 파일이 기본 위치가 아니면 환경 변수 `TALEHOLD_UNITY`에 경로를 넣는다.
 - 결과 파일은 저장소 밖 임시 폴더에 둔다. 저장소 루트에 `TestResults*.xml`·로그를 남기지 않는다.
 
+## 0.5 빠른 고리 (Unity 에디터 없이, 수십 초~2분)
+
+```bash
+python Tools/agent/fast.py test [--filter 이름]                  # Sim 테스트 727개, 약 2분 (필터 하나 약 30초)
+python Tools/agent/fast.py headless --seeds 4 --days 7           # 약 15초
+python Tools/agent/fast.py excluded                              # Unity에서만 도는 테스트 파일과 이유
+```
+
+- Data·Sim과 Unity에 기대지 않는 테스트를 dotnet SDK로 컴파일하고 Unity에 딸린 Mono로 돌린다. 에디터가 열려 있어도 된다.
+- 한계: View·에디터 도구·Unity 직렬화·장면은 보지 않는다(테스트 파일 72개 제외). **최종 판정은 2절 EditMode다.** PR에는 "Fast N/M"과 "EditMode N/M"을 나눠 적는다.
+- `--runtime core`(dotnet)는 더 빠르지만 실수 끝자리가 Unity와 달라 골든 해시가 맞지 않는다. 자세한 것은 `Tools/fastloop/README.md`.
+
 ## 1. 규칙 검사 (몇 초)
 
 ```bash
