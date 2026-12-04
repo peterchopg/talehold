@@ -36,14 +36,18 @@ namespace Talehold.Data
         {
             foreach (var lang in data.Languages.OrderBy(l => l.Key, StringComparer.Ordinal))
             {
-                string src = "strings/" + lang.Key + ".json";
+                // 출처는 그 키가 든 파일이다 (07 7.12). 파일을 모르는 키(검증기 시험 등)는 strings/<언어>.json으로 본다.
+                data.StringSources.TryGetValue(lang.Key, out var sources);
                 foreach (var key in lang.Value.Keys.OrderBy(k => k, StringComparer.Ordinal))
                     foreach (var p in Talehold.Data.Text.Strings.Check(lang.Value.Raw(key)))
+                    {
+                        string src = sources != null && sources.TryGetValue(key, out var file) ? file : "strings/" + lang.Key + ".json";
                         errors.Add(new DataError(src, $"{key}: {p}"));
+                    }
             }
 
             if (!data.Languages.TryGetValue(GameData.DefaultLanguage, out var strings)) return;
-            string at = "strings/" + GameData.DefaultLanguage + ".json";
+            string at = "strings/" + GameData.DefaultLanguage; // 꼭 있어야 하는 키가 없을 때의 출처 (07 7.12)
             foreach (var key in RequiredStringKeys(data).Where(k => !strings.Has(k)))
                 errors.Add(new DataError(at, $"키 '{key}'가 없습니다"));
         }
