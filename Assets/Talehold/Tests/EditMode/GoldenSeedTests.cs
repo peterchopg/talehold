@@ -68,9 +68,11 @@ namespace Talehold.Tests
             // 여러 채집꾼의 독립 경로·위탁 재고와 통행 양보를 반영한 10일 상태.
             // Canteen portions, full farm and harvestable fruit (2026-12-03).
             // Autonomous job petitions and edible fruit change the ten-day economy.
-            [1] = "fc89ada7e81ac00d",
-            [2] = "e261b1cae821e4a7",
-            [3] = "2b7abe3e616ed6c4",
+            // 성 밖 채집 근무도 함께 일하기에 든다(같은 구역끼리): 함께 일한 시간·정시 잡담·신뢰가 다시 쌓인다 (05 5.4, 2026-12-05)
+            // 위 줄의 시드 1·3은 32비트 Mono(mono.exe)로 구해 Unity 실행과 달랐다. Unity EditMode 실행 값으로 고친다 (2026-12-05).
+            [1] = "0707cb82fd74bd5f",
+            [2] = "99fe1a6c077a44e6",
+            [3] = "e730160d81694c54",
         };
 
         static GameData _data;
