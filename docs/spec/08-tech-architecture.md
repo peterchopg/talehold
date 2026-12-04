@@ -132,7 +132,7 @@ void Update() {
 | 1 | Command 적용 | 큐에 들어온 순서대로. 검증 실패는 거절 사유 기록 |
 | 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보. 00:00에 시설 수요 성장 판정(16.7), 06:00에 시설 열림 판정(23.5, 시설 ID 순, 런을 만들 때도 한 번, 2026-12-01), 동기 강도 감쇠(04 4.15), 빌린 돈 기한 검사(13.7). 16:00 좌판 주인 정하기(13.6 장터, 2026-11-27). 18:00 급여 지급(장면 `payday`는 그 사실을 따라가는 연출, 13.8) |
 | 3 | 상태 감쇠 | 욕구·피로·체력 회복·기분 요인 만료·스트레스 (03 3.9) |
-| 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소, **장면 진행**(모임·차례·끝나면 효과, 05 5.7), 끝난 행동의 결과 처리(생산, 상호작용 결과 — 빌려주기·갚기 포함, 치료), 단골 자리 사용 횟수(15.3), 끝에 **사건으로 생기는 시설**(16.5 묘지)과 시설 완공과 맵 바꾸기(16.9) 이후 성 밖 벌목·채석의 채집 및 반납 확정(13.5), 지형 환경 전환 및 명령 작업(19.5) |
+| 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소(이야기 장면 행동 S1~S17도 보통 행동처럼 여기서 진행, 17.13. 옛 **장면 진행**(모임·차례·끝나면 효과)은 기록(폐기)), 끝난 행동의 결과 처리(생산, 상호작용 결과 — 빌려주기·갚기 포함, 치료), 단골 자리 사용 횟수(15.3), 끝에 **사건으로 생기는 시설**(16.5 묘지)과 시설 완공과 맵 바꾸기(16.9) 이후 성 밖 벌목·채석의 채집 및 반납 확정(13.5), 지형 환경 전환 및 명령 작업(19.5) |
 | 5 | 의사결정 | 결정 시점이 된 캐릭터만(04 4.2), `CharacterId` 순 |
 | 6 | 이동 | 경로 진행 |
 | 7 | 정시 처리 (분 = 0일 때만) | 수동 상호작용(05 5.4, 이웃 일터·상비 분대 훈련 포함), 요새 지표(05 5.6), 동기 풀림 판정(04 4.15), 스토리렛 `hourly` 판정(05 5.7), 결정 기한 만료 |
@@ -213,12 +213,12 @@ void Update() {
 | 행동 | `L1_FarmTill` · `L1_FarmPlant` · `L1_FarmWater` · `L1_FarmHarvest`(농부의 밭 작업, 13.5.1) · `L1_Work` · `L2_Train` · `L3_Eat` · `L4_Sleep` · `L5_Rest` · `L6_Drink` · `L7_Socialize` · `L8_Help` · `L9_GetTreatment` · `L10_Treat` · `L11_Wander` · `L12_Pray` · `L13_Visit` · `L14_Practice` · `L15_Mourn` · `L16_Haul` · `L17_Vend` · `L18_Shop`(13.6 장터, 2026-11-27) · `X1_Binge` · `X2_Withdraw` · `X3_Outburst` · `X4_Desert` · `X5_Vent` · `B1_Hold` · `B2_Engage` · `B3_Ability` · `B4_Rescue` · `B5_TreatAlly` · `B6_Retreat` · `B7_Flee` · `B8_Charge` · `B9_Freeze` · `B10_MoveZone` · `S1_SceneTalk` · `S2_SceneListen` · `S3_SceneComfort` · `S4_SceneToast` · `S5_SceneRaiseCup` · `S6_SceneSing` · `S7_SceneSingAlong` · `S8_SceneConfront` · `S9_SceneRetort` · `S10_SceneSneakEat` · `S11_SceneEatGift` · `S12_SceneHandOver` · `S13_SceneBrood` · `S14_SceneShaken` · `S15_SceneMourn` · `S16_SceneWorry` · `S17_SceneHurt`(이야기 장면, 17.13) · `M1_Muster` · `M2_Evacuate` |
 | 상호작용 | `chat` 잡담 · `deep_talk` 깊은 대화 · `compliment` 칭찬 · `comfort` 위로 · `teach` 가르침 · `drinking` 술자리 · `argue` 언쟁 · `insult` 모욕 · `brawl` 주먹다짐 · `reconcile` 화해 · `joke` 농담 · `gift` 선물 |
 | 기억 타입 | `SavedBy` · `Saved` · `FoughtTogether` · `Abandoned` · `WitnessedDeath` · `FriendDied` · `Taught` · `LearnedFrom` · `Insulted` · `Fought` · `Reconciled` · `Comforted` · `GiftReceived` · `Punished` · `WishGranted` · `WishDenied` |
-| 관계 라벨 | `best_friend` 절친 · `friend` 친구 · `rival` 라이벌 · `awkward` 서먹함 · `hostile` 적대 · `nemesis` 원수 · 특수: `mentor` 사제 · `comrade` 전우 · `benefactor` 은인 |
+| 관계 라벨 | `best_friend` 단짝 · `friend` 친구 · `rival` 맞수 · `awkward` 어색함 · `hostile` 적대 · `nemesis` 숙적 · 특수: `mentor` 사제 · `comrade` 전우 · `benefactor` 은인 |
 | 영웅 분야 | `valor` 무용 · `command` 지휘 · `healing` 치유 · `farming` 농업 · `craft` 제작 · `cooking` 요리 |
 | 적 | `raider` 약탈병 · `archer` 궁수 · `siege` 공성병 · `assault` 돌격대 · `commander` 지휘관 |
 | 능력 | `shield_bash` · `taunt` · `whirlwind` · `aimed_shot` · `volley` · `first_aid` · `fireball` · `barrier` · `rally_cry` · `charge_signal` |
 | 구역 | `north_wall` · `west_wall` · `east_wall` · `gate` · `keep_front` · `tower_n` · `tower_w` · `tower_e` · `tower_s` |
-| 지형 | `old_growth` 고목림 · `coast` 해안 요새 · `cave` 바위산과 동굴 · `ford` 굽이치는 강가 |
+| 지형 | `old_growth` 고목림 · `coast` 갈매기 절벽 · `cave` 별빛 갱구 · `ford` 버들 여울 |
 | 지역 작업터 | `landing` 바닷가 나루 · `gallery` 열린 갱도 · `far_bank` 강 건너 둔치 · `timber` 벌목터 · `stone` 채석터 |
 | 정책 | `tax_rate` 소득세율 · `rationing` 배급 · `relief` 구호 · `work_hours` 노동 시간 · `drinking` 음주 · `curfew` 통금 |
 | 사실 타입 (`LogType`) | 12.3의 목록 |
@@ -251,7 +251,7 @@ void Update() {
 - **틱 번호**: `World.Ticks`는 `World.Tick()`을 부른 횟수다(전투 스텝도 한 번). 시계(`Clock.Tick`)는 전투 중 20스텝마다 1분이라 입력 시각으로 쓸 수 없다.
 - **입력 기록**(`World.Inputs`): `World.Enqueue`와 `BattleSim.Enqueue`로 들어온 입력을 그때의 `World.Ticks`와 함께 저장 DTO 한 줄(`SaveInput { at, kind, args }`)로 바로 옮겨 둔다(넣은 뒤 원본 객체가 바뀌어도 기록은 그대로). Sim 안의 시스템은 Command를 넣지 않는다(봇·View만 넣는다). 종류는 Command 타입 이름, 전투 Command는 `battle.` 접두. 정의는 문자열 ID로 쓴다(8.6).
 - **저장 DTO**(`Data/Save/SaveData`): `version`, `dataHash`, 런 설정, `ticks`, `stateHash`, `day`, `playSeconds`, `inputs`. 직렬화는 `SaveSerializer`(Newtonsoft). Sim 쪽 변환은 `Sim/Save/SaveBuilder`(DTO ↔ Command, 저장 만들기, 불러오기).
-- **확정 지형**(19.5): 고목림은 `oldGrowth`에 기본 격자, 시작 시설, 성벽·길·등성이·작업터·약초 좌표를 담는다. 해안·동굴·강가는 `terrain`에 지형 버전과 종류, 기본 격자, 시작 시설, 자연 지형과 높이, 성벽·길·작업터·자원·남쪽 접근로 좌표를 담는다. 두 키가 없는 저장은 원래 고정 맵을 사용한다. 채집과 운송은 입력 기록으로 재생한다.
+- **확정 지형**(19.5): 고목림은 `oldGrowth`에 기본 격자, 시작 시설, 성벽·길·등성이·작업터·약초 좌표를 담는다. 갈매기 절벽·별빛 갱구·버들 여울은 `terrain`에 지형 버전과 종류, 기본 격자, 시작 시설, 자연 지형과 높이, 성벽·길·작업터·자원·남쪽 접근로 좌표를 담는다. 두 키가 없는 저장은 원래 고정 맵을 사용한다. 채집과 운송은 입력 기록으로 재생한다.
 - **데이터 해시**: `DataLoader`가 읽은 파일(경로 + 바이트, 읽는 순서)의 FNV-1a 64비트. 배치 편집 고정 목록(09 9.0.12)은 내용 중 Sim을 바꾸는 자동 꾸밈의 이동·삭제만 지도와 출처 키 순으로 해시에 넣는다. 표시 전용 수정과 빈 목록은 세이브 호환성에 영향을 주지 않는다.
 - `old-growth.json`과 `terrains.json`의 생성 후보와 추가 문자열은 공통 데이터 해시에서 제외한다. 시작한 런은 저장한 확정 지형을 사용한다. 지역 작업 규칙은 지역 지형을 사용한 런의 `terrainWorkHash`로 검사한다.
 - **캐릭터 성별**은 입력 재생 중 캐릭터가 생성될 때 원형 데이터에서 복원한다(03 3.4). 저장 DTO에는 별도 성별 필드가 없고, `archetypes.json`의 성별이 바뀌면 데이터 해시 검사에 따라 변경 전 저장을 불러올 수 없다.
@@ -323,7 +323,7 @@ void Update() {
 | 주민당 동기 수, 풀린 비율 (2026-11-19) | 경험이 마음에 남고 풀리는가 | 04 4.16 단계 13 |
 | 끝까지 간 줄기 수, 줄기별 갈림길 분포 | 사건이 사건을 부르는가 | 05 5.11 단계 14 |
 | 사연 대사 비율 | "말하는 척"이 아닌가 (40% 이상) | 05 5.9 |
-| 첫 10분 세 조건 만족률 | 처음 몇 분에 이야기가 굴러가는가 (90% 이상) | 02 2.5 |
+| 첫 7일 세 조건 만족률 | 처음 몇 분에 이야기가 굴러가는가 (90% 이상) | 02 2.5 |
 | 빌려주기 건수·갚은 비율 | 돈이 관계를 만드는가 | 13.13 |
 | 식탁 이웃 다양성 (서로 다른 쌍 수) | 자리·갈래 강화가 만남을 바꾸는가 | 15.3, 16.5 |
 | 두 봇의 첫 체불일 (`basic`·`planner`) | 설계로 버틸 수 있는가 | 13.13 |
@@ -378,7 +378,7 @@ void Update() {
 - **브랜치**: `main`에 직접 커밋하지 않는다. `feat/`, `fix/`, `docs/`, `art/`, `data/` 접두어 + 짧은 이름.
 - **PR**: 무엇을 왜 바꿨는지, 고친 명세 절, 테스트 결과(통과 수/전체)를 적는다. 리뷰는 선택, 테스트 통과는 필수.
 - **커밋**: 새 `.cs`/`.asmdef`/에셋의 `.meta`를 함께 커밋한다. 바이너리 에셋은 LFS.
-- **역할 분담** (2026-11-19, 2026-12-04 갱신): 전투(06의 능력·조작·전투 중 상호작용·전투 표시, 스킬트리·장비)와 캠페인·세계관(14, 시나리오·장면 연출)은 각각 팀원 담당이다. 생활 쪽에서 필요한 것은 11에 열린 질문(Q21 등)으로 남기고 직접 고치지 않는다. 전투에 닿는 공용 변경(맵 크기·성벽·접근로, 11 Q22)은 합의 뒤에 한다.
+- **역할 분담** (2026-11-19, 2026-12-04 갱신): 전투(06의 능력·조작·전투 중 상호작용·전투 표시, 스킬트리·장비)와 캠페인·세계관(14, 시나리오·장면 연출)은 각각 팀원 담당이다. 생활 쪽에서 필요한 것은 11에 열린 질문(Q21 등)으로 남기고 직접 고치지 않는다. 전투에 닿는 공용 변경(맵 크기·성벽·접근로, 11 결정됨 구 Q22)은 합의 뒤에 한다.
 - **실험**: 화면·에셋 실험은 별도 워크트리의 `Proto/` 씬에서 하고 `Main.unity`와 기존 경로를 건드리지 않는다(09 9.0.11 3D 시험 방식). 결과는 보고서와 PR로 남기고, 채택하면 명세를 먼저 고친 뒤 옮긴다.
 - **충돌 줄이기**: 씬(`Main.unity`)과 큰 프리팹은 한 번에 한 사람만 고친다. 기능은 가능하면 별도 프리팹으로 만들어 씬에는 끼우기만 한다. 데이터 JSON은 파일을 기능별로 쪼개 같은 파일을 동시에 고치지 않게 한다.
 - **CI**: 지금은 두지 않는다(로컬 테스트). 중간발표 뒤 필요하면 GameCI로 EditMode 테스트를 붙인다(11 Q18).
