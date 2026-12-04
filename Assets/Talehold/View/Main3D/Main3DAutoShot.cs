@@ -415,7 +415,8 @@ namespace Talehold.View.Main3D
 
         /// <summary>
         /// 빌드 확인 캡처 (`-main3dShotSmoke`, docs/process/testing.md 빌드): 새 판이 뜨고 그려지는지만 짧게 본다.
-        /// 기본 화면(build_default) 뒤에 마을 전경, 주민 한 명 가까이, 그 주민의 정보창, 밤을 찍는다.
+        /// 기본 화면(build_default) 뒤에 마을 전경, 주민 한 명 가까이(고르기만, 실제 클릭과 같은 길), 그 주민의 정보창,
+        /// 건물 안의 주민을 고른 장면과 선택을 푼 장면(InsideShots), 밤을 찍는다.
         /// </summary>
         IEnumerator SmokeShots(Main3DBootstrap boot, Main3DCamera cam, Vector3 center)
         {
@@ -427,20 +428,22 @@ namespace Talehold.View.Main3D
             if (!someone.HasValue) foreach (var id in boot.Residents.Ids) { someone = id; break; }
             if (someone.HasValue)
             {
-                boot.Markers.Selected = someone;
+                boot.SelectForShot(someone); // 실제 클릭과 같은 길: 고르기만 하고 열림은 규칙(15.2)이 정한다
                 cam.SetZoom01(0.08f);
                 var at = boot.Residents.PositionOf(someone.Value);
                 if (at.HasValue) cam.Target = at.Value;
                 yield return new WaitForSecondsRealtime(1.2f);
                 at = boot.Residents.PositionOf(someone.Value);
                 if (at.HasValue) { cam.Target = at.Value; cam.Apply(); }
+                LogResident(boot, someone.Value, "smoke_resident");
                 yield return Shot("smoke_resident");
                 boot.Info.Show(someone.Value, Talehold.View.Info.InfoPanel.Tab.Overview);
                 yield return new WaitForSecondsRealtime(0.8f);
                 yield return Shot("smoke_info");
                 boot.Info.Close();
-                boot.Markers.Selected = null;
+                boot.SelectForShot(null);
             }
+            yield return InsideShots(boot, cam);
             // 저녁까지 틱을 직접 돌린다(같은 Sim, 빠르게)
             runner.Paused = true;
             int toNight = ((20 * 60) - runner.World.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
@@ -450,6 +453,50 @@ namespace Talehold.View.Main3D
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("smoke_night");
             yield return new WaitForSecondsRealtime(0.5f);
+        }
+
+        /// <summary>
+        /// 고른 주민이 건물 안 (15.2 3D 보기 규칙, 2026-12-05): 멈춘 채 틱을 돌려 실내에 든 주민이 생기면 실제 클릭과 같은 길로 고르고,
+        /// 가운데 칸 규칙이 닿지 않는 확대(interiorZoom보다 멀리)에서 찍는다. 그다음 선택을 풀고 한 장 더 찍는다(바로 닫힌다).
+        /// </summary>
+        IEnumerator InsideShots(Main3DBootstrap boot, Main3DCamera cam)
+        {
+            var runner = boot.Runner;
+            var world = runner.World;
+            runner.Paused = true;
+            CharacterId? inside = null;
+            for (int k = 0; k < 6 * 60 && !inside.HasValue; k++)
+            {
+                world.Tick();
+                foreach (var c in world.Characters.Present())
+                {
+                    var place = boot.PlaceAndOpenOf(c.Id).place; // 지붕이 있는 건물(실내가 있는 곳)만
+                    if (place != null && System.Linq.Enumerable.Contains(boot.MapView.InteriorPlaces, place)) { inside = c.Id; break; }
+                }
+            }
+            if (!inside.HasValue) { Debug.Log("[SmokeShot] 실내에 든 주민을 찾지 못했다"); runner.Paused = false; yield break; }
+            for (int k = 0; k < 3; k++) yield return null; // 보간이 직전 위치에 남지 않게
+            boot.SelectForShot(inside);
+            cam.SetZoom01(0.45f);
+            var at = boot.Residents.PositionOf(inside.Value);
+            if (at.HasValue) cam.Target = at.Value;
+            yield return new WaitForSecondsRealtime(1.2f);
+            at = boot.Residents.PositionOf(inside.Value);
+            if (at.HasValue) { cam.Target = at.Value; cam.Apply(); }
+            LogResident(boot, inside.Value, "smoke_resident_inside");
+            yield return Shot("smoke_resident_inside");
+            boot.SelectForShot(null);
+            yield return new WaitForSecondsRealtime(0.5f);
+            LogResident(boot, inside.Value, "smoke_resident_deselect");
+            yield return Shot("smoke_resident_deselect");
+            runner.Paused = false;
+        }
+
+        static void LogResident(Main3DBootstrap boot, CharacterId id, string shot)
+        {
+            var c = boot.Runner.World.Characters.Get(id);
+            var (place, open) = boot.PlaceAndOpenOf(id);
+            Debug.Log($"[SmokeShot] {shot}: {c?.Name} 칸 {c?.Position.X},{c?.Position.Y} 행동 {c?.Action?.Def?.Id} 건물 {place ?? "없음"} 열림 {open} 확대 {boot.CameraRig.Zoom01:F2}");
         }
 
             /// <summary>

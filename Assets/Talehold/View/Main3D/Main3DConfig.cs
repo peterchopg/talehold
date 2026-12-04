@@ -62,6 +62,8 @@ namespace Talehold.View.Main3D
         }
         /// <summary>열린 건물 허리 벽 높이·두께(유닛), 실내가 열리는 확대 정도(0 가까이 ~ 1 멀리, 15.2).</summary>
         public float interiorWallHeight = 0.55f, interiorWallThickness = 0.32f, interiorZoom = 0.3f;
+        /// <summary>고른 주민이 나간 뒤 그 건물을 더 열어 두는 실제 시간(초, 15.2). 문턱을 오갈 때 지붕이 깜박이지 않게 한다.</summary>
+        public float openLingerSeconds = 1.5f;
         public string defaultFacade = "canteen";
 
         /// <summary>조립 건물 치수(09 9.0.6 조립 건물 시험, 유닛). 허리 높이는 열린 단면 벽과 같다.</summary>
