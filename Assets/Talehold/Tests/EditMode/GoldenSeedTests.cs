@@ -69,9 +69,10 @@ namespace Talehold.Tests
             // Canteen portions, full farm and harvestable fruit (2026-12-03).
             // Autonomous job petitions and edible fruit change the ten-day economy.
             // 성 밖 채집 근무도 함께 일하기에 든다(같은 구역끼리): 함께 일한 시간·정시 잡담·신뢰가 다시 쌓인다 (05 5.4, 2026-12-05)
-            [1] = "257a2ce39fb774d9",
+            // 위 줄의 시드 1·3은 32비트 Mono(mono.exe)로 구해 Unity 실행과 달랐다. Unity EditMode 실행 값으로 고친다 (2026-12-05).
+            [1] = "0707cb82fd74bd5f",
             [2] = "99fe1a6c077a44e6",
-            [3] = "a5475ac4c88ba313",
+            [3] = "e730160d81694c54",
         };
 
         static GameData _data;
