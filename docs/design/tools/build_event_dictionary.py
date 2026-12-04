@@ -61,7 +61,25 @@ JOBS = as_list(load("jobs.json"), "jobs")
 POLICIES = as_list(load("policies.json"), "policies")
 B = load("balance.json")
 ECON = load("economy.json")
-STR = load("strings/ko.json")
+def load_strings(lang):
+    """strings/<언어>.json을 먼저, 그다음 strings/<언어>/*.json을 파일 이름 서수 순으로 합친다 (07 7.12).
+    같은 키가 두 번 나오면 게임의 읽기 오류와 같게 멈춘다."""
+    files = []
+    if (DATA / "strings" / (lang + ".json")).is_file():
+        files.append("strings/" + lang + ".json")
+    folder = DATA / "strings" / lang
+    if folder.is_dir():
+        files += ["strings/" + lang + "/" + n for n in sorted(p.name for p in folder.glob("*.json") if p.is_file())]
+    table, origin = {}, {}
+    for name in files:
+        for key, text in load(name).items():
+            if key in table:
+                sys.exit("문자열 키 '%s'가 %s와 %s에 겹칩니다" % (key, origin[key], name))
+            table[key], origin[key] = text, name
+    return table
+
+
+STR = load_strings("ko")
 
 TRAIT = {t["id"]: t["name"] for t in TRAITS}
 MEM = {m["id"]: m["name"] for m in MEMORIES}
