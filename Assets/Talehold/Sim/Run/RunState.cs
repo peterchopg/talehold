@@ -83,6 +83,12 @@ namespace Talehold.Sim.Run
         /// <summary>배치 확정 직전에 부른다: 저장한 계획이 없으면 기본 계획을 만든다(전투 시스템이 채운다).</summary>
         public Action<World> OnConfirmDeployment { get; set; }
 
+        /// <summary>
+        /// 단계 전환 사실을 남긴 뒤 부르는 걸이 (24.3 전투 뒤 짬, 24.4 경보 때 자리 접기, 11 Q89). 인자: 이전 단계, 새 단계, 전환 사실.
+        /// NewRun이 붙인다. 전투 상태·명령에는 닿지 않는다.
+        /// </summary>
+        public Action<World, RunPhase, RunPhase, EntryId> OnTransition { get; set; }
+
         public RunState(RunPhase initial) => Phase = initial;
 
         /// <summary>생활 시계가 흐르는 단계 (02 2.3 표의 "시계" 열).</summary>
@@ -105,6 +111,7 @@ namespace Talehold.Sim.Run
             var phaseFact = world.Log.Record(world.Clock.Tick, LogType.Phase, next.ToString(), world.Log.Balance.PhaseImportance, null,
                 textKey: "log.phase." + next);
             world.Outdoor?.InterruptContractOnPhaseChange(world, phaseFact.Id);
+            OnTransition?.Invoke(world, from, next, phaseFact.Id); // 성주의 짬·자리 (24.3·24.4)
             if (PauseOnEnter.Contains(next)) world.RequestPause();
             if (next == RunPhase.Fallen) TransitionTo(world, RunPhase.Chronicle); // 함락 → 즉시 연대기 (02 2.3)
         }
