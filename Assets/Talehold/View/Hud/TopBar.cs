@@ -61,7 +61,9 @@ namespace Talehold.View.Hud
             {
                 bar.Silver = new TopBarCell(s.Get("hud.silver", eco.Treasury.Balance.ToString()), s.Get("hud.silver.tooltip"));
                 bar.Food = Stock(s, "hud.food", eco.Stockpile.Food, eco.Market.Stock(ItemIds.Food));
-                bar.Material = Stock(s, "hud.material", eco.Stockpile.Material, eco.Market.Stock(ItemIds.Material));
+                var (warehouse, market) = Fortress.FacilityBoardModel.MaterialStock(world);
+                bar.Material = new TopBarCell(s.Get("hud.material", warehouse.ToString()),
+                    s.Get("hud.stock.tooltip", warehouse.ToString(), market.ToString()));
             }
 
             var next = world.Run.NextWaveTick;

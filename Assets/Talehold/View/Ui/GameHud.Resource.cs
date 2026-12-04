@@ -1,5 +1,6 @@
 using Talehold.Data;
 using Talehold.Sim.Core;
+using Talehold.Sim.Economy;
 using Talehold.Sim.Run;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,7 +17,7 @@ namespace Talehold.View.Ui
 
         RectTransform _rCard, _rWarn;
         Text _rGlyph, _rName, _rSub, _rDesc, _rWarnText, _rClearLabel;
-        Button _rClear;
+        Button _rClear, _rContract;
 
         void BuildResourceCard(RectTransform root)
         {
@@ -54,6 +55,9 @@ namespace Talehold.View.Ui
 
             _rClear = UiKit.Button(inner, "Clear", RemoveScenery, out _rClearLabel, 16);
             _rClear.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(CardW - 36, 38));
+            _rContract = UiKit.Button(inner, "Timber contract", OpenSceneryContract, out var contractLabel, 16);
+            _rContract.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(CardW - 36, 38));
+            contractLabel.text = _data.Strings.Get("contract.title");
             _rClearLabel.font = UiTheme.TitleFont;
             _rCard.gameObject.SetActive(false);
         }
@@ -74,28 +78,31 @@ namespace Talehold.View.Ui
             _rGlyph.text = name.Substring(0, 1);
             _rName.text = name;
             _rSub.text = s.Get("scenery.yield", amount.ToString());
-            string descKey = "scenery.desc." + kind;
+            var resource = _sceneryTile.Value;
+            string descKey = OutdoorGathering.HerbAvailable(world, resource) ? "scenery.outdoor_herb_risk" : "scenery.desc." + kind;
             _rDesc.text = s.Has(descKey) ? s.Get(descKey) : "";
 
-            var resource = _sceneryTile.Value;
             var outdoor = world.Outdoor;
             bool outside = outdoor != null && Talehold.Sim.Economy.OutdoorGathering.IsExterior(world.Map, resource);
-            bool assigned = outside && outdoor.Worker.HasValue && outdoor.Resource == resource;
+            var work = outside ? outdoor.WorkAt(resource) : null;
+            bool assigned = work != null;
             bool life = world.Run.Phase == RunPhase.Life;
             string warning = !life ? "scenery.not_life" : outside && !assigned ? outdoor.Check(world, resource) : null;
+            bool offer = outside && life && _facilities != null && outdoor.ContractAreaFor(world, resource) != null;
+            _rContract.gameObject.SetActive(offer);
             _rWarn.gameObject.SetActive(warning != null);
             if (warning != null) _rWarnText.text = s.Get(warning);
             bool waiting = _sceneryPending == _sceneryTile;
             _rClear.interactable = warning == null && !waiting && !assigned;
             if (assigned)
-                _rClearLabel.text = outdoor.Progress == 0 ? s.Get("hud.work.outdoor_travel")
-                    : s.Get("scenery.outdoor_progress", outdoor.Progress.ToString(), outdoor.Required.ToString());
+                _rClearLabel.text = work.Progress == 0 ? s.Get("hud.work.outdoor_travel")
+                    : s.Get("scenery.outdoor_progress", work.Progress.ToString(), outdoor.RequiredFor(work).ToString());
             else
                 _rClearLabel.text = waiting ? s.Get("scenery.queued") : outside ? s.Get("scenery.outdoor_" + kind)
                     : s.Get("scenery.clear", amount.ToString());
             _rClear.image.color = _rClear.interactable ? UiTheme.Navy : UiTheme.ParchmentDark;
             _rClearLabel.color = _rClear.interactable ? UiTheme.BarInk : UiTheme.InkMuted;
-            _rCard.sizeDelta = new Vector2(CardW, ResourceCardH - (warning == null ? 44 : 0));
+            _rCard.sizeDelta = new Vector2(CardW, ResourceCardH - (warning == null ? 44 : 0) + (offer ? 42 : 0));
             _rCard.gameObject.SetActive(true);
         }
     }

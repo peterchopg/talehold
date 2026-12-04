@@ -26,6 +26,8 @@ namespace Talehold.View.Fortress
         RectTransform _root, _panel;
         string _sig;
         bool _open;
+        string _contractArea;
+        int _quantity, _unitPrice;
         string _error;
         string _placementId;
         bool _placementBuild;
@@ -71,6 +73,7 @@ namespace Talehold.View.Fortress
         void Close()
         {
             ClearPlacement();
+            _contractArea = null;
             _open = false;
             _runner.Hold("facilities", false);
             Refresh();
@@ -84,7 +87,8 @@ namespace Talehold.View.Fortress
                 if (keyboard.bKey.wasPressedThisFrame) Toggle();
                 if (_open && keyboard.escapeKey.wasPressedThisFrame)
                 {
-                    if (_placementId != null) ClearPlacement();
+                    if (_contractArea != null) _contractArea = null;
+                    else if (_placementId != null) ClearPlacement();
                     else Close();
                 }
             }
@@ -109,6 +113,17 @@ namespace Talehold.View.Fortress
             if (world == null || _root == null) return;
             Collect(world);
             if (!_open) { Remove(); return; }
+            if (_contractArea != null)
+            {
+                string contractSig = $"contract/{world.Clock.Tick}/{_contractArea}/{_quantity}/{_unitPrice}/{_error}/{_sent.Count}";
+                if (_sig != contractSig || _panel == null)
+                {
+                    Remove();
+                    _panel = BuildContractPanel(world);
+                    _sig = contractSig;
+                }
+                return;
+            }
             var (warehouse, market) = FacilityBoardModel.MaterialStock(world);
             string stock = _data.Strings.Get("facilities.material_stock", warehouse.ToString(), market.ToString());
             if (_placementId != null)
@@ -127,9 +142,19 @@ namespace Talehold.View.Fortress
             string status = _error ?? (_sent.Count > 0 ? _data.Strings.Get("facilities.sent") : _data.Strings.Get("facilities.hint"));
             string sig = FacilityBoardModel.Signature(rows, status) + "|" + Mathf.RoundToInt(_root.rect.height) + "|" + stock;
             if (world.Farm != null) sig += "|" + ShownFarmPreference(world) + "|" + FarmInfo(world);
+            var contract = world.Outdoor?.Contract;
+            if (contract != null) sig += $"|{contract.AreaId}/{contract.Status}/{contract.Delivered}";
             var timber = world.Timber;
             if (timber != null) sig += "|" + TimberStatus(world) + "|" + TimberError(world)
-                + "|" + timber.CheckHerbs(world) + "|" + timber.HerbStock;
+                + "|" + timber.CheckHerbs(world) + "|" + timber.HerbStock + "|" + timber.HerbChance(world);
+            if (world.Outdoor != null)
+                foreach (var area in world.Outdoor.Areas)
+                    sig += "|" + world.Outdoor.RemainingInArea(world, area.Id) + "|" + world.Outdoor.Check(world, area.Id)
+                        + "|" + world.Outdoor.PreferredArea + "|" + world.Outdoor.AreaId + "|" + world.Outdoor.Trips.Count;
+            if (world.TerrainWork is { } region)
+                sig += "|" + region.Stage + "|" + region.Current + "|" + region.Progress + "|" + region.WindHigh
+                    + "|" + region.WaterHigh + "|" + region.DockBuilt + "|" + region.AnchorageFound + "|" + region.Surveyed
+                    + "|" + region.Reinforced + "|" + region.CaveClosed + "|" + region.FordGoodsRemaining;
             if (world.Economy != null) sig += "|m" + world.Economy.Market.Stock(ItemIds.Material) + "/" + world.Economy.Stockpile.Material; // 비축 구매 버튼
             if (sig == _sig && _panel != null) return;
             Remove();
@@ -160,6 +185,9 @@ namespace Talehold.View.Fortress
             var s = _data.Strings;
             float fixedHeight = HeaderHeight + Gap + StatusHeight + Gap + Pad * 2f
                 + (world.Timber != null ? TimberHeight + Gap : 0);
+            var workAreas = world.Outdoor?.Areas;
+            if (workAreas != null) fixedHeight += workAreas.Count * (TimberHeight + Gap);
+            if (world.TerrainWork != null) fixedHeight += (TimberHeight + Gap) * 2;
             float available = Mathf.Max(0f, _root.rect.height - ScreenMargin - fixedHeight);
             float rowHeight = Jobs.JobBoardModel.RowHeight(rows.Count, available, RowPreferred, RowMin);
             float height = fixedHeight + rows.Count * rowHeight;
@@ -219,17 +247,173 @@ namespace Talehold.View.Fortress
                     label.text = s.Get("facilities.herb_far");
                     button.interactable = blocked == null && !pending;
                     HudTip.On(button, () => blocked != null ? s.Get(blocked)
-                        : s.Get("facilities.herb_far_tip", herbs.Minutes.ToString(), herbs.Chance.ToString("P0"),
+                        : s.Get("facilities.herb_far_tip", herbs.Minutes.ToString(), timber.HerbChance(world).ToString("P0"),
                             (1f - herbs.TreatmentFactor).ToString("P0")));
                 }
                 y += TimberHeight + Gap;
             }
+
+            if (world.TerrainWork != null)
+            {
+                BuildTerrainOrders(inner, world, y, w);
+                y += (TimberHeight + Gap) * 2;
+            }
+            if (workAreas != null)
+                foreach (var area in workAreas)
+                {
+                    BuildForestRow(inner, world, area, y, w);
+                    y += TimberHeight + Gap;
+                }
 
             for (int i = 0; i < rows.Count; i++)
             {
                 BuildRow(inner, world, rows[i], Pad, y, w, rowHeight - 4f, i);
                 y += rowHeight;
             }
+            return panel;
+        }
+
+        void BuildTerrainOrders(Transform parent, World world, float y, float width)
+        {
+            var work = world.TerrainWork;
+            var s = _data.Strings;
+            var region = world.Map.Def.Terrain.Id;
+            var strip = UiKit.Image(parent, "Region work", UiTheme.PanelPlain, UiTheme.ParchmentDark).rectTransform;
+            Top(strip, Pad, y, width, TimberHeight * 2 + Gap);
+            var title = UiKit.Text(strip, "Work status", 16, UiTheme.Ink, TextAnchor.MiddleLeft);
+            Top(title.rectTransform, 10, 0, width - 20, TimberHeight);
+            string state = region switch
+            {
+                "coast" => s.Get(work.WindHigh ? "terrain.ui.wind" : "terrain.ui.calm") + " · "
+                    + s.Get(work.AnchorageFound ? "terrain.ui.found" : work.DockBuilt ? "terrain.ui.built" : "terrain.ui.unbuilt"),
+                "cave" => s.Get(work.CaveClosed ? "terrain.ui.closed" : work.Reinforced ? "terrain.ui.braced"
+                    : work.Surveyed ? "terrain.ui.surveyed" : "terrain.ui.unknown"),
+                _ => s.Get(work.WaterHigh ? "terrain.ui.highwater" : "terrain.ui.lowwater") + " · "
+                    + s.Get("terrain.ui.cargo", work.FordGoodsRemaining.ToString())
+            };
+            if (work.Surveyed) state += " · " + s.Get("terrain.ui.ore", work.CaveMaterialRemaining.ToString());
+            var change = work.NextWindChange(world) ?? work.NextWaterChange(world);
+            if (change.HasValue)
+                state += " · " + s.Get(region == "coast" ? "terrain.ui.windChange" : "terrain.ui.waterChange",
+                    (change.Value - world.Clock.Tick).ToString());
+            if (work.Current.HasValue)
+                state += " · " + s.Get("terrain.ui.job." + work.Current.Value) + " / " + s.Get("terrain.ui.stage." + work.Stage);
+            title.text = s.Get("front.setup.terrain." + region) + "   " + state;
+            float slot = (width - 12) / Mathf.Max(1, work.Options.Count);
+            int i = 0;
+            foreach (var job in work.Options)
+            {
+                var blocked = work.Check(world, job);
+                var button = UiKit.Button(strip, job.ToString(), () => Order(world, new OrderTerrainWorkCommand(job)), out var label, 16);
+                Top(button.GetComponent<RectTransform>(), 6 + i++ * slot, TimberHeight, slot - 6, TimberHeight - 2);
+                label.text = s.Get(work.CaveClosed && job == TerrainJob.ReinforceCave ? "terrain.ui.repair" : "terrain.ui.job." + job);
+                int cost = work.CostOf(job);
+                if (cost > 0) label.text += " · " + s.Get("terrain.ui.cost", cost.ToString());
+                button.interactable = blocked == null && !_sent.Any(cmd => cmd is OrderTerrainWorkCommand);
+                HudTip.On(button, () => blocked != null ? s.Get(blocked) : s.Get("terrain.ui.minutes", work.MinutesOf(job).ToString()));
+            }
+        }
+
+        void BuildForestRow(Transform parent, World world, OldGrowthWorkAreaDef area, float y, float width)
+        {
+            var s = _data.Strings;
+            var outdoor = world.Outdoor;
+            var strip = UiKit.Image(parent, "Forest work area", UiTheme.PanelPlain, UiTheme.ParchmentDark).rectTransform;
+            Top(strip, Pad, y, width, TimberHeight);
+            var text = UiKit.Text(strip, "Work area status", 15, UiTheme.Ink, TextAnchor.MiddleLeft);
+            Top(text.rectTransform, 10f, 0f, width - 325f, TimberHeight);
+            string name = s.Get("outdoor.area." + area.Id);
+            int risk = outdoor.HerbsAtRisk(world, area.Id);
+            string description = world.Map.Def.OldGrowth?.Areas.Contains(area) != true ? s.Get("outdoor.mixed") : s.Get(risk > 0 ? "outdoor.herb_risk" : "outdoor.herb_safe", risk.ToString());
+            text.text = s.Get("outdoor.area_stock", name, outdoor.RemainingInArea(world, area.Id).ToString(), description);
+            var button = UiKit.Button(strip, "Preferred area", () => Order(world, new SetGatherAreaCommand(area.Id)), out var label, 14);
+            Top(button.GetComponent<RectTransform>(), width - 175f, 3f, 168f, 28f);
+            label.text = s.Get(outdoor.PreferredArea == area.Id ? "contract.preferred" : "contract.prefer");
+            button.interactable = outdoor.RemainingInArea(world, area.Id) > 0 && world.Run.Phase == Talehold.Sim.Run.RunPhase.Life
+                && outdoor.PreferredArea != area.Id && !_sent.Any(cmd => cmd is SetGatherAreaCommand);
+            var contract = outdoor.Contract;
+            bool showContract = contract != null && contract.AreaId == area.Id;
+            var inspect = UiKit.Button(strip, "Timber contract", () => OpenContract(world, area.Id), out var caption, 14);
+            Top(inspect.GetComponent<RectTransform>(), width - 315f, 3f, 136f, 28f);
+            caption.text = showContract ? s.Get("contract." + contract.Status) : s.Get("contract.title");
+            inspect.interactable = showContract || contract?.Active != true;
+
+        }
+
+        public void OpenContract(World world, string areaId)
+        {
+            _contractArea = world.Outdoor.Contract?.Active == true ? world.Outdoor.Contract.AreaId : areaId;
+            _quantity = Mathf.Max(1, Mathf.Min(BuyBatch, world.Outdoor.RemainingTimberInArea(world, _contractArea)));
+            _unitPrice = Mathf.Max(1, world.Economy.Price(world, ItemIds.Material));
+            Open();
+        }
+
+        RectTransform BuildContractPanel(World world)
+        {
+            var s = _data.Strings;
+            var outdoor = world.Outdoor;
+            var c = outdoor.Contract;
+            var panel = UiKit.Panel(_root, "Timber contract").Place(new Vector2(.5f, .5f), Vector2.zero, new Vector2(650, 274));
+            var inner = UiKit.Inner(panel);
+            bool marketOrder = c?.Active == true && c.AreaId == OutdoorGathering.MarketOrderArea;
+            string subject = marketOrder ? (s.Has("item." + c.Kind) ? s.Get("item." + c.Kind) : c.Kind)
+                : c?.Active == true ? s.Get("board." + c.Kind) : s.Get("contract.title");
+            string location = marketOrder ? s.Get("board.title") : s.Get("outdoor.area." + _contractArea);
+            UiKit.Header(inner, subject + " · " + location, s.Get("facilities.icon"), "hud_material");
+
+            void Line(string message, int y)
+            {
+                var label = UiKit.Text(inner, "Terms", 16, UiTheme.Ink, TextAnchor.MiddleLeft);
+                Top(label.rectTransform, 18, y, 610, 33);
+                label.text = message;
+            }
+            Button Action(string caption, float x, float y, float width, System.Action click)
+            {
+                var button = UiKit.Button(inner, caption, () => click(), out var label, 15);
+                Top(button.GetComponent<RectTransform>(), x, y, width, 30);
+                label.text = caption;
+                return button;
+            }
+
+            Action(s.Get("jobs.close"), 544, 10, 82, Close);
+            bool pending = _sent.Any(cmd => cmd is PostTimberContractCommand || cmd is CancelTimberContractCommand);
+            if (c?.Active == true)
+            {
+                string worker = c.Worker.HasValue ? world.Characters.Get(c.Worker.Value)?.Name : null;
+                Line(s.Get("contract.progress", worker ?? s.Get("contract.Waiting"), c.Delivered.ToString(), c.Quantity.ToString()), 62);
+                string reason = pending && _runner.Stopped ? "contract.resume" : outdoor.ContractWaitingReason(world);
+                int? minutes = outdoor.MinutesToContractDropoff(world);
+                Line(reason != null ? s.Get(reason) : minutes.HasValue ? s.Get("contract.arrival", minutes.Value.ToString()) :
+                    s.Get(outdoor.Returning ? "contract.return" : "contract.work"), 102);
+                Line(s.Get("contract.held", c.UnitPrice.ToString(), c.Escrow.ToString()), 144);
+                Action(s.Get("contract.cancel"), 20, 205, 192, () => Order(world, new CancelTimberContractCommand())).interactable = !pending;
+                return panel;
+            }
+
+            int timber = outdoor.RemainingTimberInArea(world, _contractArea);
+            Line(s.Get("contract.quantity", _quantity.ToString(), timber.ToString()), 62);
+            Line(s.Get("contract.offer", _unitPrice.ToString(), world.Economy.Price(world, ItemIds.Material).ToString()), 102);
+            void Step(int y, bool quantity)
+            {
+                var minus = Action("−", 530, y, 42, () => { if (quantity) _quantity--; else _unitPrice--; Refresh(); });
+                minus.interactable = !pending && (quantity ? _quantity : _unitPrice) > 1;
+                var plus = Action("+", 580, y, 42, () => { if (quantity) _quantity++; else _unitPrice++; Refresh(); });
+                plus.interactable = !pending && (quantity ? _quantity < timber : _unitPrice < world.Economy.Treasury.Balance);
+            }
+            Step(62, true);
+            Step(102, false);
+            Line(s.Get("contract.deposit", ((long)_unitPrice * _quantity).ToString(), world.Economy.Treasury.Balance.ToString()), 144);
+            string blocked = outdoor.CheckContract(world, _contractArea, _quantity, _unitPrice);
+            Line(_error ?? (pending ? s.Get(_runner.Stopped ? "contract.resume" : "facilities.sent") : blocked != null ? s.Get(blocked) :
+                c?.AreaId == _contractArea ? s.Get("contract.last", s.Get("contract." + c.Status), c.Delivered.ToString()) : s.Get("contract.on_arrival")), 182);
+            if (c?.FailureReason != null && c.AreaId == _contractArea)
+            {
+                var reason = UiKit.Text(inner, "Previous interruption", 14, UiTheme.Bad, TextAnchor.MiddleLeft);
+                Top(reason.rectTransform, 224, 223, 400, 30);
+                reason.text = s.Get(c.FailureReason);
+            }
+            Action(s.Get("contract.post"), 20, 223, 192,
+                () => Order(world, new PostTimberContractCommand(_contractArea, _quantity, _unitPrice))).interactable = !pending && blocked == null;
             return panel;
         }
 
