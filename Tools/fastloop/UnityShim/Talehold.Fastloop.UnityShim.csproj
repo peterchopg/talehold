@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 테스트만 참조하는 UnityEngine 대역. 무엇을 받치는지는 README "대역" 절. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Talehold.Fastloop.UnityShim</AssemblyName>
+    <RootNamespace>UnityEngine</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="UnityEngineShim.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 빌드한 워크트리의 루트를 새긴다. Application.streamingAssetsPath가 쓴다. -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>TaleholdRoot</_Parameter1>
+      <_Parameter2>$(TaleholdRoot)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

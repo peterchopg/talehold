@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Assets/Talehold/Tests/EditMode 의 테스트 가운데 Unity 없이 도는 것을 링크로 컴파일한다.
+    어셈블리 이름은 asmdef와 같다(Sim의 InternalsVisibleTo("Talehold.Tests.EditMode")).
+    뺄 파일 목록은 fast.py가 만든 excluded.props(산출물 폴더)에서 읽는다. 목록을 손으로 고치지 않는다.
+
+    대상 둘:
+    - netstandard2.1: Mono 실행기(MonoRunner)가 Unity의 Mono로 돌린다. Unity와 같은 API·같은 실수 계산. 기본.
+    - net10.0: dotnet test로 돌린다(CoreCLR). Mono가 없을 때 쓴다. 실수 끝자리가 달라 골든 해시가 다르다(README).
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
+    <AssemblyName>Talehold.Tests.EditMode</AssemblyName>
+    <RootNamespace>Talehold.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <DefineConstants>$(DefineConstants);UNITY_INCLUDE_TESTS</DefineConstants>
+    <DefineConstants Condition="'$(FASTLOOP_SERIAL)' == '1'">$(DefineConstants);FASTLOOP_SERIAL</DefineConstants>
+    <FastloopExcludeProps Condition="'$(FastloopExcludeProps)' == ''">$(FastloopOut)excluded.props</FastloopExcludeProps>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <Import Project="$(FastloopExcludeProps)" Condition="Exists('$(FastloopExcludeProps)')" />
+
+  <ItemGroup>
+    <Compile Include="$(TaleholdRoot)Assets\Talehold\Tests\EditMode\**\*.cs" Exclude="@(FastloopExcluded)" />
+    <Compile Include="FastloopAssembly.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Talehold.Data\Talehold.Data.csproj" />
+    <ProjectReference Include="..\Talehold.Sim\Talehold.Sim.csproj" />
+    <ProjectReference Include="..\UnityShim\Talehold.Fastloop.UnityShim.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+  </ItemGroup>
+
+  <Target Name="FastloopRequireExclusions" BeforeTargets="CoreCompile" Condition="!Exists('$(FastloopExcludeProps)')">
+    <Error Text="제외 목록이 없다: $(FastloopExcludeProps). python Tools/agent/fast.py test 로 돌린다." />
+  </Target>
+</Project>

@@ -1,0 +1,27 @@
+<Project>
+  <!--
+    빠른 고리의 공통 설정. Unity 컴파일러 설정에 맞춘다.
+    - C# 9.0 (Unity 6의 Roslyn 기본), nullable 끔, unsafe 끔, 결정적 컴파일 켬 (ProjectSettings: useDeterministicCompilation 1).
+    - 산출물(bin·obj)은 저장소 밖 임시 폴더에 둔다. 워크트리마다 폴더가 다르다.
+      fast.py는 -p:FastloopOut=... 로 폴더를 넘긴다. 직접 dotnet을 부르면 아래 기본값을 쓴다.
+  -->
+  <PropertyGroup>
+    <TaleholdRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\'))</TaleholdRoot>
+    <FastloopOut Condition="'$(FastloopOut)' == ''">$([System.IO.Path]::GetTempPath())talehold-fastloop\msbuild-$([MSBuild]::StableStringHash('$(TaleholdRoot)'))\</FastloopOut>
+    <FastloopOut Condition="!HasTrailingSlash('$(FastloopOut)')">$(FastloopOut)\</FastloopOut>
+    <BaseIntermediateOutputPath>$(FastloopOut)obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(FastloopOut)bin\$(MSBuildProjectName)\</BaseOutputPath>
+
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <Deterministic>true</Deterministic>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Unity의 suppressCommonWarnings(1)가 끄는 경고: 쓰지 않는 필드·값이 안 들어간 필드 -->
+    <NoWarn>$(NoWarn);CS0169;CS0414;CS0649;NU1603</NoWarn>
+  </PropertyGroup>
+</Project>

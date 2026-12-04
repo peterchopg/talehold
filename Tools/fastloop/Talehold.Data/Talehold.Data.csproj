@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Assets/Talehold/Data/Talehold.Data.asmdef 와 같다: 참조 없음, 엔진 참조 없음, Newtonsoft.Json.dll 미리 컴파일된 참조. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Talehold.Data</AssemblyName>
+    <RootNamespace>Talehold.Data</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(TaleholdRoot)Assets\Talehold\Data\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Unity 패키지 com.unity.nuget.newtonsoft-json 3.2.1 = Newtonsoft.Json 13.0.2 -->
+    <!-- PrivateAssets=compile: Sim이 Newtonsoft를 직접 쓰지 못하게 한다(CLAUDE.md 불변 규칙 1). 실행 파일은 그대로 따라간다. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.2" PrivateAssets="compile" />
+  </ItemGroup>
+</Project>

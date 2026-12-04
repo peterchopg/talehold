@@ -1,0 +1,549 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""빠른 고리: Unity 에디터 없이 Sim 테스트와 헤드리스를 돌리는 도우미.
+
+Talehold.Data·Talehold.Sim은 순수 C#이라 dotnet SDK로 그대로 컴파일한다.
+EditMode 테스트 가운데 Unity에 기대지 않는 것만 골라 돌린다. 최종 판정은 Unity EditMode다.
+실행은 Unity에 딸린 Mono(MonoBleedingEdge)로 한다. Unity와 실수 계산이 같아 골든 해시가 맞는다.
+Mono가 없거나 --runtime core면 dotnet(CoreCLR)으로 돈다(빠르지만 실수 끝자리가 달라 해시가 갈린다).
+
+쓰는 법 (저장소 루트에서):
+    python Tools/agent/fast.py test                        # 빌드 + 테스트 (약 2분, Mono)
+    python Tools/agent/fast.py test --filter GoldenSeed    # 이름 거르기 (Mono: 전체 이름 정규식)
+    python Tools/agent/fast.py excluded                    # Unity에서만 도는 테스트 파일과 이유
+    python Tools/agent/fast.py headless --seeds 4 --days 7
+    python Tools/agent/fast.py headless --seeds 20 --days 30 --bot basic
+    python Tools/agent/fast.py unity-types                 # Unity 형식 이름 목록 다시 만들기 (Unity 설치 필요, 드물게)
+
+빌드 산출물은 저장소 밖 %TEMP%/talehold-fastloop/<워크트리 경로 해시>/ 에 둔다.
+워크트리마다 폴더가 달라 여러 에이전트가 동시에 돌려도 섞이지 않는다.
+
+끝 코드: 0 = 통과, 1 = 실패한 테스트 있음, 2 = 실행하지 못함(컴파일 오류 등).
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+LOOP = os.path.join(ROOT, "Tools", "fastloop")
+TESTS_DIR = os.path.join(ROOT, "Assets", "Talehold", "Tests", "EditMode")
+SHIM_FILE = os.path.join(LOOP, "UnityShim", "UnityEngineShim.cs")
+UNITY_TYPES_FILE = os.path.join(LOOP, "unity-engine-types.txt")
+GAME_SOURCES = [os.path.join(ROOT, "Assets", "Talehold", d) for d in ("Data", "Sim")]
+TEST_PROJ = os.path.join(LOOP, "Talehold.Tests.EditMode", "Talehold.Tests.EditMode.csproj")
+HEADLESS_PROJ = os.path.join(LOOP, "Headless", "Talehold.Fastloop.Headless.csproj")
+RUNNER_PROJ = os.path.join(LOOP, "MonoRunner", "Talehold.Fastloop.MonoRunner.csproj")
+# 테스트와 헤드리스가 같은 Release 빌드를 나눠 쓴다(Sim을 두 번 컴파일하지 않게, 실행도 빠르다).
+CONFIG = "Release"
+
+# 테스트 파일에 이것이 보이면 Unity에서만 돈다.
+FORBIDDEN_NAMESPACES = [
+    ("Talehold.View", "Talehold.View 참조"),
+    ("Talehold.Tools", "Talehold.Tools 참조"),
+    ("Talehold.Proto", "Talehold.Proto 참조"),
+    ("UnityEditor", "UnityEditor 참조"),
+]
+
+
+def fail(msg: str) -> "NoReturn":  # type: ignore[name-defined]
+    print(f"[실행 못 함] {msg}", file=sys.stderr)
+    sys.exit(2)
+
+
+def work_dir() -> str:
+    """이 워크트리 전용 산출물 폴더 (저장소 밖)."""
+    key = hashlib.sha1(os.path.normcase(os.path.abspath(ROOT)).encode("utf-8")).hexdigest()[:12]
+    path = os.path.join(tempfile.gettempdir(), "talehold-fastloop", key)
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+def rel(path: str) -> str:
+    return os.path.relpath(path, ROOT).replace("\\", "/")
+
+
+# ---------------------------------------------------------------- 포함·제외 판정
+
+def strip_code(text: str) -> str:
+    """주석과 문자열·문자 리터럴을 빈칸으로 바꾼다. 보간 문자열의 {식}은 남긴다."""
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if c == "/" and nxt == "/":
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if c == "/" and nxt == "*":
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+            continue
+        if c == "'":
+            j = i + 1
+            while j < n and text[j] != "'":
+                j += 2 if text[j] == "\\" else 1
+            i = j + 1
+            out.append("' '")
+            continue
+        if c in "$@" or c == '"':
+            m = re.match(r'(\$@|@\$|\$|@)?"', text[i:])
+            if m:
+                prefix = m.group(1) or ""
+                interp = "$" in prefix
+                verbatim = "@" in prefix
+                j = i + len(m.group(0))
+                depth = 0
+                buf: list[str] = []
+                while j < n:
+                    ch = text[j]
+                    if depth == 0:
+                        if verbatim and ch == '"' and j + 1 < n and text[j + 1] == '"':
+                            j += 2
+                            continue
+                        if not verbatim and ch == "\\":
+                            j += 2
+                            continue
+                        if ch == '"':
+                            break
+                        if interp and ch == "{":
+                            if j + 1 < n and text[j + 1] == "{":
+                                j += 2
+                                continue
+                            depth = 1
+                            buf.append(" ")
+                            j += 1
+                            continue
+                        j += 1
+                    else:
+                        if ch == "{":
+                            depth += 1
+                        elif ch == "}":
+                            depth -= 1
+                            if depth == 0:
+                                buf.append(" ")
+                                j += 1
+                                continue
+                        buf.append(ch)
+                        j += 1
+                out.append('"' + "".join(buf) + '"')
+                i = j + 1
+                continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def shim_members() -> dict[str, set[str]]:
+    """대역 파일에서 '형식 → public static 멤버' 를 읽는다."""
+    with open(SHIM_FILE, "r", encoding="utf-8") as f:
+        text = strip_code(f.read())
+    members: dict[str, set[str]] = {}
+    current = None
+    for line in text.splitlines():
+        m = re.search(r"public static class (\w+)", line)
+        if m:
+            current = m.group(1)
+            members[current] = set()
+            continue
+        m = re.search(r"public static [\w<>\[\],. ]+?\s(\w+)\s*(\(|=>|\{)", line)
+        if m and current:
+            members[current].add(m.group(1))
+    return members
+
+
+def unity_type_names() -> set[str]:
+    if not os.path.exists(UNITY_TYPES_FILE):
+        fail(f"{rel(UNITY_TYPES_FILE)}가 없다. python Tools/agent/fast.py unity-types 로 만든다")
+    with open(UNITY_TYPES_FILE, "r", encoding="utf-8") as f:
+        return {line.strip() for line in f if line.strip() and not line.startswith("#")}
+
+
+def project_type_names() -> set[str]:
+    """게임(Data·Sim)과 테스트 소스에서 선언한 형식 이름. 같은 이름의 Unity 형식으로 오인하지 않게 뺀다."""
+    names: set[str] = set()
+    pat = re.compile(r"\b(?:class|struct|enum|interface|record|delegate\s+[\w<>\[\],.]+)\s+(\w+)")
+    for base in GAME_SOURCES + [TESTS_DIR]:
+        for path in glob.glob(os.path.join(base, "**", "*.cs"), recursive=True):
+            with open(path, "r", encoding="utf-8-sig", errors="replace") as f:
+                names.update(pat.findall(strip_code(f.read())))
+    return names
+
+
+NOT_A_TYPE_BEFORE = {"new", "return", "await", "throw", "typeof", "is", "as", "in", "out", "ref",
+                     "else", "case", "using", "nameof", "default", "sizeof", "yield", "goto"}
+
+
+def local_member_names(code: str) -> set[str]:
+    """파일 안에서 선언한 메서드·필드·속성 이름 (예: static WalkableGrid Grid(...)). Unity 형식과 이름이 같아도 형식이 아니다."""
+    names: set[str] = set()
+    for m in re.finditer(r"(\w+|>|\]|\?)\s+([A-Z]\w*)\s*(\(|=>|\{|;|=(?!=))", code):
+        if m.group(1) not in NOT_A_TYPE_BEFORE:
+            names.add(m.group(2))
+    return names
+
+
+def classify() ->tuple[list[str], list[tuple[str, list[str]]]]:
+    """(포함 파일, [(제외 파일, 이유들)])."""
+    shim = shim_members()
+    unity = unity_type_names() - project_type_names()
+    included: list[str] = []
+    excluded: list[tuple[str, list[str]]] = []
+    for path in sorted(glob.glob(os.path.join(TESTS_DIR, "**", "*.cs"), recursive=True)):
+        with open(path, "r", encoding="utf-8-sig", errors="replace") as f:
+            code = strip_code(f.read())
+        reasons: list[str] = []
+        for ns, why in FORBIDDEN_NAMESPACES:
+            if re.search(r"\b" + re.escape(ns) + r"\b", code):
+                reasons.append(why)
+        # UnityEngine.하위이름 (UnityEngine.UI, UnityEngine.TestTools, UnityEngine.Vector3 …)
+        for sub in sorted(set(re.findall(r"\bUnityEngine\s*\.\s*(\w+)", code))):
+            if sub not in shim:
+                reasons.append(f"UnityEngine.{sub}")
+        # using UnityEngine; 아래에서 쓰는 Unity 형식 이름
+        if re.search(r"\busing\s+UnityEngine\s*;", code):
+            local = local_member_names(code)
+            for m in re.finditer(r"(?<![\w.])([A-Z]\w*)\b(?!\s*=(?!=))(?!\s*:(?!:))", code):
+                name = m.group(1)
+                if name not in unity:
+                    continue
+                if name in shim or name in local:
+                    continue
+                why = f"Unity 형식 {name} (대역 없음)"
+                if why not in reasons:
+                    reasons.append(why)
+            # 대역 형식이라도 대역에 없는 멤버를 쓰면 뺀다.
+            for t, ms in shim.items():
+                for m in re.finditer(r"(?<![\w.])" + t + r"\s*\.\s*(\w+)", code):
+                    if m.group(1) not in ms:
+                        why = f"대역에 없는 {t}.{m.group(1)}"
+                        if why not in reasons:
+                            reasons.append(why)
+        if reasons:
+            excluded.append((path, reasons))
+        else:
+            included.append(path)
+    return included, excluded
+
+
+def msbuild_escape(path: str) -> str:
+    """MSBuild 항목 경로의 특수 문자를 %XX로 바꾼다."""
+    for ch, code in (("%", "%25"), ("$", "%24"), ("@", "%40"), ("'", "%27"), (";", "%3B"), ("?", "%3F"), ("*", "%2A")):
+        path = path.replace(ch, code)
+    return path
+
+
+def write_exclusions(wd: str, excluded: list[tuple[str, list[str]]]) -> str:
+    path = os.path.join(wd, "excluded.props")
+    lines = [
+        "<Project>",
+        "  <!-- fast.py가 만든다. 손으로 고치지 않는다. -->",
+        "  <ItemGroup>",
+    ]
+    for p, reasons in excluded:
+        esc = msbuild_escape(p).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+        why = "; ".join(reasons).replace("--", "- -")
+        lines.append(f'    <FastloopExcluded Include="{esc}" /> <!-- {why} -->')
+    lines += ["  </ItemGroup>", "</Project>", ""]
+    text = "\n".join(lines)
+    # 내용이 같으면 다시 쓰지 않는다(증분 빌드가 깨지지 않게).
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            if f.read() == text:
+                return path
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return path
+
+
+def cmd_excluded(args: argparse.Namespace) -> int:
+    included, excluded = classify()
+    print(f"빠른 고리에 드는 테스트 파일 {len(included)}개, Unity에서만 도는 파일 {len(excluded)}개\n")
+    for p, reasons in excluded:
+        print(f"- {rel(p)}: {', '.join(reasons)}")
+    if args.included:
+        print("\n포함:")
+        for p in included:
+            print(f"- {rel(p)}")
+    return 0
+
+
+# ---------------------------------------------------------------- 빌드·런타임
+
+def editor_version() -> str:
+    with open(os.path.join(ROOT, "ProjectSettings", "ProjectVersion.txt"), "r", encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("m_EditorVersion:"):
+                return line.split(":", 1)[1].strip()
+    fail("ProjectVersion.txt에서 에디터 버전을 찾지 못했다")
+
+
+def unity_editor_dir() -> str:
+    """Unity 설치의 Editor 폴더. TALEHOLD_UNITY(Unity.exe 경로)가 있으면 그 옆을 본다."""
+    override = os.environ.get("TALEHOLD_UNITY")
+    if override:
+        return os.path.dirname(override)
+    return rf"C:\Program Files\Unity\Hub\Editor\{editor_version()}\Editor"
+
+
+def find_mono() -> str | None:
+    """Unity에 딸린 Mono 실행 파일 (Editor/Data/MonoBleedingEdge/bin/mono.exe). TALEHOLD_MONO로 바꾼다."""
+    override = os.environ.get("TALEHOLD_MONO")
+    if override:
+        return override if os.path.isfile(override) else None
+    path = os.path.join(unity_editor_dir(), "Data", "MonoBleedingEdge", "bin", "mono.exe")
+    return path if os.path.isfile(path) else None
+
+
+def pick_runtime(arg: str) -> tuple[str, str | None]:
+    """('mono', mono 경로) 또는 ('core', None)."""
+    if arg == "core":
+        return "core", None
+    mono = find_mono()
+    if mono:
+        return "mono", mono
+    if arg == "mono":
+        fail("Unity의 Mono를 찾지 못했다 (Editor/Data/MonoBleedingEdge/bin/mono.exe). TALEHOLD_MONO에 경로를 넣는다")
+    print("[주의] Unity의 Mono를 찾지 못해 dotnet(CoreCLR)으로 돈다. 실수 끝자리가 Unity와 달라 "
+          "골든 해시·헤드리스 지표가 Unity와 갈린다 (Tools/fastloop/README.md '런타임').", file=sys.stderr)
+    return "core", None
+
+
+def dotnet_env() -> dict[str, str]:
+    env = dict(os.environ)
+    env["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1"
+    env["DOTNET_NOLOGO"] = "1"
+    env["DOTNET_SKIP_FIRST_TIME_EXPERIENCE"] = "1"
+    env["TALEHOLD_ROOT"] = ROOT
+    return env
+
+
+def build(proj: str, wd: str, framework: str | None = None, extra: list[str] | None = None) -> None:
+    cmd = ["dotnet", "build", proj, "-c", CONFIG, "-nologo", "-v", "q", "-clp:NoSummary",
+           f"-p:FastloopOut={wd}{os.sep}", *(["-f", framework] if framework else []), *(extra or [])]
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=dotnet_env())
+    if res.returncode == 0:
+        return
+    output = res.stdout + res.stderr
+    errors: list[str] = []
+    for line in output.splitlines():
+        if re.search(r"error (CS|MSB|NU|NETSDK)\d+", line):
+            line = line.strip().replace(ROOT + os.sep, "")
+            line = re.sub(r"\s*\[[^\]]*\.csproj(::TargetFramework=[^\]]*)?\]$", "", line)
+            if line not in errors:
+                errors.append(line)
+    print("\n컴파일 오류:", file=sys.stderr)
+    for e in (errors or output.strip().splitlines()[-20:])[:20]:
+        print(f"  {e}", file=sys.stderr)
+    if len(errors) > 20:
+        print(f"  … 외 {len(errors) - 20}줄", file=sys.stderr)
+    fail("컴파일하지 못했다. 위 오류를 본다")
+
+
+def bin_dir(wd: str, project: str, framework: str) -> str:
+    return os.path.join(wd, "bin", project, CONFIG, framework)
+
+
+# ---------------------------------------------------------------- test
+
+def report(results: list[tuple[str, str, str]], seconds: float, runtime: str) -> int:
+    """results: (상태, 이름, 메시지). 상태는 Passed·Failed·Skipped·Inconclusive·Warning."""
+    passed = [r for r in results if r[0] == "Passed"]
+    failed = [r for r in results if r[0] == "Failed"]
+    skipped = [r for r in results if r[0] not in ("Passed", "Failed")]
+    print(f"Fast {len(passed)}/{len(results)} 통과 (실패 {len(failed)}, 건너뜀 {len(skipped)}) · {seconds:.0f}초 · {runtime}")
+    if failed:
+        print("\n실패한 테스트:")
+        for _, name, msg in failed:
+            print(f"- {name}")
+            for line in msg.strip().splitlines()[:6]:
+                print(f"    {line.rstrip()}")
+    return 1 if failed else 0
+
+
+def run_tests_mono(wd: str, mono: str, filt: str | None) -> list[tuple[str, str, str]]:
+    runner_dir = bin_dir(wd, "Talehold.Fastloop.MonoRunner", "netstandard2.1")
+    out = os.path.join(wd, "TestResults", "mono-results.tsv")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    if os.path.exists(out):
+        os.remove(out)  # 옛 결과를 새 결과로 착각하지 않게 먼저 지운다
+    cmd = [mono, os.path.join(runner_dir, "Talehold.Fastloop.MonoRunner.dll"),
+           os.path.join(runner_dir, "Talehold.Tests.EditMode.dll"), out]
+    if filt:
+        cmd += ["--filter", filt]
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=dotnet_env())
+    if res.returncode != 0 or not os.path.exists(out):
+        print((res.stdout + res.stderr).strip()[-3000:], file=sys.stderr)
+        fail("Mono 실행기가 결과를 내지 못했다")
+    print(f"결과: {out}")
+    results = []
+    with open(out, "r", encoding="utf-8") as f:
+        for line in f:
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) >= 2:
+                results.append((parts[0], parts[1], (parts[2] if len(parts) > 2 else "").replace("\\n", "\n")))
+    return results
+
+
+def run_tests_core(wd: str, filt: str | None) -> list[tuple[str, str, str]]:
+    results_dir = os.path.join(wd, "TestResults")
+    trx = os.path.join(results_dir, "fast.trx")
+    if os.path.exists(trx):
+        os.remove(trx)
+    cmd = ["dotnet", "test", TEST_PROJ, "--no-build", "-c", CONFIG, "-f", "net10.0", "-nologo", "-v", "q",
+           f"-p:FastloopOut={wd}{os.sep}", "--results-directory", results_dir, "--logger", "trx;LogFileName=fast.trx"]
+    if filt:
+        # 식 기호가 없으면 '전체 이름에 들어 있음'으로 거른다(Mono 쪽은 정규식).
+        cmd += ["--filter", filt if re.search(r"[=~!&|]", filt) else f"FullyQualifiedName~{filt}"]
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=dotnet_env())
+    if not os.path.exists(trx):
+        print((res.stdout + res.stderr).strip()[-3000:], file=sys.stderr)
+        fail("결과 파일(trx)이 생기지 않았다")
+    print(f"결과: {trx}")
+    root = ET.parse(trx).getroot()
+    ns = {"t": root.tag.split("}")[0].strip("{")}
+    results = []
+    for r in root.findall(".//t:UnitTestResult", ns):
+        outcome = r.get("outcome", "")
+        status = "Passed" if outcome == "Passed" else "Failed" if outcome in ("Failed", "Error", "Timeout", "Aborted") else "Skipped"
+        msg = r.find("./t:Output/t:ErrorInfo/t:Message", ns)
+        results.append((status, r.get("testName", ""), msg.text if msg is not None and msg.text else ""))
+    return results
+
+
+def cmd_test(args: argparse.Namespace) -> int:
+    start = time.time()
+    wd = work_dir()
+    runtime, mono = pick_runtime(args.runtime)
+    included, excluded = classify()
+    write_exclusions(wd, excluded)
+    print(f"테스트 파일 {len(included)}개 포함, {len(excluded)}개 제외(Unity 전용, 목록: fast.py excluded)", flush=True)
+    extra = [f"-p:FASTLOOP_SERIAL={'1' if args.serial else '0'}"]
+    if runtime == "mono":
+        build(RUNNER_PROJ, wd, None, extra)
+    else:
+        build(TEST_PROJ, wd, "net10.0", extra)
+    print(f"빌드 {time.time() - start:.0f}초", flush=True)
+    results = run_tests_mono(wd, mono, args.filter) if runtime == "mono" else run_tests_core(wd, args.filter)
+    if not results:
+        print("거른 결과 테스트가 하나도 없다.", file=sys.stderr)
+        return 2
+    return report(results, time.time() - start, "Mono" if runtime == "mono" else "CoreCLR")
+
+
+# ---------------------------------------------------------------- headless
+
+def cmd_headless(args: argparse.Namespace) -> int:
+    start = time.time()
+    wd = work_dir()
+    runtime, mono = pick_runtime(args.runtime)
+    framework = "netstandard2.1" if runtime == "mono" else "net10.0"
+    build(HEADLESS_PROJ, wd, framework)
+    dll = os.path.join(bin_dir(wd, "Talehold.Fastloop.Headless", framework), "Talehold.Fastloop.Headless.dll")
+    if not os.path.exists(dll):
+        fail(f"빌드 결과가 없다: {dll}")
+    if args.out:
+        out = os.path.abspath(args.out)
+    else:
+        out = os.path.join(tempfile.gettempdir(), "talehold", f"fast-headless-{time.strftime('%Y%m%d-%H%M%S')}")
+    os.makedirs(out, exist_ok=True)
+    cmd = [mono if runtime == "mono" else "dotnet", dll, "-data", os.path.join(ROOT, "Assets", "StreamingAssets", "Data"),
+           "-seeds", str(args.seeds), "-days", str(args.days), "-bot", args.bot, "-out", out]
+    if args.campaign:
+        cmd += ["-campaign", args.campaign]
+    if args.facts:
+        cmd += ["-facts", "1"]  # 사실 파일은 차례로 써야 해서 나란히 돌리지 않는다
+    else:
+        cmd += ["-jobs", str(args.jobs)]
+    label = "Mono" if runtime == "mono" else "CoreCLR"
+    print(f"빌드 {time.time() - start:.0f}초. 실행({label}): {args.seeds}시드 × {args.days}일, 봇 {args.bot}", flush=True)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dotnet_env())
+    assert proc.stdout is not None
+    for raw in proc.stdout:
+        print(raw.decode("utf-8", errors="replace").rstrip(), flush=True)
+    code = proc.wait()
+    summary = os.path.join(out, "summary.md")
+    print(f"끝 코드 {code}, 모두 {time.time() - start:.0f}초\n결과 폴더: {out}")
+    if not os.path.exists(summary):
+        fail("summary.md가 생기지 않았다")
+    with open(summary, "r", encoding="utf-8", errors="replace") as f:
+        print("\n" + f.read())
+    return 0 if code == 0 else 2
+
+
+# ---------------------------------------------------------------- unity-types
+
+def cmd_unity_types(args: argparse.Namespace) -> int:
+    """Unity 설치 폴더의 UnityEngine.*.xml 문서에서 UnityEngine 바로 아래 형식 이름을 뽑는다."""
+    managed = args.managed
+    if not managed:
+        managed = os.path.join(unity_editor_dir(), "Data", "Managed", "UnityEngine")
+    files = glob.glob(os.path.join(managed, "UnityEngine*.xml"))
+    if not files:
+        fail(f"Unity 문서 XML을 찾지 못했다: {managed} (--managed로 폴더를 준다)")
+    names: set[str] = set()
+    for p in files:
+        with open(p, "r", encoding="utf-8", errors="replace") as f:
+            for m in re.finditer(r'name="T:UnityEngine\.([A-Za-z_]\w*)(?:`\d+)?"', f.read()):
+                names.add(m.group(1))
+    with open(UNITY_TYPES_FILE, "w", encoding="utf-8", newline="\n") as f:
+        f.write("# UnityEngine 네임스페이스 바로 아래 public 형식 이름. fast.py가 테스트 포함·제외를 판정할 때 쓴다.\n")
+        f.write("# 만든 법: python Tools/agent/fast.py unity-types (Unity 설치의 Managed/UnityEngine/UnityEngine*.xml)\n")
+        for n in sorted(names):
+            f.write(n + "\n")
+    print(f"{len(names)}개 이름 → {rel(UNITY_TYPES_FILE)}")
+    return 0
+
+
+def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+
+    ap = argparse.ArgumentParser(description="빠른 고리 (dotnet, Unity 없이)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    t = sub.add_parser("test", help="빌드하고 테스트를 돌린다")
+    t.add_argument("--filter", help="이름 일부(FullyQualifiedName~이름). '='·'~'가 있으면 dotnet test --filter 식 그대로")
+    t.add_argument("--serial", action="store_true", help="테스트 클래스를 나란히 돌리지 않는다 (Unity처럼 차례로)")
+    t.add_argument("--runtime", choices=["auto", "mono", "core"], default="auto",
+                   help="auto(기본): Unity의 Mono가 있으면 Mono. core: dotnet test(CoreCLR), 빠르지만 실수 끝자리가 Unity와 다르다")
+    t.set_defaults(func=cmd_test)
+
+    e = sub.add_parser("excluded", help="Unity에서만 도는 테스트 파일과 이유")
+    e.add_argument("--included", action="store_true", help="포함한 파일도 보인다")
+    e.set_defaults(func=cmd_excluded)
+
+    h = sub.add_parser("headless", help="헤드리스 측정 (08 8.9), Unity HeadlessRunner와 같은 지표")
+    h.add_argument("--seeds", type=int, default=4)
+    h.add_argument("--days", type=int, default=7)
+    h.add_argument("--bot", default="basic", help="idle | basic | builder")
+    h.add_argument("--campaign", help="캠페인 ID 또는 none (기본: 러너 기본값 first_winter)")
+    h.add_argument("--facts", action="store_true", help="facts.jsonl도 쓴다 (18.5)")
+    h.add_argument("--out", help="결과 폴더 (기본: 임시 폴더)")
+    h.add_argument("--runtime", choices=["auto", "mono", "core"], default="auto", help="test와 같다")
+    h.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="시드를 몇 개씩 나란히 돌릴지 (기본: 코어 수, 1 = Unity처럼 차례로)")
+    h.set_defaults(func=cmd_headless)
+
+    u = sub.add_parser("unity-types", help="Unity 형식 이름 목록을 다시 만든다 (Unity 설치 필요)")
+    u.add_argument("--managed", help="Unity의 Editor/Data/Managed/UnityEngine 폴더")
+    u.set_defaults(func=cmd_unity_types)
+
+    args = ap.parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
