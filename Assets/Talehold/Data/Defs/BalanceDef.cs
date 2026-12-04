@@ -103,6 +103,27 @@ namespace Talehold.Data
         public DesertionBalance Desertion { get; set; } = new DesertionBalance();
         /// <summary>동기 (04 4.15).</summary>
         public MotivesBalance Motives { get; set; } = new MotivesBalance();
+        /// <summary>성주의 짬 (24.3, 24.11).</summary>
+        public LordBalance Lord { get; set; } = new LordBalance();
+    }
+
+    /// <summary>balance.json의 lord 블록 (24.11). 기본값은 명세의 처음 값.</summary>
+    public sealed class LordBalance
+    {
+        /// <summary>짬 상한. 넘는 몫은 버린다.</summary>
+        public int AttentionMax { get; set; } = 6;
+        /// <summary>런 시작 짬.</summary>
+        public int AttentionStart { get; set; } = 2;
+        /// <summary>하루에 차는 짬.</summary>
+        public int AttentionPerDay { get; set; } = 2;
+        /// <summary>짬이 차는 시각(시). 시설 열림 판정 뒤.</summary>
+        public int AttentionHour { get; set; } = 6;
+        /// <summary>웨이브 뒤 생활로 돌아올 때 더 차는 짬. 0이면 없다.</summary>
+        public int AttentionAfterWave { get; set; } = 1;
+        /// <summary>사실 AttentionRefilled의 중요도 (24.12).</summary>
+        public int RefilledImportance { get; set; } = 1;
+        /// <summary>사실 OccasionCancelled의 중요도 (24.12).</summary>
+        public int CancelledImportance { get; set; } = 2;
     }
 
     /// <summary>balance.json의 grievance 블록 (04 4.9 생활 명령과 태업). 기본값은 명세 값.</summary>
