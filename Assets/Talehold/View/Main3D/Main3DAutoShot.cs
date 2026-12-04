@@ -9,10 +9,14 @@ namespace Talehold.View.Main3D
     /// <summary>
     /// 빌드 확인용 자동 캡처(09 9.0.12). 실행 인수 `-main3dShot <폴더>`가 있을 때만 동작한다:
     /// 몇 초 돌린 뒤 기본·가까이·멀리를 찍고, 시계를 저녁까지 돌려 밤을 찍고, 끝낸다. 인수가 없으면 아무것도 하지 않는다.
+    /// 시작 화면(22.3)은 건너뛰고 바로 판에 들어간다(저장이 있으면 이어하고 없으면 인스펙터 기본값의 새 판).
+    /// `-main3dShotFront`를 함께 주면 건너뛰지 않고 시작 화면 한 장만 찍는다. `-main3dShotSmoke`는 빌드 확인용 짧은 묶음이다.
+    /// 저장·프로필을 읽고 쓴다. 사용자의 것을 지키려면 `python Tools/agent/unity.py smoke`로 돌린다(docs/process/testing.md).
     /// </summary>
     public sealed class Main3DAutoShot : MonoBehaviour
     {
         string _dir;
+        bool _front;
 
         void Awake()
         {
@@ -21,6 +25,10 @@ namespace Talehold.View.Main3D
             if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
             _dir = args[i + 1];
             Directory.CreateDirectory(_dir);
+            Application.runInBackground = true; // 창이 뒤에 있어도 멈추지 않고 끝까지 찍는다
+            _front = Array.IndexOf(args, "-main3dShotFront") >= 0;
+            // 세계를 먼저 만들어 두면 부트스트랩이 시작 화면 없이 게임 화면을 짓는다(SimRunner.Awake가 먼저 돈다)
+            if (!_front) GetComponent<SimRunner>().Begin();
             StartCoroutine(Run());
         }
 
@@ -36,6 +44,13 @@ namespace Talehold.View.Main3D
         {
             var boot = GetComponent<Main3DBootstrap>();
             while (boot.CameraRig == null) yield return null;
+            if (_front) // 시작 화면 (22.3): 처음 켰을 때 보이는 모습 한 장. 세계는 아직 없다
+            {
+                yield return new WaitForSecondsRealtime(5f);
+                yield return Shot("front_menu");
+                Application.Quit();
+                yield break;
+            }
             var runner = boot.Runner;
             runner.SpeedIndex = 2;
             yield return new WaitForSecondsRealtime(6f);
@@ -50,6 +65,12 @@ namespace Talehold.View.Main3D
             cam.Target = center; cam.Yaw = 25; cam.SetZoom01(cam.DefaultZoom01);
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("build_default");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotSmoke") >= 0)
+            {
+                yield return SmokeShots(boot, cam, center);
+                Application.Quit();
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotSleep") >= 0)
             {
                 yield return SleepShots(boot, cam);
@@ -391,6 +412,46 @@ namespace Talehold.View.Main3D
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit();
         }
+
+        /// <summary>
+        /// 빌드 확인 캡처 (`-main3dShotSmoke`, docs/process/testing.md 빌드): 새 판이 뜨고 그려지는지만 짧게 본다.
+        /// 기본 화면(build_default) 뒤에 마을 전경, 주민 한 명 가까이, 그 주민의 정보창, 밤을 찍는다.
+        /// </summary>
+        IEnumerator SmokeShots(Main3DBootstrap boot, Main3DCamera cam, Vector3 center)
+        {
+            var runner = boot.Runner;
+            cam.Target = new Vector3(31.5f, 0, -31.5f); cam.SetZoom01(0.62f);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("smoke_village");
+            CharacterId? someone = boot.Residents.FirstMoving();
+            if (!someone.HasValue) foreach (var id in boot.Residents.Ids) { someone = id; break; }
+            if (someone.HasValue)
+            {
+                boot.Markers.Selected = someone;
+                cam.SetZoom01(0.08f);
+                var at = boot.Residents.PositionOf(someone.Value);
+                if (at.HasValue) cam.Target = at.Value;
+                yield return new WaitForSecondsRealtime(1.2f);
+                at = boot.Residents.PositionOf(someone.Value);
+                if (at.HasValue) { cam.Target = at.Value; cam.Apply(); }
+                yield return Shot("smoke_resident");
+                boot.Info.Show(someone.Value, Talehold.View.Info.InfoPanel.Tab.Overview);
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot("smoke_info");
+                boot.Info.Close();
+                boot.Markers.Selected = null;
+            }
+            // 저녁까지 틱을 직접 돌린다(같은 Sim, 빠르게)
+            runner.Paused = true;
+            int toNight = ((20 * 60) - runner.World.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
+            for (int k = 0; k < toNight; k++) runner.World.Tick();
+            runner.Paused = false;
+            cam.Target = center; cam.SetZoom01(cam.DefaultZoom01);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shot("smoke_night");
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
+
             /// <summary>
         /// 공사 자재 나르기 캡처 (20.4 3단계, `-main3dShotMaterial`): 시작 창고 자재로 대장간 강화를 주문하고 인부 둘을 둔 뒤,
         /// 판재를 든 주민·현장 자재 더미(반·가득)를 찍는다. 다른 캡처 장면을 바꾸지 않게 따로 돈다.
