@@ -153,7 +153,7 @@ namespace Talehold.View.BattleProto
             }
         }
 
-        string FrontName(FrontDef f)
+        public string FrontName(FrontDef f)
         {
             var s = _data.Strings;
             string dir = s.Get("approach." + f.Approach);
@@ -223,6 +223,15 @@ namespace Talehold.View.BattleProto
             if (_hudCanvas != null) _hudCanvas.enabled = false;
             _camX = StageOrigin.x + 4f;
             Splash(FrontName(front) + (announce ? " 교전!" : ""));
+        }
+
+        /// <summary>그 접근로 전선의 교전 화면을 바깥(실제 웨이브 전황판)에서 연다. 그 전선이 아직 없으면 거짓.</summary>
+        public bool ShowApproach(string approach, bool announce)
+        {
+            var front = _fronts.Find(f => f.Approach == approach);
+            if (front == null || _battle == null) return false;
+            if (!(Active && front == Current)) Enter(front, announce);
+            return true;
         }
 
         void Switch(FrontDef front)

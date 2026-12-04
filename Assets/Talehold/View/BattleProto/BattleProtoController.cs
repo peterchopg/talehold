@@ -19,14 +19,18 @@ namespace Talehold.View.BattleProto
     /// </summary>
     public sealed class BattleProtoController : MonoBehaviour
     {
-        public enum Mode { Fronts = 0, Field = 1 }
-        const string PrefKey = "talehold.battleProtoMode";
+        public enum Mode { Fronts = 0, Field = 1, Board = 2 }
+        /// <summary>표시 방식 저장 키(전황판 방식을 기본으로 바꾸며 새 키를 쓴다).</summary>
+        const string PrefKey = "talehold.battleProtoMode.v2";
 
         SimRunner _runner;
         FrontStage _stage;
         FieldBattle _field;
         Trial.TrialScreen _trial;
         Trial.SiegeScreen _siege;
+        Trial.CampaignScreen _campaign;
+        BattleBoard _board;
+        WaveBoard _wave;
         DebugDateTool _dateTool;
         Text _label;
         float _labelUntil;
@@ -36,7 +40,7 @@ namespace Talehold.View.BattleProto
         public void Build(SimRunner runner, Main3DArt art, Main3DConfig cfg, Main3DCamera cam, Main3DResidents residents, Canvas hudCanvas)
         {
             _runner = runner;
-            Current = (Mode)Mathf.Clamp(PlayerPrefs.GetInt(PrefKey, (int)Mode.Fronts), 0, 1);
+            Current = (Mode)Mathf.Clamp(PlayerPrefs.GetInt(PrefKey, (int)Mode.Board), 0, 2);
             var figures = new BattleFigures(art, cfg);
 
             _field = new GameObject("FieldBattle").AddComponent<FieldBattle>();
@@ -55,6 +59,18 @@ namespace Talehold.View.BattleProto
             _siege = new GameObject("SiegeScreen").AddComponent<Trial.SiegeScreen>(); // 방법 B: 4방향 쿼터뷰 웨이브 방어 (F10)
             _siege.transform.SetParent(transform, false);
             _siege.Build(runner, figures, cam, residents, hudCanvas, _trial.Config, art.rendererIndex);
+
+            _board = new GameObject("BattleBoard").AddComponent<BattleBoard>(); // 별도 전투 무대(작전판): 부대 지도전과 실제 웨이브 전황판이 함께 쓴다
+            _board.transform.SetParent(transform, false);
+            _board.Build(figures, art.rendererIndex, figures.Solid(new Color(0.25f, 0.42f, 0.78f)));
+
+            _campaign = new GameObject("CampaignScreen").AddComponent<Trial.CampaignScreen>(); // 부대 지도전: 지도 위 부대 → 교전 → 횡스크롤 (F5)
+            _campaign.transform.SetParent(transform, false);
+            _campaign.Build(runner, figures, cam, residents, hudCanvas, _trial, _board);
+
+            _wave = new GameObject("WaveBoard").AddComponent<WaveBoard>(); // 실제 웨이브: 전황판 → 교전 전선의 횡스크롤 화면 (기본 표시 방식)
+            _wave.transform.SetParent(transform, false);
+            _wave.Build(runner, figures, cam, _stage, _board);
 
             _dateTool = new GameObject("DebugDateTool").AddComponent<DebugDateTool>(); // 임시 디버그: 날짜·웨이브로 건너뛰기 (` 또는 F11)
             _dateTool.transform.SetParent(transform, false);
@@ -77,12 +93,12 @@ namespace Talehold.View.BattleProto
             ShowLabel(4f);
         }
 
-        string ModeName(Mode m) => m == Mode.Fronts ? "1) 전선 교전 화면 (드래곤 포스식)" : "2) 실시간 전장 (스트롱홀드식)";
+        string ModeName(Mode m) => m == Mode.Board ? "전황판 + 교전 화면 (유니콘 오버로드식)" : m == Mode.Fronts ? "마을 지도 + 전선 교전 화면 (드래곤 포스식)" : "마을 지도 실시간 전장 (스트롱홀드식)";
 
         void ShowLabel(float seconds)
         {
             _label.text = "전투 화면: " + ModeName(Current) + "   ·   F6 바꾸기 · F7 4방면 자동 배치 · F8 시험의 장(방법 A)"
-                          + (Current == Mode.Fronts ? " · Tab 교전 화면/지도" : " · B 다음 전선");
+                          + (Current == Mode.Field ? " · B 다음 전선" : " · Tab 교전 화면/지도");
             _labelUntil = Time.unscaledTime + seconds;
         }
 
@@ -91,29 +107,32 @@ namespace Talehold.View.BattleProto
             var world = _runner != null ? _runner.World : null;
             if (world == null) return;
             var kb = Keyboard.current;
-            if (kb != null && kb.f8Key.wasPressedThisFrame && !_siege.Open && (world.Run.Phase != RunPhase.Battle || _trial.Open)) _trial.Toggle();
-            if (kb != null && kb.f10Key.wasPressedThisFrame && !_trial.Open && (world.Run.Phase != RunPhase.Battle || _siege.Open)) _siege.Toggle();
-            if (_trial.Open || _siege.Open) return; // 샌드박스 화면이 열려 있으면 Talehold 전투 화면 조작은 쉰다
+            if (kb != null && kb.f8Key.wasPressedThisFrame && !_siege.Open && !_campaign.Open && (world.Run.Phase != RunPhase.Battle || _trial.Open)) _trial.Toggle();
+            if (kb != null && kb.f10Key.wasPressedThisFrame && !_trial.Open && !_campaign.Open && (world.Run.Phase != RunPhase.Battle || _siege.Open)) _siege.Toggle();
+            if (kb != null && kb.f5Key.wasPressedThisFrame && !_siege.Open && (!_trial.Open || _trial.Watching) && (world.Run.Phase != RunPhase.Battle || _campaign.Open)) _campaign.Toggle();
+            if (_trial.Open || _siege.Open || _campaign.Open) return; // 샌드박스 화면이 열려 있으면 Talehold 전투 화면 조작은 쉰다
             if (kb != null)
             {
                 if (kb.f6Key.wasPressedThisFrame)
                 {
-                    Current = Current == Mode.Fronts ? Mode.Field : Mode.Fronts;
+                    Current = Current == Mode.Board ? Mode.Fronts : Current == Mode.Fronts ? Mode.Field : Mode.Board;
                     PlayerPrefs.SetInt(PrefKey, (int)Current);
                     _stage.Enabled = Current == Mode.Fronts;
-                    if (Current == Mode.Field && _stage.Active) _stage.Exit();
+                    if (Current != Mode.Fronts && _stage.Active) _stage.Exit();
                     ShowLabel(3f);
                 }
                 if (kb.f7Key.wasPressedThisFrame && world.Run.Phase == RunPhase.WaveAlert) AutoDeploy(world);
                 if (kb.tabKey.wasPressedThisFrame && Current == Mode.Fronts && world.Run.Phase == RunPhase.Battle) _stage.Toggle(world);
+                if (kb.tabKey.wasPressedThisFrame && Current == Mode.Board && world.Run.Phase == RunPhase.Battle) _wave.Toggle();
                 if (kb.bKey.wasPressedThisFrame && Current == Mode.Field) _field.NextFront(world);
             }
 
             _label.enabled = Time.unscaledTime < _labelUntil || world.Run.Phase == RunPhase.WaveAlert;
 
             float alpha = _runner.Paused ? 1f : _runner.TickAlpha;
+            _wave.Tick(world, alpha, Current == Mode.Board);
             _stage.Tick(world, alpha);
-            _field.Suppressed = _stage.Active;
+            _field.Suppressed = _stage.Active || _wave.Active;
             _field.Tick(world, alpha);
         }
 
