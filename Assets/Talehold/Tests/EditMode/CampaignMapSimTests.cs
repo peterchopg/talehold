@@ -24,14 +24,14 @@ namespace Talehold.Tests
             string trial = Path.Combine(Application.streamingAssetsPath, "Proto", "trial.json");
             _cfg = (File.Exists(trial) ? JsonData.LoadFile<TrialConfig>(trial) : TrialConfig.CreateDefault()).EnsureDefaults();
             string campaign = Path.Combine(Application.streamingAssetsPath, "Proto", "campaign.json");
-            _ccfg = File.Exists(campaign) ? JsonData.LoadFile<CampaignConfig>(campaign) : new CampaignConfig();
+            _ccfg = (File.Exists(campaign) ? JsonData.LoadFile<CampaignConfig>(campaign) : new CampaignConfig()).EnsureDefaults();
         }
 
-        static CampaignMapSim NewMap(ulong seed = 1UL, int level = 1)
+        static CampaignMapSim NewMap(ulong seed = 1UL, int level = 1, CampaignConfig ccfg = null)
         {
             var world = NewRun.Create(_data, seed, "first_winter", RunPhase.Life);
             var state = TrialState.FromWorld(world, _cfg);
-            var sim = new CampaignMapSim(_cfg, _ccfg, world.Map.Def, seed, level);
+            var sim = new CampaignMapSim(_cfg, ccfg ?? _ccfg, world.Map.Def, seed, level);
             sim.AddAllies(state.Members);
             return sim;
         }
@@ -129,6 +129,43 @@ namespace Talehold.Tests
             Run(sim);
             foreach (var e in sim.Engagements)
                 Assert.IsTrue(e.Sim.Units.Where(u => !u.Summoned).All(u => e.ByUnit.ContainsKey(u.Id)), "교전 안에서 지도에 없는 적이 생기면 안 된다");
+        }
+    
+        /// <summary>기본 수치의 새 설정(테스트에서 무게를 바꿔도 공용 설정이 안 바뀌게). 테스트 어셈블리는 Newtonsoft를 참조하지 않는다.</summary>
+        static CampaignConfig Copy() => new CampaignConfig().EnsureDefaults();
+
+        [Test]
+        public void EnemiesAlsoComeFromTheDiagonals()
+        {
+            Assert.IsTrue(_ccfg.Entries.Count(e => e.Kind == "ground" && e.DirX != 0f && e.DirY != 0f && e.Weight > 0f) >= 4, "대각선 4곳");
+            int diagonal = 0;
+            for (ulong seed = 1; seed <= 8; seed++)
+            {
+                var sim = NewMap(seed, 3);
+                sim.PlanEnemies();
+                foreach (var q in sim.Squads.Where(q => q.Side == 1 && q.Entry.DirX != 0f && q.Entry.DirY != 0f))
+                {
+                    diagonal++;
+                    // 모서리 바깥: 두 축 모두 성벽 밖
+                    Assert.Greater(System.Math.Abs(q.SpawnX - sim.KeepX), sim.HalfX);
+                    Assert.Greater(System.Math.Abs(q.SpawnZ - sim.KeepZ), sim.HalfZ);
+                }
+            }
+            Assert.Greater(diagonal, 0, "대각선에서 오는 적 부대가 있어야 한다");
+        }
+
+        [Test]
+        public void AirDropsLandInsideTheWallsAndSkipThem()
+        {
+            var c = Copy();
+            foreach (var e in c.Entries) e.Weight = e.Kind == "air" ? 1f : 0f;
+            var sim = NewMap(5UL, 1, c);
+            sim.PlanEnemies();
+            var air = sim.Squads.Where(q => q.Side == 1).ToList();
+            Assert.IsTrue(air.All(q => q.Air));
+            Assert.IsTrue(air.All(q => System.Math.Abs(q.SpawnX - sim.KeepX) < sim.HalfX && System.Math.Abs(q.SpawnZ - sim.KeepZ) < sim.HalfZ), "성벽 안쪽에 떨어진다");
+            Run(sim);
+            Assert.IsTrue(sim.Squads.Where(q => q.Side == 1).All(q => q.Doing != "성벽 공격" && q.Doing != "성문 공격"));
         }
     }
 }

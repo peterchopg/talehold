@@ -23,6 +23,20 @@ namespace Talehold.View.BattleProto.Trial
     public sealed partial class TrialScreen
     {
         public bool Watching { get; private set; }
+        /// <summary>보고 있는 교전의 시뮬(부대 지도전이 다른 교전 소식과 구분할 때).</summary>
+        public TrialSim WatchedSim => Watching ? _sim : null;
+        IncidentTicker _watchTicker;
+        BoardMinimap _watchMinimap;
+        /// <summary>교전 화면 오른쪽 아래 미니맵: 부대 지도전이 작전판과 채우기·누르기를 넘긴다(없으면 미니맵 없음).</summary>
+        public BattleBoard MinimapBoard;
+        public Action<BoardMinimap> MinimapFill;
+        public Action<Vector3> MinimapClick;
+
+        /// <summary>지금 보지 않는 다른 교전의 돌발 사건 판정을 오른쪽 아래 작은 룰렛·슬롯 카드로 보여 준다.</summary>
+        public void PushOtherIncident(TrialIncident inc, string where, Action open)
+        {
+            if (Watching && _watchTicker != null) _watchTicker.Push(inc, where, open);
+        }
         /// <summary>보기 모드에서 틱 사이 보간 비율(바깥이 채운다).</summary>
         public float ExternalAlpha = 1f;
 
@@ -68,6 +82,7 @@ namespace Talehold.View.BattleProto.Trial
             _sim = sim;
             _sim.AutoResolveIncidents = false;
             BeginBattleView();
+            if (_watchWall != null) _watchWall.gameObject.SetActive(true);
             _phase = Phase.Fight;
             foreach (var n in new[] { "Speed1", "Speed2", "Speed4", "Pause" }) // 배속은 지도 쪽이 정한다
             {
@@ -84,6 +99,7 @@ namespace Talehold.View.BattleProto.Trial
             if (!Watching) return;
             if (_sim != null) _sim.AutoResolveIncidents = true;
             Watching = false;
+            if (_watchWall != null) _watchWall.gameObject.SetActive(false);
             EndBattleView();
             if (_watchUi != null) Destroy(_watchUi.gameObject);
             _watchUi = null;
@@ -101,6 +117,13 @@ namespace Talehold.View.BattleProto.Trial
         {
             _watchUi = UiKit.Rect("Watch", _root);
             _watchUi.Fill();
+            _watchTicker = IncidentTicker.Create(_watchUi, new Vector2(0f, 1f), new Vector2(20f, -580f), 2);
+            if (MinimapBoard != null)
+            {
+                _watchMinimap = BoardMinimap.Create(_watchUi, MinimapBoard, new Vector2(-20f, 10f), 230f);
+                var click = MinimapClick;
+                _watchMinimap.Clicked = w => click?.Invoke(w);
+            }
             _watchBanner = Label(_watchUi, "Banner", 30, UiTheme.GoldLight, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(-160f, -112f), new Vector2(1200f, 44f), "⚔ " + _watchTitle);
             _watchBanner.horizontalOverflow = HorizontalWrapMode.Overflow;
             _watchBanner.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
@@ -127,6 +150,8 @@ namespace Talehold.View.BattleProto.Trial
             var kb = Keyboard.current;
             if (kb != null && (kb.tabKey.wasPressedThisFrame || (kb.escapeKey.wasPressedThisFrame && !IncidentOpen))) { StopWatching(); return true; }
             UpdateTactics(); // 돌발 사건 창
+            UpdateCutIns();
+            if (_watchMinimap != null && MinimapFill != null) { _watchMinimap.BeginFrame(); MinimapFill(_watchMinimap); }
             var others = _watchOthers?.Invoke() ?? Array.Empty<WatchTarget>();
             int sig = others.Count * 1000 + others.Sum(o => o.Label.Length);
             if (sig != _watchListSig)

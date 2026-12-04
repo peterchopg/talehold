@@ -13,7 +13,7 @@ namespace Talehold.View.BattleProto.Trial
         /// <summary>부대 하나의 인원(대장 포함).</summary>
         public int MembersPerSquad { get; set; } = 3;
         /// <summary>지도 이동 속도 = 가장 느린 대원 직업 속도 × 이 값 (타일/초).</summary>
-        public float MoveScale { get; set; } = 0.42f;
+        public float MoveScale { get; set; } = 1.0f;
         public float ContactRadius { get; set; } = 1.3f;
         /// <summary>명령별로 집(맡은 자리)에서 이 거리 안의 적 부대를 찾아 막으러 간다.</summary>
         public float HoldAggro { get; set; } = 6f;
@@ -44,6 +44,39 @@ namespace Talehold.View.BattleProto.Trial
         public float FirstSpawn { get; set; } = 3f;
         public float SpawnInterval { get; set; } = 14f;
         public float TimeLimit { get; set; } = 420f;
+        /// <summary>적이 오는 곳(8방향 + 공중). 비어 있으면 기본값(EnsureDefaults). 무게 0이면 쓰지 않는다.</summary>
+        public List<CampaignEntryDef> Entries { get; set; } = new List<CampaignEntryDef>();
+
+        /// <summary>예전 campaign.json에 entries가 없으면 기본 9곳(동서남북·대각선 4·공중)을 채운다.</summary>
+        public CampaignConfig EnsureDefaults()
+        {
+            if (Entries.Count > 0) return this;
+            Entries.AddRange(new[]
+            {
+                E("north", "북쪽", 0, -1, 1f), E("northeast", "북동쪽", 1, -1, 0.8f), E("east", "동쪽", 1, 0, 1f), E("southeast", "남동쪽", 1, 1, 0.8f),
+                E("south", "남쪽", 0, 1, 1f), E("southwest", "남서쪽", -1, 1, 0.8f), E("west", "서쪽", -1, 0, 1f), E("northwest", "북서쪽", -1, -1, 0.8f),
+                new CampaignEntryDef { Id = "sky", Name = "하늘", Kind = "air", Weight = 0f, Distance = 0f },
+            });
+            return this;
+        }
+
+        static CampaignEntryDef E(string id, string name, float x, float y, float w) => new CampaignEntryDef { Id = id, Name = name, DirX = x, DirY = y, Weight = w };
+    }
+
+    /// <summary>
+    /// 적이 나타나는 곳 하나. kind ground: 요새 중심에서 (dirX, dirY) 방향, 성벽 밖 distance칸에서 나타나 그 방향의 성벽(대각선이면 모서리)을 친다.
+    /// kind air: 하늘에서 성벽 안쪽에 떨어져(강하) 성벽을 건너뛰고 성채로 간다(지금은 무게 0, 나중에 켠다).
+    /// </summary>
+    public sealed class CampaignEntryDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public float DirX { get; set; }
+        public float DirY { get; set; }
+        public string Kind { get; set; } = "ground";
+        public float Weight { get; set; } = 1f;
+        /// <summary>ground: 성벽 밖 몇 칸에서 나타나나. air: 성벽 안쪽 몇 칸 깊이에 떨어지나.</summary>
+        public float Distance { get; set; } = 9f;
     }
 
     /// <summary>지도 부대의 대원 하나. 교전이 끝나면 체력이 남는다(쓰러지면 Out, 이번 웨이브 동안 빠진다).</summary>
@@ -80,6 +113,11 @@ namespace Talehold.View.BattleProto.Trial
         public float RegroupAt;
         public float SpawnAt;
         public int Waypoint;
+        /// <summary>적: 나타난 곳, 거쳐 갈 점들, 성벽을 칠 자리. Air면 성벽을 건너뛴다.</summary>
+        public CampaignEntryDef Entry;
+        public bool Air;
+        public float SpawnX, SpawnZ, AttackX, AttackZ;
+        public readonly List<(float x, float z)> Route = new List<(float, float)>();
         public int Wins, Losses;
         /// <summary>지금 하는 일(표시용): 대기 · 행군 · 요격 · 교전 · 공성 · 후퇴 · 전멸.</summary>
         public string Doing = "대기";
@@ -122,8 +160,6 @@ namespace Talehold.View.BattleProto.Trial
         public string Name;
         public bool IsGate;
         public float WallX, WallZ, OutX, OutZ, PostX, PostZ;
-        /// <summary>진입로: 먼 곳 → 성벽 앞 순서.</summary>
-        public readonly List<(float x, float z)> Route = new List<(float, float)>();
         public float WallHp, WallMax;
         public bool Breached;
     }
@@ -142,6 +178,8 @@ namespace Talehold.View.BattleProto.Trial
         public readonly List<MapEngagement> Engagements = new List<MapEngagement>();
         public readonly List<string> Log = new List<string>();
         public float KeepX, KeepZ, KeepHp, KeepMax;
+        /// <summary>성벽 범위의 반너비(중심에서 성벽까지, 타일).</summary>
+        public float HalfX = 28f, HalfZ = 28f;
         public float Time { get; private set; }
         public int Level { get; }
         public bool Over { get; private set; }
@@ -150,6 +188,8 @@ namespace Talehold.View.BattleProto.Trial
         public string Weather { get; }
         public int MainSector { get; private set; }
         readonly Pcg32 _rng;
+        /// <summary>판 시작의 운명 판정(카드 + 주사위). 정해지면 교전마다 시작할 때 효과가 걸린다.</summary>
+        public OmenDraw Omen { get; private set; }
         readonly ulong _seed;
         int _nextEngagement;
 
@@ -182,14 +222,16 @@ namespace Talehold.View.BattleProto.Trial
                     PostX = f.Wall.X + f.Out.X * CCfg.PostOut, PostZ = f.Wall.Y + f.Out.Y * CCfg.PostOut,
                 };
                 s.WallHp = s.WallMax = CCfg.WallHp * (gate ? CCfg.GateHpScale : 1f);
-                if (map.Approaches.TryGetValue(f.Approach, out var pts) && pts != null)
-                    foreach (var p in pts.OrderByDescending(p => Dist(p[0], p[1], KeepX, KeepZ)))
-                        s.Route.Add((p[0], p[1]));
-                if (s.Route.Count == 0) s.Route.Add((s.WallX + s.OutX * 12f, s.WallZ + s.OutZ * 12f));
-                s.Route.Add((s.PostX, s.PostZ));
                 Sectors.Add(s);
             }
             if (Sectors.Count == 0) throw new InvalidOperationException("지도에 접근로·성벽이 없다");
+            var wallTiles = map.Zones.Where(z => z.Kind == ZoneKinds.Wall || z.Kind == ZoneKinds.Gate).SelectMany(z => z.Slots).ToList();
+            if (wallTiles.Count > 0)
+            {
+                HalfX = Math.Max(Math.Abs(wallTiles.Max(t => t[0]) - KeepX), Math.Abs(wallTiles.Min(t => t[0]) - KeepX));
+                HalfZ = Math.Max(Math.Abs(wallTiles.Max(t => t[1]) - KeepZ), Math.Abs(wallTiles.Min(t => t[1]) - KeepZ));
+            }
+            CCfg.EnsureDefaults();
             MainSector = mainApproach != null ? Math.Max(0, Sectors.FindIndex(s => s.Front.Approach == mainApproach)) : (int)(_rng.NextUInt() % (uint)Sectors.Count);
             var w = cfg.Weathers.Count > 0 ? cfg.Weathers[(int)(_rng.NextUInt() % (uint)cfg.Weathers.Count)] : null;
             Weather = w?.Id ?? "clear";
@@ -280,11 +322,16 @@ namespace Talehold.View.BattleProto.Trial
             var others = Cfg.Enemies.Where(e => Cfg.Class(e.Class)?.Row != "front").ToList();
             if (fronts.Count == 0) fronts = Cfg.Enemies;
             if (others.Count == 0) others = Cfg.Enemies;
-            var perSector = new int[Sectors.Count];
+            var entries = CCfg.Entries.Where(e => e.Weight > 0f).ToList();
+            if (entries.Count == 0) entries = CCfg.Entries.Take(1).ToList();
+            var mainEntry = entries.FirstOrDefault(e => e.Kind == "ground" && e.Id == Sectors[MainSector].Front.Approach) ?? entries[0];
+            var perEntry = new Dictionary<string, int>();
             for (int i = 0; i < total; i++)
             {
-                int s = _rng.Chance(CCfg.MainShare) ? MainSector : (int)(_rng.NextUInt() % (uint)Sectors.Count);
-                int order = perSector[s]++;
+                var entry = _rng.Chance(CCfg.MainShare) ? mainEntry : PickEntry(entries);
+                perEntry.TryGetValue(entry.Id, out int order);
+                perEntry[entry.Id] = order + 1;
+                int s = SectorFor(entry);
                 var head = fronts[_rng.NextInt(fronts.Count)];
                 var q = AddSquad(1, head.Name + " 부대", s, "assault");
                 q.SpawnAt = CCfg.FirstSpawn + order * CCfg.SpawnInterval + (float)_rng.NextDouble() * 2.5f;
@@ -301,21 +348,34 @@ namespace Talehold.View.BattleProto.Trial
                     if (_rng.Chance(0.08)) traits.Add("coward");
                     q.Members.Add(new MapMember { Name = e.Name, Class = def, Level = Level, Variant = variant, Traits = traits });
                 }
-                var start = Sectors[s].Route[0];
-                q.X = q.PrevX = start.x;
-                q.Z = q.PrevZ = start.z;
+                PlaceEnemy(q, entry);
                 q.Speed = SpeedOf(q);
                 q.Doing = "대기";
             }
-            var main = Sectors[MainSector];
-            AddLog($"적 {total}개 부대 접근 — 주 공격 {main.Name}");
+            AddLog($"적 {total}개 부대 접근 — 주 공격 {mainEntry.Name}");
+            if (Cfg.OmenCards.Count > 0)
+            {
+                var allies = Squads.Where(q => q.Side == 0).SelectMany(q => q.Members).ToList();
+                Omen = new OmenDraw(Cfg, _seed * 131UL + 7UL, allies.FirstOrDefault(m => m.Traits.Contains("lucky"))?.Name, allies.Any(m => m.Traits.Contains("gambler")));
+            }
         }
+
+        /// <summary>운명 판정이 끝났음을 기록한다(화면이 카드·주사위를 마친 뒤, 또는 첫 진행에서 자동).</summary>
+        public void SealOmen()
+        {
+            if (Omen == null || _omenSealed) return;
+            _omenSealed = true;
+            Omen.AutoResolve();
+            AddLog($"운명 — {Omen.Card?.Name} · 주사위 {Omen.Total} {Omen.Band?.Name}");
+        }
+        bool _omenSealed;
 
         // ───────────────────────── 진행 ─────────────────────────
 
         public void Step()
         {
             if (Over) return;
+            SealOmen();
             float dt = Cfg.StepSeconds;
             Time += dt;
             foreach (var q in Squads) { q.PrevX = q.X; q.PrevZ = q.Z; }
@@ -324,7 +384,7 @@ namespace Talehold.View.BattleProto.Trial
             {
                 q.Arrived = true;
                 q.Doing = "행군";
-                AddLog($"{Sectors[q.Sector].Name} 쪽에 {q.Name}({q.Members.Count}명) 출현");
+                AddLog(q.Air ? $"하늘에서 {q.Name}({q.Members.Count}명)가 성 안으로 떨어졌다!" : $"{q.Entry?.Name ?? Sectors[q.Sector].Name}에서 {q.Name}({q.Members.Count}명) 출현");
             }
 
             if (CCfg.AssistIdle) AssignAssists();
@@ -407,12 +467,11 @@ namespace Talehold.View.BattleProto.Trial
             if (q.Routed)
             {
                 q.Doing = "패주";
-                var back = s.Route[0];
-                MoveTo(q, back.x, back.z, dt, 0.5f);
+                MoveTo(q, q.SpawnX, q.SpawnZ, dt, 0.5f);
                 if (Time >= q.RegroupAt) { q.Routed = false; q.Waypoint = 0; AddLog($"{q.Name}가 전열을 가다듬고 다시 온다"); }
                 return;
             }
-            // 길목의 아군이 가까우면 그쪽으로 (부딪히기)
+            // 가까운 아군이 있으면 그쪽으로 (부딪히기)
             MapSquad near = null;
             float nd = 2.8f;
             foreach (var a in Squads)
@@ -423,19 +482,19 @@ namespace Talehold.View.BattleProto.Trial
             }
             if (near != null) { q.Doing = "돌격"; MoveTo(q, near.X, near.Z, dt, 0f); return; }
 
-            if (q.Waypoint < s.Route.Count - 1)
+            if (q.Waypoint < q.Route.Count)
             {
-                var p = s.Route[q.Waypoint];
+                var p = q.Route[q.Waypoint];
                 q.Doing = "행군";
                 if (MoveTo(q, p.x, p.z, dt, 0.4f)) q.Waypoint++;
                 return;
             }
             float siege = q.Members.Count(m => !m.Out) * CCfg.SiegeDps * (1f + CCfg.LevelDps * (Level - 1));
-            if (!s.Breached)
+            if (!q.Air && !s.Breached)
             {
-                if (MoveTo(q, s.WallX + s.OutX * 0.9f, s.WallZ + s.OutZ * 0.9f, dt, 0.3f))
+                if (MoveTo(q, q.AttackX, q.AttackZ, dt, 0.3f))
                 {
-                    q.Doing = s.IsGate ? "성문 공격" : "성벽 공격";
+                    q.Doing = s.IsGate && q.Entry?.Id == s.Front.Approach ? "성문 공격" : "성벽 공격";
                     s.WallHp -= siege * dt;
                     if (s.WallHp <= 0f)
                     {
@@ -453,6 +512,67 @@ namespace Talehold.View.BattleProto.Trial
                 KeepHp = Math.Max(0f, KeepHp - siege * dt);
             }
             else q.Doing = "성 안으로";
+        }
+
+        CampaignEntryDef PickEntry(List<CampaignEntryDef> entries)
+        {
+            float total = entries.Sum(e => e.Weight);
+            float r = (float)_rng.NextDouble() * total;
+            foreach (var e in entries) { r -= e.Weight; if (r < 0f) return e; }
+            return entries[entries.Count - 1];
+        }
+
+        static (float x, float z) Dir(CampaignEntryDef e)
+        {
+            float l = (float)Math.Sqrt(e.DirX * e.DirX + e.DirY * e.DirY);
+            return l < 1e-4f ? (0f, -1f) : (e.DirX / l, e.DirY / l);
+        }
+
+        /// <summary>중심에서 그 방향으로 성벽(사각형)에 닿는 거리.</summary>
+        float ToWall(float dx, float dz) => Math.Min(Math.Abs(dx) < 1e-4f ? float.MaxValue : HalfX / Math.Abs(dx), Math.Abs(dz) < 1e-4f ? float.MaxValue : HalfZ / Math.Abs(dz));
+
+        /// <summary>그 방향과 가장 가까운 방면(성벽): 대각선이면 모서리를 끼는 두 방면 중 ID가 빠른 쪽.</summary>
+        int SectorFor(CampaignEntryDef e)
+        {
+            var (dx, dz) = Dir(e);
+            int best = 0;
+            float bestDot = float.MinValue;
+            foreach (var s in Sectors)
+            {
+                float ol = Math.Max(1e-4f, (float)Math.Sqrt(s.OutX * s.OutX + s.OutZ * s.OutZ));
+                float dot = (dx * s.OutX + dz * s.OutZ) / ol;
+                if (dot > bestDot + 1e-4f) { bestDot = dot; best = s.Index; }
+            }
+            return best;
+        }
+
+        /// <summary>나타날 자리·거칠 점·성벽을 칠 자리. 땅: 성벽 밖 distance칸 → 성벽 앞 2.5칸 → 성벽 바로 앞. 공중: 성벽 안쪽에 떨어져 곧장 성채로.</summary>
+        void PlaceEnemy(MapSquad q, CampaignEntryDef e)
+        {
+            q.Entry = e;
+            q.Air = e.Kind == "air";
+            q.Route.Clear();
+            if (q.Air)
+            {
+                var g = CCfg.Entries.Where(x => x.Kind != "air").ToList();
+                (float x, float z) d = g.Count > 0 ? Dir(g[_rng.NextInt(g.Count)]) : (0f, -1f);
+                float t = ToWall(d.x, d.z) - Math.Max(2f, e.Distance);
+                q.SpawnX = KeepX + d.x * t;
+                q.SpawnZ = KeepZ + d.z * t;
+                q.Sector = NearestSector(q.SpawnX, q.SpawnZ);
+            }
+            else
+            {
+                var (dx, dz) = Dir(e);
+                float t = ToWall(dx, dz);
+                q.SpawnX = KeepX + dx * (t + e.Distance);
+                q.SpawnZ = KeepZ + dz * (t + e.Distance);
+                q.Route.Add((KeepX + dx * (t + 2.5f), KeepZ + dz * (t + 2.5f)));
+                q.AttackX = KeepX + dx * (t + 0.9f);
+                q.AttackZ = KeepZ + dz * (t + 0.9f);
+            }
+            q.X = q.PrevX = q.SpawnX;
+            q.Z = q.PrevZ = q.SpawnZ;
         }
 
         /// <summary>목표 쪽으로 한 걸음. 도착(within 안)이면 참.</summary>
@@ -510,7 +630,7 @@ namespace Talehold.View.BattleProto.Trial
             ally.X = e.X - dx / l * 0.55f; ally.Z = e.Z - dz / l * 0.55f;
             enemy.X = e.X + dx / l * 0.55f; enemy.Z = e.Z + dz / l * 0.55f;
 
-            var sim = new TrialSim(Cfg, _seed * 31UL + (ulong)e.Id * 7919UL + 17UL, Level, 1, Array.Empty<string>()) { FixedWeather = Weather, NoSpawnEvents = true };
+            var sim = new TrialSim(Cfg, _seed * 31UL + (ulong)e.Id * 7919UL + 17UL, Level, 1, Array.Empty<string>()) { FixedWeather = Weather, NoSpawnEvents = true, NoOmen = true };
             var aq = sim.AddSquad(0);
             foreach (var m in ally.Members.Where(m => !m.Out && m.Class != null))
             {
@@ -527,6 +647,12 @@ namespace Talehold.View.BattleProto.Trial
                 e.ByUnit[u.Id] = m;
             }
             sim.Begin();
+            if (Omen != null)
+            {
+                SealOmen();
+                sim.Commit();
+                sim.ApplyEffects(Omen.Effects, "운명");
+            }
             e.Sim = sim;
             ally.Engagement = enemy.Engagement = e;
             ally.Doing = enemy.Doing = "교전";

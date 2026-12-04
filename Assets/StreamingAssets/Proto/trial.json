@@ -69,8 +69,253 @@
   "incidentInterval": 14.0,
   "incidentChance": 0.55,
   "incidentMax": 3,
+  "incidentPausesBattle": false,
+  "incidentDecisionSeconds": 12.0,
   "wheelEdgeShare": 0.5,
   "gamblerWheel": 1.0,
+  "slotShare": 0.5,
+  "omenDrawCount": 3,
+  "diceCount": 2,
+  "diceSides": 6,
+  "gamblerExtraDice": 1,
+  "cutInEnabled": true,
+  "skillNames": {
+    "volley": "일제 사격",
+    "volley_mage": "화염구",
+    "heal": "치유의 손길",
+    "summon": "망자 소환",
+    "hymn": "전장의 찬가",
+    "bomb": "화약 폭탄",
+    "aegis": "수호의 방벽",
+    "entangle": "덩굴 속박",
+    "charge": "돌격 창",
+    "charge_dragon": "용의 숨결",
+    "taunt": "도발",
+    "cleave": "회전 베기",
+    "dive": "급강하",
+    "ambush": "기습"
+  },
+  "cutInGap": 10.0,
+  "ultimateEvery": 3,
+  "cutInSlowMo": 0.0,
+  "cutInSeconds": 2.6,
+  "omenCards": [
+    {
+      "id": "dawn_march",
+      "name": "새벽의 진군",
+      "description": "해 뜨기 전에 진을 쳤다. 첫 돌격이 날카롭다.",
+      "tone": "good",
+      "weight": 1.0,
+      "effects": [
+        {
+          "target": "ally",
+          "kind": "atk",
+          "power": 0.15,
+          "seconds": 20.0
+        }
+      ]
+    },
+    {
+      "id": "blessed_shield",
+      "name": "축복받은 방패",
+      "description": "사제가 밤새 방패에 기도를 새겼다.",
+      "tone": "good",
+      "weight": 1.0,
+      "effects": [
+        {
+          "target": "ally",
+          "kind": "taken",
+          "power": -0.2,
+          "seconds": 25.0
+        }
+      ]
+    },
+    {
+      "id": "supply_cart",
+      "name": "보급 마차",
+      "description": "늦게 도착한 마차에 약초와 빵이 가득하다.",
+      "tone": "good",
+      "weight": 1.0,
+      "effects": [
+        {
+          "target": "ally",
+          "kind": "heal",
+          "power": 0.25,
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": "first_strike",
+      "name": "선제 기습",
+      "description": "정찰대가 적 진영에 불화살을 먼저 날렸다.",
+      "tone": "good",
+      "weight": 0.9,
+      "effects": [
+        {
+          "target": "enemy",
+          "kind": "hurt",
+          "power": 0.1,
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": "crows",
+      "name": "까마귀 떼",
+      "description": "까마귀가 진영 위를 맴돈다. 불길하다.",
+      "tone": "bad",
+      "weight": 0.7,
+      "effects": [
+        {
+          "target": "ally",
+          "kind": "morale",
+          "power": -15.0,
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": "cursed_blades",
+      "name": "저주받은 칼날",
+      "description": "적의 칼날이 검게 빛난다.",
+      "tone": "bad",
+      "weight": 0.7,
+      "effects": [
+        {
+          "target": "enemy",
+          "kind": "atk",
+          "power": 0.15,
+          "seconds": 20.0
+        }
+      ]
+    },
+    {
+      "id": "dust_storm",
+      "name": "흙먼지 폭풍",
+      "description": "모래바람이 양쪽 모두를 덮친다.",
+      "tone": "mixed",
+      "weight": 0.8,
+      "effects": [
+        {
+          "target": "enemy",
+          "kind": "stun",
+          "power": 1.5,
+          "seconds": 0.0
+        },
+        {
+          "target": "ally",
+          "kind": "atk",
+          "power": -0.1,
+          "seconds": 10.0
+        }
+      ]
+    },
+    {
+      "id": "war_drums",
+      "name": "전쟁의 북소리",
+      "description": "양쪽 진영에서 북소리가 울린다.",
+      "tone": "mixed",
+      "weight": 0.8,
+      "effects": [
+        {
+          "target": "ally",
+          "kind": "morale",
+          "power": 20.0,
+          "seconds": 0.0
+        },
+        {
+          "target": "enemy",
+          "kind": "morale",
+          "power": 10.0,
+          "seconds": 0.0
+        }
+      ]
+    }
+  ],
+  "diceBands": [
+    {
+      "min": 2,
+      "max": 3,
+      "name": "대흉",
+      "description": "발이 얼어붙는다.",
+      "effects": [
+        {
+          "target": "ally",
+          "kind": "morale",
+          "power": -20.0,
+          "seconds": 0.0
+        },
+        {
+          "target": "ally",
+          "kind": "atk",
+          "power": -0.1,
+          "seconds": 15.0
+        }
+      ]
+    },
+    {
+      "min": 4,
+      "max": 5,
+      "name": "흉",
+      "description": "어딘가 기운이 없다.",
+      "effects": [
+        {
+          "target": "ally",
+          "kind": "morale",
+          "power": -10.0,
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "min": 6,
+      "max": 8,
+      "name": "평",
+      "description": "평소와 같다.",
+      "effects": []
+    },
+    {
+      "min": 9,
+      "max": 10,
+      "name": "길",
+      "description": "기세가 오른다!",
+      "effects": [
+        {
+          "target": "ally",
+          "kind": "morale",
+          "power": 10.0,
+          "seconds": 0.0
+        },
+        {
+          "target": "ally",
+          "kind": "atk",
+          "power": 0.08,
+          "seconds": 15.0
+        }
+      ]
+    },
+    {
+      "min": 11,
+      "max": 12,
+      "name": "대길",
+      "description": "하늘이 돕는다!",
+      "effects": [
+        {
+          "target": "ally",
+          "kind": "atk",
+          "power": 0.15,
+          "seconds": 20.0
+        },
+        {
+          "target": "ally",
+          "kind": "heal",
+          "power": 0.1,
+          "seconds": 0.0
+        }
+      ]
+    }
+  ],
   "squadsByLevel": [
     2,
     3,
@@ -1119,6 +1364,95 @@
         "잠깐, 한 번 더!",
         "행운의 여신이여, 한 번만 더!"
       ]
+    },
+    {
+      "trigger": "omen_good",
+      "only": null,
+      "lines": [
+        "좋은 징조다!",
+        "오늘은 운이 따른다."
+      ]
+    },
+    {
+      "trigger": "omen_bad",
+      "only": null,
+      "lines": [
+        "불길한데…",
+        "기분 탓이겠지…"
+      ]
+    },
+    {
+      "trigger": "cutin",
+      "only": null,
+      "lines": [
+        "지금이다!",
+        "여기서 끝낸다!",
+        "내 차례다!"
+      ]
+    },
+    {
+      "trigger": "cutin_volley",
+      "only": null,
+      "lines": [
+        "한 발도 놓치지 않는다!",
+        "쏴라, 쏴!"
+      ]
+    },
+    {
+      "trigger": "cutin_heal",
+      "only": null,
+      "lines": [
+        "아직 쓰러지면 안 돼!",
+        "버텨, 내가 있잖아!"
+      ]
+    },
+    {
+      "trigger": "cutin_summon",
+      "only": null,
+      "lines": [
+        "일어나라, 망자들이여!",
+        "내 부름에 답하라!"
+      ]
+    },
+    {
+      "trigger": "cutin_hymn",
+      "only": null,
+      "lines": [
+        "모두 노래를 들어라!",
+        "목소리를 높여라!"
+      ]
+    },
+    {
+      "trigger": "cutin_bomb",
+      "only": null,
+      "lines": [
+        "다들 엎드려!",
+        "불꽃놀이 시간이다!"
+      ]
+    },
+    {
+      "trigger": "cutin_aegis",
+      "only": null,
+      "lines": [
+        "내 뒤로 숨어!",
+        "아무도 지나가지 못한다!"
+      ]
+    },
+    {
+      "trigger": "cutin_entangle",
+      "only": null,
+      "lines": [
+        "땅이여, 붙잡아라!",
+        "움직이지 마!"
+      ]
+    },
+    {
+      "trigger": "cutin_charge",
+      "only": null,
+      "lines": [
+        "길을 열어라!",
+        "돌격—!"
+      ]
     }
   ],
   "strategies": [
@@ -1221,6 +1555,7 @@
   ],
   "incidents": [
     {
+      "device": null,
       "id": "arrows",
       "name": "매복 화살비",
       "description": "숲에서 화살이 비처럼 쏟아진다!",
@@ -1249,6 +1584,7 @@
       }
     },
     {
+      "device": null,
       "id": "reinforce",
       "name": "적 증원",
       "description": "북소리와 함께 적 증원이 언덕을 넘어온다!",
@@ -1276,6 +1612,7 @@
       }
     },
     {
+      "device": null,
       "id": "desertion",
       "name": "탈영 조짐",
       "description": "겁에 질린 병사들이 자꾸 뒤를 돌아본다…",
@@ -1302,6 +1639,7 @@
       }
     },
     {
+      "device": null,
       "id": "miasma",
       "name": "독 안개",
       "description": "늪에서 보랏빛 독기가 피어오른다.",
@@ -1328,6 +1666,7 @@
       }
     },
     {
+      "device": null,
       "id": "fire",
       "name": "화공",
       "description": "적이 기름 항아리를 던져 불을 질렀다!",
@@ -1355,6 +1694,7 @@
       }
     },
     {
+      "device": null,
       "id": "champion",
       "name": "적 용사의 일기토",
       "description": "적 용사가 앞으로 나와 결투를 청한다!",

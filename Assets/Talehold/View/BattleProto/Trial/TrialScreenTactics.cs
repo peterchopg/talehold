@@ -14,10 +14,10 @@ namespace Talehold.View.BattleProto.Trial
     /// </summary>
     public sealed partial class TrialScreen
     {
-        enum Phase { Strategy, Prelude, Fight }
+        enum Phase { Strategy, Omen, Prelude, Fight }
 
         static readonly Color AllyName = new Color(0.25f, 0.42f, 0.72f), EnemyName = new Color(0.7f, 0.2f, 0.16f), Narrator = new Color(0.55f, 0.42f, 0.15f);
-        static readonly Dictionary<string, Color> SlotColors = new Dictionary<string, Color>
+        internal static readonly Dictionary<string, Color> SlotColors = new Dictionary<string, Color>
         {
             { "great", new Color(0.95f, 0.78f, 0.25f) }, { "success", new Color(0.45f, 0.72f, 0.4f) }, { "partial", new Color(0.85f, 0.8f, 0.45f) },
             { "fail", new Color(0.88f, 0.48f, 0.3f) }, { "disaster", new Color(0.55f, 0.16f, 0.14f) },
@@ -34,6 +34,9 @@ namespace Talehold.View.BattleProto.Trial
         bool _autoWheel;
         bool _wheelBusy;
         TrialIncident _shownIncident;
+        Text _incidentTimer;
+        System.Action _incidentSpin;
+        bool _incidentAutoSpun;
 
         bool Cinematic => _sim != null && _phase != Phase.Fight;
         bool IncidentOpen => _incidentView != null;
@@ -100,8 +103,19 @@ namespace Talehold.View.BattleProto.Trial
                     chosen != null ? chosen.Description : "고르지 않으면 지구전으로 싸운다.");
                 d.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
-            Btn(inner, "Go", "작전 확정 · 선전포고 ▶", new Vector2(1, 0), new Vector2(-180, 30), new Vector2(320, 54), BeginPrelude, 20);
-            Btn(inner, "Auto", "자동 (지구전)", new Vector2(1, 0), new Vector2(-420, 30), new Vector2(150, 54), BeginPrelude, 16);
+            Btn(inner, "Go", _sim.Omen != null ? "작전 확정 · 운명 판정 ▶" : "작전 확정 · 선전포고 ▶", new Vector2(1, 0), new Vector2(-180, 30), new Vector2(320, 54), BeginOmen, 20);
+            Btn(inner, "Auto", "자동 (지구전)", new Vector2(1, 0), new Vector2(-420, 30), new Vector2(150, 54), () => { _sim.Omen?.AutoResolve(); BeginPrelude(); }, 16);
+        }
+
+        // ───────────────────────── 운명 판정(카드 + 주사위) ─────────────────────────
+
+        void BeginOmen()
+        {
+            if (_sim.Omen == null || _sim.Omen.Resolved) { BeginPrelude(); return; }
+            if (_tactics != null) Destroy(_tactics.gameObject);
+            _phase = Phase.Omen;
+            var view = OmenView.Open(_root, _sim.Omen, $"시험 {_sim.TrialLevel}단계 · 뽑은 카드와 주사위 결과는 전투 시작에 바로 걸린다", BeginPrelude);
+            _tactics = (RectTransform)view.transform;
         }
 
         // ───────────────────────── 선전포고·대화 ─────────────────────────
@@ -109,6 +123,7 @@ namespace Talehold.View.BattleProto.Trial
         void BeginPrelude()
         {
             if (_tactics != null) Destroy(_tactics.gameObject);
+            _tactics = null;
             _sim.Commit();
             _phase = Phase.Prelude;
             _preludeIndex = 0;
@@ -204,7 +219,10 @@ namespace Talehold.View.BattleProto.Trial
                 if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) AdvancePrelude();
             }
             if (Cinematic) return true;
-            if (_sim.PendingIncident != null)
+            bool pauses = _cfg.IncidentPausesBattle;
+            if (IncidentOpen && _sim.Over && !_wheelBusy) CloseIncident(); // 판정 전에 전투가 끝났다
+            var pending = _sim.PendingIncident;
+            if (pending != null && !_sim.Over)
             {
                 if (_autoWheel && !IncidentOpen)
                 {
@@ -213,10 +231,27 @@ namespace Talehold.View.BattleProto.Trial
                     _sim.ApplyIncident();
                     return false;
                 }
-                if (_shownIncident != _sim.PendingIncident) ShowIncident(_sim.PendingIncident);
-                return true;
+                if (_shownIncident != pending && !_wheelBusy) ShowIncident(pending);
+                // 전투가 계속되는 동안: 정해진 시간이 지나면 화면이 대신 돌리고, 결과를 본 뒤에도 그대로 두면 받아들인다
+                if (!pauses && _shownIncident == pending && _incidentTimer != null)
+                {
+                    float left = _cfg.IncidentDecisionSeconds - (_sim.Time - pending.StartTime);
+                    if (pending.Result < 0)
+                    {
+                        _incidentTimer.text = left > 0f ? $"전투는 계속된다 · {Mathf.CeilToInt(left)}초 뒤 자동으로 {(pending.Device == "slot" ? "당긴다" : "돌린다")}" : "";
+                        if (left <= 0f && !_wheelBusy && !_incidentAutoSpun) { _incidentAutoSpun = true; _incidentSpin?.Invoke(); }
+                    }
+                    else if (!_wheelBusy)
+                    {
+                        float take = left + _cfg.IncidentDecisionSeconds * 0.5f;
+                        _incidentTimer.text = take > 0f ? $"{Mathf.CeilToInt(take)}초 뒤 그대로 받는다" : "";
+                        if (take <= 0f) CloseIncident();
+                    }
+                    else _incidentTimer.text = "";
+                }
+                return pauses;
             }
-            return IncidentOpen;
+            return pauses && IncidentOpen;
         }
 
         // ───────────────────────── 돌발 사건·룰렛 ─────────────────────────
@@ -241,81 +276,96 @@ namespace Talehold.View.BattleProto.Trial
             return _disc;
         }
 
+        // 옆 판정 창 크기: 오른쪽 위 판정 기록 자리에 잠깐 겹쳐 뜬다(전투 화면 가운데는 가리지 않는다)
+        const float SideW = 460f, SideH = 700f, WheelD = 280f;
+
         void ShowIncident(TrialIncident inc)
         {
             _shownIncident = inc;
             _wheelBusy = false;
+            _incidentAutoSpun = false;
             if (_incidentView != null) Destroy(_incidentView.gameObject);
-            _incidentView = UiKit.Rect("Incident", _root);
-            _incidentView.Fill();
-            var dim = UiKit.Image(_incidentView, "Dim", null, new Color(0.05f, 0.03f, 0.02f, 0.55f), false);
-            dim.raycastTarget = true;
-            dim.rectTransform.Fill();
-            var panel = UiKit.Panel(_incidentView, "Panel");
-            panel.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(1280f, 800f));
-            var inner = UiKit.Inner(panel);
-            Label(inner, "Title", 40, EnemyName, FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(40, -44), new Vector2(1100, 56), $"돌발 사건! {inc.Def.Name}");
-            Label(inner, "Where", 20, UiTheme.InkMuted, FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(40, -96), new Vector2(1100, 30),
-                $"{inc.Where} · {inc.Def.Description}");
-            Label(inner, "Stake", 17, UiTheme.Ink, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(40, -128), new Vector2(1180, 28),
-                $"막지 못하면: {inc.Def.BadText}   ·   대성공이면: {inc.Def.GoodText}");
+            SetCardsPanel(false);
+            _incidentView = UiKit.Panel(_root, "Incident");
+            _incidentView.Place(new Vector2(1f, 1f), new Vector2(-20f, -110f), new Vector2(SideW, SideH));
+            var inner = UiKit.Inner(_incidentView);
+            const float W = SideW - 40f;
+            var title = Label(inner, "Title", 24, EnemyName, FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(16, -24), new Vector2(W, 34), $"돌발 사건! {inc.Def.Name}");
+            title.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var where = Label(inner, "Where", 14, UiTheme.InkMuted, FontStyle.Bold, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(16, -48), new Vector2(W, 40), $"{inc.Where} · {inc.Def.Description}");
+            where.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var stake = Label(inner, "Stake", 13, UiTheme.Ink, FontStyle.Normal, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(16, -88), new Vector2(W, 36),
+                $"막지 못하면: {inc.Def.BadText}  ·  대성공: {inc.Def.GoodText}");
+            stake.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            // 룰렛 바퀴
+            bool slot = inc.Device == "slot";
+            float total = inc.Total;
+            RectTransform wheel = null;
+            Text[][] reels = null;
+            if (slot) reels = BuildSlotMachine(inner, inc);
+            else wheel = BuildWheel(inner, inc);
+
+            // 판정 근거(짧게)와 막아낼 확률
+            float good = inc.Slots.Where(s => s.Outcome.BadScale <= 0f).Sum(s => s.Weight) / total;
+            var why = string.Join(" · ", inc.Reasons.Take(4).Select(r => r.label));
+            var odds = Label(inner, "Odds", 15, UiTheme.Ink, FontStyle.Bold, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(16, slot ? -492 : -440), new Vector2(W, 44),
+                $"막아낼 확률 {Mathf.RoundToInt(good * 100)}%" + (why.Length > 0 ? $"  ({why}{(inc.Reasons.Count > 4 ? " …" : "")})" : "  (도움 없음)"));
+            odds.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            var result = Label(inner, "Result", 19, UiTheme.Ink, FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(16, 104), new Vector2(W, 56), "");
+            result.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _incidentTimer = Label(inner, "Timer", 13, UiTheme.InkMuted, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(16, 70), new Vector2(W, 22), "");
+            var buttons = UiKit.Rect("Buttons", inner);
+            buttons.Fill();
+            System.Func<IEnumerator> spin = () => slot ? SpinSlots(inc, reels, result, buttons) : SpinWheel(inc, wheel, result, buttons);
+            _incidentSpin = () => { if (!_wheelBusy) StartCoroutine(spin()); };
+            Btn(buttons, "Spin", slot ? "레버 당기기!" : "룰렛 돌리기!", new Vector2(1, 0), new Vector2(-16, 14), new Vector2(220, 52), _incidentSpin, 20);
+            Btn(buttons, "AutoWheel", _autoWheel ? "자동 끄기" : "앞으로 자동", new Vector2(0, 0), new Vector2(16, 14), new Vector2(170, 52), () => { _autoWheel = !_autoWheel; _incidentSpin(); }, 15);
+        }
+
+        RectTransform BuildWheel(Transform inner, TrialIncident inc)
+        {
             var holder = UiKit.Rect("WheelHolder", inner);
-            holder.Place(new Vector2(0, 1), new Vector2(60, -170), new Vector2(520, 520));
+            holder.Place(new Vector2(0.5f, 1), new Vector2(0, -136 - WheelD * 0.5f), new Vector2(WheelD + 20f, WheelD + 20f));
             var wheel = UiKit.Rect("Wheel", holder);
             wheel.anchorMin = wheel.anchorMax = wheel.pivot = new Vector2(0.5f, 0.5f);
-            wheel.sizeDelta = new Vector2(500f, 500f);
+            wheel.sizeDelta = new Vector2(WheelD, WheelD);
             wheel.anchoredPosition = Vector2.zero;
             var rim = UiKit.Image(wheel, "Rim", Disc(), new Color(0.25f, 0.18f, 0.1f), false);
             rim.rectTransform.anchorMin = rim.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            rim.rectTransform.sizeDelta = new Vector2(500f, 500f);
+            rim.rectTransform.sizeDelta = new Vector2(WheelD, WheelD);
             float total = inc.Total, start = 0f;
-            foreach (var slot in inc.Slots)
+            foreach (var sl in inc.Slots)
             {
-                float frac = slot.Weight / total;
-                var seg = UiKit.Image(wheel, "Seg " + slot.Outcome.Id, Disc(), SlotColors.TryGetValue(slot.Outcome.Id, out var c) ? c : Color.gray, false);
+                float frac = sl.Weight / total;
+                var seg = UiKit.Image(wheel, "Seg " + sl.Outcome.Id, Disc(), SlotColors.TryGetValue(sl.Outcome.Id, out var c) ? c : Color.gray, false);
                 seg.type = Image.Type.Filled;
                 seg.fillMethod = Image.FillMethod.Radial360;
                 seg.fillOrigin = (int)Image.Origin360.Top;
                 seg.fillClockwise = true;
                 seg.fillAmount = Mathf.Max(0.002f, frac - 0.004f);
                 seg.rectTransform.anchorMin = seg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                seg.rectTransform.sizeDelta = new Vector2(476f, 476f);
+                seg.rectTransform.sizeDelta = new Vector2(WheelD - 14f, WheelD - 14f);
                 seg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -start * 360f);
                 float mid = (start + frac * 0.5f) * 2f * Mathf.PI;
-                var lbl = Label(wheel, "L " + slot.Outcome.Id, frac < 0.08f ? 14 : 18, slot.Outcome.Id == "disaster" ? Color.white : UiTheme.Ink, FontStyle.Bold, TextAnchor.MiddleCenter,
-                    new Vector2(0.5f, 0.5f), new Vector2(Mathf.Sin(mid) * 160f, Mathf.Cos(mid) * 160f), new Vector2(150f, 50f), $"{slot.Outcome.Name}\n{Mathf.RoundToInt(frac * 100)}%");
+                var lbl = Label(wheel, "L " + sl.Outcome.Id, frac < 0.08f ? 11 : 13, sl.Outcome.Id == "disaster" ? Color.white : UiTheme.Ink, FontStyle.Bold, TextAnchor.MiddleCenter,
+                    new Vector2(0.5f, 0.5f), new Vector2(Mathf.Sin(mid) * WheelD * 0.32f, Mathf.Cos(mid) * WheelD * 0.32f), new Vector2(100f, 36f), $"{sl.Outcome.Name}\n{Mathf.RoundToInt(frac * 100)}%");
                 lbl.horizontalOverflow = HorizontalWrapMode.Overflow;
                 start += frac;
             }
             var hub = UiKit.Image(wheel, "Hub", Disc(), new Color(0.3f, 0.22f, 0.12f), false);
             hub.rectTransform.anchorMin = hub.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            hub.rectTransform.sizeDelta = new Vector2(60f, 60f);
-            var pointer = Label(holder, "Pointer", 54, new Color(0.15f, 0.1f, 0.06f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, 22f), new Vector2(80f, 60f), "▼");
+            hub.rectTransform.sizeDelta = new Vector2(36f, 36f);
+            var pointer = Label(holder, "Pointer", 36, new Color(0.15f, 0.1f, 0.06f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, 10f), new Vector2(60f, 40f), "▼");
             pointer.horizontalOverflow = HorizontalWrapMode.Overflow;
+            return wheel;
+        }
 
-            // 판정 근거
-            float y = -176f;
-            Label(inner, "WhyTitle", 22, UiTheme.Ink, FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(640, y), new Vector2(600, 30), "방어 판정 근거 (직업 · 특성 · 시설 · 날씨 · 전략)");
-            y -= 36f;
-            if (inc.Reasons.Count == 0) { Label(inner, "None", 17, UiTheme.InkMuted, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(660, y), new Vector2(580, 26), "도움이 되는 것이 없다 — 기본 확률"); y -= 28f; }
-            foreach (var r in inc.Reasons.Take(10))
-            {
-                bool good = r.value.StartsWith("방어") || r.value.StartsWith("나쁜") || r.value.StartsWith("대성공");
-                Label(inner, "R", 17, good ? new Color(0.2f, 0.45f, 0.2f) : new Color(0.6f, 0.22f, 0.15f), FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(660, y), new Vector2(580, 26), $"{r.label}: {r.value}");
-                y -= 28f;
-            }
-            y -= 8f;
-            float good2 = inc.Slots.Where(s => s.Outcome.BadScale <= 0f).Sum(s => s.Weight) / total;
-            Label(inner, "Odds", 20, UiTheme.Ink, FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(660, y), new Vector2(580, 30), $"막아낼 확률 {Mathf.RoundToInt(good2 * 100)}%");
-
-            var result = Label(inner, "Result", 30, UiTheme.Ink, FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(640, 150), new Vector2(600, 90), "");
-            result.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var buttons = UiKit.Rect("Buttons", inner);
-            buttons.Fill();
-            Btn(buttons, "Spin", "룰렛 돌리기!", new Vector2(1, 0), new Vector2(-40, 40), new Vector2(300, 66), () => { if (!_wheelBusy) StartCoroutine(SpinWheel(inc, wheel, result, buttons)); }, 24);
-            Btn(buttons, "AutoWheel", _autoWheel ? "자동 룰렛 끄기" : "앞으로 자동", new Vector2(1, 0), new Vector2(-360, 40), new Vector2(200, 66), () => { _autoWheel = !_autoWheel; if (!_wheelBusy) StartCoroutine(SpinWheel(inc, wheel, result, buttons)); }, 16);
+        /// <summary>오른쪽 위 판정 기록 창: 돌발 사건 창이 떠 있는 동안 숨긴다.</summary>
+        void SetCardsPanel(bool on)
+        {
+            var cards = _battleUi != null ? _battleUi.Find("Cards") : null;
+            if (cards != null) cards.gameObject.SetActive(on);
         }
 
         IEnumerator SpinWheel(TrialIncident inc, RectTransform wheel, Text result, RectTransform buttons)
@@ -340,17 +390,31 @@ namespace Talehold.View.BattleProto.Trial
                 yield return null;
             }
             wheel.localRotation = Quaternion.Euler(0f, 0f, to);
+            yield return AfterSpin(inc, result, buttons, () => SpinWheel(inc, wheel, result, buttons));
+        }
+
+        /// <summary>판정 결과가 전선에 주는 일 한 줄.</summary>
+        internal static string EffectText(TrialIncident inc)
+        {
             var o = inc.Outcome;
-            string effect = o.BadScale > 0f ? inc.Def.BadText + (o.BadScale < 1f ? " (절반)" : o.BadScale > 1f ? " (더 크게!)" : "") : o.GoodScale > 0f ? inc.Def.GoodText : "피해 없이 막아냈다";
+            if (o == null) return "";
+            return o.BadScale > 0f ? inc.Def.BadText + (o.BadScale < 1f ? " (절반)" : o.BadScale > 1f ? " (더 크게!)" : "") : o.GoodScale > 0f ? inc.Def.GoodText : "피해 없이 막아냈다";
+        }
+
+        /// <summary>룰렛·슬롯 공통: 결과 글, 행운아 다시 돌리기, 계속 버튼.</summary>
+        IEnumerator AfterSpin(TrialIncident inc, Text result, RectTransform buttons, System.Func<IEnumerator> again)
+        {
+            var o = inc.Outcome;
+            string effect = EffectText(inc);
             result.text = $"{o.Name}!\n{effect}";
             result.color = o.BadScale > 0f ? new Color(0.6f, 0.2f, 0.15f) : new Color(0.2f, 0.48f, 0.2f);
             if (o.Id == "great" || o.Id == "disaster") _flashUntil = Time.unscaledTime + 0.3f;
             yield return new WaitForSecondsRealtime(0.35f);
             if (_sim.CanReroll)
             {
-                Btn(buttons, "Reroll", $"{inc.Lucky.Name}의 행운: 다시 돌리기", new Vector2(1, 0), new Vector2(-360, 40), new Vector2(330, 66), () => StartCoroutine(SpinWheel(inc, wheel, result, buttons)), 18);
+                Btn(buttons, "Reroll", $"{inc.Lucky.Name}의 행운: 다시 {(inc.Device == "slot" ? "당기기" : "돌리기")}", new Vector2(1, 0), new Vector2(-360, 40), new Vector2(330, 66), () => StartCoroutine(again()), 18);
                 Btn(buttons, "Take", "그대로 받기", new Vector2(1, 0), new Vector2(-40, 40), new Vector2(220, 66), CloseIncident, 20);
-                if (_autoWheel) { yield return new WaitForSecondsRealtime(0.6f); StartCoroutine(SpinWheel(inc, wheel, result, buttons)); yield break; }
+                if (_autoWheel) { yield return new WaitForSecondsRealtime(0.6f); StartCoroutine(again()); yield break; }
             }
             else
             {
@@ -360,11 +424,156 @@ namespace Talehold.View.BattleProto.Trial
             _wheelBusy = false;
         }
 
+        // ───────────────────────── 슬롯머신 ─────────────────────────
+
+        internal static readonly string[] SlotSymbols = { "별", "검", "방패", "약초", "해골" };
+        internal static readonly Color[] SlotSymbolColors =
+        {
+            new Color(0.85f, 0.62f, 0.08f), new Color(0.3f, 0.42f, 0.62f), new Color(0.5f, 0.33f, 0.16f), new Color(0.25f, 0.55f, 0.25f), new Color(0.35f, 0.3f, 0.32f),
+        };
+        const float ReelW = 112f, SymbolH = 72f;
+        const int Star = 0, Sword = 1, Shield = 2, Herb = 3, Skull = 4;
+
+        /// <summary>판정 결과 → 세 릴의 그림. 확률은 룰렛과 같고(TrialSim.Spin), 그림만 결과에 맞춰 고른다. Spot으로 모양을 섞는다.</summary>
+        internal static int[] SlotCombo(TrialIncident inc)
+        {
+            int v = Mathf.Clamp(Mathf.FloorToInt(inc.Spot * 1000f), 0, 999);
+            int pos = v % 3; // 다른 그림이 들어갈 자리
+            int[] Pair(int same, int odd) { var r = new[] { same, same, same }; r[pos] = odd; return r; }
+            switch (inc.Outcome?.Id)
+            {
+                case "great": return new[] { Star, Star, Star };
+                case "success": { int same = v % 2 == 0 ? Sword : Shield; return Pair(same, (v / 7) % 2 == 0 ? Herb : (same == Sword ? Shield : Sword)); }
+                case "fail": return Pair(Skull, new[] { Sword, Shield, Herb }[(v / 7) % 3]);
+                case "disaster": return new[] { Skull, Skull, Skull };
+                default: // 부분 성공: 모두 다른 그림, 해골 없이
+                {
+                    var pool = new System.Collections.Generic.List<int> { Star, Sword, Shield, Herb };
+                    var r = new int[3];
+                    for (int i = 0; i < 3; i++) { int k = (v / (i * 5 + 1)) % pool.Count; r[i] = pool[k]; pool.RemoveAt(k); }
+                    return r;
+                }
+            }
+        }
+
+        static string ComboText(string outcomeId)
+        {
+            switch (outcomeId)
+            {
+                case "great": return "별 별 별";
+                case "success": return "검·방패 둘";
+                case "fail": return "해골 둘";
+                case "disaster": return "해골 셋";
+                default: return "모두 다름";
+            }
+        }
+
+        Text[][] BuildSlotMachine(Transform inner, TrialIncident inc)
+        {
+            const float MW = 3 * ReelW + 60f; // 기계 폭
+            var holder = UiKit.Rect("SlotHolder", inner);
+            holder.Place(new Vector2(0.5f, 1), new Vector2(0, -136 - 170f), new Vector2(MW, 340f));
+            var body = UiKit.Image(holder, "Body", null, new Color(0.42f, 0.16f, 0.12f), false);
+            body.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0f, -115f), new Vector2(MW, 230f));
+            var top = UiKit.Image(holder, "Top", null, new Color(0.82f, 0.62f, 0.22f), false);
+            top.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(MW, 36f));
+            Label(holder, "Brand", 18, new Color(0.3f, 0.12f, 0.08f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(MW, 34f), "운명의 슬롯");
+            var window = UiKit.Image(holder, "Window", null, new Color(0.15f, 0.08f, 0.05f), false);
+            window.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(3 * ReelW + 36f, SymbolH * 2.2f + 14f));
+            var reels = new Text[3][];
+            for (int r = 0; r < 3; r++)
+            {
+                var reel = UiKit.Rect("Reel" + r, window.transform);
+                reel.Place(new Vector2(0.5f, 0.5f), new Vector2((r - 1) * (ReelW + 8f), 0f), new Vector2(ReelW, SymbolH * 2.2f));
+                var bg = UiKit.Image(reel, "Bg", null, new Color(0.98f, 0.95f, 0.88f), false);
+                bg.rectTransform.Fill();
+                reel.gameObject.AddComponent<RectMask2D>();
+                reels[r] = new Text[3];
+                for (int k = 0; k < 3; k++)
+                {
+                    int sym = (r * 2 + k) % SlotSymbols.Length;
+                    reels[r][k] = Label(reel, "S" + k, 26, SlotSymbolColors[sym], FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, (1 - k) * SymbolH), new Vector2(ReelW, SymbolH), SlotSymbols[sym]);
+                    reels[r][k].horizontalOverflow = HorizontalWrapMode.Overflow;
+                }
+            }
+            var line = UiKit.Image(window.transform, "PayLine", null, new Color(0.9f, 0.2f, 0.15f, 0.55f), false);
+            line.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(3 * ReelW + 32f, 3f));
+
+            // 배당표: 그림 조합 = 결과, 확률은 룰렛 칸과 같다
+            float total = inc.Total, y = -244f;
+            Label(holder, "PayTitle", 14, UiTheme.Ink, FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(4f, y), new Vector2(MW, 20f), "배당표");
+            foreach (var s in inc.Slots)
+            {
+                y -= 19f;
+                var t = Label(holder, "Pay " + s.Outcome.Id, 13, SlotColors.TryGetValue(s.Outcome.Id, out var c) ? Color.Lerp(c, Color.black, 0.35f) : UiTheme.Ink, FontStyle.Bold, TextAnchor.MiddleLeft,
+                    new Vector2(0, 1), new Vector2(4f, y), new Vector2(MW, 20f), $"{ComboText(s.Outcome.Id)}  →  {s.Outcome.Name}  ({Mathf.RoundToInt(s.Weight / total * 100f)}%)");
+                t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            }
+            return reels;
+        }
+
+        static void SetSymbol(Text t, int sym)
+        {
+            t.text = SlotSymbols[sym];
+            t.color = SlotSymbolColors[sym];
+        }
+
+        IEnumerator SpinSlots(TrialIncident inc, Text[][] reels, Text result, RectTransform buttons)
+        {
+            _wheelBusy = true;
+            UiKit.Clear(buttons);
+            bool again = inc.Result >= 0;
+            if (again) _sim.Reroll(); else _sim.Spin();
+            var combo = SlotCombo(inc);
+            result.text = again ? "행운아가 레버를 다시 당긴다…" : "릴이 돈다…";
+            result.color = UiTheme.InkMuted;
+            float baseDur = again ? 1.0f : 1.4f, gap = again ? 0.35f : 0.5f;
+            var offset = new float[3];
+            var head = new int[3]; // 가운데 칸의 그림 번호
+            for (int r = 0; r < 3; r++) head[r] = (r * 2 + 1) % SlotSymbols.Length;
+            var stopped = new bool[3];
+            float t = 0f;
+            while (!stopped[2])
+            {
+                float dt = Time.unscaledDeltaTime;
+                t += dt;
+                for (int r = 0; r < 3; r++)
+                {
+                    if (stopped[r]) continue;
+                    float stopAt = baseDur + r * gap;
+                    float speed = Mathf.Lerp(2400f, 900f, Mathf.Clamp01(t / stopAt));
+                    offset[r] += speed * dt;
+                    while (offset[r] >= SymbolH)
+                    {
+                        offset[r] -= SymbolH;
+                        head[r] = (head[r] + SlotSymbols.Length - 1) % SlotSymbols.Length; // 위에서 새 그림이 내려온다
+                    }
+                    if (t >= stopAt) { stopped[r] = true; offset[r] = 0f; head[r] = combo[r]; }
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int sym = (head[r] + (k - 1) + SlotSymbols.Length * 2) % SlotSymbols.Length;
+                        SetSymbol(reels[r][k], sym);
+                        reels[r][k].rectTransform.anchoredPosition = new Vector2(0f, (1 - k) * SymbolH - offset[r]);
+                    }
+                    if (stopped[r]) reels[r][1].rectTransform.localScale = Vector3.one * 1.15f;
+                }
+                yield return null;
+            }
+            yield return AfterSpin(inc, result, buttons, () =>
+            {
+                for (int r = 0; r < 3; r++) reels[r][1].rectTransform.localScale = Vector3.one;
+                return SpinSlots(inc, reels, result, buttons);
+            });
+        }
+
         void CloseIncident()
         {
-            if (_sim != null && _sim.PendingIncident != null) _sim.ApplyIncident();
+            if (_sim != null && _sim.PendingIncident != null && !_sim.Over) _sim.ApplyIncident();
             if (_incidentView != null) Destroy(_incidentView.gameObject);
             _incidentView = null;
+            _incidentTimer = null;
+            _incidentSpin = null;
+            SetCardsPanel(true);
             _shownIncident = null;
             _wheelBusy = false;
             _accumulator = 0f;
@@ -376,6 +585,9 @@ namespace Talehold.View.BattleProto.Trial
             if (_incidentView != null) Destroy(_incidentView.gameObject);
             _tactics = null;
             _incidentView = null;
+            _incidentTimer = null;
+            _incidentSpin = null;
+            SetCardsPanel(true);
             _shownIncident = null;
             _phase = Phase.Fight;
             _focusX = null;
