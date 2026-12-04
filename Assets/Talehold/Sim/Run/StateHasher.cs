@@ -236,6 +236,7 @@ namespace Talehold.Sim.Run
             foreach (var r in world.Reports.Values)
                 sb.Append("report ").Append(r.Wave).Append(' ').Append(r.Scout.Value).Append(' ').Append(r.MainApproach).Append(' ').Append(r.Size).Append('\n');
             if (world.DamagedFacilities.Count > 0) sb.Append("damaged ").Append(string.Join(",", world.DamagedFacilities)).Append('\n'); // 없으면 덤프가 그대로
+            world.StoryletLedger.AppendHash(sb); // 스토리렛 장부 (05 5.7, 08 8.5), 맨 끝에 덧붙임. 비어 있으면 덤프 그대로
             return sb.ToString();
         }
 

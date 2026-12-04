@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using Talehold.Sim.Log;
 
 namespace Talehold.Sim.Events
@@ -45,5 +47,30 @@ namespace Talehold.Sim.Events
         internal void EnqueueFact(LogEntry fact, int depth) => _facts.Enqueue((fact, depth));
 
         internal (LogEntry fact, int depth) DequeueFact() => _facts.Dequeue();
+
+        // ---------- 상태 해시 (08 8.5) ----------
+
+        /// <summary>
+        /// 상태 해시의 덤프 끝에 덧붙인다. 비어 있으면 아무것도 쓰지 않는다(덤프 그대로).
+        /// 집합·사전은 ID 순(서수 비교), 대기 사실과 장면은 처리할 순서 그대로, 장면의 배역은 이름 순.
+        /// </summary>
+        internal void AppendHash(StringBuilder sb)
+        {
+            foreach (var id in _fired.OrderBy(x => x, StringComparer.Ordinal))
+                sb.Append("storylet fired ").Append(id).Append('\n');
+            foreach (var kv in _lastFired.OrderBy(x => x.Key, StringComparer.Ordinal))
+                sb.Append("storylet last ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
+            foreach (var kv in _roleCooldown.OrderBy(x => x.Key.storylet, StringComparer.Ordinal).ThenBy(x => x.Key.character))
+                sb.Append("storylet cooldown ").Append(kv.Key.storylet).Append(' ').Append(kv.Key.character).Append(' ').Append(kv.Value).Append('\n');
+            foreach (var (fact, depth) in _facts)
+                sb.Append("storylet fact ").Append(fact.Id.Value).Append(' ').Append(depth).Append('\n');
+            foreach (var (def, roles, fact, until) in Scenes.Items)
+            {
+                sb.Append("storylet scene ").Append(def.Id).Append(' ').Append(fact.Value).Append(' ').Append(until);
+                foreach (var kv in roles.OrderBy(x => x.Key, StringComparer.Ordinal))
+                    sb.Append(' ').Append(kv.Key).Append('=').Append(kv.Value.Id.Value);
+                sb.Append('\n');
+            }
+        }
     }
 }
