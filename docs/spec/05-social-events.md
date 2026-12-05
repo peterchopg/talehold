@@ -437,7 +437,8 @@
 
 | 필드 | 뜻 |
 |------|----|
-| `trigger` | `hourly`(매 정시 후보), `onFact`(특정 사실 타입이 기록되는 즉시, 예: `FriendDied` → 장례), `scheduled`(캠페인 비트: 날짜·시각) |
+| `trigger` | `hourly`(매 정시 후보), `onFact`(특정 사실 타입이 기록되는 즉시, 예: `Death` → 장례), `scheduled`(캠페인 비트: 날짜·시각) |
+| `trigger.fact` / `trigger.facts` | onFact의 계기 사실 `subType`. `fact`는 하나, `facts`는 목록이다. 뜻은 "`fact`와 `facts`를 합친 것 가운데 하나". 시설 열림 조건의 `kind`·`kinds`(23.5)와 같은 꼴이다. 한 사실은 한 스토리렛을 한 번만 깨운다. 검증: onFact에는 둘 가운데 하나 이상이 있어야 하고, 빈 문자열과 (합친 목록 안의) 중복은 오류다. 결정(PM 2026-12-05, 사용자 승인 전) |
 | `roles` | 배역. **선언 순서대로** 묶는다. `self`는 후보 자신, 앞서 묶인 배역 이름으로 참조할 수 있다 |
 | `priority` | 배역 후보 정렬 점수(선택). 없으면 0 |
 | `conditions` | 세계 상태 조건. 모두 참이어야 한다 |
@@ -539,15 +540,38 @@ primary    := 숫자 | '문자열' | true | false | 경로 | 호출 ('.' 이름)
 - **데이터**: `storylets/` 폴더의 `*.json`(배열). 필드는 위 표와 같고, `decision`은 성주 결정(5.11 단계 8)과 함께 받는다. 문구는 사건 정의의 `text` 대신 문자열 `story.{id}`이고, 자리표시자는 배역 순서 `{0}` `{1}`…, `onFact`면 그 뒤에 계기 사실 첫 관련 캐릭터의 이름이 붙는다(7.12 조사 규칙 그대로).
 - **발생 시점**
   - `hourly`: 정시 단계(틱 7)에서 `hourly` 스토리렛이 하나라도 있으면 `Events` 스트림으로 `storylets.hourlyChance`(0.06)를 굴린다(스토리텔러가 배수를 정하기 전의 기본값). 통과하면 후보(날짜 범위·쿨다운·`once`·배역·조건을 모두 통과한 것, 데이터 순서)를 `weight`로 하나 고른다(`Events`). 한 정시에 하나.
-  - `onFact`: `trigger.fact`(사실 `subType`)가 기록되면 틱 9단계(`FactReactions`)에서 기록 순서대로 처리한다. 확률 없이 후보면 발생한다. 관련 캐릭터가 없는 사실에는 반응하지 않는다(`fact.actor`가 없으므로). 그 안에서 생긴 사실도 같은 단계에서 이어 처리하되 깊이 3까지. 계기 사실은 사건 사실의 원인(`Trigger`).
+  - `onFact`: `trigger.fact`·`trigger.facts`(사실 `subType`) 가운데 하나가 기록되면 틱 9단계(`FactReactions`)에서 기록 순서대로 처리한다. 확률 없이 후보면 발생한다. 관련 캐릭터가 없는 사실에는 반응하지 않는다(`fact.actor`가 없으므로). 그 안에서 생긴 사실도 같은 단계에서 이어 처리하되 깊이 3까지. 계기 사실은 사건 사실의 원인(`Trigger`).
   - `scheduled`: `trigger.day`·`trigger.hour` 정시에 한 번(정시 단계). 배역이 비거나 조건이 거짓이면 일어나지 않는다.
 - **배역 묶기**(위 "배역 묶기" 그대로): 후보는 `Active` 주민 중 아직 이 사건에 묶이지 않은 사람, `filter`의 `self`는 후보, 앞서 묶인 배역은 이름으로. `priority`는 숫자 식(없으면 0, 음수는 0으로). 상위 3명 중 `priority + 1` 가중치 추첨(`Events`). 배역이 없는 스토리렛도 된다.
 - **조건·filter 어휘** (`DslVocabulary.ForStorylets`): 배역 이름(과 `self`)마다 그 자체(개체)·`.stress` `.loyalty` `.mood`(숫자)·`.race` `.job` `.age`(문자열)·`.skill.{기술}`(숫자)·`.skill.{기술}.interest`(문자열, 기술 자리에 `job`을 쓰면 그 사람의 지금 직무 기술 — 직무가 없거나 직무에 기술이 없으면 0·`'none'`, 2026-11-30 CLAUDE.md 규칙 12)·`.need.{욕구}`(숫자)·`.arrears`(밀린 급여 액수)·`.wallet`(지갑, 2026-11-30)·`.fatigue` `.grievance`(숫자)·`.injured`(참/거짓, 17.8 근거 어휘)·`.stat.{능력치}`(숫자, 03 3.10)·`.fame` `.momentDays`(숫자)·`.field`(문자열)·`.capable` `.hero`(참/거짓, 명성·영웅 03 3.13), 그리고 `day`, `hour`(지금 시 0~23, 2026-11-30), `hoursToWave`(다음 웨이브까지 시간, 없으면 9999, 2026-11-30), `phase`, `fortress.cohesion` `.mood` `.support` `.tension`, `onFact`면 `fact.actor`(개체). 함수 `relation(a, b).affinity|trust|respect`, `label(a, b)`(없으면 `''`), `hoursWorkedNear(a, b)`, `has(a, '특성')`, `memory(a, '타입', b?)`, `motive(a, '동기', b?)`(강도, 04 4.15), `resource('food'|'material'|'silver')`, `daysSince('사실 subType')`(없었으면 9999).
 - **출처 → 원인 (경로 E)**: 조건과 `filter`·`priority`가 참을 만든 출처를 모아 사건 사실의 원인(`Condition`)으로 바꾼다. 장부 출처는 그 값의 부호 쪽 상위 기여자 2개, 기억 출처는 그 기억의 원인 사실. 비중은 출처 수로 똑같이 나눈다. 12.8 규칙(최대 개수)은 `EventLog`가 지킨다.
 - **발생**: 사건 사실(`LogType.Storylet`, `subType` = 스토리렛 ID, 중요도 `log.importance`, 관련 캐릭터 = 배역 순서) → 효과를 위에서부터(원인 = 사건 사실, 출처 = 스토리렛 ID) → 쿨다운 기록. `cooldownScope`가 `perRole:이름`이면 그 배역을 맡은 사람에게만 `cooldownDays` 동안 다시 묶이지 않는다.
-- **검증**: ID 중복, 트리거 종류·필드, 배역 이름 중복·`self`·`fact` 금지, `filter`·`priority`·조건 파싱과 어휘(그 시점까지 묶인 배역만), 효과 파싱과 `DslEffectCheck`, `cooldownScope`의 배역, `dayRange`, 중요도 1~5, 문자열 `story.{id}`.
+- **검증**: ID 중복, 트리거 종류·필드(onFact의 `fact`·`facts`: 하나 이상, 빈 문자열·중복 금지), 배역 이름 중복·`self`·`fact` 금지, `filter`·`priority`·조건 파싱과 어휘(그 시점까지 묶인 배역만), 효과 파싱과 `DslEffectCheck`, `cooldownScope`의 배역, `dayRange`, 중요도 1~5, 문자열 `story.{id}`.
 - 수치는 `balance.storylets`(`hourlyChance` 0.06, `bindTop` 3, `maxDepth` 3).
 - **스토리렛 장부**: 엔진이 틱을 넘어 기억하는 것(처리 대기 중인 계기 사실과 그 깊이, 스토리렛별 마지막 발생 시각, `perRole` 배역 쿨다운, 한 번이라도 발생한 스토리렛, 전투 중 미뤄 둔 이야기 장면 17.13)은 `World.StoryletLedger`에 둔다. `World`의 상태이고 상태 해시에 든다(8.5). `StoryletSystem`은 정의에서 다시 만들 수 있는 것(지켜보는 사실 종류)만 들고 있다. 동작은 옮기기 전과 같다. 결정(PM 2026-12-05, 사용자 승인 전). 해시에 든 내용이 늘어 이 변경 전에 만든 저장은 불러오지 못한다(8.8).
+
+#### 죽음의 세 갈래에 대한 반응 (2026-12-05)
+
+결정(PM 2026-12-05, 사용자 승인 전). 죽음 사실(`LogType.Death`)의 `subType`은 셋이고 모두 `Aftermath.Kill`이 남긴다(전투 담당 코드, 06 6.11). 하위 종류 이름은 문구(`log.death.*`)와 헤드리스 지표(`WoundDeaths`)가 쓰므로 그대로 두고, **읽는 쪽**이 셋을 함께 본다. 생활 쪽 반응의 기준표는 여기 한 곳이다. 04·23은 이 절을 가리킨다.
+
+| 하위 종류 | 언제 |
+|---|---|
+| `Death` | 빈사 시한이 다함 |
+| `DiedOfWounds` | 중상 경과(치료받지 못한 날마다의 판정, 치료 뒤 고비 판정, 03 3.9) |
+| `ScoutMissing` | 정찰에서 돌아오지 않음(06 6.4) |
+
+| 반응 | `Death` | `DiedOfWounds` | `ScoutMissing` | 어떻게 적나 |
+|---|---|---|---|---|
+| 애도 `mourning`(`storylets/core.json`) | 반응 | 반응 | 반응 | `trigger.facts`. 친구를 잃은 것은 같다 |
+| 장례 `funeral`(`storylets/stories1.json`) | 반응 | 반응 | **반응하지 않음** | `trigger.facts`. 돌아오지 않은 사람은 묻을 수 없다 |
+| 동기 `grief` 생김(04 4.16 v1) | 반응 | 반응 | 반응 | `motives.json` `sources`에 한 줄씩. 강도·대상 규칙은 셋이 같다 |
+| 동기 `worry` → `grief` 바뀜 | 반응 | 반응 | 반응 | `escalate`에 한 줄씩 |
+| "죽음 뒤 며칠"(`feast_proposal` 2일, `bonfire` 3일, 17.2 N6) | 반응 | 반응 | 반응 | 조건에 `daysSince('Death') >= n && daysSince('DiedOfWounds') >= n && daysSince('ScoutMissing') >= n`. 새 어휘를 만들지 않는다 |
+| 사당 `shrine` 열림(23.5) | 반응 | 반응 | 반응 | `facilities.json` `unlock`의 `kind` + `kinds`(합쳐 센다) |
+
+- 사실 하나에 하위 종류는 하나다. 그래서 한 죽음은 한 사람에게 슬픔을 한 번만 만든다.
+- 친구를 잃은 기억 `FriendDied`·목격 기억 `WitnessedDeath`는 `Kill` 안에서 셋 모두에 준다(03 3.12).
+- 수치(강도·쿨다운·중요도)는 `Death`에 쓰던 값을 그대로 쓴다.
 
 #### 효과식 문법 (W6)
 ```
@@ -772,3 +796,4 @@ W6 말풍선 정리 뒤에도 문제가 두 가지 남았다. 같은 자리에�
 | 15 | 관계 내력 + 만남의 계기(12 경로 D2) | 같은 작업장 배치로 친구가 된 쌍의 내력에 그 `AssignJob` 사실과 근무 시간이 나온다 |
 | 16 | 사연 대사 (`{shared}`, 조건 어휘) | 헤드리스에서 나온 대사의 40% 이상이 사연 조건 줄이다 |
 | 17 | 함께 먹는 자리 (5.4, `meal_talk`) + 헤드리스 친구 지표(08 8.9) | 같은 식탁에 둘이 앉으면 한 번 판정, 다른 식탁이면 판정 없음. 한 끼에 한 번(쿨다운)과 쌍의 하루 상한. 이야기가 나면 양쪽 호감·신뢰가 오르고 원인이 시설 사실을 가리킨다(없으면 원인 없음). 사이가 나쁜 쌍은 마찰이 날 수 있다. 둘의 활동은 먹는 중 그대로. `meal_talk`은 사교 행동의 추첨에 나오지 않는다. 같은 시드 두 번이 같다. 지표가 `SeatTaken`을 상호작용으로 세지 않고, 친구 비율을 날짜별로 맞게 센다. 헤드리스 기본 봇 20시드 × 30일: 10일째 친구 1명 이상 50% 이상, 30일째 75~85%, 30일째 단짝 비율이 고치기 전보다 5%p 넘게 오르지 않는다(5.4 "목표와 잰 값")<br>**30일째 친구 목표는 20시드에서 기준 미달, 200시드 측정으로 판정한다** (5.4 "목표와 잰 값"). **구현 2026-12-05**: `Sim/Social/MealCompany.cs`(판정은 `LifeActionSystem`이 자리에 닿아 수행을 시작하는 처리에서 부른다), `interactions.json` `meal_talk`(호감 +3·신뢰 +1·쿨다운 3시간), `balance.json` `passive.mealTalkChance` 0.6·`mealFrictionChance` 0.1·`mealActivities`, 검증기, 대사·문자열(`strings/ko/social.json`), 설계 엑셀. 시설마다 마지막 시설 사실(`LastChangeFact`). 헤드리스 친구 지표와 `SeatTaken` 따로 세기(08 8.9). `no_friends` `fromDay` 4 → 9(03 3.9). 테스트 `MealCompanyTests` 9개, `FriendMetricsTests` 2개. 잰 값은 5.4 "목표와 잰 값"에만 둔다(10일째 친구 목표 통과, 30일째 친구 목표 미달, 단짝 기준 통과). 미룬 것: 성주의 식탁 손님 건너뛰기(24.18 단계 1b), 단짝 기준선이 높은 문제(11 Q93) |
+| 18 | 죽음의 세 갈래에 대한 반응 (5.7 "죽음의 세 갈래", 스토리렛 `trigger.facts`) | `facts`의 어느 사실로도 스토리렛이 깨고, 한 사실은 한 번만 깨운다. `fact`만 쓴 데이터는 그대로 돈다. onFact에 `fact`·`facts`가 없거나 중복이면 검증 오류. 상처로 죽으면 친구가 애도하고(원인 = 그 죽음 사실) 장례가 열린다. 정찰병이 돌아오지 않으면 애도는 있고 장례는 없다. 상처로 죽으면 친구에게 슬픔이 생기고, 한 죽음은 슬픔을 한 번만 만든다. 걱정하던 친구가 상처로 죽으면 걱정이 슬픔으로 바뀐다. 상처로 죽어도 사당이 열린다. 납득 검사기 `F1`과 고리 검사가 `facts`를 읽는다 |
