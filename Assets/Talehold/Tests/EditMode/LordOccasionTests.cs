@@ -286,6 +286,79 @@ namespace Talehold.Tests
             Assert.AreEqual(3, w.Economy.Stockpile.Food);
         }
 
+        [Test]
+        public void HoldOccasion_MarketFoodTooDear_RejectsNoSilver()
+        {
+            var w = LordWorld(Data(), food: 1);
+            w.Economy.Market.Deposit(w, new CharacterId(4), ItemIds.Food, 5);
+            Assert.IsTrue(Silver.Burn(w.Economy.Treasury, w.Economy.Treasury.Balance - 8));
+            Assert.AreEqual("err.no_silver", Occasions.Check(w, Dinner(1, 2)), "모자란 3 × 값 3 = 9 > 금고 8");
+            Assert.AreEqual("err.no_silver", Send(w, Dinner(1, 2)).ErrorKey, "처리기도 같은 판정");
+            Assert.AreEqual(2, w.Lord.Attention, "거절은 아무것도 내지 않는다");
+            Assert.AreEqual(1, w.Economy.Stockpile.Food);
+            Assert.AreEqual(5, w.Economy.Market.Stock(ItemIds.Food));
+            Assert.AreEqual(8, w.Economy.Treasury.Balance);
+            Assert.IsEmpty(w.Occasions.All);
+            Silver.Mint(w.Economy.Treasury, 1);
+            Assert.IsNull(Occasions.Check(w, Dinner(1, 2)), "경계: 금고 9면 산다");
+        }
+
+        // ---------- 검증기 (24.11) ----------
+
+        /// <summary>검증기 시험용 정의: 식당(Lv1에 탁자 하나, 자리 넷)과 식탁(2~4명).</summary>
+        static GameData ValidatorData(string occasionsJson = OccasionsJson, string balance = null)
+        {
+            var table = Table;
+            table.Seats.Add(new SeatDef { Offset = new[] { 0, -1 }, Facing = "S" });
+            table.Seats.Add(new SeatDef { Offset = new[] { 0, 1 }, Facing = "N" });
+            var data = new GameData
+            {
+                Balance = JsonData.Parse<BalanceDef>(balance ?? BalanceJson()),
+                Occasions = JsonData.Parse<List<OccasionDef>>(occasionsJson),
+                Furniture = new List<FurnitureDef> { table },
+            };
+            data.Facilities["lord_test"] = new List<FacilityDef>
+            {
+                new FacilityDef { Id = "canteen", Levels = { new FacilityLevelDef { Furniture = { new FacilityFurnitureDef { Type = "table", Pos = new[] { 3, 3 } } } } } },
+            };
+            return data;
+        }
+
+        static List<string> Errors(GameData data, string source)
+        {
+            var errors = new List<DataError>();
+            Validator.Validate(data, errors);
+            return errors.Where(e => e.Source == source).Select(e => e.Message).ToList();
+        }
+
+        [Test]
+        public void OccasionValidator_GoodData_NoErrors()
+        {
+            CollectionAssert.IsEmpty(Errors(ValidatorData(), "occasions.json"), "시험 정의 자체는 맞다");
+            Assert.IsFalse(Errors(ValidatorData(), "balance.json").Any(m => m.StartsWith("lord:")));
+        }
+
+        [Test]
+        public void OccasionValidator_MaxAboveSeats_Error()
+        {
+            var errors = Errors(ValidatorData(OccasionsJson.Replace("[2, 4]", "[2, 5]")), "occasions.json");
+            Assert.IsTrue(errors.Any(m => m.Contains("최대 인원 5이 막는 가구의 자리 수 4보다 많습니다")), string.Join("\n", errors));
+        }
+
+        [Test]
+        public void OccasionValidator_UnknownPlace_Error()
+        {
+            var errors = Errors(ValidatorData(OccasionsJson.Replace("\"canteen\"", "\"nowhere\"")), "occasions.json");
+            Assert.IsTrue(errors.Any(m => m.Contains("gather.place 'nowhere'가 시설 ID가 아닙니다")), string.Join("\n", errors));
+        }
+
+        [Test]
+        public void LordBalanceValidator_StartAboveMax_Error()
+        {
+            var errors = Errors(ValidatorData(balance: BalanceJson(start: 7, max: 6)), "balance.json");
+            Assert.IsTrue(errors.Any(m => m.StartsWith("lord:")), string.Join("\n", errors));
+        }
+
         // ---------- 수락·구매·접기 ----------
 
         [Test]

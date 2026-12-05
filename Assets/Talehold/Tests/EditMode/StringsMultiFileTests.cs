@@ -288,6 +288,7 @@ namespace Talehold.Tests
             var allowed = new[] { "strings/ko.json", OldGrowthDef.FileName, RegionalTerrainsDef.FileName };
             Assert.IsTrue(sources.Values.All(s => allowed.Contains(s) || (s.StartsWith("strings/ko/") && s.EndsWith(".json"))),
                 string.Join(", ", sources.Values.Distinct()));
+            Assert.AreEqual("strings/ko/lord.json", sources["occasion.dinner"], "lord.json의 키가 실제로 읽혔다");
         }
     }
 }
