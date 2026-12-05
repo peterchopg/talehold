@@ -9,6 +9,7 @@
 | 사건·상태·성격 반응의 설계 원본 | [`design/talehold-events.xlsx`](design/) (읽는 법은 spec 18) | 사건을 바꾸면 코드보다 먼저 고친다 |
 | 어떻게 일하나 (단계·검증·Git·분담) | [`process/`](process/) | 절차. 드물게 바뀐다 |
 | 지금 어디까지 왔고 다음은 무엇인가 | [`status/STATUS.md`](status/STATUS.md) | 살아 있는 문서. 세션을 마칠 때 갱신한다 |
+| 생활 v2에서 무엇이 구현되어 들어갔나 | [`status/v2-summary.md`](status/v2-summary.md) | 2026-12-06에 `v2`를 닫으며 쓴 정리. 들어간 것 · 반쯤 된 것 · 하지 않은 것 |
 | 늘 지킬 규칙과 길잡이 | [`../CLAUDE.md`](../CLAUDE.md) | 모든 세션이 읽는다. 짧게 유지한다 |
 | 파일 영역별 세부 규칙 | [`../.claude/rules/`](../.claude/rules/) | 해당 파일을 열 때 자동으로 붙는다 |
 | 에셋을 어떻게 만들었고 무엇을 시험했나 | [`art/`](art/) | 기록과 시험 보고. 출처는 `art/asset-sources.csv` |
