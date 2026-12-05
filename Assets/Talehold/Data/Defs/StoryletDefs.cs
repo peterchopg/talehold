@@ -43,6 +43,17 @@ namespace Talehold.Data
         public string Option { get; set; }
     }
 
+    /// <summary>스토리렛 쿨다운 범위 (05 5.7): global(기본) 또는 perRole:배역.</summary>
+    public static class StoryletCooldownScope
+    {
+        public const string Global = "global";
+        public const string PerRolePrefix = "perRole:";
+
+        /// <summary>perRole:배역이면 배역 이름, 아니면 null.</summary>
+        public static string PerRoleName(string scope) =>
+            scope != null && scope.StartsWith(PerRolePrefix, System.StringComparison.Ordinal) ? scope.Substring(PerRolePrefix.Length) : null;
+    }
+
     /// <summary>자리 사건 배역의 후보 범위 (24.11 배역의 from).</summary>
     public static class StoryletRoleFrom
     {

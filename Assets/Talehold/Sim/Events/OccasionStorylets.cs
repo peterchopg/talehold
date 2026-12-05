@@ -32,13 +32,17 @@ namespace Talehold.Sim.Events
             _storylets.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
         }
 
-        /// <summary>차려진 자리 하나를 처리한다. 자리 사건이 하나도 맞지 않으면 바탕 효과만 적용한다(단계 1b와 같다).</summary>
+        /// <summary>
+        /// 차려진 자리 하나를 처리한다. 자리 사건이 하나도 맞지 않으면 바탕 효과만 적용한다(단계 1b와 같다).
+        /// 차려짐 사실을 장부에서 찾지 못하면 사건을 고르지 않고(무작위도 뽑지 않고) 바탕 효과만 적용한다(단계 1b의 동작).
+        /// </summary>
         internal void Process(World w, OccasionDef def, OccasionRecord r)
         {
             var held = w.Log.Get(r.HeldFact);
+            if (held == null) { ApplyBase(w, def, r); return; }
             StoryletDef pick = null;
             StoryletSystem.Binding binding = null;
-            if (held != null && _storylets.Count > 0)
+            if (_storylets.Count > 0)
             {
                 var candidates = new List<(StoryletDef def, StoryletSystem.Binding b)>();
                 foreach (var s in _storylets)
@@ -113,11 +117,11 @@ namespace Talehold.Sim.Events
             if (s.Tutorial && !w.Options.Tutorial) return null;
             var ledger = w.StoryletLedger;
             if (s.Once && ledger.HasFired(s.Id)) return null;
-            bool perRole = s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:", StringComparison.Ordinal);
-            if (!perRole && s.CooldownDays > 0 && ledger.TryGetLastFired(s.Id, out var last) && now - last < s.CooldownDays * SimClock.MinutesPerDay) return null;
+            string cooldownRole = StoryletCooldownScope.PerRoleName(s.CooldownScope);
+            if (cooldownRole == null && s.CooldownDays > 0 && ledger.TryGetLastFired(s.Id, out var last) && now - last < s.CooldownDays * SimClock.MinutesPerDay) return null;
 
             var b = new StoryletSystem.Binding();
-            return Assign(w, s, r, held, b, 0, perRole ? s.CooldownScope.Substring(8) : null) ? b : null;
+            return Assign(w, s, r, held, b, 0, cooldownRole) ? b : null;
         }
 
         /// <summary>

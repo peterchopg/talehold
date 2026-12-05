@@ -161,8 +161,8 @@ namespace Talehold.Sim.Events
             if (s.Tutorial && !world.Options.Tutorial) return null; // 가이드 사건 (07 7.13)
             var ledger = world.StoryletLedger;
             if ((s.Once || s.Trigger.Type == StoryletTriggers.Scheduled) && ledger.HasFired(s.Id)) return null;
-            bool perRole = s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:", StringComparison.Ordinal);
-            if (!perRole && s.CooldownDays > 0 && ledger.TryGetLastFired(s.Id, out var last) && now - last < s.CooldownDays * SimClock.MinutesPerDay) return null;
+            string cooldownRole = StoryletCooldownScope.PerRoleName(s.CooldownScope);
+            if (cooldownRole == null && s.CooldownDays > 0 && ledger.TryGetLastFired(s.Id, out var last) && now - last < s.CooldownDays * SimClock.MinutesPerDay) return null;
 
             var b = new Binding();
             var rng = world.Rng[RngStream.Events];
@@ -171,7 +171,7 @@ namespace Talehold.Sim.Events
                 var scored = new List<(Character c, double priority, List<SourceRef> sources)>();
                 foreach (var c in world.Characters.All.Where(c => c.Status == CharacterStatus.Active && !b.Order.Contains(c)).OrderBy(c => c.Id.Value))
                 {
-                    if (perRole && s.CooldownScope.Substring(8) == role.Name && ledger.TryGetRoleCooldown(s.Id, c.Id.Value, out var cd)
+                    if (cooldownRole == role.Name && ledger.TryGetRoleCooldown(s.Id, c.Id.Value, out var cd)
                         && now - cd < s.CooldownDays * SimClock.MinutesPerDay) continue;
                     var ctx = new StoryletContext(world, _data, b.Roles, c, fact);
                     var src = new List<SourceRef>();
@@ -230,8 +230,7 @@ namespace Talehold.Sim.Events
             }
 
             world.StoryletLedger.MarkFired(s.Id, now);
-            if (s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:", StringComparison.Ordinal)
-                && b.Roles.TryGetValue(s.CooldownScope.Substring(8), out var holder))
+            if (StoryletCooldownScope.PerRoleName(s.CooldownScope) is string scopeRole && b.Roles.TryGetValue(scopeRole, out var holder))
                 world.StoryletLedger.SetRoleCooldown(s.Id, holder.Id.Value, now);
         }
 

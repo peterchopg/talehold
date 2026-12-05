@@ -338,7 +338,7 @@ namespace Talehold.Data
                     }
                     catch (Dsl.DslParseException ex) { Err($"효과 '{e}': {ex.Message}"); }
                 }
-                if (s.CooldownScope != "global" && !(s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:") && bound.Contains(s.CooldownScope.Substring(8))))
+                if (s.CooldownScope != StoryletCooldownScope.Global && !(StoryletCooldownScope.PerRoleName(s.CooldownScope) is string scopeRole && bound.Contains(scopeRole)))
                     Err($"cooldownScope '{s.CooldownScope}'는 global 또는 perRole:배역");
                 if (data.Languages.Count > 0 && !data.Strings.Has(s.TextKey)) Err($"문자열 '{s.TextKey}'가 없습니다");
                 foreach (var sc in s.Scene) // 이야기 장면 (17.13)

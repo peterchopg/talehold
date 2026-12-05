@@ -28,6 +28,8 @@ namespace Talehold.Data.Dsl
             public IReadOnlyCollection<string> SecondArgValues;
             /// <summary>결과에 붙일 수 있는 필드 → 종류 (relation(a, b).affinity). null이면 필드 없음.</summary>
             public IReadOnlyDictionary<string, DslKind> Members;
+            /// <summary>함수마다 더 보는 인자 규칙(리터럴일 때만). 문제를 problems에 더한다. null이면 없음.</summary>
+            public Action<DslCall, List<string>> ExtraCheck;
         }
 
         readonly List<PathRule> _paths = new List<PathRule>();
@@ -156,6 +158,7 @@ namespace Talehold.Data.Dsl
             if (fn.SecondArgValues != null && call.Args.Count > 1 && call.Args[1] is DslLiteral lit2 && lit2.Kind == DslKind.String
                 && !fn.SecondArgValues.Contains(lit2.Text))
                 problems.Add($"{call.Name}: '{lit2.Text}'는 없는 ID입니다");
+            fn.ExtraCheck?.Invoke(call, problems);
             if (fn.Members != null)
             {
                 if (call.Member == null) { problems.Add($"{call.Name}에는 필드가 필요합니다 ({string.Join(", ", fn.Members.Keys)})"); return DslKind.Unknown; }
@@ -277,6 +280,9 @@ namespace Talehold.Data.Dsl
             var occasions = new HashSet<string>((data.Occasions ?? new List<OccasionDef>()).Select(o => o.Id));
             v._functions["attended"].SecondArgValues = occasions;
             v._functions["othersAttended"].SecondArgValues = occasions;
+            var attendedCheck = AttendedArgsCheck(data);
+            v._functions["attended"].ExtraCheck = attendedCheck;
+            v._functions["othersAttended"].ExtraCheck = attendedCheck;
             v._functions["has"].SecondArgValues = traits;
             v._functions["memory"].SecondArgValues = memories;
             v._functions["motive"].SecondArgValues = new HashSet<string>(data.Motives.Select(m => m.Id));
@@ -285,6 +291,24 @@ namespace Talehold.Data.Dsl
                 ["affinity"] = DslKind.Number, ["trust"] = DslKind.Number, ["respect"] = DslKind.Number,
             };
             return v;
+        }
+
+        /// <summary>
+        /// attended·othersAttended의 인자 규칙 (24.11): 일수(셋째)가 숫자 리터럴이면 0보다 커야 한다.
+        /// 갈래(넷째)가 문자열 리터럴이면 그 종류(둘째, 리터럴일 때)의 갈래에 있어야 한다. 종류가 리터럴이 아니면 어느 종류의 갈래에든 있어야 한다.
+        /// </summary>
+        static Action<DslCall, List<string>> AttendedArgsCheck(GameData data)
+        {
+            var kinds = data.Occasions ?? new List<OccasionDef>();
+            return (call, problems) =>
+            {
+                if (call.Args.Count > 2 && call.Args[2] is DslLiteral days && days.Kind == DslKind.Number && days.Number <= 0)
+                    problems.Add($"{call.Name}: 일수는 0보다 커야 하는데 {days.Number}입니다");
+                if (call.Args.Count <= 3 || !(call.Args[3] is DslLiteral opt) || opt.Kind != DslKind.String) return;
+                var kind = call.Args[1] is DslLiteral k && k.Kind == DslKind.String ? kinds.FirstOrDefault(o => o.Id == k.Text) : null;
+                bool known = kind != null ? kind.Option(opt.Text) != null : kinds.Any(o => o.Option(opt.Text) != null);
+                if (!known) problems.Add($"{call.Name}: 갈래 '{opt.Text}'는 {(kind != null ? $"자리 '{kind.Id}'에 " : "")}없습니다");
+            };
         }
 
         /// <summary>숫자 식인지 검사한다(priority).</summary>

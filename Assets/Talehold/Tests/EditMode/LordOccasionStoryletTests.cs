@@ -528,6 +528,159 @@ namespace Talehold.Tests
             Assert.AreEqual(2, w.Economy.Stockpile.Count(ItemIds.Drink), "낸 술은 창고로 돌려준다(시장에서 산 몫 포함)");
         }
 
+        /// <summary>식량 0, 시장에 식량 10·술 10(4번이 맡김). 식량과 술을 모두 시장에서 사는 세계.</summary>
+        static World MarketWorld(GameData data, ulong seed = 1UL)
+        {
+            var w = World(data, seed);
+            w.Economy.Stockpile.Food = 0;
+            w.Economy.Market.Deposit(w, new CharacterId(4), ItemIds.Food, 10);
+            w.Economy.Market.Deposit(w, new CharacterId(4), ItemIds.Drink, 10);
+            return w;
+        }
+
+        /// <summary>금고를 정확히 amount로 맞춘다(시험 준비).</summary>
+        static void SetTreasury(World w, long amount)
+        {
+            int delta = w.Economy.Treasury.Balance - (int)amount;
+            if (delta > 0) Talehold.Sim.Economy.Silver.Burn(w.Economy.Treasury, delta);
+            else if (delta < 0) Talehold.Sim.Economy.Silver.Mint(w.Economy.Treasury, -delta);
+        }
+
+        [Test]
+        public void Dinner_Drink_SilverExactlyEnough_Accepts()
+        {
+            var data = Data();
+            var w = MarketWorld(data);
+            var q = Occasions.Quote(w, data.Occasion("dinner"), 2, "drink");
+            Assert.AreEqual(4, q.Buy);
+            Assert.AreEqual(2, q.DrinkBuy);
+            SetTreasury(w, q.Silver);
+            var result = Hold(w, "drink", 1, 2);
+            Assert.IsTrue(result.Accepted, result.ErrorKey + " — 식량과 술 값의 합이 금고와 같으면 받는다");
+            Assert.AreEqual(0, w.Economy.Treasury.Balance);
+        }
+
+        [Test]
+        public void Dinner_Drink_SilverOneShort_RejectsNoSilver()
+        {
+            var data = Data();
+            var w = MarketWorld(data);
+            var q = Occasions.Quote(w, data.Occasion("dinner"), 2, "drink");
+            SetTreasury(w, q.Silver - 1);
+            var result = Hold(w, "drink", 1, 2);
+            Assert.IsFalse(result.Accepted);
+            Assert.AreEqual("err.no_silver", result.ErrorKey, "식량 값만으로는 모자라지 않아도 합이 모자라면 거절");
+            Assert.AreEqual(q.Silver - 1, w.Economy.Treasury.Balance, "거절이면 아무것도 사지 않는다");
+        }
+
+        [Test]
+        public void Dinner_Drink_PartlyInStockpile_BuysOnlyTheRest()
+        {
+            var data = Data();
+            var w = World(data);
+            w.Economy.Stockpile.Receive(ItemIds.Drink, 1);
+            w.Economy.Market.Deposit(w, new CharacterId(4), ItemIds.Drink, 5);
+            int silver = w.Economy.Treasury.Balance;
+            var q = Occasions.Quote(w, data.Occasion("dinner"), 3, "drink");
+            Assert.AreEqual(3, q.Drink);
+            Assert.AreEqual(1, q.DrinkFromStock, "창고의 술 1");
+            Assert.AreEqual(2, q.DrinkBuy);
+            Assert.IsTrue(Hold(w, "drink", 1, 2, 3).Accepted);
+            Assert.AreEqual(3, w.Occasions.All.Last().DrinkPaid);
+            Assert.AreEqual(3, w.Economy.Market.Stock(ItemIds.Drink), "시장에서는 모자란 2만 샀다");
+            Assert.AreEqual(0, w.Economy.Stockpile.Count(ItemIds.Drink));
+            Assert.AreEqual(silver - q.Silver, w.Economy.Treasury.Balance);
+        }
+
+        [Test]
+        public void Dinner_Drink_FoodAndDrinkBought_FactOrderAndSpentSum()
+        {
+            var data = Data();
+            var w = MarketWorld(data);
+            int silver = w.Economy.Treasury.Balance;
+            Assert.IsTrue(Hold(w, "drink", 1, 2).Accepted);
+            var r = w.Occasions.All.Last();
+            var command = w.Log.Get(r.CommandFact);
+            var bought = Facts(w).Where(e => e.SubType == "StockpileBought").ToList();
+            Assert.AreEqual(2, bought.Count);
+            Assert.IsTrue(command.Id.Value < bought[0].Id.Value && bought[0].Id.Value < bought[1].Id.Value, "명령 → 식량 → 술 순서");
+            Assert.AreEqual("식량", bought[0].TextArgs[1]);
+            Assert.AreEqual("술", bought[1].TextArgs[1]);
+            int spent = silver - w.Economy.Treasury.Balance;
+            Assert.AreEqual(spent, int.Parse(bought[0].TextArgs[2]) + int.Parse(bought[1].TextArgs[2]), "두 구매 사실의 지출 합 = 금고에서 나간 은화");
+            Assert.AreEqual(spent.ToString(), command.TextArgs[4], "명령 사실의 {4} = 지출 합");
+        }
+
+        [Test]
+        public void Occasions_Quote_DrinkOption_Fields()
+        {
+            var data = Data();
+            var w = MarketWorld(data);
+            var def = data.Occasion("dinner");
+            var plain = Occasions.Quote(w, def, 3);
+            Assert.AreEqual(0, plain.Drink, "갈래가 없으면 술 0");
+            Assert.AreEqual(0, plain.DrinkBuy);
+            var drink = Occasions.Quote(w, def, 3, "drink");
+            Assert.AreEqual(3, drink.Drink);
+            Assert.AreEqual(0, drink.DrinkFromStock);
+            Assert.AreEqual(3, drink.DrinkBuy);
+            Assert.AreEqual(plain.Silver + 3L * w.Economy.Price(w, ItemIds.Drink), drink.Silver, "은화 = 식량 값 + 술 값");
+        }
+
+        // ---------- 한 틱에 자리 둘 (24.4) ----------
+
+        [Test]
+        public void OccasionStorylet_TwoHeldSameTick_ProcessedInOccasionIdOrder()
+        {
+            // 3일에만 맞는 자리 사건. 1·2일의 두 식탁을 3일에 다시 처리 대기로 돌려 한 틱에 둘을 처리한다.
+            const string third = @"[ { ""id"": ""t_day3"", ""category"": ""personal"", ""dayRange"": [3, 3],
+                ""trigger"": { ""type"": ""onOccasion"", ""occasion"": ""dinner"" },
+                ""roles"": [ { ""name"": ""x"", ""from"": ""all"" } ], ""weight"": 1, ""cooldownDays"": 1, ""cooldownScope"": ""perRole:x"",
+                ""effects"": [ ""x.stress += 1"" ], ""log"": { ""importance"": 3 } } ]";
+            (List<LogEntry> stories, OccasionRecord first, OccasionRecord second, double next) Run()
+            {
+                var w = World(Data(third), 5UL);
+                var r1 = Dine(w, null, 1, 2);
+                RunTo(w, At(2, 12));
+                var r2 = Dine(w, null, 3, 4);
+                RunTo(w, At(3, 12));
+                CollectionAssert.IsEmpty(Stories(w));
+                r1.BaseApplied = false;
+                r2.BaseApplied = false;
+                w.Tick();
+                return (Stories(w), r1, r2, w.Rng[RngStream.Events].NextDouble());
+            }
+            var a = Run();
+            Assert.Less(a.first.Id.Value, a.second.Id.Value);
+            Assert.AreEqual(2, a.stories.Count);
+            Assert.AreEqual(a.first.HeldFact, a.stories[0].Causes.First(c => c.Kind == CauseKind.Trigger).Entry, "OccasionId가 작은 자리부터");
+            Assert.AreEqual(a.second.HeldFact, a.stories[1].Causes.First(c => c.Kind == CauseKind.Trigger).Entry);
+            CollectionAssert.AreEqual(Ids(1), a.stories[0].Actors);
+            CollectionAssert.AreEqual(Ids(2), a.stories[1].Actors, "앞 자리가 1번에게 배역 쿨다운을 남긴다");
+            var b = Run();
+            CollectionAssert.AreEqual(a.stories.Select(s => s.Id.Value), b.stories.Select(s => s.Id.Value));
+            Assert.AreEqual(a.next, b.next, "Events 뽑기 순서가 고정된다");
+        }
+
+        [Test]
+        public void OccasionStorylet_HeldFactMissing_BaseOnlyNoDraw()
+        {
+            var data = Data(PairStorylet);
+            var w = World(data);
+            Hostile(w, 1, 2);
+            var r = Dine(w, null, 1, 2);
+            RunTo(w, At(3, 12));
+            int stories = Stories(w).Count;
+            var rng = w.Rng[RngStream.Events].Snapshot;
+            r.HeldFact = new EntryId(int.MaxValue);
+            new OccasionStorylets(data).Process(w, data.Occasion("dinner"), r);
+            Assert.AreEqual(stories, Stories(w).Count, "차려짐 사실이 없으면 자리 사건을 고르지 않는다");
+            Assert.AreEqual(rng, w.Rng[RngStream.Events].Snapshot, "무작위도 뽑지 않는다");
+            foreach (var id in r.Participants)
+                Assert.IsTrue(w.Characters.Get(id).MoodFactors.Items.Any(m => m.DefId == "event.occasion.dinner" && m.Source == r.HeldFact),
+                    "바탕 효과는 적용한다(단계 1b와 같다). 원인 = 자리 기록의 차려짐 사실 ID");
+        }
+
         // ---------- 검증기 (24.4) ----------
 
         [Test]
@@ -551,6 +704,20 @@ namespace Talehold.Tests
             Assert.IsTrue(errors.Any(e => e.Contains("t_all") && e.Contains("from: participants")), "from all 배역은 자리를 뜰 수 없다");
             Assert.IsTrue(errors.Any(e => e.Contains("t_from") && e.Contains("from은")), "from은 onOccasion에서만");
             Assert.IsTrue(errors.Any(e => e.Contains("t_from") && e.Contains("replacesBase")), "replacesBase는 onOccasion에서만");
+        }
+
+        [Test]
+        public void Validator_AttendedArgs_UnknownOptionOrNonPositiveDays_Error()
+        {
+            var data = Data(@"[ { ""id"": ""t_days"", ""trigger"": { ""type"": ""onOccasion"", ""occasion"": ""dinner"" }, ""roles"": [ { ""name"": ""x"", ""filter"": ""attended(self, 'dinner', 0) == 0"" } ], ""cooldownDays"": 1 },
+                                { ""id"": ""t_odays"", ""trigger"": { ""type"": ""onOccasion"", ""occasion"": ""dinner"" }, ""roles"": [ { ""name"": ""x"", ""filter"": ""othersAttended(self, 'dinner', 0) >= 1"" } ], ""cooldownDays"": 1 },
+                                { ""id"": ""t_opt"", ""trigger"": { ""type"": ""onOccasion"", ""occasion"": ""dinner"" }, ""roles"": [ { ""name"": ""x"", ""filter"": ""attended(self, 'dinner', 5, 'wine') == 0"" } ], ""cooldownDays"": 1 },
+                                { ""id"": ""t_fine"", ""trigger"": { ""type"": ""onOccasion"", ""occasion"": ""dinner"" }, ""roles"": [ { ""name"": ""x"", ""filter"": ""attended(self, 'dinner', 5, 'drink') == 0 && othersAttended(self, 'dinner', 3) >= 0"" } ], ""cooldownDays"": 1 } ]", strict: false);
+            var errors = StoryletErrors(data);
+            Assert.IsTrue(errors.Any(e => e.Contains("t_days") && e.Contains("일수")), string.Join("\n", errors));
+            Assert.IsTrue(errors.Any(e => e.Contains("t_odays") && e.Contains("일수")), string.Join("\n", errors));
+            Assert.IsTrue(errors.Any(e => e.Contains("t_opt") && e.Contains("wine")), string.Join("\n", errors));
+            Assert.IsFalse(errors.Any(e => e.Contains("t_fine")), string.Join("\n", errors));
         }
 
         [Test]
