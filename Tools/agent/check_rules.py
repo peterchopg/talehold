@@ -11,6 +11,9 @@ Unity 없이 몇 초 안에 끝난다. 통과해도 EditMode 테스트를 대신
     python Tools/agent/check_rules.py --all      # 저장소 전체
     python Tools/agent/check_rules.py 파일...     # 지정한 파일만
 
+--all이거나 검사할 파일에 사건 묶음(docs/design/events/)·gen_ 파일이 있으면
+docs/design/tools/build_events.py --check와 같은 검사(18.6)도 돌린다.
+
 끝 코드: 0 = 오류 없음(경고는 있을 수 있음), 1 = 오류 있음.
 """
 from __future__ import annotations
@@ -209,6 +212,39 @@ def all_files() -> list[str]:
     return [f for f in out if f.endswith(".cs") or (f.endswith(".json") and f.startswith(JSON_DIR))]
 
 
+EVENTS_TOOL = "docs/design/tools/build_events.py"
+EVENTS_TRIGGER = re.compile(
+    r"^docs/design/events/|^Assets/StreamingAssets/Data/(storylets|strings/ko)/gen_[^/]*$|^"
+    + re.escape(EVENTS_TOOL) + r"$"
+)
+
+
+def check_event_bundles(rep: Report) -> None:
+    """사건 묶음 파일 검사(18.6): build_events.py --check와 같은 검사를 돌려 보고에 합친다."""
+    import importlib.util
+
+    path = os.path.join(ROOT, EVENTS_TOOL)
+    if not os.path.isfile(path):
+        rep.error(EVENTS_TOOL, "사건 묶음 도구가 없어 묶음 검사를 하지 못했다")
+        return
+    spec = importlib.util.spec_from_file_location("talehold_build_events", path)
+    mod = importlib.util.module_from_spec(spec)
+    keep = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True  # docs/ 아래에 __pycache__를 남기지 않는다
+    try:
+        spec.loader.exec_module(mod)
+        iss = mod.check(mod.Paths(ROOT))
+    except Exception as e:  # 도구가 깨져도 다른 검사 결과는 낸다
+        rep.error(EVENTS_TOOL, f"묶음 검사가 멈췄다 ({type(e).__name__}: {e})")
+        return
+    finally:
+        sys.dont_write_bytecode = keep
+    for msg in iss.errors:
+        rep.error("사건 묶음", msg)
+    for msg in iss.warnings:
+        rep.warn("사건 묶음", msg)
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         try:
@@ -236,6 +272,8 @@ def main() -> int:
 
     for rel in files:
         check_file(rel, rep, meta=not args.no_meta)
+    if args.all or any(EVENTS_TRIGGER.search(rel) for rel in files):
+        check_event_bundles(rep)
 
     out = sys.stderr if rep.errors else sys.stdout
     for line in rep.errors + rep.warnings:
