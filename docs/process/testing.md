@@ -93,7 +93,7 @@ python Tools/agent/unity.py headless --seeds 20 --days 90 --campaign first_winte
 ```
 
 - 결과 폴더에 `summary.md`(지표별 평균·중앙·최소·최대)와 `runs.csv`(시드별 한 줄)가 생긴다.
-- 봇: `idle`(아무것도 안 함, 하한선) · `basic`(모든 균형 목표의 기준). 봇 규칙은 08 8.9.
+- 봇: `idle`(아무것도 안 함, 하한선) · `basic`(모든 균형 목표의 기준) · `builder`(공사 측정) · `lever_all`(`basic` + 날마다 성주의 식탁, 24.15). 봇 규칙은 08 8.9. 빠른 고리에서는 `python Tools/agent/fast.py headless --bot lever_all --campaign demo --seeds 20 --days 20 --jobs 4`.
 - **작게 먼저, 크게는 백그라운드로.** 진단은 4시드 × 7일로 방향을 본 뒤 20시드 × 30일로 확인한다.
 - 균형에 닿는 변경은 **바꾸기 전과 후를 같은 조건으로** 돌려 나란히 적는다. 표로 PR에 넣는다.
 - 목표 값은 명세에 있다(예: 사망 2~4명/런 03 3.9, 첫 체불 25~45일 13.13). 목표를 벗어나면 숨기지 않고 11에 질문으로 올린다.

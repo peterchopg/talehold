@@ -525,7 +525,7 @@ def main() -> int:
     h = sub.add_parser("headless", help="헤드리스 측정 (08 8.9)")
     h.add_argument("--seeds", type=int, default=4)
     h.add_argument("--days", type=int, default=7)
-    h.add_argument("--bot", default="basic", help="idle | basic | planner")
+    h.add_argument("--bot", default="basic", help="idle | basic | builder | lever_all (basic + 날마다 성주의 식탁, 24.15). planner는 미구현")
     h.add_argument("--campaign", help="캠페인 ID (기본: 러너 기본값)")
     h.add_argument("--out", help="결과 폴더 (기본: 임시 폴더)")
     h.set_defaults(func=cmd_headless)

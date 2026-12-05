@@ -300,6 +300,7 @@ void Update() {
 | `basic` (기본) | **모든 밸런스 목표의 기준** | 아래 규칙 |
 | `planner` (설계, 미구현(계획), 10 W9) | "잘 설계한 요새는 버틴다"의 기준 (13.10 균형 원칙, 13.13) | `basic` 규칙 + 생업 ≥ 고용 유지, 상인 방문마다 남는 식량·자재 판매, 특산 주문 품목의 생산자를 방문 3일 전에 배치, 세율 20% |
 | `builder` (공사) | 공사 자재 나르기 측정 (20.4 3단계) | `basic` 규칙 + 둘째 날 06:01 대장간 강화 주문, 인부가 없으면 무직(없으면 ID가 가장 큰 비농부·비병사) 한 명을 인부로. 지표: 공사 완공, 주문 → 완공 시간, 자재 기다린 분 |
+| `lever_all` (늘 다 씀) | 성주의 손잡이가 결과를 바꾸는지 (24.15) | `basic` 규칙 + 생활 단계의 짬이 찬 뒤(`lord.attentionHour`:01)에 자리를 연다. 규칙·손님 돌림·술 갈래는 24.15 봇 표. 여는 차례는 `balance.json` `headless.leverAll.occasions`(처음 값 `["dinner"]`, 정의에 없는 종류는 검증기 오류). 헤드리스 전용이다 |
 
 `basic` 봇 규칙 (매일 06:00과 경보 때 판단, 위에서부터):
 1. **식량**: 농부 1인 하루 산출 추정치로 필요한 농부 수 = ceil(인구 × 3 / 추정치). 시장 식량이 하루치(인구 × 3) 미만이면 한 명 더(W6: 추정치는 기술 5·결근 없음 기준이라 실제 산출이 모자라 시장이 자주 비었다). 모자라면 무직 → 채집꾼 → 생업 직무 순으로 농업이 가장 높은 주민을 농부로.
@@ -313,7 +314,7 @@ void Update() {
 9. **정책**: 기본값 유지.
 
 ### v1 (W3)
-- 러너 핵심(`Sim/Run/HeadlessRun`)은 순수 C#이라 EditMode 테스트에서도 돈다. 에디터 진입점은 `Talehold.Tools.HeadlessRunner.Run`(배치모드) · 메뉴 `Talehold/Headless Run`. 인자 `-seeds N`(기본 20, 시드 1~N) · `-days D`(기본 90) · `-bot idle|basic|builder` · `-out 폴더`.
+- 러너 핵심(`Sim/Run/HeadlessRun`)은 순수 C#이라 EditMode 테스트에서도 돈다. 에디터 진입점은 `Talehold.Tools.HeadlessRunner.Run`(배치모드) · 메뉴 `Talehold/Headless Run`. 인자 `-seeds N`(기본 20, 시드 1~N) · `-days D`(기본 90) · `-bot idle|basic|builder|lever_all` · `-out 폴더`.
 - 런은 생활 단계로 바로 시작한다(프롤로그 확인 생략).
 - 봇: `basic`은 규칙에 필요한 Command가 생길 때마다 해당 규칙을 켠다. 경제 2차부터 규칙 1(식량: 농부 수)·2(군인: 병사 2명)가 `AssignJob`으로 동작한다. 농부 1인 하루 산출 추정치 = 시간당 산출 × 기본 일과의 근무 시간 × 기술 5의 계수(1.0). 규칙 0(2026-12-01, 23.4; 2026-12-02 단계 8): 06:00에 공사 줄이 비어 있으면 짓는 순서(아래)에서 열렸고 아직 없는 첫 시설을 견본 자리에 짓는다. 인부가 없으면 무직 → 채집꾼 가운데 한 명을 인부로 둔다. 그 시설이 자재만 모자라면 모자란 만큼 비축 구매를 하고 그날은 짓지 않는다. 은화·선행 시설·자리 때문에 못 지으면 다음 시설을 본다. 자재가 모자란데 채집꾼이 없으면 한 명을 채집꾼으로 두고, 규칙 1은 마지막 채집꾼을 농부로 돌리지 않는다. 짓는 순서는 농장 → 훈련장 → 의무실 → 대장간 → 창고 → 선술집 → 목공소 → 사당 → 병영 → 무기고(창고는 자재를 나르게 해 공사를 늦추므로 뒤로).
 - 경제 지표(경제 2차): 첫 급여 체불일, 빈털터리(지갑 < 끼니 가격) 주민 수의 하루 평균(매일 00:00 표본), 은화 보존 위반 일수, 70일 식량(시장 + 창고, 70일 이상 돌릴 때), 마지막 금고, 식사 방법별 횟수.
@@ -355,6 +356,29 @@ void Update() {
 
 - 상호작용 수(2026-12-05)는 `interactions.json`에 있는 종류만 센다. 단골 자리 마찰 `SeatTaken`(15.3)은 관계 내력에 남도록 사실 종류가 `Interaction`이지만 상호작용으로 세지 않고 따로 센다(`seat_taken`). `runs.csv`의 새 칸은 있던 칸 뒤 끝에 붙는다.
 - 친구 지표의 기준(2026-12-05): "친구 이상"은 `balance.seats.friendLabels`를 읽는다. 재는 날(4·10·20·30일째)과 단짝 라벨 ID `best_friend`(05 5.1 관계 라벨)는 측정 전용이라 코드 상수(`RunMetrics.FriendDays`, `HeadlessRun.BestFriendLabel`)로 둔다. 게임 규칙에는 쓰지 않는다. 라벨 ID를 바꾸면 이 상수도 함께 고친다.
+- 친구 없음(24.15 `FriendlessDay10`·`FriendlessEnd`)은 새 칸을 만들지 않는다. 친구 없음 = 1 − `friend_share_d10`(10일째), 1 − 런이 끝난 날에 가장 가까운 `friend_share_d*`로 읽는다.
+
+### 성주의 손잡이 지표 (24장 단계 1c, 2026-12-05)
+
+뜻과 판정 기준은 24.15다. 여기에는 `runs.csv` 칸 이름과 세는 법만 적는다. 모든 봇에서 잰다(`basic`은 자리를 열지 않아 대부분 0). 칸은 있던 칸 뒤 끝에 붙는다. 지표는 세계를 읽기만 한다(상태 해시에 닿지 않는다). 세는 법은 결정(PM 2026-12-05, 사용자 승인 전).
+
+| 칸 | 24.15 지표 | 세는 법 |
+|----|-----------|---------|
+| `occ_sent` · `occ_accepted` · `occ_reject_{키}` | (진단) | 처리된 `HoldOccasion` 명령 수, 그 가운데 받은 수, 처리기가 거절한 키별 수(`Commands.History`) |
+| `occ_bot_skip_{키}` | (진단) | `lever_all`이 `Occasions.Check` 거절이나 손님 모자람(`below_min`)으로 보내지 않은 수 |
+| `attention_spent` · `attention_refunded` · `attention_per_day` | `AttentionSpentPerDay` | 받은 자리의 짬 합, 접혀 돌려받은 짬 합, (쓴 짬 − 돌려받은 짬) / 돈 날 수 |
+| `occ_held_{종류}` · `occ_cancelled_{종류}` | `OccasionsByKind` | 차려진 자리 수, 접힌 자리 수 |
+| `occ_fold_{까닭}` | (진단) | 접힘의 까닭: `wave_alert`(경보), `place_changed`(장소 가구가 바뀜, 계기 = 시설 사실), `place_unusable`(모이기 시작 때 장소를 못 씀), `below_min`(빠진 사람 때문에 최소 인원 미만), `timeout`(기다림 한도에 모인 사람이 최소 인원 미만) |
+| `occ_absent_{drop\|late}:{까닭}` | (진단) | 명단에서 빠진 손님(`drop`)의 까닭(24.4 5번 `occasion.why.*`), 기다림 한도로 접힌 자리에서 끝내 오지 못한 손님(`late`)의 마지막 상태(까닭 키, `on_way` 자리로 가는 중, `not_started` 자리 행동을 아직 시작하지 못함) |
+| `occ_event_{스토리렛 ID}` · `occ_event_kinds` · `occ_event_repeat` | `OccasionEventKinds` · `OccasionEventRepeat` | 자리 사건(트리거 `onOccasion`)이 난 수, 가짓수, (난 수 − 가짓수) / 난 수 |
+| `table_talk_{종류}[.fail]` · `table_talk_hostile_{종류}[.fail]` | `TableTalkByKind` | 원인에 `OccasionHeld`가 있는 상호작용 사실, 그리고 그 사실이 계기인 악화(주먹다짐 등)의 종류별 수. 실패는 `.fail`. `hostile`은 그 쌍이 차려지기 직전에 사이가 나쁜 쌍(`Occasions.HostilePair`)이었던 것만 |
+| `tables_done` · `guests_left` · `guests_dropped` · `occ_left_{행동 ID}` | (진단) | 끝까지 간 식탁 수, 차려진 뒤 자리를 뜬 손님 수(`Left`), 모이는 동안 빠진 손님 수(`Dropped`), 자리를 뜬 틱에 그 손님이 하던 행동별 수(끝난 행동이면 `-`. 행동 ID는 칸 이름으로만 쓴다) |
+| `d2f_median` · `d2f_reached` · `d2f_unreached` | `DinnersToFriend` | 쌍마다 첫 식탁이 차려지기 직전의 두 방향 호감 절댓값이 모두 10 미만이면 센다. 함께 차려진 식탁마다 1을 더하고, 끝날 때(또는 다음 식탁이 차려질 때, 런 끝)에 한쪽이라도 친구 이상 라벨이면 그때까지의 수로 닿는다. 닿지 못한 쌍은 따로 센다 |
+| `hostile_up` · `hostile_down` · `hostile_same` | `HostileDinnerSplit` | 차려지기 직전에 사이가 나쁜 쌍이 있던 식탁 가운데 끝(`Done`)까지 간 것. 그 쌍들의 두 방향 호감 합을 차려지기 직전과 끝에서 견준다 |
+| `place_grow_day_{시설}` | `CanteenGrowDay` | 자리 장소 시설(정의의 `gather.place`)의 레벨이 런 시작보다 처음 오른 날. 오르지 않았으면 빈칸 |
+
+- "차려지기 직전"은 자리가 잡히거나 모이는 동안 마지막으로 잰 틱의 값이다(차려진 틱의 첫 대화가 값을 바꾸기 전). 손님이 이미 자리에 있으면 모이기 시작한 틱에 바로 차려질 수 있어서 잡힌 동안에도 잰다.
+- `lever_all`의 여는 시각(2026-12-05 구현): 06:01에는 주민 대부분이 자고 있어(24.4 5번 `asleep`) 손님이 최소 인원에 못 미친다. 그래서 그날 차릴 수 있는 동안(`GatherDay`가 오늘) 매 정시 :01에 다시 본다. `Check` 거절은 그날 다시 묻지 않는다. 결정(PM 2026-12-05, 사용자 승인 전, 구현자 기본안).
 
 - (기록, 2026-11 계획) 중간발표 때 이 통계를 "창발 가설 검증" 근거로 쓸 수 있다.
 

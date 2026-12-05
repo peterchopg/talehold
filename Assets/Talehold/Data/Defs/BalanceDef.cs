@@ -105,6 +105,22 @@ namespace Talehold.Data
         public MotivesBalance Motives { get; set; } = new MotivesBalance();
         /// <summary>성주의 짬 (24.3, 24.11).</summary>
         public LordBalance Lord { get; set; } = new LordBalance();
+        /// <summary>헤드리스 측정 봇의 운영 방침 (08 8.9, 24.11). 게임 규칙이 아니다.</summary>
+        public HeadlessBalance Headless { get; set; } = new HeadlessBalance();
+    }
+
+    /// <summary>balance.json의 headless 블록 (08 8.9, 24.11).</summary>
+    public sealed class HeadlessBalance
+    {
+        /// <summary>봇 lever_all (24.15).</summary>
+        public LeverAllBalance LeverAll { get; set; } = new LeverAllBalance();
+    }
+
+    /// <summary>봇 lever_all의 설정 (24.15).</summary>
+    public sealed class LeverAllBalance
+    {
+        /// <summary>짬이 있는 동안 여는 자리 종류의 차례 (occasions.json의 ID). 검증기가 있는지 본다.</summary>
+        public List<string> Occasions { get; set; } = new List<string>();
     }
 
     /// <summary>balance.json의 lord 블록 (24.11). 기본값은 명세의 처음 값.</summary>

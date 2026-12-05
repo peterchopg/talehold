@@ -440,5 +440,8 @@
     "cancelledImportance": 2,
     "heldImportance": 3,
     "hostileLabels": ["hostile", "nemesis"]
+  },
+  "headless": {
+    "leverAll": { "occasions": ["dinner"] }
   }
 }

@@ -15,7 +15,7 @@ namespace Talehold.Fastloop
 {
     public static class Program
     {
-        /// <summary>인자: -data 폴더(필수) · -seeds N · -days D · -bot idle|basic|builder · -campaign ID|none · -out 폴더 · -facts 1 · -jobs N(이 판에만 있음, 기본 1). 기본값은 HeadlessRunner.Run과 같다.</summary>
+        /// <summary>인자: -data 폴더(필수) · -seeds N · -days D · -bot idle|basic|builder|lever_all · -campaign ID|none · -out 폴더 · -facts 1 · -jobs N(이 판에만 있음, 기본 1). 기본값은 HeadlessRunner.Run과 같다.</summary>
         public static int Main(string[] args)
         {
             Console.OutputEncoding = new System.Text.UTF8Encoding(false); // Unity는 Debug.Log로 낸다. 여기서는 한글이 깨지지 않게 UTF-8로.
