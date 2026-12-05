@@ -12,6 +12,10 @@
 실행: python docs/design/tools/build_event_dictionary.py [출력.xlsx] [--facts facts.jsonl]   (저장소 뿌리에서)
   --facts: 헤드리스 러너(-facts 1)가 쓴 사실 기록. 사건마다 실측을 요약해 docs/design/event-measure.json에 쓰고 시트에 넣는다.
            주지 않으면 그 요약 파일을 다시 읽는다(18.5 사건 보기와 실측).
+
+고리 검사: python docs/design/tools/build_event_dictionary.py --check [--json 경로] [--measure docs/design/event-measure.json]
+  엑셀을 열지도 쓰지도 않는다(17.7). 기준 목록 event-loop-baseline.json에 없는 문제나 낡은 줄이 있으면 끝 코드 1.
+  --selftest: 작은 인라인 그래프로 검사 자체를 확인한다.
 """
 import json
 import re
@@ -196,7 +200,7 @@ FACT_NAMES = {"Shirked": "태업", "Broke": "빈털터리", "WageArrearsStarted"
               "SeatTaken": "단골 자리 빼앗김", "ObservedInjury": "부상을 알아챔", "HeroicMoment": "영웅의 순간",
               "Rescue": "구원", "WaveDefended": "웨이브 막음", "WaveFallen": "웨이브 함락", "FoughtTogether": "함께 싸움",
               "Backstory": "시작 사연", "Deserted": "탈영해 떠남", "PermanentInjury": "영구 부상", "SocialContext": "대화의 계기(앞선 대화·관계)", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
-              "brawl": "주먹다짐", "argue": "언쟁"}
+              "brawl": "주먹다짐", "argue": "언쟁", "HeroBorn": "영웅 탄생", "BrokeOngoing": "빈털터리 이어짐"}
 
 
 def fact_key(fid):
@@ -377,10 +381,15 @@ def cons_reads(c, selector=None):
 EVENTS = []
 
 
-def ev(id, name, kind, cat, trigger, roles, gate, prob, branches, reads_gate=(), reads_prob=(), source="", status="있음",
-       flags=(), note=""):
-    e = dict(id=id, name=name, kind=kind, cat=cat, trigger=trigger, roles=roles, gate=gate, prob=prob, branches=branches,
-             reads_gate=set(reads_gate), reads_prob=set(reads_prob), source=source, status=status, flags=set(flags), note=note)
+def make_event(id, name, kind, cat, trigger, roles, gate, prob, branches, reads_gate=(), reads_prob=(), source="", status="있음",
+               flags=(), note=""):
+    """사건 한 줄(그래프의 마디). EVENTS에 넣지 않는다 — 고리 검사의 인라인 시험도 이것으로 만든다."""
+    return dict(id=id, name=name, kind=kind, cat=cat, trigger=trigger, roles=roles, gate=gate, prob=prob, branches=branches,
+                reads_gate=set(reads_gate), reads_prob=set(reads_prob), source=source, status=status, flags=set(flags), note=note)
+
+
+def ev(*args, **kw):
+    e = make_event(*args, **kw)
     EVENTS.append(e)
     return e
 
@@ -570,6 +579,9 @@ def inter_effects(effs):
 
 
 SOC = B["interactions"]
+# offenseRequiredHours가 찾는 잘못: 잘못으로 치는 표시가 있는 상호작용 (Sim/Social/Interactions.cs IsOffense)
+OFFENSE_FACTS = tuple(x["id"] for x in INTERACTIONS
+                      if x.get("offendsOnSuccess") or x.get("bothOffendOnSuccess") or x.get("bothOffendOnFailure"))
 for x in INTERACTIONS:
     xid = x["id"]
     name = INTER_NAME[xid]
@@ -652,7 +664,7 @@ for x in INTERACTIONS:
         gate.append(f"같은 쌍 {x['cooldownHours']}시간에 한 번, 하루 쌍 상한 {SOC['dailyPairCap']}")
     if x.get("offenseRequiredHours"):
         gate.append(f"내가 상대에게 {x['offenseRequiredHours']}시간 안에 잘못한 사실(모욕·폭발·주먹다짐·언쟁 실패)")
-        rg |= {ensure_fact(f, INTER_NAME[f]) for f in ("insult", "outburst", "brawl", "argue")}
+        rg |= {ensure_fact(f, INTER_NAME[f]) for f in OFFENSE_FACTS}
     trig = "사교 행동(L7)에서 상대를 정할 때" if x.get("selectable", True) else TRIG_INTER.get(xid, "다른 사건에서")
     ev(xid, name, "상호작용", "관계", trig, "나 → 상대(대상 선택기)", gate or ["(계기만)"], p, branches, rg, rp,
        "interactions.json", flags=flags)
@@ -674,7 +686,8 @@ EFF_RULES = [
     (r"(\w+)\.(stress|loyalty|mood|fame)\s*([+-]=)\s*([\d.]+)(?:\s*\((\w+)\))?", lambda m: (f"{R(m[1])} {PROP.get(m[2], m[2])} {m[3][0]}{m[4]}" + (f" ({m[5]})" if m[5] else ""), ["moodFactor.(사건)" if m[2] == "mood" else m[2]] + (["mood"] if m[2] == "mood" else []))),
     (r"addMemory\(\s*(\w+)\s*,\s*'(\w+)'\s*(?:,\s*(\w+))?\)", lambda m: (f"{R(m[1])} 기억 '{MEM[m[2]]}'" + (f"({R(m[3])})" if m[3] else ""), ["memory." + m[2]])),
     (r"fortress\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"요새 {m[1]} {m[2][0]}{m[3]}", ["fortress." + m[1]])),
-    (r"makeHero\(\s*(\w+)\s*\)", lambda m: (f"{R(m[1])}에게 영웅 칭호", ["hero"])),
+    # 칭호를 주면 코드가 'HeroBorn' 사실을 남긴다(Sim/Characters/Heroes.cs MakeHero).
+    (r"makeHero\(\s*(\w+)\s*\)", lambda m: (f"{R(m[1])}에게 영웅 칭호, '영웅 탄생' 사실", ["hero", ensure_fact("HeroBorn")])),
     (r"injure\(\s*(\w+)\s*,\s*'(\w+)'\s*\)", lambda m: (f"{R(m[1])} {'경상' if m[2] == 'Light' else '중상'} (원인 = 이 사건)", ["injury", "fact.Injury" + m[2]])),
 ]
 st("moodFactor.(사건)", "기분 요인", "사건이 붙인 기분(이름 없음)", "값·기간", screen="정보창 기분 요인")
@@ -979,7 +992,8 @@ CODE_RULES = [
                       {("moodFactor." + m["moodFactor"]) if m.get("moodFactor") else "fortress.food", "need.hunger"}) for m in E["mealMethods"]],
          reads_gate={"policy.ration", "wallet", "fortress.food", "market.price", "job"}, source="Economy/EconomyState, economy.json mealMethods"),
     dict(id="C:broke", name="빈털터리", kind="코드 규칙", cat="돈", trigger="정시", roles="나", gate=["배고픔 그리고 먹을 방법이 하나도 없음, 하루 한 번"],
-         prob="판정 없음", branches=[br("사실", "늘", ["'빈털터리' 사실, 원인 = 밀린 급여 → 없으면 지금 직무 배치 명령"], {"fact.Broke"})],
+         prob="판정 없음", branches=[br("사실", "늘", ["'빈털터리' 사실, 원인 = 밀린 급여 → 없으면 지금 직무 배치 명령",
+                                                     "이어지면 며칠마다 '빈털터리 이어짐'(BrokeOngoing) 사실, 원인 = 시작 사실"], {"fact.Broke", "fact.BrokeOngoing"})],
          reads_gate={"need.hunger", "wallet", "fortress.food", "policy.ration", "arrears", "job"}, source="Economy/BrokeWatch"),
     dict(id="C:payroll", name="급여·체불", kind="코드 규칙", cat="돈", trigger=f"매일 {E['payHour']}시", roles="고용 직무 주민",
          gate=["금고 은화가 오늘 급여보다 모자람"], prob="판정 없음 (금고가 정함)",
@@ -1047,10 +1061,11 @@ CODE_RULES = [
          branches=[br("알아챔", "늘", ["'부상을 알아챔' 사실 → 안부 대사가 달라짐"], {"fact.ObservedInjury"})], reads_gate={"injury", "place"}, source="Social/Interactions"),
     dict(id="C:injury", name="부상 경과", kind="코드 규칙", cat="몸", trigger="정시", roles="다친 사람 (Combat 스트림, ID 순)", gate=["부상 있음"],
          prob=f"빈사: 쓰러진 뒤 치료 시작까지 시한 / 중상 미치료: 매일 {TR['severeUntreatedDailyDeath'] * 100:g}% 사망 판정 / 치료된 중상: 고비 max({TR['severeTreatedDeathMin'] * 100:g}%, {TR['severeTreatedDeathBase'] * 100:g}% − 치유 기술 × {TR['severeTreatedDeathPerSkill'] * 100:g}%p)",
-         branches=[br("빈사 → 죽음", "치료 시작이 시한을 넘김", ["'상처로 죽음'·'죽음' 사실"], {"fact.DiedOfWounds", "fact.Death", "injury"}),
-                   br("중상 미치료 → 죽음", f"{TR['severeUntreatedDailyDeath'] * 100:g}%/일 고정", ["'상처로 죽음' 사실"], {"fact.DiedOfWounds", "fact.Death", "injury"}),
+         # 사실 종류는 Sim/Combat/Aftermath.cs InjurySystem을 따른다: 빈사 시한 → "Death", 중상(미치료·고비) → "DiedOfWounds" 하나만.
+         branches=[br("빈사 → 죽음", "치료 시작이 시한을 넘김", ["'죽음' 사실"], {"fact.Death", "injury"}),
+                   br("중상 미치료 → 죽음", f"{TR['severeUntreatedDailyDeath'] * 100:g}%/일 고정", ["'상처로 죽음' 사실('죽음' 사실은 남지 않는다)"], {"fact.DiedOfWounds", "injury"}),
                    br("중상 미치료 → 덧남", "나머지", [f"'상처가 덧남' 사실, {TR['severeUntreatedDays']}일 버티면 경상"], {"fact.WoundFestering", "injury"}),
-                   br("치료된 중상 → 고비 사망", "치유 기술이 정함", ["'상처로 죽음'"], {"fact.DiedOfWounds", "fact.Death"}),
+                   br("치료된 중상 → 고비 사망", "치유 기술이 정함", ["'상처로 죽음'"], {"fact.DiedOfWounds"}),
                    br("영구 부상", f"중상 24시간 미치료 {TR.get('permanentSevereUntreated', 0) * 100:g}% · 빈사에서 살아남 {TR.get('permanentDyingSurvived', 0) * 100:g}%",
                       ["특성 " + " 또는 ".join(f"'{t['name']}'({STAT[t['permanentInjury']['stat']]} −{TR.get('permanentStatDropMin', 1)}~{TR.get('permanentStatDropMax', 3)})" for t in TRAITS if t.get("permanentInjury")), "'영구 부상' 사실(원인 = 부상)"],
                       {"fact.PermanentInjury"} | {"trait." + t["id"] for t in TRAITS if t.get("permanentInjury")} | {"stat." + t["permanentInjury"]["stat"] for t in TRAITS if t.get("permanentInjury")}),
@@ -1060,10 +1075,10 @@ CODE_RULES = [
          prob=f"치료 시간 = 기본 시간 × max({TR['timeMin']}, {TR['timeBase']} − 치유 기술 × {TR['timePerSkill']})",
          branches=[br("치료됨", "늘", [f"'치료받음' 사실, 경상은 {TR['lightTreatedDays']}일 뒤 나음, 중상은 {TR['complicationHours']}시간 뒤 고비 판정 한 번", "치유사 기술 경험"],
                       {"fact.Treated", "injury", "skill.healing"})], reads_gate={"injury"}, reads_prob={"skill.healing"}, source="AI/Treatment"),
-    dict(id="C:death", name="죽음이 남기는 것", kind="코드 규칙", cat="마을의 때", trigger="사실 '죽음'", roles="죽은 사람의 친구들·본 사람들", gate=["친구(라벨) 또는 쓰러짐을 봄"],
+    dict(id="C:death", name="죽음이 남기는 것", kind="코드 규칙", cat="마을의 때", trigger="사실 '죽음'·'상처로 죽음' (Aftermath.Kill)",roles="죽은 사람의 친구들·본 사람들", gate=["친구(라벨) 또는 쓰러짐을 봄"],
          prob="판정 없음", branches=[br("기억·기분", "늘", ["친구들: 기억 '친구를 잃음'", f"친구들: 기분 '{MOOD.get(B['memory'].get('friendDiedMoodFactor'), '-')}' (죽은 사람마다 쌓임, 원인 = 죽음)",
                                                           "본 사람: 기억 '죽음을 목격함'(친구면 감정 더 큼)", "친구들의 걱정 → 슬픔(동기 줄)"],
-                                         {"memory.FriendDied", "memory.WitnessedDeath"} | ({"moodFactor." + B["memory"]["friendDiedMoodFactor"]} if B["memory"].get("friendDiedMoodFactor") else set()))], reads_gate={"fact.Death", "label.friend", "label.best_friend"}, source="Characters/Memories, Combat/Aftermath"),
+                                         {"memory.FriendDied", "memory.WitnessedDeath"} | ({"moodFactor." + B["memory"]["friendDiedMoodFactor"]} if B["memory"].get("friendDiedMoodFactor") else set()))], reads_gate={"fact.Death", "fact.DiedOfWounds", "label.friend", "label.best_friend"}, source="Characters/Memories, Combat/Aftermath"),
     dict(id="C:battle_after", name="전투 여파 (전투 담당)", kind="코드 규칙", cat="전투 여파", trigger="웨이브가 끝날 때", roles="전투에 나선 주민",
          gate=["전투 결과"], prob="전투가 정함 (전투 담당 몫)",
          branches=[br("함께 싸움", "끝까지 선 사람들", ["'함께 싸움' 사실, 서로 기억 '함께 싸움'"], {"fact.FoughtTogether", "memory.FoughtTogether"}),
@@ -1134,19 +1149,25 @@ for cid, nm, status, fx, w in COMMANDS:
 
 # ---------------------------------------------------------------- 그래프
 
+def build_graph(events):
+    """상태 키 → 바꾸는 사건 · 문으로 읽는 사건 · 확률로만 읽는 사건. 엑셀 쓰기와 고리 검사(--check)가 함께 쓴다."""
+    writers, gate_readers, prob_readers = defaultdict(list), defaultdict(list), defaultdict(list)
+    for e in events:
+        for b in e["branches"]:
+            for k in b["writes"]:
+                if k.startswith("→"):
+                    continue
+                if e not in writers[k]:
+                    writers[k].append(e)
+        for k in e["reads_gate"]:
+            gate_readers[k].append(e)
+        for k in e["reads_prob"] - e["reads_gate"]:
+            prob_readers[k].append(e)
+    return writers, gate_readers, prob_readers
+
+
 event_by_id = {e["id"]: e for e in EVENTS}
-writers, gate_readers, prob_readers = defaultdict(list), defaultdict(list), defaultdict(list)
-for e in EVENTS:
-    for b in e["branches"]:
-        for k in b["writes"]:
-            if k.startswith("→"):
-                continue
-            if e not in writers[k]:
-                writers[k].append(e)
-    for k in e["reads_gate"]:
-        gate_readers[k].append(e)
-    for k in e["reads_prob"] - e["reads_gate"]:
-        prob_readers[k].append(e)
+writers, gate_readers, prob_readers = build_graph(EVENTS)
 for k in list(writers) + list(gate_readers) + list(prob_readers):
     if k not in STATE:
         st(k, "기타", k, "")
@@ -1611,6 +1632,465 @@ def build(path=XLSX, measure=None):
     return len(srows), len(vocab_rows), len(erows), len(crow)
 
 
+# ---------------------------------------------------------------- 고리 검사 --check (17.7)
+#
+# 엑셀을 열지도 쓰지도 않는다. 위의 사건 그래프(build_graph)를 그대로 쓴다.
+# 열쇠 = 사실 종류·기억·동기·라벨. 다른 상태(수치·특성·시설 등)는 런 안에서 늘 있을 수 있다고 본다(1판의 한계, 17.7).
+
+BASELINE = Path(__file__).resolve().parent / "event-loop-baseline.json"
+CAMPAIGNS = {c["id"]: c.get("days") for c in (load("campaigns/" + p.name) for p in sorted((DATA / "campaigns").glob("*.json")))}
+KEY_PREFIXES = ("fact.", "memory.", "motive.", "label.")
+LOOP_KINDS = OrderedDict([
+    ("일어날 수 없는 사건", "문(계기·배역 필터·조건)이 반드시 요구하는 열쇠를 만드는 곳이 없다"),
+    ("런 안에 오지 않는 예약", "예약 날짜가 캠페인 길이보다 늦다"),
+    ("쿨다운 없는 고리", "열쇠로 이어지는 순환 안의 사건이 모두 쿨다운 0이고 once가 아니다"),
+    ("뒤가 없는 사건", "남기는 열쇠를 아무 사건도 읽지 않는다"),
+    ("수치만 바꾸는 사건", "남기는 것이 수치(관계·스트레스 등)와 자기 사실뿐이고, 그 사실을 읽는 사건이 없다"),
+    ("막다른 열쇠", "만들지만 아무 사건도 읽지 않는다"),
+    ("죽은 조건", "읽지만 아무 사건도 만들지 않는다"),
+])
+DATA_KINDS = ("스토리렛", "결정", "상호작용")  # 뒤가 없는 사건을 따지는 사건 (데이터로 정의된 것)
+
+
+def is_key(k):
+    return k.startswith(KEY_PREFIXES)
+
+
+# ---- 조건 식 → 요구하는 열쇠 (DNF: 대안들의 목록, 대안 하나 = 모두 있어야 하는 열쇠 집합)
+
+_TOK = re.compile(r"\s*(&&|\|\||!=|==|>=|<=|[!()<>]|'[^']*'|[^\s()!<>=&|']+)")
+
+
+def _tokens(expr):
+    """(낱말, 시작, 끝) 목록. 원자의 글은 원문을 잘라 쓴다."""
+    out, i, s = [], 0, str(expr)
+    while i < len(s):
+        m = _TOK.match(s, i)
+        if not m:
+            break
+        if m.group(1):
+            out.append((m.group(1), m.start(1), m.end(1)))
+        i = m.end()
+    return out
+
+
+def _atom_req(text):
+    """비교 하나(또는 함수 하나)가 참이려면 반드시 있어야 하는 열쇠."""
+    t = text.strip()
+    m = re.fullmatch(r"memory\(\s*\w+\s*,\s*'(\w+)'\s*(?:,\s*[\w.]+\s*)?\)", t)
+    if m:
+        return {"memory." + m[1]}
+    m = re.fullmatch(r"label\([^)]*\)\s*==\s*'(\w+)'", t)
+    if m:
+        return {"label." + m[1]}
+    m = re.fullmatch(r"motive\(\s*\w+\s*,\s*'(\w+)'\s*(?:,\s*\w+\s*)?\)\s*(>=|>)\s*(-?[\d.]+)", t)
+    if m and (float(m[3]) > 0 or m[2] == ">" and float(m[3]) >= 0):
+        return {"motive." + m[1]}
+    m = re.fullmatch(r"daysSince\('(\w+)'\)\s*(<=|<)\s*[\d.]+", t)
+    if m:  # 없으면 9999일 (StoryletContext daysSince) — 작다는 비교만 요구다
+        return {"fact." + m[1]}
+    m = re.fullmatch(r"\w+\.momentDays\s*(<=|<)\s*[\d.]+", t)
+    if m:
+        return {"fact.HeroicMoment"}
+    return set()
+
+
+def requirement(expr):
+    """조건 식 → DNF. !(…)와 비교 안의 괄호는 요구로 치지 않는다(보수적으로 '요구 없음')."""
+    if not expr:
+        return [frozenset()]
+    src = str(expr)
+    toks, pos = _tokens(src), [0]
+
+    def peek():
+        return toks[pos[0]][0] if pos[0] < len(toks) else None
+
+    def atom_text():
+        depth, first, last = 0, None, None
+        while peek() is not None:
+            t = peek()
+            if depth == 0 and t in ("&&", "||", ")"):
+                break
+            depth += t == "("
+            depth -= t == ")"
+            first = toks[pos[0]][1] if first is None else first
+            last = toks[pos[0]][2]
+            pos[0] += 1
+        return src[first:last] if first is not None else ""
+
+    def unary():
+        if peek() == "!":
+            pos[0] += 1
+            unary()
+            return [frozenset()]
+        if peek() == "(":
+            save = pos[0]
+            pos[0] += 1
+            inner = or_expr()
+            if peek() == ")":
+                pos[0] += 1
+                if peek() is None or peek() in ("&&", "||", ")"):
+                    return inner
+            pos[0] = save  # (a + b) >= 3 같은 비교: 원자로 읽는다
+        return [frozenset(_atom_req(atom_text()))]
+
+    def and_expr():
+        alts = unary()
+        while peek() == "&&":
+            pos[0] += 1
+            right = unary()
+            alts = [a | b for a in alts for b in right]
+        return alts
+
+    def or_expr():
+        alts = and_expr()
+        while peek() == "||":
+            pos[0] += 1
+            alts = alts + and_expr()
+        return alts
+
+    out = or_expr()
+    return list(dict.fromkeys(out)) or [frozenset()]
+
+
+def req_all(*dnfs):
+    alts = [frozenset()]
+    for d in dnfs:
+        alts = [a | b for a in alts for b in d]
+    return list(dict.fromkeys(alts))
+
+
+def data_requirements():
+    """게임 데이터 → 사건 ID별 요구(DNF)와 쿨다운·once·예약·담당 묶음. 손 목록 사건(코드 규칙 등)은 요구가 없다고 본다."""
+    req, meta = {}, {}
+    for s in STORYLETS:
+        t = s["trigger"]
+        parts = [[frozenset({"fact." + t["fact"]})]] if t["type"] == "onFact" else []
+        parts += [requirement(r.get("filter")) for r in s.get("roles", [])]
+        parts += [requirement(c) for c in s.get("conditions", [])]
+        req[s["id"]] = req_all(*parts)
+        meta[s["id"]] = dict(cooldown=s.get("cooldownDays") or 0, once=bool(s.get("once")) or t["type"] == "scheduled",
+                             day=t.get("day") if t["type"] == "scheduled" else None,
+                             group="캠페인" if s.get("tutorial") or s.get("category") == "campaign" else "생활",
+                             file=s["_file"])
+    for x in INTERACTIONS:
+        parts = [requirement(x.get("condition"))]
+        if x.get("offenseRequiredHours"):
+            parts.append([frozenset({"fact." + f}) for f in OFFENSE_FACTS])
+        req[x["id"]] = req_all(*parts)
+        meta[x["id"]] = dict(cooldown=x.get("cooldownHours") or 0, once=False, day=None, group="생활", file="interactions.json")
+    for m in MOTIVES:
+        mid = m["id"]
+        for src in m.get("sources", []):
+            k = "fact." + src["fact"] if "fact" in src else "memory." + src["memory"]
+            req[f"M:{mid}<{src.get('fact') or src.get('memory')}"] = [frozenset({k})]
+        for esc in m.get("escalate", []):
+            req[f"M:{mid}>{esc['becomes']}"] = [frozenset({"fact." + esc["fact"]})]
+        for r_ in (m.get("relief") or {}):
+            req[f"M:{mid}:덜어짐<{r_}"] = [frozenset({"memory." + r_})]
+    return req, meta
+
+
+def tutorial_events():
+    """tutorial.json(캠페인 담당)은 사전에 넣지 않는다. 검사에서만 마디로 만든다."""
+    out = []
+    for s in STORYLETS:
+        if not s.get("tutorial"):
+            continue
+        t = s["trigger"]
+        rg = {"fact." + t["fact"]} if t["type"] == "onFact" else {"day"}
+        out.append(make_event(s["id"], s["id"], "스토리렛", "캠페인", t["type"], "", [], "",
+                              [br("일어남", "판정 없음", [], {"fact." + s["id"]})], rg, set(), "storylets/" + s["_file"]))
+    return out
+
+
+def _tarjan(nodes, edges):
+    index, low, stack, on, out, n = {}, {}, [], set(), [], [0]
+
+    def visit(v):  # 사건 수가 수백이라 재귀로 충분하다
+        index[v] = low[v] = n[0]
+        n[0] += 1
+        stack.append(v)
+        on.add(v)
+        for w in sorted(edges.get(v, ())):
+            if w not in index:
+                visit(w)
+                low[v] = min(low[v], low[w])
+            elif w in on:
+                low[v] = min(low[v], index[w])
+        if low[v] == index[v]:
+            comp = []
+            while True:
+                w = stack.pop()
+                on.discard(w)
+                comp.append(w)
+                if w == v:
+                    break
+            out.append(sorted(comp))
+
+    for v in sorted(nodes):
+        if v not in index:
+            visit(v)
+    return out
+
+
+def loop_check(events, req, meta, campaigns):
+    """사건 그래프 → 문제 목록. 문제 = dict(kind, target, reason, group). 인라인 시험도 이 함수를 부른다."""
+    writers, gate_readers, prob_readers = build_graph(events)
+    by_id = {e["id"]: e for e in events}
+    group = {e["id"]: meta.get(e["id"], {}).get("group", "생활") for e in events}
+
+    def writes(e):
+        return {k for b in e["branches"] for k in b["writes"] if not k.startswith("→")}
+
+    # 1. 일어날 수 없는 사건: 가장 작은 고정점 — 요구 없는 사건의 열쇠에서 시작해, 요구가 채워진 사건의 열쇠를 더해 간다.
+    avail, possible = set(), set()
+    changed = True
+    while changed:
+        changed = False
+        for e in events:
+            if e["id"] in possible:
+                continue
+            alts = req.get(e["id"], [frozenset()])
+            if any(all(not is_key(k) or k in avail for k in a) for a in alts):
+                possible.add(e["id"])
+                avail |= {k for k in writes(e) if is_key(k)}
+                changed = True
+    problems = []
+    for e in events:
+        if e["id"] in possible:
+            continue
+        alts = req.get(e["id"], [frozenset()])
+        best = min(alts, key=lambda a: (len([k for k in a if is_key(k) and k not in avail]), sorted(a)))
+        miss = sorted(k for k in best if is_key(k) and k not in avail)
+        why = ", ".join(f"{k}(" + ("만드는 사건이 일어날 수 없음" if writers.get(k) else "만드는 곳 없음") + ")" for k in miss)
+        problems.append(dict(kind="일어날 수 없는 사건", target=e["id"], reason=f"{e['name']}: 없는 열쇠 {why}", group=group[e["id"]]))
+
+    # 2. 런 안에 오지 않는 예약 (캠페인마다)
+    for e in events:
+        day = meta.get(e["id"], {}).get("day")
+        if day is None:
+            continue
+        for cid, days in sorted(campaigns.items()):
+            if days is not None and day > days:
+                problems.append(dict(kind="런 안에 오지 않는 예약", target=f"{e['id']}@{cid}",
+                                     reason=f"{e['name']}: {day}일 예약, 캠페인 '{cid}'는 {days}일", group=group[e["id"]]))
+
+    # 3. 쿨다운 없는 고리: 간선 a → b = a가 만드는 열쇠를 b가 요구한다(요구가 없는 손 목록 사건은 문으로 읽는 열쇠).
+    nodes = {e["id"] for e in events if e["kind"] not in ("흐름", "성주 손잡이")}
+    need = {}
+    for e in events:
+        if e["id"] not in nodes:
+            continue
+        if e["id"] in req:
+            need[e["id"]] = {k for a in req[e["id"]] for k in a if is_key(k)}
+        else:
+            need[e["id"]] = {k for k in e["reads_gate"] if is_key(k)}
+    edges = defaultdict(set)
+    for e in events:
+        if e["id"] not in nodes:
+            continue
+        for k in writes(e):
+            if not is_key(k):
+                continue
+            for t in gate_readers.get(k, []):
+                if t["id"] in nodes and k in need.get(t["id"], ()):
+                    edges[e["id"]].add(t["id"])
+    for comp in _tarjan(nodes, edges):
+        if len(comp) == 1 and comp[0] not in edges.get(comp[0], ()):
+            continue
+        if all(not meta.get(i, {}).get("cooldown") and not meta.get(i, {}).get("once") for i in comp):
+            g = "캠페인" if all(group[i] == "캠페인" for i in comp) else "생활"
+            problems.append(dict(kind="쿨다운 없는 고리", target=" → ".join(comp),
+                                 reason="순환: " + ", ".join(by_id[i]["name"] for i in comp) + " — 모두 쿨다운 0, once 아님", group=g))
+
+    # 4. 뒤가 없는 사건 · 수치만 바꾸는 사건
+    def read_by_other(k, eid):
+        return any(t["id"] != eid for t in gate_readers.get(k, []) + prob_readers.get(k, []))
+
+    for e in events:
+        if e["kind"] not in DATA_KINDS:
+            continue
+        out = writes(e)
+        keys = {k for k in out if is_key(k)}
+        if any(read_by_other(k, e["id"]) for k in keys) or any(k.startswith("→") for b in e["branches"] for k in b["writes"]):
+            continue
+        own = "fact." + e["id"]
+        if keys - {own}:
+            problems.append(dict(kind="뒤가 없는 사건", target=e["id"],
+                                 reason=f"{e['name']}: 남기는 열쇠({', '.join(sorted(keys - {own}))})를 읽는 사건이 없다", group=group[e["id"]]))
+        else:
+            nums = sorted(out - keys)
+            problems.append(dict(kind="수치만 바꾸는 사건", target=e["id"],
+                                 reason=f"{e['name']}: " + (", ".join(nums) if nums else "결과 없음"), group=group[e["id"]]))
+
+    # 5. 막다른 열쇠 · 죽은 조건
+    own_facts = {"fact." + e["id"] for e in events}
+    for k in sorted(set(writers) | set(gate_readers) | set(prob_readers)):
+        if not is_key(k):
+            continue
+        w, r = writers.get(k, []), gate_readers.get(k, []) + prob_readers.get(k, [])
+        if w and not r and k not in own_facts:
+            g = "캠페인" if all(group[x["id"]] == "캠페인" for x in w) else "생활"
+            problems.append(dict(kind="막다른 열쇠", target=k, reason=f"만드는 사건: {names(w)[:160]}", group=g))
+        elif r and not w:
+            g = "캠페인" if all(group[x["id"]] == "캠페인" for x in r) else "생활"
+            problems.append(dict(kind="죽은 조건", target=k, reason=f"읽는 사건: {names(r)[:160]}", group=g))
+    order = list(LOOP_KINDS)
+    problems.sort(key=lambda p: (order.index(p["kind"]), p["target"]))
+    return problems, possible
+
+
+def measure_verdicts(events, measure, problems, meta):
+    """실측 0번 사건마다 정적 판정. 예약은 측정 일수와 견준다."""
+    days = (measure.get("meta") or {}).get("days")
+    impossible = {p["target"] for p in problems if p["kind"] == "일어날 수 없는 사건"}
+    out = []
+    for e in events:
+        x = measure["events"].get(e["id"])
+        if not x or not x["keys"] or x["n"] != 0 or e["kind"] in ("흐름", "성주 손잡이"):
+            continue
+        day = meta.get(e["id"], {}).get("day")
+        if e["id"] in impossible:
+            v = "일어날 수 없음"
+        elif day is not None and days is not None and day > days:
+            v = f"예약이 런 밖 ({day}일 > 측정 {days}일)"
+        else:
+            v = "조건은 닿지만 드묾"
+        out.append(dict(id=e["id"], name=e["name"], kind=e["kind"], verdict=v))
+    return out
+
+
+def load_baseline(path=BASELINE):
+    if not Path(path).exists():
+        return []
+    # utf-8-sig: 윈도우 도구가 붙인 BOM이 있어도 읽는다.
+    return json.loads(Path(path).read_text(encoding="utf-8-sig")).get("items", [])
+
+
+def compare_baseline(problems, baseline):
+    """생활 묶음만 끝 코드에 넣는다. 돌려주는 것: (새 문제, 낡은 기준 줄)."""
+    known = {(b["kind"], b["target"]) for b in baseline}
+    now = {(p["kind"], p["target"]) for p in problems if p["group"] == "생활"}
+    new = [p for p in problems if p["group"] == "생활" and (p["kind"], p["target"]) not in known]
+    stale = [b for b in baseline if (b["kind"], b["target"]) not in now]
+    return new, stale
+
+
+def run_check(json_path=None, measure_path=None, baseline_path=BASELINE):
+    req, meta = data_requirements()
+    events = EVENTS + tutorial_events()
+    problems, _ = loop_check(events, req, meta, CAMPAIGNS)
+    baseline = load_baseline(baseline_path)
+    new, stale = compare_baseline(problems, baseline)
+    new_keys = {(p["kind"], p["target"]) for p in new}
+    life = [p for p in problems if p["group"] == "생활"]
+    camp = [p for p in problems if p["group"] == "캠페인"]
+    print(f"사건 고리 검사 (17.7) — 사건 {len(events)}개, 캠페인 {', '.join(f'{c} {d}일' for c, d in sorted(CAMPAIGNS.items()))}")
+    print(f"기준 목록 {Path(baseline_path).name}: {len(baseline)}줄")
+    for kind, desc in LOOP_KINDS.items():
+        ps = [p for p in life if p["kind"] == kind]
+        print(f"\n## {kind} {len(ps)}개 — {desc}")
+        for p in ps:
+            print(f"  {'[새] ' if (p['kind'], p['target']) in new_keys else ''}{p['target']} — {p['reason']}")
+    print(f"\n## 캠페인 담당(tutorial.json·캠페인 장면) {len(camp)}개 — 끝 코드에 넣지 않는다, 고치자고 하지 않는다")
+    for p in camp:
+        print(f"  [{p['kind']}] {p['target']} — {p['reason']}")
+    verdicts = []
+    if measure_path:
+        m = json.loads(Path(measure_path).read_text(encoding="utf-8"))
+        verdicts = measure_verdicts(events, m, problems, meta)
+        mm = m.get("meta") or {}
+        print(f"\n## 실측 0번 {len(verdicts)}개 (봇 {mm.get('bot')} · 시드 {mm.get('seeds')} · {mm.get('days')}일 · {mm.get('campaign')})")
+        for v in verdicts:
+            print(f"  {v['id']} ({v['name']}, {v['kind']}) — {v['verdict']}")
+    print(f"\n새 문제 {len(new)}개 · 더는 문제가 아닌 기준 줄 {len(stale)}개")
+    for b in stale:
+        print(f"  [낡음] [{b['kind']}] {b['target']} — 기준 목록에서 지운다")
+    if json_path:
+        Path(json_path).write_text(json.dumps(dict(
+            counts={k: sum(1 for p in life if p["kind"] == k) for k in LOOP_KINDS},
+            problems=[dict(p, known=(p["kind"], p["target"]) not in new_keys) for p in problems],
+            stale=stale, measure=verdicts, campaigns=CAMPAIGNS), ensure_ascii=False, indent=1), encoding="utf-8")
+    return 1 if new or stale else 0
+
+
+def selftest():
+    """작은 인라인 그래프로 갈래를 확인한다. 데이터 파일에 기대지 않는다."""
+    def E(id, writes, kind="스토리렛", reads=()):
+        return make_event(id, id, kind, "시험", "", "", [], "", [br("일어남", "", [], set(writes) | {"fact." + id})], set(reads), set())
+
+    fails = []
+
+    def check(name, cond):
+        print(f"  {'통과' if cond else '실패'}: {name}")
+        if not cond:
+            fails.append(name)
+
+    # 일어날 수 없는 사건: b는 아무도 만들지 않는 기억을 요구한다. c는 b의 사실을 요구한다(만드는 사건이 일어날 수 없음).
+    # d는 '!memory'만 읽으니 요구가 아니다. e는 둘 중 하나만 있으면 된다.
+    evs = [E("a", {"memory.Kept"}), E("b", set(), reads={"memory.Lost"}), E("c", set(), reads={"fact.b"}),
+           E("d", set(), reads={"memory.Lost"}), E("e", set(), reads={"memory.Lost", "memory.Kept"})]
+    req = {"b": requirement("memory(self, 'Lost')"), "c": req_all([frozenset({"fact.b"})]),
+           "d": requirement("!memory(self, 'Lost') && daysSince('b') >= 2"),
+           "e": requirement("self.mood >= 0 && (memory(self, 'Lost') || memory(self, 'Kept'))")}
+    meta = {i: dict(cooldown=1, once=False, day=None, group="생활") for i in "abcde"}
+    ps, _ = loop_check(evs, req, meta, {})
+    bad = {p["target"] for p in ps if p["kind"] == "일어날 수 없는 사건"}
+    check("요구 열쇠를 만드는 곳이 없으면 일어날 수 없다 (b)", "b" in bad)
+    check("만드는 사건이 일어날 수 없으면 그 열쇠도 없다 (c)", "c" in bad)
+    check("!memory·daysSince >= n은 요구가 아니다 (d)", "d" not in bad)
+    check("또는의 한쪽이 닿으면 일어날 수 있다 (e)", "e" not in bad)
+    check("motive > 0은 요구, motive < 30은 아니다",
+          requirement("motive(self, 'grudge') > 0") == [frozenset({"motive.grudge"})] and requirement("motive(self, 'grudge') < 30") == [frozenset()])
+    check("괄호 안 비교와 !(…)", requirement("(memory(self, 'X') || label(self, t) == 'friend') && !(memory(self, 'Y'))")
+          == [frozenset({"memory.X"}), frozenset({"label.friend"})])
+
+    # 쿨다운 없는 고리: p ↔ q는 둘 다 쿨다운 0. r ↔ s는 s에 쿨다운이 있다. t는 자기 열쇠를 다시 요구한다(자기 고리).
+    evs = [E("p", {"memory.P"}, reads={"memory.Q"}), E("q", {"memory.Q"}, reads={"memory.P"}),
+           E("r", {"memory.R"}, reads={"memory.S"}), E("s", {"memory.S"}, reads={"memory.R"}),
+           E("t", {"memory.T"}, reads={"memory.T"}), E("seed", {"memory.P", "memory.R", "memory.T"})]
+    req = {"p": requirement("memory(self, 'Q')"), "q": requirement("memory(self, 'P')"),
+           "r": requirement("memory(self, 'S')"), "s": requirement("memory(self, 'R')"), "t": requirement("memory(self, 'T')")}
+    meta = {i: dict(cooldown=0, once=False, day=None, group="생활") for i in ("p", "q", "r", "s", "t", "seed")}
+    meta["s"]["cooldown"] = 3
+    ps, _ = loop_check(evs, req, meta, {})
+    loops = {p["target"] for p in ps if p["kind"] == "쿨다운 없는 고리"}
+    check("쿨다운 0인 두 사건의 순환을 찾는다 (p → q)", "p → q" in loops)
+    check("쿨다운이 하나라도 있으면 고리가 아니다 (r, s)", not any("r" in l.split(" → ") for l in loops))
+    check("자기 고리도 찾는다 (t)", "t" in loops)
+
+    # 뒤가 없는 사건 · 수치만 · 막다른 열쇠 · 죽은 조건 · 예약
+    evs = [E("u", {"memory.U"}), E("v", {"stress"}), E("w", {"memory.W"}), E("x", set(), reads={"memory.W", "memory.Z"}),
+           E("y", set())]
+    req = {"x": requirement("memory(self, 'W') || memory(self, 'Z')")}
+    meta = {i: dict(cooldown=1, once=False, day=None, group="생활") for i in "uvwxy"}
+    meta["y"].update(day=61, once=True)
+    ps, _ = loop_check(evs, req, meta, {"short": 20, "long": 90})
+    got = {(p["kind"], p["target"]) for p in ps}
+    check("남긴 기억을 아무도 읽지 않으면 뒤가 없는 사건 (u)", ("뒤가 없는 사건", "u") in got)
+    check("수치만 바꾸면 따로 센다 (v)", ("수치만 바꾸는 사건", "v") in got and ("뒤가 없는 사건", "v") not in got)
+    check("읽히는 기억을 남기면 뒤가 있다 (w)", not any(t == "w" for _, t in got))
+    check("만들지만 아무도 읽지 않는 기억은 막다른 열쇠 (memory.U)", ("막다른 열쇠", "memory.U") in got)
+    check("읽지만 아무도 만들지 않는 기억은 죽은 조건 (memory.Z)", ("죽은 조건", "memory.Z") in got)
+    check("예약이 짧은 캠페인 밖이면 알린다 (y@short)", ("런 안에 오지 않는 예약", "y@short") in got and ("런 안에 오지 않는 예약", "y@long") not in got)
+
+    # 기준 목록: 새 문제와 낡은 줄
+    new, stale = compare_baseline([dict(kind="죽은 조건", target="memory.Z", reason="", group="생활"),
+                                   dict(kind="죽은 조건", target="memory.Q", reason="", group="캠페인")],
+                                  [dict(kind="죽은 조건", target="memory.Old", reason="")])
+    check("기준 목록에 없는 생활 문제는 새 문제, 캠페인 묶음은 넣지 않는다", [p["target"] for p in new] == ["memory.Z"])
+    check("더는 문제가 아닌 기준 줄을 알린다", [b["target"] for b in stale] == ["memory.Old"])
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "bom.json"
+        p.write_bytes(b"\xef\xbb\xbf" + json.dumps(dict(items=[dict(kind="죽은 조건", target="memory.Z", reason="")]),
+                                                   ensure_ascii=False).encode("utf-8"))
+        check("BOM이 붙은 기준 목록도 읽는다", [b["target"] for b in load_baseline(p)] == ["memory.Z"])
+    print(f"자기 시험 {'통과' if not fails else '실패 ' + str(len(fails)) + '개'}")
+    return 1 if fails else 0
+
+
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -1618,7 +2098,16 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("out", nargs="?", default=str(XLSX))
     ap.add_argument("--facts", default=None)
+    ap.add_argument("--check", action="store_true", help="사건 고리 검사(17.7). 엑셀을 열지도 쓰지도 않는다")
+    ap.add_argument("--json", default=None, help="--check 결과를 JSON으로 쓸 경로")
+    ap.add_argument("--measure", default=None, help="--check에 실측 요약(event-measure.json)을 잇는다")
+    ap.add_argument("--baseline", default=str(BASELINE), help="--check 기준 목록 (기본 event-loop-baseline.json)")
+    ap.add_argument("--selftest", action="store_true", help="고리 검사를 작은 인라인 그래프로 확인한다")
     args = ap.parse_args()
+    if args.selftest:
+        sys.exit(selftest())
+    if args.check:
+        sys.exit(run_check(args.json, args.measure, args.baseline))
     out = Path(args.out)
     if out != XLSX:
         import shutil
