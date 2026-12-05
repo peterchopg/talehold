@@ -429,6 +429,7 @@
     "attentionAfterWave": 1,
     "refilledImportance": 1,
     "cancelledImportance": 2,
-    "heldImportance": 3
+    "heldImportance": 3,
+    "hostileLabels": ["hostile", "nemesis"]
   }
 }

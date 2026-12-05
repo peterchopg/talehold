@@ -151,6 +151,17 @@ namespace Talehold.Sim.Fortress
             return free;
         }
 
+        /// <summary>그 자리가 막은 자리 가운데 c가 쥘 수 있는 자리(BlockedSeatFor)를 쥔다 (04 S18). 없으면 null.</summary>
+        internal Seat ReserveBlocked(OccasionId occasion, Character c, ActionState holder)
+        {
+            var seat = BlockedSeatFor(occasion, c.Id);
+            if (seat == null) return null;
+            Release(c.Id);
+            seat.Occupant = c.Id;
+            seat.Holder = holder;
+            return seat;
+        }
+
         void Build(MapDef map, IReadOnlyList<FurnitureDef> furniture)
         {
             if (map?.Furniture == null || furniture == null) return;

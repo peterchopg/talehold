@@ -259,9 +259,16 @@ namespace Talehold.Sim.Run
                   .Append(" place ").Append(r.Place ?? "-").Append(' ').Append(r.Status)
                   .Append(" booked ").Append(r.BookedTick).Append(" day ").Append(r.Day).Append(" held ").Append(r.HeldTick)
                   .Append(" paid ").Append(r.AttentionPaid).Append(',').Append(r.FoodPaid).Append(',').Append(r.DrinkPaid).Append(',').Append(r.SilverPaid)
-                  .Append(" furniture ").Append(string.Join(",", r.Furniture)).Append(" fact ").Append(r.CommandFact.Value).Append('\n');
+                  .Append(" furniture ").Append(string.Join(",", r.Furniture)).Append(" fact ").Append(r.CommandFact.Value)
+                  .Append(" gather ").Append(r.GatherTick).Append(" heldFact ").Append(r.HeldFact.Value).Append(r.BaseApplied ? " base" : "")
+                  .Append(" dropped ").Append(string.Join(",", r.Dropped.Select(p => p.Value)))
+                  .Append(" left ").Append(string.Join(",", r.Left.Select(p => p.Value))).Append('\n'); // 단계 1b 진행 (24.4)
             }
             sb.Append("reserved-seats\n");
+            if (world.Map != null)
+                foreach (var s in world.Map.Seats.All) // 막힌 자리: 자리 번호·가구 번호·OccasionId, 자리 번호 순 (15.3, 24.14)
+                    if (s.ReservedFor.HasValue)
+                        sb.Append("seat ").Append(s.Index).Append(' ').Append(s.FurnitureIndex).Append(' ').Append(s.ReservedFor.Value.Value).Append('\n');
             sb.Append("promises kept 0 broken 0\n");
         }
 

@@ -126,6 +126,10 @@ namespace Talehold.Data
         public int CancelledImportance { get; set; } = 2;
         /// <summary>사실 OccasionHeld의 중요도 (24.12). 피드에 보여야 하므로 2 이상.</summary>
         public int HeldImportance { get; set; } = 3;
+        /// <summary>
+        /// 사이가 나쁜 쌍의 관계 라벨 (24.5 손님 고르기 "다툼이 날 수 있다", 24.15 HostileDinnerSplit). 어느 한 방향이라도 이 라벨이면 사이가 나쁜 쌍이다.
+        /// </summary>
+        public List<string> HostileLabels { get; set; } = new List<string>();
     }
 
     /// <summary>balance.json의 grievance 블록 (04 4.9 생활 명령과 태업). 기본값은 명세 값.</summary>

@@ -934,6 +934,10 @@ namespace Talehold.Data
             if (memLabels != null && data.Balance.Relations != null)
                 foreach (var l in memLabels.Where(l => data.Balance.Relations.Labels.All(x => x.Id != l)))
                     errors.Add(new DataError("balance.json", $"memory.friendLabels: 관계 라벨 '{l}'가 없습니다"));
+            var hostileLabels = data.Balance?.Lord?.HostileLabels; // 사이가 나쁜 쌍 (24.5, 24.15)
+            if (hostileLabels != null && data.Balance.Relations != null)
+                foreach (var l in hostileLabels.Where(l => data.Balance.Relations.Labels.All(x => x.Id != l)))
+                    errors.Add(new DataError("balance.json", $"lord.hostileLabels: 관계 라벨 '{l}'가 없습니다"));
             ValidateRelationMoods(data, errors);
             ValidateEnemies(data, errors);
             ValidateCampaigns(data, errors);

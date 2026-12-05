@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Talehold.Data;
+using Talehold.Sim.AI;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
 using Talehold.Sim.Economy;
+using Talehold.Sim.Fortress;
 using Talehold.Sim.Log;
 using Talehold.Sim.Run;
 
@@ -42,11 +44,12 @@ namespace Talehold.Sim.Lord
 
     /// <summary>
     /// 자리의 판정·수락·접기 (24.4, 단계 1a). 판정은 순수 함수 Check이고 화면의 미리보기와 봇이 같은 함수를 쓴다.
-    /// 종류 ID·직무 ID·행동 ID로 가르지 않는다. 자리는 아직 모이지 않는다(Booked에서 접히기만 한다, 24.18).
+    /// 종류 ID·직무 ID·행동 ID로 가르지 않는다. 모이기·차려짐·끝은 OccasionProgress가 한다(단계 1b).
     /// </summary>
     public static class Occasions
     {
         public const string CancelledKind = "OccasionCancelled";
+        public const string HeldKind = "OccasionHeld";
         /// <summary>명령 문장에서 참석자 이름을 잇는 기호 (24.12 예문 "가론·미라·브론").</summary>
         const string NameSeparator = "·";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -115,21 +118,38 @@ namespace Talehold.Sim.Lord
             return null;
         }
 
+        /// <summary>올 수 있는가 (24.4 5번). 까닭은 UnavailableReason이 정한다.</summary>
+        public static bool CanAttend(World w, OccasionDef def, Character c) => UnavailableReason(w, def, c) == null;
+
         /// <summary>
-        /// 올 수 있는가 (24.4 5번). 상태·부상·잠·성 밖 일·행동 범주·다른 자리로 본다. 행동 ID·직무 ID로 가르지 않는다.
-        /// Booked인 다른 자리는 막지 않는다.
+        /// 올 수 없는 까닭의 문자열 키(OccasionWhy), 올 수 있으면 null (24.4 5번의 여섯 갈래, 그 순서로 본다).
+        /// 상태·부상·잠·성 밖 일·행동 범주·다른 자리. 행동 ID·직무 ID로 가르지 않는다. Booked인 다른 자리는 막지 않는다.
+        /// except: 이 자리의 진행이 자기 참석자를 볼 때 그 자리 자체와 그 자리의 자리 행동은 까닭으로 치지 않는다.
+        /// 화면(손님 고르기)이 사람마다 부른다. 상태를 바꾸지 않는다.
         /// </summary>
-        public static bool CanAttend(World w, OccasionDef def, Character c)
+        public static string UnavailableReason(World w, OccasionDef def, Character c, OccasionRecord except = null)
         {
-            if (c == null || c.Status != CharacterStatus.Active) return false;
-            if (c.Injury == InjuryLevel.Severe || c.Injury == InjuryLevel.Dying) return false;
-            if (c.Activity == Activity.Sleeping) return false;
-            if (OutsideWork.IsOut(w, c)) return false;
+            if (c == null || c.Status != CharacterStatus.Active) return OccasionWhy.NotActive;
+            if (c.Injury == InjuryLevel.Severe || c.Injury == InjuryLevel.Dying) return OccasionWhy.Injured;
+            if (c.Activity == Activity.Sleeping) return OccasionWhy.Asleep;
+            if (OutsideWork.IsOut(w, c)) return OccasionWhy.Outside;
             string category = c.Action?.Def?.Category;
-            if (category != null && def.UnavailableCategories != null && def.UnavailableCategories.Contains(category)) return false;
+            if (category != null && def.UnavailableCategories != null && def.UnavailableCategories.Contains(category)
+                && !(except != null && OccasionProgress.InScene(w, def, except, c))) return OccasionWhy.Category;
             foreach (var r in w.Occasions.All)
-                if ((r.Status == OccasionStatus.Gathering || r.Status == OccasionStatus.Held) && Contains(r.Participants, c.Id)) return false;
-            return true;
+                if (r != except && r.Active && Contains(r.Participants, c.Id)) return OccasionWhy.OtherOccasion;
+            return null;
+        }
+
+        /// <summary>
+        /// 실행 장소 occasion (04 S18): c가 앉을 수 있는 모이는 중·차려진 자리의 장소 시설. 없으면 null.
+        /// </summary>
+        public static string PlaceFor(World w, CharacterId who)
+        {
+            if (w?.Occasions == null) return null;
+            foreach (var r in w.Occasions.All)
+                if (r.Active && r.AtTable.Contains(who)) return r.Place;
+            return null;
         }
 
         /// <summary>차리는 날: when이 hour면 그 시각 전에 연 자리는 그날, 그 시각이거나 뒤면 다음 날 (24.5 시각).</summary>
@@ -147,11 +167,7 @@ namespace Talehold.Sim.Lord
         static bool PlaceOpen(World w, OccasionDef def, int day)
         {
             var g = def.Gather;
-            if (w.Map == null || string.IsNullOrEmpty(g.Place)) return false;
-            if (w.DamagedFacilities.Contains(g.Place)) return false;
-            var facilities = w.Map.Facilities;
-            var entry = facilities?.Find(g.Place);
-            if (entry != null && (entry.Level <= 0 || facilities.Pending(g.Place) != null)) return false;
+            if (!PlaceUsable(w, g.Place)) return false;
             int furniture = 0;
             foreach (var p in w.Map.Def.Furniture)
                 if (p.Place == g.Place && p.Type == g.Furniture) furniture++;
@@ -160,6 +176,16 @@ namespace Talehold.Sim.Lord
             foreach (var r in w.Occasions.All)
                 if (r.Place == g.Place && r.Day == day && r.Status != OccasionStatus.Cancelled) booked++;
             return booked < g.PerDay;
+        }
+
+        /// <summary>장소 시설을 쓸 수 있는가: 맵이 있고, 파손이 아니고, 지어져 있고 공사·옮기는 중이 아니다. 시설 목록에 없는 장소는 시설 상태를 보지 않는다.</summary>
+        internal static bool PlaceUsable(World w, string place)
+        {
+            if (w.Map == null || string.IsNullOrEmpty(place)) return false;
+            if (w.DamagedFacilities.Contains(place)) return false;
+            var facilities = w.Map.Facilities;
+            var entry = facilities?.Find(place);
+            return entry == null || (entry.Level > 0 && facilities.Pending(place) == null);
         }
 
         static bool Contains(IReadOnlyList<CharacterId> list, CharacterId id)
@@ -232,8 +258,13 @@ namespace Talehold.Sim.Lord
             string label = Label(data, def?.LabelKey, r.Kind);
             var causes = new List<CauseCandidate> { new CauseCandidate(r.CommandFact, CauseKind.Command, 1f) };
             if (trigger.IsValid) causes.Add(new CauseCandidate(trigger, CauseKind.Trigger, 1f));
-            var fact = w.Log.Record(w.Clock.Tick, LogType.Outcome, CancelledKind, data.Balance.Lord.CancelledImportance, r.Participants,
+            var fact = w.Log.Record(w.Clock.Tick, LogType.Outcome, CancelledKind, data.Balance.Lord.CancelledImportance, r.Participants.ToArray(),
                 causes, textKey: "log.occasion.Cancelled", textArgs: label);
+            // 모이는 중이었으면 자리 행동을 끝내고(먹지 않은 채) 막은 자리를 푼다 (24.4 접기).
+            if (r.Status == OccasionStatus.Gathering && def != null)
+                foreach (var id in r.AtTable.ToArray())
+                    OccasionProgress.EndScene(w, data, def, r, w.Characters.Get(id), fed: false);
+            w.Map?.Seats.Unblock(r.Id);
             r.Status = OccasionStatus.Cancelled;
             if (r.AttentionPaid > 0) w.Lord.Gain(r.AttentionPaid, data.Balance.Lord.AttentionMax, fact.Id);
             if (r.FoodPaid > 0) w.Economy.Stockpile.Change(ItemIds.Food, r.FoodPaid, fact.Id);
@@ -242,7 +273,68 @@ namespace Talehold.Sim.Lord
         static string Num(int v) => v.ToString(Inv);
 
         /// <summary>문구 인자로 넣을 이름: 문자열 표에 있으면 그 글, 없으면 ID 그대로.</summary>
-        static string Label(GameData data, string key, string fallback) =>
+        internal static string Label(GameData data, string key, string fallback) =>
             data.Strings != null && data.Strings.Has(key) ? data.Strings.Get(key) : fallback;
+
+        /// <summary>참석자 이름을 잇는다 (24.12 예문 "가론·미라·브론").</summary>
+        internal static string Names(World w, IReadOnlyList<CharacterId> ids)
+        {
+            var names = new List<string>(ids.Count);
+            foreach (var id in ids) names.Add(w.Characters.Get(id)?.Name ?? id.Value.ToString(Inv));
+            return string.Join(NameSeparator, names);
+        }
+
+        /// <summary>
+        /// c가 앉을 막힌 자리를 쥔다 (04 S18 실행 장소 occasion, 24.5 모이기): c가 참석자인 모이는 중·차려진 자리가 막은 자리 가운데
+        /// c가 이미 쥔 자리, 아니면 빈 자리(번호 순). 없으면 null.
+        /// </summary>
+        public static Seat SeatFor(World w, Character c, ActionState holder)
+        {
+            if (w?.Occasions == null || w.Map == null || c == null) return null;
+            foreach (var r in w.Occasions.All)
+                if (r.Active && r.AtTable.Contains(c.Id)) return w.Map.Seats.ReserveBlocked(r.Id, c, holder);
+            return null;
+        }
+
+        /// <summary>
+        /// 사이가 나쁜 쌍인가 (24.5 손님 고르기의 "다툼이 날 수 있다", 24.15 HostileDinnerSplit): 두 사람 가운데 어느 한 방향이라도
+        /// 관계 라벨이 balance.json lord.hostileLabels에 든다. 라벨 ID를 코드에 두지 않는다. 상태를 바꾸지 않는다.
+        /// </summary>
+        public static bool HostilePair(World w, CharacterId a, CharacterId b)
+        {
+            var labels = w?.Occasions?.HostileLabels;
+            if (labels == null || labels.Count == 0 || a == b) return false;
+            return HasLabel(w.Relations.Get(a, b)?.Label, labels) || HasLabel(w.Relations.Get(b, a)?.Label, labels);
+        }
+
+        static bool HasLabel(string label, IReadOnlyList<string> labels)
+        {
+            if (label == null) return false;
+            for (int i = 0; i < labels.Count; i++) if (labels[i] == label) return true;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 사람이 자리에 올 수 없는 까닭의 문자열 키 (24.4 거절 5번의 여섯 갈래, strings/ko/lord.json).
+    /// Occasions.UnavailableReason이 돌려주고, 화면(손님 고르기)이 그대로 문구로 바꾼다.
+    /// </summary>
+    public static class OccasionWhy
+    {
+        /// <summary>상태가 Active가 아니다(Away·사망·탈영 등).</summary>
+        public const string NotActive = "occasion.why.not_active";
+        /// <summary>부상이 Severe·Dying이다.</summary>
+        public const string Injured = "occasion.why.injured";
+        /// <summary>자고 있다.</summary>
+        public const string Asleep = "occasion.why.asleep";
+        /// <summary>성 밖 일에 묶여 있다(OutsideWork.IsOut).</summary>
+        public const string Outside = "occasion.why.outside";
+        /// <summary>지금 행동의 범주가 자리 종류의 unavailableCategories에 든다.</summary>
+        public const string Category = "occasion.why.category";
+        /// <summary>다른 자리에 Gathering·Held로 잡혀 있다.</summary>
+        public const string OtherOccasion = "occasion.why.other_occasion";
+
+        /// <summary>모든 까닭 키 (판정 순서).</summary>
+        public static readonly IReadOnlyList<string> All = new[] { NotActive, Injured, Asleep, Outside, Category, OtherOccasion };
     }
 }
