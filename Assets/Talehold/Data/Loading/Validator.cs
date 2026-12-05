@@ -67,6 +67,32 @@ namespace Talehold.Data
                     errors.Add(new DataError(src, $"{at}: participants는 1 ≤ 최소 ≤ 최대인 [최소, 최대]여야 합니다"));
                 else if (o.MaxParticipants > seats)
                     errors.Add(new DataError(src, $"{at}: 최대 인원 {o.MaxParticipants}이 막는 가구의 자리 수 {seats}보다 많습니다"));
+                // 모이기 (24.4, 단계 1b): 자리 행동은 scene 범주, 기다림·길이는 양수, 대화 간격은 있으면 1 이상
+                if (g.Action != null)
+                {
+                    var act = data.Actions.FirstOrDefault(a => a.Id == g.Action);
+                    if (act == null || act.Category != ActionCategories.Scene || act.Exec == null)
+                        errors.Add(new DataError(src, $"{at}: gather.action '{g.Action}'가 actions.json의 scene 범주 행동이 아닙니다"));
+                    if (g.TimeoutMinutes <= 0 || g.DurationMinutes <= 0)
+                        errors.Add(new DataError(src, $"{at}: gather.timeoutMinutes·durationMinutes는 양수여야 합니다"));
+                }
+                if (g.TalkEveryMinutes < 0) errors.Add(new DataError(src, $"{at}: gather.talkEveryMinutes는 1 이상이어야 합니다(없으면 대화 판정 없음)"));
+                // 바탕 효과: 효과식 파싱, 배역은 guest·victim만 (24.4)
+                o.ParsedBaseEffects = new List<Dsl.DslEffect>();
+                var check = new Dsl.DslEffectCheck(data, new[] { "guest", "victim" });
+                foreach (var e in o.BaseEffects ?? new List<string>())
+                {
+                    try
+                    {
+                        var eff = Dsl.DslParser.ParseEffect(e);
+                        var problems = check.Check(eff);
+                        if (problems.Count == 0) o.ParsedBaseEffects.Add(eff);
+                        foreach (var pr in problems) errors.Add(new DataError(src, $"{at}: 바탕 효과 '{e}': {pr}"));
+                    }
+                    catch (Dsl.DslParseException ex) { errors.Add(new DataError(src, $"{at}: 바탕 효과 '{e}': {ex.Message}")); }
+                }
+                if (data.Languages.Count > 0 && g.Action != null && !data.Strings.Has("log.occasion." + o.Id + ".held"))
+                    errors.Add(new DataError(src, $"{at}: 문자열 'log.occasion.{o.Id}.held'가 없습니다"));
             }
         }
 
@@ -970,6 +996,10 @@ namespace Talehold.Data
             if (memLabels != null && data.Balance.Relations != null)
                 foreach (var l in memLabels.Where(l => data.Balance.Relations.Labels.All(x => x.Id != l)))
                     errors.Add(new DataError("balance.json", $"memory.friendLabels: 관계 라벨 '{l}'가 없습니다"));
+            var hostileLabels = data.Balance?.Lord?.HostileLabels; // 사이가 나쁜 쌍 (24.5, 24.15)
+            if (hostileLabels != null && data.Balance.Relations != null)
+                foreach (var l in hostileLabels.Where(l => data.Balance.Relations.Labels.All(x => x.Id != l)))
+                    errors.Add(new DataError("balance.json", $"lord.hostileLabels: 관계 라벨 '{l}'가 없습니다"));
             ValidateRelationMoods(data, errors);
             ValidateEnemies(data, errors);
             ValidateCampaigns(data, errors);
@@ -1140,6 +1170,8 @@ namespace Talehold.Data
                     errors.Add(new DataError(src, $"{at}: calmHours와 offenseRequiredHours는 0 이상"));
                 if (x.SuccessChance.HasValue && (x.SuccessChance < 0f || x.SuccessChance > 1f)) errors.Add(new DataError(src, $"{at}: successChance는 0~1"));
                 if (x.Selectable && (x.Tendency == null || x.Tendency.Base < 0f)) errors.Add(new DataError(src, $"{at}: 고를 수 있는 상호작용은 0 이상의 tendency.base가 필요합니다"));
+                // occasionOnly는 차려진 자리의 추첨에만 드는 종류다. selectable:false(어떤 추첨에도 들지 않음)와 함께 켤 수 없다 (24.5, 05 5.3)
+                if (x.OccasionOnly && !x.Selectable) errors.Add(new DataError(src, $"{at}: occasionOnly와 selectable:false를 함께 켤 수 없습니다"));
                 if (x.Tendency != null) Traits($"{at} tendency", x.Tendency.TraitMultipliers);
                 Traits($"{at} targetTraitChance", x.TargetTraitChance);
                 x.ParsedCondition = Parse(at, x.Condition);
@@ -1564,7 +1596,11 @@ namespace Talehold.Data
                 if (!NeedIds.All.Contains(pair.Key)) errors.Add(new DataError(src, $"{at}: 욕구 '{pair.Key}'가 없습니다"));
                 if (pair.Value <= 0f) errors.Add(new DataError(src, $"{at}: {pair.Key} 회복량은 양수여야 합니다"));
             }
-            if (e.Restore.Count > 0 && e.Kind != ExecKinds.Timed) errors.Add(new DataError(src, $"{at}: restore는 완료가 있는 timed에만 씁니다"));
+            bool occasionPlace = e.Place == ExecPlaces.Occasion; // 성주의 자리 행동: 끝은 자리 진행이 정한다 (24.4, 04 S18)
+            if (e.Restore.Count > 0 && e.Kind != ExecKinds.Timed && !occasionPlace) errors.Add(new DataError(src, $"{at}: restore는 완료가 있는 timed 또는 장소 occasion에만 씁니다"));
+            if (occasionPlace && a.Category != ActionCategories.Scene) errors.Add(new DataError(src, $"{at}: 장소 occasion은 scene 범주 행동에만 씁니다"));
+            if (e.MealAs != null && (data.Economy?.MealMethods == null || !data.Economy.MealMethods.Any(m => m.Method == e.MealAs)))
+                errors.Add(new DataError(src, $"{at}: mealAs '{e.MealAs}'가 economy.json mealMethods에 없습니다"));
             if (e.JobBeds && (e.Place == ExecPlaces.Here || e.Place == ExecPlaces.Workplace))
                 errors.Add(new DataError(src, $"{at}: jobBeds는 시설 장소가 있는 행동에만 씁니다"));
             if (e.StressRelief < 0f || (e.StressRelief > 0f && e.Kind != ExecKinds.Timed))
@@ -1588,7 +1624,7 @@ namespace Talehold.Data
                 if (data.Motive(k) == null) errors.Add(new DataError(src, $"{at}: motiveRelief의 동기 '{k}'가 없습니다"));
             if (place == ExecPlaces.SubjectWorkplace && a.TargetSelector == null)
                 errors.Add(new DataError(src, $"{at}: subjectWorkplace는 대상이 필요합니다"));
-            if (place != ExecPlaces.Here && place != ExecPlaces.Workplace && place != ExecPlaces.SubjectWorkplace)
+            if (place != ExecPlaces.Here && place != ExecPlaces.Workplace && place != ExecPlaces.SubjectWorkplace && place != ExecPlaces.Occasion)
                 foreach (var map in data.Maps.Where(m => !m.Workplaces.ContainsKey(place)))
                     errors.Add(new DataError(src, $"{at}: 장소 '{place}'가 맵 {map.Id}의 workplaces에 없습니다"));
         }
@@ -1931,8 +1967,9 @@ namespace Talehold.Data
             var lord = balance.Lord; // 성주의 짬 (24.3, 24.11)
             if (lord == null || lord.AttentionMax < 1 || lord.AttentionStart < 0 || lord.AttentionStart > lord.AttentionMax ||
                 lord.AttentionPerDay < 0 || lord.AttentionAfterWave < 0 || lord.AttentionHour < 0 || lord.AttentionHour > 23 ||
-                lord.RefilledImportance < 1 || lord.RefilledImportance > 5 || lord.CancelledImportance < 1 || lord.CancelledImportance > 5)
-                errors.Add(new DataError(source, "lord: attentionMax ≥ 1, 0 ≤ attentionStart ≤ attentionMax, attentionPerDay·attentionAfterWave ≥ 0, attentionHour 0~23, 중요도 1~5여야 합니다"));
+                lord.RefilledImportance < 1 || lord.RefilledImportance > 5 || lord.CancelledImportance < 1 || lord.CancelledImportance > 5 ||
+                lord.HeldImportance < 2 || lord.HeldImportance > 5)
+                errors.Add(new DataError(source, "lord: attentionMax ≥ 1, 0 ≤ attentionStart ≤ attentionMax, attentionPerDay·attentionAfterWave ≥ 0, attentionHour 0~23, 중요도 1~5(heldImportance는 피드에 보이게 2~5)여야 합니다"));
 
             var g = balance.Generation;
             if (g == null)

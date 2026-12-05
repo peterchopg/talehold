@@ -138,6 +138,33 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Seats_Blocked_OnlyGuestsHoldAndRebuildKeepsBlock()
+        {
+            // 자리 막기 (15.3, 24.5): 막힌 가구의 자리는 그 자리 참석자만 쥔다. Rebuild는 막기를 옮기고, Unblock이 푼다.
+            var map = SmallMap();
+            map.Furniture.Add(new FurniturePlacementDef { Type = "table", Pos = new[] { 3, 3 }, Place = "canteen" });
+            var (world, a, b) = TwoResidents(map);
+            var seats = world.Map.Seats;
+            var occasion = new OccasionId(1);
+            seats.Block(0, occasion, new[] { b.Id });
+            Assert.AreEqual(2, seats.BlockedBy(occasion));
+            Assert.IsFalse(seats.AnyFree("canteen", "Eating", a.Id), "손님이 아니면 빈 자리가 없다");
+            Assert.IsNull(seats.Reserve("canteen", "Eating", a, null));
+            Assert.IsNull(seats.FreeOn(0, "canteen", "Eating", a.Id));
+            Assert.IsTrue(seats.AnyFree("canteen", "Eating", b.Id), "손님에게는 비었다");
+            Assert.IsNotNull(seats.BlockedSeatFor(occasion, b.Id));
+            Assert.IsNull(seats.BlockedSeatFor(occasion, a.Id));
+
+            seats.Rebuild(world.Map.Def, new[] { Table });
+            Assert.AreEqual(2, seats.BlockedBy(occasion), "같은 장소·칸·가구의 자리로 옮긴다");
+            Assert.IsNull(seats.Reserve("canteen", "Eating", a, null));
+
+            seats.Unblock(occasion);
+            Assert.AreEqual(0, seats.BlockedBy(occasion));
+            Assert.IsNotNull(seats.Reserve("canteen", "Eating", a, null), "풀리면 누구나 쥔다");
+        }
+
+        [Test]
         public void StartingActionTakesSeatAndSweepFreesIt()
         {
             var map = SmallMap();

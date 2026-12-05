@@ -3,7 +3,7 @@ using Talehold.Sim.Core;
 
 namespace Talehold.Sim.Lord
 {
-    /// <summary>자리의 상태 (24.4 자리의 진행). 단계 1a의 자리는 Booked에서 머물고 접히기만 한다.</summary>
+    /// <summary>자리의 상태 (24.4 자리의 진행): 잡힘 → 모이는 중 → 차려짐 → 끝, 또는 접힘.</summary>
     public enum OccasionStatus { Booked, Gathering, Held, Done, Cancelled }
 
     /// <summary>
@@ -16,8 +16,27 @@ namespace Talehold.Sim.Lord
         public string Kind { get; }
         /// <summary>갈래. 없으면 null.</summary>
         public string Option { get; }
-        /// <summary>참석자, CharacterId 순.</summary>
-        public IReadOnlyList<CharacterId> Participants { get; }
+        /// <summary>참석자, CharacterId 순. 모이는 동안 올 수 없게 된 사람은 빠진다(Dropped로 간다, 24.4).</summary>
+        public IReadOnlyList<CharacterId> Participants => _participants;
+        readonly List<CharacterId> _participants;
+        /// <summary>모이는 동안 명단에서 빠진 사람(빠진 차례).</summary>
+        public IReadOnlyList<CharacterId> Dropped => _dropped;
+        readonly List<CharacterId> _dropped = new List<CharacterId>();
+        /// <summary>차려진 뒤 자리를 뜬 사람(주먹다짐·인터럽트, 24.5). 명단에는 남는다.</summary>
+        public IReadOnlyList<CharacterId> Left => _left;
+        readonly List<CharacterId> _left = new List<CharacterId>();
+        /// <summary>
+        /// 지금 식탁에 앉을 수 있는 사람 = 명단 − 자리를 뜬 사람, CharacterId 순. 막은 자리(Seat.ReservedGuests)가 이 목록을 가리킨다.
+        /// </summary>
+        internal List<CharacterId> AtTable { get; }
+        /// <summary>자리 행동을 시작한 사람. 그 뒤 행동이 바뀌었으면(인터럽트) 빠지거나 자리를 뜬 것으로 본다.</summary>
+        internal List<CharacterId> Seated { get; } = new List<CharacterId>();
+        /// <summary>모이기 시작한 틱. 아직이면 -1.</summary>
+        public long GatherTick { get; internal set; } = -1;
+        /// <summary>차려짐 사실 OccasionHeld. 식탁의 대화와 바탕 효과의 원인이 된다. 아직이면 무효 ID.</summary>
+        public EntryId HeldFact { get; internal set; }
+        /// <summary>바탕 효과를 적용했다(틱 9단계, 24.4).</summary>
+        public bool BaseApplied { get; internal set; }
         /// <summary>인자: 시설·인용 사실·약속 종류·다른 주민. 없으면 null/무효 ID.</summary>
         public string Facility { get; }
         public EntryId Cite { get; }
@@ -45,7 +64,9 @@ namespace Talehold.Sim.Lord
             EntryId cite, string promise, CharacterId? subject, string place, long bookedTick, int day,
             int attention, int food, int drink, int silver, EntryId commandFact)
         {
-            Id = id; Kind = kind; Option = option; Participants = participants; Facility = facility;
+            Id = id; Kind = kind; Option = option; Facility = facility;
+            _participants = new List<CharacterId>(participants);
+            AtTable = new List<CharacterId>(participants);
             Cite = cite; Promise = promise; Subject = subject; Place = place; BookedTick = bookedTick; Day = day;
             AttentionPaid = attention; FoodPaid = food; DrinkPaid = drink; SilverPaid = silver; CommandFact = commandFact;
             Status = OccasionStatus.Booked;
@@ -53,6 +74,26 @@ namespace Talehold.Sim.Lord
 
         /// <summary>아직 끝나지도 접히지도 않았다.</summary>
         public bool Open => Status == OccasionStatus.Booked || Status == OccasionStatus.Gathering;
+
+        /// <summary>모이는 중이거나 차려져 있다(참석자가 자리에 묶이는 동안).</summary>
+        public bool Active => Status == OccasionStatus.Gathering || Status == OccasionStatus.Held;
+
+        /// <summary>명단에서 뺀다 (모이는 동안 빠지는 사람, 24.4).</summary>
+        internal void Drop(CharacterId who)
+        {
+            if (!_participants.Remove(who)) return;
+            _dropped.Add(who);
+            AtTable.Remove(who);
+            Seated.Remove(who);
+        }
+
+        /// <summary>자리를 뜬다 (차려진 뒤, 24.5 주먹다짐). 명단에는 남긴다.</summary>
+        internal void Leave(CharacterId who)
+        {
+            if (!AtTable.Remove(who)) return;
+            _left.Add(who);
+            Seated.Remove(who);
+        }
     }
 
     /// <summary>
@@ -75,6 +116,11 @@ namespace Talehold.Sim.Lord
         }
 
         internal void SetDefs(IReadOnlyList<Talehold.Data.OccasionDef> defs) => _defs = defs ?? System.Array.Empty<Talehold.Data.OccasionDef>();
+
+        /// <summary>사이가 나쁜 쌍의 관계 라벨 (balance.json lord.hostileLabels). Occasions.HostilePair가 읽는다.</summary>
+        public IReadOnlyList<string> HostileLabels { get; private set; } = System.Array.Empty<string>();
+
+        internal void SetHostileLabels(IReadOnlyList<string> labels) => HostileLabels = labels ?? System.Array.Empty<string>();
 
         public OccasionRecord Find(OccasionId id)
         {

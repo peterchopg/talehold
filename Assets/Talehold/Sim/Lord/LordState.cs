@@ -49,9 +49,15 @@ namespace Talehold.Sim.Lord
         public const string RefilledKind = "AttentionRefilled";
 
         readonly GameData _data;
+        readonly Social.InteractionSystem _interactions;
         LordBalance B => _data.Balance.Lord;
 
-        public LordSystem(GameData data) => _data = data;
+        /// <param name="interactions">식탁의 대화가 쓰는 상호작용 시스템(런의 것과 같은 인스턴스). 없으면 새로 만든다.</param>
+        public LordSystem(GameData data, Social.InteractionSystem interactions = null)
+        {
+            _data = data;
+            _interactions = interactions;
+        }
 
         public void Register(World world)
         {
@@ -64,6 +70,8 @@ namespace Talehold.Sim.Lord
                 OnTransition(w, from, to, fact);
             };
             Occasions.Register(world, _data);
+            world.Occasions.SetHostileLabels(B.HostileLabels);
+            new OccasionProgress(_data, _interactions).Register(world); // 모이기·차려짐·끝, 바탕 효과 (24.4, 단계 1b)
         }
 
         /// <summary>06:00 짬 차기 (24.3). 찬 양이 0이면(이미 상한) 사실을 남기지 않는다.</summary>

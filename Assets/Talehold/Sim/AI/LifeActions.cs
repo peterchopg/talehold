@@ -567,6 +567,12 @@ namespace Talehold.Sim.AI
                 place = subject == null ? null : data.Job(subject.JobId ?? JobKinds.None)?.Workplace;
             }
             if (place == null) return null;
+            if (exec.Place == ExecPlaces.Occasion) // 성주의 자리 행동 (04 S18): 그 자리가 막은 자리에 앉는다 (15.3 자리 막기)
+            {
+                var blocked = Lord.Occasions.SeatFor(world, c, state);
+                if (state != null) state.Seat = blocked == null ? null : new SeatChoice(blocked, Array.Empty<ScoreFactor>());
+                return blocked?.Tile;
+            }
             if (place == ConstructionSite.Place) return ConstructionSite.SpotFor(map, c.Id);
             if (exec.OwnStall) // 좌판 서기 (13.6 장터): 오늘 맡은 노점의 상인 자리
             {
@@ -618,6 +624,7 @@ namespace Talehold.Sim.AI
             if (exec == null || exec.Kind == ExecKinds.Wander || exec.Kind == ExecKinds.Interact || exec.Kind == ExecKinds.Treat) return null;
             string place = exec.Place ?? ExecPlaces.Here;
             if (place == ExecPlaces.Here) return null;
+            if (place == ExecPlaces.Occasion) return Lord.Occasions.PlaceFor(world, c.Id); // 성주의 자리 장소 (04 S18, 24.4)
             if (place == ExecPlaces.Workplace)
             {
                 var job = data.Job(c.JobId ?? JobKinds.None);
