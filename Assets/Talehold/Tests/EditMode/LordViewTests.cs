@@ -293,6 +293,21 @@ namespace Talehold.Tests
             Assert.AreEqual("scene.bare", Talehold.View.Info.WhySentence.Build(Ctx(null, false), s, n).Situation, "자리 행동이 아니면 장면 줄");
         }
 
+        [Test]
+        public void ResidentInfo_EventMoodFactor_NameFromStringKey()
+        {
+            // 식탁이 붙이는 기분 요인 "event.occasion.dinner"는 데이터 정의가 없다. 정보창이 ID를 그대로 보이던 것을 캡처에서 봤다.
+            var data = Data();
+            data.MoodFactors.Add(new MoodFactorDef { Id = "warm_meal", Name = "따뜻한 끼니" });
+            var table = StringsTable();
+            table["mood.event.occasion.dinner"] = "성주의 식탁에 불렸다";
+            data.Languages["ko"] = new Talehold.Data.Text.Strings(table);
+
+            Assert.AreEqual("성주의 식탁에 불렸다", Talehold.View.Info.ResidentInfo.MoodFactorName(data, "event.occasion.dinner"), "정의가 없으면 붙일 때 쓴 문자열 키");
+            Assert.AreEqual("따뜻한 끼니", Talehold.View.Info.ResidentInfo.MoodFactorName(data, "warm_meal"), "정의가 있으면 정의의 이름");
+            Assert.AreEqual("event.unknown", Talehold.View.Info.ResidentInfo.MoodFactorName(data, "event.unknown"), "둘 다 없으면 ID");
+        }
+
         // ---------- 띠 (07 7.17) ----------
 
         static LordStripModel Strip(World w, GameData data, HoldOccasionCommand pending = null)
