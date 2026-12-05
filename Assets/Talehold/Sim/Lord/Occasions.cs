@@ -132,7 +132,7 @@ namespace Talehold.Sim.Lord
             if (c == null || c.Status != CharacterStatus.Active) return OccasionWhy.NotActive;
             if (c.Injury == InjuryLevel.Severe || c.Injury == InjuryLevel.Dying) return OccasionWhy.Injured;
             if (c.Activity == Activity.Sleeping) return OccasionWhy.Asleep;
-            if (OutsideWork.IsOut(w, c)) return OccasionWhy.Outside;
+            if (Economy.OutsideWork.IsOut(w, c)) return OccasionWhy.Outside; // AI 쪽 열거형 OutsideWork와 이름이 겹친다
             string category = c.Action?.Def?.Category;
             if (category != null && def.UnavailableCategories != null && def.UnavailableCategories.Contains(category)
                 && !(except != null && OccasionProgress.InScene(w, def, except, c))) return OccasionWhy.Category;
