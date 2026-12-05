@@ -533,5 +533,33 @@ namespace Talehold.Tests
             TickUntil(b, At(2, 8));
             Assert.AreEqual(StateHasher.HashText(a), StateHasher.HashText(b), "저장 → 불러오기 후 이어 실행이 같은 해시");
         }
+
+        [Test]
+        public void Dinner_SaveLoadWhileGatheringAndHeld_SameHash()
+        {
+            // 단계 1b (24.14): 식탁이 모이는 중·차려진 틱에서 저장하고 불러온다. 막힌 자리 줄이 채워진 상태다.
+            var data = Real();
+            var a = NewRun.Create(data, 18UL, "first_winter", RunPhase.Life);
+            Assert.IsTrue(Send(a, new HoldOccasionCommand("dinner", Available(a, 3))).Accepted);
+            var record = a.Occasions.All.Last();
+            TickUntil(a, At(1, 18) + 1);
+            Assert.AreEqual(OccasionStatus.Gathering, record.Status, "전제: 18시에 모이기 시작");
+            StringAssert.Contains("reserved-seats\nseat ", StateHasher.Dump(a), "막힌 자리 줄이 해시에 든다");
+            var gathering = RoundTrip(a);
+            Assert.AreEqual(StateHasher.HashText(a), StateHasher.HashText(gathering), "모이는 중에 불러온 직후 같은 상태");
+
+            for (int i = 0; i < 120 && record.Status == OccasionStatus.Gathering; i++) a.Tick();
+            Assert.AreEqual(OccasionStatus.Held, record.Status, "전제: 손님이 모두 와서 차려졌다");
+            var held = RoundTrip(a);
+            Assert.AreEqual(StateHasher.HashText(a), StateHasher.HashText(held), "차려진 동안 불러온 직후 같은 상태");
+
+            long end = At(1, 21);
+            TickUntil(a, end);
+            TickUntil(gathering, end);
+            TickUntil(held, end);
+            Assert.AreEqual(OccasionStatus.Done, record.Status);
+            Assert.AreEqual(StateHasher.HashText(a), StateHasher.HashText(gathering), "모이는 중 저장 → 이어 실행이 같은 해시");
+            Assert.AreEqual(StateHasher.HashText(a), StateHasher.HashText(held), "차려진 동안 저장 → 이어 실행이 같은 해시");
+        }
     }
 }
