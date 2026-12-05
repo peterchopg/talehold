@@ -11,7 +11,7 @@ using Talehold.Sim.Economy;
 namespace Talehold.Sim.AI
 {
     /// <summary>결정 밖의 일 갈래 (12.10 상황 문장). 문구 키는 why.situation.{이름}이라 이름을 바꾸지 않는다.</summary>
-    public enum OutsideWork { None, ClearingPassage, TimberReturn, OutdoorTask, OutdoorReturn, TerrainWork }
+    public enum OutsideWork { None, ClearingPassage, TimberReturn, HerbReturn, OutdoorTask, OutdoorReturn, TerrainWork }
 
     /// <summary>
     /// 틱 5단계(의사결정, 08 8.4). 생활 단계에서 결정 시점이 된 주민만 CharacterId 순으로 고른다 (04 4.2, 4.13 결정 시스템).
@@ -240,7 +240,7 @@ namespace Talehold.Sim.AI
         public static OutsideWork OutsideWorkOf(World world, Character c)
         {
             if (c.Move.ClearingPassage) return OutsideWork.ClearingPassage;
-            if (world.Timber?.IsReturning(c.Id) == true) return OutsideWork.TimberReturn;
+            if (world.Timber?.IsReturning(c.Id) == true) return world.Timber.SearchingHerbs ? OutsideWork.HerbReturn : OutsideWork.TimberReturn;
             var outdoor = world.Outdoor?.WorkOf(c.Id);
             if (outdoor != null && !outdoor.RoutineTrip) return outdoor.Returning ? OutsideWork.OutdoorReturn : OutsideWork.OutdoorTask;
             if (world.TerrainWork?.Worker == c.Id) return OutsideWork.TerrainWork;

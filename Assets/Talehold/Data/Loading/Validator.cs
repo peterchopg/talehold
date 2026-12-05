@@ -174,11 +174,23 @@ namespace Talehold.Data
         };
 
         /// <summary>
+        /// 코드가 만드는 상황 문장 키 (12.10 상황 표): 상호작용 받은 쪽·건 쪽, 장면 두 틀, 결정 밖의 일 갈래(Sim.AI.OutsideWork의 None 밖 이름).
+        /// Talehold.Data는 Sim 열거형을 볼 수 없어 문자열로 둔다. 어긋나면 StringsTests가 잡는다.
+        /// </summary>
+        public static readonly IReadOnlyList<string> WhySituationKeys = new[]
+        {
+            "why.situation.Listening", "why.situation.Talking", "why.situation.scene", "why.situation.scene.bare",
+            "why.situation.ClearingPassage", "why.situation.TimberReturn", "why.situation.HerbReturn",
+            "why.situation.OutdoorTask", "why.situation.OutdoorReturn", "why.situation.TerrainWork",
+        };
+
+        /// <summary>
         /// 이유 문장의 필수 키 (12.10, 12.13 단계 9): 생활·붕괴 범주 행동의 why.act.{id}.go·.do와
-        /// 그 행동들에 붙는 생활 요인의 .pro. 장면·전투 행동은 필수가 아니다(11 Q92).
+        /// 그 행동들에 붙는 생활 요인의 .pro, 상황 문장 키. 장면·전투 행동은 필수가 아니다(11 Q92).
         /// </summary>
         public static IEnumerable<string> WhyRequiredKeys(GameData data)
         {
+            foreach (var key in WhySituationKeys) yield return key;
             var life = data.Actions.Where(a => (a.Category == ActionCategories.Life || a.Category == ActionCategories.Breakdown) && a.Exec != null).ToList();
             var lifeIds = new HashSet<string>(life.Select(a => a.Id));
             var labels = new SortedSet<string>(StringComparer.Ordinal);

@@ -334,13 +334,13 @@ score = importance × 2
 |---|---|---|---|---|
 | 1 | 상호작용에 묶였고, 묶은 상호작용 사실(05 5.3)에서 **말을 받은 쪽** | `InteractionSystem.BoundPartner`(읽기 질의): 이 주민이 든 가장 최근 상호작용 사실 가운데 상대도 같은 시각까지 묶인 것. 사실의 첫째 행위자가 말을 건 쪽 | `why.situation.Listening` | `{0}의 말을 듣고 있다.` |
 | 2 | 같은 사실에서 **말을 건 쪽**(자기가 건 상호작용인데 기록이 맞지 않는 때 포함) | 같은 질의 | `why.situation.Talking` | `{0:와/과} 이야기를 나누고 있다.` |
-| 3 | 결정 밖의 일 | `DecisionSystem.OutsideWorkOf`(읽기 질의)가 돌려주는 갈래 `OutsideWork` | `why.situation.{갈래}` | `ClearingPassage` 길을 막은 것을 치우고 있다. · `TimberReturn` 벤 나무를 지고 돌아오고 있다. · `OutdoorTask` 성주가 맡긴 성 밖 일을 하고 있다. · `OutdoorReturn` 성 밖에서 거둔 것을 지고 돌아오고 있다. · `TerrainWork` 성주가 맡긴 땅 일을 하고 있다. |
+| 3 | 결정 밖의 일 | `DecisionSystem.OutsideWorkOf`(읽기 질의)가 돌려주는 갈래 `OutsideWork` | `why.situation.{갈래}` | `ClearingPassage`(길 치우기 = 지나가는 사람에게 비켜 서기, `Movement`) 지나가는 이에게 길을 비켜 주고 있다. · `TimberReturn` 벤 나무를 지고 돌아오고 있다. · `HerbReturn`(같은 탐색의 약초 갈래) 캐낸 약초를 들고 돌아오고 있다. · `OutdoorTask` 성주가 맡긴 성 밖 일을 하고 있다. · `OutdoorReturn` 성 밖에서 거둔 것을 지고 돌아오고 있다. · `TerrainWork` 성주가 맡긴 땅 일을 하고 있다. |
 | 4 | 장면 행동(범주 `scene`, 17.13) | 행동의 결정 사실(= 그 스토리렛 사실)의 `SubType`으로 이름 키 `why.story.{스토리렛ID}`(선택) | 이름이 있으면 `why.situation.scene`, 없으면 `why.situation.scene.bare` | `{0} 일로 {1}.` / `{1}.` (`{0}` 사건 이름, `{1}` 행동 서술 `why.act.{행동ID}.go`·`.do`, 없으면 `why.fallback.act`) |
 | 5 | 그 밖(불러온 직후 기록 없음 등) | — | `why.frame.unknown` | `까닭은 아직 알 수 없다.` |
 
 - `{0}`은 상대·사건의 이름이다. 조사는 07 7.12 자리표시자를 쓴다.
 - 코드는 행동·스토리렛·상호작용 ID로 가르지 않는다. 갈래는 Sim이 주는 열거형이고, 문구는 키를 이어 붙여 찾는다.
-- 읽기 질의는 상태·해시·저장·난수에 닿지 않는다. `OutsideDecision`(위 기록 확인의 성 밖 일·길 치우기·벌목 귀환)은 `OutsideWorkOf`가 `ClearingPassage`·`TimberReturn`·`OutdoorTask`·`OutdoorReturn`일 때다. 지형 작업은 상호작용 묶임(`BusyUntilTick`)으로 이미 기록 확인에서 빠진다.
+- 읽기 질의는 상태·해시·저장·난수에 닿지 않는다. `OutsideDecision`(위 기록 확인의 성 밖 일·길 치우기·벌목 귀환)은 `OutsideWorkOf`가 `ClearingPassage`·`TimberReturn`·`HerbReturn`·`OutdoorTask`·`OutdoorReturn`일 때다. 지형 작업은 상호작용 묶임(`BusyUntilTick`)으로 이미 기록 확인에서 빠진다.
 - 스토리렛 이름 키(`why.story.*`)는 아직 하나도 없다(2026-12-05). 그래서 장면은 지금 늘 `why.situation.scene.bare`로 행동 서술만 쓴다. 장면 행동의 `why.act.S*.go`·`.do`는 2026-12-05에 더했다(필수 키는 아니다).
 
 **문구 키** (`strings/ko/why.json`):
