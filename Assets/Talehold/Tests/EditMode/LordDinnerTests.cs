@@ -706,6 +706,26 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Dinner_CanteenLosesTable_CancelsCitingFacilityFact()
+        {
+            // 모이는 동안 장소에서 고를 가구가 사라지면 접는다. 계기는 그 시설의 바뀐 사실이다 (24.4 장소가 바뀌면).
+            var w = DinnerWorld(DinnerData());
+            var r = Open(w, 1, 2);
+            RunTo(w, At(1, 18) + 1);
+            Assert.AreEqual(Talehold.Sim.Lord.OccasionStatus.Gathering, r.Status);
+            var changed = w.Log.Record(w.Clock.Tick, LogType.Outcome, "FacilityMoved", 2, null);
+            w.Map.Facilities.Find("canteen").LastChangeFact = changed.Id;
+            var map = w.Map.Def;
+            map.Furniture.Clear();
+            w.Map.Seats.Rebuild(map, new[] { Table4 });
+            w.Tick();
+            Assert.AreEqual(Talehold.Sim.Lord.OccasionStatus.Cancelled, r.Status);
+            var cancelled = Facts(w).Last(e => e.SubType == Talehold.Sim.Lord.Occasions.CancelledKind);
+            Assert.IsTrue(cancelled.Causes.Any(c => c.Entry == changed.Id && c.Kind == CauseKind.Trigger), "계기 = 시설 사실");
+            Assert.IsTrue(cancelled.Causes.Any(c => c.Entry == r.CommandFact && c.Kind == CauseKind.Command), "원인 = 자리를 연 명령");
+        }
+
+        [Test]
         public void Dinner_BlockedSeat_CountsTurnedAway()
         {
             var data = DinnerData();

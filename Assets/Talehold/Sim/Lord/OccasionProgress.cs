@@ -206,7 +206,12 @@ namespace Talehold.Sim.Lord
             var picks = PickFurniture(w, def, checkFacility: false);
             if (picks != null && SameList(picks, r.Furniture) && BlockedExactly(w, r, picks)) return true;
             w.Map.Seats.Unblock(r.Id);
-            if (picks == null) { Occasions.Cancel(w, _data, r, default); return false; }
+            if (picks == null)
+            {
+                // 고를 가구가 없으면 접는다. 계기 = 그 시설의 가장 최근 지음·옮김·성장 사실 (24.4 장소가 바뀌면).
+                Occasions.Cancel(w, _data, r, w.Map.Facilities?.Find(r.Place)?.LastChangeFact ?? default);
+                return false;
+            }
             r.Furniture.Clear();
             r.Furniture.AddRange(picks);
             foreach (int fi in picks) w.Map.Seats.Block(fi, r.Id, r.AtTable);
