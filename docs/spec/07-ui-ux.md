@@ -679,6 +679,7 @@ View는 Sim 상태를 **읽기만** 하고(8.2), 바꾸는 일은 모두 아래 
 | `ConfirmDeployment` | — | `WaveAlert` | 구현 |
 | `MoveSquad` / `TargetEnemy` / `SetEngagement` | 분대, 구역·적·방침 | `Battle` | 구현 |
 | `EmergencyOrder` | 주민, 종류(`retreat`·`stand`·`rescue`), 대상 | `Battle` (지휘력 1 이상) | 구현 |
+| `HoldOccasion` | 자리 종류, 참석자, 시설?, 갈래?, 인용 사실?, 약속 종류?, 다른 주민? (24.4). 짬과 비용을 내고 자리를 잡는다 | `Life`. 거절 순서는 24.4 | 구현(단계 1a: 잡힘까지, 24.18) |
 
 - Sim은 Command를 검증하고, 거절하면 이유 키를 돌려준다(예: `err.no_command_points`). View는 이를 토스트로 띄운다.
 - 속도·일시정지·카메라·창 열기는 **Command가 아니다**(View 상태). 저장 파일에도 들어가지 않는다.

@@ -423,5 +423,14 @@
     "ledgerSizes": { "motive": 8, "relation": 12, "loyalty": 12, "fame": 12, "stress": 8, "raceAttitude": 6, "interest": 6, "treasury": 12 },
     "thresholds": { "stress": [70, 90], "loyaltyBelow": [30, 20], "hysteresis": 5, "importance": 3 },
     "phaseImportance": 3
+  },
+  "lord": {
+    "attentionMax": 6,
+    "attentionStart": 2,
+    "attentionPerDay": 2,
+    "attentionHour": 6,
+    "attentionAfterWave": 1,
+    "refilledImportance": 1,
+    "cancelledImportance": 2
   }
 }

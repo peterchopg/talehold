@@ -48,7 +48,7 @@ namespace Talehold.Sim.Save
     public static class SaveBuilder
     {
         /// <summary>저장 형식·규칙 코드 버전. 재실행 결과가 달라지는 변경이면 올린다.</summary>
-        public const int Version = 5;
+        public const int Version = 6; // 6: 성주의 짬·자리 (24장 단계 1a, 24.14)
         const string BattlePrefix = "battle.";
         /// <summary>SaveBuilder가 모르는 입력의 종류 앞에 붙는다.</summary>
         public const string Unsupported = "?";
@@ -117,6 +117,15 @@ namespace Talehold.Sim.Save
                 case Economy.OrderHerbSearchCommand _:
                 case Economy.ImproveHaulToolsCommand _:
                     break;
+                case Lord.HoldOccasionCommand hold: // 24.14: 종류, 참석자 수, 참석자(넣은 순서), 시설, 갈래, 인용 사실, 약속 종류, 다른 주민. 없으면 빈 칸
+                    i.Args.Add(hold.Kind ?? "");
+                    i.Args.Add(hold.Participants.Count.ToString(Inv));
+                    foreach (var guest in hold.Participants) i.Args.Add(Id(guest));
+                    i.Args.Add(hold.Facility ?? ""); i.Args.Add(hold.Option ?? "");
+                    i.Args.Add(hold.Cite.IsValid ? hold.Cite.Value.ToString(Inv) : "");
+                    i.Args.Add(hold.Promise ?? "");
+                    i.Args.Add(hold.Subject.HasValue ? Id(hold.Subject.Value) : "");
+                    break;
                 case SaveDeploymentCommand s:
                     foreach (var e in s.Plan.Entries) i.Args.Add("e|" + Id(e.Resident) + "|" + e.Zone + "|" + e.Slot.ToString(Inv));
                     foreach (var kv in s.Plan.Leaders) i.Args.Add("l|" + kv.Key + "|" + Id(kv.Value));
@@ -176,6 +185,7 @@ namespace Talehold.Sim.Save
                 case nameof(Economy.OrderTimberSearchCommand): return new Economy.OrderTimberSearchCommand();
                 case nameof(Economy.OrderHerbSearchCommand): return new Economy.OrderHerbSearchCommand();
                 case nameof(Economy.ImproveHaulToolsCommand): return new Economy.ImproveHaulToolsCommand();
+                case nameof(Lord.HoldOccasionCommand): return HoldOccasion(a);
                 case nameof(SaveDeploymentCommand):
                     var plan = new DeploymentPlan();
                     foreach (var line in a)
@@ -201,6 +211,19 @@ namespace Talehold.Sim.Save
                 case nameof(EmergencyOrderCommand): return new EmergencyOrderCommand(Char(a[0]), a[1], a[2].Length == 0 ? (CharacterId?)null : Char(a[2]));
                 default: throw new SaveLoadException("err.save_corrupt", $"알 수 없는 전투 입력 '{i.Kind}'");
             }
+        }
+
+        /// <summary>HoldOccasion 인자 (24.14 차례). 빈 칸은 없음.</summary>
+        static Command HoldOccasion(IReadOnlyList<string> a)
+        {
+            int n = int.Parse(a[1], Inv);
+            var guests = new List<CharacterId>(n);
+            for (int k = 0; k < n; k++) guests.Add(Char(a[2 + k]));
+            int at = 2 + n;
+            string cite = a[at + 2], subject = a[at + 4];
+            return new Lord.HoldOccasionCommand(a[0], guests, a[at], a[at + 1],
+                cite.Length == 0 ? default : new EntryId(int.Parse(cite, Inv)), a[at + 3],
+                subject.Length == 0 ? (CharacterId?)null : Char(subject));
         }
 
         static string Id(CharacterId c) => c.Value.ToString(Inv);
