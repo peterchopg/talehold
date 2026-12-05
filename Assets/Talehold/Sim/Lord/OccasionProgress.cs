@@ -146,16 +146,33 @@ namespace Talehold.Sim.Lord
             {
                 var c = w.Characters.Get(id);
                 bool seated = r.Seated.Contains(id);
-                if (seated && !InScene(w, def, r, c)) { r.Drop(id); continue; } // 인터럽트로 자리 행동이 끝났다
-                if (Occasions.UnavailableReason(w, def, c, r) == null) continue;
+                if (seated && !InScene(w, def, r, c))
+                {
+                    // 다른 행동이 끼어들었으면(인터럽트·이야기 장면) 빠진다. 자리 행동이 그대로 끝나 있으면(가는 길이 막혀 자리를 놓았다) 다시 시도한다.
+                    if (c?.Action != null && !c.Action.Completed && c.Action.Def.Id != def.Gather.Action) { r.Drop(id); continue; }
+                    r.Seated.Remove(id);
+                }
+                string why = Occasions.UnavailableReason(w, def, c, r);
+                if (why == null || (!r.Seated.Contains(id) && Waits(why))) continue;
                 if (seated) EndScene(w, _data, def, r, c, fed: false);
                 r.Drop(id);
             }
             if (r.Participants.Count < def.MinParticipants) { Occasions.Cancel(w, _data, r, default); return false; }
             foreach (var id in r.Participants)
-                if (!r.Seated.Contains(id)) TryStart(w, def, r, w.Characters.Get(id));
+            {
+                if (r.Seated.Contains(id)) continue;
+                var c = w.Characters.Get(id);
+                if (Occasions.UnavailableReason(w, def, c, r) == null) TryStart(w, def, r, c);
+            }
             return true;
         }
+
+        /// <summary>
+        /// 아직 오지 않은 손님이 이 까닭이면 빼지 않고 기다린다(기다림 한도 안에서 다시 시도): 성 밖 일에서 돌아오는 중, 자는 중,
+        /// 붕괴 같은 지금 행동, 다른 자리. 상태가 바뀐 것(Active 아님, 중상)만 바로 빠진다.
+        /// 결정(구현자 기본안 2026-12-05, PM 확인 전): 24.18 완료 기준 "접힘은 기다림 한도 안에서만 난다"와 맞춘다.
+        /// </summary>
+        static bool Waits(string why) => why != OccasionWhy.NotActive && why != OccasionWhy.Injured;
 
         /// <summary>
         /// 자리 행동을 시작한다 (24.4 모이기). 지금 상호작용에 묶여 있거나(BusyUntilTick) 막은 자리 가운데 빈 자리가 없으면 다음 틱에 다시.
@@ -187,7 +204,7 @@ namespace Talehold.Sim.Lord
         bool Repick(World w, OccasionDef def, OccasionRecord r)
         {
             var picks = PickFurniture(w, def, checkFacility: false);
-            if (picks != null && SameList(picks, r.Furniture)) return true;
+            if (picks != null && SameList(picks, r.Furniture) && BlockedExactly(w, r, picks)) return true;
             w.Map.Seats.Unblock(r.Id);
             if (picks == null) { Occasions.Cancel(w, _data, r, default); return false; }
             r.Furniture.Clear();
@@ -198,6 +215,18 @@ namespace Talehold.Sim.Lord
                 var seat = w.Map.Seats.Of(id);
                 if (seat == null || seat.ReservedFor != r.Id) EndScene(w, _data, def, r, w.Characters.Get(id), fed: false);
             }
+            return true;
+        }
+
+        /// <summary>
+        /// 이 자리가 막은 자리가 고른 가구의 자리와 꼭 같다. Rebuild는 막기를 같은 칸의 자리로 옮기므로,
+        /// 가구가 끼어들어 번호가 밀리면 번호는 같아도 막힌 가구가 달라진다(15.3).
+        /// </summary>
+        static bool BlockedExactly(World w, OccasionRecord r, List<int> picks)
+        {
+            var seats = w.Map.Seats.All;
+            for (int i = 0; i < seats.Count; i++)
+                if (picks.Contains(seats[i].FurnitureIndex) != (seats[i].ReservedFor == r.Id)) return false;
             return true;
         }
 
