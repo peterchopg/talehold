@@ -232,8 +232,8 @@ namespace Talehold.View.Info
             if (c.Injury == InjuryLevel.Dying) { info.Action = s.Get("info.action", s.Get("hud.card.down")); return; } // 쓰러져 결정하지 않는다
             info.Action = c.Action == null ? s.Get("info.action.none") : s.Get("info.action", NowName(world, data, c));
             info.Why = WhySentence.Build(WhySentence.ContextOf(world, data, c), s, WhyNumbers.From(data)); // 이유 문장 (12.10)
-            // 기록이 지금 행동의 것이 아니면 지난 결정의 요인 줄도 보이지 않는다 (12.10 기록 확인)
-            if (info.Why.Kind == WhyKind.None || info.Why.Kind == WhyKind.Unknown) return;
+            // 기록이 지금 행동의 것이 아니면(상황·중립 문장) 지난 결정의 요인 줄도 보이지 않는다 (12.10 기록 확인)
+            if (!WhySentence.HasDetail(info.Why)) return;
             var t = c.Traces?.Latest;
             if (t == null) return;
             foreach (var f in t.Chosen.Factors.OrderByDescending(f => Math.Abs(f.Delta)).Take(b.WhyFactors))

@@ -51,6 +51,13 @@ namespace Talehold.Tests
                 ["why.ai.momentum.pro"] = "하던 대로",
                 ["why." + Grievance.Misfit + ".pro"] = "못하는 일이라",
                 ["input.self.interest"] = "흥미",
+                ["why.situation.Listening"] = "{0}의 말을 듣고 있다.",
+                ["why.situation.Talking"] = "{0:와/과} 이야기를 나누고 있다.",
+                ["why.situation.scene"] = "{0} 일로 {1}.",
+                ["why.situation.scene.bare"] = "{1}.",
+                ["why.situation.OutdoorTask"] = "성주가 맡긴 성 밖 일을 하고 있다.",
+                ["why.situation.TimberReturn"] = "벤 나무를 지고 돌아오고 있다.",
+                ["why.act.S4_SceneToast.do"] = "{0:와/과} 잔을 부딪친다",
             };
             foreach (var (key, text) in extra) d[key] = text;
             return new Strings(d);
@@ -247,6 +254,139 @@ namespace Talehold.Tests
             // 같은 세기면 LabelKey 서수 순: input.schedule.meal < input.self.need.hunger
             var tie = Build(Ctx(T(A("L3_Eat", 40f, F(Hunger, 10f), F(Meal, 10f)))));
             Assert.AreEqual("식사 시간이라 밥을 먹는다. 배도 고프다.", tie.Text);
+        }
+
+        // ---------- 상황 문장 (12.10 상황 표) ----------
+
+        [Test]
+        public void WhySentence_BoundListener_SaysListeningTo()
+        {
+            // 남이 건 말을 받는 중: 지난 결정(식사)의 이유 대신 상대 이름을 넣은 상황 문장
+            var ctx = Ctx(T(A("L3_Eat", 40f, F(Hunger, 12f))), actionId: "L5_Rest");
+            ctx.Bound = true;
+            ctx.PartnerName = "브론";
+            var r = Build(ctx);
+            Assert.AreEqual(WhyKind.Situation, r.Kind);
+            Assert.AreEqual("Listening", r.Situation);
+            Assert.AreEqual("브론의 말을 듣고 있다.", r.Text);
+            StringAssert.DoesNotContain("배가", r.Text, "지난 결정의 이유를 쓰지 않는다");
+
+            var idle = Ctx(null);
+            idle.PartnerName = "브론";
+            Assert.AreEqual("브론의 말을 듣고 있다.", Build(idle).Text, "하던 일이 없어도 묶였으면 상황 문장");
+        }
+
+        [Test]
+        public void WhySentence_BoundSpeakerWithoutRecord_SaysTalkingWith()
+        {
+            // 자기가 건 상호작용에 묶였는데 기록이 맞지 않는다(기록 없음): 건 쪽 문장, 조사는 받침에 맞춘다 (07 7.12)
+            var ctx = Ctx(null, actionId: "L7_Socialize");
+            ctx.PartnerName = "미라";
+            ctx.PartnerSpoke = true;
+            var r = Build(ctx);
+            Assert.AreEqual(WhyKind.Situation, r.Kind);
+            Assert.AreEqual("Talking", r.Situation);
+            Assert.AreEqual("미라와 이야기를 나누고 있다.", r.Text);
+            ctx.PartnerName = "이안";
+            Assert.AreEqual("이안과 이야기를 나누고 있다.", Build(ctx).Text);
+
+            // 기록이 지금 행동의 것이면 상대가 있어도 본문 문장이다 (말을 건 쪽의 결정 이유가 맞다)
+            var t = new DecisionTrace(10, new CharacterId(1), new ActionScore("L7_Socialize", new CharacterId(2), 40f, new[] { F(Hunger, 12f) }), null);
+            var matched = Ctx(t);
+            matched.PartnerName = "미라";
+            matched.PartnerSpoke = true;
+            matched.TargetName = "미라";
+            Assert.AreEqual(WhyKind.Main, Build(matched).Kind);
+        }
+
+        [Test]
+        public void WhySentence_SceneAction_UsesSituationFrame()
+        {
+            // 장면 행동 (17.13): 사건 이름 키가 있으면 "{사건} 일로 {행동}.", 없으면 행동 서술만
+            var t = T(A("L3_Eat", 40f, F(Hunger, 12f)));
+            var ctx = Ctx(t, actionId: "S4_SceneToast");
+            ctx.Scene = true;
+            ctx.TargetName = "토르";
+            var bare = Build(ctx);
+            Assert.AreEqual(WhyKind.Situation, bare.Kind);
+            Assert.AreEqual("scene.bare", bare.Situation);
+            Assert.AreEqual("토르와 잔을 부딪친다.", bare.Text);
+
+            ctx.StoryName = "승전";
+            var named = Build(ctx);
+            Assert.AreEqual("scene", named.Situation);
+            Assert.AreEqual("승전 일로 토르와 잔을 부딪친다.", named.Text);
+            StringAssert.DoesNotContain("배가", named.Text, "지난 결정의 이유를 장면 행동에 붙이지 않는다");
+        }
+
+        [Test]
+        public void WhySentence_OutsideWork_UsesSituationKey()
+        {
+            // 결정 밖의 일: 갈래 이름으로 why.situation.{갈래}를 찾는다
+            var ctx = Ctx(T(A("L1_Work", 40f, F(Hunger, 12f))));
+            ctx.Bound = true;
+            ctx.Outside = OutsideWork.OutdoorTask;
+            var r = Build(ctx);
+            Assert.AreEqual(WhyKind.Situation, r.Kind);
+            Assert.AreEqual("OutdoorTask", r.Situation);
+            Assert.AreEqual("성주가 맡긴 성 밖 일을 하고 있다.", r.Text);
+
+            var carry = Ctx(null);
+            carry.Outside = OutsideWork.TimberReturn;
+            Assert.AreEqual("벤 나무를 지고 돌아오고 있다.", Build(carry).Text, "하는 일이 없어도 결정 밖의 일이면 상황 문장");
+
+            // 상호작용 상대가 있으면 그쪽이 먼저다 (12.10 상황 표 차례)
+            ctx.PartnerName = "브론";
+            Assert.AreEqual("Listening", Build(ctx).Situation);
+        }
+
+        [Test]
+        public void WhySentence_NoRecord_NeutralSentence()
+        {
+            // 맞는 상황이 없으면(불러온 직후 기록 없음 등) 중립 문장
+            var r = Build(Ctx(null, actionId: "L3_Eat"));
+            Assert.AreEqual(WhyKind.Unknown, r.Kind);
+            Assert.AreEqual("까닭은 아직 알 수 없다.", r.Text);
+            Assert.IsNull(r.Situation);
+            Assert.AreEqual(WhyKind.None, Build(Ctx(null)).Kind, "하는 일도 묶임도 없으면 문장 없음");
+        }
+
+        [Test]
+        public void WhySentence_Situation_HasNoDetailToggle()
+        {
+            // 상황 문장은 보일 요인이 없다: 덧붙임·쓴 요인 없음, [자세히]를 붙이지 않는다
+            var ctx = Ctx(T(A("L3_Eat", 50f, F(Hunger, 12f), F(Meal, 8f)), A("L5_Rest", 49f)), actionId: "L5_Rest");
+            ctx.PartnerName = "브론";
+            var r = Build(ctx);
+            Assert.AreEqual(WhyKind.Situation, r.Kind);
+            Assert.IsNull(r.Also);
+            Assert.AreEqual(0, r.Used.Count);
+            Assert.IsFalse(WhySentence.HasDetail(r), "상황 문장에는 [자세히]가 없다");
+            Assert.IsFalse(WhySentence.HasDetail(Build(Ctx(null, actionId: "L3_Eat"))), "중립 문장도 없다");
+            Assert.IsTrue(WhySentence.HasDetail(Build(Ctx(T(A("L3_Eat", 40f, F(Hunger, 12f)))))), "본문 문장은 있다");
+        }
+
+        [Test]
+        public void WhySentence_FirstSentence_StandsAlone()
+        {
+            // 12.10: 첫 문장은 본문만. 덧붙임·망설임이 들지 않고 혼자 문장으로 끝난다
+            var also = Build(Ctx(T(A("L3_Eat", 40f, F(Hunger, 12f), F(Meal, 6f)))));
+            Assert.AreEqual("배가 고파서 밥을 먹는다.", also.First);
+            Assert.AreNotEqual(also.Text, also.First, "전체 문장에는 덧붙임이 있다");
+
+            var torn = Build(Ctx(T(A("L3_Eat", 50f, F(Hunger, 12f)), A("L5_Rest", 45.1f))));
+            Assert.AreEqual("배가 고파서 밥을 먹는다.", torn.First, "망설임 없음");
+
+            var listen = Ctx(null, actionId: "L5_Rest");
+            listen.PartnerName = "브론";
+            Assert.AreEqual("브론의 말을 듣고 있다.", Build(listen).First, "상황 문장도 첫 문장");
+            Assert.IsNull(Build(Ctx(null)).First, "문장이 없으면 null");
+            foreach (var r in new[] { also, torn })
+            {
+                StringAssert.EndsWith(".", r.First);
+                StringAssert.DoesNotContain("‹", r.First);
+                StringAssert.DoesNotContain("마음도 없지 않다", r.First);
+            }
         }
 
         [Test]
