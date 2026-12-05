@@ -354,6 +354,7 @@ void Update() {
 | 두 봇의 첫 체불일 (`basic`·`planner`, `planner`는 미구현(계획)) | 설계로 버틸 수 있는가 | 13.13 |
 
 - 상호작용 수(2026-12-05)는 `interactions.json`에 있는 종류만 센다. 단골 자리 마찰 `SeatTaken`(15.3)은 관계 내력에 남도록 사실 종류가 `Interaction`이지만 상호작용으로 세지 않고 따로 센다(`seat_taken`). `runs.csv`의 새 칸은 있던 칸 뒤 끝에 붙는다.
+- 친구 지표의 기준(2026-12-05): "친구 이상"은 `balance.seats.friendLabels`를 읽는다. 재는 날(4·10·20·30일째)과 단짝 라벨 ID `best_friend`(05 5.1 관계 라벨)는 측정 전용이라 코드 상수(`RunMetrics.FriendDays`, `HeadlessRun.BestFriendLabel`)로 둔다. 게임 규칙에는 쓰지 않는다. 라벨 ID를 바꾸면 이 상수도 함께 고친다.
 
 - (기록, 2026-11 계획) 중간발표 때 이 통계를 "창발 가설 검증" 근거로 쓸 수 있다.
 
