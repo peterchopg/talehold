@@ -88,6 +88,12 @@ namespace Talehold.Sim.Core
         /// <summary>스토리렛 장부 (05 5.7, 08 8.5): 발생 기록·쿨다운·대기 사실·대기 장면.</summary>
         public Events.StoryletLedger StoryletLedger { get; } = new Events.StoryletLedger();
 
+        /// <summary>성주의 짬 (24.3). 바꾸는 함수는 모두 사실 ID를 받는다.</summary>
+        public Lord.LordState Lord { get; } = new Lord.LordState();
+
+        /// <summary>성주가 연 자리의 기록 (24.4). 끝나거나 접힌 자리도 런 끝까지 남는다.</summary>
+        public Lord.OccasionBook Occasions { get; } = new Lord.OccasionBook();
+
         /// <summary>전투가 끝난 스텝에 부르는 여파 처리 (NewRun이 붙인다).</summary>
         public Action<World, Combat.BattleSim> AftermathRunner { get; set; }
 
@@ -158,6 +164,20 @@ namespace Talehold.Sim.Core
             if (command.Fact.IsValid || command.LogImportance <= 0) return command.Fact;
             var entry = Log.Record(Clock.Tick, LogType.Command, command.LogSubType, command.LogImportance, null,
                 textKey: "log.command." + command.LogSubType);
+            command.Fact = entry.Id;
+            return entry.Id;
+        }
+
+        /// <summary>
+        /// 문구 키·인자·관련 캐릭터·원인을 정하는 명령 사실 (24.13, 단계 1a). 같은 Command는 사실 하나:
+        /// 이미 사실이 있으면 그대로 돌려준다. 처리기가 수락을 정한 뒤 처리 안에서 부른다.
+        /// </summary>
+        public EntryId CommandFact(Command command, string textKey, string[] textArgs,
+            IReadOnlyList<CharacterId> actors = null, IEnumerable<Log.CauseCandidate> causes = null)
+        {
+            if (command.Fact.IsValid || command.LogImportance <= 0) return command.Fact;
+            var entry = Log.Record(Clock.Tick, LogType.Command, command.LogSubType, command.LogImportance, actors, causes,
+                textKey: textKey, textArgs: textArgs);
             command.Fact = entry.Id;
             return entry.Id;
         }

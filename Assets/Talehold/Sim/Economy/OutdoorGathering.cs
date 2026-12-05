@@ -193,7 +193,7 @@ namespace Talehold.Sim.Economy
         bool Eligible(Character c) => c != null && c.Status == CharacterStatus.Active && c.Injury != InjuryLevel.Dying &&
             _data.Job(c.JobId ?? JobKinds.None)?.SearchesTimber == true;
 
-        bool Available(World w, Character c) => Eligible(c) && WorkOf(c.Id) == null && w.Timber?.Worker != c.Id && w.TerrainWork?.Worker != c.Id && c.Carrying == null &&
+        bool Available(World w, Character c) => Eligible(c) && !OutsideWork.IsOut(w, c) && c.Carrying == null &&
             c.BusyUntilTick <= w.Clock.Tick;
 
         public const string MarketOrderArea = "market";

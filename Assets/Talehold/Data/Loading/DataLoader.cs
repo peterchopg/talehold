@@ -105,6 +105,9 @@ namespace Talehold.Data
         public List<DecorRuleDef> Decor { get; set; } = new List<DecorRuleDef>();
         /// <summary>정책 (13.9).</summary>
         public List<PolicyDef> Policies { get; set; } = new List<PolicyDef>();
+        /// <summary>성주가 여는 자리의 종류 (24.4, 24.11). 파일 순서 그대로.</summary>
+        public List<OccasionDef> Occasions { get; set; } = new List<OccasionDef>();
+        public OccasionDef Occasion(string id) => ById(Occasions, id, x => x.Id);
         /// <summary>가구 (15.3).</summary>
         public List<FurnitureDef> Furniture { get; set; } = new List<FurnitureDef>();
         public FurnitureDef FurnitureType(string id) => ById(Furniture, id, x => x.Id);
@@ -151,7 +154,7 @@ namespace Talehold.Data
         {
             "balance.json", "schedule.json", "races.json", "ages.json", "skills.json", "traits.json",
             "moodFactors.json", "memories.json", "motives.json", "weapons.json", "tools.json", "abilities.json", "jobs.json",
-            "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json",
+            "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json", "occasions.json",
             "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json", "motions.json", "furniture.json", "decor.json",
             PlacementOverride.FileName, "maps", "campaigns", "storylets", "lines", "strings", "anchors", OldGrowthDef.FileName,
             RegionalTerrainsDef.FileName,
@@ -200,6 +203,7 @@ namespace Talehold.Data
             ["policies.json"] = new Loader(false, (path, data) => data.Policies = JsonData.LoadFile<List<PolicyDef>>(path)),
             ["economy.json"] = new Loader(true, (path, data) => data.Economy = JsonData.LoadFile<EconomyDef>(path)),
             ["interactions.json"] = new Loader(true, (path, data) => data.Interactions = JsonData.LoadFile<List<InteractionDef>>(path)),
+            ["occasions.json"] = new Loader(false, (path, data) => data.Occasions = JsonData.LoadFile<List<OccasionDef>>(path)),
             // strings/<언어>.json. strings/<언어>/*.json은 LoadAll이 언어 이름을 넘겨 같은 방식으로 읽는다.
             ["strings"] = new Loader(false, (path, data) => LoadStrings(path, data, Path.GetFileNameWithoutExtension(path), "strings/" + Path.GetFileName(path))),
             ["lines"] = new Loader(false, (path, data) => data.LineSets.AddRange(JsonData.LoadFile<List<LineSetDef>>(path))),

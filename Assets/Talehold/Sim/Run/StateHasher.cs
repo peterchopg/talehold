@@ -237,7 +237,32 @@ namespace Talehold.Sim.Run
                 sb.Append("report ").Append(r.Wave).Append(' ').Append(r.Scout.Value).Append(' ').Append(r.MainApproach).Append(' ').Append(r.Size).Append('\n');
             if (world.DamagedFacilities.Count > 0) sb.Append("damaged ").Append(string.Join(",", world.DamagedFacilities)).Append('\n'); // 없으면 덤프가 그대로
             world.StoryletLedger.AppendHash(sb); // 스토리렛 장부 (05 5.7, 08 8.5), 맨 끝에 덧붙임. 비어 있으면 덤프 그대로
+            AppendLord(sb, world); // 성주의 짬·자리 기록·막은 자리·약속 장부 머리 (24.14), 맨 끝에 덧붙임
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// 24.14 해시: 짬과 ID 순번, 자리 기록 전부(OccasionId 순), 막은 자리, 약속 장부 머리.
+        /// 단계 1a에는 막은 자리와 약속이 없어 머리만 쓴다(단계 1b·4에서 채운다).
+        /// </summary>
+        static void AppendLord(StringBuilder sb, World world)
+        {
+            sb.Append("lord attention ").Append(world.Lord.Attention)
+              .Append(" occasions ").Append(world.Ids.Occasions.Last).Append(" promises ").Append(world.Ids.Promises.Last).Append('\n');
+            sb.Append("occasions\n");
+            foreach (var r in world.Occasions.All)
+            {
+                sb.Append("occasion ").Append(r.Id.Value).Append(' ').Append(r.Kind).Append(' ').Append(r.Option ?? "-")
+                  .Append(" guests ").Append(string.Join(",", r.Participants.Select(p => p.Value)))
+                  .Append(" facility ").Append(r.Facility ?? "-").Append(" cite ").Append(r.Cite.Value)
+                  .Append(" promise ").Append(r.Promise ?? "-").Append(" subject ").Append(r.Subject?.Value ?? 0)
+                  .Append(" place ").Append(r.Place ?? "-").Append(' ').Append(r.Status)
+                  .Append(" booked ").Append(r.BookedTick).Append(" day ").Append(r.Day).Append(" held ").Append(r.HeldTick)
+                  .Append(" paid ").Append(r.AttentionPaid).Append(',').Append(r.FoodPaid).Append(',').Append(r.DrinkPaid).Append(',').Append(r.SilverPaid)
+                  .Append(" furniture ").Append(string.Join(",", r.Furniture)).Append(" fact ").Append(r.CommandFact.Value).Append('\n');
+            }
+            sb.Append("reserved-seats\n");
+            sb.Append("promises kept 0 broken 0\n");
         }
 
         static void Character(StringBuilder sb, Character c)

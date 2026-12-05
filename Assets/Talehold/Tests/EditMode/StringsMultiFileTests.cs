@@ -282,11 +282,13 @@ namespace Talehold.Tests
             var result = DataLoader.LoadAll(RealDataDir);
             Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
             Assert.AreNotEqual(GameData.FnvOffset, result.Data.ContentHash);
-            // 새 문자열은 strings/ko/<묶음>.json에 둔다(2026-12-05, 예: strings/ko/social.json). ko.json의 키를 옮기지는 않는다.
             var sources = result.Data.StringSources["ko"];
             Assert.AreEqual(result.Data.Languages["ko"].Keys.Count(), sources.Count);
+            // 기능별 문자열 파일 strings/ko/*.json도 출처가 될 수 있다 (24장 단계 1a의 strings/ko/lord.json부터).
             var allowed = new[] { "strings/ko.json", OldGrowthDef.FileName, RegionalTerrainsDef.FileName };
-            Assert.IsTrue(sources.Values.All(s => allowed.Contains(s) || s.StartsWith("strings/ko/")), string.Join(", ", sources.Values.Distinct()));
+            Assert.IsTrue(sources.Values.All(s => allowed.Contains(s) || (s.StartsWith("strings/ko/") && s.EndsWith(".json"))),
+                string.Join(", ", sources.Values.Distinct()));
+            Assert.AreEqual("strings/ko/lord.json", sources["occasion.dinner"], "lord.json의 키가 실제로 읽혔다");
         }
     }
 }

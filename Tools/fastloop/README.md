@@ -3,6 +3,7 @@
 Unity 에디터를 띄우지 않고 Sim 테스트와 헤드리스를 돌리는 검증 고리다. 여러 에이전트가 각자 워크트리에서 동시에 돌릴 수 있다.
 
 - `Talehold.Data`·`Talehold.Sim`은 순수 C#이다. dotnet SDK로 그대로 컴파일한다(소스는 복사하지 않고 `Assets/` 아래를 링크로 읽는다).
+- `Talehold.View` 가운데 Unity에 기대지 않는 파일(**View 모델**: 피드, 연대기 장, 주민 정보, 직무판 모델 등)만 골라 컴파일한다(아래 "View 모델").
 - EditMode 테스트 가운데 Unity에 기대지 않는 파일만 골라 컴파일한다. 고르는 일은 스크립트가 규칙으로 한다.
 - 실행은 **Unity 에디터가 쓰는 64비트 Mono 런타임**(`Editor/Data/MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll`)으로 한다. 에디터와 실수 계산이 같아 골든 해시가 Unity 값과 맞는다(아래 "런타임").
 
@@ -15,7 +16,7 @@ python Tools/agent/fast.py test                      # 빌드 + 테스트 전체
 python Tools/agent/fast.py test --filter GoldenSeed  # 전체 이름 정규식으로 거르기
 python Tools/agent/fast.py test --serial             # 테스트 클래스를 나란히 돌리지 않는다
 python Tools/agent/fast.py test --runtime core       # dotnet(CoreCLR)으로. 더 빠르지만 Unity와 실수 끝자리가 다르다
-python Tools/agent/fast.py excluded                  # Unity에서만 도는 테스트 파일과 이유 (--included: 포함 목록도)
+python Tools/agent/fast.py excluded                  # Unity에서만 도는 테스트 파일과 이유 (--included: 포함 목록도, --view: Unity 전용 View 파일과 이유도)
 python Tools/agent/fast.py headless --seeds 4 --days 7
 python Tools/agent/fast.py headless --seeds 20 --days 30 --bot basic [--campaign 이름|none] [--facts] [--out 폴더] [--jobs N]
 python Tools/agent/fast.py unity-types               # Unity 형식 이름 목록 다시 만들기 (Unity 버전을 올렸을 때)
@@ -34,14 +35,17 @@ python Tools/agent/fast.py unity-types               # Unity 형식 이름 목�
 
 테스트 시간은 가장 느린 테스트 클래스(스토리렛 20일 런 등)가 정한다. 클래스 안의 테스트는 차례로 돈다.
 
+View 모델을 넣은 뒤(2026-12-05, `v2` `795d6a3`, 같은 PC): 전체 테스트 753개 241초 → 909개 256초(+15초). 빌드 6초 → 8초.
+
 ## 구조
 
 | 프로젝트 | 대상 | 하는 일 |
 |---|---|---|
 | `Talehold.Data` | netstandard2.1 | `Assets/Talehold/Data/**/*.cs`. Newtonsoft.Json 13.0.2(Unity 패키지 `com.unity.nuget.newtonsoft-json` 3.2.1과 같은 판). Newtonsoft는 `PrivateAssets=compile`이라 Sim·테스트 컴파일에 새지 않는다(Unity asmdef와 같다) |
 | `Talehold.Sim` | netstandard2.1 | `Assets/Talehold/Sim/**/*.cs`. Data만 참조 |
+| `Talehold.View` | netstandard2.1 | `Assets/Talehold/View` 가운데 View 모델만. 목록은 `fast.py`가 만든 `view-models.props`(산출물 폴더). Data·Sim만 참조하고 대역은 참조하지 않는다. 어셈블리 이름은 asmdef와 같다 |
 | `UnityShim` | netstandard2.1 | UnityEngine 대역. 테스트만 참조한다 |
-| `Talehold.Tests.EditMode` | netstandard2.1 + net10.0 | 테스트 링크. 어셈블리 이름이 asmdef와 같아 Sim의 `InternalsVisibleTo`가 그대로 통한다. `UNITY_INCLUDE_TESTS` 정의 |
+| `Talehold.Tests.EditMode` | netstandard2.1 + net10.0 | 테스트 링크. Data·Sim·View(모델)·대역을 참조. 어셈블리 이름이 asmdef와 같아 Sim의 `InternalsVisibleTo`가 그대로 통한다. `UNITY_INCLUDE_TESTS` 정의 |
 | `MonoRunner` | netstandard2.1 실행 dll | NUnit 프레임워크 안의 `NUnitTestAssemblyRunner`로 테스트를 돌려 결과를 TSV로 쓴다. Unity의 Mono가 돌린다 |
 | `Headless` | netstandard2.1 + net10.0 실행 | Unity 껍데기 `HeadlessRunner.cs`를 다시 쓴 콘솔 |
 | `unity_mono_host.py` | 파이썬 스크립트 | Unity의 64비트 Mono 런타임 DLL을 불러 `mono_main`을 부른다. `mono` 명령과 같은 인자를 받는다. `fast.py`가 테스트와 헤드리스를 이것으로 돌린다 |
@@ -54,14 +58,34 @@ python Tools/agent/fast.py unity-types               # Unity 형식 이름 목�
 
 `fast.py`가 테스트 파일마다 주석과 문자열을 걷어 낸 코드를 보고 판정한다. 목록은 손으로 고치지 않는다. 새 테스트 파일도 저절로 판정된다.
 
-1. `Talehold.View`·`Talehold.Tools`·`Talehold.Proto`·`UnityEditor`가 보이면 뺀다.
-2. `UnityEngine.하위이름`을 쓰는데 대역에 없으면 뺀다(`UnityEngine.UI`, `UnityEngine.HumanBodyBones` 등).
-3. `using UnityEngine;` 아래에서 Unity 형식 이름(`unity-engine-types.txt`, 719개)을 형식 자리에 쓰면 뺀다. 단 대역에 있는 형식, 게임·테스트 소스가 선언한 형식, 그 파일이 선언한 메서드·필드 이름(예: `Grid(...)` 도우미)은 형식으로 치지 않는다. `.Material`처럼 멤버 접근이나 `Rect = ...` 초기화는 형식이 아니다.
-4. 대역 형식이라도 대역에 없는 멤버를 쓰면 뺀다(예: `Mathf.Clamp`).
+1. `Talehold.Tools`·`Talehold.Proto`·`UnityEditor`가 보이면 뺀다.
+2. `Talehold.View`를 쓰면, Unity 전용 View 형식(아래 "View 모델"에서 빠진 파일이 namespace 바로 아래 선언한 형식) 이름이 보이거나 `using`한 `Talehold.View.*` 이름공간에 View 모델이 하나도 없으면 뺀다.
+3. `UnityEngine.하위이름`을 쓰는데 대역에 없으면 뺀다(`UnityEngine.UI`, `UnityEngine.HumanBodyBones` 등).
+4. `using UnityEngine;` 아래에서 Unity 형식 이름(`unity-engine-types.txt`, 719개)을 형식 자리에 쓰면 뺀다. 단 대역에 있는 형식, 게임(Data·Sim·View)·테스트 소스가 선언한 형식, 그 파일이 선언한 메서드·필드 이름(예: `Grid(...)` 도우미)은 형식으로 치지 않는다. `.Material`처럼 멤버 접근이나 `Rect = ...` 초기화는 형식이 아니다.
+5. 대역 형식이라도 대역에 없는 멤버를 쓰면 뺀다(예: `Mathf.Clamp`).
 
 판정이 틀려 Unity 형식을 쓴 파일이 들어오면 빌드가 `error CS0246` 등으로 멈춘다. 숨기지 않는다. 그때는 `unity-types`로 목록을 다시 만들거나 규칙을 고친다.
 
-지금(2026-12-05): 158개 파일 가운데 86개 포함, 72개 제외. 제외된 72개는 모두 `Talehold.View` 참조 때문이다.
+지금(2026-12-05, `v2` `795d6a3`): 160개 파일 가운데 116개 포함, 44개 제외. 제외된 44개는 모두 Unity 전용 View 형식을 쓴다(그 가운데 24개는 테스트 파일 자체도 Unity 형식을 쓰고, 20개는 View 형식만 걸린다).
+
+## View 모델
+
+`Assets/Talehold/View/**/*.cs`도 `fast.py`가 파일마다 판정한다. 목록은 손으로 고치지 않는다. 새 View 모델 파일은 저절로 들어오고, Unity에 기대게 되면 저절로 빠진다.
+
+1. `UnityEngine`·`UnityEditor`·`TMPro`·`Unity.*`·`Newtonsoft`를 `using`하거나 이름으로 쓰면, 또는 `#if UNITY_…` 전처리 기호를 쓰면 Unity 전용이다.
+2. Unity 전용 파일이 namespace 바로 아래 선언한 형식 이름을 쓰면 Unity 전용이다. 이름으로만 본다. 같은 이름의 다른 형식이어도 보수적으로 뺀다. 같은 형식의 `partial` 조각 하나라도 Unity 전용이면 모두 뺀다.
+3. `using`한 `Talehold.View.*` 이름공간에 View 모델이 하나도 없으면 Unity 전용이다.
+4. 2·3을 더 바뀌지 않을 때까지 되풀이한다.
+
+`Talehold.View` 프로젝트는 대역을 참조하지 않는다. 판정이 틀려 Unity에 기대는 파일이 들어오면 컴파일 오류로 멈춘다. 판정 규칙이 놓치는 것: 이름을 쓰지 않고 부르는 확장 메서드. 이것도 컴파일 오류로 드러난다.
+
+지금(2026-12-05, `v2` `795d6a3`): View 파일 133개 가운데 겉보기 순수(1번에 걸리지 않음) 31개, View 모델 29개, Unity 전용 104개. 겉보기 순수인데 빠진 둘은 `OpeningModel`(Unity 전용 `PlayerProfile`·`OpeningMap`을 씀)과 `TopBar`(`PhasePanel.ReportText`를 씀)다.
+
+**View 모델을 빠른 고리에 태우려면** 파일을 이렇게 쓴다.
+- `using UnityEngine`·`TMPro`·`UnityEngine.UI` 없이 쓴다. `Mathf` 대신 `System.Math`, `Color`·`Vector3` 대신 숫자나 자체 구조체로 낸다(Unity 형식으로 바꾸는 일은 화면 쪽 MonoBehaviour가 한다).
+- Unity에 기대는 클래스(MonoBehaviour, `GameHud`, `PhasePanel`, `Main3DConfig` 등)를 참조하지 않는다. 그런 클래스의 정적 메서드에 판단을 두지 말고 모델 클래스로 뺀다.
+- 모델은 자기 파일에 둔다. Unity 전용 파일 안에 함께 선언한 형식(예: `GameHud.Guide.cs`의 `GuideModel`)은 그 파일과 함께 빠진다.
+- 확인: `python Tools/agent/fast.py excluded --view`.
 
 ## 대역 (UnityShim)
 
@@ -116,11 +140,12 @@ float 계산의 끝자리는 런타임마다 다르다. 끝자리 하나가 달�
 
 보장(이 고리에서 확인되는 것):
 - Data·Sim이 .NET Standard 2.1, C# 9.0으로 컴파일되고, Sim이 Newtonsoft를 직접 쓰지 않는다.
-- 포함된 테스트 파일이 .NET Standard 2.1 API만으로 컴파일된다.
+- 포함된 테스트 파일과 View 모델 파일이 .NET Standard 2.1 API만으로, Unity 없이 컴파일된다.
+- View 모델 테스트 결과. 2026-12-05 `v2` `795d6a3`에서 새로 든 156개(파일 28개)가 Unity EditMode 결과(같은 코드)와 이름·결과가 모두 같았다. 빠른 고리 909개 전체도 같았다.
 - Unity의 64비트 Mono에서 낸 Sim 테스트 결과와 골든 해시. 2026-12-05에 두 브랜치에서 Unity EditMode와 같은 해시를 냈고("런타임"의 표), 헤드리스 결과 파일도 Unity와 같았다("헤드리스"). 같다는 것은 잰 결과다. 컴파일러가 달라(dotnet SDK와 Unity에 든 Roslyn) IL이 다를 수 있어서 늘 같다는 보장은 아니다.
 
 보장하지 않는 것:
-- **View·에디터 도구·장면·Unity 직렬화·에셋**은 보지 않는다. 제외된 테스트 72개 파일은 Unity에서만 돈다.
+- **Unity 전용 View·에디터 도구·장면·Unity 직렬화·에셋**은 보지 않는다. 제외된 테스트 44개 파일은 Unity에서만 돈다. View 파일은 133개 가운데 29개만 컴파일한다. 나머지 104개가 Unity에서 컴파일되는지는 보지 않는다.
 - Unity 컴파일러(버전·분석기)와 똑같지는 않다. 여기서 컴파일되는데 Unity에서 안 되는 드문 경우가 있을 수 있다.
 - 테스트를 클래스 단위로 나란히 돌린다(Unity는 차례로). 나란히 돌 때만 깨지는 것은 `--serial`로 가린다.
 - Windows에서만 돌려 봤다. `unity_mono_host.py`는 Windows의 런타임 DLL 이름만 안다(macOS·Linux는 CoreCLR로 돈다).
