@@ -327,5 +327,6 @@
   {"id": "S14_SceneShaken", "motion": "tremble", "category": "scene", "base": 0, "minCommitMinutes": 15, "labelKey": "action.scene.shaken", "exec": {"kind": "timed", "activity": "Resting", "durationMinutes": 15, "place": "here"}},
   {"id": "S15_SceneMourn", "motion": "mourn", "category": "scene", "base": 0, "minCommitMinutes": 20, "labelKey": "action.scene.mourn", "exec": {"kind": "timed", "activity": "Idle", "durationMinutes": 20, "place": "here"}},
   {"id": "S16_SceneWorry", "motion": "fidget", "category": "scene", "base": 0, "minCommitMinutes": 20, "labelKey": "action.scene.worry", "exec": {"kind": "timed", "activity": "Idle", "durationMinutes": 20, "place": "here"}},
-  {"id": "S17_SceneHurt", "motion": "hurt", "category": "scene", "base": 0, "minCommitMinutes": 20, "labelKey": "action.scene.hurt", "exec": {"kind": "timed", "activity": "Resting", "durationMinutes": 20, "place": "here"}}
+  {"id": "S17_SceneHurt", "motion": "hurt", "category": "scene", "base": 0, "minCommitMinutes": 20, "labelKey": "action.scene.hurt", "exec": {"kind": "timed", "activity": "Resting", "durationMinutes": 20, "place": "here"}},
+  {"id": "S18_SceneDine", "motion": "eat", "category": "scene", "base": 0, "labelKey": "action.scene.dine", "exec": {"kind": "stay", "activity": "Eating", "place": "occasion", "restore": {"hunger": 40}, "mealAs": "canteen"}}
 ]

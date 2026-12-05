@@ -124,6 +124,8 @@ namespace Talehold.Data
         public int RefilledImportance { get; set; } = 1;
         /// <summary>사실 OccasionCancelled의 중요도 (24.12).</summary>
         public int CancelledImportance { get; set; } = 2;
+        /// <summary>사실 OccasionHeld의 중요도 (24.12). 피드에 보여야 하므로 2 이상.</summary>
+        public int HeldImportance { get; set; } = 3;
     }
 
     /// <summary>balance.json의 grievance 블록 (04 4.9 생활 명령과 태업). 기본값은 명세 값.</summary>

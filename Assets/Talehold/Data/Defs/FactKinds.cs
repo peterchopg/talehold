@@ -87,6 +87,7 @@ namespace Talehold.Data
             {
                 "AttentionRefilled", // LordState.RefilledKind
                 "OccasionCancelled", // Occasions.CancelledKind
+                "OccasionHeld", // Occasions.HeldKind (24.18 단계 1b)
             },
             ["Phases"] = new[] // RunState: RunPhase 이름
             {

@@ -13,7 +13,8 @@ namespace Talehold.Data
 
     /// <summary>
     /// occasions.json 항목: 성주가 여는 자리 하나의 종류 (24.4, 24.11).
-    /// 단계 1a는 1a가 읽는 필드만 둔다. 모이기·바탕 효과·갈래 필드는 그 단계가 더한다.
+    /// 단계 1a는 1a가 읽는 필드만 두었고, 1b가 모이기(gather.action·timeoutMinutes·durationMinutes·talkEveryMinutes)와 바탕 효과를 더했다.
+    /// 갈래 필드는 단계 2·3이 더한다.
     /// </summary>
     public sealed class OccasionDef
     {
@@ -29,6 +30,10 @@ namespace Talehold.Data
         public List<string> UnavailableCategories { get; set; } = new List<string>();
         public OccasionGatherDef Gather { get; set; } = new OccasionGatherDef();
         public OccasionCostDef Cost { get; set; } = new OccasionCostDef();
+        /// <summary>바탕 효과 (24.4, 05 5.7 효과식). 배역 guest(참석자)·victim. 차려진 틱의 9단계에 참석자마다 적용한다.</summary>
+        public List<string> BaseEffects { get; set; } = new List<string>();
+        /// <summary>검증기가 파싱한 바탕 효과. 검증하지 않은 정의면 Sim이 처음 쓸 때 파싱한다.</summary>
+        [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslEffect> ParsedBaseEffects { get; set; } = new List<Dsl.DslEffect>();
 
         public int MinParticipants => Participants != null && Participants.Length == 2 ? Participants[0] : 0;
         public int MaxParticipants => Participants != null && Participants.Length == 2 ? Participants[1] : 0;
@@ -49,6 +54,14 @@ namespace Talehold.Data
         public int FurnitureCount { get; set; } = 1;
         /// <summary>같은 장소에 하루 잡을 수 있는 자리 수.</summary>
         public int PerDay { get; set; } = 1;
+        /// <summary>참석자가 하는 자리 행동(actions.json의 scene 범주, 24.4). 길이는 행동이 아니라 자리가 정한다.</summary>
+        public string Action { get; set; }
+        /// <summary>모이기 시작한 뒤 다 모이기를 기다리는 시간(분). 넘으면 모인 사람이 최소 인원 이상일 때만 차린다.</summary>
+        public int TimeoutMinutes { get; set; }
+        /// <summary>차려진 뒤 끝날 때까지(분).</summary>
+        public int DurationMinutes { get; set; }
+        /// <summary>식탁의 대화 간격(분, 24.5). 0이면 그 자리에서 대화 판정을 하지 않는다.</summary>
+        public int TalkEveryMinutes { get; set; }
     }
 
     /// <summary>자리의 비용 (24.4 대가 표).</summary>

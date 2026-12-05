@@ -153,5 +153,23 @@ namespace Talehold.Tests
             var link = talk.Fact.Causes.Single(c => c.Entry == trigger.Id);
             Assert.AreEqual(CauseKind.Trigger, link.Kind, "만남의 계기 (12.7 경로 D2)");
         }
+
+        // ---------- 검증기 (24.11) ----------
+
+        static List<string> InteractionErrors(GameData data)
+        {
+            var errors = new List<DataError>();
+            Validator.Validate(data, errors);
+            return errors.Where(e => e.Source == "interactions.json").Select(e => e.Message).ToList();
+        }
+
+        [Test]
+        public void Validator_OccasionOnlyNotSelectable_Error()
+        {
+            Assert.IsFalse(InteractionErrors(Data()).Any(m => m.Contains("occasionOnly")), "occasionOnly만 켠 정의는 맞다");
+            var both = Data(InteractionsJson.Replace("\"occasionOnly\": true,", "\"occasionOnly\": true, \"selectable\": false,"));
+            var errors = InteractionErrors(both);
+            Assert.IsTrue(errors.Any(m => m.Contains("table_talk: occasionOnly와 selectable:false를 함께 켤 수 없습니다")), string.Join("\n", errors));
+        }
     }
 }

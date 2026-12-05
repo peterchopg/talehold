@@ -1,6 +1,8 @@
 [
   { "id": "dinner", "labelKey": "occasion.dinner", "participants": [2, 4], "attention": 1, "dailyPerPerson": 1,
     "unavailableCategories": ["breakdown"],
-    "gather": { "when": "hour", "hour": 18, "place": "canteen", "furniture": "table", "furnitureCount": 1, "perDay": 1 },
-    "cost": { "foodPerGuest": 2 } }
+    "gather": { "when": "hour", "hour": 18, "place": "canteen", "furniture": "table", "furnitureCount": 1, "perDay": 1,
+                "action": "S18_SceneDine", "timeoutMinutes": 90, "durationMinutes": 70, "talkEveryMinutes": 20 },
+    "cost": { "foodPerGuest": 2 },
+    "baseEffects": [ "guest.mood += 6 (1d)" ] }
 ]

@@ -106,5 +106,13 @@
     "seekBias": 0.1,
     "success": [ { "who": "targetToSelf", "axis": "affinity", "delta": 15 }, { "who": "selfToTarget", "axis": "affinity", "delta": 5 }, { "who": "both", "memory": "Reconciled" } ],
     "failure": [ { "who": "self", "stress": 3 }, { "who": "targetToSelf", "axis": "respect", "delta": -2 }, { "who": "self", "need": "social", "delta": -5 }, { "who": "selfToTarget", "axis": "affinity", "delta": -2, "traitMultipliers": { "proud": 1.5, "kind": 0.5, "humble": 0.5 } } ]
+  },
+  {
+    "occasionOnly": true,
+    "id": "table_talk", "motion": "talk", "targetMotion": "talk", "name": "밥상 이야기", "importance": 2, "durationMinutes": 10, "cooldownHours": 12,
+    "tendency": { "base": 12 },
+    "successChance": 0.8,
+    "success": [ { "who": "both", "axis": "affinity", "delta": 6 }, { "who": "both", "axis": "trust", "delta": 3 } ],
+    "failure": [ { "who": "both", "axis": "affinity", "delta": -2 } ]
   }
 ]
