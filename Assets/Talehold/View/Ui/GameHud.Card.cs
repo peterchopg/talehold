@@ -189,7 +189,7 @@ namespace Talehold.View.Ui
             string worst = null;
             int worstValue = 0;
             foreach (var f in c.MoodFactors.Items)
-                if (f.Value < worstValue) { worstValue = f.Value; worst = (_data.MoodFactors.Find(d => d.Id == f.DefId)?.Name ?? f.DefId) + " " + DailyChange.Format(f.Value); }
+                if (f.Value < worstValue) { worstValue = f.Value; worst = Info.ResidentInfo.MoodFactorName(_data, f.DefId) + " " + DailyChange.Format(f.Value); }
             string concern = card.Injury != null ? "<b>" + card.Injury + "</b>" // 부상이 먼저 (07 부상 표시)
                 : !string.IsNullOrEmpty(warn) && worst != null ? s.Get("hud.card.concern", "<b>" + warn + "</b>", worst)
                 : !string.IsNullOrEmpty(warn) ? "<b>" + warn + "</b>" : worst;

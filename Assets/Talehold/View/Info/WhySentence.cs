@@ -56,6 +56,8 @@ namespace Talehold.View.Info
         public bool Scene;
         /// <summary>장면을 세운 스토리렛의 이름(why.story.{id}). 키가 없으면 null.</summary>
         public string StoryName;
+        /// <summary>자리 행동이면(행동의 결정 사실이 어느 자리의 명령 사실, 24.4) 그 자리의 종류. 아니면 null (12.10 상황 표 4).</summary>
+        public string OccasionKind;
         /// <summary>요인의 상대 이름(동기 요인의 대상 등). null을 돌려주면 대상 이름을 쓴다.</summary>
         public Func<ScoreFactor, string> SubjectName;
         /// <summary>대비책에 쓰는 요인 라벨. null이면 LabelKey 문구.</summary>
@@ -128,6 +130,7 @@ namespace Talehold.View.Info
                     var story = action.DecisionFact.IsValid ? world.Log.Get(action.DecisionFact) : null;
                     string nameKey = story?.SubType == null ? null : "why.story." + story.SubType;
                     ctx.StoryName = nameKey != null && s.Has(nameKey) ? s.Get(nameKey) : null;
+                    ctx.OccasionKind = OccasionKindOf(world, action.DecisionFact);
                 }
             }
             // 상호작용에 묶인 동안: 말을 건 쪽(행동이 상호작용)은 그 결정의 이유가 맞고, 말을 받은 쪽은 아니다.
@@ -144,6 +147,15 @@ namespace Talehold.View.Info
                 ? world.Characters.Get(new CharacterId(id))?.Name : null;
             ctx.Label = f => ResidentInfo.FactorLabel(data, f);
             return ctx;
+        }
+
+        /// <summary>그 결정 사실이 명령 사실인 자리의 종류 (12.10 상황 표 4). 없으면 null.</summary>
+        static string OccasionKindOf(World world, EntryId decision)
+        {
+            if (!decision.IsValid || world.Occasions == null) return null;
+            foreach (var r in world.Occasions.All)
+                if (r.CommandFact == decision) return r.Kind;
+            return null;
         }
 
         public static WhyResult Build(WhyContext ctx, Strings s, WhyNumbers n)
@@ -241,6 +253,12 @@ namespace Talehold.View.Info
                 branch = ctx.Outside.ToString();
                 text = s.Get("why.situation." + branch);
             }
+            else if (ctx.Scene && ctx.OccasionKind != null && s.Has(OccasionKey(ctx)))
+            {
+                // 자리 행동 (12.10 상황 표 4): 가는 중이면 .go. 키는 종류를 이어 붙여 찾고, 없는 종류는 장면 줄로 간다
+                branch = OccasionKey(ctx).Substring("why.situation.".Length);
+                text = s.Get(OccasionKey(ctx));
+            }
             else if (ctx.Scene && ctx.ActionId != null)
             {
                 branch = ctx.StoryName != null ? "scene" : "scene.bare";
@@ -252,6 +270,8 @@ namespace Talehold.View.Info
             r.Main = r.Text = text;
             return true;
         }
+
+        static string OccasionKey(WhyContext ctx) => "why.situation.occasion." + ctx.OccasionKind + (ctx.Moving ? ".go" : "");
 
         static WhyResult Done(WhyResult r)
         {

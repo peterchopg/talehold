@@ -45,6 +45,10 @@ SHOT_MODES = {
     "front": (["-main3dShotFront"], ["front_menu.png"]),
     "smoke": (["-main3dShotSmoke"], ["build_default.png", "smoke_village.png", "smoke_night.png"]),
     "full": ([], ["build_default.png", "build_night.png"]),
+    # 성주의 하루 띠와 식탁 손님 고르기 (07 7.17)
+    "lord": (["-main3dShotLord"], ["build_default.png", "lord_strip.png", "lord_picker.png", "lord_picker_reject.png",
+                                   "lord_strip_booked.png", "lord_dinner_seated.png", "lord_dinner_info.png",
+                                   "lord_picker_unavailable.png"]),
 }
 SMOKE_SIZE = "1280x720"  # 실행 확인 창의 기본 크기 (--size로 바꾼다)
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -535,8 +539,8 @@ def main() -> int:
     k = sub.add_parser("smoke", help="빌드한 게임을 띄워 자동 캡처를 받는다 (사용자의 저장은 떼어 두었다가 되돌린다)")
     k.add_argument("--exe", help="실행 파일 (기본: Builds/Talehold/Talehold.exe)")
     k.add_argument("--out", help="결과 폴더 (기본: 임시 폴더). 그림·로그·사용자 상태의 복사본이 놓인다")
-    k.add_argument("--mode", choices=["both", "front", "smoke", "full"], default="both",
-                   help="both = 시작 화면 + 새 판 짧게 (기본) · front · smoke · full = 긴 묶음")
+    k.add_argument("--mode", choices=["both", "front", "smoke", "full", "lord"], default="both",
+                   help="both = 시작 화면 + 새 판 짧게 (기본) · front · smoke · full = 긴 묶음 · lord = 성주의 띠와 식탁 고르기 (07 7.17)")
     k.add_argument("--flag", action="append", default=[], help="게임에 더 넘길 인자 (예: --mode full --flag=-main3dShotWhy)")
     k.add_argument("--size", default=SMOKE_SIZE,
                    help=f"창 크기 가로x세로 (기본 {SMOKE_SIZE}). 기본이 아니면 테두리 없는 창으로 띄우고, 그림 크기가 다르면 실패다")

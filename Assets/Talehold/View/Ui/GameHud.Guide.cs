@@ -148,7 +148,7 @@ namespace Talehold.View.Ui
         void RefreshGuide(World world)
         {
             if (_guideNote == null) return;
-            bool busy = _info.Open.HasValue || _jobs.IsOpen || (_facilities?.IsOpen ?? false) || (_decisions?.Showing ?? false);
+            bool busy = _info.Open.HasValue || _jobs.IsOpen || (_facilities?.IsOpen ?? false) || (_decisions?.Showing ?? false) || (_lord?.PickerOpen ?? false);
             WatchNotices();
 
             var note = GuideModel.Latest(_feed.Feed.Items, _data);

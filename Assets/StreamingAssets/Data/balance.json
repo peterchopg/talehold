@@ -294,7 +294,8 @@
     "toastSeconds": 7,
     "noticeSeconds": 4,
     "materialLow": 25,
-    "noticeSubTypes": ["FacilityBuilt", "FacilityMoved"]
+    "noticeSubTypes": ["FacilityBuilt", "FacilityMoved"],
+    "lord": { "pickerColumns": 8, "occasion": "dinner", "doneClearHour": 6 }
   },
   "portraits": {
     "angerHours": 6,

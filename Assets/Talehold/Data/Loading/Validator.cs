@@ -1002,6 +1002,7 @@ namespace Talehold.Data
             if (hostileLabels != null && data.Balance.Relations != null)
                 foreach (var l in hostileLabels.Where(l => data.Balance.Relations.Labels.All(x => x.Id != l)))
                     errors.Add(new DataError("balance.json", $"lord.hostileLabels: 관계 라벨 '{l}'가 없습니다"));
+            ValidateHudLord(data, errors);
             ValidateRelationMoods(data, errors);
             ValidateEnemies(data, errors);
             ValidateCampaigns(data, errors);
@@ -1512,7 +1513,22 @@ namespace Talehold.Data
                 }
         }
 
-        /// <summary>동기 (04 4.15): ID 중복, 대상 종류, 계기는 사실·기억 중 하나, 기억·바뀜 대상이 있는지.</summary>
+        /// <summary>
+        /// 성주의 하루 띠 (07 7.17, 24.11 hud.lord): 격자 열 수 1 이상, 비우는 시각 0~23, 여는 자리 종류가 occasions.json에 있다.
+        /// 자리 종류가 하나도 없는 데이터(손잡이를 붙이지 않은 시험 데이터)는 종류를 보지 않는다.
+        /// </summary>
+        static void ValidateHudLord(GameData data, List<DataError> errors)
+        {
+            var lord = data.Balance?.Hud?.Lord;
+            if (lord == null) return;
+            if (lord.PickerColumns < 1)
+                errors.Add(new DataError("balance.json", $"hud.lord.pickerColumns는 1 이상이어야 합니다 ({lord.PickerColumns})"));
+            if (lord.DoneClearHour < 0 || lord.DoneClearHour > 23)
+                errors.Add(new DataError("balance.json", $"hud.lord.doneClearHour는 0~23이어야 합니다 ({lord.DoneClearHour})"));
+            if (data.Occasions != null && data.Occasions.Count > 0 && data.Occasions.All(o => o.Id != lord.Occasion))
+                errors.Add(new DataError("balance.json", $"hud.lord.occasion: 자리 종류 '{lord.Occasion}'가 없습니다"));
+        }
+
         /// <summary>관계 기분 요인과 관계별 사교 회복 (03 3.9, 05 5.3): 라벨이 있어야 하고 범위가 맞아야 한다.</summary>
         static void ValidateRelationMoods(GameData data, List<DataError> errors)
         {
@@ -1551,6 +1567,7 @@ namespace Talehold.Data
                 }
         }
 
+        /// <summary>동기 (04 4.15): ID 중복, 대상 종류, 계기는 사실·기억 중 하나, 기억·바뀜 대상이 있는지.</summary>
         static void ValidateMotives(GameData data, List<DataError> errors)
         {
             const string src = "motives.json";

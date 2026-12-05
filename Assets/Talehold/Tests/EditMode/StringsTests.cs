@@ -208,5 +208,34 @@ namespace Talehold.Tests
             foreach (var err in new[] { "err.no_character", "err.same_job", "err.job_full", "err.unknown_facility", "err.facility_built", "err.facility_missing", "err.max_level", "err.demand_only", "err.under_construction", "err.requires", "err.no_silver", "err.no_material", "err.unknown_command", "err.unknown_job", "err.unreachable", "err.wrong_phase", "err.no_command_points" })
                 Assert.IsTrue(_data.Strings.Has(err), err);
         }
+
+        /// <summary>성주의 하루 띠와 손님 고르기판의 문구 (07 7.17, strings/ko/lord_view.json). 빠지면 화면에 ‹키›가 뜬다.</summary>
+        [Test]
+        public void LordViewStrings_RequiredKeys_Present()
+        {
+            var keys = new List<string>
+            {
+                "hud.lord.attention", "hud.lord.attention.tip", "hud.lord.occasions", "hud.lord.none",
+                "hud.lord.when.today", "hud.lord.when.tomorrow", "hud.lord.when.day", "hud.lord.status.Pending",
+                "hud.lord.entry", "hud.lord.entry.tip", "hud.lord.table", "hud.lord.table.tip", "hud.lord.table.not_now",
+                "hud.lord.table.booked.today", "hud.lord.table.booked.tomorrow", "hud.lord.table.next",
+                "lord.pick.title", "lord.pick.close", "lord.pick.guide", "lord.pick.full", "lord.pick.dropped", "lord.pick.rejected",
+                "lord.pick.facts", "lord.pick.expect", "lord.pick.label.who", "lord.pick.label.when", "lord.pick.label.cost",
+                "lord.pick.label.pairs", "lord.pick.who.none", "lord.pick.cost.sep", "lord.pick.unknown",
+                "lord.pick.cost.attention", "lord.pick.cost.food", "lord.pick.cost.food.buy",
+                "lord.pick.pair.same", "lord.pick.pair.diff", "lord.pick.pair.strangers",
+                "lord.pick.expect.quarrel", "lord.pick.expect.away", "lord.pick.expect.open", "lord.pick.submit",
+                "relation.label.none", Talehold.Sim.Lord.OccasionWhy.DailyLimit,
+            };
+            foreach (var st in System.Enum.GetValues(typeof(Talehold.Sim.Lord.OccasionStatus)).Cast<Talehold.Sim.Lord.OccasionStatus>())
+                if (st != Talehold.Sim.Lord.OccasionStatus.Cancelled) keys.Add("hud.lord.status." + st); // 접힌 자리는 띠에 없다
+            keys.AddRange(Talehold.Sim.Lord.OccasionWhy.All);
+            keys.AddRange(_data.Balance.Relations.Labels.Select(l => "relation.label." + l.Id));
+            var missing = keys.Where(k => !_data.Strings.Has(k)).ToList();
+            Assert.IsEmpty(missing, "빠진 키: " + string.Join(", ", missing));
+            foreach (var k in keys)
+                CollectionAssert.IsEmpty(Strings.Check(_data.Strings.Raw(k)), k);
+            Assert.IsNotNull(_data.Occasions.Find(o => o.Id == _data.Balance.Hud.Lord.Occasion), "hud.lord.occasion은 있는 자리 종류");
+        }
     }
 }

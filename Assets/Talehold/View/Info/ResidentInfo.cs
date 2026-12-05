@@ -127,8 +127,7 @@ namespace Talehold.View.Info
             info.Fatigue = c.Fatigue;
             foreach (var f in c.MoodFactors.Items)
             {
-                var def = data.MoodFactors.Find(d => d.Id == f.DefId);
-                string line = s.Get("info.mood_factor", def?.Name ?? f.DefId, Signed(f.Value));
+                string line = s.Get("info.mood_factor", MoodFactorName(data, f.DefId), Signed(f.Value));
                 if (f.Source.IsValid) line += " " + s.Get("info.source", FactText(world, data, f.Source));
                 else if (s.Has("mood.why." + f.DefId)) line += " " + s.Get("info.source", s.Get("mood.why." + f.DefId)); // 사실이 아닌 조건 요인의 이유 (07 7.8)
                 info.MoodFactors.Add(line);
@@ -425,6 +424,18 @@ namespace Talehold.View.Info
                 if (trait != null) return trait.Name;
             }
             return data.Strings.Get(f.LabelKey);
+        }
+
+        /// <summary>
+        /// 기분 요인의 이름. 데이터 정의(mood_factors)에 있으면 그 이름, 사건·자리가 붙인 요인("event.{출처}")은
+        /// 정의가 없으므로 붙일 때 쓴 문자열 키 "mood.{요인 ID}"를 읽는다. 둘 다 없으면 ID를 그대로 보인다.
+        /// </summary>
+        public static string MoodFactorName(GameData data, string defId)
+        {
+            for (int i = 0; i < data.MoodFactors.Count; i++)
+                if (data.MoodFactors[i].Id == defId) return data.MoodFactors[i].Name;
+            string key = "mood." + defId;
+            return data.Strings.Has(key) ? data.Strings.Get(key) : defId;
         }
 
         static string Signed(float v) => v.ToString("+0.0;-0.0;0");

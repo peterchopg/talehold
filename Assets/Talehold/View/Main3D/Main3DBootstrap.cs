@@ -60,6 +60,7 @@ namespace Talehold.View.Main3D
         DecisionPanel _decisions;
         Jobs.JobBoardPanel _jobs;
         Fortress.FacilityBoardPanel _facilities;
+        Lord.LordStripPanel _lord;
         Ui.GameHud _hud;
         Main3DCamera _cam;
         Main3DMap _map;
@@ -90,6 +91,8 @@ namespace Talehold.View.Main3D
         public InfoPanel Info => _info;
         /// <summary>직무 보드 (확인 캡처용).</summary>
         public Jobs.JobBoardPanel JobsBoard => _jobs;
+        /// <summary>성주의 하루 띠와 손님 고르기판 (07 7.17, 확인 캡처용).</summary>
+        public Lord.LordStripPanel LordPanel => _lord;
 
         void Start()
         {
@@ -237,8 +240,10 @@ namespace Talehold.View.Main3D
             _facilities.PlacementPreview = ghost.Show;
             world.Events.Subscribe(OnSimEvents);
 
+            _lord = Make<Lord.LordStripPanel>("Lord"); _lord.Build(_runner); // 성주의 하루 띠 (07 7.17)
+            _lord.OnFocus = FocusOccasion;
             _hud = Make<Ui.GameHud>("HUD");
-            _hud.Build(_runner, _markers, null, _feed, _portraits, _info, _decisions, _jobs, _facilities); // 화면 오버레이
+            _hud.Build(_runner, _markers, null, _feed, _portraits, _info, _decisions, _jobs, _facilities, _lord); // 화면 오버레이
             _hud.OnToggleFollow = ToggleFollow;
             _hud.FacilityArea = place => _map.AreaOf(place);
             _hud.OnFacilitySelection = place => ShowFrame(place == null ? null : _map.AreaOf(place));
@@ -346,7 +351,7 @@ namespace Talehold.View.Main3D
             _cam.Apply();
             _overlay.Refresh(_cam, _markers.Selected);
             _escBusyLastFrame = _info.Open.HasValue || _jobs.IsOpen || _facilities.IsOpen || _deploy.IsOpen
-                || _hud.SelectedFacility != null || _pause.CardOpen;
+                || _hud.SelectedFacility != null || _pause.CardOpen || _lord.PickerOpen;
         }
 
         /// <summary>
@@ -390,6 +395,18 @@ namespace Talehold.View.Main3D
             _markers.Selected = id;
             _hud.SelectFacility(null);
             _hud.SelectScenery(null);
+        }
+
+        /// <summary>
+        /// 띠의 자리를 눌렀다 (07 7.17): 카메라가 그 자리의 장소 시설 가운데로 가고 첫 손님을 고른다.
+        /// 고른 주민이 건물 안이면 열린 건물 규칙(15.2)이 지붕을 연다.
+        /// </summary>
+        void FocusOccasion(string place, CharacterId? guest)
+        {
+            _following = null;
+            var center = place == null ? null : FacilityCenter(place);
+            if (center.HasValue) _cam.Target = center.Value;
+            if (guest.HasValue) SelectForShot(guest);
         }
 
         /// <summary>자동 캡처 기록용: 그 주민이 든 건물과 지금 열린 건물인지.</summary>

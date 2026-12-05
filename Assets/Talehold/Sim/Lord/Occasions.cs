@@ -94,28 +94,70 @@ namespace Talehold.Sim.Lord
             // 6. 하루 상한 (잡힌 자리 포함, 차리는 날로 센다)
             int day = GatherDay(w, def);
             foreach (var id in guests)
-            {
-                int n = 0;
-                foreach (var r in w.Occasions.All)
-                    if (r.Kind == def.Id && r.Status != OccasionStatus.Cancelled && r.Day == day && Contains(r.Participants, id)) n++;
-                if (n >= def.DailyPerPerson) return "err.occasion_daily_limit";
-            }
+                if (AtDailyLimit(w, def, id, day)) return "err.occasion_daily_limit";
             // 7. 장소
             if (!PlaceOpen(w, def, day)) return "err.occasion_place";
             // 8~12. 부를 시각(gather.slots)·대상 시설·인용 사실·약속: 단계 1a의 정의에는 해당 종류가 없어 지나간다.
             //       facility·cite·promise·subject는 받은 그대로 기록만 한다.
             // 13. 짬
             if (w.Lord.Attention < def.Attention) return "err.no_attention";
-            // 14. 식량: 창고 + 시장
-            int food = def.Cost.FoodPerGuest * guests.Count;
+            // 14·16. 식량(창고 + 시장)과 시장에서 살 식량의 은화. 셈은 Quote 한 곳에만 있다(화면 미리보기와 같다).
+            // 15. 술: 단계 1a의 정의에는 술 갈래가 없다.
+            var quote = Quote(w, def, guests.Count);
+            string cost = CostError(w, quote);
+            if (cost != null) return cost;
+            plan = new Plan { Def = def, Guests = guests, Day = quote.Day, Food = quote.Food, Buy = quote.Buy };
+            return null;
+        }
+
+        /// <summary>
+        /// 드는 것의 셈 (24.4 14·16번, 24.5 비용): 손님 수만큼의 식량, 창고에서 낼 몫, 시장에서 살 몫, 그 은화 값(지금 시세 × 살 몫),
+        /// 차리는 날과 시각. 손님이 최소 인원보다 적어도 값을 낸다(화면이 고르는 중에 보인다). 판정(Check)이 같은 함수를 쓴다.
+        /// 상태를 바꾸지 않는다. 은화 값은 금고에 있어야 하는 액수다(실제로 금고에서 빠지는 값은 맡긴 이가 요새면 더 작다).
+        /// </summary>
+        public static OccasionQuote Quote(World w, OccasionDef def, int guests)
+        {
+            if (def == null) throw new ArgumentNullException(nameof(def));
+            int food = def.Cost.FoodPerGuest * Math.Max(0, guests);
             var eco = w.Economy;
             int buy = Math.Max(0, food - (eco?.Stockpile.Food ?? 0));
-            if (food > 0 && (eco == null || buy > eco.Market.Stock(ItemIds.Food))) return "err.no_food";
-            // 15. 술: 단계 1a의 정의에는 술 갈래가 없다.
-            // 16. 은화: 시장에서 사야 할 식량 값
-            if (buy > 0 && eco.Treasury.Balance < (long)eco.Price(w, ItemIds.Food) * buy) return "err.no_silver";
-            plan = new Plan { Def = def, Guests = guests, Day = day, Food = food, Buy = buy };
+            long silver = buy > 0 && eco != null ? (long)eco.Price(w, ItemIds.Food) * buy : 0;
+            return new OccasionQuote(def.Attention, food, food - buy, buy, silver, GatherDay(w, def), def.Gather.Hour);
+        }
+
+        /// <summary>드는 것을 낼 수 없는 까닭 (24.4 14·16번): err.no_food, err.no_silver, 낼 수 있으면 null.</summary>
+        static string CostError(World w, OccasionQuote q)
+        {
+            var eco = w.Economy;
+            if (q.Food > 0 && (eco == null || q.Buy > eco.Market.Stock(ItemIds.Food))) return "err.no_food";
+            if (q.Buy > 0 && eco.Treasury.Balance < q.Silver) return "err.no_silver";
             return null;
+        }
+
+        /// <summary>
+        /// 하루 상한에 닿았는가 (24.4 6번): 그 사람이 그날(차리는 날) 그 종류 자리에 dailyPerPerson번 이상 들었다(잡힌 자리 포함, 접힌 자리 빼고).
+        /// 판정 6번이 같은 함수를 쓴다. 화면의 사람별 까닭은 OccasionWhy.DailyLimit. 상태를 바꾸지 않는다.
+        /// </summary>
+        public static bool AtDailyLimit(World w, OccasionDef def, CharacterId id, int day)
+        {
+            int n = 0;
+            foreach (var r in w.Occasions.All)
+                if (r.Kind == def.Id && r.Status != OccasionStatus.Cancelled && r.Day == day && Contains(r.Participants, id)) n++;
+            return n >= def.DailyPerPerson;
+        }
+
+        /// <summary>
+        /// 사람과 상관없이 지금 그 종류 자리를 열 수 있는가 (07 7.17 띠의 [식탁]): 판정 1·2·7·13번, 그리고 최소 인원의 14·16번을
+        /// 판정과 같은 차례로 본다. 열 수 있으면 null, 아니면 거절 키. 상태를 바꾸지 않는다.
+        /// </summary>
+        public static string CheckOpen(World w, string kind)
+        {
+            if (w.Run.Phase != RunPhase.Life) return "err.wrong_phase";
+            var def = w.Occasions.Def(kind);
+            if (def == null) return "err.unknown_occasion";
+            if (!PlaceOpen(w, def, GatherDay(w, def))) return "err.occasion_place";
+            if (w.Lord.Attention < def.Attention) return "err.no_attention";
+            return CostError(w, Quote(w, def, def.MinParticipants));
         }
 
         /// <summary>올 수 있는가 (24.4 5번). 까닭은 UnavailableReason이 정한다.</summary>
@@ -338,5 +380,37 @@ namespace Talehold.Sim.Lord
 
         /// <summary>모든 까닭 키 (판정 순서).</summary>
         public static readonly IReadOnlyList<string> All = new[] { NotActive, Injured, Asleep, Outside, Category, OtherOccasion };
+
+        /// <summary>
+        /// 그날 그 종류 자리에 이미 하루 상한만큼 들었다(24.4 6번, Occasions.AtDailyLimit). 5번(올 수 없는 사람)의 갈래가 아니라
+        /// UnavailableReason은 돌려주지 않는다. 화면(손님 고르기)이 5번 다음에 따로 묻는다.
+        /// </summary>
+        public const string DailyLimit = "occasion.why.daily_limit";
+    }
+
+    /// <summary>
+    /// 자리에 드는 것의 셈 (Occasions.Quote, 24.4 14·16번). 화면의 미리보기와 판정이 같은 값을 쓴다.
+    /// </summary>
+    public readonly struct OccasionQuote
+    {
+        /// <summary>짬 (자리 종류의 attention).</summary>
+        public readonly int Attention;
+        /// <summary>식량 = 손님 수 × cost.foodPerGuest.</summary>
+        public readonly int Food;
+        /// <summary>창고에서 낼 몫.</summary>
+        public readonly int FromStock;
+        /// <summary>창고가 모자라 시장에서 살 몫.</summary>
+        public readonly int Buy;
+        /// <summary>시장에서 살 몫의 은화 값(지금 시세 × 살 몫). 금고에 있어야 하는 액수.</summary>
+        public readonly long Silver;
+        /// <summary>차리는 날 (Occasions.GatherDay).</summary>
+        public readonly int Day;
+        /// <summary>모이는 시각(시, gather.hour).</summary>
+        public readonly int Hour;
+
+        public OccasionQuote(int attention, int food, int fromStock, int buy, long silver, int day, int hour)
+        {
+            Attention = attention; Food = food; FromStock = fromStock; Buy = buy; Silver = silver; Day = day; Hour = hour;
+        }
     }
 }
