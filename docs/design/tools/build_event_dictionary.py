@@ -1964,7 +1964,8 @@ def measure_verdicts(events, measure, problems, meta):
 def load_baseline(path=BASELINE):
     if not Path(path).exists():
         return []
-    return json.loads(Path(path).read_text(encoding="utf-8")).get("items", [])
+    # utf-8-sig: 윈도우 도구가 붙인 BOM이 있어도 읽는다.
+    return json.loads(Path(path).read_text(encoding="utf-8-sig")).get("items", [])
 
 
 def compare_baseline(problems, baseline):
@@ -2080,6 +2081,12 @@ def selftest():
                                   [dict(kind="죽은 조건", target="memory.Old", reason="")])
     check("기준 목록에 없는 생활 문제는 새 문제, 캠페인 묶음은 넣지 않는다", [p["target"] for p in new] == ["memory.Z"])
     check("더는 문제가 아닌 기준 줄을 알린다", [b["target"] for b in stale] == ["memory.Old"])
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "bom.json"
+        p.write_bytes(b"\xef\xbb\xbf" + json.dumps(dict(items=[dict(kind="죽은 조건", target="memory.Z", reason="")]),
+                                                   ensure_ascii=False).encode("utf-8"))
+        check("BOM이 붙은 기준 목록도 읽는다", [b["target"] for b in load_baseline(p)] == ["memory.Z"])
     print(f"자기 시험 {'통과' if not fails else '실패 ' + str(len(fails)) + '개'}")
     return 1 if fails else 0
 
