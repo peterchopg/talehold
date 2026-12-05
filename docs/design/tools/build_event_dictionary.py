@@ -377,10 +377,15 @@ def cons_reads(c, selector=None):
 EVENTS = []
 
 
-def ev(id, name, kind, cat, trigger, roles, gate, prob, branches, reads_gate=(), reads_prob=(), source="", status="있음",
-       flags=(), note=""):
-    e = dict(id=id, name=name, kind=kind, cat=cat, trigger=trigger, roles=roles, gate=gate, prob=prob, branches=branches,
-             reads_gate=set(reads_gate), reads_prob=set(reads_prob), source=source, status=status, flags=set(flags), note=note)
+def make_event(id, name, kind, cat, trigger, roles, gate, prob, branches, reads_gate=(), reads_prob=(), source="", status="있음",
+               flags=(), note=""):
+    """사건 한 줄(그래프의 마디). EVENTS에 넣지 않는다 — 고리 검사의 인라인 시험도 이것으로 만든다."""
+    return dict(id=id, name=name, kind=kind, cat=cat, trigger=trigger, roles=roles, gate=gate, prob=prob, branches=branches,
+                reads_gate=set(reads_gate), reads_prob=set(reads_prob), source=source, status=status, flags=set(flags), note=note)
+
+
+def ev(*args, **kw):
+    e = make_event(*args, **kw)
     EVENTS.append(e)
     return e
 
@@ -1134,19 +1139,25 @@ for cid, nm, status, fx, w in COMMANDS:
 
 # ---------------------------------------------------------------- 그래프
 
+def build_graph(events):
+    """상태 키 → 바꾸는 사건 · 문으로 읽는 사건 · 확률로만 읽는 사건. 엑셀 쓰기와 고리 검사(--check)가 함께 쓴다."""
+    writers, gate_readers, prob_readers = defaultdict(list), defaultdict(list), defaultdict(list)
+    for e in events:
+        for b in e["branches"]:
+            for k in b["writes"]:
+                if k.startswith("→"):
+                    continue
+                if e not in writers[k]:
+                    writers[k].append(e)
+        for k in e["reads_gate"]:
+            gate_readers[k].append(e)
+        for k in e["reads_prob"] - e["reads_gate"]:
+            prob_readers[k].append(e)
+    return writers, gate_readers, prob_readers
+
+
 event_by_id = {e["id"]: e for e in EVENTS}
-writers, gate_readers, prob_readers = defaultdict(list), defaultdict(list), defaultdict(list)
-for e in EVENTS:
-    for b in e["branches"]:
-        for k in b["writes"]:
-            if k.startswith("→"):
-                continue
-            if e not in writers[k]:
-                writers[k].append(e)
-    for k in e["reads_gate"]:
-        gate_readers[k].append(e)
-    for k in e["reads_prob"] - e["reads_gate"]:
-        prob_readers[k].append(e)
+writers, gate_readers, prob_readers = build_graph(EVENTS)
 for k in list(writers) + list(gate_readers) + list(prob_readers):
     if k not in STATE:
         st(k, "기타", k, "")
