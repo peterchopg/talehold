@@ -1,0 +1,6 @@
+[
+  { "id": "dinner", "labelKey": "occasion.dinner", "participants": [2, 4], "attention": 1, "dailyPerPerson": 1,
+    "unavailableCategories": ["breakdown"],
+    "gather": { "when": "hour", "hour": 18, "place": "canteen", "furniture": "table", "furnitureCount": 1, "perDay": 1 },
+    "cost": { "foodPerGuest": 2 } }
+]

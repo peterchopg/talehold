@@ -27,7 +27,47 @@ namespace Talehold.Data
             ValidateTools(data, errors);
             ValidateFurniture(data, errors);
             ValidateFacilities(data, errors);
+            ValidateOccasions(data, errors);
             ValidateStrings(data, errors);
+        }
+
+        // ---------- 성주의 자리 (24.4, 24.11) ----------
+
+        static void ValidateOccasions(GameData data, List<DataError> errors)
+        {
+            const string src = "occasions.json";
+            UniqueIds(src, data.Occasions, o => o.Id, errors);
+            var categories = new HashSet<string>(ActionCategories.All);
+            foreach (var o in data.Occasions)
+            {
+                string at = o.Id ?? "(id 없음)";
+                if (string.IsNullOrEmpty(o.LabelKey)) errors.Add(new DataError(src, $"{at}: labelKey가 없습니다"));
+                if (o.Attention < 0) errors.Add(new DataError(src, $"{at}: attention은 0 이상이어야 합니다"));
+                if (o.DailyPerPerson < 1) errors.Add(new DataError(src, $"{at}: dailyPerPerson은 1 이상이어야 합니다"));
+                if (o.Cost == null || o.Cost.FoodPerGuest < 0) errors.Add(new DataError(src, $"{at}: cost.foodPerGuest는 0 이상이어야 합니다"));
+                CheckKeys(src, at, "unavailableCategories", o.UnavailableCategories ?? new List<string>(), categories, errors);
+                var g = o.Gather;
+                if (g == null) { errors.Add(new DataError(src, $"{at}: gather가 없습니다")); continue; }
+                if (g.When != OccasionWhen.Now && g.When != OccasionWhen.Hour)
+                    errors.Add(new DataError(src, $"{at}: gather.when '{g.When}'는 now·hour 가운데 하나여야 합니다"));
+                if (g.When == OccasionWhen.Hour && (g.Hour < 0 || g.Hour > 23)) errors.Add(new DataError(src, $"{at}: gather.hour는 0~23이어야 합니다"));
+                if (g.FurnitureCount < 1 || g.PerDay < 1) errors.Add(new DataError(src, $"{at}: gather.furnitureCount·perDay는 1 이상이어야 합니다"));
+                // 장소는 시설 ID이고, 그 시설 Lv1에 막을 가구가 furnitureCount개 이상 있다 (24.11 검증기)
+                var places = data.Facilities.Values.SelectMany(list => list).Where(f => f.Id == g.Place).ToList();
+                if (places.Count == 0) errors.Add(new DataError(src, $"{at}: gather.place '{g.Place}'가 시설 ID가 아닙니다"));
+                foreach (var f in places)
+                {
+                    int count = f.Level(1)?.Furniture.Count(x => x.Type == g.Furniture) ?? 0;
+                    if (count < g.FurnitureCount)
+                        errors.Add(new DataError(src, $"{at}: 시설 '{f.Id}' Lv1에 가구 '{g.Furniture}'가 {g.FurnitureCount}개 이상 없습니다"));
+                }
+                // 인원 범위: 1 ≤ 최소 ≤ 최대 ≤ 막는 가구들의 자리 수 합
+                int seats = (data.FurnitureType(g.Furniture)?.Seats.Count ?? 0) * g.FurnitureCount;
+                if (o.Participants == null || o.Participants.Length != 2 || o.MinParticipants < 1 || o.MaxParticipants < o.MinParticipants)
+                    errors.Add(new DataError(src, $"{at}: participants는 1 ≤ 최소 ≤ 최대인 [최소, 최대]여야 합니다"));
+                else if (o.MaxParticipants > seats)
+                    errors.Add(new DataError(src, $"{at}: 최대 인원 {o.MaxParticipants}이 막는 가구의 자리 수 {seats}보다 많습니다"));
+            }
         }
 
         // ---------- 문자열 (07 7.12) ----------
@@ -106,6 +146,11 @@ namespace Talehold.Data
             yield return "log.battle.Rescue";
             if (data.Economy?.Production != null)
                 foreach (var s in data.Economy.Production.Seasons.Where(s => !string.IsNullOrEmpty(s.LabelKey))) yield return s.LabelKey;
+            foreach (var o in data.Occasions) // 성주의 자리 (24.13): 종류 이름, 명령 사실 문구
+            {
+                if (!string.IsNullOrEmpty(o.LabelKey)) yield return o.LabelKey;
+                yield return "log.command.HoldOccasion." + o.Id;
+            }
             var th = data.Balance?.Log?.Thresholds;
             if (th != null)
             {
@@ -1803,6 +1848,12 @@ namespace Talehold.Data
                 errors.Add(new DataError(source, "log.ledgerSizes: 크기는 양수, loyalty·stress가 있어야 합니다"));
             else if (!IsSorted(log.Thresholds.Stress, ascending: true) || !IsSorted(log.Thresholds.LoyaltyBelow, ascending: false) || log.Thresholds.Hysteresis < 0f)
                 errors.Add(new DataError(source, "log.thresholds: stress는 오름차순, loyaltyBelow는 내림차순, hysteresis는 0 이상이어야 합니다"));
+
+            var lord = balance.Lord; // 성주의 짬 (24.3, 24.11)
+            if (lord == null || lord.AttentionMax < 1 || lord.AttentionStart < 0 || lord.AttentionStart > lord.AttentionMax ||
+                lord.AttentionPerDay < 0 || lord.AttentionAfterWave < 0 || lord.AttentionHour < 0 || lord.AttentionHour > 23 ||
+                lord.RefilledImportance < 1 || lord.RefilledImportance > 5 || lord.CancelledImportance < 1 || lord.CancelledImportance > 5)
+                errors.Add(new DataError(source, "lord: attentionMax ≥ 1, 0 ≤ attentionStart ≤ attentionMax, attentionPerDay·attentionAfterWave ≥ 0, attentionHour 0~23, 중요도 1~5여야 합니다"));
 
             var g = balance.Generation;
             if (g == null)
