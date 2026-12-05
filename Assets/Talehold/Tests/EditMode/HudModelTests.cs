@@ -96,5 +96,63 @@ namespace Talehold.Tests
             Assert.IsNotNull(card.Action);
             Assert.IsNull(ResidentCard.Build(w, _data, new CharacterId(9999)));
         }
+
+        // ---------- 카드의 이유 한 줄 (07 7.3, 12.10 첫 문장) ----------
+
+        [Test]
+        public void HudCard_Why_ShowsFirstSentenceOnly()
+        {
+            var main = new Talehold.View.Info.WhyResult { Kind = Talehold.View.Info.WhyKind.Main, Main = "배가 고파서 밥을 먹는다.", Also = "식사 시간이기도 하다." };
+            main.Text = main.Main + " " + main.Also;
+            Assert.AreEqual("배가 고파서 밥을 먹는다.", ResidentCard.WhyLine(main), "덧붙임은 넣지 않는다");
+            var torn = new Talehold.View.Info.WhyResult { Kind = Talehold.View.Info.WhyKind.Main, Main = "밥을 먹는다.", Also = "쉬고 싶은 마음도 없지 않다." };
+            Assert.AreEqual("밥을 먹는다.", ResidentCard.WhyLine(torn), "망설임도 넣지 않는다");
+            var listen = new Talehold.View.Info.WhyResult { Kind = Talehold.View.Info.WhyKind.Situation, Main = "브론의 말을 듣고 있다." };
+            listen.Text = listen.Main;
+            Assert.AreEqual("브론의 말을 듣고 있다.", ResidentCard.WhyLine(listen), "상황 문장도 한 줄");
+        }
+
+        [Test]
+        public void HudCard_Why_HiddenWhenNoSentence()
+        {
+            Assert.IsNull(ResidentCard.WhyLine(null));
+            Assert.IsNull(ResidentCard.WhyLine(new Talehold.View.Info.WhyResult { Kind = Talehold.View.Info.WhyKind.None }), "하는 일 없음");
+            Assert.IsNull(ResidentCard.WhyLine(new Talehold.View.Info.WhyResult { Kind = Talehold.View.Info.WhyKind.Battle }), "전투 결정 (11 Q92)");
+
+            // 빈사: 쓰러져 결정하지 않는다 (04 단계 9b)
+            var w = NewRun.Create(_data, 7UL, "first_winter", RunPhase.Life);
+            var c = w.Characters.All.OrderBy(x => x.Id.Value).First();
+            Talehold.Sim.Combat.Aftermath.Injure(w, _data, c, Talehold.Sim.Characters.InjuryLevel.Dying);
+            Assert.IsNull(new ResidentCard.WhyCache().Get(w, _data, c), "빈사는 줄을 비운다");
+        }
+
+        [Test]
+        public void HudCard_Why_RebuildsOnlyWhenKeyChanges()
+        {
+            var cache = new ResidentCard.WhyCache();
+            var id = new CharacterId(3);
+            ResidentCard.WhyKey Key(CharacterId who, long trace = 100, string act = "L3_Eat", long start = 90, bool moving = false, long bound = -1,
+                Talehold.Sim.AI.OutsideWork outside = Talehold.Sim.AI.OutsideWork.None, bool dying = false) =>
+                new ResidentCard.WhyKey(who, trace, act, start, moving, bound, outside, dying);
+            Assert.IsTrue(cache.NeedsBuild(Key(id)), "처음은 만든다");
+            Assert.IsFalse(cache.NeedsBuild(Key(id)), "같은 열쇠면 만들지 않는다");
+            Assert.IsFalse(cache.NeedsBuild(Key(id, act: new string("L3_Eat".ToCharArray()))), "행동 ID는 값으로 견준다");
+            Assert.IsTrue(cache.NeedsBuild(Key(new CharacterId(4))), "다른 주민");
+            Assert.IsTrue(cache.NeedsBuild(Key(id)), "다시 그 주민");
+            Assert.IsTrue(cache.NeedsBuild(Key(id, trace: 101)), "결정 기록 시각");
+            Assert.IsTrue(cache.NeedsBuild(Key(id, trace: 101, moving: true)), "가는 중");
+            Assert.IsTrue(cache.NeedsBuild(Key(id, trace: 101, moving: true, bound: 150)), "상호작용에 묶임");
+            Assert.IsTrue(cache.NeedsBuild(Key(id, trace: 101, moving: true, bound: 150, outside: Talehold.Sim.AI.OutsideWork.OutdoorTask)), "결정 밖의 일");
+            Assert.IsTrue(cache.NeedsBuild(Key(id, trace: 101, moving: true, bound: 150, outside: Talehold.Sim.AI.OutsideWork.OutdoorTask, act: "S4_SceneToast", start: 120)), "새 행동(장면)");
+
+            // 실제 세계: 같은 상태면 0.2초마다 불러도 한 번만 만들고 같은 문자열 객체를 준다
+            var w = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+            for (int i = 0; i < 600; i++) w.Tick();
+            var c = w.Characters.All.OrderBy(x => x.Id.Value).First(x => x.Action != null);
+            var live = new ResidentCard.WhyCache();
+            string first = live.Get(w, _data, c);
+            Assert.AreSame(first, live.Get(w, _data, c));
+            Assert.AreEqual(1, live.Builds);
+        }
     }
 }
