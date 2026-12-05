@@ -9,6 +9,7 @@ using Talehold.Sim.Log;
 using Talehold.Sim.Lord;
 using Talehold.Sim.Run;
 using Talehold.Sim.Social;
+using Talehold.View.Lord;
 
 namespace Talehold.Tests
 {
@@ -65,6 +66,8 @@ namespace Talehold.Tests
             ["hud.lord.table.not_now"] = "지금은 자리를 열 수 없다",
             ["hud.lord.table.booked.today"] = "오늘 식탁은 이미 잡혔다", ["hud.lord.table.booked.tomorrow"] = "내일 식탁은 이미 잡혔다",
             ["err.no_attention"] = "짬이 모자랍니다.", ["err.no_food"] = "식량이 모자랍니다.", ["err.occasion_size"] = "부를 수 있는 인원이 아닙니다.",
+            ["err.no_silver"] = "은화가 모자랍니다.", ["err.occasion_unavailable"] = "지금 올 수 없는 사람이 있습니다.",
+            ["err.occasion_place"] = "그날 그 자리는 쓸 수 없습니다.",
             ["lord.pick.guide"] = "{0}~{1}명을 고른다 · 지금 {2}명", ["lord.pick.full"] = "{0}명까지 부를 수 있다",
             ["lord.pick.dropped"] = "{0:은/는} 이제 올 수 없어 뺐다", ["lord.pick.rejected"] = "차리지 못했다: {0}",
             ["lord.pick.who"] = "누가 · {0}", ["lord.pick.who.none"] = "누가 · 아직 고르지 않았다",
@@ -82,11 +85,11 @@ namespace Talehold.Tests
             ["log.backstory.old_feud"] = "{0:와/과} {1:은/는} 옛 원한이 있다.",
         };
 
-        static GameData Data()
+        static GameData Data(int attentionStart = 2)
         {
             var data = new GameData
             {
-                Balance = JsonData.Parse<BalanceDef>(BalanceJson),
+                Balance = JsonData.Parse<BalanceDef>(BalanceJson.Replace("\"attentionStart\": 2", "\"attentionStart\": " + attentionStart)),
                 Occasions = JsonData.Parse<List<OccasionDef>>(OccasionsJson),
                 Economy = JsonData.Parse<EconomyDef>(EconomyJson),
                 Jobs = new List<JobDef>
@@ -258,6 +261,362 @@ namespace Talehold.Tests
             Assert.IsTrue(errors2.Any(m => m.Contains("자리 종류 'feast'가 없습니다")), string.Join("\n", errors2));
             Assert.IsTrue(errors2.Any(m => m.Contains("pickerColumns")), string.Join("\n", errors2));
             Assert.IsTrue(errors2.Any(m => m.Contains("doneClearHour")), string.Join("\n", errors2));
+        }
+
+        // ---------- 띠 (07 7.17) ----------
+
+        static LordStripModel Strip(World w, GameData data, HoldOccasionCommand pending = null)
+        {
+            var m = new LordStripModel();
+            m.Update(w, data, pending);
+            return m;
+        }
+
+        [Test]
+        public void LordStripModel_AttentionDots_MatchAttention()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            var m = Strip(w, data);
+            Assert.IsTrue(m.Visible);
+            Assert.AreEqual(2, m.Attention);
+            Assert.AreEqual(6, m.AttentionMax, "점 수 = lord.attentionMax");
+            Assert.AreEqual("짬", m.AttentionLabel);
+            Assert.AreEqual("짬 2/6\n매일 6시에 2씩 찬다.", m.AttentionTip);
+            Assert.IsTrue(Send(w, Dinner(1, 2)).Accepted);
+            Assert.IsTrue(m.Update(w, data), "짬이 바뀌면 다시 만든다");
+            Assert.AreEqual(1, m.Attention);
+        }
+
+        [Test]
+        public void LordStripModel_NoAttention_TableDisabledWithReason()
+        {
+            var data = Data(attentionStart: 0);
+            var m = Strip(LordWorld(data), data);
+            Assert.IsFalse(m.TableEnabled);
+            Assert.AreEqual("err.no_attention", m.TableReasonKey);
+            Assert.AreEqual("짬이 모자랍니다.", m.TableReason, "까닭은 단추 아래 한 줄로 보인다");
+            Assert.AreEqual("주민 2~4명을 저녁 식탁에 부른다 (T)", m.TableTip);
+
+            var ok = Strip(LordWorld(Data()), Data());
+            Assert.IsTrue(ok.TableEnabled);
+            Assert.IsNull(ok.TableReason);
+        }
+
+        [Test]
+        public void LordStripModel_NotLife_TableDisabledWrongPhase()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            w.Run.TransitionTo(w, RunPhase.WaveAlert);
+            var m = Strip(w, data);
+            Assert.IsTrue(m.Visible, "경보 단계에는 띠를 보인다");
+            Assert.IsFalse(m.TableEnabled);
+            Assert.AreEqual("지금은 자리를 열 수 없다", m.TableReason);
+            w.Run.TransitionTo(w, RunPhase.Muster);
+            w.Run.TransitionTo(w, RunPhase.Battle);
+            Assert.IsTrue(m.Update(w, data));
+            Assert.IsFalse(m.Visible, "전투 단계에는 띠를 숨긴다");
+        }
+
+        [Test]
+        public void LordStripModel_BookedDinner_ShowsGuestsAndHour()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            var m = Strip(w, data);
+            Assert.IsEmpty(m.Entries);
+            Assert.AreEqual("잡힌 자리 없음", m.EmptyText);
+
+            // 보낸 명령이 아직 처리되지 않았다
+            var cmd = Dinner(2, 1);
+            w.Enqueue(cmd);
+            Assert.IsTrue(m.Update(w, data, cmd));
+            var pending = m.Entries.Single();
+            Assert.IsTrue(pending.Pending);
+            CollectionAssert.AreEqual(Guests(1, 2), pending.Guests);
+            Assert.AreEqual("오늘 18시 · 보내는 중", pending.Text);
+            Assert.IsFalse(m.TableEnabled, "결과를 기다리는 동안 [식탁]을 다시 누르지 않는다");
+
+            w.Tick();
+            Assert.IsTrue(w.Commands.History.Last().Result.Accepted);
+            Assert.IsTrue(m.Update(w, data));
+            var e = m.Entries.Single();
+            Assert.IsFalse(e.Pending);
+            CollectionAssert.AreEqual(Guests(1, 2), e.Guests, "명단 CharacterId 순");
+            Assert.AreEqual(Id(1), e.Focus, "누르면 첫 손님을 고른다");
+            Assert.AreEqual("canteen", e.Place);
+            Assert.AreEqual(OccasionStatus.Booked, e.Status);
+            Assert.AreEqual("오늘 18시 · 잡힘", e.Text);
+            Assert.AreEqual("가론·미라\n오늘 18시 · 잡힘", e.Tip);
+            Assert.AreEqual("오늘 식탁은 이미 잡혔다", m.TableReason);
+
+            TickUntil(w, At(1, 19));
+            Assert.IsTrue(Send(w, Dinner(3, 4)).Accepted, "18시 뒤에 연 자리는 다음 날");
+            m.Update(w, data);
+            Assert.AreEqual(2, m.Entries.Count);
+            Assert.AreEqual("내일 18시 · 잡힘", m.Entries[1].Text);
+            Assert.AreEqual("내일 식탁은 이미 잡혔다", m.TableReason);
+        }
+
+        [Test]
+        public void LordStripModel_DoneDinner_ClearsNextMorning()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            Assert.IsTrue(Send(w, Dinner(1, 2)).Accepted);
+            var r = w.Occasions.All.Single();
+            r.Status = OccasionStatus.Done; // 진행을 거치지 않고 끝난 상태만 만든다(띠는 상태만 읽는다)
+            var m = Strip(w, data);
+            Assert.AreEqual("오늘 18시 · 끝남", m.Entries.Single().Text);
+            TickUntil(w, At(2, 5));
+            m.Update(w, data);
+            Assert.AreEqual(1, m.Entries.Count, "그날 밤과 다음 날 새벽에도 남는다");
+            StringAssert.Contains("끝남", m.Entries[0].Text);
+            TickUntil(w, At(2, 6));
+            Assert.IsTrue(m.Update(w, data));
+            Assert.IsEmpty(m.Entries, "다음 날 hud.lord.doneClearHour시에 비운다");
+
+            var folded = LordWorld(data);
+            Assert.IsTrue(Send(folded, Dinner(1, 2)).Accepted);
+            folded.Run.TransitionTo(folded, RunPhase.WaveAlert);
+            Assert.IsEmpty(Strip(folded, data).Entries, "접힌 자리는 띠에서 뺀다");
+        }
+
+        [Test]
+        public void LordStripModel_SameState_SameSignature()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            var m = Strip(w, data);
+            int sig = m.Signature;
+            Assert.IsFalse(m.Update(w, data), "같은 상태면 다시 만들지 않는다");
+            Assert.AreEqual(sig, m.Signature);
+            Assert.AreEqual(sig, LordStripModel.ComputeSignature(w, data, null));
+            Assert.AreEqual(sig, Strip(LordWorld(data), data).Signature, "같은 상태의 다른 세계도 같은 서명");
+            w.Tick();
+            Assert.IsFalse(m.Update(w, data), "띠에 닿지 않는 변화(1분)는 서명을 바꾸지 않는다");
+            Assert.IsTrue(Send(w, Dinner(1, 2)).Accepted);
+            Assert.AreNotEqual(sig, LordStripModel.ComputeSignature(w, data, null));
+        }
+
+        // ---------- 손님 고르기판 (07 7.17) ----------
+
+        static DinnerPickerModel Picker(World w, GameData data, params int[] picks)
+        {
+            var m = new DinnerPickerModel();
+            m.Open(w, data);
+            foreach (var i in picks) m.Toggle(w, data, Id(i));
+            return m;
+        }
+
+        static void Label(World w, int from, int to, string label) => w.Relations.Get(Id(from), Id(to)).Label = label;
+
+        [Test]
+        public void DinnerPickerModel_ShowsRelationLabelsAsFacts()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            Label(w, 1, 2, "friend");
+            Label(w, 2, 1, "friend");
+            var m = Picker(w, data, 1, 2, 3);
+            Assert.AreEqual(3, m.Pairs.Count, "고른 쌍마다 한 줄");
+            Assert.AreEqual("가론 ↔ 미라: 친구", m.Pairs[0].Text);
+            Assert.AreEqual("가론 ↔ 브론: 아직 서로 모른다", m.Pairs[1].Text);
+            Assert.AreEqual("미라 ↔ 브론: 아직 서로 모른다", m.Pairs[2].Text);
+            Assert.AreEqual("누가 · 가론·미라·브론", m.Who);
+            Assert.AreEqual("언제 · 오늘 18시", m.When);
+            Assert.AreEqual("2~4명을 고른다 · 지금 3명", m.Guide);
+            Assert.IsFalse(m.GuideBad);
+        }
+
+        [Test]
+        public void DinnerPickerModel_DifferentLabelsPerDirection_ShowsBoth()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            Label(w, 1, 2, "friend");
+            var m = Picker(w, data, 2, 1);
+            Assert.AreEqual("가론 → 미라: 친구 · 미라 → 가론: 보통 사이", m.Pairs.Single().Text);
+            Label(w, 2, 1, "rival");
+            Assert.IsTrue(m.Refresh(w, data), "라벨이 바뀌면 다시 만든다");
+            Assert.AreEqual("가론 → 미라: 친구 · 미라 → 가론: 맞수", m.Pairs.Single().Text);
+        }
+
+        [Test]
+        public void DinnerPickerModel_HostilePair_AddsQuarrelExpectation()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            var calm = Picker(w, data, 1, 2);
+            CollectionAssert.AreEqual(new[] { "무슨 이야기가 오갈지는 그들이 정한다" }, calm.Expectations, "예상이 없으면 열린 말");
+            Label(w, 2, 1, "hostile");
+            var m = Picker(w, data, 1, 2, 3);
+            Assert.IsTrue(m.Pairs[0].Hostile);
+            Assert.IsFalse(m.Pairs[1].Hostile);
+            CollectionAssert.AreEqual(new[] { "가론과 미라 사이에 다툼이 날 수 있다" }, m.Expectations, "한 방향만 앙숙이어도(lord.hostileLabels) 다툼 예상");
+            Assert.AreEqual("가론 → 미라: 보통 사이 · 미라 → 가론: 적대", m.Pairs[0].Text, "사실 칸은 라벨 그대로");
+        }
+
+        [Test]
+        public void DinnerPickerModel_GuestWorksAtVenue_AddsAwayExpectation()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            w.Characters.Get(Id(3)).JobId = "cook";   // 일터 canteen = 자리의 장소
+            w.Characters.Get(Id(4)).JobId = "farmer"; // 일터 farm
+            var m = Picker(w, data, 3, 4);
+            CollectionAssert.AreEqual(new[] { "그 시각 요리사가 일터를 비운다" }, m.Expectations);
+            Assert.AreEqual("요리사", m.Candidates.Single(c => c.Id == Id(3)).Sub, "초상 아래 줄은 직무");
+            Assert.AreEqual("농부", m.Candidates.Single(c => c.Id == Id(4)).Sub);
+            CollectionAssert.AreEqual(new[] { "무슨 이야기가 오갈지는 그들이 정한다" }, Picker(w, data, 4, 1).Expectations, "일터가 다른 곳이면 예상이 없다");
+        }
+
+        [Test]
+        public void DinnerPickerModel_PickBeyondMax_Ignored()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            w.Characters.Add(new Character(w.Ids.NextCharacter(), "t4", "토비", "human", "adult", data.Balance.Log) { Position = new Tile(9, 6) });
+            var m = Picker(w, data, 1, 2, 3, 4);
+            Assert.AreEqual(4, m.Picked.Count);
+            Assert.IsFalse(m.Toggle(w, data, Id(5)), "상한(participants 최대 4)을 넘는 누름은 무시한다");
+            CollectionAssert.AreEqual(Guests(1, 2, 3, 4), m.Picked);
+            Assert.IsTrue(m.FullAlert);
+            Assert.IsTrue(m.GuideBad);
+            Assert.AreEqual("4명까지 부를 수 있다", m.Guide);
+            m.ClearFull(w, data);
+            Assert.AreEqual("2~4명을 고른다 · 지금 4명", m.Guide);
+            Assert.IsFalse(m.GuideBad);
+            Assert.IsTrue(m.Toggle(w, data, Id(4)), "고른 사람을 다시 누르면 뺀다");
+            Assert.IsTrue(m.Toggle(w, data, Id(5)));
+            CollectionAssert.AreEqual(Guests(1, 2, 3, 5), m.Picked);
+        }
+
+        [Test]
+        public void DinnerPickerModel_UnavailableGuest_NotSelectableWithReason()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            w.Characters.Get(Id(3)).Activity = Activity.Sleeping;
+            var m = Picker(w, data);
+            var sleeper = m.Candidates.Single(c => c.Id == Id(3));
+            Assert.IsFalse(sleeper.Available);
+            Assert.AreEqual(OccasionWhy.Asleep, sleeper.ReasonKey);
+            Assert.AreEqual("자고 있다", sleeper.Sub, "직무 자리에 까닭 한 줄");
+            Assert.IsFalse(m.Toggle(w, data, Id(3)), "올 수 없는 사람은 누를 수 없다");
+            CollectionAssert.IsEmpty(m.Picked);
+
+            // 하루 상한 (24.4 6번)
+            Assert.IsTrue(Send(w, Dinner(1, 2)).Accepted);
+            m.Open(w, data);
+            var called = m.Candidates.Single(c => c.Id == Id(1));
+            Assert.AreEqual(OccasionWhy.DailyLimit, called.ReasonKey);
+            Assert.AreEqual("오늘은 이미 불렸다", called.Sub);
+            Assert.IsFalse(m.Toggle(w, data, Id(1)));
+
+            // 고른 사람이 못 오게 되면 빼고 알린다
+            var fresh = LordWorld(data);
+            var p = Picker(fresh, data, 1, 4);
+            fresh.Characters.Get(Id(4)).Activity = Activity.Sleeping;
+            Assert.IsTrue(p.Refresh(fresh, data));
+            CollectionAssert.AreEqual(Guests(1), p.Picked);
+            Assert.AreEqual("토르는 이제 올 수 없어 뺐다", p.Guide);
+            Assert.IsFalse(p.Candidates.Single(c => c.Id == Id(4)).Picked);
+        }
+
+        [Test]
+        public void DinnerPickerModel_CostFromCheck_MatchesSim()
+        {
+            var data = Data();
+            var w = LordWorld(data, food: 1);
+            w.Economy.Market.Deposit(w, Id(4), ItemIds.Food, 5);
+            var m = Picker(w, data, 1, 2);
+            var q = Occasions.Quote(w, w.Occasions.Def("dinner"), 2);
+            Assert.AreEqual(q.Food, m.Quote.Food);
+            Assert.AreEqual(q.Buy, m.Quote.Buy);
+            Assert.AreEqual(q.Silver, m.Quote.Silver);
+            Assert.AreEqual(2, m.Cost.Count);
+            Assert.AreEqual("짬 1", m.Cost[0].Text);
+            Assert.AreEqual("식량 4(창고 1 · 시장에서 3, 은화 9)", m.Cost[1].Text);
+            Assert.IsFalse(m.Cost[1].Short);
+            Assert.AreEqual("드는 것 · 짬 1 · 식량 4(창고 1 · 시장에서 3, 은화 9)", m.CostLine(data, "[", "]"));
+            Assert.IsTrue(m.CanSubmit);
+            Assert.IsNull(m.SubmitReason);
+
+            Assert.IsTrue(Silver.Burn(w.Economy.Treasury, w.Economy.Treasury.Balance - 8));
+            Assert.IsTrue(m.Refresh(w, data), "금고가 바뀌면 다시 만든다");
+            Assert.IsTrue(m.Cost[1].Short, "은화 9 > 금고 8");
+            Assert.AreEqual("드는 것 · 짬 1 · [식량 4(창고 1 · 시장에서 3, 은화 9)]", m.CostLine(data, "[", "]"));
+            Assert.IsFalse(m.CanSubmit);
+            Assert.AreEqual(Occasions.Check(w, Dinner(1, 2)), m.SubmitReasonKey, "단추 판정은 Sim 판정 그대로");
+            Assert.AreEqual("err.no_silver", m.SubmitReasonKey);
+            Assert.AreEqual("은화가 모자랍니다.", m.SubmitReason);
+
+            var one = Picker(LordWorld(data), data, 1);
+            Assert.IsFalse(one.CanSubmit, "한 명이면 인원이 모자란다");
+            Assert.AreEqual("err.occasion_size", one.SubmitReasonKey);
+            Assert.AreEqual("식량 2", one.Cost[1].Text, "고른 만큼 셈한다");
+        }
+
+        [Test]
+        public void DinnerPickerModel_Submit_SortsGuestsById()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            var m = Picker(w, data, 3, 1, 2);
+            CollectionAssert.AreEqual(Guests(1, 2, 3), m.Picked);
+            var cmd = m.Submit(w);
+            Assert.IsNotNull(cmd);
+            Assert.AreEqual("dinner", cmd.Kind);
+            CollectionAssert.AreEqual(Guests(1, 2, 3), cmd.Participants, "참석자는 CharacterId 순");
+        }
+
+        [Test]
+        public void DinnerPickerModel_Submit_EnqueuesHoldOccasionOnly()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            var m = Picker(w, data, 2, 1);
+            int history = w.Commands.History.Count;
+            string before = StateHasher.Dump(w);
+            var cmd = m.Submit(w);
+            Assert.AreEqual(before, StateHasher.Dump(w),"넣기만 하고 세계를 바꾸지 않는다");
+            Assert.AreEqual(1, w.Commands.PendingCount);
+            Assert.AreSame(cmd, m.Sent);
+            Assert.IsNull(m.Submit(w), "결과를 읽기 전에는 다시 보내지 않는다");
+            Assert.AreEqual(1, w.Commands.PendingCount);
+            Assert.AreEqual(DinnerSent.Waiting, m.Poll(w, out _));
+
+            w.Tick();
+            Assert.AreEqual(history + 1, w.Commands.History.Count, "명령 하나만 처리됐다");
+            Assert.AreSame(cmd, w.Commands.History.Last().Command);
+            Assert.AreEqual(DinnerSent.Accepted, m.Poll(w, out var none));
+            Assert.IsNull(none);
+            Assert.IsNull(m.Sent);
+
+            // 넣은 뒤 처리 전에 세계가 바뀌어 거절되면 그 키를 돌려준다
+            var w2 = LordWorld(data);
+            var m2 = Picker(w2, data, 3, 4);
+            Assert.IsNotNull(m2.Submit(w2));
+            w2.Characters.Get(Id(3)).Activity = Activity.Sleeping;
+            w2.Tick();
+            Assert.AreEqual(DinnerSent.Rejected, m2.Poll(w2, out var key));
+            Assert.AreEqual("err.occasion_unavailable", key);
+            Assert.IsEmpty(w2.Occasions.All);
+        }
+
+        [Test]
+        public void DinnerPickerModel_BackstoryPair_ShowsBackstoryLine()
+        {
+            var data = Data();
+            var w = LordWorld(data);
+            w.Log.Record(0, LogType.StateChange, "Backstory", 3, new[] { Id(2), Id(1) },
+                textKey: "log.backstory.old_feud", textArgs: new[] { "미라", "가론" });
+            var m = Picker(w, data, 1, 2, 3);
+            Assert.AreEqual("미라와 가론은 옛 원한이 있다.", m.Pairs[0].Backstory, "쌍의 순서와 상관없이 그 사실 문장 그대로");
+            Assert.IsNull(m.Pairs[1].Backstory);
+            Assert.IsNull(m.Pairs[2].Backstory);
         }
     }
 }
