@@ -670,7 +670,7 @@ def main() -> int:
     h = sub.add_parser("headless", help="헤드리스 측정 (08 8.9), Unity HeadlessRunner와 같은 지표")
     h.add_argument("--seeds", type=int, default=4)
     h.add_argument("--days", type=int, default=7)
-    h.add_argument("--bot", default="basic", help="idle | basic | builder")
+    h.add_argument("--bot", default="basic", help="idle | basic | builder | lever_all (basic + 날마다 성주의 식탁, 24.15)")
     h.add_argument("--campaign", help="캠페인 ID 또는 none (기본: 러너 기본값 first_winter)")
     h.add_argument("--facts", action="store_true", help="facts.jsonl도 쓴다 (18.5)")
     h.add_argument("--out", help="결과 폴더 (기본: 임시 폴더)")
