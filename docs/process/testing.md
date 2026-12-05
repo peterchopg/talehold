@@ -45,6 +45,8 @@ Claude Code에서는 훅이 편집 직후와 커밋 직전에 같은 검사를 �
 python docs/design/tools/build_event_dictionary.py --check [--json 경로] [--measure docs/design/event-measure.json]
 ```
 
+끝 코드 1이면 새 문제가 있거나 기준 목록(`docs/design/tools/event-loop-baseline.json`)의 줄이 낡았다. 문제를 고치거나, 알고 남기는 문제면 기준 목록에 한 줄 더한다. 도구를 고쳤으면 `--selftest`도 돌린다.
+
 ## 2. EditMode 테스트
 
 ```bash
