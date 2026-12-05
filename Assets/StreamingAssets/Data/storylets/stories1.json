@@ -30,7 +30,7 @@
   {
     "id": "funeral",
     "category": "social",
-    "trigger": { "type": "onFact", "fact": "Death" },
+    "trigger": { "type": "onFact", "facts": [ "Death", "DiedOfWounds" ] },
     "roles": [
       { "name": "speaker", "filter": "has(self, 'kind') || has(self, 'honorable') || self.loyalty >= 60", "priority": "self.loyalty" },
       { "name": "mourner", "filter": "memory(self, 'FriendDied', fact.actor)", "priority": "motive(self, 'grief')" }
@@ -107,7 +107,7 @@
       { "name": "singer", "filter": "self.mood >= 15 && self.need.social >= 50", "priority": "self.mood" },
       { "name": "chorus", "filter": "relation(singer, self).affinity >= 20 && relation(self, singer).affinity >= 20", "priority": "relation(singer, self).affinity" }
     ],
-    "conditions": [ "fortress.cohesion >= 10", "hour >= 19", "hour <= 21", "daysSince('Death') >= 3" ],
+    "conditions": [ "fortress.cohesion >= 10", "hour >= 19", "hour <= 21", "daysSince('Death') >= 3 && daysSince('DiedOfWounds') >= 3 && daysSince('ScoutMissing') >= 3" ],
     "weight": 2,
     "cooldownDays": 3,
     "effects": [ "singer.mood += 5 (1d)", "chorus.mood += 5 (1d)", "relation(singer, chorus).trust += 2", "relation(chorus, singer).trust += 2" ],
