@@ -359,6 +359,22 @@ namespace Talehold.Tests
             }
         }
 
+        /// <summary>정보창의 상황 문장 (12.10 상황 표 4, 07 7.17): 자리 행동 중인 손님의 문맥이 자리 종류를 읽는다.</summary>
+        [Test]
+        public void WhyContext_DinnerGuest_ReadsOccasionKind()
+        {
+            var data = DinnerData();
+            var w = DinnerWorld(data);
+            var r = Open(w, 1, 2);
+            var outsider = C(w, 3);
+            RunTo(w, At(1, 18) + 1);
+            var guest = C(w, 1);
+            Assert.AreEqual("S18_SceneDine", guest.Action.Def.Id);
+            Assert.AreEqual(r.CommandFact, guest.Action.DecisionFact, "자리 행동의 결정 사실 = 명령 사실 (24.4)");
+            Assert.AreEqual("dinner", Talehold.View.Info.WhySentence.ContextOf(w, data, guest).OccasionKind);
+            Assert.IsNull(Talehold.View.Info.WhySentence.ContextOf(w, data, outsider).OccasionKind, "손님이 아니면 없다");
+        }
+
         [Test]
         public void Dinner_ReservedSeat_NotTakenByOthers()
         {

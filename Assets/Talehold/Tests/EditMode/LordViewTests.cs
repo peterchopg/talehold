@@ -263,6 +263,36 @@ namespace Talehold.Tests
             Assert.IsTrue(errors2.Any(m => m.Contains("doneClearHour")), string.Join("\n", errors2));
         }
 
+        // ---------- 자리 행동의 상황 문장 (12.10 상황 표 4) ----------
+
+        [Test]
+        public void WhySentence_OccasionScene_SituationByKind()
+        {
+            var s = new Talehold.Data.Text.Strings(new Dictionary<string, string>
+            {
+                ["why.situation.occasion.dinner"] = "성주의 식탁에 불려 함께 저녁을 먹는다.",
+                ["why.situation.occasion.dinner.go"] = "성주의 식탁에 불려 식당으로 간다.",
+                ["why.situation.scene.bare"] = "{1}.",
+                ["why.act.S18_SceneDine.do"] = "식탁에서 먹는다",
+            });
+            var n = new Talehold.View.Info.WhyNumbers();
+            Talehold.View.Info.WhyContext Ctx(string kind, bool moving) => new Talehold.View.Info.WhyContext
+            {
+                ActionId = "S18_SceneDine", Scene = true, OccasionKind = kind, Moving = moving, PlaceName = "식당",
+            };
+
+            var at = Talehold.View.Info.WhySentence.Build(Ctx("dinner", false), s, n);
+            Assert.AreEqual(Talehold.View.Info.WhyKind.Situation, at.Kind);
+            Assert.AreEqual("성주의 식탁에 불려 함께 저녁을 먹는다.", at.Text);
+            Assert.AreEqual("occasion.dinner", at.Situation);
+            var going = Talehold.View.Info.WhySentence.Build(Ctx("dinner", true), s, n);
+            Assert.AreEqual("성주의 식탁에 불려 식당으로 간다.", going.Text);
+            Assert.AreEqual("occasion.dinner.go", going.Situation);
+            var other = Talehold.View.Info.WhySentence.Build(Ctx("feast", false), s, n);
+            Assert.AreEqual("scene.bare", other.Situation, "키가 없는 종류는 장면 줄로 간다");
+            Assert.AreEqual("scene.bare", Talehold.View.Info.WhySentence.Build(Ctx(null, false), s, n).Situation, "자리 행동이 아니면 장면 줄");
+        }
+
         // ---------- 띠 (07 7.17) ----------
 
         static LordStripModel Strip(World w, GameData data, HoldOccasionCommand pending = null)
