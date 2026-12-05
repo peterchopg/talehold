@@ -11,6 +11,7 @@
   "why.fallback.act": "{0:을/를} 한다",
   "why.fallback.act.go": "{0:을/를} 하러 간다",
   "why.detail.closed": "▶ 자세히",
+  "why.detail.open": "▼ 자세히",
   "why.place.none": "일터",
   "why.place.construction_site": "공사 현장",
 
@@ -58,7 +59,7 @@
   "why.act.L10_Treat.want": "다친 이를 돌보고 싶은",
   "why.act.L11_Wander.go": "이리저리 어슬렁거린다",
   "why.act.L11_Wander.do": "이리저리 어슬렁거린다",
- "why.act.L12_Pray.go": "{1:으로/로} 기도하러 간다",
+  "why.act.L12_Pray.go": "{1:으로/로} 기도하러 간다",
   "why.act.L12_Pray.do": "기도를 올린다",
   "why.act.L12_Pray.want": "기도를 올리고 싶은",
   "why.act.L13_Visit.go": "{0:을/를} 찾아간다",

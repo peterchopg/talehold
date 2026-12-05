@@ -267,11 +267,13 @@ namespace Talehold.Tests
             Assert.AreEqual(InfoPanel.LineKind.WhyToggle, closed[at + 1].Kind, "문장 아래 [자세히]");
             Assert.IsFalse(closed[at + 1].Open, "기본으로 접혀 있다");
             Assert.AreEqual(_data.Strings.Get("why.detail.closed"), closed[at + 1].Text);
+            StringAssert.DoesNotContain("‹", closed[at + 1].Text, "[자세히] 글머리 키");
             Assert.IsFalse(closed.Any(l => l.Kind == InfoPanel.LineKind.Reason && info.ActionWhy.Contains(l.Text)), "접혀 있으면 요인 줄이 없다");
 
             var open = InfoPanel.Lines(info, InfoPanel.Tab.Overview, false, none, _data.Strings, whyOpen: true);
             Assert.IsTrue(open[at + 1].Open);
             Assert.AreEqual(_data.Strings.Get("why.detail.open"), open[at + 1].Text);
+            StringAssert.DoesNotContain("‹", open[at + 1].Text, "[자세히] 글머리 키");
             var detail = open.Skip(at + 2).Take(info.ActionWhy.Count).ToList();
             Assert.IsTrue(detail.All(l => l.Kind == InfoPanel.LineKind.Reason), "펼치면 요인 줄이 들여 쓴 이유 줄로");
             CollectionAssert.AreEqual(info.ActionWhy, detail.Select(l => l.Text).ToList());
