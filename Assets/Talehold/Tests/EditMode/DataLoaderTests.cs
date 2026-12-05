@@ -40,6 +40,13 @@ namespace Talehold.Tests
 
         string ErrorsOf(DataLoadResult result) => string.Join("\n", result.Errors.Select(e => e.ToString()));
 
+        /// <summary>조건 줄에서 daysSince('kind') >= n의 n. 그 꼴이 없으면 -1.</summary>
+        static int DaysAtLeast(string line, string kind)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(line, @"daysSince\('" + kind + @"'\)\s*>=\s*(\d+)");
+            return m.Success ? int.Parse(m.Groups[1].Value) : -1;
+        }
+
         [Test]
         public void DataIntegrity_StreamingAssetsLoadWithoutErrors()
         {
@@ -72,7 +79,13 @@ namespace Talehold.Tests
                 Assert.AreEqual(grief.Sources.Single(x => x.Fact == "Death").Intensity, grief.Sources.Single(x => x.Fact == k).Intensity, $"{k}: Death와 같은 강도");
                 Assert.AreEqual(1, d.Motive("worry").Escalate.Count(x => x.Fact == k && x.Becomes == "grief"), $"걱정 → 슬픔 {k}");
                 foreach (var id in new[] { "feast_proposal", "bonfire" })
-                    Assert.IsTrue(d.Storylets.Single(s => s.Id == id).Conditions.Any(c => c.Contains($"daysSince('{k}')")), $"{id}: {k} 뒤 며칠");
+                {
+                    // 셋이 같은 줄에 같은 꼴(>= n)과 같은 n으로 적혔는지. 그 꼴의 동작은 DeathReactionTests.DaysSince_* 가 본다
+                    var line = d.Storylets.Single(s => s.Id == id).Conditions.SingleOrDefault(c => c.Contains("daysSince('Death')"));
+                    Assert.IsNotNull(line, $"{id}: 죽음 뒤 며칠 조건");
+                    Assert.Greater(DaysAtLeast(line, "Death"), 0, $"{id}: daysSince('Death') >= n 꼴");
+                    Assert.AreEqual(DaysAtLeast(line, "Death"), DaysAtLeast(line, k), $"{id}: {k} 뒤 며칠이 Death와 같은 n");
+                }
             }
             var shrine = d.FacilitiesOf("first_winter").Single(f => f.Id == "shrine").Unlock.Single(u => u.Type == UnlockTypes.Fact);
             CollectionAssert.AreEquivalent(three, shrine.FactKinds.ToList(), "사당 열림");

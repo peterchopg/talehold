@@ -254,6 +254,50 @@ namespace Talehold.Tests
             });
         }
 
+        [Test]
+        public void Funeral_SameSeedTwice_SameActorsAndFacts()
+        {
+            WithStorylets(FuneralJson, () =>
+            {
+                List<string> Run()
+                {
+                    var (w, dead, _, other) = Village(93UL);
+                    other.LoyaltyTrack.SetInitial(80f);
+                    Aftermath.Kill(w, _data, dead, "DiedOfWounds");
+                    w.Tick();
+                    return w.Log.Permanent.Concat(w.Log.Volatile).OrderBy(e => e.Id.Value)
+                        .Select(e => $"{e.Id.Value}:{e.SubType}:{string.Join(",", e.Actors.Select(a => a.Value))}:{string.Join(",", e.Causes.Select(c => c.Entry.Value))}")
+                        .ToList();
+                }
+                var first = Run();
+                Assert.IsTrue(first.Any(s => s.Contains(":t_funeral:")), "장례가 열린다");
+                CollectionAssert.AreEqual(first, Run(), "같은 시드 두 번이 같은 배역·같은 사실·같은 원인");
+            });
+        }
+
+        // ---------- "죽음 뒤 며칠" (feast_proposal·bonfire의 꼴, 실제 n과 셋이 같은 n인지는 DataLoaderTests가 본다) ----------
+
+        [Test]
+        public void DaysSince_EachDeathKind_BlocksUntilNDays()
+        {
+            const int n = 2;
+            const string expr = "daysSince('Death') >= 2 && daysSince('DiedOfWounds') >= 2 && daysSince('ScoutMissing') >= 2";
+            var parsed = Talehold.Data.Dsl.DslParser.Parse(expr);
+            foreach (var kind in new[] { "Death", "DiedOfWounds", "ScoutMissing" })
+            {
+                var (w, dead, _, _) = Village();
+                var ctx = new Talehold.Sim.Events.StoryletContext(w, _data, new Dictionary<string, Character>());
+                bool Open() => Talehold.Sim.Events.Dsl.DslEvaluator.Test(parsed, ctx, null);
+                Assert.IsTrue(Open(), $"{kind}: 죽음이 없으면 열려 있다");
+                Aftermath.Kill(w, _data, dead, kind);
+                Assert.IsFalse(Open(), $"{kind}: 죽은 그날은 막힌다");
+                for (long i = 0; i < (long)n * SimClock.MinutesPerDay - 1; i++) w.Clock.Advance();
+                Assert.IsFalse(Open(), $"{kind}: {n}일에서 1분 모자라면 아직 막힌다");
+                w.Clock.Advance();
+                Assert.IsTrue(Open(), $"{kind}: {n}일이 지나면 다시 열린다");
+            }
+        }
+
         // ---------- 슬픔·걱정 ----------
 
         [Test]
