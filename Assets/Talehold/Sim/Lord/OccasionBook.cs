@@ -55,6 +55,8 @@ namespace Talehold.Sim.Lord
         public int FoodPaid { get; }
         public int DrinkPaid { get; }
         public int SilverPaid { get; }
+        /// <summary>참석자 한 사람에게 실제로 준 상(은화, 24.6 부름의 상 갈래). 차려질 때 금고에서 지갑으로 간다. 금고가 모자라면 있는 만큼. 없으면 0.</summary>
+        public int RewardPaid { get; internal set; }
         /// <summary>막은 가구(맵 가구 번호). 모이기 시작할 때 채운다(단계 1b).</summary>
         public List<int> Furniture { get; } = new List<int>();
         /// <summary>자리를 연 명령 사실. 접힘·차려짐의 원인이 된다.</summary>
@@ -129,6 +131,11 @@ namespace Talehold.Sim.Lord
         public float CarrySpeed { get; private set; } = 1f;
         /// <summary>올림 전에 빼는 부동소수 오차 여유(분). 규칙 수치가 아니다.</summary>
         internal const double CeilSlack = 1e-4;
+
+        /// <summary>일과 칸 계산 (02 2.4). 부름의 gather.slots 판정(24.4 8번)이 읽는다. 손잡이를 붙이지 않은 런은 null.</summary>
+        public Talehold.Sim.Characters.Schedule Schedule { get; private set; }
+
+        internal void SetSchedule(Talehold.Sim.Characters.Schedule schedule) => Schedule = schedule;
 
         internal void SetWalk(float lifeSpeedBase, float lifeSpeedPerAgi, float carrySpeed) { WalkBase = lifeSpeedBase; WalkPerAgi = lifeSpeedPerAgi; CarrySpeed = carrySpeed; }
 

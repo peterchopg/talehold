@@ -77,25 +77,103 @@ namespace Talehold.Sim.Events
         /// <summary>
         /// 바탕 효과: 참석자(CharacterId 순, Active)마다 배역 guest로. 종류의 효과(출처 occasion.{kind})를 먼저,
         /// 갈래의 효과(출처 occasion.{kind}.{option})를 그 뒤에. 원인 = OccasionHeld.
+        /// 단계 3 (24.6): 같은 사람에게 같은 갈래를 repeatWindowDays 안에 다시 했으면 갈래의 효과 대신 repeatEffects.
+        /// 배역 victim을 쓰는 효과는 인용 사실의 관련 캐릭터에서 참석자를 뺀 사람(CharacterId 순, Active)마다 한 번씩
+        /// (배역 guest = 참석자, victim = 그 사람), 출처 occasion.{kind}.{option}.victim. victim이 없으면 건너뛴다.
         /// </summary>
         void ApplyBase(World w, OccasionDef def, OccasionRecord r)
         {
             var kindEffects = Parsed(def.ParsedBaseEffects, def.BaseEffects);
             var option = def.Option(r.Option);
             var optionEffects = option == null ? null : Parsed(option.ParsedBaseEffects, option.BaseEffects);
-            bool any = kindEffects.Count > 0 || (optionEffects != null && optionEffects.Count > 0);
+            var repeatEffects = option == null || option.RepeatWindowDays <= 0 ? null : Parsed(option.ParsedRepeatEffects, option.RepeatEffects);
+            bool any = kindEffects.Count > 0 || (optionEffects != null && optionEffects.Count > 0) || (repeatEffects != null && repeatEffects.Count > 0);
             if (!any) return;
             string kindSource = "occasion." + r.Kind;
             string optionSource = option == null ? null : kindSource + "." + option.Id;
+            var victims = Victims(w, r);
             foreach (var id in r.Participants)
             {
                 var c = w.Characters.Get(id);
                 if (c == null || c.Status != CharacterStatus.Active) continue;
                 var roles = new Dictionary<string, Character> { ["guest"] = c };
-                if (kindEffects.Count > 0) DslEffects.ApplyAll(kindEffects, new EffectScope(w, _data, roles, r.HeldFact, kindSource));
-                if (optionEffects != null && optionEffects.Count > 0)
-                    DslEffects.ApplyAll(optionEffects, new EffectScope(w, _data, roles, r.HeldFact, optionSource));
+                if (kindEffects.Count > 0) ApplySplit(w, kindEffects, roles, r, kindSource, victims);
+                var effects = repeatEffects != null && Repeated(w, def, option, r, id) ? repeatEffects : optionEffects;
+                if (effects != null && effects.Count > 0) ApplySplit(w, effects, roles, r, optionSource, victims);
             }
+        }
+
+        const string VictimRole = "victim";
+
+        /// <summary>guest만 쓰는 효과는 그대로, victim을 쓰는 효과는 피해자마다 (식 순서는 지킨다: guest 효과를 먼저 모두, 그다음 피해자마다).</summary>
+        void ApplySplit(World w, IReadOnlyList<DslEffect> effects, Dictionary<string, Character> roles, OccasionRecord r, string source, List<Character> victims)
+        {
+            List<DslEffect> guestOnly = null, victimOnes = null;
+            foreach (var e in effects)
+            {
+                if (UsesRole(e, VictimRole)) (victimOnes ??= new List<DslEffect>()).Add(e);
+                else (guestOnly ??= new List<DslEffect>()).Add(e);
+            }
+            if (guestOnly != null) DslEffects.ApplyAll(guestOnly, new EffectScope(w, _data, roles, r.HeldFact, source, r));
+            if (victimOnes == null) return;
+            foreach (var v in victims)
+            {
+                var vr = new Dictionary<string, Character>(roles) { [VictimRole] = v };
+                DslEffects.ApplyAll(victimOnes, new EffectScope(w, _data, vr, r.HeldFact, source + "." + VictimRole, r));
+            }
+        }
+
+        /// <summary>
+        /// 잘못을 당한 사람 (24.6 victim): 인용 사실의 관련 캐릭터에서 참석자를 뺀 Active 주민, CharacterId 순. 인용이 없거나 사실이 지워졌으면 빈 목록.
+        /// </summary>
+        static List<Character> Victims(World w, OccasionRecord r)
+        {
+            var list = new List<Character>();
+            var e = r.Cite.IsValid ? w.Log.Get(r.Cite) : null;
+            if (e == null) return list;
+            foreach (var id in e.Actors)
+            {
+                bool guest = false;
+                foreach (var p in r.Participants) if (p == id) { guest = true; break; }
+                if (guest) continue;
+                var c = w.Characters.Get(id);
+                if (c != null && c.Status == CharacterStatus.Active && !list.Contains(c)) list.Add(c);
+            }
+            list.Sort((a, b) => a.Id.Value.CompareTo(b.Id.Value));
+            return list;
+        }
+
+        /// <summary>
+        /// 되풀이 (24.6): 다른 자리 기록 가운데 같은 종류·같은 갈래로 차려졌고(Held·Done) 그 사람이 참석자이며,
+        /// 차려진 날이 오늘을 넣어 repeatWindowDays 안인 것이 있다. 화면의 예상 줄은 Occasions.WouldRepeat로 같은 판정을 묻는다(r = null).
+        /// </summary>
+        internal static bool Repeated(World w, OccasionDef def, OccasionOptionDef option, OccasionRecord r, CharacterId who)
+        {
+            int today = w.Clock.Day;
+            foreach (var o in w.Occasions.All)
+            {
+                if (o == r || o.Kind != def.Id || o.Option != option.Id || o.HeldTick < 0) continue;
+                if (o.Status != OccasionStatus.Held && o.Status != OccasionStatus.Done) continue;
+                int day = (int)(o.HeldTick / SimClock.MinutesPerDay) + 1;
+                if (day <= today - option.RepeatWindowDays) continue;
+                foreach (var p in o.Participants) if (p == who) return true;
+            }
+            return false;
+        }
+
+        /// <summary>효과식이 그 배역 이름을 쓰는가 (대상 경로의 첫 마디, 관계·함수의 인자).</summary>
+        static bool UsesRole(DslEffect e, string role)
+        {
+            if (e.Op == DslEffectOp.Call) return ArgsUse(e.Call.Args, role);
+            if (e.Target is DslCall call) return ArgsUse(call.Args, role);
+            return e.Target is DslPath p && p.Segments.Count > 0 && p.Segments[0] == role;
+        }
+
+        static bool ArgsUse(IReadOnlyList<DslExpr> args, string role)
+        {
+            foreach (var a in args)
+                if (a is DslPath p && p.Segments.Count == 1 && p.Segments[0] == role) return true;
+            return false;
         }
 
         /// <summary>검증기가 파싱한 효과. 검증하지 않은 정의면 여기서 파싱해 둔다.</summary>

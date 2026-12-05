@@ -38,6 +38,7 @@ namespace Talehold.Data
             const string src = "occasions.json";
             UniqueIds(src, data.Occasions, o => o.Id, errors);
             var categories = new HashSet<string>(ActionCategories.All);
+            SortedSet<string> known = null; // citeKinds 검증 때만 만든다
             foreach (var o in data.Occasions)
             {
                 string at = o.Id ?? "(id 없음)";
@@ -52,21 +53,28 @@ namespace Talehold.Data
                     errors.Add(new DataError(src, $"{at}: gather.when '{g.When}'는 now·hour 가운데 하나여야 합니다"));
                 if (g.When == OccasionWhen.Hour && (g.Hour < 0 || g.Hour > 23)) errors.Add(new DataError(src, $"{at}: gather.hour는 0~23이어야 합니다"));
                 if (g.FurnitureCount < 1 || g.PerDay < 1) errors.Add(new DataError(src, $"{at}: gather.furnitureCount·perDay는 1 이상이어야 합니다"));
-                // 장소는 시설 ID이고, 그 시설 Lv1에 막을 가구가 furnitureCount개 이상 있다 (24.11 검증기)
+                // 장소는 시설 ID이고, 그 시설 Lv1에 막을 가구가 furnitureCount개 이상 있다 (24.11 검증기).
+                // 가구가 없는 자리(부름, 24.6)는 가구를 막지 않고 맵 workplaces[place]에 선다: 가구 검사를 건너뛴다.
+                bool standing = string.IsNullOrEmpty(g.Furniture);
                 var places = data.Facilities.Values.SelectMany(list => list).Where(f => f.Id == g.Place).ToList();
                 if (places.Count == 0) errors.Add(new DataError(src, $"{at}: gather.place '{g.Place}'가 시설 ID가 아닙니다"));
-                foreach (var f in places)
-                {
-                    int count = f.Level(1)?.Furniture.Count(x => x.Type == g.Furniture) ?? 0;
-                    if (count < g.FurnitureCount)
-                        errors.Add(new DataError(src, $"{at}: 시설 '{f.Id}' Lv1에 가구 '{g.Furniture}'가 {g.FurnitureCount}개 이상 없습니다"));
-                }
-                // 인원 범위: 1 ≤ 최소 ≤ 최대 ≤ 막는 가구들의 자리 수 합
+                if (!standing)
+                    foreach (var f in places)
+                    {
+                        int count = f.Level(1)?.Furniture.Count(x => x.Type == g.Furniture) ?? 0;
+                        if (count < g.FurnitureCount)
+                            errors.Add(new DataError(src, $"{at}: 시설 '{f.Id}' Lv1에 가구 '{g.Furniture}'가 {g.FurnitureCount}개 이상 없습니다"));
+                    }
+                // 인원 범위: 1 ≤ 최소 ≤ 최대 ≤ 막는 가구들의 자리 수 합 (선 자리는 자리 수 제한 없음)
                 int seats = (data.FurnitureType(g.Furniture)?.Seats.Count ?? 0) * g.FurnitureCount;
                 if (o.Participants == null || o.Participants.Length != 2 || o.MinParticipants < 1 || o.MaxParticipants < o.MinParticipants)
                     errors.Add(new DataError(src, $"{at}: participants는 1 ≤ 최소 ≤ 최대인 [최소, 최대]여야 합니다"));
-                else if (o.MaxParticipants > seats)
+                else if (!standing && o.MaxParticipants > seats)
                     errors.Add(new DataError(src, $"{at}: 최대 인원 {o.MaxParticipants}이 막는 가구의 자리 수 {seats}보다 많습니다"));
+                // 부를 수 있는 일과 칸 (24.6): schedule.json의 칸 이름이어야 한다
+                CheckKeys(src, at, "gather.slots", g.Slots ?? new List<string>(), new HashSet<string>(SlotIds.All), errors);
+                if (o.OptionRequired && (o.Options == null || o.Options.Count == 0))
+                    errors.Add(new DataError(src, $"{at}: optionRequired인데 갈래가 없습니다"));
                 // 모이기 (24.4, 단계 1b): 자리 행동은 scene 범주, 기다림·길이는 양수, 대화 간격은 있으면 1 이상
                 if (g.Action != null)
                 {
@@ -117,7 +125,48 @@ namespace Talehold.Data
                     }
                     if (data.Languages.Count > 0 && !data.Strings.Has("occasion." + o.Id + "." + opt.Id))
                         errors.Add(new DataError(src, $"{at}: 문자열 'occasion.{o.Id}.{opt.Id}'가 없습니다"));
+                    // 부름의 갈래 (24.6, 단계 3): 은화 ≥ 0, 인용 종류는 알려진 SubType, 기간 ≥ 1, 되풀이 기간 ≥ 0
+                    if (opt.Silver < 0) errors.Add(new DataError(src, $"{at}: 갈래 {opt.Id}의 silver는 0 이상이어야 합니다"));
+                    if (opt.NeedsCite)
+                    {
+                        if (known == null) known = FactKinds.Known(data);
+                        foreach (var k in opt.CiteKinds)
+                            if (!known.Contains(k)) errors.Add(new DataError(src, $"{at}: 갈래 {opt.Id}의 citeKinds '{k}'가 알려진 사실 종류(SubType)가 아닙니다"));
+                        if (opt.CiteWindowDays < 1) errors.Add(new DataError(src, $"{at}: 갈래 {opt.Id}의 citeWindowDays는 1 이상이어야 합니다"));
+                    }
+                    else if (!string.IsNullOrEmpty(opt.CiteGroup))
+                        errors.Add(new DataError(src, $"{at}: 갈래 {opt.Id}에 citeKinds 없이 citeGroup이 있습니다"));
+                    if (opt.RepeatWindowDays < 0) errors.Add(new DataError(src, $"{at}: 갈래 {opt.Id}의 repeatWindowDays는 0 이상이어야 합니다"));
+                    if (opt.RepeatWindowDays == 0 && opt.RepeatEffects != null && opt.RepeatEffects.Count > 0)
+                        errors.Add(new DataError(src, $"{at}: 갈래 {opt.Id}에 repeatWindowDays 없이 repeatEffects가 있습니다"));
+                    opt.ParsedRepeatEffects = new List<Dsl.DslEffect>();
+                    foreach (var e in opt.RepeatEffects ?? new List<string>())
+                    {
+                        try
+                        {
+                            var eff = Dsl.DslParser.ParseEffect(e);
+                            var problems = check.Check(eff);
+                            if (problems.Count == 0) opt.ParsedRepeatEffects.Add(eff);
+                            foreach (var pr in problems) errors.Add(new DataError(src, $"{at}: 갈래 {opt.Id} 되풀이 효과 '{e}': {pr}"));
+                        }
+                        catch (Dsl.DslParseException ex) { errors.Add(new DataError(src, $"{at}: 갈래 {opt.Id} 되풀이 효과 '{e}': {ex.Message}")); }
+                    }
                 }
+                // 같은 인용 묶음의 갈래는 인용 종류가 같아야 한다 (24.6: 한 사실을 묶음 안 어느 갈래로 인용했는지 가리지 않는다)
+                var groups = new Dictionary<string, OccasionOptionDef>(StringComparer.Ordinal);
+                foreach (var opt in (o.Options ?? new List<OccasionOptionDef>()).Where(x => x.NeedsCite && x.Id != null))
+                {
+                    if (!groups.TryGetValue(opt.CiteGroupOrId, out var first)) { groups[opt.CiteGroupOrId] = opt; continue; }
+                    if (!first.CiteKinds.OrderBy(k => k, StringComparer.Ordinal).SequenceEqual(opt.CiteKinds.OrderBy(k => k, StringComparer.Ordinal), StringComparer.Ordinal))
+                        errors.Add(new DataError(src, $"{at}: 인용 묶음 '{opt.CiteGroupOrId}'의 갈래 {first.Id}·{opt.Id}의 citeKinds가 다릅니다"));
+                }
+            }
+            // 근심으로 말할 수 있는 기분 요인 (24.6): 음수 요인이어야 하고 [왜?] 문구가 근심 문장이 된다
+            foreach (var f in data.MoodFactors.Where(m => m.Concern))
+            {
+                if (f.Value >= 0) errors.Add(new DataError("moodFactors.json", $"{f.Id}: concern은 음수 요인에만 붙입니다"));
+                if (data.Languages.Count > 0 && !data.Strings.Has("mood.why." + f.Id))
+                    errors.Add(new DataError("moodFactors.json", $"{f.Id}: concern 요인의 근심 문장 'mood.why.{f.Id}'가 없습니다"));
             }
         }
 
@@ -1570,6 +1619,10 @@ namespace Talehold.Data
                 errors.Add(new DataError("balance.json", $"hud.lord.doneClearHour는 0~23이어야 합니다 ({lord.DoneClearHour})"));
             if (data.Occasions != null && data.Occasions.Count > 0 && data.Occasions.All(o => o.Id != lord.Occasion))
                 errors.Add(new DataError("balance.json", $"hud.lord.occasion: 자리 종류 '{lord.Occasion}'가 없습니다"));
+            if (!string.IsNullOrEmpty(lord.Summon) && data.Occasions != null && data.Occasions.Count > 0 && data.Occasions.All(o => o.Id != lord.Summon))
+                errors.Add(new DataError("balance.json", $"hud.lord.summon: 자리 종류 '{lord.Summon}'가 없습니다"));
+            if (lord.CiteRows < 1)
+                errors.Add(new DataError("balance.json", $"hud.lord.citeRows는 1 이상이어야 합니다 ({lord.CiteRows})"));
         }
 
         /// <summary>헤드리스 봇 lever_all의 차례 목록 (08 8.9, 24.11 headless.leverAll.occasions): 종류가 occasions.json에 있어야 한다.</summary>
@@ -1580,6 +1633,27 @@ namespace Talehold.Data
             foreach (var kind in order)
                 if (data.Occasions == null || data.Occasions.All(o => o.Id != kind))
                     errors.Add(new DataError("balance.json", $"headless.leverAll.occasions: 자리 종류 '{kind}'가 없습니다"));
+            // 종류별 갈래 차례 (24.15 부름은 reward → listen): 비지 않은 목록이고, 모두 그 종류의 갈래이며, 겹치지 않아야 한다
+            var options = data.Balance.Headless.LeverAll.Options;
+            if (options != null)
+                foreach (var pair in options.OrderBy(p => p.Key, StringComparer.Ordinal))
+                {
+                    if (pair.Value == null || pair.Value.Count == 0)
+                    {
+                        errors.Add(new DataError("balance.json", $"headless.leverAll.options: 자리 종류 '{pair.Key}'의 갈래 목록이 비었습니다"));
+                        continue;
+                    }
+                    var def = data.Occasions?.FirstOrDefault(o => o.Id == pair.Key);
+                    foreach (var id in pair.Value)
+                        if (def?.Option(id) == null)
+                            errors.Add(new DataError("balance.json", $"headless.leverAll.options: 자리 종류 '{pair.Key}'에 갈래 '{id}'가 없습니다"));
+                    if (pair.Value.Distinct(StringComparer.Ordinal).Count() != pair.Value.Count)
+                        errors.Add(new DataError("balance.json", $"headless.leverAll.options: 자리 종류 '{pair.Key}'의 갈래가 겹칩니다"));
+                }
+            // listen (24.6 근심 고르기): 무게는 0 이상
+            var listen = data.Balance.Listen;
+            if (listen != null && (listen.MotiveWeight < 0f || listen.RequestWeight < 0f || listen.FactorWeight < 0f))
+                errors.Add(new DataError("balance.json", "listen: motiveWeight·requestWeight·factorWeight는 0 이상이어야 합니다"));
         }
 
         /// <summary>관계 기분 요인과 관계별 사교 회복 (03 3.9, 05 5.3): 라벨이 있어야 하고 범위가 맞아야 한다.</summary>

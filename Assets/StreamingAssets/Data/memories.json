@@ -15,5 +15,9 @@
   { "id": "Punished", "name": "처벌받음", "emotion": -40, "strength": 70 },
   { "id": "WishGranted", "name": "희망이 이루어짐", "emotion": 30, "strength": 60 },
   { "id": "WishDenied", "name": "희망이 꺾임", "emotion": -30, "strength": 60 },
-  { "id": "Overlooked", "name": "불리지 못함", "emotion": -20, "strength": 40 }
+  { "id": "Overlooked", "name": "불리지 못함", "emotion": -20, "strength": 40 },
+  { "id": "LordListened", "name": "성주가 내 말을 들어 줌", "emotion": 15, "strength": 30 },
+  { "id": "LordRewarded", "name": "성주에게 상을 받음", "emotion": 25, "strength": 50 },
+  { "id": "LordReprimanded", "name": "성주에게 꾸중을 들음", "emotion": -30, "strength": 60 },
+  { "id": "LordSidedWithMe", "name": "성주가 내 편을 들어 줌", "emotion": 15, "strength": 40 }
 ]

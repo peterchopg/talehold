@@ -112,7 +112,7 @@ namespace Talehold.View.Feed
             if (f.Importance < _balance.MinImportance) return false;
 
             // 같은 문구 키가 groupMinutes 안에 다시 오면 그 칸에 묶고 맨 위로 (7.7, 17.14). 장면인 사실은 묶지 않는다.
-            if (f.TextKey != null && !_balance.Ungrouped.Contains(f.Type.ToString()))
+            if (f.TextKey != null && !_balance.Ungrouped.Contains(f.Type.ToString()) && !_balance.UngroupedSubTypes.Contains(f.SubType))
                 for (int i = 0; i < _items.Count; i++)
                 {
                     var it = _items[i];

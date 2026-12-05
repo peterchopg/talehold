@@ -13,6 +13,10 @@ namespace Talehold.Data.Dsl
         public static readonly IReadOnlyList<string> InterestValues = new[] { "none", "interest", "passion" };
         /// <summary>자리를 뜨는 효과 (24.4 자리 사건 엔진의 규칙, 24.11).</summary>
         public const string LeaveOccasion = "leaveOccasion";
+        /// <summary>동기를 세우는 효과 (05 5.7).</summary>
+        public const string AddMotive = "addMotive";
+        /// <summary>근심 고르기 효과 (24.6).</summary>
+        public const string RevealConcerns = "revealConcerns";
 
         readonly HashSet<string> _roles;
         readonly HashSet<string> _skills;
@@ -21,6 +25,7 @@ namespace Talehold.Data.Dsl
         readonly HashSet<string> _traits;
         readonly HashSet<string> _memories;
         readonly HashSet<string> _leaveRoles;
+        readonly HashSet<string> _motives;
 
         /// <param name="leaveRoles">leaveOccasion을 쓸 수 있는 배역(자리 사건의 from: participants 배역). null이면 leaveOccasion은 오류.</param>
         public DslEffectCheck(GameData data, IEnumerable<string> roles, IEnumerable<string> leaveRoles = null)
@@ -32,6 +37,7 @@ namespace Talehold.Data.Dsl
             _jobs = new HashSet<string>(data.Jobs.Select(j => j.Id));
             _traits = new HashSet<string>(data.Traits.Select(t => t.Id));
             _memories = new HashSet<string>(data.Memories.Select(m => m.Id));
+            _motives = new HashSet<string>(data.Motives.Select(m => m.Id));
         }
 
         public List<string> Check(DslEffect e)
@@ -136,8 +142,21 @@ namespace Talehold.Data.Dsl
                     if (c.Args[0] is DslPath lp && lp.Segments.Count == 1 && _roles.Contains(lp.Segments[0]) && !_leaveRoles.Contains(lp.Segments[0]))
                         p.Add($"leaveOccasion의 배역 '{lp.Segments[0]}'는 자리에 앉은 사람(from: participants)이어야 합니다 (24.4)");
                     break;
+                case AddMotive: // 동기를 세운다·키운다 (05 5.7, 24.6 꾸짖음 반응)
+                    if (c.Args.Count < 3 || c.Args.Count > 4) { p.Add("addMotive(배역, '동기 타입', 강도, 대상 배역?)"); return; }
+                    RequireRole(c.Args[0], p);
+                    RequireId(c.Args[1], _motives, "동기 타입", p);
+                    if (!(c.Args[2] is DslLiteral ml) || ml.Kind != DslKind.Number || ml.Number <= 0) p.Add("addMotive의 강도는 양수 리터럴이어야 합니다");
+                    if (c.Args.Count == 4) RequireRole(c.Args[3], p);
+                    break;
+                case RevealConcerns: // 근심 고르기 (24.6): 둘째 인자는 1 이상의 정수
+                    if (c.Args.Count != 2) { p.Add("revealConcerns(배역, 근심 수)"); return; }
+                    RequireRole(c.Args[0], p);
+                    if (!(c.Args[1] is DslLiteral cl) || cl.Kind != DslKind.Number || cl.Number < 1 || cl.Number != Math.Floor(cl.Number))
+                        p.Add("revealConcerns의 근심 수는 1 이상의 정수 리터럴이어야 합니다");
+                    break;
                 default:
-                    p.Add($"알 수 없는 효과 함수 '{c.Name}' (가능: addMemory, addTrait, removeTrait, injure, makeHero, leaveOccasion)");
+                    p.Add($"알 수 없는 효과 함수 '{c.Name}' (가능: addMemory, addTrait, removeTrait, injure, makeHero, leaveOccasion, addMotive, revealConcerns)");
                     break;
             }
             if (c.Member != null) p.Add($"{c.Name}에는 필드를 붙이지 않습니다");

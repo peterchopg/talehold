@@ -86,6 +86,7 @@ namespace Talehold.Data
             ["Lord"] = new[] // 24장 성주의 짬과 자리 (Sim/Lord). 상수로 넘겨 훑기가 못 본다
             {
                 "AttentionRefilled", // LordState.RefilledKind
+                "ConcernHeard", // Occasions.ConcernKind (24.6 근심 고르기, 단계 3)
                 "OccasionCancelled", // Occasions.CancelledKind
                 "OccasionHeld", // Occasions.HeldKind (24.18 단계 1b)
             },

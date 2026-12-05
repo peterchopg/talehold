@@ -74,6 +74,7 @@ namespace Talehold.Sim.Run
         public void OnFact(World w, LogEntry e)
         {
             if (e.Type == LogType.Storylet && _occasionStorylets.Contains(e.SubType)) Inc(_m.OccasionEvents, e.SubType);
+            if (e.SubType == Occasions.ConcernKind) CountConcern(w, e);
             if (e.SubType == Occasions.CancelledKind)
             {
                 // 원인 = 명령 사실(Command) + 있으면 계기(Trigger) (Occasions.Cancel). 원인 차례는 비중·ID로 정렬되므로 종류로 찾는다.
@@ -118,9 +119,51 @@ namespace Talehold.Sim.Run
 
         // ---------- 틱 뒤 ----------
 
+        /// <summary>근심의 출처 (24.6): 기분 요인 근심이면 요인 ID(문구 인자 셋째), 아니면 Condition 원인 사실의 종류.</summary>
+        void CountConcern(World w, LogEntry e)
+        {
+            _m.ConcernsHeard++;
+            string factor = e.TextArgs != null && e.TextArgs.Count > 2 ? e.TextArgs[2] : null;
+            if (!string.IsNullOrEmpty(factor)) { Inc(_m.ConcernSources, factor); return; }
+            foreach (var c in e.Causes)
+                if (c.Kind == CauseKind.Condition) { Inc(_m.ConcernSources, w.Log.Get(c.Entry)?.SubType ?? "-"); return; }
+            Inc(_m.ConcernSources, "-");
+        }
+
+        /// <summary>
+        /// 인용 잠김 표본 (24.15 MeritOpenResidents·잠긴 갈래 비율): 생활 단계 날마다 lord.attentionHour:00에 Active 주민마다,
+        /// 인용이 필요한 갈래마다 인용 후보가 있는지 본다. 상 갈래(silver &gt; 0)가 하나라도 열린 주민 수를 더한다.
+        /// </summary>
+        void SampleCites(World w)
+        {
+            if (w.Run.Phase != RunPhase.Life || w.Clock.MinuteOfDay != _data.Balance.Lord.AttentionHour * SimClock.MinutesPerHour) return;
+            bool any = false;
+            int open = 0;
+            foreach (var c in w.Characters.All)
+            {
+                if (c.Status != CharacterStatus.Active) continue;
+                bool merit = false;
+                foreach (var def in w.Occasions.Defs)
+                    foreach (var o in def.Options)
+                    {
+                        if (!o.NeedsCite) continue;
+                        any = true;
+                        string key = def.Id + "." + o.Id;
+                        Inc(_m.CiteChecks, key);
+                        if (Occasions.CiteCandidates(w, def, o, c.Id).Count == 0) Inc(_m.CiteLocked, key);
+                        else if (o.Silver > 0) merit = true;
+                    }
+                if (merit) open++;
+            }
+            if (!any) return;
+            _m.MeritOpenSum += open;
+            _m.MeritSamples++;
+        }
+
         public void AfterTick(World w)
         {
             GrowDays(w);
+            SampleCites(w);
             var all = w.Occasions.All;
             for (int i = 0; i < all.Count; i++)
             {
@@ -191,16 +234,13 @@ namespace Talehold.Sim.Run
             }
         }
 
-        static bool Arrived(World w, OccasionDef def, OccasionRecord r, Character c)
-        {
-            if (!OccasionProgress.InScene(w, def, r, c) || !c.Action.Performing) return false;
-            var seat = w.Map?.Seats.Of(c.Id);
-            return seat != null && seat.ReservedFor == r.Id && c.Position == seat.Tile;
-        }
+        static bool Arrived(World w, OccasionDef def, OccasionRecord r, Character c) => OccasionProgress.Arrived(w, def, r, c);
 
         void OnHeld(World w, OccasionRecord r, Watch watch)
         {
             Inc(_m.OccasionsHeld, r.Kind);
+            if (r.Option != null) Inc(_m.OptionsHeld, r.Kind + "." + r.Option);
+            CheckReward(w, r);
             var labels = _data.Balance.Seats.FriendLabels;
             foreach (var p in watch.Pairs)
             {
@@ -217,6 +257,22 @@ namespace Talehold.Sim.Run
                 if (Friends(w, labels, p.A, p.B)) { Reach(pc); continue; } // 식탁 사이에 친구가 됐다
                 pc.Shared++;
             }
+        }
+
+        /// <summary>
+        /// 상의 은화 흐름 (24.15 보존 위반 0): 상 갈래로 차려진 자리의 금고 장부에서 차려짐 사실의 몫이 −(한 사람 몫 × 참석자 수)와 같아야 한다.
+        /// 상이 없는 자리에 그 사실 몫이 있어도 위반이다.
+        /// </summary>
+        void CheckReward(World w, OccasionRecord r)
+        {
+            int silver = w.Occasions.Def(r.Kind)?.Option(r.Option)?.Silver ?? 0;
+            int expected = -r.RewardPaid * r.Participants.Count;
+            _m.RewardSilver -= expected;
+            float booked = 0f;
+            var items = w.Economy?.Treasury.Ledger.Items;
+            if (items != null)
+                for (int i = 0; i < items.Count; i++) if (items[i].Entry == r.HeldFact) booked += items[i].Delta;
+            if (Math.Abs(booked - expected) > 0.5f || (silver <= 0 && r.RewardPaid != 0)) _m.SilverFlowViolations++;
         }
 
         void OnDone(World w, OccasionRecord r, Watch watch)

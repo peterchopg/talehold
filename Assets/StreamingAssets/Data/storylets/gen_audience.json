@@ -1,0 +1,164 @@
+[
+  {
+    "id": "audience_reward_envy",
+    "category": "relationship",
+    "trigger": {
+      "type": "onOccasion",
+      "occasion": "audience"
+    },
+    "roles": [
+      {
+        "name": "rewarded"
+      },
+      {
+        "name": "rival",
+        "from": "all",
+        "filter": "motive(self, 'grudge', rewarded) >= 20 || label(self, rewarded) == 'rival'",
+        "priority": "motive(self, 'grudge', rewarded)"
+      }
+    ],
+    "conditions": [
+      "occasion.silver > 0"
+    ],
+    "weight": 3,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:rival",
+    "effects": [
+      "rival.mood -= 5 (2d)",
+      "relation(rival, rewarded).affinity -= 4",
+      "rival.stress += 3"
+    ],
+    "log": {
+      "importance": 3
+    }
+  },
+  {
+    "id": "audience_reprimand_mend",
+    "category": "personal",
+    "trigger": {
+      "type": "onOccasion",
+      "occasion": "audience",
+      "option": "reprimand"
+    },
+    "roles": [
+      {
+        "name": "scolded",
+        "filter": "has(self, 'workaholic') || has(self, 'loyal') || has(self, 'humble')"
+      }
+    ],
+    "weight": 3,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:scolded",
+    "effects": [
+      "addMotive(scolded, 'shame', 25)",
+      "scolded.loyalty += 2"
+    ],
+    "log": {
+      "importance": 3
+    }
+  },
+  {
+    "id": "audience_reprimand_sting",
+    "category": "personal",
+    "trigger": {
+      "type": "onOccasion",
+      "occasion": "audience",
+      "option": "reprimand"
+    },
+    "roles": [
+      {
+        "name": "scolded",
+        "filter": "self.recognition >= 1"
+      }
+    ],
+    "weight": 3,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:scolded",
+    "effects": [
+      "scolded.loyalty -= 2",
+      "scolded.stress += 5",
+      "scolded.mood -= 4 (2d)"
+    ],
+    "log": {
+      "importance": 3
+    }
+  },
+  {
+    "id": "audience_reprimand_shrink",
+    "category": "personal",
+    "trigger": {
+      "type": "onOccasion",
+      "occasion": "audience",
+      "option": "reprimand"
+    },
+    "roles": [
+      {
+        "name": "scolded",
+        "filter": "has(self, 'coward')"
+      }
+    ],
+    "weight": 3,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:scolded",
+    "effects": [
+      "scolded.stress += 6",
+      "scolded.mood -= 3 (2d)",
+      "scolded.need.social -= 15"
+    ],
+    "log": {
+      "importance": 3
+    }
+  },
+  {
+    "id": "audience_listen_terse",
+    "category": "personal",
+    "trigger": {
+      "type": "onOccasion",
+      "occasion": "audience",
+      "option": "listen"
+    },
+    "replacesBase": true,
+    "roles": [
+      {
+        "name": "listener",
+        "filter": "has(self, 'cold')"
+      }
+    ],
+    "weight": 3,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:listener",
+    "effects": [
+      "addMemory(listener, 'LordListened')",
+      "listener.mood += 3 (2d)",
+      "revealConcerns(listener, 1)"
+    ],
+    "log": {
+      "importance": 3
+    }
+  },
+  {
+    "id": "audience_listen_guarded",
+    "category": "personal",
+    "trigger": {
+      "type": "onOccasion",
+      "occasion": "audience",
+      "option": "listen"
+    },
+    "replacesBase": true,
+    "roles": [
+      {
+        "name": "listener",
+        "filter": "self.loyalty < 30"
+      }
+    ],
+    "weight": 3,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:listener",
+    "effects": [
+      "listener.mood += 1 (1d)"
+    ],
+    "log": {
+      "importance": 3
+    }
+  }
+]

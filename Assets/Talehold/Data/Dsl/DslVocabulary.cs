@@ -263,9 +263,10 @@ namespace Talehold.Data.Dsl
              .Path("fortress.cohesion", DslKind.Number).Path("fortress.mood", DslKind.Number)
              .Path("fortress.support", DslKind.Number).Path("fortress.tension", DslKind.Number);
             if (onFact) v.Path("fact.actor", DslKind.Entity);
-            if (onOccasion) // 지금 자리의 값 (24.11). 단계 2a는 넷만
+            if (onOccasion) // 지금 자리의 값 (24.11). 단계 2a의 넷에 단계 3이 silver(한 사람에게 준 상)를 더했다
                 v.Path("occasion.kind", DslKind.String).Path("occasion.option", DslKind.String)
-                 .Path("occasion.size", DslKind.Number).Path("occasion.drink", DslKind.Bool);
+                 .Path("occasion.size", DslKind.Number).Path("occasion.drink", DslKind.Bool)
+                 .Path("occasion.silver", DslKind.Number);
             v.Function("relation", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
              .Function("label", DslKind.String, 2, null, DslKind.Entity, DslKind.Entity)
              .Function("hoursWorkedNear", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)

@@ -704,7 +704,10 @@ ST_NAME = {"prewave_dread": "전날 밤의 불안", "victory_toast": "승리의 
            "dinner_first_call": "뒤늦게 불린 날", "dinner_shop_talk": "일터 이야기", "dinner_third_bridge": "셋째의 중재",
            "dinner_empty_chair": "빈자리 곁에 앉은 사람", "dinner_friend_remembered": "먼저 간 친구의 이야기",
            "dinner_hurt_guest": "다친 이의 접시", "dinner_unpaid_bowl": "밀린 품삯과 따뜻한 밥", "dinner_war_comrades": "함께 싸운 사람들",
-           "dinner_kept_cup": "물로 바꿔 준 잔", "dinner_abstainer_unease": "잔을 비켜 앉은 사람"}
+           "dinner_kept_cup": "물로 바꿔 준 잔", "dinner_abstainer_unease": "잔을 비켜 앉은 사람",
+           "audience_reward_envy": "맞수의 시샘", "audience_reprimand_mend": "꾸중을 새겨듣다",
+           "audience_reprimand_sting": "꾸중이 가시가 되다", "audience_reprimand_shrink": "꾸중에 움츠러들다",
+           "audience_listen_terse": "한마디만 꺼내다", "audience_listen_guarded": "겉도는 말"}
 STY = B["storyteller"]
 EFF_RULES = [
     (r"relation\(\s*(\w+)\s*,\s*(\w+)\s*\)\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"{R(m[1])}→{R(m[2])} {AXIS[m[3]]} {m[4][0]}{m[5]}", ["relation." + m[3]])),
@@ -718,6 +721,10 @@ EFF_RULES = [
     # 자리를 뜬다: 자리 행동을 끝내고 명단에는 남는다 (24.4 자리 사건 엔진의 규칙).
     (r"leaveOccasion\(\s*(\w+)\s*\)", lambda m: (f"{R(m[1])}이 자리를 뜸(먹지 못함)", ["place"])),
     (r"injure\(\s*(\w+)\s*,\s*'(\w+)'\s*\)", lambda m: (f"{R(m[1])} {'경상' if m[2] == 'Light' else '중상'} (원인 = 이 사건)", ["injury", "fact.Injury" + m[2]])),
+    # 동기를 세운다 (05 5.7 addMotive, 24.6 꾸짖음 반응).
+    (r"addMotive\(\s*(\w+)\s*,\s*'(\w+)'\s*,\s*([\d.]+)\s*(?:,\s*(\w+))?\)", lambda m: (f"{R(m[1])} 동기 '{MOT.get(m[2], m[2])}' +{m[3]}" + (f"({R(m[4])})" if m[4] else ""), ["motive." + m[2]])),
+    # 근심 고르기: 근심마다 코드가 'ConcernHeard' 사실을 남긴다 (24.6, Sim/Lord/Occasions.cs Concerns.Reveal).
+    (r"revealConcerns\(\s*(\w+)\s*,\s*(\d+)\s*\)", lambda m: (f"{R(m[1])}의 근심 {m[2]}개가 드러남", [ensure_fact("ConcernHeard")])),
 ]
 st("moodFactor.(사건)", "기분 요인", "사건이 붙인 기분(이름 없음)", "값·기간", screen="정보창 기분 요인")
 

@@ -66,6 +66,14 @@ namespace Talehold.Sim.Lord
         /// </summary>
         void Begin(World w, OccasionDef def, OccasionRecord r)
         {
+            if (Occasions.Standing(def)) // 가구 없는 자리(부름, 24.6): 막을 것이 없다. 서는 지점이 있어야 한다
+            {
+                if (!Occasions.PlaceUsable(w, def.Gather.Place) || !Occasions.HasStandPoint(w, def.Gather.Place)) { Occasions.Cancel(w, _data, r, default); return; }
+                r.Status = OccasionStatus.Gathering;
+                r.GatherTick = w.Clock.Tick;
+                Gather(w, def, r);
+                return;
+            }
             var picks = PickFurniture(w, def, checkFacility: true);
             if (picks == null) { Occasions.Cancel(w, _data, r, default); return; }
             r.Furniture.Clear();
@@ -138,7 +146,16 @@ namespace Talehold.Sim.Lord
 
         void StepGathering(World w, OccasionDef def, OccasionRecord r)
         {
-            if (!Repick(w, def, r)) return;
+            if (Occasions.Standing(def))
+            {
+                // 선 자리는 막은 가구가 없다. 장소를 쓸 수 없게 되면(파손·공사) 접는다. 계기 = 그 시설의 가장 최근 바뀜 사실 (24.4 장소가 바뀌면).
+                if (!Occasions.PlaceUsable(w, r.Place) || !Occasions.HasStandPoint(w, r.Place))
+                {
+                    Occasions.Cancel(w, _data, r, w.Map?.Facilities?.Find(r.Place)?.LastChangeFact ?? default);
+                    return;
+                }
+            }
+            else if (!Repick(w, def, r)) return;
             if (!Gather(w, def, r)) return;
             long now = w.Clock.Tick;
             int arrived = 0;
@@ -204,13 +221,15 @@ namespace Talehold.Sim.Lord
         void TryStart(World w, OccasionDef def, OccasionRecord r, Character c)
         {
             long now = w.Clock.Tick;
-            if (c == null || c.BusyUntilTick > now || w.Map.Seats.BlockedSeatFor(r.Id, c.Id) == null) return;
+            bool standing = Occasions.Standing(def);
+            if (c == null || c.BusyUntilTick > now) return;
+            if (standing ? Occasions.StandFor(w, c.Id) == null : w.Map.Seats.BlockedSeatFor(r.Id, c.Id) == null) return;
             if (!_actions.TryGetValue(def.Gather.Action, out var action)) return;
             // 풀린 묶임은 여기서 지운다: 결정 단계가 그것을 "묶임이 풀렸으니 하던 행동을 끝낸다"로 읽지 않게 (05 5.3 구현 규칙).
             if (c.BusyUntilTick >= 0) c.BusyUntilTick = -1;
             string previous = c.Action?.Def.Id;
             var state = LifeActionSystem.Start(w, c, action, _data);
-            if (state.Seat == null) // 자리를 쥐지 못했다: 다음 틱에 다시
+            if (!standing && state.Seat == null) // 자리를 쥐지 못했다: 다음 틱에 다시
             {
                 state.Completed = true;
                 c.Activity = Activity.Idle;
@@ -278,6 +297,29 @@ namespace Talehold.Sim.Lord
             var fact = w.Log.Record(w.Clock.Tick, LogType.Outcome, Occasions.HeldKind, _data.Balance.Lord.HeldImportance, r.Participants.ToArrayCopy(),
                 causes, textKey: "log.occasion." + r.Kind + ".held", textArgs: Occasions.Names(w, r.Participants));
             r.HeldFact = fact.Id;
+            PayReward(w, r);
+        }
+
+        /// <summary>
+        /// 상 (24.6 상을 준다): 갈래의 silver를 참석자마다 금고에서 지갑으로 옮긴다(CharacterId 순, 보존). 금고가 모자라면 모두에게 같은 몫으로
+        /// 있는 만큼만 준다(판정 16번이 막으므로 드물다). 금고 장부에 OccasionHeld로 남긴다. 한 사람이 받은 값을 기록의 RewardPaid에 둔다.
+        /// </summary>
+        static void PayReward(World w, OccasionRecord r)
+        {
+            int silver = w.Occasions.Def(r.Kind)?.Option(r.Option)?.Silver ?? 0;
+            var eco = w.Economy;
+            int n = r.Participants.Count;
+            if (silver <= 0 || eco == null || n == 0) return;
+            int each = System.Math.Min(silver, eco.Treasury.Balance / n);
+            if (each <= 0) return;
+            int paid = 0;
+            foreach (var id in r.Participants)
+            {
+                var c = w.Characters.Get(id);
+                if (c != null && Economy.Silver.Transfer(eco.Treasury, c.Wallet, each)) paid += each;
+            }
+            r.RewardPaid = each;
+            if (paid > 0) eco.Treasury.Ledger.Add(r.HeldFact, -paid, w.Clock.Tick);
         }
 
         void StepHeld(World w, OccasionDef def, OccasionRecord r)
@@ -341,10 +383,11 @@ namespace Talehold.Sim.Lord
             return a != null && !a.Completed && a.Def.Id == def.Gather.Action;
         }
 
-        /// <summary>앉을 자리에 닿아 자리 행동을 수행하고 있다(막은 자리에 앉았다).</summary>
-        static bool Arrived(World w, OccasionDef def, OccasionRecord r, Character c)
+        /// <summary>앉을 자리에 닿아 자리 행동을 수행하고 있다(막은 자리에 앉았다, 선 자리면 서는 칸에 섰다). 지표가 같은 함수를 쓴다.</summary>
+        internal static bool Arrived(World w, OccasionDef def, OccasionRecord r, Character c)
         {
             if (!InScene(w, def, r, c) || !c.Action.Performing) return false;
+            if (Occasions.Standing(def)) return Occasions.StandFor(w, c.Id) is Tile stand && c.Position == stand; // 선 자리 (24.6)
             var seat = w.Map.Seats.Of(c.Id);
             return seat != null && seat.ReservedFor == r.Id && c.Position == seat.Tile;
         }

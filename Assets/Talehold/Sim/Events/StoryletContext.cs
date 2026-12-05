@@ -72,6 +72,7 @@ namespace Talehold.Sim.Events
                         case "option": return DslValue.Of(r.Option ?? "");
                         case "size": return DslValue.Of(r.AtTable.Count);
                         case "drink": return DslValue.Of(r.DrinkPaid > 0);
+                        case "silver": return DslValue.Of(r.RewardPaid); // 한 사람에게 실제로 준 상 (24.6, 단계 3)
                         default: throw new NotSupportedException($"스토리렛 경로 'occasion.{path[1]}'가 없습니다");
                     }
                 }

@@ -226,7 +226,23 @@ namespace Talehold.Tests
                 "lord.pick.pair.same", "lord.pick.pair.diff", "lord.pick.pair.strangers",
                 "lord.pick.expect.quarrel", "lord.pick.expect.away", "lord.pick.expect.open", "lord.pick.submit",
                 "relation.label.none", Talehold.Sim.Lord.OccasionWhy.DailyLimit,
+                // 부름 판과 [부르기] (07 7.17 부름 판)
+                "hud.lord.entry.now", "hud.lord.entry.now.tip", "hud.lord.summon", "hud.lord.summon.tip", "hud.lord.summon.next",
+                "lord.aud.title", "lord.aud.guide", "lord.aud.guide.cite", "lord.aud.rejected", "lord.aud.gone",
+                "lord.aud.cites", "lord.aud.cites.none", "lord.aud.cites.more", "lord.aud.option.hint", "lord.aud.option.hint.silver",
+                "lord.aud.label.who", "lord.aud.label.basis", "lord.aud.label.cost", "lord.aud.label.when",
+                "lord.aud.who", "lord.aud.basis", "lord.aud.basis.none", "lord.aud.basis.missing", "lord.aud.cost", "lord.aud.cost.silver",
+                "lord.aud.when.now", "lord.aud.when.back", "lord.aud.expect.repeat", "lord.aud.expect.open", "lord.aud.submit",
+                "lord.aud.err.no_cite", "info.time", "info.forgotten",
             };
+            // 부름 종류의 갈래 이름·상태 낱말·결과 문구 (24.13 문자열)
+            var summon = _data.Occasions.Find(o => o.Id == _data.Balance.Hud.Lord.Summon);
+            Assert.IsNotNull(summon, "hud.lord.summon은 있는 자리 종류");
+            foreach (var o in summon.Options) keys.Add(summon.LabelKey + "." + o.Id);
+            foreach (var st in new[] { "Booked", "Gathering", "Held", "Done" }) keys.Add("hud.lord.status." + summon.Id + "." + st);
+            keys.AddRange(new[] { "log.command.HoldOccasion." + summon.Id, "log.occasion." + summon.Id + ".held", "log.occasion.Concern",
+                "mood.event.occasion." + summon.Id, "why.situation.occasion." + summon.Id, "why.situation.occasion." + summon.Id + ".go", _data.Actions.Find(a => a.Id == summon.Gather.Action)?.LabelKey });
+            foreach (var o in summon.Options) keys.Add("mood.event.occasion." + summon.Id + "." + o.Id);
             foreach (var st in System.Enum.GetValues(typeof(Talehold.Sim.Lord.OccasionStatus)).Cast<Talehold.Sim.Lord.OccasionStatus>())
                 if (st != Talehold.Sim.Lord.OccasionStatus.Cancelled) keys.Add("hud.lord.status." + st); // 접힌 자리는 띠에 없다
             keys.AddRange(Talehold.Sim.Lord.OccasionWhy.All);

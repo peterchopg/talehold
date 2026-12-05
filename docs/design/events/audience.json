@@ -1,0 +1,350 @@
+{
+  "bundle": "audience",
+  "title": "성주의 부름 자리 사건",
+  "spec": "24.6",
+  "strings": {},
+  "events": [
+    {
+      "id": "audience_reward_envy",
+      "name": "맞수의 시샘",
+      "status": "있음",
+      "design": {
+        "group": "성주와 질서",
+        "kind": "스토리렛",
+        "ladder": "갈등 1",
+        "trigger": "상을 준 부름이 차려질 때 (onOccasion audience, occasion.silver > 0)",
+        "basis": "상 받은 사람(참석자) / 시샘하는 사람(from all): 상 받은 사람에게 앙금 ≥ 20이거나 그와 맞수(rival) 관계. 우선: 앙금",
+        "weight": "weight 3 · 배역마다 3일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "시샘하는 쪽 +3",
+        "results": "시샘하는 쪽 기분 −5(2일), 시샘하는 쪽→상 받은 사람 호감 −4",
+        "next": "앙금·언쟁의 근거(호감 내림)",
+        "lever": "HoldOccasion 부름 reward·reward_generous",
+        "spec": "24.6 부름 사건 첫 묶음 · 결정(PM 2026-12-06, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "audience"
+        },
+        "roles": [
+          {
+            "name": "rewarded"
+          },
+          {
+            "name": "rival",
+            "from": "all",
+            "filter": "motive(self, 'grudge', rewarded) >= 20 || label(self, rewarded) == 'rival'",
+            "priority": "motive(self, 'grudge', rewarded)"
+          }
+        ],
+        "conditions": [
+          "occasion.silver > 0"
+        ],
+        "weight": 3,
+        "cooldownDays": 3,
+        "cooldownScope": "perRole:rival",
+        "effects": [
+          "rival.mood -= 5 (2d)",
+          "relation(rival, rewarded).affinity -= 4",
+          "rival.stress += 3"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.audience_reward_envy": "{0:이/가} 성주에게 상을 받았다는 말에 {1:은/는} 입술을 깨물었다.",
+        "bubble.story.audience_reward_envy": "그게 상 받을 일인가.",
+        "mood.event.audience_reward_envy": "맞수가 성주에게 상을 받았다"
+      },
+      "bubble": {
+        "icon": "talk_dots",
+        "tint": "8C7A62",
+        "lineKey": "bubble.story.audience_reward_envy",
+        "speaker": 1
+      }
+    },
+    {
+      "id": "audience_reprimand_mend",
+      "name": "꾸중을 새겨듣다",
+      "status": "있음",
+      "design": {
+        "group": "성주와 질서",
+        "kind": "스토리렛",
+        "ladder": "마음 1",
+        "trigger": "꾸짖은 부름이 차려질 때 (onOccasion audience, 갈래 reprimand)",
+        "basis": "꾸중 들은 사람(참석자): 일 중독·충직·겸손 가운데 하나",
+        "weight": "weight 3 · 배역마다 3일",
+        "actorTraits": "일 중독·충직·겸손(성실 쪽, has 조건)",
+        "targetTraits": "—",
+        "stress": "—",
+        "results": "수치 동기 +25(훈련·연습으로 기운다), 충성 +2(바탕 효과 −3은 그대로)",
+        "next": "수치가 풀리는 공적(HeroicMoment·Rescue)",
+        "lever": "HoldOccasion 부름 reprimand",
+        "spec": "24.6 부름 사건 첫 묶음 · 결정(PM 2026-12-06, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "personal",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "audience",
+          "option": "reprimand"
+        },
+        "roles": [
+          {
+            "name": "scolded",
+            "filter": "has(self, 'workaholic') || has(self, 'loyal') || has(self, 'humble')"
+          }
+        ],
+        "weight": 3,
+        "cooldownDays": 3,
+        "cooldownScope": "perRole:scolded",
+        "effects": [
+          "addMotive(scolded, 'shame', 25)",
+          "scolded.loyalty += 2"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.audience_reprimand_mend": "{0:은/는} 성주의 꾸중을 묵묵히 듣고 고개를 숙였다. 다시는 그러지 않겠다고 했다.",
+        "bubble.story.audience_reprimand_mend": "다시는 그러지 않겠습니다."
+      },
+      "bubble": {
+        "icon": "talk_dots",
+        "tint": "5B7DB1",
+        "lineKey": "bubble.story.audience_reprimand_mend"
+      }
+    },
+    {
+      "id": "audience_reprimand_sting",
+      "name": "꾸중이 가시가 되다",
+      "status": "있음",
+      "design": {
+        "group": "성주와 질서",
+        "kind": "스토리렛",
+        "ladder": "마음 −1",
+        "trigger": "꾸짖은 부름이 차려질 때 (onOccasion audience, 갈래 reprimand)",
+        "basis": "꾸중 들은 사람(참석자): 인정 욕구(recognition) ≥ 1",
+        "weight": "weight 3 · 배역마다 3일",
+        "actorTraits": "자존심 1 (traits.json recognition 필드)",
+        "targetTraits": "—",
+        "stress": "+5",
+        "results": "충성 −2, 기분 −4(2일). 성주가 아니라 그 일로 망신당한 처지를 곱씹는다",
+        "next": "낮은 충성·떠날 마음의 근거",
+        "lever": "HoldOccasion 부름 reprimand",
+        "spec": "24.6 부름 사건 첫 묶음 · 결정(PM 2026-12-06, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "personal",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "audience",
+          "option": "reprimand"
+        },
+        "roles": [
+          {
+            "name": "scolded",
+            "filter": "self.recognition >= 1"
+          }
+        ],
+        "weight": 3,
+        "cooldownDays": 3,
+        "cooldownScope": "perRole:scolded",
+        "effects": [
+          "scolded.loyalty -= 2",
+          "scolded.stress += 5",
+          "scolded.mood -= 4 (2d)"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.audience_reprimand_sting": "{0:은/는} 꾸중을 듣는 내내 얼굴이 달아올랐다. 그 일로 모두 앞에서 망신을 샀다는 생각이 떠나지 않는다.",
+        "bubble.story.audience_reprimand_sting": "그 일 하나로 이런 꼴을…",
+        "mood.event.audience_reprimand_sting": "꾸중에 체면이 깎였다"
+      },
+      "bubble": {
+        "icon": "talk_anger",
+        "tint": "B6413A",
+        "lineKey": "bubble.story.audience_reprimand_sting"
+      }
+    },
+    {
+      "id": "audience_reprimand_shrink",
+      "name": "꾸중에 움츠러들다",
+      "status": "있음",
+      "design": {
+        "group": "성주와 질서",
+        "kind": "스토리렛",
+        "ladder": "마음 −1",
+        "trigger": "꾸짖은 부름이 차려질 때 (onOccasion audience, 갈래 reprimand)",
+        "basis": "꾸중 들은 사람(참석자): 겁쟁이",
+        "weight": "weight 3 · 배역마다 3일",
+        "actorTraits": "겁쟁이(has 조건)",
+        "targetTraits": "—",
+        "stress": "+6",
+        "results": "기분 −3(2일), 사교 욕구 −15(사람을 피한다)",
+        "next": "외로움·고립감 근심",
+        "lever": "HoldOccasion 부름 reprimand",
+        "spec": "24.6 부름 사건 첫 묶음 · 결정(PM 2026-12-06, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "personal",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "audience",
+          "option": "reprimand"
+        },
+        "roles": [
+          {
+            "name": "scolded",
+            "filter": "has(self, 'coward')"
+          }
+        ],
+        "weight": 3,
+        "cooldownDays": 3,
+        "cooldownScope": "perRole:scolded",
+        "effects": [
+          "scolded.stress += 6",
+          "scolded.mood -= 3 (2d)",
+          "scolded.need.social -= 15"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.audience_reprimand_shrink": "{0:은/는} 꾸중을 듣고 몸을 잔뜩 웅크렸다. 한동안 사람들 눈을 피할 것 같다.",
+        "bubble.story.audience_reprimand_shrink": "죄, 죄송합니다…",
+        "mood.event.audience_reprimand_shrink": "꾸중에 주눅이 들었다"
+      },
+      "bubble": {
+        "icon": "talk_dots",
+        "tint": "5B7DB1",
+        "lineKey": "bubble.story.audience_reprimand_shrink"
+      }
+    },
+    {
+      "id": "audience_listen_terse",
+      "name": "한마디만 꺼내다",
+      "status": "있음",
+      "design": {
+        "group": "성주와 질서",
+        "kind": "스토리렛",
+        "ladder": "마음 1",
+        "trigger": "이야기를 듣는 부름이 차려질 때 (onOccasion audience, 갈래 listen) · 바탕 효과를 건너뜀(replacesBase)",
+        "basis": "불린 사람(참석자): 냉담",
+        "weight": "weight 3 · 배역마다 3일",
+        "actorTraits": "냉담(말수 적음, has 조건)",
+        "targetTraits": "—",
+        "stress": "—",
+        "results": "근심 하나만 드러남(revealConcerns 1), 기억 LordListened, 기분 +3(2일)",
+        "next": "드러난 근심을 보고 쓰는 손잡이",
+        "lever": "HoldOccasion 부름 listen",
+        "spec": "24.6 부름 사건 첫 묶음 · 결정(PM 2026-12-06, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "personal",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "audience",
+          "option": "listen"
+        },
+        "replacesBase": true,
+        "roles": [
+          {
+            "name": "listener",
+            "filter": "has(self, 'cold')"
+          }
+        ],
+        "weight": 3,
+        "cooldownDays": 3,
+        "cooldownScope": "perRole:listener",
+        "effects": [
+          "addMemory(listener, 'LordListened')",
+          "listener.mood += 3 (2d)",
+          "revealConcerns(listener, 1)"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.audience_listen_terse": "{0:은/는} 한참 말이 없다가 마음에 걸리는 일 하나만 짧게 꺼냈다.",
+        "bubble.story.audience_listen_terse": "…하나만 말씀드리지요.",
+        "mood.event.audience_listen_terse": "성주가 짧은 말을 들어 주었다"
+      },
+      "bubble": {
+        "icon": "talk_dots",
+        "tint": "7E62A8",
+        "lineKey": "bubble.story.audience_listen_terse"
+      }
+    },
+    {
+      "id": "audience_listen_guarded",
+      "name": "겉도는 말",
+      "status": "있음",
+      "design": {
+        "group": "성주와 질서",
+        "kind": "스토리렛",
+        "ladder": "마음 0",
+        "trigger": "이야기를 듣는 부름이 차려질 때 (onOccasion audience, 갈래 listen) · 바탕 효과를 건너뜀(replacesBase)",
+        "basis": "불린 사람(참석자): 충성 < 30",
+        "weight": "weight 3 · 배역마다 3일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "—",
+        "results": "근심이 드러나지 않음, 기분 +1(1일)",
+        "next": "충성을 올리는 다른 손잡이(상·약속)",
+        "lever": "HoldOccasion 부름 listen",
+        "spec": "24.6 부름 사건 첫 묶음 · 결정(PM 2026-12-06, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "personal",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "audience",
+          "option": "listen"
+        },
+        "replacesBase": true,
+        "roles": [
+          {
+            "name": "listener",
+            "filter": "self.loyalty < 30"
+          }
+        ],
+        "weight": 3,
+        "cooldownDays": 3,
+        "cooldownScope": "perRole:listener",
+        "effects": [
+          "listener.mood += 1 (1d)"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.audience_listen_guarded": "{0:은/는} 성주 앞에서 날씨와 일 이야기만 늘어놓았다. 속내는 끝내 꺼내지 않았다.",
+        "bubble.story.audience_listen_guarded": "별일 없습니다, 성주님.",
+        "mood.event.audience_listen_guarded": "성주 앞에서 말을 아꼈다"
+      },
+      "bubble": {
+        "icon": "talk_dots",
+        "tint": "8C7A62",
+        "lineKey": "bubble.story.audience_listen_guarded"
+      }
+    }
+  ]
+}

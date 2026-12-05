@@ -107,6 +107,19 @@ namespace Talehold.Data
         public LordBalance Lord { get; set; } = new LordBalance();
         /// <summary>헤드리스 측정 봇의 운영 방침 (08 8.9, 24.11). 게임 규칙이 아니다.</summary>
         public HeadlessBalance Headless { get; set; } = new HeadlessBalance();
+        /// <summary>부름 "듣는다"의 근심 고르기 (24.6, 24.11 listen.*).</summary>
+        public ListenBalance Listen { get; set; } = new ListenBalance();
+    }
+
+    /// <summary>balance.json의 listen 블록 (24.6 근심 고르기, 24.11). 근심 수는 갈래 효과식 revealConcerns(guest, n)의 n이 정한다.</summary>
+    public sealed class ListenBalance
+    {
+        /// <summary>동기 근심의 점수 = 강도 × 이것.</summary>
+        public float MotiveWeight { get; set; } = 0.2f;
+        /// <summary>바라는 직무 근심의 점수.</summary>
+        public float RequestWeight { get; set; } = 8f;
+        /// <summary>근심 기분 요인의 점수 = 기분 값의 절댓값 × 이것.</summary>
+        public float FactorWeight { get; set; } = 3f;
     }
 
     /// <summary>balance.json의 headless 블록 (08 8.9, 24.11).</summary>
@@ -123,6 +136,11 @@ namespace Talehold.Data
         public List<string> Occasions { get; set; } = new List<string>();
         /// <summary>지표 DinnersToFriend의 낯선 쌍 기준: 두 방향 호감 절댓값이 이것 미만 (08 8.9).</summary>
         public float StrangerAffinity { get; set; } = 10f;
+        /// <summary>
+        /// 자리 종류별로 봇이 묻는 갈래의 차례 (24.15: 부름은 reward → listen). 차례대로 묻고 Check가 받는 첫 갈래를 연다(무작위 없음).
+        /// 없는 종류는 술 갈래 → 갈래 없이 묻는다. 목록이 모두 거절되면 그날은 열지 않는다.
+        /// </summary>
+        public Dictionary<string, List<string>> Options { get; set; } = new Dictionary<string, List<string>>();
     }
 
     /// <summary>balance.json의 lord 블록 (24.11). 기본값은 명세의 처음 값.</summary>
@@ -144,6 +162,8 @@ namespace Talehold.Data
         public int CancelledImportance { get; set; } = 2;
         /// <summary>사실 OccasionHeld의 중요도 (24.12). 피드에 보여야 하므로 2 이상.</summary>
         public int HeldImportance { get; set; } = 3;
+        /// <summary>사실 ConcernHeard의 중요도 (24.12).</summary>
+        public int ConcernImportance { get; set; } = 3;
         /// <summary>
         /// 사이가 나쁜 쌍의 관계 라벨 (24.5 손님 고르기 "다툼이 날 수 있다", 24.15 HostileDinnerSplit). 어느 한 방향이라도 이 라벨이면 사이가 나쁜 쌍이다.
         /// </summary>
@@ -1004,6 +1024,10 @@ namespace Talehold.Data
         public int PickerColumns { get; set; } = 8;
         /// <summary>띠의 [식탁]이 여는 자리 종류 (occasions.json의 ID). 화면 코드에 종류 ID를 두지 않는다.</summary>
         public string Occasion { get; set; } = "dinner";
+        /// <summary>주민 카드의 [부르기]가 여는 자리 종류 (occasions.json의 ID, 24.6 부름). 비우면 [부르기]를 두지 않는다.</summary>
+        public string Summon { get; set; }
+        /// <summary>부름 판에 보이는 인용 후보 줄 수(최근 먼저).</summary>
+        public int CiteRows { get; set; } = 4;
         /// <summary>끝난 자리를 띠에서 비우는 다음 날 시각(시).</summary>
         public int DoneClearHour { get; set; } = 6;
     }

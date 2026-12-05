@@ -295,7 +295,7 @@
     "noticeSeconds": 4,
     "materialLow": 25,
     "noticeSubTypes": ["FacilityBuilt", "FacilityMoved"],
-    "lord": { "pickerColumns": 8, "occasion": "dinner", "doneClearHour": 6 }
+    "lord": { "pickerColumns": 8, "occasion": "dinner", "summon": "audience", "citeRows": 4, "doneClearHour": 6 }
   },
   "portraits": {
     "angerHours": 6,
@@ -323,7 +323,8 @@
     "maxItems": 30,
     "highlightImportance": 3,
     "groupMinutes": 60,
-    "ungrouped": ["Storylet", "Battle", "Death", "Hero"]
+    "ungrouped": ["Storylet", "Battle", "Death", "Hero"],
+    "ungroupedSubTypes": ["ConcernHeard"]
   },
   "bubbles": {
     "maxVisible": 4,
@@ -376,6 +377,12 @@
       "story.dinner_war_comrades": { "icon": "feed_hero", "tint": "D9A03C", "lineKey": "bubble.story.dinner_war_comrades" },
       "story.dinner_kept_cup": { "icon": "feed_relation", "tint": "4F8C8C", "lineKey": "bubble.story.dinner_kept_cup" },
       "story.dinner_abstainer_unease": { "icon": "talk_dots", "tint": "8C7A62", "lineKey": "bubble.story.dinner_abstainer_unease" },
+      "story.audience_reward_envy": { "icon": "talk_dots", "tint": "8C7A62", "lineKey": "bubble.story.audience_reward_envy", "speaker": 1 },
+      "story.audience_reprimand_mend": { "icon": "talk_dots", "tint": "5B7DB1", "lineKey": "bubble.story.audience_reprimand_mend" },
+      "story.audience_reprimand_sting": { "icon": "talk_anger", "tint": "B6413A", "lineKey": "bubble.story.audience_reprimand_sting" },
+      "story.audience_reprimand_shrink": { "icon": "talk_dots", "tint": "5B7DB1", "lineKey": "bubble.story.audience_reprimand_shrink" },
+      "story.audience_listen_terse": { "icon": "talk_dots", "tint": "7E62A8", "lineKey": "bubble.story.audience_listen_terse" },
+      "story.audience_listen_guarded": { "icon": "talk_dots", "tint": "8C7A62", "lineKey": "bubble.story.audience_listen_guarded" },
       "Shirked": { "icon": "talk_bolt", "tint": "8C7A62", "lineKey": "bubble.shirked" },
       "log.action.Vented": { "icon": "talk_burst", "tint": "C8463D", "lineKey": "bubble.vented" },
       "log.motive.formed.grudge": { "icon": "talk_anger", "tint": "B6413A", "lineKey": "bubble.motive.grudge" },
@@ -449,9 +456,11 @@
     "refilledImportance": 1,
     "cancelledImportance": 2,
     "heldImportance": 3,
+    "concernImportance": 3,
     "hostileLabels": ["hostile", "nemesis"]
   },
   "headless": {
-    "leverAll": { "occasions": ["dinner"], "strangerAffinity": 10 }
-  }
+    "leverAll": { "occasions": ["dinner", "audience"], "options": { "audience": ["reward", "listen"] }, "strangerAffinity": 10 }
+  },
+  "listen": { "motiveWeight": 0.2, "requestWeight": 8, "factorWeight": 3 }
 }

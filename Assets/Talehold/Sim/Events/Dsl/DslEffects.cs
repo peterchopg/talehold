@@ -112,9 +112,19 @@ namespace Talehold.Sim.Events.Dsl
             var c = Role(s, call.Args[0]);
             if (call.Name == "makeHero") { Heroes.MakeHero(s.World, c, s.Cause); return; }
             if (call.Name == DslEffectCheck.LeaveOccasion) { LeaveOccasion(s, c); return; }
+            if (call.Name == DslEffectCheck.RevealConcerns) // 근심 고르기 (24.6): 둘째 인자는 정수
+            {
+                Lord.Concerns.Reveal(s, c, (int)((DslLiteral)call.Args[1]).Number);
+                return;
+            }
             string id = ((DslLiteral)call.Args[1]).Text;
             switch (call.Name)
             {
+                case DslEffectCheck.AddMotive: // addMotive(배역, '동기', 강도, 대상 배역?) (05 5.7)
+                    var motive = s.Data.Motives.Find(m => m.Id == id) ?? throw new InvalidOperationException($"동기 '{id}'가 없습니다");
+                    CharacterId? about = call.Args.Count > 3 ? Role(s, call.Args[3]).Id : (CharacterId?)null;
+                    new MotiveSystem(s.Data).Strengthen(s.World, c, motive, about, (float)((DslLiteral)call.Args[2]).Number, s.Cause);
+                    break;
                 case "addMemory":
                     var def = s.Data.Memory(id) ?? throw new InvalidOperationException($"기억 '{id}'가 없습니다");
                     CharacterId? subject = call.Args.Count > 2 ? Role(s, call.Args[2]).Id : (CharacterId?)null;

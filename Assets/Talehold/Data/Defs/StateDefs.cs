@@ -59,6 +59,11 @@ namespace Talehold.Data
         /// 이 단계("interest"·"passion") 이상이면 붙는다. 없으면 null.
         /// </summary>
         public string WorkInterest { get; set; }
+
+        /// <summary>
+        /// 참이면 성주의 부름 "듣는다"에서 근심으로 말할 수 있다 (24.6 근심 고르기, 03 3.9). 지금 켜진 음수 요인만 후보가 된다. 기본 거짓.
+        /// </summary>
+        public bool Concern { get; set; }
     }
 
     /// <summary>balance.json의 state 블록.</summary>
