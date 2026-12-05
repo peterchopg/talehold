@@ -245,6 +245,35 @@ namespace Talehold.Sim.Lord
             return false;
         }
 
+        /// <summary>
+        /// 자리 행동 중이라 이야기 장면(17.13)에 불리지 않는가 (24.4 이야기 장면은 자리에서 난 일만 끊는다).
+        /// c가 모이는 중이거나 차려진 자리의 자리 행동을 하고 있으면 참이다. 다만 계기 사실(trigger)이 그 식탁에서 난 일이면 거짓:
+        /// 자리가 차려진 뒤 기록됐고, 사실의 사람이 모두 지금 그 식탁에 앉은 손님이다(식탁의 대화). 상태를 바꾸지 않는다.
+        /// </summary>
+        public static bool KeepsFromScene(World w, Character c, LogEntry trigger)
+        {
+            if (w?.Occasions == null || c == null) return false;
+            var all = w.Occasions.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var r = all[i];
+                if (!r.Active) continue;
+                var def = w.Occasions.Def(r.Kind);
+                if (def?.Gather == null || !OccasionProgress.InScene(w, def, r, c)) continue;
+                return !FromTable(r, trigger);
+            }
+            return false;
+        }
+
+        /// <summary>계기 사실이 그 식탁에서 난 일인가: 차려진 뒤의 사실이고, 사람이 있고, 모두 지금 식탁에 앉은 손님이다.</summary>
+        static bool FromTable(OccasionRecord r, LogEntry trigger)
+        {
+            if (trigger == null || r.Status != OccasionStatus.Held || trigger.Tick < r.HeldTick || trigger.Actors.Count == 0) return false;
+            for (int i = 0; i < trigger.Actors.Count; i++)
+                if (!r.AtTable.Contains(trigger.Actors[i])) return false;
+            return true;
+        }
+
         /// <summary>잡힌 자리가 모이기까지 남은 분. 모이는 중이거나 when now면 0 이하.</summary>
         internal static long MinutesUntilGather(World w, OccasionDef def, OccasionRecord r)
         {
