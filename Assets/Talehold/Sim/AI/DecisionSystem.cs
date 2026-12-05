@@ -10,6 +10,9 @@ using Talehold.Sim.Economy;
 
 namespace Talehold.Sim.AI
 {
+    /// <summary>결정 밖의 일 갈래 (12.10 상황 문장). 문구 키는 why.situation.{이름}이라 이름을 바꾸지 않는다.</summary>
+    public enum OutsideWork { None, ClearingPassage, TimberReturn, OutdoorTask, OutdoorReturn, TerrainWork }
+
     /// <summary>
     /// 틱 5단계(의사결정, 08 8.4). 생활 단계에서 결정 시점이 된 주민만 CharacterId 순으로 고른다 (04 4.2, 4.13 결정 시스템).
     /// 결정 시점: 행동 없음 · 완료 · 재평가 시각 · 인터럽트(욕구가 위급으로 떨어짐).
@@ -224,8 +227,25 @@ namespace Talehold.Sim.AI
         /// 이 동안 하는 일은 최근 결정 기록의 이유로 설명되지 않는다. 채집꾼의 평소 채집 길(직무 L1을 고른 결과)은 묶임이 아니다.
         /// 상호작용 묶임(BusyUntilTick)은 따로 본다.
         /// </summary>
-        public static bool OutsideDecision(World world, Character c) =>
-            c.Move.ClearingPassage || world.Timber?.IsReturning(c.Id) == true || world.Outdoor?.WorkOf(c.Id) is { RoutineTrip: false };
+        public static bool OutsideDecision(World world, Character c)
+        {
+            var kind = OutsideWorkOf(world, c);
+            return kind != OutsideWork.None && kind != OutsideWork.TerrainWork;
+        }
+
+        /// <summary>
+        /// 결정 밖의 일 갈래 (읽기용, 12.10 상황 문장). 차례: 길 치우기 → 벌목 귀환 → 성주가 맡긴 성 밖 일(돌아오는 중이면 귀환) → 지형 작업(19.8).
+        /// 지형 작업은 상호작용 묶임(BusyUntilTick)으로 이미 결정 밖이라 OutsideDecision에는 들지 않는다. 상태는 읽기만 한다.
+        /// </summary>
+        public static OutsideWork OutsideWorkOf(World world, Character c)
+        {
+            if (c.Move.ClearingPassage) return OutsideWork.ClearingPassage;
+            if (world.Timber?.IsReturning(c.Id) == true) return OutsideWork.TimberReturn;
+            var outdoor = world.Outdoor?.WorkOf(c.Id);
+            if (outdoor != null && !outdoor.RoutineTrip) return outdoor.Returning ? OutsideWork.OutdoorReturn : OutsideWork.OutdoorTask;
+            if (world.TerrainWork?.Worker == c.Id) return OutsideWork.TerrainWork;
+            return OutsideWork.None;
+        }
 
         /// <summary>직무 행동: 실행 장소가 직무의 작업장 (L1, 농부의 밭 작업).</summary>
         static bool IsWork(ActionDef def) => def.Exec?.Place == ExecPlaces.Workplace || def.Exec?.Kind == ExecKinds.Haul;
