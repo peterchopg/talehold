@@ -73,10 +73,12 @@ namespace Talehold.Data
                     var act = data.Actions.FirstOrDefault(a => a.Id == g.Action);
                     if (act == null || act.Category != ActionCategories.Scene || act.Exec == null)
                         errors.Add(new DataError(src, $"{at}: gather.action '{g.Action}'가 actions.json의 scene 범주 행동이 아닙니다"));
+                    else if (act.Exec.Place != ExecPlaces.Occasion)
+                        errors.Add(new DataError(src, $"{at}: gather.action '{g.Action}'의 exec.place가 '{ExecPlaces.Occasion}'이 아닙니다(자리를 쥐어 줄 수 없음)"));
                     if (g.TimeoutMinutes <= 0 || g.DurationMinutes <= 0)
                         errors.Add(new DataError(src, $"{at}: gather.timeoutMinutes·durationMinutes는 양수여야 합니다"));
                 }
-                if (g.TalkEveryMinutes < 0) errors.Add(new DataError(src, $"{at}: gather.talkEveryMinutes는 1 이상이어야 합니다(없으면 대화 판정 없음)"));
+                if (g.TalkEveryMinutes < 0) errors.Add(new DataError(src, $"{at}: gather.talkEveryMinutes는 0 이상이어야 합니다(0이면 대화 판정 없음)"));
                 // 바탕 효과: 효과식 파싱, 배역은 guest·victim만 (24.4)
                 o.ParsedBaseEffects = new List<Dsl.DslEffect>();
                 var check = new Dsl.DslEffectCheck(data, new[] { "guest", "victim" });

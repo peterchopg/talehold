@@ -140,9 +140,10 @@ namespace Talehold.Sim.Fortress
 
         /// <summary>
         /// 그 자리가 막은 자리 가운데 who가 쥘 수 있는 자리: who가 이미 쥔 자리가 먼저, 아니면 빈 자리(번호 순). 없으면 null.
-        /// standingOn이 있으면 빈 자리 가운데 그 칸에 아무도 서 있지 않은 자리를 먼저 고른다(쉬는 사람이 선 칸에는 닿지 못한다, 24.4).
+        /// people이 있으면 빈 자리 가운데 who가 아닌 사람이 서 있지 않은 자리를 먼저 고른다(쉬는 사람이 선 칸에는 닿지 못한다, 24.4).
+        /// 매 틱 경로라 칸 집합을 만들지 않고 사람을 순회한다(08 8.11).
         /// </summary>
-        internal Seat BlockedSeatFor(OccasionId occasion, CharacterId who, Predicate<Tile> standingOn = null)
+        internal Seat BlockedSeatFor(OccasionId occasion, CharacterId who, IReadOnlyList<Character> people = null)
         {
             Seat free = null, clear = null;
             foreach (var s in _seats)
@@ -151,15 +152,22 @@ namespace Talehold.Sim.Fortress
                 if (s.Occupant == who) return s;
                 if (s.Occupant.HasValue) continue;
                 if (free == null) free = s;
-                if (clear == null && standingOn != null && !standingOn(s.Tile)) clear = s;
+                if (clear == null && people != null && !SomeoneStands(people, who, s.Tile)) clear = s;
             }
             return clear ?? free;
         }
 
-        /// <summary>그 자리가 막은 자리 가운데 c가 쥘 수 있는 자리(BlockedSeatFor)를 쥔다 (04 S18). 없으면 null.</summary>
-        internal Seat ReserveBlocked(OccasionId occasion, Character c, ActionState holder, Predicate<Tile> standingOn = null)
+        static bool SomeoneStands(IReadOnlyList<Character> people, CharacterId who, Tile tile)
         {
-            var seat = BlockedSeatFor(occasion, c.Id, standingOn);
+            for (int i = 0; i < people.Count; i++)
+                if (people[i].Id != who && people[i].Position == tile) return true;
+            return false;
+        }
+
+        /// <summary>그 자리가 막은 자리 가운데 c가 쥘 수 있는 자리(BlockedSeatFor)를 쥔다 (04 S18). 없으면 null.</summary>
+        internal Seat ReserveBlocked(OccasionId occasion, Character c, ActionState holder, IReadOnlyList<Character> people = null)
+        {
+            var seat = BlockedSeatFor(occasion, c.Id, people);
             if (seat == null) return null;
             Release(c.Id);
             seat.Occupant = c.Id;

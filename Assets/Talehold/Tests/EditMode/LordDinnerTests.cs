@@ -172,6 +172,23 @@ namespace Talehold.Tests
             Assert.IsTrue(errors.Any(m => m.Contains("table_talk: occasionOnly와 selectable:false를 함께 켤 수 없습니다")), string.Join("\n", errors));
         }
 
+        static List<string> OccasionErrors(GameData data)
+        {
+            var errors = new List<DataError>();
+            Validator.Validate(data, errors);
+            return errors.Where(e => e.Source == "occasions.json").Select(e => e.Message).ToList();
+        }
+
+        [Test]
+        public void OccasionValidator_GatherActionNotOccasionPlace_Error()
+        {
+            Assert.IsFalse(OccasionErrors(DinnerData()).Any(m => m.Contains("exec.place")), "자리 행동의 장소가 occasion이면 맞다");
+            var data = DinnerData();
+            data.Actions.Find(a => a.Id == "S18_SceneDine").Exec.Place = "canteen"; // 자리를 쥐어 줄 수 없는 장소
+            var errors = OccasionErrors(data);
+            Assert.IsTrue(errors.Any(m => m.Contains("dinner: gather.action 'S18_SceneDine'의 exec.place가 'occasion'이 아닙니다")), string.Join("\n", errors));
+        }
+
         // ---------- 식탁이 모이고 차려진다 (24.4·24.5, 단계 1b) ----------
 
         const string DinnerBalanceJson = @"{ ""lord"": { ""attentionMax"": 6, ""attentionStart"": 2, ""attentionPerDay"": 2, ""attentionHour"": 6,

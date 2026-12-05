@@ -538,6 +538,9 @@ namespace Talehold.Tests
         public void Dinner_SaveLoadWhileGatheringAndHeld_SameHash()
         {
             // 단계 1b (24.14): 식탁이 모이는 중·차려진 틱에서 저장하고 불러온다. 막힌 자리 줄이 채워진 상태다.
+            // 실제 데이터 의존: SaveBuilder는 NewRun으로 만든 런만 저장하므로 LordDinnerTests의 인라인 세계(DinnerWorld)를 쓸 수 없다.
+            // 전제 단언(18시 Gathering, 120틱 안 Held, 21시 Done)은 occasions.json dinner의 gather.hour 18·durationMinutes 70과
+            // first_winter 시드 18의 시작 주민 배치에 기댄다. 그 값이 바뀌어 전제가 깨지면 시각·한도를 맞춘다(규칙 자체의 실패가 아니다).
             var data = Real();
             var a = NewRun.Create(data, 18UL, "first_winter", RunPhase.Life);
             Assert.IsTrue(Send(a, new HoldOccasionCommand("dinner", Available(a, 3))).Accepted);

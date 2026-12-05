@@ -21,6 +21,7 @@ namespace Talehold.Sim.Lord
         readonly GameData _data;
         readonly InteractionSystem _interactions;
         readonly Dictionary<string, ActionDef> _actions = new Dictionary<string, ActionDef>();
+        readonly List<CharacterId> _members = new List<CharacterId>();
 
         public OccasionProgress(GameData data, InteractionSystem interactions = null)
         {
@@ -142,7 +143,10 @@ namespace Talehold.Sim.Lord
         /// </summary>
         bool Gather(World w, OccasionDef def, OccasionRecord r)
         {
-            foreach (var id in r.Participants.ToArrayCopy())
+            // 명단을 바꾸며 돈다. 모이는 동안 매 틱 부르므로 복사본 버퍼를 다시 쓴다(08 8.11). 틱 안의 임시 값이라 상태가 아니다.
+            _members.Clear();
+            for (int k = 0; k < r.Participants.Count; k++) _members.Add(r.Participants[k]);
+            foreach (var id in _members)
             {
                 var c = w.Characters.Get(id);
                 bool seated = r.Seated.Contains(id);
@@ -170,7 +174,7 @@ namespace Talehold.Sim.Lord
         /// <summary>
         /// 아직 오지 않은 손님이 이 까닭이면 빼지 않고 기다린다(기다림 한도 안에서 다시 시도): 성 밖 일에서 돌아오는 중, 자는 중,
         /// 붕괴 같은 지금 행동, 다른 자리. 상태가 바뀐 것(Active 아님, 중상)만 바로 빠진다.
-        /// 결정(구현자 기본안 2026-12-05, PM 확인 전): 24.18 완료 기준 "접힘은 기다림 한도 안에서만 난다"와 맞춘다.
+        /// 기본안. 결정(PM 2026-12-05, 사용자 승인 전): 24.18 완료 기준 "접힘은 기다림 한도 안에서만 난다"와 맞춘다.
         /// </summary>
         static bool Waits(string why) => why != OccasionWhy.NotActive && why != OccasionWhy.Injured;
 

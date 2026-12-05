@@ -294,12 +294,7 @@ namespace Talehold.Sim.Lord
             if (w?.Occasions == null || w.Map == null || c == null) return null;
             foreach (var r in w.Occasions.All)
                 if (r.Active && r.AtTable.Contains(c.Id))
-                {
-                    var standing = new HashSet<Tile>();
-                    foreach (var o in w.Characters.All)
-                        if (o.Id != c.Id) standing.Add(o.Position);
-                    return w.Map.Seats.ReserveBlocked(r.Id, c, holder, standing.Contains);
-                }
+                    return w.Map.Seats.ReserveBlocked(r.Id, c, holder, w.Characters.All);
             return null;
         }
 
