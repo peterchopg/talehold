@@ -814,6 +814,28 @@ namespace Talehold.View.Main3D
             cam.Target = new Vector3(8f, 0, -12.5f);
             yield return new WaitForSecondsRealtime(1.2f);
             yield return Shot("farm_fence_near");
+            // 이유 문장 (12.10, 07 7.8): 양보절이나 덧붙임이 붙은 주민을 먼저 고른다. 문장 + 접힌 [자세히], 펼친 [자세히]
+            Talehold.Sim.Core.CharacterId? pick = null;
+            int best = -1;
+            foreach (var c in System.Linq.Enumerable.OrderBy(world.Characters.Present(), x => x.Id.Value))
+            {
+                var why = Talehold.View.Info.ResidentInfo.Build(world, boot.Runner.Data, c.Id)?.Why;
+                if (why == null || why.Kind == Talehold.View.Info.WhyKind.None || why.Kind == Talehold.View.Info.WhyKind.Battle) continue;
+                int rank = why.Kind == Talehold.View.Info.WhyKind.Unknown ? 0 : 1 + (why.Also != null ? 1 : 0) + (why.Used.Count > 1 ? 1 : 0);
+                if (rank > best) { best = rank; pick = c.Id; }
+            }
+            if (pick.HasValue)
+            {
+                boot.Info.Show(pick.Value, Talehold.View.Info.InfoPanel.Tab.Overview);
+                boot.Info.RevealWhy(false);
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Shot("why_sentence");
+                boot.Info.RevealWhy(true);
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Shot("why_sentence_detail");
+                Debug.Log("[Main3D] 이유 문장 캡처: " + world.Characters.Get(pick.Value).Name + " · " + boot.Info.Info?.Why?.Text);
+                boot.Info.Close();
+            }
         }
     }
 }

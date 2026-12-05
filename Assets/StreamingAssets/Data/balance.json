@@ -196,7 +196,11 @@
     "suppressFactors": 2,
     "whyContributors": 3,
     "lifeImportance": 3,
-    "whyEffects": 4
+    "whyEffects": 4,
+    "whyMin": 3,
+    "concedeMin": 5,
+    "whyAlsoRatio": 0.5,
+    "whyStrong": 15
   },
   "world3d": {
     "enabled": true, "unitsPerTexel": 0.03125, "scales": [2, 3, 4], "defaultScale": 3, "pitch": 30, "yaw": 45, "panSpeed": 10, "background": "2E3B2A",

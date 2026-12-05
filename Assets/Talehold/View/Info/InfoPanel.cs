@@ -18,7 +18,8 @@ namespace Talehold.View.Info
     {
         public enum Tab { Overview, Relations, Life }
 
-        public enum LineKind { Section, Text, Reason, Bar, LifeRow, Cause, AllToggle, Wallet, Stat, Skill, State, Warning }
+        /// <summary>Why: 행동 이유 문장(Detail = 툴팁 요인 줄), WhyToggle: 그 아래 접힌 [자세히] (12.10, 07 7.8).</summary>
+        public enum LineKind { Section, Text, Reason, Bar, LifeRow, Cause, AllToggle, Wallet, Stat, Skill, State, Warning, Why, WhyToggle }
         public enum CardKind { None, Status, Stat, Skill }
 
         /// <summary>본문 한 줄 (씬 없이 시험한다).</summary>
@@ -45,11 +46,22 @@ namespace Talehold.View.Info
         ResidentInfo _info;
         long _builtTick = -1;
         bool _allLife;
+        bool _whyOpen; // 행동 이유의 [자세히] (07 7.8). 열 때마다 접힌다
         readonly HashSet<int> _expanded = new HashSet<int>();
         RectTransform _root, _panel, _content;
         ScrollRect _scroll;
-        string _panelSig, _bodySig;
+        string _bodySig;
         float _bodyWidth;
+        // 매 프레임 줄 목록·열쇠를 만들지 않게 (07 7.8 다시 짓기): 판 열쇠와 줄 목록을 만든 때의 상태
+        bool _panelBuilt;
+        CharacterId _panelId;
+        string _panelHeader;
+        Tab _panelTab;
+        int _panelHeight = -1, _panelWidth = -1;
+        int _version; // 줄 목록에 닿는 상태(펼침·전체 보기·[자세히])가 바뀌면 올린다
+        ResidentInfo _linesInfo;
+        int _linesVersion = -1;
+        Tab _linesTab;
 
         public CharacterId? Open { get; private set; }
         public Tab Current { get; set; }
@@ -81,6 +93,8 @@ namespace Talehold.View.Info
             _runner.Hold("info", true); // 열면 시간이 멈춘다 (7.8)
             _builtTick = -1;
             _expanded.Clear();
+            _whyOpen = false;
+            _version++;
             Draw();
         }
 
@@ -97,8 +111,27 @@ namespace Talehold.View.Info
             Show(id);
             _expanded.Add((int)factId);
             _builtTick = -1;
+            _version++;
             Draw();
             return true;
+        }
+
+        /// <summary>
+        /// 자동 캡처용 (`-main3dShotWhy`): 행동 이유의 [자세히]를 펼치거나 접고, 이유 문장이 보이게 본문을 굴린다.
+        /// 문장 줄이 없으면 아무것도 하지 않는다.
+        /// </summary>
+        public void RevealWhy(bool open)
+        {
+            if (_whyOpen != open) { _whyOpen = open; _version++; }
+            Draw();
+            if (_content == null || _scroll == null) return;
+            var row = _content.Find("Why") as RectTransform;
+            if (row == null) return;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_content);
+            float view = _scroll.viewport.rect.height, total = _content.rect.height;
+            if (total <= view) return;
+            float top = -_content.InverseTransformPoint(row.position).y - 60f; // 제목 줄까지 보이게
+            _scroll.verticalNormalizedPosition = Mathf.Clamp01(1f - top / (total - view));
         }
 
         public void Close()
@@ -130,8 +163,8 @@ namespace Talehold.View.Info
 
         // ---------- 줄 목록 (씬 없이 시험) ----------
 
-        /// <summary>탭 본문 줄 목록 (07 7.8 W6 UI 3차).</summary>
-        public static List<Line> Lines(ResidentInfo info, Tab tab, bool allLife, ICollection<int> expanded, Talehold.Data.Text.Strings s)
+        /// <summary>탭 본문 줄 목록 (07 7.8 W6 UI 3차). whyOpen: 행동 이유의 [자세히]를 펼쳤는가.</summary>
+        public static List<Line> Lines(ResidentInfo info, Tab tab, bool allLife, ICollection<int> expanded, Talehold.Data.Text.Strings s, bool whyOpen = false)
         {
             var lines = new List<Line>();
             void Add(LineKind kind, string text, float value = 0f, string number = null) => lines.Add(new Line { Kind = kind, Text = text, Value = value, Number = number });
@@ -164,10 +197,26 @@ namespace Talehold.View.Info
                             Value = max > 0 ? level * 100f / max : 0f, Card = CardKind.Skill });
                     }
 
-                    if (info.ActionWhy.Count > 0)
+                    var sentence = info.Why;
+                    if (sentence != null && sentence.Kind == WhyKind.Battle)
                     {
+                        // 전투 결정은 문장 없이 요인 줄을 펼쳐 둔다 (11 Q92)
+                        if (info.ActionWhy.Count > 0)
+                        {
+                            Add(LineKind.Section, s.Get("info.detail.action_why"));
+                            foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
+                        }
+                    }
+                    else if (sentence != null && sentence.Kind != WhyKind.None)
+                    {
+                        // 이유 문장 + 접힌 [자세히] (12.10, 07 7.8). 문장 줄의 툴팁은 요인 줄
                         Add(LineKind.Section, s.Get("info.detail.action_why"));
-                        foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
+                        lines.Add(new Line { Kind = LineKind.Why, Text = sentence.Text, Detail = info.ActionWhyTip });
+                        if (info.ActionWhy.Count > 0)
+                        {
+                            lines.Add(new Line { Kind = LineKind.WhyToggle, Text = s.Get(whyOpen ? "why.detail.open" : "why.detail.closed"), Open = whyOpen });
+                            if (whyOpen) foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
+                        }
                     }
                     if (info.Concerns.Count > 0) // 마음에 걸리는 것 (07 7.8): 동기·직무 불만, 강도 막대 + 왜
                     {
@@ -236,16 +285,34 @@ namespace Talehold.View.Info
         {
             if (_root == null || _runner?.World == null) return;
             var info = Refresh();
-            string panelSig = info == null ? null : info.Id.Value + "|" + info.Header + "|" + Current + "|" + Mathf.RoundToInt(_root.rect.height) + "|" + Mathf.RoundToInt(_root.rect.width);
-            if (panelSig != _panelSig)
+            // 판 열쇠: 주민·머리띠·탭·창 크기. 매 프레임 문자열을 만들지 않고 값으로 견준다.
+            int height = Mathf.RoundToInt(_root.rect.height), width = Mathf.RoundToInt(_root.rect.width);
+            bool samePanel = info == null
+                ? !_panelBuilt
+                : _panelBuilt && _panelId.Equals(info.Id) && string.Equals(_panelHeader, info.Header) && _panelTab == Current
+                  && _panelHeight == height && _panelWidth == width;
+            if (!samePanel)
             {
                 RemovePanel();
-                if (info != null) BuildPanel(info);
-                _panelSig = panelSig;
+                if (info != null)
+                {
+                    BuildPanel(info);
+                    _panelBuilt = true;
+                    _panelId = info.Id;
+                    _panelHeader = info.Header;
+                    _panelTab = Current;
+                    _panelHeight = height;
+                    _panelWidth = width;
+                }
             }
             if (info == null) return;
 
-            var lines = Lines(info, Current, _allLife, _expanded, _data.Strings);
+            // 줄 목록은 모델(틱마다 새로 지음)·탭·펼침 상태가 바뀐 프레임에만 만든다 (07 7.8 다시 짓기)
+            if (_bodySig != null && ReferenceEquals(info, _linesInfo) && _linesVersion == _version && _linesTab == Current) return;
+            _linesInfo = info;
+            _linesVersion = _version;
+            _linesTab = Current;
+            var lines = Lines(info, Current, _allLife, _expanded, _data.Strings, _whyOpen);
             string bodySig = Signature(Current, lines);
             if (bodySig == _bodySig) return;
             bool sameTab = _bodySig != null && _bodySig.StartsWith(Current + "\n");
@@ -268,7 +335,9 @@ namespace Talehold.View.Info
 
         void RemovePanel()
         {
-            _panelSig = _bodySig = null;
+            _bodySig = null;
+            _panelBuilt = false;
+            _linesInfo = null;
             if (_panel == null) return;
             _panel.gameObject.SetActive(false);
             if (Application.isPlaying) Destroy(_panel.gameObject);
@@ -410,6 +479,7 @@ namespace Talehold.View.Info
                     Clickable(t.transform.parent, () =>
                     {
                         if (!_expanded.Remove(entry)) _expanded.Add(entry);
+                        _version++;
                         Draw();
                     });
                     break;
@@ -421,6 +491,26 @@ namespace Talehold.View.Info
                     {
                         _allLife = !_allLife;
                         _builtTick = -1;
+                        _version++;
+                        Draw();
+                    });
+                    break;
+                }
+                case LineKind.Why:
+                {
+                    // 이유 문장 (12.10). 마우스를 올리면 요인 줄 툴팁 (07 7.4)
+                    var t = TextRow("Why", line.Text, 17, UiTheme.Ink, 0f);
+                    string tip = line.Detail;
+                    if (tip != null) HudTip.On(t, () => tip);
+                    break;
+                }
+                case LineKind.WhyToggle:
+                {
+                    var t = TextRow("Why Detail", line.Text, 15, UiTheme.InkMuted, ReasonIndent, FontStyle.Bold);
+                    Clickable(t.transform.parent, () =>
+                    {
+                        _whyOpen = !_whyOpen;
+                        _version++;
                         Draw();
                     });
                     break;

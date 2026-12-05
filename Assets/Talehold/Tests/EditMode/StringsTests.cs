@@ -92,6 +92,79 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Validator_LifeFactorWithoutWhyKey_ReportsError()
+        {
+            // 이유 문장의 필수 키 (12.10, 12.13 단계 9): 생활 행동 서술과 생활 요인의 이유 연결형
+            var required = Validator.WhyRequiredKeys(_data).ToList();
+            foreach (var key in new[] { "why.act.L3_Eat.go", "why.act.L3_Eat.do", "why.input.self.need.hunger.pro", "why.ai.order.pro", "why.grievance.misfit.pro", "why.trait.lazy.pro" })
+                CollectionAssert.Contains(required, key, key);
+            Assert.IsFalse(required.Any(k => k.StartsWith("why.act.B")), "전투 행동 키는 필수가 아니다 (11 Q92)");
+            Assert.IsFalse(required.Any(k => k.StartsWith("why.act.S")), "장면 행동 키는 필수가 아니다");
+            Assert.IsFalse(required.Any(k => k.EndsWith(".con") || k.EndsWith(".also")), "양보·덧붙임 문구는 선택이다");
+
+            var table = _data.Languages[GameData.DefaultLanguage].Keys.ToDictionary(k => k, k => _data.Strings.Raw(k));
+            table.Remove("why.act.L3_Eat.do");
+            table.Remove("why.input.self.need.hunger.pro");
+            table.Remove("why.input.self.fatigue.con"); // 선택 키는 빠져도 오류가 아니다
+            var data = new GameData
+            {
+                Balance = _data.Balance, Traits = _data.Traits, MoodFactors = _data.MoodFactors, Skills = _data.Skills,
+                Races = _data.Races, Interactions = _data.Interactions, Actions = _data.Actions, Motives = _data.Motives,
+                Languages = new Dictionary<string, Strings> { [GameData.DefaultLanguage] = new Strings(table) },
+            };
+            var errors = new List<DataError>();
+            Validator.Validate(data, errors);
+            var why = errors.Select(e => e.ToString()).Where(e => e.StartsWith("strings") && e.Contains("'why.")).ToList();
+            Assert.AreEqual(2, why.Count, string.Join("\n", why));
+            StringAssert.Contains("why.act.L3_Eat.do", why[0] + why[1]);
+            StringAssert.Contains("why.input.self.need.hunger.pro", why[0] + why[1]);
+        }
+
+        [Test]
+        public void Validator_WhyCodeLabels_MatchLabelsSimProduces()
+        {
+            // 검증기의 코드 라벨 목록(Talehold.Data는 Sim 상수를 볼 수 없어 문자열로 둔다)이 Sim이 실제로 만드는 라벨과 어긋나지 않는지 본다.
+            // 늘 음수인 거리 요인과, 점수 요인이 아닌 원인 라벨(season·previous)은 필수가 아니다.
+            var notFactor = new HashSet<string> { "farm.cause.distance", "haul.cause.distance", "farm.cause.season", "farm.cause.previous" };
+            var produced = new SortedSet<string>(System.StringComparer.Ordinal)
+            {
+                Talehold.Sim.AI.Grievance.Misfit, Talehold.Sim.AI.Grievance.Uprooted, Talehold.Sim.AI.Grievance.Overwork, "ai.order", "ai.momentum",
+            };
+            var literal = new System.Text.RegularExpressions.Regex("\"((?:farm|haul)\\.cause\\.[A-Za-z]+)\"");
+            foreach (var file in Directory.GetFiles(Path.Combine(Application.dataPath, "Talehold", "Sim"), "*.cs", SearchOption.AllDirectories))
+                foreach (System.Text.RegularExpressions.Match m in literal.Matches(File.ReadAllText(file)))
+                    if (!notFactor.Contains(m.Groups[1].Value)) produced.Add(m.Groups[1].Value);
+            CollectionAssert.AreEquivalent(produced, Validator.WhyCodeLabels,
+                "Sim이 만드는 생활 요인 라벨과 Validator.WhyCodeLabels를 맞춘다: " + string.Join(" ", produced));
+        }
+
+        [Test]
+        public void WhyStrings_FactorsWithOneActionMeaning_StayWithThatAction()
+        {
+            // why.json의 이 세 요인 문구는 한 행동의 뜻으로 쓰였다("치료 솜씨가 좋아서", "수치를 씻고 싶어서", "미운 상대라").
+            // 다른 행동이나 다른 인자가 이 요인을 쓰기 시작하면, 일반 키를 넓은 말로 바꾸고 why.{요인}@{행동}.* 키를 더한다 (12.10 키 규칙).
+            var expected = new[] { "input.self.motive|L14_Practice|shame", "input.self.skill|L10_Treat|healing", "input.target.affinity|X3_Outburst|" };
+            var watched = new HashSet<string> { "self.motive", "self.skill", "target.affinity" };
+            var actual = _data.Actions
+                .SelectMany(a => (a.Considerations ?? new List<ConsiderationDef>()).Where(c => watched.Contains(c.Input)).Select(c => "input." + c.Input + "|" + a.Id + "|" + c.Arg))
+                .OrderBy(x => x, System.StringComparer.Ordinal).ToList();
+            CollectionAssert.AreEqual(expected, actual, "이 요인을 쓰는 행동이 바뀌었다. why.json의 문구를 행동별로 가른다");
+        }
+
+        [Test]
+        public void WhySentence_WanderRunnerUp_NoTornClause()
+        {
+            // 12.10 망설임: 어슬렁거리기는 기본 행동이라 .want를 두지 않는다. 2위로 와도 망설임 문장이 붙지 않는다.
+            Assert.IsFalse(_data.Strings.Has("why.act.L11_Wander.want"));
+            var hunger = new Talehold.Sim.AI.ScoreFactor(Talehold.Sim.AI.FactorKind.Consideration, "input.self.need.hunger", 12f, "hunger");
+            var chosen = new Talehold.Sim.AI.ActionScore("L3_Eat", null, 50f, new[] { hunger });
+            var trace = new Talehold.Sim.AI.DecisionTrace(10, new CharacterId(1), chosen, new Talehold.Sim.AI.ActionScore("L11_Wander", null, 49f, new Talehold.Sim.AI.ScoreFactor[0]));
+            var ctx = new Talehold.View.Info.WhyContext { Trace = trace, ActionId = "L3_Eat", ActionStartTick = 5, PlaceName = "식당" };
+            var r = Talehold.View.Info.WhySentence.Build(ctx, _data.Strings, Talehold.View.Info.WhyNumbers.From(_data));
+            Assert.IsNull(r.Also, r.Text);
+        }
+
+        [Test]
         public void Run_EveryRecordedFactHasText()
         {
             var world = NewRun.Create(_data, 3UL, "first_winter", RunPhase.Life);

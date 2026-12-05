@@ -136,6 +136,34 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void DecisionSystem_ShirkDecision_RecordsBestCompliantWork()
+        {
+            // 태업 기록에 직무 후보(BestCompliant)가 남는다 (04 4.11). 이유 문장(12.10)이 그 불만을 쓴다.
+            var (world, rebel, _) = Reassigned("rebel", 20f);
+            var system = new DecisionSystem(_data);
+            DecisionTrace trace = null;
+            for (int i = 0; i < 12; i++)
+            {
+                rebel.Action = null;
+                trace = system.Decide(world, rebel, StartReason.Initial);
+                if (trace.Chosen.ActionId != "L1_Work") break;
+            }
+            Assert.IsTrue((trace.Flags & DecisionFlags.Refusal) != 0, "태업");
+            var work = trace.BestCompliant;
+            Assert.IsNotNull(work, "태업 기록에 직무 후보가 남는다");
+            Assert.AreEqual("L1_Work", work.ActionId);
+            Assert.IsTrue(work.Factors.Any(f => f.LabelKey == Grievance.Misfit && f.Delta < 0f), "직무 불만은 직무 후보 쪽에 붙어 있다");
+            Assert.IsTrue(work.Factors.Any(f => f.LabelKey == "ai.order" && f.Delta > 0f), "성주의 명령도 직무 후보 쪽");
+            Assert.IsFalse(trace.Chosen.Factors.Any(f => f.LabelKey == Grievance.Misfit), "고른 행동에는 불만이 붙지 않는다");
+            Assert.Less(work.Score, trace.Chosen.Score + _data.Balance.Ai.NearTieMargin, "직무 후보는 고른 행동보다 낮거나 근소하다");
+
+            var (wl, loyal, _) = Reassigned("loyal", 80f);
+            var lt = new DecisionSystem(_data).Decide(wl, loyal, StartReason.Initial);
+            Assert.AreEqual("L1_Work", lt.Chosen.ActionId);
+            Assert.IsNull(lt.BestCompliant, "일하면 직무 후보를 따로 남기지 않는다");
+        }
+
+        [Test]
         public void Exhausted_PutsOffWork_ButEatingIsNotShirking()
         {
             var (world, c, _) = Reassigned("loyal", 80f);
