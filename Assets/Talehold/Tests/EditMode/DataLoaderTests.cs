@@ -51,6 +51,33 @@ namespace Talehold.Tests
                 result.Data.Archetypes.Select(a => a.Race).Distinct());
         }
 
+        /// <summary>
+        /// 죽음의 세 갈래 (05 5.7, 2026-12-05): 실제 데이터가 셋을 읽는지. 애도는 셋, 장례는 정찰 실종을 뺀 둘.
+        /// 슬픔·걱정→슬픔·사당·"죽음 뒤 며칠" 조건도 셋을 다 읽는다.
+        /// </summary>
+        [Test]
+        public void DataIntegrity_DeathReactions_ReadAllThreeDeaths()
+        {
+            var result = DataLoader.LoadAll(RealDataDir);
+            Assert.IsTrue(result.IsValid, ErrorsOf(result));
+            var d = result.Data;
+            var three = new[] { "Death", "DiedOfWounds", "ScoutMissing" };
+            CollectionAssert.AreEquivalent(three, d.Storylets.Single(s => s.Id == "mourning").Trigger.AllFacts.ToList(), "애도");
+            CollectionAssert.AreEquivalent(new[] { "Death", "DiedOfWounds" }, d.Storylets.Single(s => s.Id == "funeral").Trigger.AllFacts.ToList(),
+                "장례: 돌아오지 않은 사람은 묻을 수 없다");
+            var grief = d.Motive("grief");
+            foreach (var k in three)
+            {
+                Assert.AreEqual(1, grief.Sources.Count(x => x.Fact == k), $"슬픔 계기 {k}");
+                Assert.AreEqual(grief.Sources.Single(x => x.Fact == "Death").Intensity, grief.Sources.Single(x => x.Fact == k).Intensity, $"{k}: Death와 같은 강도");
+                Assert.AreEqual(1, d.Motive("worry").Escalate.Count(x => x.Fact == k && x.Becomes == "grief"), $"걱정 → 슬픔 {k}");
+                foreach (var id in new[] { "feast_proposal", "bonfire" })
+                    Assert.IsTrue(d.Storylets.Single(s => s.Id == id).Conditions.Any(c => c.Contains($"daysSince('{k}')")), $"{id}: {k} 뒤 며칠");
+            }
+            var shrine = d.FacilitiesOf("first_winter").Single(f => f.Id == "shrine").Unlock.Single(u => u.Type == UnlockTypes.Fact);
+            CollectionAssert.AreEquivalent(three, shrine.FactKinds.ToList(), "사당 열림");
+        }
+
         [Test]
         public void Loader_MissingRequiredFileIsAnError()
         {
