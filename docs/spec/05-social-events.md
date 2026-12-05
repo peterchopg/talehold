@@ -481,7 +481,7 @@
 | `conditions` | 세계 상태 조건. 모두 참이어야 한다 |
 | `weight` | 같은 정시에 후보가 여럿일 때 추첨 가중치 |
 | `cooldownDays` / `cooldownScope` | 재발생 금지 기간. `global`(기본) 또는 `perRole:이름`(그 배역을 맡았던 사람에게만) |
-| `scene` | (선택, 2026-11-30, 17.13) 이야기 장면: `[{ role, action, target?, wake? }]`. 사건이 나면 배역이 `action`(actions.json `category: scene`, 04 S 표)을 잠깐 한다. follow 행동이면 `target` 배역에게 다가간다. 배역 하나라도 할 수 없으면(생활 단계가 아님·자리에 없음·중상 이상·상호작용 중·잠, 단 `wake`면 깨운다) 장면 전체를 건너뛰고 문장·말풍선만 남는다 |
+| `scene` | (선택, 2026-11-30, 17.13) 이야기 장면: `[{ role, action, target?, wake? }]`. 사건이 나면 배역이 `action`(actions.json `category: scene`, 04 S 표)을 잠깐 한다. follow 행동이면 `target` 배역에게 다가간다. 배역 하나라도 할 수 없으면(생활 단계가 아님·자리에 없음·중상 이상·상호작용 중·잠·성주의 자리 행동 중(24.4), 단 `wake`면 깨운다) 장면 전체를 건너뛰고 문장·말풍선만 남는다 |
 | `once` | 런당 한 번 |
 | `tutorial` | 튜토리얼 가이드 사건. 런 옵션 Tutorial이 켜졌을 때만 (07 7.13) |
 | `speaker` | 말하는 이(예: `adjutant`). 있으면 문구 키가 `{speaker}.{id}` (14.5) |
