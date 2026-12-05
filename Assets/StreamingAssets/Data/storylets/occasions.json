@@ -1,0 +1,58 @@
+[
+  {
+    "id": "dinner_overlooked",
+    "category": "personal",
+    "trigger": { "type": "onOccasion", "occasion": "dinner" },
+    "roles": [
+      { "name": "overlooked", "from": "all", "filter": "self.recognition >= 0.5 && attended(self, 'dinner', 5) == 0 && othersAttended(self, 'dinner', 5) >= 6", "priority": "self.recognition" }
+    ],
+    "weight": 2,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:overlooked",
+    "effects": [ "overlooked.mood -= 6 (2d)", "overlooked.loyalty -= 2", "addMemory(overlooked, 'Overlooked')" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "dinner_overturned_table",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner" },
+    "replacesBase": true,
+    "roles": [
+      { "name": "aggrieved", "filter": "motive(self, 'grudge') >= 30 && self.stress >= 30", "priority": "motive(self, 'grudge')" },
+      { "name": "target", "filter": "motive(aggrieved, 'grudge', self) >= 30 && relation(aggrieved, self).affinity <= -20" }
+    ],
+    "weight": 3,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:aggrieved",
+    "effects": [ "fortress.food -= 2", "relation(target, aggrieved).affinity -= 4", "addMemory(target, 'Insulted', aggrieved)", "aggrieved.stress -= 6", "target.stress += 4", "target.mood -= 6 (1d)", "aggrieved.mood -= 3 (1d)", "leaveOccasion(aggrieved)" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "dinner_drink_peace",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner", "option": "drink" },
+    "roles": [
+      { "name": "first", "filter": "motive(self, 'grudge') >= 20 && !has(self, 'teetotaler') && !has(self, 'sharp_tongue')", "priority": "motive(self, 'grudge')" },
+      { "name": "second", "filter": "motive(first, 'grudge', self) >= 20 && relation(first, self).affinity > -40 && !has(self, 'teetotaler')" }
+    ],
+    "weight": 4,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:first",
+    "effects": [ "addMemory(first, 'Reconciled', second)", "addMemory(second, 'Reconciled', first)", "relation(first, second).affinity += 10", "relation(second, first).affinity += 8", "first.stress -= 4", "second.stress -= 4" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "dinner_drink_sharp_words",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner", "option": "drink" },
+    "roles": [
+      { "name": "speaker", "filter": "motive(self, 'grudge') >= 30 && !has(self, 'teetotaler')", "priority": "motive(self, 'grudge')" },
+      { "name": "listener", "filter": "motive(speaker, 'grudge', self) >= 30 && (relation(speaker, self).affinity <= -40 || (has(speaker, 'sharp_tongue') && relation(speaker, self).affinity <= -20))" }
+    ],
+    "weight": 4,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:speaker",
+    "effects": [ "relation(listener, speaker).affinity -= 8", "addMemory(listener, 'Insulted', speaker)", "listener.mood -= 6 (1d)", "speaker.stress -= 5", "listener.stress += 4" ],
+    "log": { "importance": 3 }
+  }
+]
