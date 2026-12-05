@@ -1024,6 +1024,10 @@ namespace Talehold.Data
         public int PickerColumns { get; set; } = 8;
         /// <summary>띠의 [식탁]이 여는 자리 종류 (occasions.json의 ID). 화면 코드에 종류 ID를 두지 않는다.</summary>
         public string Occasion { get; set; } = "dinner";
+        /// <summary>주민 카드의 [부르기]가 여는 자리 종류 (occasions.json의 ID, 24.6 부름). 비우면 [부르기]를 두지 않는다.</summary>
+        public string Summon { get; set; }
+        /// <summary>부름 판에 보이는 인용 후보 줄 수(최근 먼저).</summary>
+        public int CiteRows { get; set; } = 4;
         /// <summary>끝난 자리를 띠에서 비우는 다음 날 시각(시).</summary>
         public int DoneClearHour { get; set; } = 6;
     }

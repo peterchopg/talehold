@@ -1619,6 +1619,10 @@ namespace Talehold.Data
                 errors.Add(new DataError("balance.json", $"hud.lord.doneClearHour는 0~23이어야 합니다 ({lord.DoneClearHour})"));
             if (data.Occasions != null && data.Occasions.Count > 0 && data.Occasions.All(o => o.Id != lord.Occasion))
                 errors.Add(new DataError("balance.json", $"hud.lord.occasion: 자리 종류 '{lord.Occasion}'가 없습니다"));
+            if (!string.IsNullOrEmpty(lord.Summon) && data.Occasions != null && data.Occasions.Count > 0 && data.Occasions.All(o => o.Id != lord.Summon))
+                errors.Add(new DataError("balance.json", $"hud.lord.summon: 자리 종류 '{lord.Summon}'가 없습니다"));
+            if (lord.CiteRows < 1)
+                errors.Add(new DataError("balance.json", $"hud.lord.citeRows는 1 이상이어야 합니다 ({lord.CiteRows})"));
         }
 
         /// <summary>헤드리스 봇 lever_all의 차례 목록 (08 8.9, 24.11 headless.leverAll.occasions): 종류가 occasions.json에 있어야 한다.</summary>

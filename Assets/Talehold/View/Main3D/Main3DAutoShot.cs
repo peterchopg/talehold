@@ -843,6 +843,111 @@ namespace Talehold.View.Main3D
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Shot("lord_picker_unavailable");
             lord.ClosePicker();
+
+            yield return AudienceShots(boot, cam, home, homeZoom);
+        }
+
+        /// <summary>
+        /// 부름 (`-main3dShotLord`, 07 7.17 부름 판): 다음 날 9시(일 칸)에 ① 인용 후보가 없는 주민의 부름 판(듣기 열림, 상·꾸짖음 잠김과 까닭)
+        /// ② 인용 후보가 있는 주민의 판(있을 때만. 사실을 만들어 넣지 않는다) ③ 듣기로 부른 뒤의 띠 ④ 성으로 걷는 주민의 카드
+        /// ⑤ 성에 닿아 선 주민(가까이) ⑥ 근심 문장이 뜬 피드 ⑦ 그 주민의 정보창.
+        /// </summary>
+        IEnumerator AudienceShots(Main3DBootstrap boot, Main3DCamera cam, Vector3 home, float homeZoom)
+        {
+            var runner = boot.Runner;
+            var world = runner.World;
+            var lord = boot.LordPanel;
+            var def = Lord.AudiencePanelModel.SummonDef(world, runner.Data);
+            if (def == null || lord == null) { Debug.Log("[aud-shot] 부름 종류가 없어 찍지 않았다"); yield break; }
+            runner.Paused = true;
+            int toMorning = ((9 * 60) - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
+            for (int k = 0; k < toMorning; k++) world.Tick();
+            lord.Refresh();
+            cam.Target = home; cam.SetZoom01(homeZoom);
+
+            // 부를 수 있는 주민 가운데 인용 후보가 없는 사람과 있는 사람 (ID 순)
+            CharacterId? plain = null, cited = null;
+            string citedOption = null;
+            foreach (var c in world.Characters.Present())
+            {
+                if (!Lord.AudiencePanelModel.Button(world, runner.Data, c.Id).Enabled) continue;
+                string with = null;
+                foreach (var o in def.Options)
+                    if (o.NeedsCite && Talehold.Sim.Lord.Occasions.CiteCandidates(world, def, o, c.Id).Count > 0) { with = o.Id; break; }
+                if (with == null) { if (plain == null) plain = c.Id; }
+                else if (cited == null) { cited = c.Id; citedOption = with; }
+            }
+            Debug.Log($"[aud-shot] {world.Clock.Day}일 {world.Clock.Hour:00}:{world.Clock.Minute:00} · 후보 없는 주민 {plain?.Value.ToString() ?? "-"} · 후보 있는 주민 {cited?.Value.ToString() ?? "-"} ({citedOption ?? "-"}) · 짬 {world.Lord.Attention}");
+            var who = plain ?? cited;
+            if (!who.HasValue) { Debug.Log("[aud-shot] 부를 수 있는 주민이 없다"); yield break; }
+
+            // ① 부름 판: 카드의 [부르기]와 같은 길
+            boot.SelectForShot(who);
+            yield return new WaitForSecondsRealtime(0.5f);
+            lord.OpenAudience(who.Value);
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Shot("lord_audience_panel");
+
+            // ② 인용 후보가 있는 주민의 판
+            if (cited.HasValue)
+            {
+                lord.CloseAudience();
+                boot.SelectForShot(cited);
+                lord.OpenAudience(cited.Value);
+                lord.SelectOptionForShot(citedOption);
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Shot("lord_audience_cite");
+                Debug.Log($"[aud-shot] 인용 후보 {lord.Audience.Cites.Count}줄 · 고른 사실 {lord.Audience.Cite}");
+                lord.CloseAudience();
+                boot.SelectForShot(who);
+                lord.OpenAudience(who.Value);
+            }
+            else Debug.Log("[aud-shot] 인용 후보가 있는 주민이 없어 후보 있는 판은 찍지 않았다");
+
+            // ③ 듣기로 부른다: 판이 닫히고, 틱 하나 뒤 띠에 부름이 보인다
+            string option = lord.Audience.Option;
+            lord.SubmitAudienceForShot();
+            world.Tick();
+            lord.Refresh();
+            var last = world.Commands.History.Count > 0 ? world.Commands.History[world.Commands.History.Count - 1] : default;
+            Debug.Log($"[aud-shot] 부름 결과 {(last.Command == null ? "-" : last.Result.Accepted ? "받음" : last.Result.ErrorKey)} · 갈래 {option}");
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Shot("lord_audience_strip");
+
+            Talehold.Sim.Lord.OccasionRecord rec = null;
+            foreach (var r in world.Occasions.All) if (r.Kind == def.Id) rec = r;
+            if (rec == null) yield break;
+
+            // ④ 성으로 걷는 동안의 카드: "지금 하는 일"과 이유 한 줄
+            for (int k = 0; k < 15 && rec.Status != Talehold.Sim.Lord.OccasionStatus.Held; k++) world.Tick();
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Shot("lord_audience_walk");
+
+            // ⑤ 성에 닿아 섰다: 띠의 줄을 누른 것과 같은 길로 장소에 가서 가까이
+            for (int k = 0; k < 300 && rec.Status != Talehold.Sim.Lord.OccasionStatus.Held && rec.Status != Talehold.Sim.Lord.OccasionStatus.Cancelled; k++) world.Tick();
+            var standAt = Talehold.Sim.Lord.Occasions.StandFor(world, who.Value);
+            Debug.Log($"[aud-shot] 자리 상태 {rec.Status} · {world.Clock.Hour:00}:{world.Clock.Minute:00} · 서는 칸 {standAt?.ToString() ?? "-"} · 주민 칸 {world.Characters.Get(who.Value)?.Position}");
+            lord.OnFocus?.Invoke(rec.Place, who);
+            if (standAt.HasValue) cam.Target = World3D.World3dPlan.ToWorld(standAt.Value.X, standAt.Value.Y);
+            cam.SetZoom01(0.12f);
+            yield return new WaitForSecondsRealtime(1.5f);
+            var (place, open) = boot.PlaceAndOpenOf(who.Value);
+            Debug.Log($"[aud-shot] 선 주민의 건물 {place ?? "-"} · 열림 {open}");
+            yield return Shot("lord_audience_stand");
+
+            // ⑥ 바탕 효과(근심)가 적용된 뒤의 피드, ⑦ 정보창
+            for (int k = 0; k < 10 && !rec.BaseApplied; k++) world.Tick();
+            int concerns = 0;
+            foreach (var e in world.Log.Volatile) if (e.SubType == Talehold.Sim.Lord.Occasions.ConcernKind) concerns++;
+            foreach (var e in world.Log.Permanent) if (e.SubType == Talehold.Sim.Lord.Occasions.ConcernKind) concerns++;
+            Debug.Log($"[aud-shot] 바탕 효과 {(rec.BaseApplied ? "적용" : "아직")} · 근심 사실 {concerns}");
+            cam.Target = home; cam.SetZoom01(homeZoom);
+            yield return new WaitForSecondsRealtime(1.0f);
+            yield return Shot("lord_audience_concern_feed");
+            boot.Info.Show(who.Value, Talehold.View.Info.InfoPanel.Tab.Overview);
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Shot("lord_audience_concern_info");
+            boot.Info.Close();
         }
 
         IEnumerator WhyShots(Main3DBootstrap boot, Main3DCamera cam)

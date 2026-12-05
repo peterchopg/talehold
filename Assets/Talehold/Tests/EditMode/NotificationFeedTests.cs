@@ -93,6 +93,26 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Feed_UngroupedSubType_ConcernsStayOnSeparateLines()
+        {
+            // 부름의 근심 둘(24.6)은 같은 문구 키지만 줄마다 내용이 다르다: 묶으면 둘째가 첫째를 덮는다
+            var balance = Balance();
+            balance.UngroupedSubTypes.Add("ConcernHeard");
+            var feed = new NotificationFeed(balance);
+            feed.Add(new FeedFact(1, LogType.Outcome, "ConcernHeard", 3, 1, new[] { new CharacterId(1) }, "가론의 근심: 친구가 아직 없다", textKey: "log.occasion.Concern"));
+            feed.Add(new FeedFact(2, LogType.Outcome, "ConcernHeard", 3, 2, new[] { new CharacterId(1) }, "가론의 근심: 끼니를 걸렀다", textKey: "log.occasion.Concern"));
+            Assert.AreEqual(2, feed.Items.Count, "근심마다 한 줄");
+            Assert.AreEqual("가론의 근심: 끼니를 걸렀다", feed.Items[0].Text);
+            Assert.AreEqual("가론의 근심: 친구가 아직 없다", feed.Items[1].Text);
+
+            var plain = new NotificationFeed(Balance());
+            plain.Add(new FeedFact(1, LogType.Outcome, "Other", 3, 1, new[] { new CharacterId(1) }, "하나", textKey: "log.same"));
+            plain.Add(new FeedFact(2, LogType.Outcome, "Other", 3, 2, new[] { new CharacterId(1) }, "둘", textKey: "log.same"));
+            Assert.AreEqual(1, plain.Items.Count, "목록에 없는 세부 종류는 그대로 같은 문구 키끼리 묶는다");
+            Assert.IsTrue(_data.Balance.Feed.UngroupedSubTypes.Contains("ConcernHeard"), "실제 데이터에도 근심이 들어 있다");
+        }
+
+        [Test]
         public void LabelsSingleNamedAndUnnamedGroups()
         {
             var feed = new NotificationFeed(Balance());

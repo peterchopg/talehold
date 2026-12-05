@@ -27,7 +27,8 @@ namespace Talehold.View.Lord
         float _fullUntil;
 
         public DinnerPickerModel Picker => _picker;
-        public bool PickerOpen => _pickerOpen;
+        /// <summary>성주의 판(식탁 고르기판 또는 부름 판)이 열려 있는가. 열린 동안 Esc는 판을 닫는다.</summary>
+        public bool PickerOpen => _pickerOpen || _audienceOpen;
 
         /// <summary>HUD 캔버스에 판 자리를 둔다. 결정 창보다 먼저 붙여 그 아래에 그린다.</summary>
         public void MountPicker(RectTransform root) => _root = root;
@@ -38,6 +39,7 @@ namespace Talehold.View.Lord
         {
             var world = _runner?.World;
             if (world == null || _root == null) return;
+            if (_audienceOpen) CloseAudience(); // 두 판은 함께 열리지 않는다
             if (!_pickerOpen) _runner.Hold("lord", true); // 다른 관리 창처럼 시간을 붙든다 (7.3)
             _pickerOpen = true;
             _picker.Open(world, _data, keep, rejectedKey);

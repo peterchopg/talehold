@@ -145,9 +145,9 @@ namespace Talehold.Sim.Events
 
         /// <summary>
         /// 되풀이 (24.6): 다른 자리 기록 가운데 같은 종류·같은 갈래로 차려졌고(Held·Done) 그 사람이 참석자이며,
-        /// 차려진 날이 오늘을 넣어 repeatWindowDays 안인 것이 있다.
+        /// 차려진 날이 오늘을 넣어 repeatWindowDays 안인 것이 있다. 화면의 예상 줄은 Occasions.WouldRepeat로 같은 판정을 묻는다(r = null).
         /// </summary>
-        static bool Repeated(World w, OccasionDef def, OccasionOptionDef option, OccasionRecord r, CharacterId who)
+        internal static bool Repeated(World w, OccasionDef def, OccasionOptionDef option, OccasionRecord r, CharacterId who)
         {
             int today = w.Clock.Day;
             foreach (var o in w.Occasions.All)

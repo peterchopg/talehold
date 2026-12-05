@@ -98,7 +98,7 @@ namespace Talehold.View.Lord
             h = LordReader.Mix(h, w.Clock.Day);
             if (def == null) return h;
             h = LordReader.Mix(h, Occasions.GatherDay(w, def));
-            h = LordReader.Mix(h, pending != null ? null : Occasions.CheckOpen(w, def.Id));
+            h = LordReader.Mix(h, BlocksTable(pending, def) ? null : Occasions.CheckOpen(w, def.Id));
             var all = w.Occasions.All;
             for (int i = 0; i < all.Count; i++)
             {
@@ -113,6 +113,8 @@ namespace Talehold.View.Lord
             if (pending != null)
             {
                 h = LordReader.Mix(h, -pending.Sequence - 2);
+                h = LordReader.Mix(h, pending.Kind);
+                h = LordReader.Mix(h, pending.Option);
                 for (int j = 0; j < pending.Participants.Count; j++) h = LordReader.Mix(h, pending.Participants[j].Value);
             }
             return h;
@@ -149,29 +151,56 @@ namespace Talehold.View.Lord
             {
                 var r = shown[i];
                 var rdef = w.Occasions.Def(r.Kind);
-                string when = LordReader.WhenText(data, w, r.Day, rdef?.Gather.Hour ?? 0);
-                string status = s.Get("hud.lord.status." + r.Status);
-                string names = LordReader.Names(data, w, r.Participants);
-                _entries.Add(new LordStripEntry(r.Id, r.Place, new List<CharacterId>(r.Participants), LordReader.FirstGuest(r), r.Status,
-                    s.Get("hud.lord.entry", when, status), s.Get("hud.lord.entry.tip", names, when, status)));
+                var (text, tip) = EntryText(data, w, rdef, r.Option, r.Day, StatusText(data, r.Kind, r.Status.ToString()), r.Participants);
+                _entries.Add(new LordStripEntry(r.Id, r.Place, new List<CharacterId>(r.Participants), LordReader.FirstGuest(r), r.Status, text, tip));
             }
             if (pending != null)
             {
                 var guests = new List<CharacterId>(pending.Participants);
                 guests.Sort((a, b) => a.Value.CompareTo(b.Value));
-                string when = LordReader.WhenText(data, w, Occasions.GatherDay(w, def), def.Gather.Hour);
-                string status = s.Get("hud.lord.status.Pending");
-                _entries.Add(new LordStripEntry(null, null, guests, null, null,
-                    s.Get("hud.lord.entry", when, status), s.Get("hud.lord.entry.tip", LordReader.Names(data, w, guests), when, status)));
+                var pdef = w.Occasions.Def(pending.Kind) ?? def;
+                var (text, tip) = EntryText(data, w, pdef, pending.Option, Occasions.GatherDay(w, pdef), s.Get("hud.lord.status.Pending"), guests);
+                _entries.Add(new LordStripEntry(null, null, guests, null, null, text, tip));
             }
 
-            // [식탁]: 사람과 상관없는 판정(Occasions.CheckOpen). 보내는 중이면 결과를 기다린다.
-            string key = pending != null ? "hud.lord.status.Pending" : Occasions.CheckOpen(w, def.Id);
+            // [식탁]: 사람과 상관없는 판정(Occasions.CheckOpen). 같은 종류의 명령을 보내는 중이면 결과를 기다린다.
+            string key = BlocksTable(pending, def) ? "hud.lord.status.Pending" : Occasions.CheckOpen(w, def.Id);
             TableEnabled = key == null;
             TableReasonKey = key;
             TableReason = key == null ? null : ReasonText(w, data, def, key);
             // 열 수 있으면 단추 아래에 잡을 날·시각 (끝난 자리가 남아 있어도 다음 식탁이 언제인지 읽힌다)
             TableNext = key == null ? s.Get("hud.lord.table.next", LordReader.WhenText(data, w, Occasions.GatherDay(w, def), def.Gather.Hour)) : null;
+        }
+
+        /// <summary>보내는 중인 명령이 [식탁]을 막는가: 그 종류 자리의 명령일 때만(부름을 보내는 중에도 식탁은 열린다).</summary>
+        static bool BlocksTable(HoldOccasionCommand pending, OccasionDef def) => pending != null && pending.Kind == def.Id;
+
+        /// <summary>
+        /// 상태 낱말 (07 7.17): 종류마다 낱말이 있으면(hud.lord.status.{종류}.{상태}, 부름의 "성으로 오는 중") 그것을, 없으면 hud.lord.status.{상태}.
+        /// 종류로 갈래를 나누지 않고 문자열 표만 본다.
+        /// </summary>
+        static string StatusText(GameData data, string kind, string status)
+        {
+            string byKind = "hud.lord.status." + kind + "." + status;
+            return data.Strings.Has(byKind) ? data.Strings.Get(byKind) : data.Strings.Get("hud.lord.status." + status);
+        }
+
+        /// <summary>
+        /// 자리 한 칸의 글과 툴팁 (07 7.17). 정해진 시각에 모이는 자리(식탁)는 "오늘 18시 · 잡힘", 부르면 바로 오는 자리(부름, gather.when now)는
+        /// "이야기를 듣는다 · 성으로 오는 중"(갈래 이름, 갈래가 없으면 종류 이름). 툴팁은 손님 이름을 앞에 둔다.
+        /// </summary>
+        static (string text, string tip) EntryText(GameData data, World w, OccasionDef def, string option, int day, string status, IReadOnlyList<CharacterId> guests)
+        {
+            var s = data.Strings;
+            string names = LordReader.Names(data, w, guests);
+            if (def != null && def.Gather.When != OccasionWhen.Hour)
+            {
+                string label = option != null ? AudiencePanelModel.OptionLabel(data, def, option)
+                    : s.Has(def.LabelKey) ? s.Get(def.LabelKey) : def.Id;
+                return (s.Get("hud.lord.entry.now", label, status), s.Get("hud.lord.entry.now.tip", names, label, status));
+            }
+            string when = LordReader.WhenText(data, w, day, def?.Gather.Hour ?? 0);
+            return (s.Get("hud.lord.entry", when, status), s.Get("hud.lord.entry.tip", names, when, status));
         }
 
         /// <summary>[식탁]이 막힌 까닭 한 줄 (07 7.17): 단계 밖, 그날 식탁이 이미 잡힘, 그 밖은 거절 키 문구.</summary>

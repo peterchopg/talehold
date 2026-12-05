@@ -12,7 +12,7 @@ using UnityEngine.UI;
 namespace Talehold.View.Lord
 {
     /// <summary>
-    /// 성주의 하루 띠와 식탁 손님 고르기판 (07 7.17). 그리기만 한다: 내용은 LordStripModel·DinnerPickerModel이 정하고,
+    /// 성주의 하루 띠와 식탁 손님 고르기판·부름 판 (07 7.17). 그리기만 한다: 내용은 LordStripModel·DinnerPickerModel·AudiencePanelModel이 정하고,
     /// 상태는 HoldOccasion 명령으로만 바꾼다. 띠는 HUD 캔버스 바로 아래 자식이라 말풍선 피하기(Blockers)에 든다.
     /// </summary>
     public sealed partial class LordStripPanel : MonoBehaviour
@@ -161,9 +161,14 @@ namespace Talehold.View.Lord
                     if (_pickerOpen) ClosePicker();
                     else if (_strip.Visible && _strip.TableEnabled) OpenPicker();
                 }
-                else if (_pickerOpen && keyboard.escapeKey.wasPressedThisFrame) ClosePicker();
+                else if (keyboard.escapeKey.wasPressedThisFrame)
+                {
+                    if (_pickerOpen) ClosePicker();
+                    else if (_audienceOpen) CloseAudience();
+                }
             }
             if (_pickerOpen) RefreshPicker();
+            if (_audienceOpen) RefreshAudience();
         }
 
         /// <summary>그리기만 (GameHud가 0.2초마다 부른다). 보낸 명령의 결과도 여기서 읽는다.</summary>
@@ -172,9 +177,14 @@ namespace Talehold.View.Lord
             var world = _runner?.World;
             if (world == null || _stripPanel == null) return;
             PollSent(world);
-            _strip.Update(world, _data, _picker.Sent);
+            PollAudience(world);
+            _strip.Update(world, _data, _picker.Sent ?? _audience.Sent);
             if (_strip.Signature != _drawnStrip || _drawnStrip == 0) DrawStrip(world);
-            if (_pickerOpen && !_strip.Visible) ClosePicker(); // 전투 단계: 띠와 함께 판도 닫는다
+            if (!_strip.Visible) // 전투 단계: 띠와 함께 판도 닫는다
+            {
+                if (_pickerOpen) ClosePicker();
+                if (_audienceOpen) CloseAudience();
+            }
         }
 
         void DrawStrip(World world)

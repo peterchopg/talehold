@@ -470,6 +470,14 @@ namespace Talehold.Sim.Lord
             return Check(w, new HoldOccasionCommand(def.Id, new[] { who }, option: option.Id, cite: cite));
         }
 
+        /// <summary>
+        /// 지금 who를 그 갈래로 부르면 되풀이 효과(repeatEffects)를 쓰는가 (24.6 되풀이, 화면의 예상 줄). 차려질 때의 판정과 같은 함수를
+        /// 오늘 기준으로 묻는다. 갈래에 되풀이 창이 없으면 거짓. 상태를 바꾸지 않는다.
+        /// </summary>
+        public static bool WouldRepeat(World w, OccasionDef def, OccasionOptionDef option, CharacterId who) =>
+            w?.Occasions != null && def != null && option != null && option.RepeatWindowDays > 0
+            && Events.OccasionStorylets.Repeated(w, def, option, null, who);
+
         static bool Contains(IReadOnlyList<CharacterId> list, CharacterId id)
         {
             for (int i = 0; i < list.Count; i++) if (list[i] == id) return true;

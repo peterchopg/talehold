@@ -295,7 +295,7 @@
     "noticeSeconds": 4,
     "materialLow": 25,
     "noticeSubTypes": ["FacilityBuilt", "FacilityMoved"],
-    "lord": { "pickerColumns": 8, "occasion": "dinner", "doneClearHour": 6 }
+    "lord": { "pickerColumns": 8, "occasion": "dinner", "summon": "audience", "citeRows": 4, "doneClearHour": 6 }
   },
   "portraits": {
     "angerHours": 6,
@@ -323,7 +323,8 @@
     "maxItems": 30,
     "highlightImportance": 3,
     "groupMinutes": 60,
-    "ungrouped": ["Storylet", "Battle", "Death", "Hero"]
+    "ungrouped": ["Storylet", "Battle", "Death", "Hero"],
+    "ungroupedSubTypes": ["ConcernHeard"]
   },
   "bubbles": {
     "maxVisible": 4,

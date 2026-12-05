@@ -110,6 +110,8 @@ namespace Talehold.Data
         public int GroupMinutes { get; set; } = 60;
         /// <summary>묶지 않는 사실 종류(LogType 이름): 한 줄 한 줄이 장면인 것 (17.14).</summary>
         public System.Collections.Generic.List<string> Ungrouped { get; set; } = new System.Collections.Generic.List<string>();
+        /// <summary>묶지 않는 사실 세부 종류(SubType): 같은 문구 키라도 줄마다 내용이 다른 것 (부름의 근심 ConcernHeard, 24.6).</summary>
+        public System.Collections.Generic.List<string> UngroupedSubTypes { get; set; } = new System.Collections.Generic.List<string>();
     }
 
     /// <summary>시작 화면 시간 (22.11): 타이틀·오프닝 한 장·프롤로그 주민 소개(초).</summary>

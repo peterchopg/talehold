@@ -19,7 +19,9 @@ namespace Talehold.View.Ui
     public sealed partial class GameHud
     {
         // WhyH: 지금 칸 아래 이유 한 줄(두 줄까지)의 자리. 문장이 없어도 자리를 잡아 아래 칸이 오르내리지 않는다 (07 7.3)
-        const float CardW = 400f, CardTop = 66f, WhyH = 40f, CardH = 436f + WhyH;
+        // SummonH: 행동 줄 위의 [부르기]와 그 아래 한 줄(07 7.17 부름). 부를 종류가 없으면 접는다
+        const float CardW = 400f, CardTop = 66f, WhyH = 40f, SummonH = 68f, CardH = 436f + WhyH + SummonH;
+        const float SummonW = 170f, SummonButtonH = 34f, SummonLineH = 20f, SummonBottom = 80f;
 
         RectTransform _eCard, _eConcern, _eRelRow;
         Image _ePortrait, _eNowIcon;
@@ -30,6 +32,10 @@ namespace Talehold.View.Ui
         readonly List<(RectTransform root, Image ring, Image face, Text label)> _eRels = new List<(RectTransform, Image, Image, Text)>();
         readonly List<CharacterId> _eRelIds = new List<CharacterId>();
         Button _eFollow;
+        RectTransform _eSummonRow;
+        Button _eSummon;
+        Image _eSummonFace;
+        Text _eSummonLabel, _eSummonLine;
 
         void BuildEstateCard(RectTransform root)
         {
@@ -131,6 +137,19 @@ namespace Talehold.View.Ui
                 if (i == 0) { b.GetComponent<Image>().color = UiTheme.Navy; label.color = UiTheme.BarInk; }
                 if (i == 1) { _eFollow = b; _eFollowLabel = label; }
             }
+            // [부르기] (07 7.17 부름): 띠의 [식탁]과 같은 모양. 누를 수 있으면 금색 바탕, 막혔으면 아래에 까닭 한 줄(붉게)
+            _eSummonRow = UiKit.Rect("Summon", inner);
+            _eSummonRow.Place(new Vector2(0.5f, 0), new Vector2(0, SummonBottom), new Vector2(CardW - 40, SummonButtonH + 4 + SummonLineH));
+            _eSummon = UiKit.Button(_eSummonRow, "Summon", SummonSelected, out _eSummonLabel, 18);
+            _eSummon.GetComponent<RectTransform>().Place(new Vector2(0.5f, 1), Vector2.zero, new Vector2(SummonW, SummonButtonH));
+            _eSummonFace = _eSummon.GetComponent<Image>();
+            _eSummonLabel.text = s.Get("hud.lord.summon");
+            _eSummonLabel.font = UiTheme.TitleFont;
+            _eSummonLabel.color = UiTheme.Ink; // 막힌 단추도 글자는 읽힌다
+            HudTip.On(_eSummon.targetGraphic, () => s.Get("hud.lord.summon.tip"));
+            _eSummonLine = UiKit.Text(_eSummonRow, "Line", 14, UiTheme.Bad, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _eSummonLine.rectTransform.Place(new Vector2(0.5f, 0), Vector2.zero, new Vector2(CardW - 40, SummonLineH));
+
             _eFoot = UiKit.Text(inner, "Foot", 13, UiTheme.InkMuted, TextAnchor.MiddleCenter);
             _eFoot.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(CardW - 40, 22));
             HudTip.On(_eFoot, NeedsTip);
@@ -144,6 +163,13 @@ namespace Talehold.View.Ui
             if (index == 0) _info.Show(id);
             else if (index == 1) OnToggleFollow?.Invoke(id);
             else _jobs.Toggle();
+        }
+
+        /// <summary>[부르기]: 고른 주민의 부름 판을 연다 (07 7.17). 판정은 판이 Sim 질의로 한다.</summary>
+        void SummonSelected()
+        {
+            if (!_markers.Selected.HasValue || _lord == null) return;
+            _lord.OpenAudience(_markers.Selected.Value);
         }
 
         void RefreshEstateCard(World world)
@@ -228,6 +254,19 @@ namespace Talehold.View.Ui
             float lowValue = hud.NeedLow;
             foreach (var (label, value) in card.Needs) if (value < lowValue) { lowValue = value; low = label; }
             _eFoot.text = s.Get("hud.card.wallet", c.Wallet.Balance.ToString()) + "  ·  " + (low != null ? s.Get("hud.card.need_low", low) : s.Get("hud.card.needs_ok"));
+
+            // [부르기]: 막혔으면 까닭(붉게), 눌리면 안내(보조 글자). 부를 종류가 없거나 전투 단계면 칸을 접는다
+            var summon = _lord == null ? default : Lord.AudiencePanelModel.Button(world, _data, id.Value);
+            _eSummonRow.gameObject.SetActive(summon.Visible);
+            if (summon.Visible)
+            {
+                _eSummon.interactable = summon.Enabled;
+                _eSummonFace.color = summon.Enabled ? UiTheme.Gold : UiTheme.Parchment;
+                _eSummonLine.text = summon.Line ?? "";
+                _eSummonLine.color = summon.Enabled ? UiTheme.InkMuted : UiTheme.Bad;
+                _eSummonLine.fontStyle = summon.Enabled ? FontStyle.Normal : FontStyle.Bold;
+            }
+            else shift += SummonH;
 
             _eCard.sizeDelta = new Vector2(CardW, CardH - shift);
         }
