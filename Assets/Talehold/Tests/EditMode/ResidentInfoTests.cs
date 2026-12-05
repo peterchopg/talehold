@@ -110,6 +110,7 @@ namespace Talehold.Tests
             var seen = new HashSet<string>();
             var kinds = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
             var unknownWhy = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+            var situations = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
             int sentences = 0;
             void Count(SortedDictionary<string, int> table, string key) { table.TryGetValue(key, out int n); table[key] = n + 1; }
             // 중립 문장이 나온 갈래 (WhySentence.Matches의 차례대로)
@@ -134,6 +135,7 @@ namespace Talehold.Tests
                 var info = ResidentInfo.Build(world, _data, c.Id);
                 var why = info.Why;
                 Count(kinds, why.Kind.ToString());
+                if (why.Kind == WhyKind.Situation) Count(situations, why.Situation);
                 string cause = why.Kind == WhyKind.Unknown ? UnknownCause(world, c) : null;
                 if (cause != null) Count(unknownWhy, cause);
                 if (why.Text == null) return;
@@ -157,6 +159,7 @@ namespace Talehold.Tests
                   .Append("\t2위=").Append(t?.RunnerUp == null ? "-" : t.RunnerUp.ActionId + " 차 " + (t.Chosen.Score - t.RunnerUp.Score).ToString("0.0", inv))
                   .Append("\t직무 후보=").Append(t?.BestCompliant == null ? "-" : t.BestCompliant.ActionId + " [" + F(t.BestCompliant.Factors) + "]")
                   .Append(cause == null ? "" : "\t중립 갈래=" + cause + " (기록 행동 " + (t?.Chosen.ActionId ?? "-") + ")")
+                  .Append(why.Situation == null ? "" : "\t상황 갈래=" + why.Situation)
                   .Append('\n');
             }
 
@@ -207,6 +210,8 @@ namespace Talehold.Tests
             string Table(SortedDictionary<string, int> table) => string.Join(" · ", table.Select(kv => kv.Key + " " + kv.Value));
             int seenAll = kinds.Values.Sum();
             kinds.TryGetValue(nameof(WhyKind.Unknown), out int unknownCount);
+            kinds.TryGetValue(nameof(WhyKind.Situation), out int situationCount);
+            string Pct(int n) => seenAll > 0 ? (100.0 * n / seenAll).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "0";
             // 표본에 나오지 않은 생활·붕괴 행동: 문구 키만으로 이은 합성 문장을 끝에 붙인다 (문구 검토용)
             var shown = new HashSet<string>(perAction.Keys.Select(k => k.Contains(":") ? k.Substring(k.IndexOf(':') + 1) : k));
             var missing = _data.Actions.Where(a => (a.Category == Talehold.Data.ActionCategories.Life || a.Category == Talehold.Data.ActionCategories.Breakdown)
@@ -236,10 +241,11 @@ namespace Talehold.Tests
                          .Append("\t쓴 요인=").Append(label ?? "").Append("\t대상={0}=브론, 장소={1}=").Append(place).Append('\n');
                 }
             }
-            var head = "# 이유 문장 표본 (12.10). 열: 표본\t날·시각\t주민\t지금 행동\t문장 종류\t가는 중/하는 중\t문장\t쓴 요인\t모든 요인\t2위 행동과 차\t직무 후보(태업)\t중립 갈래\n"
+            var head = "# 이유 문장 표본 (12.10). 열: 표본\t날·시각\t주민\t지금 행동\t문장 종류\t가는 중/하는 중\t문장\t쓴 요인\t모든 요인\t2위 행동과 차\t직무 후보(태업)\t중립 갈래\t상황 갈래\n"
                        + "# 같은 행동·같은 문장은 한 번, 행동(종류)마다 10줄까지. 본 문장 " + sentences + "개.\n"
                        + "# 문장 종류별 수(본 주민·시각 전부 " + seenAll + "번): " + Table(kinds) + "\n"
-                       + "# 중립 문장(Unknown) " + unknownCount + "번 = " + (seenAll > 0 ? (100.0 * unknownCount / seenAll).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "0") + "%. 갈래: " + Table(unknownWhy) + "\n"
+                       + "# 중립 문장(Unknown) " + unknownCount + "번 = " + Pct(unknownCount) + "%. 갈래: " + Table(unknownWhy) + "\n"
+                       + "# 상황 문장(Situation) " + situationCount + "번 = " + Pct(situationCount) + "%. 갈래: " + Table(situations) + "\n"
                        + "# 표본에 나오지 않은 행동(" + missing.Count + "개, 끝에 합성 문장): " + string.Join(" ", missing.Select(a => a.Id)) + "\n";
             File.WriteAllText(dump, head + sb + synth, new System.Text.UTF8Encoding(false));
         }

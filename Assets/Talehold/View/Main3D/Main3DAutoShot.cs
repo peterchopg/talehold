@@ -836,6 +836,71 @@ namespace Talehold.View.Main3D
                 Debug.Log("[Main3D] 이유 문장 캡처: " + world.Characters.Get(pick.Value).Name + " · " + boot.Info.Info?.Why?.Text);
                 boot.Info.Close();
             }
+            yield return WhyCardShots(boot);
+        }
+
+        /// <summary>자동 캡처용: 지금 상태로 그 주민의 카드 이유 한 줄(첫 문장)을 만든다. 없으면 null.</summary>
+        static Talehold.View.Info.WhyResult WhyOf(Main3DBootstrap boot, Talehold.Sim.Characters.Character c)
+        {
+            var data = boot.Runner.Data;
+            if (c.Injury == Talehold.Sim.Characters.InjuryLevel.Dying) return null;
+            return Talehold.View.Info.WhySentence.Build(Talehold.View.Info.WhySentence.ContextOf(boot.Runner.World, data, c), data.Strings, Talehold.View.Info.WhyNumbers.From(data));
+        }
+
+        /// <summary>
+        /// 이유 2차 캡처 (07 7.3 카드 이유 한 줄, 12.10 상황 문장): 카드의 짧은 한 줄·두 줄로 감기는 긴 한 줄,
+        /// 말을 받는 중인 주민의 정보창과 카드. 장면이 없으면 그 그림은 건너뛰고 로그만 남긴다.
+        /// </summary>
+        IEnumerator WhyCardShots(Main3DBootstrap boot)
+        {
+            var world = boot.Runner.World;
+            Talehold.Sim.Core.CharacterId? shortest = null, longest = null;
+            int shortLen = int.MaxValue, longLen = -1;
+            foreach (var c in System.Linq.Enumerable.OrderBy(world.Characters.Present(), x => x.Id.Value))
+            {
+                string line = Talehold.View.Ui.ResidentCard.WhyLine(WhyOf(boot, c));
+                if (line == null) continue;
+                if (line.Length < shortLen) { shortLen = line.Length; shortest = c.Id; }
+                if (line.Length > longLen) { longLen = line.Length; longest = c.Id; }
+            }
+            foreach (var (id, name) in new[] { (shortest, "why_card_short"), (longest, "why_card_long") })
+            {
+                if (!id.HasValue) continue;
+                boot.SelectForShot(id);
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot(name);
+                Debug.Log("[Main3D] 카드 이유 캡처 " + name + ": " + world.Characters.Get(id.Value).Name + " · "
+                          + Talehold.View.Ui.ResidentCard.WhyLine(WhyOf(boot, world.Characters.Get(id.Value))));
+            }
+            boot.SelectForShot(null);
+
+            // 말을 받는 중인 주민: 반나절까지 한 분씩 돌리며 찾는다
+            Talehold.Sim.Core.CharacterId? listener = null;
+            for (int k = 0; k < 12 * 60 && !listener.HasValue; k++)
+            {
+                world.Tick();
+                foreach (var c in System.Linq.Enumerable.OrderBy(world.Characters.Present(), x => x.Id.Value))
+                {
+                    if (c.BusyUntilTick <= world.Clock.Tick) continue;
+                    var why = WhyOf(boot, c);
+                    if (why != null && why.Situation == "Listening") { listener = c.Id; break; }
+                }
+            }
+            if (!listener.HasValue)
+            {
+                Debug.Log("[Main3D] 말을 받는 중인 주민을 반나절 안에 찾지 못했다");
+                yield break;
+            }
+            boot.Info.Show(listener.Value, Talehold.View.Info.InfoPanel.Tab.Overview);
+            boot.Info.RevealWhy(false);
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Shot("why_situation_listen");
+            Debug.Log("[Main3D] 상황 문장 캡처: " + world.Characters.Get(listener.Value).Name + " · " + boot.Info.Info?.Why?.Text);
+            boot.Info.Close();
+            boot.SelectForShot(listener);
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("why_situation_card");
+            boot.SelectForShot(null);
         }
     }
 }
