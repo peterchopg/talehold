@@ -26,6 +26,27 @@ namespace Talehold.Sim.Fortress
         /// <summary>이 자리를 쥔 행동. 쥔 사람의 지금 행동이 이것이 아니면 놓는다.</summary>
         internal ActionState Holder { get; set; }
 
+        /// <summary>
+        /// 이 자리를 막은 성주의 자리 (15.3 자리 막기, 24.5). 없으면 null. 막힌 자리는 그 자리의 참석자만 쥘 수 있고,
+        /// Sweep은 풀지 않는다(자리 진행이 Done·Cancelled에서 푼다).
+        /// </summary>
+        public OccasionId? ReservedFor { get; internal set; }
+        /// <summary>막은 자리의 참석자 명단(자리 기록의 명단을 그대로 가리킨다).</summary>
+        internal IReadOnlyList<CharacterId> ReservedGuests { get; set; }
+
+        /// <summary>who가 이 자리를 쥘 수 있는가: 막히지 않았거나 막은 자리의 참석자다. 앉아 있는지는 보지 않는다.</summary>
+        public bool Allows(CharacterId who)
+        {
+            if (!ReservedFor.HasValue) return true;
+            var guests = ReservedGuests;
+            if (guests == null) return false;
+            for (int i = 0; i < guests.Count; i++) if (guests[i] == who) return true;
+            return false;
+        }
+
+        /// <summary>who에게 비어 있는가: 비었거나 who가 쥐었고, who가 쥘 수 있다.</summary>
+        internal bool FreeFor(CharacterId who) => (!Occupant.HasValue || Occupant.Value == who) && Allows(who);
+
         internal Seat(int index, string place, Tile tile, Tile facing, string furniture, IReadOnlyList<string> activities, int furnitureIndex = -1)
         {
             Index = index;
@@ -65,7 +86,12 @@ namespace Talehold.Sim.Fortress
         public List<CharacterId> Rebuild(MapDef map, IReadOnlyList<FurnitureDef> furniture)
         {
             var held = new List<Seat>();
-            foreach (var s in _seats) if (s.Occupant.HasValue) held.Add(s);
+            var blocked = new List<Seat>();
+            foreach (var s in _seats)
+            {
+                if (s.Occupant.HasValue) held.Add(s);
+                if (s.ReservedFor.HasValue) blocked.Add(s);
+            }
             _seats.Clear();
             Build(map, furniture);
             var lost = new List<CharacterId>();
@@ -78,7 +104,75 @@ namespace Talehold.Sim.Fortress
                 same.Occupant = old.Occupant;
                 same.Holder = old.Holder;
             }
+            // 자리 막기 (15.3): 같은 장소·칸·가구의 자리로 옮긴다. 가구 번호가 바뀌었는지는 자리 진행이 보고 다시 고른다(24.4).
+            foreach (var old in blocked)
+                foreach (var s in _seats)
+                    if (!s.ReservedFor.HasValue && s.Place == old.Place && s.Tile == old.Tile && s.Furniture == old.Furniture)
+                    {
+                        s.ReservedFor = old.ReservedFor;
+                        s.ReservedGuests = old.ReservedGuests;
+                        break;
+                    }
             return lost;
+        }
+
+        /// <summary>그 가구(맵 가구 번호)의 자리를 모두 그 자리 몫으로 막는다 (15.3 자리 막기). 앉아 있는 사람은 내쫓지 않는다.</summary>
+        internal void Block(int furnitureIndex, OccasionId occasion, IReadOnlyList<CharacterId> guests)
+        {
+            foreach (var s in _seats)
+                if (s.FurnitureIndex == furnitureIndex) { s.ReservedFor = occasion; s.ReservedGuests = guests; }
+        }
+
+        /// <summary>그 자리가 막은 자리를 모두 푼다. 쥔 사람은 그대로 둔다.</summary>
+        internal void Unblock(OccasionId occasion)
+        {
+            foreach (var s in _seats)
+                if (s.ReservedFor == occasion) { s.ReservedFor = null; s.ReservedGuests = null; }
+        }
+
+        /// <summary>그 자리가 막은 자리 수.</summary>
+        public int BlockedBy(OccasionId occasion)
+        {
+            int n = 0;
+            foreach (var s in _seats) if (s.ReservedFor == occasion) n++;
+            return n;
+        }
+
+        /// <summary>
+        /// 그 자리가 막은 자리 가운데 who가 쥘 수 있는 자리: who가 이미 쥔 자리가 먼저, 아니면 빈 자리(번호 순). 없으면 null.
+        /// people이 있으면 빈 자리 가운데 who가 아닌 사람이 서 있지 않은 자리를 먼저 고른다(쉬는 사람이 선 칸에는 닿지 못한다, 24.4).
+        /// 매 틱 경로라 칸 집합을 만들지 않고 사람을 순회한다(08 8.11).
+        /// </summary>
+        internal Seat BlockedSeatFor(OccasionId occasion, CharacterId who, IReadOnlyList<Character> people = null)
+        {
+            Seat free = null, clear = null;
+            foreach (var s in _seats)
+            {
+                if (s.ReservedFor != occasion || !s.Allows(who)) continue;
+                if (s.Occupant == who) return s;
+                if (s.Occupant.HasValue) continue;
+                if (free == null) free = s;
+                if (clear == null && people != null && !SomeoneStands(people, who, s.Tile)) clear = s;
+            }
+            return clear ?? free;
+        }
+
+        static bool SomeoneStands(IReadOnlyList<Character> people, CharacterId who, Tile tile)
+        {
+            for (int i = 0; i < people.Count; i++)
+                if (people[i].Id != who && people[i].Position == tile) return true;
+            return false;
+        }
+
+        /// <summary>그 자리가 막은 자리 가운데 c가 쥘 수 있는 자리(BlockedSeatFor)를 쥔다 (04 S18). 없으면 null.</summary>
+        internal Seat ReserveBlocked(OccasionId occasion, Character c, ActionState holder, IReadOnlyList<Character> people = null)
+        {
+            var seat = BlockedSeatFor(occasion, c.Id, people);
+            if (seat == null) return null;
+            Release(c.Id);
+            seat.Occupant = c.Id;
+            seat.Holder = holder;
+            return seat;
         }
 
         void Build(MapDef map, IReadOnlyList<FurnitureDef> furniture)
@@ -112,7 +206,7 @@ namespace Talehold.Sim.Fortress
         internal bool AnyFreeWorkpoint(World world, string place, string activity, Character c)
         {
             foreach (var seat in _seats)
-                if (seat.Serves(place, activity) && (!seat.Occupant.HasValue || seat.Occupant.Value == c.Id) &&
+                if (seat.Serves(place, activity) && seat.FreeFor(c.Id) &&
                     !c.Move.RetryLater(seat.Tile, world.Clock.Tick) && !LifeActionSystem.WorkpointClaimed(world, seat.Tile, c.Id)) return true;
             return false;
         }
@@ -120,7 +214,7 @@ namespace Talehold.Sim.Fortress
         public bool AnyFree(string place, string activity, CharacterId who)
         {
             foreach (var s in _seats)
-                if (s.Serves(place, activity) && (!s.Occupant.HasValue || s.Occupant.Value == who)) return true;
+                if (s.Serves(place, activity) && s.FreeFor(who)) return true;
             return false;
         }
 
@@ -188,7 +282,7 @@ namespace Talehold.Sim.Fortress
             List<ScoreFactor> bestFactors = null;
             foreach (var s in _seats)
             {
-                if (!s.Serves(place, activity) || s.Occupant.HasValue && s.Occupant.Value != c.Id) continue;
+                if (!s.Serves(place, activity) || !s.FreeFor(c.Id)) continue;
                 if (LifeActionSystem.NeedsWorkpoint(holder?.Def.Exec) && (c.Move.RetryLater(s.Tile, world.Clock.Tick) || LifeActionSystem.WorkpointClaimed(world, s.Tile, c.Id))) continue;
                 float steps;
                 if (field != null && grid != null && grid.InBounds(s.Tile))
@@ -290,7 +384,7 @@ namespace Talehold.Sim.Fortress
         public Seat FreeOn(int furnitureIndex, string place, string activity, CharacterId who)
         {
             foreach (var s in _seats)
-                if (s.FurnitureIndex == furnitureIndex && s.Serves(place, activity) && (!s.Occupant.HasValue || s.Occupant.Value == who)) return s;
+                if (s.FurnitureIndex == furnitureIndex && s.Serves(place, activity) && s.FreeFor(who)) return s;
             return null;
         }
 
@@ -309,7 +403,7 @@ namespace Talehold.Sim.Fortress
         {
             foreach (var seat in _seats)
             {
-                if (seat.Tile != tile || !seat.Serves(place, activity) || seat.Occupant.HasValue) continue;
+                if (seat.Tile != tile || !seat.Serves(place, activity) || seat.Occupant.HasValue || !seat.Allows(c.Id)) continue;
                 seat.Occupant = c.Id;
                 seat.Holder = holder;
                 return true;
@@ -324,7 +418,7 @@ namespace Talehold.Sim.Fortress
             int bestDist = int.MaxValue;
             foreach (var s in _seats)
             {
-                if (!s.Serves(place, activity) || s.Occupant.HasValue && s.Occupant.Value != c.Id) continue;
+                if (!s.Serves(place, activity) || !s.FreeFor(c.Id)) continue;
                 int d = Math.Abs(s.Tile.X - c.Position.X) + Math.Abs(s.Tile.Y - c.Position.Y);
                 if (d < bestDist) { best = s; bestDist = d; }
             }

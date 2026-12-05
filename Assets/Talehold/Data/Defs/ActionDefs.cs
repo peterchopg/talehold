@@ -82,6 +82,11 @@ namespace Talehold.Data
         public const string Workplace = "workplace";
         /// <summary>행동 대상(동기의 대상)의 직무 작업장. 없으면 제자리 (L15 추모: 고인이 일하던 곳).</summary>
         public const string SubjectWorkplace = "subjectWorkplace";
+        /// <summary>
+        /// 그 사람이 참석자인 Gathering·Held 성주의 자리의 장소 시설 (24.4, 04 S18). 자리는 자리 진행이 막힌 자리에서 쥐어 준다.
+        /// 끝도 자리 진행이 정하므로 restore를 쓸 수 있다.
+        /// </summary>
+        public const string Occasion = "occasion";
     }
 
     /// <summary>Sim의 Activity 열거형 이름과 같다(테스트가 일치를 확인한다).</summary>
@@ -124,6 +129,11 @@ namespace Talehold.Data
         public bool BuyInput { get; set; }
         /// <summary>쓸 식사 방법이 날식량이고 이 장소에 이 활동의 빈 자리가 있으면 place 대신 그곳에서 먹는다 (13.6 장보기 단계 15).</summary>
         public string RawMealPlace { get; set; }
+        /// <summary>
+        /// 끝날 때 이 식사 방법(economy.json mealMethods의 method)과 같은 질로 센다: 그 방법의 기분 요인을 붙인다.
+        /// 재고·지갑은 쓰지 않는다(성주의 식탁 S18, 13.7·24.5).
+        /// </summary>
+        public string MealAs { get; set; }
     }
 
     public static class ExecConsumes

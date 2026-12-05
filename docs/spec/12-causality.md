@@ -90,7 +90,7 @@ struct SourceRef {
 - `TextArgs`는 문자열 배열로 둔다(저장·해시가 결정론적이도록). 문장은 07 7.12의 텍스트 키로 만든다.
 - 사실이 기록되면 `FactRecorded` 이벤트를 낸다. 틱 11단계에서 View로 한꺼번에 나간다(08 8.4).
 - 임시 사실 정리는 매일 00:00, 그리고 임시 사실 수가 한도를 넘을 때 한다. 보관 한도·원인 규칙 수치·장부 크기는 `balance.json`의 `log` 블록.
-- 성주의 손잡이 사실(24.12): `Command`/`HoldOccasion`(자리를 엶, 중요도 3), `Outcome`/`OccasionCancelled`(자리를 접음, 2), `Outcome`/`AttentionRefilled`(06:00에 짬이 참, 1. 찬 양이 있을 때만 남기고 피드에 띄우지 않는다). 2026-12-05 단계 1a.
+- 성주의 손잡이 사실(24.12): `Command`/`HoldOccasion`(자리를 엶, 중요도 3), `Outcome`/`OccasionCancelled`(자리를 접음, 2), `Outcome`/`AttentionRefilled`(06:00에 짬이 참, 1. 찬 양이 있을 때만 남기고 피드에 띄우지 않는다). 2026-12-05 단계 1a. `Outcome`/`OccasionHeld`(자리가 차려짐, `balance.json` `lord.heldImportance` 3, 관련 = 참석자, 원인 = 명령 사실 `Command`). 2026-12-05 단계 1b.
 
 ## 12.4 원인 링크의 네 종류
 
@@ -237,6 +237,7 @@ TopContributors(ledger, n, sign):
 | 같은 분대 (상비 분대 훈련·전투·여파) | 가장 최근의 `SaveDeployment`/`ConfirmDeployment` 명령 사실 (06 6.5) |
 | 선술집·식당 등 공용 시설 | 그 시설을 연 사실(완공·정책). 없으면 붙이지 않는다 |
 | 스토리렛 장면 | 그 사건 사실 (경로 E) |
+| 성주의 식탁 (차려진 자리의 손님 쌍, 05 5.3) | 그 자리의 `OccasionHeld` 사실. 종류는 `Trigger`(24.5 식탁의 대화). 조건의 출처(05 5.3)와 함께 단다. 구현 2026-12-05(24.18 단계 1b). 결정(PM 2026-12-05, 사용자 승인 전) |
 | 동기가 이끈 행동 (찾아가기 등, 04 4.15) | 그 동기를 만든 사실 (Motive) |
 
 - 붙일 원인이 여럿이면 위 표의 순서로 하나만 붙인다(12.8 최대 개수 보호).

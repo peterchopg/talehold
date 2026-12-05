@@ -89,6 +89,11 @@ namespace Talehold.Data
         public float CooldownHours { get; set; }
         /// <summary>false면 직접 고르지 않는다(주먹다짐: 악화로만).</summary>
         public bool Selectable { get; set; } = true;
+        /// <summary>
+        /// true면 차려진 자리의 손님 쌍 판정(24.5 식탁의 대화, InteractAtOccasion)에서만 후보다. L7 추첨·찾아가기에서는 후보가 아니다.
+        /// Selectable과 다른 필드다: 둘 다 켠 정의(occasionOnly + selectable false)는 검증기 오류.
+        /// </summary>
+        public bool OccasionOnly { get; set; }
         /// <summary>시도자·대상의 동작 (09 9.18.3). View만 읽는다.</summary>
         public string Motion { get; set; }
         public string TargetMotion { get; set; }

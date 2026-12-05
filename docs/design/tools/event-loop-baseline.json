@@ -129,6 +129,11 @@
   },
   {
    "kind": "수치만 바꾸는 사건",
+   "target": "table_talk",
+   "reason": "밥상 이야기: need.social, relation.affinity, relation.trust"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
    "target": "victory_toast",
    "reason": "승리의 잔: mood, moodFactor.(사건), relation.trust"
   },
