@@ -100,6 +100,7 @@ namespace Talehold.Sim.Lord
             for (int i = 0; i < all.Count; i++)
             {
                 var r = all[i];
+                if (r.Open) RecallOutside(w, r);
                 if (r.Status == OccasionStatus.Booked)
                 {
                     var booked = w.Occasions.Def(r.Kind);
@@ -111,6 +112,27 @@ namespace Talehold.Sim.Lord
                 if (def == null) continue;
                 if (r.Status == OccasionStatus.Gathering) StepGathering(w, def, r);
                 if (r.Status == OccasionStatus.Held) StepHeld(w, def, r); // 차려진 틱에 첫 대화 (24.5 때)
+            }
+        }
+
+        /// <summary>
+        /// 성 밖의 손님 (24.4): 평소 채집 길에 나간 참석자는 모이기까지 남은 분이 돌아오는 시간 + gather.returnMarginMinutes 이하가 되면
+        /// 불러들인다(참석자 CharacterId 순). 성주가 맡긴 성 밖 일은 건드리지 않는다.
+        /// </summary>
+        static void RecallOutside(World w, OccasionRecord r)
+        {
+            if (w.Outdoor == null) return;
+            var def = w.Occasions.Def(r.Kind);
+            if (def?.Gather == null) return;
+            long left = Occasions.MinutesUntilGather(w, def, r);
+            var guests = r.Participants;
+            for (int k = 0; k < guests.Count; k++)
+            {
+                var c = w.Characters.Get(guests[k]);
+                if (c == null || w.Outdoor.WorkOf(c.Id) == null) continue;
+                int back = Occasions.ReturnMinutes(w, c);
+                if (back < 0 || left > back + def.Gather.ReturnMarginMinutes) continue;
+                w.Outdoor.Recall(w, c, r.CommandFact);
             }
         }
 

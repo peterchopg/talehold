@@ -122,6 +122,12 @@ namespace Talehold.Sim.Lord
 
         internal void SetHostileLabels(IReadOnlyList<string> labels) => HostileLabels = labels ?? System.Array.Empty<string>();
 
+        /// <summary>생활 걸음 속도(타일/분) = WalkBase + 민첩 × WalkPerAgi (balance.json movement). 성 밖 손님의 돌아오는 시간(24.4)에 쓴다.</summary>
+        public float WalkBase { get; private set; }
+        public float WalkPerAgi { get; private set; }
+
+        internal void SetWalk(float lifeSpeedBase, float lifeSpeedPerAgi) { WalkBase = lifeSpeedBase; WalkPerAgi = lifeSpeedPerAgi; }
+
         public OccasionRecord Find(OccasionId id)
         {
             foreach (var r in _all) if (r.Id == id) return r;

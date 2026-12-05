@@ -432,6 +432,31 @@ namespace Talehold.Tests
             Assert.AreEqual(2, r.Participants.Count, "늦은 손님도 왔다");
         }
 
+        /// <summary>
+        /// 위급 욕구로는 끊기지 않는다 (24.4, 04 4.2): 자리로 걷거나 기다리는 손님의 배고픔이 위급 아래로 떨어져도
+        /// 자리 행동을 놓고 다른 데로 먹으러 가지 않는다. 실제 데이터 진단(2026-12-05)에서 손님이 빠진 주된 까닭이었다.
+        /// </summary>
+        [Test]
+        public void Dinner_GuestNeedTurnsCritical_StaysInScene()
+        {
+            var data = DinnerData();
+            var w = DinnerWorld(data, people: 2, decisions: true);
+            var r = Open(w, 1, 2);
+            var walking = C(w, 1);
+            var late = C(w, 2);
+            RunTo(w, At(1, 18) - 1);
+            late.BusyUntilTick = At(1, 18, 40); // 차려지지 않게 잡아 둔다
+            RunTo(w, At(1, 18) + 1);
+            var scene = walking.Action;
+            Assert.AreEqual("S18_SceneDine", scene.Def.Id);
+            SetNeed(walking, NeedIds.Hunger, data.Balance.State.CriticalNeedBelow - 1f); // 위급 아래로 새로 떨어진다
+            RunTo(w, At(1, 18, 30));
+            Assert.AreSame(scene, walking.Action, "자리 행동을 놓지 않는다");
+            Assert.IsTrue(r.Participants.Contains(walking.Id), "명단에서 빠지지 않는다");
+            RunUntil(w, () => r.Status == Talehold.Sim.Lord.OccasionStatus.Held);
+            Assert.IsTrue(r.AtTable.Contains(walking.Id));
+        }
+
         [Test]
         public void Dinner_Held_FactCausedByCommand()
         {
