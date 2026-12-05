@@ -289,6 +289,28 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void MealCompany_ReservedSeatGuests_NoMealTalk()
+        {
+            // 성주의 식탁(막힌 자리)에 앉은 손님 쌍은 함께 먹는 자리 판정을 받지 않는다: 식탁의 대화가 대신한다 (24.5, 05 5.4).
+            WithChances(1f, 0f, () =>
+            {
+                var s = Make(4);
+                var p = s.People;
+                Sit(s, p[0], TableA[0]);                                     // 막기 전에 앉아 있던 사람(내쫓지 않는다)
+                s.World.Map.Seats.Block(0, new OccasionId(1), new[] { p[0].Id, p[1].Id, p[2].Id });
+                Sit(s, p[1], TableA[1]);
+                Sit(s, p[2], TableA[2]);
+                Assert.AreEqual(0, Facts(s.World, MealTalk).Count, "막힌 자리에서는 판정이 없다");
+                Assert.AreEqual(0, Facts(s.World, InteractionIds.Friction).Count);
+
+                // 비교: 다른 식탁(막히지 않음)에서는 그대로 돈다.
+                Sit(s, p[3], TableB[0]);
+                Sit(s, p[0], TableB[1]);
+                Assert.AreEqual(1, Facts(s.World, MealTalk).Count, "막히지 않은 식탁은 그대로");
+            });
+        }
+
+        [Test]
         public void MealCompany_MealTalk_NotInL7Draw()
         {
             var s = Make(2);

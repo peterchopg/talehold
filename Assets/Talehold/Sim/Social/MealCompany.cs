@@ -34,14 +34,16 @@ namespace Talehold.Sim.Social
 
         /// <summary>
         /// c가 seat에서 방금 수행을 시작했다. 먹는 중이고 그 가구에 먹고 있는 다른 사람이 있으면 쌍마다 판정한다.
+        /// 막힌 자리(성주의 식탁, Seat.ReservedFor)에 앉은 사람은 판정하지 않는다: 식탁의 대화(24.5)가 대신한다.
+        /// 결정(PM 2026-12-05, 사용자 승인 전).
         /// </summary>
         public void OnSeated(World world, Character c, Seat seat)
         {
-            if (_talk == null || seat == null || seat.FurnitureIndex < 0 || world.Map == null || !Eating(c, seat)) return;
+            if (_talk == null || seat == null || seat.FurnitureIndex < 0 || world.Map == null || seat.ReservedFor.HasValue || !Eating(c, seat)) return;
             _others.Clear();
             foreach (var s in world.Map.Seats.All)
             {
-                if (s == seat || s.FurnitureIndex != seat.FurnitureIndex || !s.Occupant.HasValue) continue;
+                if (s == seat || s.FurnitureIndex != seat.FurnitureIndex || !s.Occupant.HasValue || s.ReservedFor.HasValue) continue;
                 var o = world.Characters.Get(s.Occupant.Value);
                 if (o != null && o != c && Eating(o, s)) _others.Add(o);
             }
