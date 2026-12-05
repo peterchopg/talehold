@@ -107,13 +107,15 @@ VALUE = {v: STR.get("value." + v, v) for v in ["honor", "survival", "bond", "ord
 STAT = {"str": "근력", "agi": "민첩", "dex": "손재주", "int": "지능", "wil": "의지", "cha": "매력"}
 LABEL = {l["id"]: STR.get("relation.label." + l["id"], l["id"]) for l in B["relations"]["labels"]}
 AXIS = {"affinity": "호감", "trust": "신뢰", "respect": "존경"}
+OCC = {o["id"]: STR.get(o.get("labelKey", ""), o["id"]) for o in as_list(load("occasions.json"))}  # 성주의 자리 (24.4)
 FAC = {"training_ground": "훈련장", "quarters": "숙소", "tavern": "선술집", "shrine": "사당", "infirmary": "의무실",
        "canteen": "식당", "farm": "밭", "smithy": "대장간", "market": "시장", "keep": "성채", "workplace": "작업장"}
 ROLE = {"self": "나", "target": "상대", "host": "주인", "guest": "손님", "elder": "원로", "mourner": "애도하는 사람",
         "proposer": "제안한 사람", "hero": "영웅 후보", "sufferer": "꿈꾸는 사람", "troubled": "고민하는 사람",
         "listener": "들어주는 사람", "accuser": "따지는 사람", "accused": "지목된 사람", "worker": "일꾼",
         "worrier": "걱정하는 사람", "giver": "건네는 사람", "receiver": "받는 사람", "insulter": "모욕한 사람",
-        "victim": "모욕당한 사람", "brawler": "싸운 사람", "ally": "동료", "speaker": "말하는 사람"}
+        "victim": "모욕당한 사람", "brawler": "싸운 사람", "ally": "동료", "speaker": "말하는 사람",
+        "overlooked": "불리지 않은 사람", "aggrieved": "앙금 가진 쪽", "first": "먼저", "second": "상대"}
 COUNT = {"talkable": "말 걸 수 있는 사람 수", "needsHelp": f"{B['ai']['targets']['helpRadius']}칸 안 도움이 필요한 사람 수",
          "patients": "치료받을 사람 수", "healers": "나 말고 치료할 수 있는 사람 수",
          "residentsNear": "가까이에 있는 사람 수", "enemiesInReach": "닿는 적 수",
@@ -124,7 +126,8 @@ PROP = {"stress": "스트레스", "mood": "기분", "loyalty": "충성", "fatigu
         "fame": "명성", "hero": "영웅", "capable": "역량 조건", "momentDays": "영웅의 순간 뒤 일수", "field": "대표 분야",
         "zone": "배치 구역", "abilityReady": "능력 준비됨", "moveOrder": "이동 명령", "race": "종족", "age": "나이대",
         "cha": "매력", "danger": "위험", "inSight": "보임", "hpRatio": "체력 비율",
-        "stallOwner": "오늘 좌판 주인(시장에 가장 많이 맡긴 생산자)", "needsInput": "가공 재료가 필요함"}
+        "stallOwner": "오늘 좌판 주인(시장에 가장 많이 맡긴 생산자)", "needsInput": "가공 재료가 필요함",
+        "recognition": "인정 욕구"}
 
 # ---------------------------------------------------------------- 상태 목록
 
@@ -175,6 +178,8 @@ for m in MEMORIES:
     st("memory." + m["id"], "기억", m["name"], f"감정 {m['emotion']:+d}, 강도 {m['strength']}", screen="정보창 기억")
 st("fame", "명성", "명성", f"0~ (알려짐 {B['fame']['known']}·이름남 {B['fame']['renowned']})", screen="정보창")
 st("hero", "명성", "영웅 칭호", "있음/없음", screen="정보창")
+st("occasion.attended", "성주", "성주의 자리에 앉은 기록", "자리 기록(종류·날·명단, 24.4)", screen="손님 고르기")
+st("occasion.now", "성주", "지금 자리의 값", "종류·갈래·앉은 사람 수·술 (24.11)", screen="—")
 st("fortress.food", "요새", "요새 식량", "개", screen="상단 바")
 st("fortress.material", "요새", "요새 자재", "개", screen="상단 바")
 st("fortress.silver", "요새", "금고 은화", "은화", screen="상단 바")
@@ -246,7 +251,11 @@ SUBS = [
     (r"canEat\(\w+\)", lambda m: "먹을 방법 있음"),
     (r"price\('(\w+)'\)", lambda m: {"drink": "술값", "meal": "밥값"}.get(m[1], m[1] + " 값")),
     (r"count\('(\w+)'(?:\s*,\s*(\d+))?\)", lambda m: COUNT.get(m[1], m[1]).replace("가까이에", f"{m[2]}칸 안에" if m[2] else "가까이에")),
+    (r"daysSinceBetween\(\s*(\w+)\s*,\s*(\w+)\s*,\s*'(\w+)'\s*\)", lambda m: f"{R(m[1])}·{R(m[2])}의 '{m[3]}' 뒤 일수"),
     (r"daysSince\('(\w+)'\)", lambda m: f"'{m[1]}' 뒤 일수"),
+    (r"othersAttended\(\s*(\w+)\s*,\s*'(\w+)'\s*,\s*([\d.]+)\s*\)", lambda m: f"최근 {m[3]}일 {R(m[1])} 말고 {OCC.get(m[2], m[2])}에 앉은 사람 수"),
+    (r"attended\(\s*(\w+)\s*,\s*'(\w+)'\s*,\s*([\d.]+)\s*(?:,\s*'(\w+)'\s*)?\)", lambda m: f"최근 {m[3]}일 {R(m[1])}이 {OCC.get(m[2], m[2])}" + (f"({m[4]})" if m[4] else "") + "에 앉은 횟수"),
+    (r"\boccasion\.(kind|option|size|drink)\b", lambda m: {"kind": "자리 종류", "option": "자리 갈래", "size": "앉은 사람 수", "drink": "술을 올림"}[m[1]]),
     (r"\b(\w+)\.skill\.(\w+)\.interest\b", lambda m: f"{R(m[1])}의 {SKILL.get(m[2], '직무')} 관심"),
     (r"\b(\w+)\.skill\.(\w+)\b", lambda m: f"{R(m[1])}의 {SKILL.get(m[2], '직무')} 기술"),
     (r"\b(\w+)\.need\.(\w+)\b", lambda m: f"{R(m[1])}의 {NEED.get(m[2], m[2])} 욕구"),
@@ -290,7 +299,11 @@ READ_RULES = [
     (r"motive\(\s*\w+\s*,\s*'(\w+)'", lambda m: ["motive." + m[1]]),
     (r"has\(\s*\w+\s*,\s*'(\w+)'", lambda m: ["trait." + m[1]]),
     (r"hoursWorkedNear", lambda m: ["workedNear"]),
+    (r"daysSinceBetween\([^,]+,[^,]+,\s*'(\w+)'\s*\)", lambda m: ["fact." + m[1]]),
     (r"daysSince\('(\w+)'\)", lambda m: ["fact." + m[1]]),
+    (r"\b(?:others)?[aA]ttended\(", lambda m: ["occasion.attended"]),
+    (r"\boccasion\.(kind|option|size|drink)\b", lambda m: ["occasion.now"]),
+    (r"\.recognition\b", lambda m: ["trait." + t["id"] for t in TRAITS if t.get("recognition")]),
     (r"valueGap", lambda m: ["value." + v for v in VALUE]),
     (r"resource\('(\w+)'\)", lambda m: ["fortress." + m[1]]),
     (r"facilityOpen\('(\w+)'\)", lambda m: ["facility." + m[1]]),
@@ -683,7 +696,9 @@ ST_NAME = {"prewave_dread": "전날 밤의 불안", "victory_toast": "승리의 
            "lord_arrival": "영주 부임", "friendship_toast": "우정 축배", "mourning": "애도", "feast_proposal": "잔치 제안",
            "hero_birth": "영웅 탄생", "nightmare": "악몽", "heart_to_heart": "속 얘기", "grudge_flare": "시비",
            "found_calling": "천직 발견", "pantry_worry": "곳간 걱정", "quiet_kindness": "조용한 친절",
-           "insult_brooding": "모욕 곱씹음", "brawl_punishment": "주먹다짐 처벌", "rest_request": "휴식 요청"}
+           "insult_brooding": "모욕 곱씹음", "brawl_punishment": "주먹다짐 처벌", "rest_request": "휴식 요청",
+           "dinner_overlooked": "나는 불리지 않는다", "dinner_overturned_table": "엎어진 식탁",
+           "dinner_drink_peace": "술김의 화해", "dinner_drink_sharp_words": "술 오른 말"}
 STY = B["storyteller"]
 EFF_RULES = [
     (r"relation\(\s*(\w+)\s*,\s*(\w+)\s*\)\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"{R(m[1])}→{R(m[2])} {AXIS[m[3]]} {m[4][0]}{m[5]}", ["relation." + m[3]])),
@@ -694,6 +709,8 @@ EFF_RULES = [
     (r"fortress\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"요새 {m[1]} {m[2][0]}{m[3]}", ["fortress." + m[1]])),
     # 칭호를 주면 코드가 'HeroBorn' 사실을 남긴다(Sim/Characters/Heroes.cs MakeHero).
     (r"makeHero\(\s*(\w+)\s*\)", lambda m: (f"{R(m[1])}에게 영웅 칭호, '영웅 탄생' 사실", ["hero", ensure_fact("HeroBorn")])),
+    # 자리를 뜬다: 자리 행동을 끝내고 명단에는 남는다 (24.4 자리 사건 엔진의 규칙).
+    (r"leaveOccasion\(\s*(\w+)\s*\)", lambda m: (f"{R(m[1])}이 자리를 뜸(먹지 못함)", ["place"])),
     (r"injure\(\s*(\w+)\s*,\s*'(\w+)'\s*\)", lambda m: (f"{R(m[1])} {'경상' if m[2] == 'Light' else '중상'} (원인 = 이 사건)", ["injury", "fact.Injury" + m[2]])),
 ]
 st("moodFactor.(사건)", "기분 요인", "사건이 붙인 기분(이름 없음)", "값·기간", screen="정보창 기분 요인")
@@ -730,6 +747,11 @@ for s in STORYLETS:
              + (f" (웨이브 전날 {STY['eveCategory']} ×{STY['eveMultiplier']})" if s.get("category") == STY["eveCategory"] else "")
              + (f" (결정 사건: 최근 {STY['decisionSoonDays']}일 안 결정 ×{STY['decisionSoonMultiplier']}, {STY['decisionLateDays']}일 없으면 ×{STY['decisionLateMultiplier']})" if s.get("decision") else ""))
         rp |= {"phase", "day"}
+    elif t["type"] == "onOccasion":
+        rg.add(ensure_fact("OccasionHeld", "성주의 자리가 차려짐"))
+        rg.add("occasion.now")
+        trig = f"성주의 {OCC.get(t['occasion'], t['occasion'])} 자리가 차려질 때" + (f" (갈래 {t['option']})" if t.get("option") else "")
+        p = f"자리마다 맞는 자리 사건 가운데 weight {s.get('weight', 1)} 비례로 하나 (이야기꾼 조절 없음)" + (", 바탕 효과를 건너뜀" if s.get("replacesBase") else "")
     elif t["type"] == "onFact":
         fs = trigger_facts(t)
         for f in fs:
@@ -1156,6 +1178,8 @@ COMMANDS = [
     ("Exile", "추방", "계획", ["인구, 친구의 슬픔·불만"], set()),
     ("MerchantTrade", "상인 거래", "계획", ["식량·자재·은화"], {"fortress.food", "fortress.material", "fortress.silver"}),
     ("OrderCraft", "제작 주문", "계획", ["장비"], set()),
+    ("HoldOccasion", "성주의 식탁 (손님 고르기·술)", "있음", ["손님 2~4명이 저녁에 성주의 식탁에 앉음 → 바탕 효과와 자리 사건(24.4·24.5)", "짬·식량(술 갈래면 술)을 냄"],
+     {"occasion.attended", "occasion.now", "fortress.food", "fortress.silver", "fact.OccasionHeld", "fact.(성주 명령)"}),
 ]
 for cid, nm, status, fx, w in COMMANDS:
     ev("CMD:" + cid, nm, "성주 손잡이", "성주", "성주가 언제든", "성주 → 주민·요새", ["단계: 생활(전투 명령은 전투)"], "성주의 선택",
@@ -1778,6 +1802,8 @@ def storylet_requirement(s):
     """스토리렛 하나의 요구(DNF): 계기 사실(fact·facts 가운데 하나) × 배역 필터 × 조건."""
     t = s["trigger"]
     parts = [[frozenset({"fact." + f}) for f in trigger_facts(t)]] if t["type"] == "onFact" else []
+    if t["type"] == "onOccasion":  # 자리 사실이 계기 (24.4)
+        parts = [[frozenset({"fact.OccasionHeld"})]]
     parts += [requirement(r.get("filter")) for r in s.get("roles", [])]
     parts += [requirement(c) for c in s.get("conditions", [])]
     return req_all(*parts)

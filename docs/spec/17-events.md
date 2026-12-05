@@ -95,7 +95,7 @@ Talehold의 재미는 **수많은 상태와 상황이 조건이 되어 사건을
 | `N4` | 성격이 근거를 대신(17.2 N4) | N1에 걸렸는데 `has(...)`를 쓴다. N1과 따로 낸다 |
 | `N2` | 대상의 근거(17.2 N2) | 효과가 첫 배역(행위자)이 아닌 배역 Y에게 부정으로 간다: `relation(Y, X).affinity·trust` 내림, Y에게 감정이 음수인 기억(`memories.json` `emotion` < 0), `injure(Y)`, Y의 스트레스 오름·기분 내림. X는 효과에 적힌 상대(`relation(Y, X)`·`addMemory(Y, 'T', X)`)이고, 없으면 첫 배역이다. X쪽에 Y를 향한 근거가 조건·filter에 없으면 위반: X→Y 호감 ≤ −20, X가 Y에 대해 가진 감정 음수 기억, X가 Y에게 가진 피하는 동기(`motives.json` `targetBias` < 0), `X.job == Y.job`. 호감 조건이 −20보다 느슨하면(예: ≤ −10) "문턱보다 약하다"로 위반. 부정(`!`) 아래의 항은 근거로 치지 않는다. 기억은 맨 항이거나 `== true`로 비교할 때만, 동기는 `> n`·`>= n`(n > 0)으로 비교할 때만 근거다(`memory(...) == false`·`motive(...) <= 0`은 근거가 아니다). `&&`는 한쪽에 근거가 있으면 되고, `||`는 모든 갈래에 근거가 있어야 한다. 효과는 `effects`와 결정 선택지의 효과를 함께 본다. 위반은 (Y, X) 쌍마다 하나다 |
 | `N8` | 쿨다운(17.2 N8) | 정시·onFact·onOccasion 스토리렛에 `cooldownDays` > 0도 `once`도 없다 |
-| `P1` | 성격 어휘(05 5.7 "성격이 들어가야 한다") | 정시·onFact·onOccasion 스토리렛(튜토리얼 제외)의 배역 filter·priority·conditions에 `has`·`memory`·`motive`·`relation`·`label`이 하나도 없다. 가치관을 읽는 스토리렛 어휘는 아직 없다 |
+| `P1` | 성격 어휘(05 5.7 "성격이 들어가야 한다") | 정시·onFact·onOccasion 스토리렛(튜토리얼 제외)의 배역 filter·priority·conditions에 `has`·`memory`·`motive`·`relation`·`label`·`.recognition`이 하나도 없다. `.recognition`은 가진 특성의 필드 합이라 `has`와 같은 성격 어휘로 친다(24.11, 결정(PM 2026-12-05, 사용자 승인 전)). 가치관을 읽는 스토리렛 어휘는 아직 없다 |
 | `V1` | 어휘 가름 | 조건·filter·priority가 아래 표에 없는 어휘를 쓴다. 근거인지 정해지지 않은 어휘를 조용히 통과시키지 않는다 |
 
 **근거 항 표** (N1). 이 가름은 `StoryletLint`의 표 한 곳에만 둔다. 스토리렛 어휘(05 5.7 `DslVocabulary.ForStorylets`)가 늘면 그 표에 한 줄 더한다. 표가 어휘를 다 덮는지는 테스트가 본다.
