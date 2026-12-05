@@ -137,9 +137,10 @@ namespace Talehold.Data
         /// <summary>지표 DinnersToFriend의 낯선 쌍 기준: 두 방향 호감 절댓값이 이것 미만 (08 8.9).</summary>
         public float StrangerAffinity { get; set; } = 10f;
         /// <summary>
-        /// 자리 종류별로 봇이 고르는 갈래 (24.15: 부름은 listen). 없는 종류는 갈래 없이 묻고, optionRequired면 Check가 받는 첫 갈래를 정의 차례로 고른다.
+        /// 자리 종류별로 봇이 묻는 갈래의 차례 (24.15: 부름은 reward → listen). 차례대로 묻고 Check가 받는 첫 갈래를 연다(무작위 없음).
+        /// 없는 종류는 술 갈래 → 갈래 없이 묻는다. 목록이 모두 거절되면 그날은 열지 않는다.
         /// </summary>
-        public Dictionary<string, string> Options { get; set; } = new Dictionary<string, string>();
+        public Dictionary<string, List<string>> Options { get; set; } = new Dictionary<string, List<string>>();
     }
 
     /// <summary>balance.json의 lord 블록 (24.11). 기본값은 명세의 처음 값.</summary>

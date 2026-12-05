@@ -9,7 +9,7 @@
     "options": [ { "id": "drink", "drinkPerGuest": 1, "baseEffects": [] } ] },
   { "id": "audience", "labelKey": "occasion.audience", "participants": [1, 1], "attention": 1, "dailyPerPerson": 1,
     "unavailableCategories": ["breakdown"],
-    "gather": { "when": "now", "place": "keep", "slots": ["work", "free"], "action": "S19_SceneAudience", "timeoutMinutes": 120, "durationMinutes": 45 },
+    "gather": { "when": "now", "place": "keep", "perDay": 3, "slots": ["work", "free"], "action": "S19_SceneAudience", "timeoutMinutes": 120, "durationMinutes": 45 },
     "optionRequired": true,
     "options": [
       { "id": "listen", "repeatWindowDays": 3,

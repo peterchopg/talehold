@@ -315,8 +315,9 @@ namespace Talehold.Sim.Lord
         }
 
         /// <summary>
-        /// 장소를 쓸 수 있는가 (24.4 7번): 시설이 지어져 있고 공사·옮기는 중·파손이 아니다, 막을 가구가 맵에 있다,
-        /// 그날 같은 장소에 잡힌 자리가 perDay보다 적다. 시설 목록에 없는 장소는 시설 상태를 보지 않는다.
+        /// 장소를 쓸 수 있는가 (24.4 7번): 시설이 지어져 있고 공사·옮기는 중·파손이 아니다, 막을 가구가 맵에 있다
+        /// (선 자리는 서는 지점이 있고 같은 장소에 끝나지 않은 자리가 없다), 그날 같은 장소에 잡힌 자리가 perDay보다 적다.
+        /// 시설 목록에 없는 장소는 시설 상태를 보지 않는다.
         /// </summary>
         static bool PlaceOpen(World w, OccasionDef def, int day)
         {
@@ -326,6 +327,10 @@ namespace Talehold.Sim.Lord
             {
                 // 가구 없는 자리(부름, 24.6): 막을 가구 대신 서는 지점(맵 workplaces[place])이 있어야 한다.
                 if (!HasStandPoint(w, g.Place)) return false;
+                // 성주는 한 번에 한 사람을 맞는다(24.6 하루에 부르는 수): 같은 장소의 앞 자리가 끝나거나 접히기 전에는 열지 않는다.
+                // 서는 지점이 하나뿐인 맵(keep)에서 두 손님이 한 칸에 겹치지 않게 하는 뜻도 있다.
+                foreach (var r in w.Occasions.All)
+                    if (r.Place == g.Place && (r.Open || r.Active)) return false;
             }
             else
             {

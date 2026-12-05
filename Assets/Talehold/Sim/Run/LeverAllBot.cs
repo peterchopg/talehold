@@ -25,8 +25,8 @@ namespace Talehold.Sim.Run
         /// <summary>안쪽 봇 (실제 런은 BasicBot). 먼저 부른다.</summary>
         readonly IBot _inner;
         readonly IReadOnlyList<string> _order;
-        /// <summary>종류별로 고르는 갈래 (headless.leverAll.options, 24.15 부름은 listen).</summary>
-        readonly IReadOnlyDictionary<string, string> _options;
+        /// <summary>종류별로 묻는 갈래의 차례 (headless.leverAll.options, 24.15 부름은 reward → listen).</summary>
+        readonly IReadOnlyDictionary<string, List<string>> _options;
         readonly int _decisionMinute;
         /// <summary>돌림의 자리: 지난번 고른 마지막 사람의 CharacterId 값. 아직 없으면 0.</summary>
         int _last;
@@ -47,7 +47,7 @@ namespace Talehold.Sim.Run
         {
             _inner = inner;
             _order = data.Balance.Headless?.LeverAll?.Occasions ?? new List<string>();
-            _options = data.Balance.Headless?.LeverAll?.Options ?? new Dictionary<string, string>();
+            _options = data.Balance.Headless?.LeverAll?.Options ?? new Dictionary<string, List<string>>();
             _decisionMinute = data.Balance.Lord.AttentionHour * SimClock.MinutesPerHour + 1;
         }
 
@@ -78,19 +78,25 @@ namespace Talehold.Sim.Run
         }
 
         /// <summary>
-        /// 보낼 명령 (24.15). 그 종류에 정한 갈래(headless.leverAll.options, 부름은 listen)가 있으면 그 갈래로 묻는다(인용이 필요하면 가장 최근 후보).
-        /// 없으면 술 갈래 → 갈래 없이 차례로 묻는다. 갈래가 꼭 필요한 종류(optionRequired)인데 정한 갈래가 없거나 거절이면
+        /// 보낼 명령 (24.15). 그 종류에 정한 갈래 차례(headless.leverAll.options, 부름은 reward → listen)가 있으면 차례대로 묻고
+        /// Check가 받는 첫 갈래를 연다(인용이 필요하면 가장 최근 후보). 모두 거절이면 열지 않는다(목록 밖 갈래로 바꾸지 않는다).
+        /// 정한 차례가 없으면 술 갈래 → 갈래 없이 묻는다. 갈래가 꼭 필요한 종류(optionRequired)인데 정한 차례가 없으면
         /// Check가 받는 첫 갈래를 정의 차례로 고른다(무작위 없음). 받을 명령이 없으면 null과 마지막 거절 키.
         /// </summary>
         HoldOccasionCommand Choose(World world, OccasionDef def, List<CharacterId> guests, out string why)
         {
             why = null;
-            if (_options.TryGetValue(def.Id, out var chosen) && def.Option(chosen) is OccasionOptionDef preferred)
+            if (_options.TryGetValue(def.Id, out var order) && order != null && order.Count > 0)
             {
-                var cmd = Command(world, def, preferred, guests);
-                if ((why = Occasions.Check(world, cmd)) == null) return cmd;
+                foreach (var id in order)
+                {
+                    if (!(def.Option(id) is OccasionOptionDef o)) continue;
+                    var cmd = Command(world, def, o, guests);
+                    if ((why = Occasions.Check(world, cmd)) == null) return cmd;
+                }
+                return null; // 정한 차례가 모두 거절됐다: 목록 밖 갈래로 바꾸지 않는다(그 설정만의 값을 잰다)
             }
-            else if (def.Option(DrinkOption) != null)
+            if (def.Option(DrinkOption) != null)
             {
                 var drink = new HoldOccasionCommand(def.Id, guests, option: DrinkOption);
                 if (Occasions.Check(world, drink) == null) return drink;
@@ -100,7 +106,6 @@ namespace Talehold.Sim.Run
                 var plain = new HoldOccasionCommand(def.Id, guests);
                 return (why = Occasions.Check(world, plain)) == null ? plain : null;
             }
-            if (why != null) return null; // 정한 갈래가 거절됐다: 다른 갈래로 바꾸지 않는다(그 갈래만의 값을 잰다)
             foreach (var o in def.Options)
             {
                 var cmd = Command(world, def, o, guests);

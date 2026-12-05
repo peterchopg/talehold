@@ -1629,12 +1629,23 @@ namespace Talehold.Data
             foreach (var kind in order)
                 if (data.Occasions == null || data.Occasions.All(o => o.Id != kind))
                     errors.Add(new DataError("balance.json", $"headless.leverAll.occasions: 자리 종류 '{kind}'가 없습니다"));
-            // 종류별 갈래 (24.15 부름은 listen): 그 종류의 갈래여야 한다
+            // 종류별 갈래 차례 (24.15 부름은 reward → listen): 비지 않은 목록이고, 모두 그 종류의 갈래이며, 겹치지 않아야 한다
             var options = data.Balance.Headless.LeverAll.Options;
             if (options != null)
                 foreach (var pair in options.OrderBy(p => p.Key, StringComparer.Ordinal))
-                    if (data.Occasions?.FirstOrDefault(o => o.Id == pair.Key)?.Option(pair.Value) == null)
-                        errors.Add(new DataError("balance.json", $"headless.leverAll.options: 자리 종류 '{pair.Key}'에 갈래 '{pair.Value}'가 없습니다"));
+                {
+                    if (pair.Value == null || pair.Value.Count == 0)
+                    {
+                        errors.Add(new DataError("balance.json", $"headless.leverAll.options: 자리 종류 '{pair.Key}'의 갈래 목록이 비었습니다"));
+                        continue;
+                    }
+                    var def = data.Occasions?.FirstOrDefault(o => o.Id == pair.Key);
+                    foreach (var id in pair.Value)
+                        if (def?.Option(id) == null)
+                            errors.Add(new DataError("balance.json", $"headless.leverAll.options: 자리 종류 '{pair.Key}'에 갈래 '{id}'가 없습니다"));
+                    if (pair.Value.Distinct(StringComparer.Ordinal).Count() != pair.Value.Count)
+                        errors.Add(new DataError("balance.json", $"headless.leverAll.options: 자리 종류 '{pair.Key}'의 갈래가 겹칩니다"));
+                }
             // listen (24.6 근심 고르기): 무게는 0 이상
             var listen = data.Balance.Listen;
             if (listen != null && (listen.MotiveWeight < 0f || listen.RequestWeight < 0f || listen.FactorWeight < 0f))

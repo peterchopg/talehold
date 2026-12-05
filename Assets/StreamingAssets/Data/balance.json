@@ -459,7 +459,7 @@
     "hostileLabels": ["hostile", "nemesis"]
   },
   "headless": {
-    "leverAll": { "occasions": ["dinner", "audience"], "options": { "audience": "listen" }, "strangerAffinity": 10 }
+    "leverAll": { "occasions": ["dinner", "audience"], "options": { "audience": ["reward", "listen"] }, "strangerAffinity": 10 }
   },
   "listen": { "motiveWeight": 0.2, "requestWeight": 8, "factorWeight": 3 }
 }

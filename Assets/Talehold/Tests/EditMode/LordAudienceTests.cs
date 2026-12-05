@@ -517,13 +517,70 @@ namespace Talehold.Tests
         {
             var data = Data();
             data.Balance.Headless.LeverAll.Occasions = new List<string> { "audience" };
-            data.Balance.Headless.LeverAll.Options = new Dictionary<string, string> { ["audience"] = "listen" };
+            data.Balance.Headless.LeverAll.Options = new Dictionary<string, List<string>> { ["audience"] = new List<string> { "listen" } };
             var w = World(data, hour: 5);
             var bot = new Talehold.Sim.Run.LeverAllBot(data, new Talehold.Sim.Run.IdleBot());
             for (int i = 0; i < 4 * 60; i++) { bot.BeforeTick(w); w.Tick(); }
             var r = w.Occasions.All.First();
-            Assert.AreEqual("listen", r.Option, "부름은 listen (24.15)");
+            Assert.AreEqual("listen", r.Option, "정한 갈래 listen");
             CollectionAssert.AreEqual(new[] { Id(1) }, r.Participants, "돌림의 첫 사람");
+        }
+
+        [Test]
+        public void LeverAllBot_OptionOrder_FallsBackWhenFirstRejected()
+        {
+            // 차례 reward → listen (24.15): 공적이 없으면 reward가 err.no_cite라 listen을 연다
+            var data = Data();
+            data.Balance.Headless.LeverAll.Occasions = new List<string> { "audience" };
+            data.Balance.Headless.LeverAll.Options = new Dictionary<string, List<string>> { ["audience"] = new List<string> { "reward", "listen" } };
+            var w = World(data, hour: 5);
+            var bot = new Talehold.Sim.Run.LeverAllBot(data, new Talehold.Sim.Run.IdleBot());
+            for (int i = 0; i < 4 * 60; i++) { bot.BeforeTick(w); w.Tick(); }
+            Assert.AreEqual("listen", w.Occasions.All.First().Option, "공적이 없으면 다음 갈래");
+
+            // 공적(help, 첫 관련 캐릭터 = 손님)이 있으면 reward를 열고 그 사실을 인용한다
+            var merit = World(data, hour: 5);
+            var help = Fact(merit, "help", 1, 2);
+            var bot2 = new Talehold.Sim.Run.LeverAllBot(data, new Talehold.Sim.Run.IdleBot());
+            for (int i = 0; i < 4 * 60; i++) { bot2.BeforeTick(merit); merit.Tick(); }
+            var r = merit.Occasions.All.First();
+            Assert.AreEqual("reward", r.Option, "공적이 있으면 첫 갈래");
+            Assert.AreEqual(help, r.Cite);
+        }
+
+        [Test]
+        public void Validator_LeverAllOptionsEmptyOrUnknown_Error()
+        {
+            var data = Data(strict: false);
+            data.Balance.Headless.LeverAll.Occasions = new List<string> { "audience" };
+            data.Balance.Headless.LeverAll.Options = new Dictionary<string, List<string>> { ["audience"] = new List<string> { "reward", "bribe" } };
+            var errors = new List<DataError>();
+            Validator.Validate(data, errors);
+            Assert.IsTrue(errors.Any(e => e.Message.Contains("갈래 'bribe'")), string.Join("\n", errors));
+            data.Balance.Headless.LeverAll.Options["audience"] = new List<string>();
+            errors.Clear();
+            Validator.Validate(data, errors);
+            Assert.IsTrue(errors.Any(e => e.Message.Contains("목록이 비었습니다")), string.Join("\n", errors));
+        }
+
+        // ---------- 하루에 부르는 수 (24.6) ----------
+
+        [Test]
+        public void Audience_PerDay_SecondWaitsForFirstThenLimitByPlace()
+        {
+            var w = World(Data(occasions: OccasionJson.Replace(@"""place"": ""keep"",", @"""place"": ""keep"", ""perDay"": 3,")), people: 4);
+            var first = Audience(w, "listen", 1);
+            Assert.AreEqual(OccasionStatus.Held, first.Status);
+            Assert.AreEqual("err.occasion_place", Call(w, "listen", 2).ErrorKey, "앞 부름이 끝나기 전에는 다음 부름을 열지 않는다(한 칸에 둘이 겹치지 않는다)");
+            RunTo(w, w.Clock.Tick + 50);
+            Assert.AreEqual(OccasionStatus.Done, first.Status);
+            Assert.AreEqual("err.occasion_daily_limit", Call(w, "listen", 1).ErrorKey, "같은 사람은 dailyPerPerson 1 그대로");
+            var second = Audience(w, "listen", 2);
+            RunTo(w, w.Clock.Tick + 50);
+            Assert.AreEqual(OccasionStatus.Done, second.Status);
+            Audience(w, "listen", 3);
+            RunTo(w, w.Clock.Tick + 50);
+            Assert.AreEqual("err.occasion_place", Call(w, "listen", 4).ErrorKey, "같은 장소 하루 perDay(3)를 넘으면 장소 거절");
         }
     }
 }
