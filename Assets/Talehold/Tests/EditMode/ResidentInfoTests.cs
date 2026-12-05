@@ -26,7 +26,7 @@ namespace Talehold.Tests
         }
 
         static IEnumerable<string> AllText(ResidentInfo info) =>
-            new[] { info.Header, info.Action, info.Mood, info.Loyalty, info.Stress, info.Wallet, info.Arrears ?? "", info.LifeTitle }
+            new[] { info.Header, info.Action, info.Mood, info.Loyalty, info.Stress, info.Wallet, info.Arrears ?? "", info.LifeTitle, info.Why?.Text ?? "" }
                 .Concat(info.ActionWhy).Concat(info.MoodFactors).Concat(info.LoyaltyWhy).Concat(info.StressWhy)
                 .Concat(info.Needs.Select(n => n.label))
                 .Concat(info.Relations.SelectMany(r => new[] { r.Text, r.Axes, r.Recent ?? "" }))
@@ -46,8 +46,14 @@ namespace Talehold.Tests
             Assert.AreEqual(info.Needs.Count + 2 + info.Concerns.Count, bars.Count, "욕구 + 충성 + 스트레스 + 마음에 걸리는 것 막대");
             Assert.IsTrue(bars.Single(b => b.Text == info.Stress).Bad, "스트레스 막대는 빨간색");
             Assert.IsFalse(bars.Single(b => b.Text == info.Loyalty).Bad);
-            Assert.AreEqual(info.ActionWhy.Count + info.MoodFactors.Count + info.Memories.Count + info.LoyaltyWhy.Count + info.StressWhy.Count + info.Concerns.Count(x => x.why != null),
+            // 행동 이유의 요인 줄은 [자세히]를 펼쳐야 보인다 (전투 결정은 늘 펼친다, 12.10)
+            int actionLines = info.Why.Kind == WhyKind.Battle ? info.ActionWhy.Count : 0;
+            Assert.AreEqual(actionLines + info.MoodFactors.Count + info.Memories.Count + info.LoyaltyWhy.Count + info.StressWhy.Count + info.Concerns.Count(x => x.why != null),
                 overview.Count(l => l.Kind == InfoPanel.LineKind.Reason), "이유 줄은 모두 들여 쓴다");
+            var openWhy = InfoPanel.Lines(info, InfoPanel.Tab.Overview, true, none, _data.Strings, whyOpen: true);
+            int openLines = info.Why.Kind == WhyKind.Battle || info.Why.Kind == WhyKind.Main || info.Why.Kind == WhyKind.Shirk ? info.ActionWhy.Count : 0;
+            Assert.AreEqual(overview.Count(l => l.Kind == InfoPanel.LineKind.Reason) - actionLines + openLines,
+                openWhy.Count(l => l.Kind == InfoPanel.LineKind.Reason), "[자세히]를 펼치면 요인 줄이 붙는다");
 
             var relations = InfoPanel.Lines(info, InfoPanel.Tab.Relations, true, none, _data.Strings);
             Assert.AreEqual(info.Relations.Count, relations.Count(l => l.Kind == InfoPanel.LineKind.Section));
@@ -94,6 +100,136 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void ResidentInfo_EveryResident_WhySentenceHasNoRawKey()
+        {
+            // 며칠 돌리며 모든 주민의 이유 문장에 빠진 키(‹›)가 없는지 본다 (12.13 단계 9). 밭 일·나르기가 섞이게 농부 둘, 태업이 나오게 반골 하나.
+            // TALEHOLD_WHY_DUMP에 경로가 있으면 행동마다 고르게 표본을 쓴다(문구 검토용). 없으면 쓰지 않는다.
+            string dump = System.Environment.GetEnvironmentVariable("TALEHOLD_WHY_DUMP");
+            var sb = string.IsNullOrEmpty(dump) ? null : new System.Text.StringBuilder();
+            var perAction = new Dictionary<string, int>();
+            var seen = new HashSet<string>();
+            int sentences = 0;
+            void Look(World world, Talehold.Sim.Characters.Character c, string tag)
+            {
+                var info = ResidentInfo.Build(world, _data, c.Id);
+                var why = info.Why;
+                if (why.Text == null) return;
+                sentences++;
+                StringAssert.DoesNotContain("‹", why.Text, $"{c.Name} {c.Action?.Def.Id}: 이유 문장의 문구 키가 없다");
+                if (sb == null) return;
+                string act = c.Action?.Def.Id ?? "-";
+                string group = why.Kind == WhyKind.Main ? act : why.Kind + ":" + act;
+                if (!seen.Add(group + "|" + why.Text)) return;
+                perAction.TryGetValue(group, out int k);
+                if (k >= 10) return;
+                perAction[group] = k + 1;
+                var t = c.Traces?.Latest;
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                string F(IEnumerable<Talehold.Sim.AI.ScoreFactor> list) => list == null ? "-" : string.Join(" ", list.Select(f => f.LabelKey + ":" + f.Delta.ToString("0.0", inv)));
+                sb.Append(tag).Append('\t').Append(world.Clock.Day).Append('d').Append(world.Clock.Hour.ToString("00")).Append(':').Append((world.Clock.MinuteOfDay % 60).ToString("00"))
+                  .Append('\t').Append(c.Name).Append('\t').Append(act).Append('\t').Append(why.Kind).Append('\t').Append(c.Action != null && !c.Action.Performing ? "가는 중" : "하는 중")
+                  .Append('\t').Append(why.Text)
+                  .Append("\t쓴 요인=").Append(F(why.Used))
+                  .Append("\t모든 요인=").Append(F(t?.Chosen.Factors))
+                  .Append("\t2위=").Append(t?.RunnerUp == null ? "-" : t.RunnerUp.ActionId + " 차 " + (t.Chosen.Score - t.RunnerUp.Score).ToString("0.0", inv))
+                  .Append("\t직무 후보=").Append(t?.BestCompliant == null ? "-" : t.BestCompliant.ActionId + " [" + F(t.BestCompliant.Factors) + "]")
+                  .Append('\n');
+            }
+
+            foreach (ulong seed in new[] { 3UL, 4UL })
+            {
+                var world = NewRun.Create(_data, seed, "first_winter", RunPhase.Life);
+                foreach (var fc in world.Characters.All.OrderByDescending(x => x.Skill("farming")?.Level ?? 0).ThenBy(x => x.Id.Value).Take(2))
+                    world.Enqueue(new Talehold.Sim.Economy.AssignJobCommand(fc.Id, "farmer"));
+                for (int i = 0; i < 6 * SimClock.MinutesPerDay; i++)
+                {
+                    world.Tick();
+                    if (i % 47 != 0) continue;
+                    foreach (var c in world.Characters.Present().OrderBy(x => x.Id.Value).ToList()) Look(world, c, "seed" + seed);
+                }
+            }
+
+            // 태업 (04 4.9): 기술 8 농부인 반골을 요리사로 옮기고 점심 근무 시간에 고르게 한다
+            var w = NewRun.Create(_data, 11UL, "first_winter", RunPhase.Life);
+            var rebel = w.Characters.All[0];
+            foreach (var other in w.Characters.All.Skip(1)) other.Status = Talehold.Sim.Characters.CharacterStatus.Away;
+            rebel.JobId = "farmer";
+            rebel.Traits.Clear();
+            rebel.Traits.Add("rebel");
+            foreach (var skill in rebel.Skills) { skill.Level = 0; skill.Interest = Talehold.Sim.Characters.InterestLevel.None; }
+            var farming = rebel.Skill("farming");
+            if (farming == null) rebel.Skills.Add(farming = new Talehold.Sim.Characters.SkillState("farming", 8));
+            farming.Level = 8;
+            while (w.Clock.Day < 5 || w.Clock.Hour != 9) w.Clock.Advance();
+            var order = w.Log.Record(w.Clock.Tick, Talehold.Sim.Log.LogType.Command, "AssignJob", 2, new[] { rebel.Id });
+            rebel.LoyaltyTrack.Change(order.Id, 20f - rebel.Loyalty, w.Clock.Tick);
+            Talehold.Sim.Economy.JobAssignment.Change(w, _data, rebel, "cook", order.Id);
+            rebel.InputCredit = 100f;
+            while (w.Clock.Hour != 12) w.Clock.Advance();
+            var decide = new Talehold.Sim.AI.DecisionSystem(_data);
+            bool shirked = false;
+            for (int i = 0; i < 12 && !shirked; i++)
+            {
+                rebel.Action = null;
+                var trace = decide.Decide(w, rebel, Talehold.Sim.AI.StartReason.Initial);
+                shirked = (trace.Flags & Talehold.Sim.AI.DecisionFlags.Refusal) != 0;
+                Look(w, rebel, "shirk");
+            }
+            Assert.IsTrue(shirked, "반골이 태업했다");
+            Assert.AreEqual(WhyKind.Shirk, ResidentInfo.Build(w, _data, rebel.Id).Why.Kind, "태업 틀");
+            Assert.Greater(sentences, 100, "본 문장 수");
+
+            if (sb == null) return;
+            var head = "# 이유 문장 표본 (12.10). 열: 표본\t날·시각\t주민\t지금 행동\t문장 종류\t가는 중/하는 중\t문장\t쓴 요인\t모든 요인\t2위 행동과 차\t직무 후보(태업)\n"
+                       + "# 같은 행동·같은 문장은 한 번, 행동(종류)마다 10줄까지. 본 문장 " + sentences + "개.\n";
+            File.WriteAllText(dump, head + sb, new System.Text.UTF8Encoding(false));
+        }
+
+        [Test]
+        public void InfoPanel_Overview_ShowsSentenceThenCollapsedDetail()
+        {
+            // 07 7.8: 행동 [왜?]는 이유 문장 한 줄 + 접힌 [자세히]. 펼치면 요인 줄, 문장 줄의 툴팁도 요인 줄 (07 7.4)
+            var c = _world.Characters.All.OrderBy(x => x.Id.Value).FirstOrDefault(x =>
+            {
+                var i = ResidentInfo.Build(_world, _data, x.Id);
+                return (i.Why.Kind == WhyKind.Main || i.Why.Kind == WhyKind.Shirk) && i.ActionWhy.Count > 0;
+            });
+            Assume.That(c, Is.Not.Null, "지금 행동의 기록이 있는 주민이 없다");
+            var info = ResidentInfo.Build(_world, _data, c.Id);
+            var none = new HashSet<int>();
+            var closed = InfoPanel.Lines(info, InfoPanel.Tab.Overview, false, none, _data.Strings);
+            int at = closed.FindIndex(l => l.Kind == InfoPanel.LineKind.Why);
+            Assert.Greater(at, 0, "문장 줄");
+            Assert.AreEqual(InfoPanel.LineKind.Section, closed[at - 1].Kind);
+            Assert.AreEqual(_data.Strings.Get("info.detail.action_why"), closed[at - 1].Text, "제목 바로 아래 문장");
+            Assert.AreEqual(info.Why.Text, closed[at].Text);
+            StringAssert.DoesNotContain("‹", closed[at].Text);
+            Assert.AreEqual(string.Join("\n", info.ActionWhy), closed[at].Detail, "문장 줄 툴팁 = 요인 줄");
+            Assert.AreEqual(InfoPanel.LineKind.WhyToggle, closed[at + 1].Kind, "문장 아래 [자세히]");
+            Assert.IsFalse(closed[at + 1].Open, "기본으로 접혀 있다");
+            StringAssert.StartsWith("▶ ", closed[at + 1].Text);
+            Assert.IsFalse(closed.Any(l => l.Kind == InfoPanel.LineKind.Reason && info.ActionWhy.Contains(l.Text)), "접혀 있으면 요인 줄이 없다");
+
+            var open = InfoPanel.Lines(info, InfoPanel.Tab.Overview, false, none, _data.Strings, whyOpen: true);
+            Assert.IsTrue(open[at + 1].Open);
+            StringAssert.StartsWith("▼ ", open[at + 1].Text);
+            var detail = open.Skip(at + 2).Take(info.ActionWhy.Count).ToList();
+            Assert.IsTrue(detail.All(l => l.Kind == InfoPanel.LineKind.Reason), "펼치면 요인 줄이 들여 쓴 이유 줄로");
+            CollectionAssert.AreEqual(info.ActionWhy, detail.Select(l => l.Text).ToList());
+            Assert.AreNotEqual(InfoPanel.Signature(InfoPanel.Tab.Overview, closed), InfoPanel.Signature(InfoPanel.Tab.Overview, open), "펼치면 다시 짓는다");
+
+            // 기록이 지금 행동의 것이 아니면 중립 문장만, [자세히]도 요인 줄도 없다 (12.10 기록 확인)
+            var u = _world.Characters.All.Select(x => ResidentInfo.Build(_world, _data, x.Id)).FirstOrDefault(i => i.Why.Kind == WhyKind.Unknown);
+            if (u != null)
+            {
+                var lines = InfoPanel.Lines(u, InfoPanel.Tab.Overview, false, none, _data.Strings, whyOpen: true);
+                Assert.AreEqual(_data.Strings.Get("why.frame.unknown"), lines.Single(l => l.Kind == InfoPanel.LineKind.Why).Text);
+                Assert.IsFalse(lines.Any(l => l.Kind == InfoPanel.LineKind.WhyToggle));
+                Assert.AreEqual(0, u.ActionWhy.Count);
+            }
+        }
+
+        [Test]
         public void HeaderUsesDefinitionNames()
         {
             var c = _world.Characters.All.First(x => x.JobId != null);
@@ -125,7 +261,9 @@ namespace Talehold.Tests
         [Test]
         public void ActionWhyListsTopFactorsRunnerUpAndSuppression()
         {
-            var c = _world.Characters.All.First(x => x.Traces?.Latest?.RunnerUp != null);
+            // 기록이 지금 행동의 것일 때만 요인 줄이 있다 (12.10 기록 확인)
+            var c = _world.Characters.All.First(x => x.Traces?.Latest?.RunnerUp != null
+                && ResidentInfo.Build(_world, _data, x.Id).Why.Kind is WhyKind.Main or WhyKind.Shirk or WhyKind.Battle);
             var t = c.Traces.Latest;
             var info = ResidentInfo.Build(_world, _data, c.Id);
             int factors = System.Math.Min(_data.Balance.Info.WhyFactors, t.Chosen.Factors.Count);

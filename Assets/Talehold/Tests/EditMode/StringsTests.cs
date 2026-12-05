@@ -92,6 +92,35 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Validator_LifeFactorWithoutWhyKey_ReportsError()
+        {
+            // 이유 문장의 필수 키 (12.10, 12.13 단계 9): 생활 행동 서술과 생활 요인의 이유 연결형
+            var required = Validator.WhyRequiredKeys(_data).ToList();
+            foreach (var key in new[] { "why.act.L3_Eat.go", "why.act.L3_Eat.do", "why.input.self.need.hunger.pro", "why.ai.order.pro", "why.grievance.misfit.pro", "why.trait.lazy.pro" })
+                CollectionAssert.Contains(required, key, key);
+            Assert.IsFalse(required.Any(k => k.StartsWith("why.act.B")), "전투 행동 키는 필수가 아니다 (11 Q92)");
+            Assert.IsFalse(required.Any(k => k.StartsWith("why.act.S")), "장면 행동 키는 필수가 아니다");
+            Assert.IsFalse(required.Any(k => k.EndsWith(".con") || k.EndsWith(".also")), "양보·덧붙임 문구는 선택이다");
+
+            var table = _data.Languages[GameData.DefaultLanguage].Keys.ToDictionary(k => k, k => _data.Strings.Raw(k));
+            table.Remove("why.act.L3_Eat.do");
+            table.Remove("why.input.self.need.hunger.pro");
+            table.Remove("why.input.self.fatigue.con"); // 선택 키는 빠져도 오류가 아니다
+            var data = new GameData
+            {
+                Balance = _data.Balance, Traits = _data.Traits, MoodFactors = _data.MoodFactors, Skills = _data.Skills,
+                Races = _data.Races, Interactions = _data.Interactions, Actions = _data.Actions, Motives = _data.Motives,
+                Languages = new Dictionary<string, Strings> { [GameData.DefaultLanguage] = new Strings(table) },
+            };
+            var errors = new List<DataError>();
+            Validator.Validate(data, errors);
+            var why = errors.Select(e => e.ToString()).Where(e => e.StartsWith("strings") && e.Contains("'why.")).ToList();
+            Assert.AreEqual(2, why.Count, string.Join("\n", why));
+            StringAssert.Contains("why.act.L3_Eat.do", why[0] + why[1]);
+            StringAssert.Contains("why.input.self.need.hunger.pro", why[0] + why[1]);
+        }
+
+        [Test]
         public void Run_EveryRecordedFactHasText()
         {
             var world = NewRun.Create(_data, 3UL, "first_winter", RunPhase.Life);
