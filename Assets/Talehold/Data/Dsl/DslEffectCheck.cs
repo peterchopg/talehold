@@ -11,6 +11,8 @@ namespace Talehold.Data.Dsl
     public sealed class DslEffectCheck
     {
         public static readonly IReadOnlyList<string> InterestValues = new[] { "none", "interest", "passion" };
+        /// <summary>자리를 뜨는 효과 (24.4 자리 사건 엔진의 규칙, 24.11).</summary>
+        public const string LeaveOccasion = "leaveOccasion";
 
         readonly HashSet<string> _roles;
         readonly HashSet<string> _skills;
@@ -18,9 +20,12 @@ namespace Talehold.Data.Dsl
         readonly HashSet<string> _jobs;
         readonly HashSet<string> _traits;
         readonly HashSet<string> _memories;
+        readonly HashSet<string> _leaveRoles;
 
-        public DslEffectCheck(GameData data, IEnumerable<string> roles)
+        /// <param name="leaveRoles">leaveOccasion을 쓸 수 있는 배역(자리 사건의 from: participants 배역). null이면 leaveOccasion은 오류.</param>
+        public DslEffectCheck(GameData data, IEnumerable<string> roles, IEnumerable<string> leaveRoles = null)
         {
+            _leaveRoles = leaveRoles == null ? null : new HashSet<string>(leaveRoles);
             _roles = new HashSet<string>(roles);
             _skills = new HashSet<string>(data.Skills.Select(s => s.Id));
             _needs = new HashSet<string>(NeedIds.All);
@@ -124,8 +129,15 @@ namespace Talehold.Data.Dsl
                     if (c.Args.Count != 1) { p.Add("makeHero(배역)"); return; }
                     RequireRole(c.Args[0], p);
                     break;
+                case LeaveOccasion: // 자리를 뜬다 (24.4): 자리 사건의 from: participants 배역만
+                    if (c.Args.Count != 1) { p.Add("leaveOccasion(배역)"); return; }
+                    if (_leaveRoles == null) { p.Add("leaveOccasion은 onOccasion 스토리렛에서만 씁니다 (24.4)"); return; }
+                    RequireRole(c.Args[0], p);
+                    if (c.Args[0] is DslPath lp && lp.Segments.Count == 1 && _roles.Contains(lp.Segments[0]) && !_leaveRoles.Contains(lp.Segments[0]))
+                        p.Add($"leaveOccasion의 배역 '{lp.Segments[0]}'는 자리에 앉은 사람(from: participants)이어야 합니다 (24.4)");
+                    break;
                 default:
-                    p.Add($"알 수 없는 효과 함수 '{c.Name}' (가능: addMemory, addTrait, removeTrait, injure, makeHero)");
+                    p.Add($"알 수 없는 효과 함수 '{c.Name}' (가능: addMemory, addTrait, removeTrait, injure, makeHero, leaveOccasion)");
                     break;
             }
             if (c.Member != null) p.Add($"{c.Name}에는 필드를 붙이지 않습니다");

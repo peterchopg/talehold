@@ -20,9 +20,13 @@ namespace Talehold.Sim.Events
         readonly IReadOnlyDictionary<string, Character> _roles;
         readonly Character _self;
         readonly LogEntry _fact;
+        readonly Lord.OccasionRecord _occasion;
 
-        public StoryletContext(World world, GameData data, IReadOnlyDictionary<string, Character> roles, Character self = null, LogEntry fact = null)
+        /// <param name="occasion">자리 사건(24.4)이면 그 자리. occasion.* 경로가 읽는다.</param>
+        public StoryletContext(World world, GameData data, IReadOnlyDictionary<string, Character> roles, Character self = null, LogEntry fact = null,
+            Lord.OccasionRecord occasion = null)
         {
+            _occasion = occasion;
             _world = world;
             _data = data;
             _roles = roles;
@@ -59,6 +63,18 @@ namespace Talehold.Sim.Events
                 case "fact":
                     var first = _fact != null && _fact.Actors.Count > 0 ? _fact.Actors[0].Value : 0;
                     return DslValue.OfEntity(first);
+                case "occasion": // 지금 자리의 값 (24.11). 검증기가 onOccasion 밖에서는 막는다
+                {
+                    var r = _occasion ?? throw new NotSupportedException("occasion.*은 자리 사건에서만 씁니다 (24.4)");
+                    switch (path[1])
+                    {
+                        case "kind": return DslValue.Of(r.Kind);
+                        case "option": return DslValue.Of(r.Option ?? "");
+                        case "size": return DslValue.Of(r.AtTable.Count);
+                        case "drink": return DslValue.Of(r.DrinkPaid > 0);
+                        default: throw new NotSupportedException($"스토리렛 경로 'occasion.{path[1]}'가 없습니다");
+                    }
+                }
             }
 
             var c = Who(path[0]);
@@ -102,6 +118,12 @@ namespace Talehold.Sim.Events
                 case "field": return DslValue.Of(Heroes.RepresentativeField(_data, c)?.Id ?? "none");
                 case "capable": return DslValue.Of(Heroes.IsCapable(_data, c));
                 case "hero": return DslValue.Of(c.IsHero);
+                case "recognition": // 인정 욕구 = 가진 특성의 recognition 합, 특성 순서대로 (24.11)
+                {
+                    double sum = 0;
+                    foreach (var id in c.Traits) sum += _data.Traits.Find(x => x.Id == id)?.Recognition ?? 0f;
+                    return DslValue.Of(sum);
+                }
                 case "momentDays": return DslValue.Of(Heroes.MomentDays(_world, _data, c));
                 case "skill":
                     var skill = c.Skill(path[2] == DslVocabulary.JobSkill ? _data.Job(c.JobId ?? JobKinds.None)?.Skill : path[2]);
@@ -125,6 +147,25 @@ namespace Talehold.Sim.Events
                     if (match(e) && (best == null || e.Id.Value > best.Id.Value)) { best = e; break; }
                 }
             return best;
+        }
+
+        /// <summary>
+        /// attended·othersAttended가 세는 자리 (24.11): 상태 Held·Done, 그 종류(·갈래), 차려진 날이 최근 days일 안(오늘 − days &lt; 그 날 ≤ 오늘).
+        /// 지금 처리 중인 자리도 이미 차려졌으므로 든다.
+        /// </summary>
+        bool Counted(Lord.OccasionRecord r, string kind, double days, string option)
+        {
+            if (r.Status != Lord.OccasionStatus.Held && r.Status != Lord.OccasionStatus.Done) return false;
+            if (r.Kind != kind || (option != null && r.Option != option) || r.HeldTick < 0) return false;
+            int heldDay = (int)(r.HeldTick / SimClock.MinutesPerDay) + 1; // SimClock.Day와 같은 셈
+            int today = _world.Clock.Day;
+            return heldDay <= today && heldDay > today - days;
+        }
+
+        static bool Contains(IReadOnlyList<CharacterId> list, CharacterId id)
+        {
+            for (int i = 0; i < list.Count; i++) if (list[i] == id) return true;
+            return false;
         }
 
         Character Entity(DslValue v) => _world.Characters.Get(new CharacterId(v.Entity))
@@ -202,6 +243,50 @@ namespace Talehold.Sim.Events
                             if (e.SubType == args[0].Text && (last == null || e.Id.Value > last.Id.Value)) last = e;
                     if (last != null) sources?.Add(new SourceRef(SourceType.Fact, 0, last.Id.Value)); // 최근임을 요구하는 비교만 남긴다 (DslEvaluator.Compare, 12.7 경로 E)
                     return DslValue.Of(last == null ? 9999 : (_world.Clock.Tick - last.Tick) / (double)SimClock.MinutesPerDay);
+                }
+                case "daysSinceBetween": // a·b가 둘 다 관련된 가장 최근 그 종류 사실 뒤의 날 수, 없으면 9999 (24.11)
+                {
+                    var a = Entity(args[0]).Id;
+                    var b = Entity(args[1]).Id;
+                    LogEntry last = null;
+                    foreach (var list in new[] { _world.Log.Permanent, _world.Log.Volatile })
+                        foreach (var e in list)
+                            if (e.SubType == args[2].Text && e.Actors.Contains(a) && e.Actors.Contains(b) && (last == null || e.Id.Value > last.Id.Value)) last = e;
+                    if (last != null) sources?.Add(new SourceRef(SourceType.Fact, a.Value, last.Id.Value)); // daysSince와 같은 규칙
+                    return DslValue.Of(last == null ? 9999 : (_world.Clock.Tick - last.Tick) / (double)SimClock.MinutesPerDay);
+                }
+                case "attended": // a가 최근 n일 앉은 그 종류의 자리 수 (24.11)
+                {
+                    var a = Entity(args[0]).Id;
+                    string option = args.Count > 3 ? args[3].Text : null;
+                    int count = 0;
+                    var latest = default(EntryId);
+                    foreach (var r in _world.Occasions.All)
+                    {
+                        if (!Counted(r, args[1].Text, args[2].Number, option) || !Contains(r.Participants, a)) continue;
+                        count++;
+                        latest = r.HeldFact;
+                    }
+                    if (count > 0) sources?.Add(new SourceRef(SourceType.FactBasis, a.Value, latest.Value)); // 큼을 요구할 때만 남는다
+                    return DslValue.Of(count);
+                }
+                case "othersAttended": // 같은 범위의 자리마다 a를 뺀 앉은 사람 수의 합 (24.11)
+                {
+                    var a = Entity(args[0]).Id;
+                    int sum = 0;
+                    var latest = default(EntryId);
+                    bool any = false;
+                    foreach (var r in _world.Occasions.All)
+                    {
+                        if (!Counted(r, args[1].Text, args[2].Number, null)) continue;
+                        int others = r.Participants.Count - (Contains(r.Participants, a) ? 1 : 0);
+                        if (others <= 0) continue;
+                        sum += others;
+                        latest = r.HeldFact;
+                        any = true;
+                    }
+                    if (any) sources?.Add(new SourceRef(SourceType.FactBasis, a.Value, latest.Value));
+                    return DslValue.Of(sum);
                 }
                 default: throw new NotSupportedException($"스토리렛 함수 '{name}'가 없습니다");
             }

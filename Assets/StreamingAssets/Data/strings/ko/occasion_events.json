@@ -1,0 +1,15 @@
+{
+  "occasion.dinner.drink": "술을 곁들인다",
+  "memory.Overlooked": "불리지 못함",
+  "story.dinner_overlooked": "{0:은/는} 이번에도 성주의 식탁에 불리지 않았다. 오늘 저녁 그 자리에는 {1} 같은 이들이 앉았다.",
+  "story.dinner_overturned_table": "{0:이/가} {1:을/를} 노려보다 성주의 식탁을 엎고 자리를 떴다.",
+  "story.dinner_drink_peace": "술잔이 몇 번 돌자 {0:와/과} {1:이/가} 묵은 앙금을 털어놓고 잔을 부딪쳤다.",
+  "story.dinner_drink_sharp_words": "술기운이 오른 {0:이/가} {1}에게 참아 온 말을 쏟아냈다.",
+  "bubble.story.dinner_overlooked": "나는 또 빠졌군.",
+  "bubble.story.dinner_overturned_table": "더는 못 앉아 있겠소!",
+  "bubble.story.dinner_drink_peace": "그때는… 내가 미안했네.",
+  "bubble.story.dinner_drink_sharp_words": "취했으니 하는 말인데, {1}.",
+  "mood.event.dinner_overlooked": "성주의 식탁에 불리지 못했다",
+  "mood.event.dinner_overturned_table": "식탁이 엎어졌다",
+  "mood.event.dinner_drink_sharp_words": "술자리에서 날 선 말을 들었다"
+}

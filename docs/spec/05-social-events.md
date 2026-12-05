@@ -472,10 +472,12 @@
 
 | 필드 | 뜻 |
 |------|----|
-| `trigger` | `hourly`(매 정시 후보), `onFact`(특정 사실 타입이 기록되는 즉시, 예: `Death` → 장례), `scheduled`(캠페인 비트: 날짜·시각) |
+| `trigger` | `hourly`(매 정시 후보), `onFact`(특정 사실 타입이 기록되는 즉시, 예: `Death` → 장례), `scheduled`(캠페인 비트: 날짜·시각), `onOccasion`(성주의 자리가 차려질 때, `trigger.occasion`·`trigger.option`. 규칙은 24.4 "자리 사건 엔진의 규칙", 2026-12-05 단계 2a) |
 | `trigger.fact` / `trigger.facts` | onFact의 계기 사실 `subType`. `fact`는 하나, `facts`는 목록이다. 뜻은 "`fact`와 `facts`를 합친 것 가운데 하나". 시설 열림 조건의 `kind`·`kinds`(23.5)와 같은 꼴이다. 한 사실은 한 스토리렛을 한 번만 깨운다. 검증: onFact에는 둘 가운데 하나 이상이 있어야 하고, 빈 문자열과 (합친 목록 안의) 중복은 오류다. 결정(PM 2026-12-05, 사용자 승인 전) |
 | `roles` | 배역. **선언 순서대로** 묶는다. `self`는 후보 자신, 앞서 묶인 배역 이름으로 참조할 수 있다 |
 | `priority` | 배역 후보 정렬 점수(선택). 없으면 0 |
+| 배역의 `from` | `onOccasion`에서만. `participants`(기본, 자리에 앉은 사람) 또는 `all`(모든 주민). 24.11 |
+| `replacesBase` | `onOccasion`에서만. 참이면 그 자리의 바탕 효과를 건너뛴다. 24.11 |
 | `conditions` | 세계 상태 조건. 모두 참이어야 한다 |
 | `weight` | 같은 정시에 후보가 여럿일 때 추첨 가중치 |
 | `cooldownDays` / `cooldownScope` | 재발생 금지 기간. `global`(기본) 또는 `perRole:이름`(그 배역을 맡았던 사람에게만) |
@@ -493,7 +495,7 @@
 
 스토리렛은 "스트레스 N 이상이면 누구에게나" 일어나서는 안 된다. 그러면 겁쟁이든 용맹하든 같은 일이 일어나고, 사건이 그 사람의 이야기가 되지 않는다.
 
-- `hourly`·`onFact` 스토리렛은 배역 `filter`·`priority`·`conditions` 가운데 적어도 하나에 **특성(`has`)·가치관·기억(`memory`)·동기(`motive`)·관계(`relation`·`label`)** 중 하나를 쓴다. 이 규칙은 검사기 1판의 `P1`이 테스트에서 본다(17.4 검사기 1판). 읽기 때 오류는 아직 아니다(17.9 단계 8). 예외는 튜토리얼(`"tutorial": true`)과 정해진 캠페인 비트(`scheduled` 트리거)다(`"generic"` 필드는 없다).
+- `hourly`·`onFact`·`onOccasion` 스토리렛은 배역 `filter`·`priority`·`conditions` 가운데 적어도 하나에 **특성(`has`)·가치관·기억(`memory`)·동기(`motive`)·관계(`relation`·`label`)** 중 하나를 쓴다. 이 규칙은 검사기 1판의 `P1`이 테스트에서 본다(17.4 검사기 1판). 읽기 때 오류는 아직 아니다(17.9 단계 8). 예외는 튜토리얼(`"tutorial": true`)과 정해진 캠페인 비트(`scheduled` 트리거)다(`"generic"` 필드는 없다).
 - 같은 계기라도 성격에 따라 다른 스토리렛이 이기도록, 계기 하나에 **반응 갈래 2개 이상**을 둔다. 예: 모욕을 당하면 독설가는 되받아치고(`insult_retort`, 미구현(계획)), 자존심은 곱씹고(`insult_brooding`), 다정함은 넘긴 뒤 다른 사람에게 털어놓는다(`insult_confide`, 미구현(계획)).
 
 ### 장면 (scene): 사건은 화면에서 일어난다
@@ -577,11 +579,12 @@ primary    := 숫자 | '문자열' | true | false | 경로 | 호출 ('.' 이름)
   - `hourly`: 정시 단계(틱 7)에서 `hourly` 스토리렛이 하나라도 있으면 `Events` 스트림으로 `storylets.hourlyChance`(0.06)를 굴린다(스토리텔러가 배수를 정하기 전의 기본값). 통과하면 후보(날짜 범위·쿨다운·`once`·배역·조건을 모두 통과한 것, 데이터 순서)를 `weight`로 하나 고른다(`Events`). 한 정시에 하나.
   - `onFact`: `trigger.fact`·`trigger.facts`(사실 `subType`) 가운데 하나가 기록되면 틱 9단계(`FactReactions`)에서 기록 순서대로 처리한다. 확률 없이 후보면 발생한다. 관련 캐릭터가 없는 사실에는 반응하지 않는다(`fact.actor`가 없으므로). 그 안에서 생긴 사실도 같은 단계에서 이어 처리하되 깊이 3까지. 계기 사실은 사건 사실의 원인(`Trigger`).
   - `scheduled`: `trigger.day`·`trigger.hour` 정시에 한 번(정시 단계). 배역이 비거나 조건이 거짓이면 일어나지 않는다.
+  - `onOccasion`: 자리 사실(`OccasionHeld`)이 남은 그 틱의 9단계에서 자리마다 한 번. 배역 묶기는 무작위 없이 되짚어 찾고, 후보 가운데 하나를 `weight`로 고른다(`Events`). 스토리텔러가 조절하지 않는다. 전문은 24.4 "자리 사건 엔진의 규칙"(2026-12-05 단계 2a).
 - **배역 묶기**(위 "배역 묶기" 그대로): 후보는 `Active` 주민 중 아직 이 사건에 묶이지 않은 사람, `filter`의 `self`는 후보, 앞서 묶인 배역은 이름으로. `priority`는 숫자 식(없으면 0, 음수는 0으로). 상위 3명 중 `priority + 1` 가중치 추첨(`Events`). 배역이 없는 스토리렛도 된다.
-- **조건·filter 어휘** (`DslVocabulary.ForStorylets`): 배역 이름(과 `self`)마다 그 자체(개체)·`.stress` `.loyalty` `.mood`(숫자)·`.race` `.job` `.age`(문자열)·`.skill.{기술}`(숫자)·`.skill.{기술}.interest`(문자열, 기술 자리에 `job`을 쓰면 그 사람의 지금 직무 기술 — 직무가 없거나 직무에 기술이 없으면 0·`'none'`, 2026-11-30 CLAUDE.md 규칙 12)·`.need.{욕구}`(숫자)·`.arrears`(밀린 급여 액수)·`.wallet`(지갑, 2026-11-30)·`.fatigue` `.grievance`(숫자)·`.injured`(참/거짓, 17.8 근거 어휘)·`.stat.{능력치}`(숫자, 03 3.10)·`.fame` `.momentDays`(숫자)·`.field`(문자열)·`.capable` `.hero`(참/거짓, 명성·영웅 03 3.13), 그리고 `day`, `hour`(지금 시 0~23, 2026-11-30), `hoursToWave`(다음 웨이브까지 시간, 없으면 9999, 2026-11-30), `phase`, `fortress.cohesion` `.mood` `.support` `.tension`, `onFact`면 `fact.actor`(개체). 함수 `relation(a, b).affinity|trust|respect`, `label(a, b)`(없으면 `''`), `hoursWorkedNear(a, b)`, `has(a, '특성')`, `memory(a, '타입', b?)`, `motive(a, '동기', b?)`(강도, 04 4.15), `resource('food'|'material'|'silver')`, `daysSince('사실 subType')`(없었으면 9999).
+- **조건·filter 어휘** (`DslVocabulary.ForStorylets`): 배역 이름(과 `self`)마다 그 자체(개체)·`.stress` `.loyalty` `.mood`(숫자)·`.race` `.job` `.age`(문자열)·`.skill.{기술}`(숫자)·`.skill.{기술}.interest`(문자열, 기술 자리에 `job`을 쓰면 그 사람의 지금 직무 기술 — 직무가 없거나 직무에 기술이 없으면 0·`'none'`, 2026-11-30 CLAUDE.md 규칙 12)·`.need.{욕구}`(숫자)·`.arrears`(밀린 급여 액수)·`.wallet`(지갑, 2026-11-30)·`.fatigue` `.grievance`(숫자)·`.injured`(참/거짓, 17.8 근거 어휘)·`.stat.{능력치}`(숫자, 03 3.10)·`.fame` `.momentDays`(숫자)·`.field`(문자열)·`.capable` `.hero`(참/거짓, 명성·영웅 03 3.13), 그리고 `day`, `hour`(지금 시 0~23, 2026-11-30), `hoursToWave`(다음 웨이브까지 시간, 없으면 9999, 2026-11-30), `phase`, `fortress.cohesion` `.mood` `.support` `.tension`, `onFact`면 `fact.actor`(개체). 함수 `relation(a, b).affinity|trust|respect`, `label(a, b)`(없으면 `''`), `hoursWorkedNear(a, b)`, `has(a, '특성')`, `memory(a, '타입', b?)`, `motive(a, '동기', b?)`(강도, 04 4.15), `resource('food'|'material'|'silver')`, `daysSince('사실 subType')`(없었으면 9999). `onOccasion`과 자리에 닿는 어휘(`attended`·`othersAttended`·`daysSinceBetween`·`.recognition`·`occasion.*`)와 효과 `leaveOccasion`은 24.11.
 - **출처 → 원인 (경로 E)**: 조건과 `filter`·`priority`가 참을 만든 출처를 모아 사건 사실의 원인(`Condition`)으로 바꾼다. 장부 출처는 그 값의 부호 쪽 상위 기여자 2개, 기억 출처는 그 기억의 원인 사실. 비중은 출처 수로 똑같이 나눈다. 12.8 규칙(최대 개수)은 `EventLog`가 지킨다.
 - **발생**: 사건 사실(`LogType.Storylet`, `subType` = 스토리렛 ID, 중요도 `log.importance`, 관련 캐릭터 = 배역 순서) → 효과를 위에서부터(원인 = 사건 사실, 출처 = 스토리렛 ID) → 쿨다운 기록. `cooldownScope`가 `perRole:이름`이면 그 배역을 맡은 사람에게만 `cooldownDays` 동안 다시 묶이지 않는다.
-- **검증**: ID 중복, 트리거 종류·필드(onFact의 `fact`·`facts`: 하나 이상, 빈 문자열·중복 금지), 배역 이름 중복·`self`·`fact` 금지, `filter`·`priority`·조건 파싱과 어휘(그 시점까지 묶인 배역만), 효과 파싱과 `DslEffectCheck`, `cooldownScope`의 배역, `dayRange`, 중요도 1~5, 문자열 `story.{id}`.
+- **검증**: ID 중복, 트리거 종류·필드(onFact의 `fact`·`facts`: 하나 이상, 빈 문자열·중복 금지), 배역 이름 중복·`self`·`fact` 금지, `filter`·`priority`·조건 파싱과 어휘(그 시점까지 묶인 배역만), 효과 파싱과 `DslEffectCheck`, `cooldownScope`의 배역, `dayRange`, 중요도 1~5, 문자열 `story.{id}`. `onOccasion`에 닿는 검증(종류·갈래·`from`·`replacesBase`·`leaveOccasion`·`scene` 금지)은 24.4.
 - 수치는 `balance.storylets`(`hourlyChance` 0.06, `bindTop` 3, `maxDepth` 3).
 - **스토리렛 장부**: 엔진이 틱을 넘어 기억하는 것(처리 대기 중인 계기 사실과 그 깊이, 스토리렛별 마지막 발생 시각, `perRole` 배역 쿨다운, 한 번이라도 발생한 스토리렛, 전투 중 미뤄 둔 이야기 장면 17.13)은 `World.StoryletLedger`에 둔다. `World`의 상태이고 상태 해시에 든다(8.5). `StoryletSystem`은 정의에서 다시 만들 수 있는 것(지켜보는 사실 종류)만 들고 있다. 동작은 옮기기 전과 같다. 결정(PM 2026-12-05, 사용자 승인 전). 해시에 든 내용이 늘어 이 변경 전에 만든 저장은 불러오지 못한다(8.8).
 

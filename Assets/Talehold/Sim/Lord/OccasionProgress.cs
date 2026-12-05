@@ -1,10 +1,8 @@
 using System.Collections.Generic;
 using Talehold.Data;
-using Talehold.Data.Dsl;
 using Talehold.Sim.AI;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
-using Talehold.Sim.Events.Dsl;
 using Talehold.Sim.Log;
 using Talehold.Sim.Run;
 using Talehold.Sim.Social;
@@ -14,7 +12,7 @@ namespace Talehold.Sim.Lord
     /// <summary>
     /// 자리의 진행 (24.4 자리의 진행, 24.5 식탁, 단계 1b): Booked → Gathering → Held → Done, 또는 접힘.
     /// 모이기 시작은 2단계 Daily의 gather.hour(when hour) 처리, 도착·차려짐·식탁의 대화·기다림 한도·끝은 틱 4단계 끝(OccasionId 순),
-    /// 바탕 효과는 9단계다. 종류 ID·행동 ID로 가르지 않는다: 자리 행동은 정의의 gather.action이 가리킨다.
+    /// 자리 사건과 바탕 효과는 9단계다(Events.OccasionStorylets). 종류 ID·행동 ID로 가르지 않는다: 자리 행동은 정의의 gather.action이 가리킨다.
     /// </summary>
     public sealed class OccasionProgress : ITickSystem
     {
@@ -30,11 +28,11 @@ namespace Talehold.Sim.Lord
             foreach (var a in data.Actions) _actions[a.Id] = a;
         }
 
-        /// <summary>틱 4단계 끝(진행)과 9단계(바탕 효과)에 붙이고, 모이기 시각마다 2단계 Daily에 붙인다 (08 8.4).</summary>
+        /// <summary>틱 4단계 끝(진행)과 9단계(자리 사건·바탕 효과)에 붙이고, 모이기 시각마다 2단계 Daily에 붙인다 (08 8.4).</summary>
         internal void Register(World world)
         {
             world.Pipeline.Register(TickStage.ActionProgress, this);
-            world.Pipeline.Register(TickStage.FactReactions, new BaseEffectsStep(_data));
+            world.Pipeline.Register(TickStage.FactReactions, new OccasionStep(_data)); // 자리 사건과 바탕 효과 (24.4)
             var hours = new SortedSet<int>();
             foreach (var def in world.Occasions.Defs)
                 if (def.Gather != null && def.Gather.When == OccasionWhen.Hour && def.Gather.Action != null) hours.Add(def.Gather.Hour);
@@ -356,16 +354,16 @@ namespace Talehold.Sim.Lord
             w.Map?.Seats.Release(c.Id);
         }
 
-        // ---------- 바탕 효과 (9단계) ----------
+        // ---------- 자리 사건과 바탕 효과 (9단계) ----------
 
         /// <summary>
-        /// 바탕 효과 (24.4): 차려진 자리마다 한 번, 참석자(CharacterId 순)마다 효과식을 배역 guest로 적용한다.
-        /// 원인 = OccasionHeld, 출처 = occasion.{kind}(갈래가 있으면 .{option}), 기분 요인 ID는 event.{출처}(05 5.7).
+        /// 차려진 자리마다 한 번(OccasionId 순): 자리 사건 엔진(24.4)이 자리 사건을 고르고 바탕 효과와 함께 적용한다.
+        /// 자리 사건이 맞지 않으면 바탕 효과만(단계 1b와 같다).
         /// </summary>
-        sealed class BaseEffectsStep : ITickSystem
+        sealed class OccasionStep : ITickSystem
         {
-            readonly GameData _data;
-            public BaseEffectsStep(GameData data) => _data = data;
+            readonly Talehold.Sim.Events.OccasionStorylets _engine;
+            public OccasionStep(GameData data) => _engine = new Talehold.Sim.Events.OccasionStorylets(data);
 
             public void Tick(World w)
             {
@@ -376,25 +374,9 @@ namespace Talehold.Sim.Lord
                     if (r.BaseApplied || !r.HeldFact.IsValid) continue;
                     r.BaseApplied = true;
                     var def = w.Occasions.Def(r.Kind);
-                    var effects = def == null ? null : Parsed(def);
-                    if (effects == null || effects.Count == 0) continue;
-                    string source = "occasion." + r.Kind + (r.Option != null ? "." + r.Option : "");
-                    foreach (var id in r.Participants)
-                    {
-                        var c = w.Characters.Get(id);
-                        if (c == null || c.Status != CharacterStatus.Active) continue;
-                        var roles = new Dictionary<string, Character> { ["guest"] = c };
-                        DslEffects.ApplyAll(effects, new EffectScope(w, _data, roles, r.HeldFact, source));
-                    }
+                    if (def == null) continue;
+                    _engine.Process(w, def, r);
                 }
-            }
-
-            /// <summary>검증기가 파싱한 바탕 효과. 검증하지 않은 정의면 여기서 파싱해 둔다.</summary>
-            static IReadOnlyList<DslEffect> Parsed(OccasionDef def)
-            {
-                if (def.ParsedBaseEffects.Count == 0 && def.BaseEffects != null)
-                    foreach (var e in def.BaseEffects) def.ParsedBaseEffects.Add(DslParser.ParseEffect(e));
-                return def.ParsedBaseEffects;
             }
         }
     }

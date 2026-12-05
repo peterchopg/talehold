@@ -115,9 +115,9 @@ namespace Talehold.Sim.Events
             foreach (var c in candidates)
             {
                 r -= c.weight;
-                if (r < 0) { Fire(world, c.def, c.binding, null); return; }
+                if (r < 0) { Fire(world, _data, _decisions, c.def, c.binding, null); return; }
             }
-            Fire(world, candidates[candidates.Count - 1].def, candidates[candidates.Count - 1].binding, null);
+            Fire(world, _data, _decisions, candidates[candidates.Count - 1].def, candidates[candidates.Count - 1].binding, null);
         }
 
         void Reactions(World world)
@@ -139,7 +139,7 @@ namespace Talehold.Sim.Events
 
         // ---------- 판정과 발생 ----------
 
-        sealed class Binding
+        internal sealed class Binding
         {
             public readonly Dictionary<string, Character> Roles = new Dictionary<string, Character>(StringComparer.Ordinal);
             public readonly List<Character> Order = new List<Character>();
@@ -149,7 +149,7 @@ namespace Talehold.Sim.Events
         void TryFire(World world, StoryletDef s, LogEntry fact)
         {
             var b = Bind(world, s, fact);
-            if (b != null) Fire(world, s, b, fact);
+            if (b != null) Fire(world, _data, _decisions, s, b, fact);
         }
 
         /// <summary>날짜·once·쿨다운 → 배역 → 조건. 하나라도 안 되면 null.</summary>
@@ -161,8 +161,8 @@ namespace Talehold.Sim.Events
             if (s.Tutorial && !world.Options.Tutorial) return null; // 가이드 사건 (07 7.13)
             var ledger = world.StoryletLedger;
             if ((s.Once || s.Trigger.Type == StoryletTriggers.Scheduled) && ledger.HasFired(s.Id)) return null;
-            bool perRole = s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:", StringComparison.Ordinal);
-            if (!perRole && s.CooldownDays > 0 && ledger.TryGetLastFired(s.Id, out var last) && now - last < s.CooldownDays * SimClock.MinutesPerDay) return null;
+            string cooldownRole = StoryletCooldownScope.PerRoleName(s.CooldownScope);
+            if (cooldownRole == null && s.CooldownDays > 0 && ledger.TryGetLastFired(s.Id, out var last) && now - last < s.CooldownDays * SimClock.MinutesPerDay) return null;
 
             var b = new Binding();
             var rng = world.Rng[RngStream.Events];
@@ -171,7 +171,7 @@ namespace Talehold.Sim.Events
                 var scored = new List<(Character c, double priority, List<SourceRef> sources)>();
                 foreach (var c in world.Characters.All.Where(c => c.Status == CharacterStatus.Active && !b.Order.Contains(c)).OrderBy(c => c.Id.Value))
                 {
-                    if (perRole && s.CooldownScope.Substring(8) == role.Name && ledger.TryGetRoleCooldown(s.Id, c.Id.Value, out var cd)
+                    if (cooldownRole == role.Name && ledger.TryGetRoleCooldown(s.Id, c.Id.Value, out var cd)
                         && now - cd < s.CooldownDays * SimClock.MinutesPerDay) continue;
                     var ctx = new StoryletContext(world, _data, b.Roles, c, fact);
                     var src = new List<SourceRef>();
@@ -199,7 +199,12 @@ namespace Talehold.Sim.Events
             return b;
         }
 
-        void Fire(World world, StoryletDef s, Binding b, LogEntry fact)
+        /// <summary>
+        /// 발생 (05 5.7): 사건 사실 → 효과 → 장면 → 결정 → 쿨다운. 자리 사건(24.4)도 이 길을 쓴다:
+        /// occasion이 있으면 효과식이 그 자리(leaveOccasion)를 안다.
+        /// </summary>
+        internal static void Fire(World world, GameData data, DecisionSystem decisions, StoryletDef s, Binding b, LogEntry fact,
+            Lord.OccasionRecord occasion = null)
         {
             long now = world.Clock.Tick;
             var causes = new List<CauseCandidate>();
@@ -212,26 +217,25 @@ namespace Talehold.Sim.Events
                 textKey: s.TextKey, textArgs: args.ToArray());
             if (s.Arc != null) { entry.ArcId = s.Arc.Id; entry.ArcStep = s.Arc.Step; entry.ArcFinal = s.Arc.Final; } // 줄기 (12.9)
 
-            DslEffects.ApplyAll(s.ParsedEffects, new EffectScope(world, _data, b.Roles, entry.Id, s.Id));
+            DslEffects.ApplyAll(s.ParsedEffects, new EffectScope(world, data, b.Roles, entry.Id, s.Id, occasion));
             if (s.Scene.Count > 0) // 이야기 장면 (17.13). 전투 중이면 생활로 돌아와서
             {
-                if (world.Run.Phase == RunPhase.Life) StoryScenes.Play(world, _data, s, b.Roles, entry.Id);
-                else world.StoryletLedger.Scenes.Add(s, b.Roles, entry.Id, now + (long)(_b.ScenePendingHours * SimClock.MinutesPerHour));
+                if (world.Run.Phase == RunPhase.Life) StoryScenes.Play(world, data, s, b.Roles, entry.Id);
+                else world.StoryletLedger.Scenes.Add(s, b.Roles, entry.Id, now + (long)(data.Balance.Storylets.ScenePendingHours * SimClock.MinutesPerHour));
             }
             if (s.Decision != null)
             {
-                _decisions.Open(world, s, entry.Id, b.Roles, b.Order); // 성주 결정 (5.11 단계 8)
+                decisions.Open(world, s, entry.Id, b.Roles, b.Order); // 성주 결정 (5.11 단계 8)
                 world.Storyteller.LastDecision = now;
             }
 
             world.StoryletLedger.MarkFired(s.Id, now);
-            if (s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:", StringComparison.Ordinal)
-                && b.Roles.TryGetValue(s.CooldownScope.Substring(8), out var holder))
+            if (StoryletCooldownScope.PerRoleName(s.CooldownScope) is string scopeRole && b.Roles.TryGetValue(scopeRole, out var holder))
                 world.StoryletLedger.SetRoleCooldown(s.Id, holder.Id.Value, now);
         }
 
         /// <summary>경로 E (12.7): 장부 출처는 값의 부호 쪽 상위 기여자 2개, 기억은 그 원인 사실. 비중은 출처 수로 나눈다.</summary>
-        static List<CauseCandidate> SourceCauses(World world, List<SourceRef> sources)
+        internal static List<CauseCandidate> SourceCauses(World world, List<SourceRef> sources)
         {
             var result = new List<CauseCandidate>();
             if (sources.Count == 0) return result;

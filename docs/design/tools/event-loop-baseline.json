@@ -216,6 +216,16 @@
    "kind": "막다른 열쇠",
    "target": "memory.WishDenied",
    "reason": "만드는 사건: 영웅 탄생"
+  },
+  {
+   "kind": "뒤가 없는 사건",
+   "target": "dinner_overlooked",
+   "reason": "나는 불리지 않는다: 남기는 열쇠(memory.Overlooked)를 읽는 사건이 없다 · 단계 2b의 '뒤늦게 불린 날'(dinner_first_call, 24.5 #5)이 이 기억을 읽는다. 그때 이 줄을 지운다 (2026-12-05, 단계 2a)"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "memory.Overlooked",
+   "reason": "만드는 사건: 나는 불리지 않는다 · 단계 2b의 '뒤늦게 불린 날'(dinner_first_call, 24.5 #5)이 이 기억을 읽는다. 그때 이 줄을 지운다 (2026-12-05, 단계 2a)"
   }
  ]
 }

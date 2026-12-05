@@ -7,8 +7,10 @@ namespace Talehold.Data
         public const string Hourly = "hourly";
         public const string OnFact = "onFact";
         public const string Scheduled = "scheduled";
+        /// <summary>성주의 자리가 차려질 때 (24.4 자리 사건 엔진의 규칙).</summary>
+        public const string OnOccasion = "onOccasion";
 
-        public static readonly IReadOnlyList<string> All = new[] { Hourly, OnFact, Scheduled };
+        public static readonly IReadOnlyList<string> All = new[] { Hourly, OnFact, Scheduled, OnOccasion };
     }
 
     public sealed class StoryletTriggerDef
@@ -35,6 +37,28 @@ namespace Talehold.Data
         /// <summary>scheduled: 날짜·시각.</summary>
         public int Day { get; set; }
         public int Hour { get; set; }
+        /// <summary>onOccasion: 자리 종류 (occasions.json, 필수).</summary>
+        public string Occasion { get; set; }
+        /// <summary>onOccasion: 갈래 (선택). 있으면 그 갈래의 자리에서만, 없으면 갈래와 상관없이.</summary>
+        public string Option { get; set; }
+    }
+
+    /// <summary>스토리렛 쿨다운 범위 (05 5.7): global(기본) 또는 perRole:배역.</summary>
+    public static class StoryletCooldownScope
+    {
+        public const string Global = "global";
+        public const string PerRolePrefix = "perRole:";
+
+        /// <summary>perRole:배역이면 배역 이름, 아니면 null.</summary>
+        public static string PerRoleName(string scope) =>
+            scope != null && scope.StartsWith(PerRolePrefix, System.StringComparison.Ordinal) ? scope.Substring(PerRolePrefix.Length) : null;
+    }
+
+    /// <summary>자리 사건 배역의 후보 범위 (24.11 배역의 from).</summary>
+    public static class StoryletRoleFrom
+    {
+        public const string Participants = "participants";
+        public const string All = "all";
     }
 
     public sealed class StoryletRoleDef
@@ -42,6 +66,8 @@ namespace Talehold.Data
         public string Name { get; set; }
         public string Filter { get; set; }
         public string Priority { get; set; }
+        /// <summary>onOccasion에서만: participants(기본, 자리에 앉은 사람) 또는 all(모든 주민) (24.11).</summary>
+        public string From { get; set; }
 
         [Newtonsoft.Json.JsonIgnore] public Dsl.DslExpr ParsedFilter { get; set; }
         [Newtonsoft.Json.JsonIgnore] public Dsl.DslExpr ParsedPriority { get; set; }
@@ -124,6 +150,8 @@ namespace Talehold.Data
         public List<StorySceneDef> Scene { get; set; } = new List<StorySceneDef>();
         /// <summary>줄기 단계 (05 5.7 줄기, 12.9). 없으면 단발.</summary>
         public StoryArcDef Arc { get; set; }
+        /// <summary>onOccasion에서만: 참이면 그 자리의 바탕 효과를 건너뛴다 (24.11).</summary>
+        public bool ReplacesBase { get; set; }
 
         [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslExpr> ParsedConditions { get; set; } = new List<Dsl.DslExpr>();
         [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslEffect> ParsedEffects { get; set; } = new List<Dsl.DslEffect>();

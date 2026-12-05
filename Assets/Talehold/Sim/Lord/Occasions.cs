@@ -71,6 +71,8 @@ namespace Talehold.Sim.Lord
             public int Day;
             public int Food;
             public int Buy;
+            public int Drink;
+            public int DrinkBuy;
         }
 
         static string Evaluate(World w, HoldOccasionCommand cmd, out Plan plan)
@@ -81,8 +83,9 @@ namespace Talehold.Sim.Lord
             // 2. 자리 종류
             var def = w.Occasions.Def(cmd.Kind);
             if (def == null) return "err.unknown_occasion";
-            // 3. 갈래: 단계 1a의 정의에는 갈래가 없다. 빈 값이 아닌 갈래는 모두 없는 갈래다.
-            if (cmd.Option != null) return "err.unknown_option";
+            // 3. 갈래 (단계 2a): 그 종류의 options에 있어야 한다.
+            OccasionOptionDef option = null;
+            if (cmd.Option != null && (option = def.Option(cmd.Option)) == null) return "err.unknown_option";
             // 4. 인원과 겹침
             var given = cmd.Participants;
             var guests = given.Distinct().OrderBy(id => id.Value).ToList();
@@ -101,12 +104,11 @@ namespace Talehold.Sim.Lord
             //       facility·cite·promise·subject는 받은 그대로 기록만 한다.
             // 13. 짬
             if (w.Lord.Attention < def.Attention) return "err.no_attention";
-            // 14·16. 식량(창고 + 시장)과 시장에서 살 식량의 은화. 셈은 Quote 한 곳에만 있다(화면 미리보기와 같다).
-            // 15. 술: 단계 1a의 정의에는 술 갈래가 없다.
-            var quote = Quote(w, def, guests.Count);
+            // 14·15·16. 식량·술(창고 + 시장)과 시장에서 살 몫의 은화. 셈은 Quote 한 곳에만 있다(화면 미리보기와 같다).
+            var quote = Quote(w, def, guests.Count, option?.Id);
             string cost = CostError(w, quote);
             if (cost != null) return cost;
-            plan = new Plan { Def = def, Guests = guests, Day = quote.Day, Food = quote.Food, Buy = quote.Buy };
+            plan = new Plan { Def = def, Guests = guests, Day = quote.Day, Food = quote.Food, Buy = quote.Buy, Drink = quote.Drink, DrinkBuy = quote.DrinkBuy };
             return null;
         }
 
@@ -114,23 +116,29 @@ namespace Talehold.Sim.Lord
         /// 드는 것의 셈 (24.4 14·16번, 24.5 비용): 손님 수만큼의 식량, 창고에서 낼 몫, 시장에서 살 몫, 그 은화 값(지금 시세 × 살 몫),
         /// 차리는 날과 시각. 손님이 최소 인원보다 적어도 값을 낸다(화면이 고르는 중에 보인다). 판정(Check)이 같은 함수를 쓴다.
         /// 상태를 바꾸지 않는다. 은화 값은 금고에 있어야 하는 액수다(실제로 금고에서 빠지는 값은 맡긴 이가 요새면 더 작다).
+        /// option을 주면 그 갈래의 술(손님 수 × drinkPerGuest)도 같은 길로 센다(24.5 술 갈래, 단계 2a). 은화는 식량과 술의 시장 몫 합.
         /// </summary>
-        public static OccasionQuote Quote(World w, OccasionDef def, int guests)
+        public static OccasionQuote Quote(World w, OccasionDef def, int guests, string option = null)
         {
             if (def == null) throw new ArgumentNullException(nameof(def));
-            int food = def.Cost.FoodPerGuest * Math.Max(0, guests);
+            int n = Math.Max(0, guests);
+            int food = def.Cost.FoodPerGuest * n;
             var eco = w.Economy;
             int buy = Math.Max(0, food - (eco?.Stockpile.Food ?? 0));
             long silver = buy > 0 && eco != null ? (long)eco.Price(w, ItemIds.Food) * buy : 0;
-            return new OccasionQuote(def.Attention, food, food - buy, buy, silver, GatherDay(w, def), def.Gather.Hour);
+            int drink = (def.Option(option)?.DrinkPerGuest ?? 0) * n;
+            int drinkBuy = Math.Max(0, drink - (eco?.Stockpile.Count(ItemIds.Drink) ?? 0));
+            if (drinkBuy > 0 && eco != null) silver += (long)eco.Price(w, ItemIds.Drink) * drinkBuy;
+            return new OccasionQuote(def.Attention, food, food - buy, buy, silver, GatherDay(w, def), def.Gather.Hour, drink, drink - drinkBuy, drinkBuy);
         }
 
-        /// <summary>드는 것을 낼 수 없는 까닭 (24.4 14·16번): err.no_food, err.no_silver, 낼 수 있으면 null.</summary>
+        /// <summary>드는 것을 낼 수 없는 까닭 (24.4 14·15·16번): err.no_food, err.no_drink, err.no_silver, 낼 수 있으면 null.</summary>
         static string CostError(World w, OccasionQuote q)
         {
             var eco = w.Economy;
             if (q.Food > 0 && (eco == null || q.Buy > eco.Market.Stock(ItemIds.Food))) return "err.no_food";
-            if (q.Buy > 0 && eco.Treasury.Balance < q.Silver) return "err.no_silver";
+            if (q.Drink > 0 && (eco == null || q.DrinkBuy > eco.Market.Stock(ItemIds.Drink))) return "err.no_drink";
+            if ((q.Buy > 0 || q.DrinkBuy > 0) && eco.Treasury.Balance < q.Silver) return "err.no_silver";
             return null;
         }
 
@@ -237,8 +245,8 @@ namespace Talehold.Sim.Lord
         }
 
         /// <summary>
-        /// 수락: 모자란 식량을 시장에서 사고(13.9 비축 구매와 같은 길), 명령 사실을 남기고, 짬과 식량을 내고, 자리 기록을 만든다.
-        /// 사실 차례: 명령 사실 → StockpileBought(원인 = 명령 사실).
+        /// 수락: 모자란 식량·술을 시장에서 사고(13.9 비축 구매와 같은 길), 명령 사실을 남기고, 짬과 식량·술을 내고, 자리 기록을 만든다.
+        /// 사실 차례: 명령 사실 → 식량의 StockpileBought → 술의 StockpileBought(원인 = 명령 사실).
         /// </summary>
         static CommandResult Hold(World w, GameData data, HoldOccasionCommand cmd)
         {
@@ -247,35 +255,23 @@ namespace Talehold.Sim.Lord
             var def = plan.Def;
             var eco = w.Economy;
 
-            int spent = 0;
-            Purchase bought = default;
-            if (plan.Buy > 0)
-            {
-                int before = eco.Treasury.Balance;
-                bought = eco.Buy(w, eco.Treasury, ItemIds.Food, plan.Buy);
-                spent = before - eco.Treasury.Balance;
-                if (bought.Quantity != plan.Buy) throw new InvalidOperationException("판정이 허락한 식량을 사지 못했습니다");
-            }
+            var (food, foodSpent) = BuyFor(w, ItemIds.Food, plan.Buy, "식량");
+            var (drink, drinkSpent) = BuyFor(w, ItemIds.Drink, plan.DrinkBuy, "술");
+            int spent = foodSpent + drinkSpent;
 
             string names = string.Join(NameSeparator, plan.Guests.Select(id => w.Characters.Get(id).Name));
             var fact = w.CommandFact(cmd, "log.command.HoldOccasion." + def.Id,
-                new[] { names, Num(def.Attention), Num(plan.Food), Num(0), Num(spent) }, plan.Guests);
+                new[] { names, Num(def.Attention), Num(plan.Food), Num(plan.Drink), Num(spent) }, plan.Guests);
 
-            if (bought.Quantity > 0)
-            {
-                string item = Label(data, "item." + ItemIds.Food, ItemIds.Food);
-                var boughtFact = w.Log.Record(w.Clock.Tick, LogType.Economy, StockpileOrders.BoughtKind, data.Economy.StockpileImportance, null,
-                    new[] { new CauseCandidate(fact, CauseKind.Command, 1f) },
-                    textKey: "log.economy.StockpileBought", textArgs: new[] { Num(bought.Quantity), item, Num(spent) });
-                eco.Stockpile.Change(ItemIds.Food, bought.Quantity, boughtFact.Id);
-                if (spent > 0) eco.Treasury.Ledger.Add(boughtFact.Id, -spent, w.Clock.Tick);
-            }
+            Stock(w, data, ItemIds.Food, food, foodSpent, fact);
+            Stock(w, data, ItemIds.Drink, drink, drinkSpent, fact);
 
             w.Lord.Spend(def.Attention, fact);
             if (plan.Food > 0) eco.Stockpile.Change(ItemIds.Food, -plan.Food, fact);
+            if (plan.Drink > 0) eco.Stockpile.Change(ItemIds.Drink, -plan.Drink, fact);
 
             var record = new OccasionRecord(w.Ids.NextOccasion(), def.Id, cmd.Option, plan.Guests, cmd.Facility, cmd.Cite, cmd.Promise,
-                cmd.Subject, def.Gather.Place, w.Clock.Tick, plan.Day, def.Attention, plan.Food, 0, spent, fact);
+                cmd.Subject, def.Gather.Place, w.Clock.Tick, plan.Day, def.Attention, plan.Food, plan.Drink, spent, fact);
             w.Occasions.Add(record);
             cmd.Occasion = record.Id;
             return CommandResult.Ok();
@@ -310,6 +306,31 @@ namespace Talehold.Sim.Lord
             r.Status = OccasionStatus.Cancelled;
             if (r.AttentionPaid > 0) w.Lord.Gain(r.AttentionPaid, data.Balance.Lord.AttentionMax, fact.Id);
             if (r.FoodPaid > 0) w.Economy.Stockpile.Change(ItemIds.Food, r.FoodPaid, fact.Id);
+            if (r.DrinkPaid > 0) w.Economy.Stockpile.Change(ItemIds.Drink, r.DrinkPaid, fact.Id); // 술도 돌려준다 (24.5 술 갈래)
+        }
+
+        /// <summary>판정이 허락한 몫을 시장에서 산다. 산 수와 금고에서 빠진 은화.</summary>
+        static (int quantity, int spent) BuyFor(World w, string item, int quantity, string what)
+        {
+            if (quantity <= 0) return (0, 0);
+            var eco = w.Economy;
+            int before = eco.Treasury.Balance;
+            var bought = eco.Buy(w, eco.Treasury, item, quantity);
+            if (bought.Quantity != quantity) throw new InvalidOperationException($"판정이 허락한 {what}을(를) 사지 못했습니다");
+            return (bought.Quantity, before - eco.Treasury.Balance);
+        }
+
+        /// <summary>산 몫을 사실 StockpileBought(원인 = 명령 사실)와 함께 창고에 넣고 금고 장부에 남긴다 (13.9 비축 구매와 같은 길).</summary>
+        static void Stock(World w, GameData data, string item, int quantity, int spent, EntryId command)
+        {
+            if (quantity <= 0) return;
+            var eco = w.Economy;
+            string label = Label(data, "item." + item, item);
+            var boughtFact = w.Log.Record(w.Clock.Tick, LogType.Economy, StockpileOrders.BoughtKind, data.Economy.StockpileImportance, null,
+                new[] { new CauseCandidate(command, CauseKind.Command, 1f) },
+                textKey: "log.economy.StockpileBought", textArgs: new[] { Num(quantity), label, Num(spent) });
+            eco.Stockpile.Change(item, quantity, boughtFact.Id);
+            if (spent > 0) eco.Treasury.Ledger.Add(boughtFact.Id, -spent, w.Clock.Tick);
         }
 
         static string Num(int v) => v.ToString(Inv);
@@ -408,9 +429,20 @@ namespace Talehold.Sim.Lord
         /// <summary>모이는 시각(시, gather.hour).</summary>
         public readonly int Hour;
 
+        /// <summary>술 = 손님 수 × 갈래의 drinkPerGuest (24.5 술 갈래). 갈래가 없으면 0.</summary>
+        public readonly int Drink;
+        /// <summary>술 가운데 창고에서 낼 몫.</summary>
+        public readonly int DrinkFromStock;
+        /// <summary>술 가운데 시장에서 살 몫. 은화 값은 Silver에 든다.</summary>
+        public readonly int DrinkBuy;
+
         public OccasionQuote(int attention, int food, int fromStock, int buy, long silver, int day, int hour)
+            : this(attention, food, fromStock, buy, silver, day, hour, 0, 0, 0) { }
+
+        public OccasionQuote(int attention, int food, int fromStock, int buy, long silver, int day, int hour, int drink, int drinkFromStock, int drinkBuy)
         {
             Attention = attention; Food = food; FromStock = fromStock; Buy = buy; Silver = silver; Day = day; Hour = hour;
+            Drink = drink; DrinkFromStock = drinkFromStock; DrinkBuy = drinkBuy;
         }
     }
 }

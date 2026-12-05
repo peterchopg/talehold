@@ -90,20 +90,20 @@ Talehold의 재미는 **수많은 상태와 상황이 조건이 되어 사건을
 
 | ID | 본다 | 걸리는 때 |
 |---|---|---|
-| `F1` | 사실 이름 | `daysSince('X')`의 X, onFact `trigger.fact`와 `trigger.facts`의 이름 하나하나(05 5.7)가 알려진 사실 종류(아래)가 아니다. 모든 스토리렛 |
-| `N1` | 근거 사실(17.2 N1) | 정시 스토리렛의 조건과 배역 filter를 통틀어 근거 항(아래 표)이 하나도 없다. onFact·예약은 통과 |
+| `F1` | 사실 이름 | `daysSince('X')`·`daysSinceBetween(a, b, 'X')`(24.11)의 X, onFact `trigger.fact`와 `trigger.facts`의 이름 하나하나(05 5.7)가 알려진 사실 종류(아래)가 아니다. 모든 스토리렛 |
+| `N1` | 근거 사실(17.2 N1) | 정시 스토리렛의 조건과 배역 filter를 통틀어 근거 항(아래 표)이 하나도 없다. onFact·onOccasion(24.4)·예약은 통과 |
 | `N4` | 성격이 근거를 대신(17.2 N4) | N1에 걸렸는데 `has(...)`를 쓴다. N1과 따로 낸다 |
 | `N2` | 대상의 근거(17.2 N2) | 효과가 첫 배역(행위자)이 아닌 배역 Y에게 부정으로 간다: `relation(Y, X).affinity·trust` 내림, Y에게 감정이 음수인 기억(`memories.json` `emotion` < 0), `injure(Y)`, Y의 스트레스 오름·기분 내림. X는 효과에 적힌 상대(`relation(Y, X)`·`addMemory(Y, 'T', X)`)이고, 없으면 첫 배역이다. X쪽에 Y를 향한 근거가 조건·filter에 없으면 위반: X→Y 호감 ≤ −20, X가 Y에 대해 가진 감정 음수 기억, X가 Y에게 가진 피하는 동기(`motives.json` `targetBias` < 0), `X.job == Y.job`. 호감 조건이 −20보다 느슨하면(예: ≤ −10) "문턱보다 약하다"로 위반. 부정(`!`) 아래의 항은 근거로 치지 않는다. 기억은 맨 항이거나 `== true`로 비교할 때만, 동기는 `> n`·`>= n`(n > 0)으로 비교할 때만 근거다(`memory(...) == false`·`motive(...) <= 0`은 근거가 아니다). `&&`는 한쪽에 근거가 있으면 되고, `||`는 모든 갈래에 근거가 있어야 한다. 효과는 `effects`와 결정 선택지의 효과를 함께 본다. 위반은 (Y, X) 쌍마다 하나다 |
-| `N8` | 쿨다운(17.2 N8) | 정시·onFact 스토리렛에 `cooldownDays` > 0도 `once`도 없다 |
-| `P1` | 성격 어휘(05 5.7 "성격이 들어가야 한다") | 정시·onFact 스토리렛(튜토리얼 제외)의 배역 filter·priority·conditions에 `has`·`memory`·`motive`·`relation`·`label`이 하나도 없다. 가치관을 읽는 스토리렛 어휘는 아직 없다 |
+| `N8` | 쿨다운(17.2 N8) | 정시·onFact·onOccasion 스토리렛에 `cooldownDays` > 0도 `once`도 없다 |
+| `P1` | 성격 어휘(05 5.7 "성격이 들어가야 한다") | 정시·onFact·onOccasion 스토리렛(튜토리얼 제외)의 배역 filter·priority·conditions에 `has`·`memory`·`motive`·`relation`·`label`·`.recognition`이 하나도 없다. `.recognition`은 가진 특성의 필드 합이라 `has`와 같은 성격 어휘로 친다(24.11, 결정(PM 2026-12-05, 사용자 승인 전)). 가치관을 읽는 스토리렛 어휘는 아직 없다 |
 | `V1` | 어휘 가름 | 조건·filter·priority가 아래 표에 없는 어휘를 쓴다. 근거인지 정해지지 않은 어휘를 조용히 통과시키지 않는다 |
 
 **근거 항 표** (N1). 이 가름은 `StoryletLint`의 표 한 곳에만 둔다. 스토리렛 어휘(05 5.7 `DslVocabulary.ForStorylets`)가 늘면 그 표에 한 줄 더한다. 표가 어휘를 다 덮는지는 테스트가 본다.
 
 | 가름 | 어휘 |
 |---|---|
-| 근거 | `memory(...)` · `motive(...)` · `relation(...)` · `label(...)` · `daysSince(...)` · `hoursWorkedNear(...)` · `resource(...)` · 배역 경로 `.job` · `.skill.{기술}`(`.skill.job` 포함) · `.skill.{기술}.interest` · `.grievance` · `.arrears` · `.injured` · `.hero` · `.momentDays` |
-| 보정(근거 아님) | `has(...)` · `.stress` · `.mood` · `.fatigue` · `.loyalty` · `.need.{욕구}` · `.wallet` · `.fame` · `.field` · `.capable` · `.race` · `.age` · `.stat.{능력치}` · `hour` · `day` · `hoursToWave` · `phase` · `fortress.*` |
+| 근거 | `memory(...)` · `motive(...)` · `relation(...)` · `label(...)` · `daysSince(...)` · `hoursWorkedNear(...)` · `resource(...)` · 배역 경로 `.job` · `.skill.{기술}`(`.skill.job` 포함) · `.skill.{기술}.interest` · `.grievance` · `.arrears` · `.injured` · `.hero` · `.momentDays` · `attended(...)` · `othersAttended(...)` · `daysSinceBetween(...)`(24.11, 2026-12-05 단계 2a) |
+| 보정(근거 아님) | `has(...)` · `.stress` · `.mood` · `.fatigue` · `.loyalty` · `.need.{욕구}` · `.wallet` · `.fame` · `.field` · `.capable` · `.race` · `.age` · `.stat.{능력치}` · `hour` · `day` · `hoursToWave` · `phase` · `fortress.*` · `.recognition` · `occasion.*`(24.11, 2026-12-05 단계 2a) |
 | 구조(세지 않음) | 배역 그 자체(`self`, 배역 이름) · `fact.actor` |
 
 - N1은 항이 **있는지**만 본다. `||`의 한쪽에만 근거가 있어도(예: `has(self, 'coward') || memory(...)`) 통과다. `!` 아래의 항(예: `!memory(self, 'X')`)도 근거 항으로 센다. 근거 항의 비교 방향(`daysSince(...) >= 2`처럼 없었음을 요구하는 비교, `self.grievance >= 0`처럼 늘 참인 비교)도 아직 가리지 않는다. N2는 위 표처럼 결합과 비교를 본다.
@@ -132,7 +132,7 @@ Talehold의 재미는 **수많은 상태와 상황이 조건이 되어 사건을
 | 관계 | 호감·신뢰·존경, 라벨, 함께한 시간, 가치관 차 | 같은 일터 → 친구 → 친구 부상 → 걱정 → 돌봄 → 구원 (대표 장면 1) |
 | 몸·생존 | 배고픔·졸림·부상·녹초 | 배급 끊김 → 배고픔 → 나눠 먹기(친구) 또는 몰래 먹기(체불·불만) → 들킴 → 언쟁 |
 | 돈 | 지갑·체불·빚·물가 | 체불 → 불만 → 빌려 달라 → 빚 동기 → 갚음(신뢰) 또는 떼임(앙금) |
-| 성주와 질서 | 정책·결정·처벌·포상, 가치관 | 처벌 → `Punished` → 불만 동기 → 질서 가치관이 낮으면 반항 / 높으면 수긍 |
+| 성주와 질서 | 정책·결정·처벌·포상, 가치관, 성주의 자리에 불림(24.5) | 처벌 → `Punished` → 불만 동기 → 질서 가치관이 낮으면 반항 / 높으면 수긍 / 남들만 식탁에 불림 → 나는 불리지 않는다(`Overlooked`) → 뒤늦게 불린 날(24.5) |
 | 전투 여파 | 구원·버려짐·죽음·수치·영웅 | 버려짐 → `Abandoned` → 앙금 → 다음 웨이브 같은 분대 거부 / 함께 싸움 → 화해 |
 | 마을의 때 | 잔치·장례·급여날·상인·계절 | 친구 장례 → 슬픔 → 추모 → 위로한 사람과 단짝 / 고립 → 트라우마 |
 
@@ -152,6 +152,8 @@ Talehold의 재미는 **수많은 상태와 상황이 조건이 되어 사건을
 | 배치(`SaveDeployment`) | 같은 분대·구역 | 함께 싸움·구원·버려짐(있음, 전투), 앙금 쌍 화해 갈래(계획) |
 | `ChooseDecision`(처벌·포상·허락) | 기억·충성·불만 | `Punished`(있음, 읽는 사건 없음 → 계획), 영웅 탄생(있음) |
 | `Exile` | 인구·친구 관계 | 친구의 슬픔·불만(계획) |
+| `HoldOccasion` 식탁 손님 고르기(24.5) | 함께 앉은 사람, 자리 기록(앉은 횟수), 짬·식량 | 나는 불리지 않는다·엎어진 식탁(있음), 뒤늦게 불린 날·일터 이야기·셋째의 중재·빈자리 곁·먼저 간 친구·다친 이의 접시·밀린 품삯·함께 싸운 사람들(계획). 목록은 24.5 첫 묶음 표 |
+| `HoldOccasion` 술을 올린다(식탁 갈래 `drink`, 24.5) | 술 재고·은화, `occasion.drink` | 술김의 화해·술 오른 말(있음), 물로 바꿔 준 잔·잔을 비켜 앉은 사람(계획) |
 
 ## 17.7 고리 검사와 사건 지표
 

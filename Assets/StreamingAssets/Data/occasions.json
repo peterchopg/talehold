@@ -4,5 +4,6 @@
     "gather": { "when": "hour", "hour": 18, "place": "canteen", "furniture": "table", "furnitureCount": 1, "perDay": 1,
                 "action": "S18_SceneDine", "timeoutMinutes": 90, "durationMinutes": 70, "talkEveryMinutes": 20 },
     "cost": { "foodPerGuest": 2 },
-    "baseEffects": [ "guest.mood += 6 (1d)" ] }
+    "baseEffects": [ "guest.mood += 6 (1d)" ],
+    "options": [ { "id": "drink", "drinkPerGuest": 1, "baseEffects": [] } ] }
 ]

@@ -95,6 +95,27 @@ namespace Talehold.Data
                 }
                 if (data.Languages.Count > 0 && g.Action != null && !data.Strings.Has("log.occasion." + o.Id + ".held"))
                     errors.Add(new DataError(src, $"{at}: 문자열 'log.occasion.{o.Id}.held'가 없습니다"));
+                // 갈래 (24.11, 단계 2a): ID 중복 없음, drinkPerGuest ≥ 0, 바탕 효과는 종류와 같은 배역, 이름 문자열
+                var optionIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var opt in o.Options ?? new List<OccasionOptionDef>())
+                {
+                    if (string.IsNullOrEmpty(opt.Id) || !optionIds.Add(opt.Id)) { errors.Add(new DataError(src, $"{at}: 갈래 ID '{opt.Id}'가 비었거나 중복됩니다")); continue; }
+                    if (opt.DrinkPerGuest < 0) errors.Add(new DataError(src, $"{at}: 갈래 {opt.Id}의 drinkPerGuest는 0 이상이어야 합니다"));
+                    opt.ParsedBaseEffects = new List<Dsl.DslEffect>();
+                    foreach (var e in opt.BaseEffects ?? new List<string>())
+                    {
+                        try
+                        {
+                            var eff = Dsl.DslParser.ParseEffect(e);
+                            var problems = check.Check(eff);
+                            if (problems.Count == 0) opt.ParsedBaseEffects.Add(eff);
+                            foreach (var pr in problems) errors.Add(new DataError(src, $"{at}: 갈래 {opt.Id} 바탕 효과 '{e}': {pr}"));
+                        }
+                        catch (Dsl.DslParseException ex) { errors.Add(new DataError(src, $"{at}: 갈래 {opt.Id} 바탕 효과 '{e}': {ex.Message}")); }
+                    }
+                    if (data.Languages.Count > 0 && !data.Strings.Has("occasion." + o.Id + "." + opt.Id))
+                        errors.Add(new DataError(src, $"{at}: 문자열 'occasion.{o.Id}.{opt.Id}'가 없습니다"));
+                }
             }
         }
 
@@ -252,8 +273,21 @@ namespace Talehold.Data
                 void Err(string m) => errors.Add(new DataError(src, $"{at}: {m}"));
                 if (!ids.Add(s.Id ?? "")) Err("ID가 중복됩니다");
                 var t = s.Trigger;
-                if (t == null || !StoryletTriggers.All.Contains(t.Type ?? "")) { Err($"trigger.type '{t?.Type}'는 hourly·onFact·scheduled 중 하나"); continue; }
+                if (t == null || !StoryletTriggers.All.Contains(t.Type ?? "")) { Err($"trigger.type '{t?.Type}'는 hourly·onFact·scheduled·onOccasion 중 하나"); continue; }
                 bool onFact = t.Type == StoryletTriggers.OnFact;
+                bool onOccasion = t.Type == StoryletTriggers.OnOccasion;
+                if (onOccasion) // 자리 사건 (24.4): 종류는 occasions.json에, 갈래는 그 종류에 있어야 한다. 장면은 쓰지 않는다
+                {
+                    var kind = data.Occasion(t.Occasion ?? "");
+                    if (kind == null) Err($"trigger.occasion '{t.Occasion}'가 occasions.json에 없습니다");
+                    else if (t.Option != null && kind.Option(t.Option) == null) Err($"trigger.option '{t.Option}'가 자리 '{t.Occasion}'의 갈래가 아닙니다");
+                    if (s.Scene.Count > 0) Err("onOccasion 스토리렛에는 scene을 쓰지 않습니다(손님은 자리 행동에 묶여 있다, 24.4)");
+                }
+                else
+                {
+                    if (t.Occasion != null || t.Option != null) Err("trigger.occasion·option은 onOccasion에서만 씁니다 (24.4)");
+                    if (s.ReplacesBase) Err("replacesBase는 onOccasion에서만 씁니다 (24.4)");
+                }
                 if (onFact) // fact + facts (05 5.7): 하나 이상, 빈 이름·중복 금지
                 {
                     var named = new List<string>();
@@ -270,15 +304,20 @@ namespace Talehold.Data
                 if (s.DayRange != null && (s.DayRange.Length != 2 || s.DayRange[0] > s.DayRange[1])) Err("dayRange는 [시작, 끝]");
 
                 var bound = new List<string>();
+                var seated = new List<string>(); // from: participants 배역 (leaveOccasion을 쓸 수 있다, 24.4)
                 foreach (var r in s.Roles)
                 {
                     if (string.IsNullOrEmpty(r.Name) || r.Name == "self" || r.Name == "fact" || bound.Contains(r.Name)) { Err($"배역 이름 '{r.Name}'를 쓸 수 없습니다"); continue; }
-                    var vocab = Dsl.DslVocabulary.ForStorylets(data, bound.Concat(new[] { "self" }), onFact);
+                    if (r.From != null && !onOccasion) Err($"배역 {r.Name}: from은 onOccasion에서만 씁니다 (24.4)");
+                    else if (r.From != null && r.From != StoryletRoleFrom.Participants && r.From != StoryletRoleFrom.All)
+                        Err($"배역 {r.Name}: from '{r.From}'는 participants·all 가운데 하나여야 합니다");
+                    if (onOccasion && r.From != StoryletRoleFrom.All) seated.Add(r.Name);
+                    var vocab = Dsl.DslVocabulary.ForStorylets(data, bound.Concat(new[] { "self" }), onFact, onOccasion);
                     r.ParsedFilter = ParseChecked(r.Filter ?? "true", vocab, false, e => Err($"배역 {r.Name} filter: {e}"));
                     if (r.Priority != null) r.ParsedPriority = ParseChecked(r.Priority, vocab, true, e => Err($"배역 {r.Name} priority: {e}"));
                     bound.Add(r.Name);
                 }
-                var all = Dsl.DslVocabulary.ForStorylets(data, bound, onFact);
+                var all = Dsl.DslVocabulary.ForStorylets(data, bound, onFact, onOccasion);
                 s.ParsedConditions.Clear();
                 foreach (var c in s.Conditions)
                 {
@@ -286,7 +325,8 @@ namespace Talehold.Data
                     if (parsed != null) s.ParsedConditions.Add(parsed);
                 }
                 s.ParsedEffects.Clear();
-                var check = new Dsl.DslEffectCheck(data, bound);
+                var check = new Dsl.DslEffectCheck(data, bound, onOccasion ? seated : null);
+                var choiceCheck = new Dsl.DslEffectCheck(data, bound); // 결정은 자리가 끝난 뒤에도 고른다: leaveOccasion을 쓰지 않는다
                 foreach (var e in s.Effects)
                 {
                     try
@@ -298,7 +338,7 @@ namespace Talehold.Data
                     }
                     catch (Dsl.DslParseException ex) { Err($"효과 '{e}': {ex.Message}"); }
                 }
-                if (s.CooldownScope != "global" && !(s.CooldownScope != null && s.CooldownScope.StartsWith("perRole:") && bound.Contains(s.CooldownScope.Substring(8))))
+                if (s.CooldownScope != StoryletCooldownScope.Global && !(StoryletCooldownScope.PerRoleName(s.CooldownScope) is string scopeRole && bound.Contains(scopeRole)))
                     Err($"cooldownScope '{s.CooldownScope}'는 global 또는 perRole:배역");
                 if (data.Languages.Count > 0 && !data.Strings.Has(s.TextKey)) Err($"문자열 '{s.TextKey}'가 없습니다");
                 foreach (var sc in s.Scene) // 이야기 장면 (17.13)
@@ -326,7 +366,7 @@ namespace Talehold.Data
                             try
                             {
                                 var eff = Dsl.DslParser.ParseEffect(e);
-                                var problems = check.Check(eff);
+                                var problems = choiceCheck.Check(eff);
                                 if (problems.Count == 0) ch.ParsedEffects.Add(eff);
                                 foreach (var pr in problems) Err($"선택지 {ch.Id} 효과 '{e}': {pr}");
                             }
@@ -2059,6 +2099,8 @@ namespace Talehold.Data
                 foreach (var pair in trait.ActionMultipliers)
                     if (pair.Value < 0f)
                         errors.Add(new DataError("traits.json", $"{trait.Id}: actionMultipliers.{pair.Key}는 0 이상이어야 합니다"));
+                if (trait.Recognition < 0f) // 인정 욕구 (24.11)
+                    errors.Add(new DataError("traits.json", $"{trait.Id}: recognition은 0 이상이어야 합니다"));
             }
 
             var g = data.Balance?.Generation;

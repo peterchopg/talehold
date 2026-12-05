@@ -76,6 +76,34 @@ namespace Talehold.Tests
 
         const string TutorialFile = "tutorial.json";
 
+        /// <summary>
+        /// 자리 사건 첫 묶음 (24.5, 단계 2a): occasions.json의 스토리렛은 모두 onOccasion이고, 문구·말풍선 줄·말풍선 규칙이 있고,
+        /// 납득 검사기에 걸리지 않는다(기준 목록에 줄이 없다).
+        /// </summary>
+        [Test]
+        public void OccasionStorylets_RealData_LintCleanWithStringsAndBubbles()
+        {
+            string dir = Path.Combine(Application.streamingAssetsPath, "Data");
+            var result = DataLoader.LoadAll(dir);
+            Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
+            var mine = JsonData.LoadFile<List<StoryletDef>>(Path.Combine(dir, "storylets", "occasions.json")).Select(s => s.Id).ToList();
+            CollectionAssert.IsNotEmpty(mine);
+            var data = result.Data;
+            var problems = new List<string>();
+            foreach (var id in mine)
+            {
+                var s = data.Storylets.Single(x => x.Id == id);
+                if (s.Trigger.Type != StoryletTriggers.OnOccasion) problems.Add($"{id}: onOccasion이 아니다");
+                foreach (var key in new[] { s.TextKey, "bubble.story." + id })
+                    if (!data.Strings.Has(key)) problems.Add($"{id}: 문자열 {key}가 없다");
+                if (!data.Balance.Bubbles.Facts.TryGetValue("story." + id, out var rule) || rule.LineKey != "bubble.story." + id)
+                    problems.Add($"{id}: balance.json bubbles.facts에 story.{id} 규칙이 없다");
+            }
+            var lint = StoryletLint.Run(data).Where(v => mine.Contains(v.StoryletId)).Select(v => v.Message);
+            problems.AddRange(lint);
+            CollectionAssert.IsEmpty(problems);
+        }
+
         [Test]
         public void StoryletPlausibility_BaselineCheck_ComparesCountsPerKey()
         {
@@ -340,6 +368,20 @@ namespace Talehold.Tests
             CollectionAssert.AreEqual(new[] { "plain" }, v, "튜토리얼은 예외(05 5.7)");
         }
 
+        [Test]
+        public void StoryletLint_OnOccasion_PassesN1AndCountsRecognitionForP1()
+        {
+            var seeker = Story("seeker", StoryletTriggers.OnOccasion, roles: ("a", "self.recognition >= 0.5 && attended(self, 'dinner', 5) == 0"));
+            var bare = Story("bare", StoryletTriggers.OnOccasion, cooldown: 0f, roles: ("a", "occasion.size >= 2"));
+            var between = Story("between", StoryletTriggers.OnOccasion, roles: new[] { ("a", "true"), ("b", "daysSinceBetween(a, self, 'Nope') <= 3 && relation(a, self).affinity >= 0") });
+            var v = Lint(seeker, bare, between);
+            Assert.IsFalse(v.Any(x => x.RuleId == StoryletLint.RuleBasis), "onOccasion은 계기가 근거라 N1을 보지 않는다 (24.4)");
+            Assert.IsFalse(v.Any(x => x.StoryletId == "seeker"), string.Join("\n", v.Select(x => x.Message)));
+            CollectionAssert.AreEquivalent(new[] { StoryletLint.RuleCooldown, StoryletLint.RulePersonality },
+                v.Where(x => x.StoryletId == "bare").Select(x => x.RuleId), "N8·P1은 onFact처럼 본다");
+            Assert.IsTrue(v.Any(x => x.StoryletId == "between" && x.RuleId == StoryletLint.RuleFactName && x.Message.Contains("Nope")), "daysSinceBetween의 사실 이름도 F1");
+        }
+
         // ---------- V1 어휘 가름 ----------
 
         [Test]
@@ -355,7 +397,7 @@ namespace Talehold.Tests
         [Test]
         public void StoryletLint_TermTable_CoversStoryletVocabulary()
         {
-            var vocab = DslVocabulary.ForStorylets(new GameData(), new[] { "r" }, onFact: true);
+            var vocab = DslVocabulary.ForStorylets(new GameData(), new[] { "r" }, onFact: true, onOccasion: true);
             var missing = new List<string>();
             foreach (var p in vocab.PathPatterns)
             {
