@@ -197,8 +197,8 @@ namespace Talehold.View.Info
                             Value = max > 0 ? level * 100f / max : 0f, Card = CardKind.Skill });
                     }
 
-                    var why = info.Why;
-                    if (why != null && why.Kind == WhyKind.Battle)
+                    var sentence = info.Why;
+                    if (sentence != null && sentence.Kind == WhyKind.Battle)
                     {
                         // 전투 결정은 문장 없이 요인 줄을 펼쳐 둔다 (11 Q92)
                         if (info.ActionWhy.Count > 0)
@@ -207,11 +207,11 @@ namespace Talehold.View.Info
                             foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
                         }
                     }
-                    else if (why != null && why.Kind != WhyKind.None)
+                    else if (sentence != null && sentence.Kind != WhyKind.None)
                     {
                         // 이유 문장 + 접힌 [자세히] (12.10, 07 7.8). 문장 줄의 툴팁은 요인 줄
                         Add(LineKind.Section, s.Get("info.detail.action_why"));
-                        lines.Add(new Line { Kind = LineKind.Why, Text = why.Text, Detail = info.ActionWhyTip });
+                        lines.Add(new Line { Kind = LineKind.Why, Text = sentence.Text, Detail = info.ActionWhyTip });
                         if (info.ActionWhy.Count > 0)
                         {
                             lines.Add(new Line { Kind = LineKind.WhyToggle, Text = (whyOpen ? "▼ " : "▶ ") + s.Get("why.detail"), Open = whyOpen });
