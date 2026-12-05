@@ -974,6 +974,20 @@ namespace Talehold.Data
 
         /// <summary>알림 칸에 띄우는 기록 종류 (07 완공 알림).</summary>
         public List<string> NoticeSubTypes { get; set; } = new List<string>(); // JSON 목록은 기본값에 덧붙으므로 비워 둔다
+
+        /// <summary>성주의 하루 띠와 식탁 고르기 (07 7.17, 24.11).</summary>
+        public HudLordBalance Lord { get; set; } = new HudLordBalance();
+    }
+
+    /// <summary>성주의 하루 띠와 손님 고르기판의 동작 수치 (07 7.17, 24.11 hud.lord). 배치 좌표는 패널의 코드 상수다.</summary>
+    public sealed class HudLordBalance
+    {
+        /// <summary>손님 고르기판 초상 격자의 열 수.</summary>
+        public int PickerColumns { get; set; } = 8;
+        /// <summary>띠의 [식탁]이 여는 자리 종류 (occasions.json의 ID). 화면 코드에 종류 ID를 두지 않는다.</summary>
+        public string Occasion { get; set; } = "dinner";
+        /// <summary>끝난 자리를 띠에서 비우는 다음 날 시각(시).</summary>
+        public int DoneClearHour { get; set; } = 6;
     }
 
     public sealed class LogBalance
