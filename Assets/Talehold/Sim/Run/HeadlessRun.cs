@@ -374,6 +374,8 @@ namespace Talehold.Sim.Run
         public SortedDictionary<string, int> TableTalkHostile = new SortedDictionary<string, int>(StringComparer.Ordinal);
         /// <summary>끝까지 간 식탁, 차려진 뒤 자리를 뜬 손님, 모이는 동안 빠진 손님.</summary>
         public int TablesDone, GuestsLeft, GuestsDropped;
+        /// <summary>차려진 뒤 자리를 뜬 손님이 그 틱에 하던 행동 ID별 수 (끝난 행동이면 "-"). 측정용 열쇠로만 쓴다.</summary>
+        public SortedDictionary<string, int> LeftActions = new SortedDictionary<string, int>(StringComparer.Ordinal);
         /// <summary>DinnersToFriend: 닿은 쌍마다 함께 앉은 식탁 수, 닿지 못한 쌍 수.</summary>
         public List<int> DinnersToFriend = new List<int>();
         public int DinnersToFriendUnreached;
@@ -734,6 +736,8 @@ namespace Talehold.Sim.Run
                 row($"빠지거나 못 온 손님 {k}", r => r.AbsentReasons.TryGetValue(k, out var v) ? v : 0);
             row("끝까지 간 식탁", r => r.TablesDone);
             row("차려진 뒤 자리를 뜬 손님", r => r.GuestsLeft);
+            foreach (var k in runs.SelectMany(r => r.LeftActions.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"자리를 뜬 손님이 하던 행동 {k}", r => r.LeftActions.TryGetValue(k, out var v) ? v : 0);
             row("모이는 동안 빠진 손님", r => r.GuestsDropped);
             foreach (var k in runs.SelectMany(r => r.OccasionEvents.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
                 row($"자리 사건 {k}", r => r.OccasionEvents.TryGetValue(k, out var v) ? v : 0);
@@ -759,7 +763,7 @@ namespace Talehold.Sim.Run
             {
                 ("occ_reject_", r => r.OccasionRejects, 0), ("occ_bot_skip_", r => r.BotSkips, 0),
                 ("occ_held_", r => r.OccasionsHeld, 0), ("occ_cancelled_", r => r.OccasionsCancelled, 0),
-                ("occ_fold_", r => r.FoldReasons, 0), ("occ_absent_", r => r.AbsentReasons, 0), ("occ_event_", r => r.OccasionEvents, 0),
+                ("occ_fold_", r => r.FoldReasons, 0), ("occ_absent_", r => r.AbsentReasons, 0), ("occ_left_", r => r.LeftActions, 0),("occ_event_", r => r.OccasionEvents, 0),
                 ("table_talk_", r => r.TableTalk, 0), ("table_talk_hostile_", r => r.TableTalkHostile, 0), ("place_grow_day_", r => r.PlaceGrowDay, -1),
             };
             var columns = new List<(string, Func<RunMetrics, SortedDictionary<string, int>>, string, int)>();

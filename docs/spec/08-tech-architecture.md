@@ -372,7 +372,7 @@ void Update() {
 | `occ_absent_{drop\|late}:{까닭}` | (진단) | 명단에서 빠진 손님(`drop`)의 까닭(24.4 5번 `occasion.why.*`), 기다림 한도로 접힌 자리에서 끝내 오지 못한 손님(`late`)의 마지막 상태(까닭 키, `on_way` 자리로 가는 중, `not_started` 자리 행동을 아직 시작하지 못함) |
 | `occ_event_{스토리렛 ID}` · `occ_event_kinds` · `occ_event_repeat` | `OccasionEventKinds` · `OccasionEventRepeat` | 자리 사건(트리거 `onOccasion`)이 난 수, 가짓수, (난 수 − 가짓수) / 난 수 |
 | `table_talk_{종류}[.fail]` · `table_talk_hostile_{종류}[.fail]` | `TableTalkByKind` | 원인에 `OccasionHeld`가 있는 상호작용 사실, 그리고 그 사실이 계기인 악화(주먹다짐 등)의 종류별 수. 실패는 `.fail`. `hostile`은 그 쌍이 차려지기 직전에 사이가 나쁜 쌍(`Occasions.HostilePair`)이었던 것만 |
-| `tables_done` · `guests_left` · `guests_dropped` | (진단) | 끝까지 간 식탁 수, 차려진 뒤 자리를 뜬 손님 수(`Left`), 모이는 동안 빠진 손님 수(`Dropped`) |
+| `tables_done` · `guests_left` · `guests_dropped` · `occ_left_{행동 ID}` | (진단) | 끝까지 간 식탁 수, 차려진 뒤 자리를 뜬 손님 수(`Left`), 모이는 동안 빠진 손님 수(`Dropped`), 자리를 뜬 틱에 그 손님이 하던 행동별 수(끝난 행동이면 `-`. 행동 ID는 칸 이름으로만 쓴다) |
 | `d2f_median` · `d2f_reached` · `d2f_unreached` | `DinnersToFriend` | 쌍마다 첫 식탁이 차려지기 직전의 두 방향 호감 절댓값이 모두 10 미만이면 센다. 함께 차려진 식탁마다 1을 더하고, 끝날 때(또는 다음 식탁이 차려질 때, 런 끝)에 한쪽이라도 친구 이상 라벨이면 그때까지의 수로 닿는다. 닿지 못한 쌍은 따로 센다 |
 | `hostile_up` · `hostile_down` · `hostile_same` | `HostileDinnerSplit` | 차려지기 직전에 사이가 나쁜 쌍이 있던 식탁 가운데 끝(`Done`)까지 간 것. 그 쌍들의 두 방향 호감 합을 차려지기 직전과 끝에서 견준다 |
 | `place_grow_day_{시설}` | `CanteenGrowDay` | 자리 장소 시설(정의의 `gather.place`)의 레벨이 런 시작보다 처음 오른 날. 오르지 않았으면 빈칸 |

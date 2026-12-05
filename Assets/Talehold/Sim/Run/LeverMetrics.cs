@@ -31,7 +31,7 @@ namespace Talehold.Sim.Run
         sealed class Watch
         {
             public OccasionStatus Status;
-            public int DroppedSeen;
+            public int DroppedSeen, LeftSeen;
             public readonly List<PairSnap> Pairs = new List<PairSnap>();
             public readonly Dictionary<int, string> LastState = new Dictionary<int, string>();
         }
@@ -143,6 +143,13 @@ namespace Talehold.Sim.Run
                     _m.GuestsDropped++;
                 }
                 watch.DroppedSeen = r.Dropped.Count;
+                // 차려진 뒤 자리를 뜬 손님: 그 틱에 하고 있는 행동(자리 행동을 끊은 것). 끝난 행동이면 "-".
+                for (int k = watch.LeftSeen; k < r.Left.Count; k++)
+                {
+                    var c = w.Characters.Get(r.Left[k]);
+                    Inc(_m.LeftActions, c?.Action == null || c.Action.Completed ? "-" : c.Action.Def.Id);
+                }
+                watch.LeftSeen = r.Left.Count;
 
                 if (r.Status == watch.Status)
                 {
