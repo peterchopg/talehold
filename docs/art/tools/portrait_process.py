@@ -1,4 +1,4 @@
-"""초상 v2 후처리: 배경 지우기 → 종족 키에 맞춰 1024x1536에 놓기 → 얼굴 512x512 원형 자르기.
+"""초상 v2 후처리: 배경 지우기 → 종족 키에 맞춰 720x1536에 놓기 → 얼굴 512x512 원형 자르기.
 사용: portrait_process.py <raw> <out> [id ...]
 """
 import sys, os
@@ -7,7 +7,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 RAW, OUT = sys.argv[1], sys.argv[2]
 ONLY = set(sys.argv[3:])
-W, H = 1024, 1536
+W, H = 720, 1536  # 폭을 좁혀 정보창에서 인물이 크게 보인다(가장 넓은 브론이 707px)
 BASE = 1490          # 발이 닿는 줄
 FULL = 1420          # scale 1.0인 인물의 키(px)
 
