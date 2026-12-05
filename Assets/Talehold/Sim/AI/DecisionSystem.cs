@@ -71,8 +71,11 @@ namespace Talehold.Sim.AI
                     c.BusyUntilTick = -1;
                     if (c.Action != null && !c.Action.Completed) { c.Action.Completed = true; c.Activity = Activity.Idle; }
                 }
-                bool interrupt = NewlyCritical(c) | Treatment.NewEmergency(world, _data, c); // 새 빈사 환자 (04 단계 9b)
+                bool critical = NewlyCritical(c);
+                bool interrupt = Treatment.NewEmergency(world, _data, c); // 새 빈사 환자 (04 단계 9b)
                 var a = c.Action;
+                // 성주의 자리 행동(실행 장소 occasion)은 위급 욕구로는 끊지 않는다. 위급 표시는 위에서 갱신했다 (04 4.2, 24.4).
+                if (critical && !(a != null && !a.Completed && a.Def.Exec?.Place == ExecPlaces.Occasion)) interrupt = true;
 
                 StartReason reason;
                 if (a == null) reason = StartReason.Initial;
@@ -120,6 +123,9 @@ namespace Talehold.Sim.AI
                 if (!workSlot && world.Outdoor?.Contract?.Status == TimberContractStatus.Accepted &&
                     world.Outdoor.Contract.Worker == c.Id && def.Exec.Place == ExecPlaces.Workplace &&
                     def.Exec.Activity == nameof(Activity.Working)) continue;
+                // 성주의 자리에 잡힌 손님은 모이는 시각이 가까우면 성 밖 직무에 나서지 않는다. 후보가 아니라 태업이 아니다 (04 4.2, 24.4 성 밖의 손님).
+                if (def.Exec.Place == ExecPlaces.Workplace && def.Exec.Activity == nameof(Activity.Working) &&
+                    _data.Job(c.JobId ?? JobKinds.None)?.SearchesTimber == true && Lord.Occasions.HoldsOutside(world, c.Id)) continue;
                 if (def.Exec.FarmTask != null)
                 {
                     if (world.Farm == null || !Enum.TryParse(def.Exec.FarmTask, out FarmWork work)) continue;

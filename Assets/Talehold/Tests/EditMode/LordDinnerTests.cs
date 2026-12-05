@@ -432,6 +432,81 @@ namespace Talehold.Tests
             Assert.AreEqual(2, r.Participants.Count, "늦은 손님도 왔다");
         }
 
+        /// <summary>
+        /// 위급 욕구로는 끊기지 않는다 (24.4, 04 4.2): 자리로 걷거나 기다리는 손님의 배고픔이 위급 아래로 떨어져도
+        /// 자리 행동을 놓고 다른 데로 먹으러 가지 않는다. 실제 데이터 진단(2026-12-05)에서 손님이 빠진 주된 까닭이었다.
+        /// </summary>
+        [Test]
+        public void Dinner_GuestNeedTurnsCritical_StaysInScene()
+        {
+            var data = DinnerData();
+            var w = DinnerWorld(data, people: 2, decisions: true);
+            var r = Open(w, 1, 2);
+            var walking = C(w, 1);
+            var late = C(w, 2);
+            RunTo(w, At(1, 18) - 1);
+            late.BusyUntilTick = At(1, 18, 40); // 차려지지 않게 잡아 둔다
+            RunTo(w, At(1, 18) + 1);
+            var scene = walking.Action;
+            Assert.AreEqual("S18_SceneDine", scene.Def.Id);
+            SetNeed(walking, NeedIds.Hunger, data.Balance.State.CriticalNeedBelow - 1f); // 위급 아래로 새로 떨어진다
+            RunTo(w, At(1, 18, 30));
+            Assert.AreSame(scene, walking.Action, "자리 행동을 놓지 않는다");
+            Assert.IsTrue(r.Participants.Contains(walking.Id), "명단에서 빠지지 않는다");
+            RunUntil(w, () => r.Status == Talehold.Sim.Lord.OccasionStatus.Held);
+            Assert.IsTrue(r.AtTable.Contains(walking.Id));
+        }
+
+        /// <summary>곱씹기 같은 이야기 장면 하나(제자리 20분)를 배역 victim에게 시키는 스토리렛. 행동 정의를 데이터에 더한다.</summary>
+        static StoryletDef BroodStory(GameData data)
+        {
+            data.Actions.Add(JsonData.Parse<ActionDef>(@"{ ""id"": ""T_Brood"", ""motion"": ""sulk"", ""category"": ""scene"", ""base"": 0, ""minCommitMinutes"": 20,
+                ""labelKey"": ""action.scene.brood"", ""exec"": { ""kind"": ""timed"", ""activity"": ""Resting"", ""durationMinutes"": 20, ""place"": ""here"" } }"));
+            return new StoryletDef { Id = "t_brood", Scene = { new StorySceneDef { Role = "victim", Action = "T_Brood" } } };
+        }
+
+        [Test]
+        public void Dinner_SeatedGuest_SceneFromOutsideTableSkipped()
+        {
+            var data = DinnerData();
+            var story = BroodStory(data);
+            var w = DinnerWorld(data, people: 3);
+            var r = Open(w, 1, 2);
+            var guest = C(w, 1);
+            var roles = new Dictionary<string, Character> { ["victim"] = guest };
+            RunTo(w, At(1, 18) + 1);
+            Assert.AreEqual(Talehold.Sim.Lord.OccasionStatus.Gathering, r.Status);
+            var walking = w.Log.Record(w.Clock.Tick, LogType.Interaction, "insult", 2, Ids(2, 1));
+            Assert.IsFalse(Talehold.Sim.Events.StoryScenes.Play(w, data, story, roles, walking.Id, walking), "모이는 중에는 손님끼리의 일이어도 장면이 없다");
+            RunUntil(w, () => r.Status == Talehold.Sim.Lord.OccasionStatus.Held);
+            var scene = guest.Action;
+            Assert.IsFalse(Talehold.Sim.Events.StoryScenes.Play(w, data, story, roles, walking.Id, null), "계기 사실이 없는 매시 사건");
+            var outsider = w.Log.Record(w.Clock.Tick, LogType.Interaction, "insult", 2, Ids(3, 1));
+            Assert.IsFalse(Talehold.Sim.Events.StoryScenes.Play(w, data, story, roles, outsider.Id, outsider), "식탁 밖 사람이 낀 일");
+            w.Tick();
+            Assert.AreSame(scene, guest.Action, "자리 행동을 놓지 않는다");
+            Assert.IsTrue(r.AtTable.Contains(guest.Id), "자리를 뜨지 않는다");
+        }
+
+        [Test]
+        public void Dinner_TableTalkTrigger_SceneLeavesTable()
+        {
+            var data = DinnerData();
+            var story = BroodStory(data);
+            var w = DinnerWorld(data, people: 3);
+            var r = Open(w, 1, 2, 3);
+            RunUntil(w, () => r.Status == Talehold.Sim.Lord.OccasionStatus.Held);
+            var guest = C(w, 1);
+            var atTable = w.Log.Record(w.Clock.Tick, LogType.Interaction, "insult", 2, Ids(2, 1));
+            Assert.IsTrue(Talehold.Sim.Events.StoryScenes.Play(w, data, story, new Dictionary<string, Character> { ["victim"] = guest }, atTable.Id, atTable),
+                "식탁의 대화에서 난 일은 장면을 한다");
+            Assert.AreEqual("T_Brood", guest.Action.Def.Id);
+            w.Tick();
+            Assert.IsTrue(r.Left.Contains(guest.Id), "곱씹으러 자리를 뜬다");
+            Assert.IsTrue(r.Participants.Contains(guest.Id), "명단에는 남는다");
+            Assert.AreEqual(Talehold.Sim.Lord.OccasionStatus.Held, r.Status);
+        }
+
         [Test]
         public void Dinner_Held_FactCausedByCommand()
         {

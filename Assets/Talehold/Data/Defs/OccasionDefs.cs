@@ -83,6 +83,10 @@ namespace Talehold.Data
         public int DurationMinutes { get; set; }
         /// <summary>식탁의 대화 간격(분, 24.5). 0이면 그 자리에서 대화 판정을 하지 않는다.</summary>
         public int TalkEveryMinutes { get; set; }
+        /// <summary>성 밖의 손님 (24.4): 모이는 시각 이만큼(분) 전부터 잡힌 손님은 성 밖 일을 새로 잡지 않는다. 0이면 모이기 시작부터.</summary>
+        public int NoNewOutsideMinutes { get; set; }
+        /// <summary>성 밖의 손님 (24.4): 남은 분이 돌아오는 시간 + 이 여유(분) 이하가 되면 평소 채집 길에서 불러들인다.</summary>
+        public int ReturnMarginMinutes { get; set; }
     }
 
     /// <summary>자리의 비용 (24.4 대가 표).</summary>

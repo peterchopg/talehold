@@ -346,6 +346,15 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void OccasionValidator_NegativeOutsideMinutes_Error()
+        {
+            var errors = Errors(ValidatorData(OccasionsJson.Replace("\"perDay\": 1", "\"perDay\": 1, \"returnMarginMinutes\": -1")), "occasions.json");
+            Assert.IsTrue(errors.Any(m => m.Contains("noNewOutsideMinutes·returnMarginMinutes는 0 이상")), string.Join("\n", errors));
+            var none = Errors(ValidatorData(OccasionsJson.Replace("\"perDay\": 1", "\"perDay\": 1, \"noNewOutsideMinutes\": 0, \"returnMarginMinutes\": 0")), "occasions.json");
+            Assert.IsFalse(none.Any(m => m.Contains("returnMarginMinutes")), "경계: 0은 받는다");
+        }
+
+        [Test]
         public void OccasionValidator_UnknownPlace_Error()
         {
             var errors = Errors(ValidatorData(OccasionsJson.Replace("\"canteen\"", "\"nowhere\"")), "occasions.json");

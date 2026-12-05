@@ -79,6 +79,8 @@ namespace Talehold.Data
                         errors.Add(new DataError(src, $"{at}: gather.timeoutMinutes·durationMinutes는 양수여야 합니다"));
                 }
                 if (g.TalkEveryMinutes < 0) errors.Add(new DataError(src, $"{at}: gather.talkEveryMinutes는 0 이상이어야 합니다(0이면 대화 판정 없음)"));
+                if (g.NoNewOutsideMinutes < 0 || g.ReturnMarginMinutes < 0)
+                    errors.Add(new DataError(src, $"{at}: gather.noNewOutsideMinutes·returnMarginMinutes는 0 이상이어야 합니다(24.4 성 밖의 손님)"));
                 // 바탕 효과: 효과식 파싱, 배역은 guest·victim만 (24.4)
                 o.ParsedBaseEffects = new List<Dsl.DslEffect>();
                 var check = new Dsl.DslEffectCheck(data, new[] { "guest", "victim" });

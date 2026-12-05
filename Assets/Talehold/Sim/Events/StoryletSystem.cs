@@ -220,7 +220,7 @@ namespace Talehold.Sim.Events
             DslEffects.ApplyAll(s.ParsedEffects, new EffectScope(world, data, b.Roles, entry.Id, s.Id, occasion));
             if (s.Scene.Count > 0) // 이야기 장면 (17.13). 전투 중이면 생활로 돌아와서
             {
-                if (world.Run.Phase == RunPhase.Life) StoryScenes.Play(world, data, s, b.Roles, entry.Id);
+                if (world.Run.Phase == RunPhase.Life) StoryScenes.Play(world, data, s, b.Roles, entry.Id, fact);
                 else world.StoryletLedger.Scenes.Add(s, b.Roles, entry.Id, now + (long)(data.Balance.Storylets.ScenePendingHours * SimClock.MinutesPerHour));
             }
             if (s.Decision != null)

@@ -254,7 +254,7 @@ namespace Talehold.Sim.Fortress
                     if (++move.Waiting >= _b.BlockedGiveUpTicks)
                     {
                         // Delivery owns the load until arrival. Keep its destination during congestion.
-                        if (c.Carrying != null || world.Outdoor?.IsReturning(c.Id) == true || world.Timber?.IsReturning(c.Id) == true ||
+                        if (c.Carrying != null || world.Outdoor?.IsReturning(c.Id) == true || world.Outdoor?.IsRecalled(c.Id) == true || world.Timber?.IsReturning(c.Id) == true ||
                             (world.TerrainWork?.Worker == c.Id && world.TerrainWork.Load > 0))
                         {
                             move.Waiting = _b.BlockedGiveUpTicks;

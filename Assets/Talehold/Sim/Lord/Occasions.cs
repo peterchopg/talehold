@@ -57,6 +57,7 @@ namespace Talehold.Sim.Lord
         public static void Register(World world, GameData data)
         {
             world.Occasions.SetDefs(data.Occasions);
+            world.Occasions.SetWalk(data.Balance.Movement.LifeSpeedBase, data.Balance.Movement.LifeSpeedPerAgi);
             world.Commands.Register<HoldOccasionCommand>((w, cmd) => Hold(w, data, cmd));
         }
 
@@ -182,13 +183,102 @@ namespace Talehold.Sim.Lord
             if (c == null || c.Status != CharacterStatus.Active) return OccasionWhy.NotActive;
             if (c.Injury == InjuryLevel.Severe || c.Injury == InjuryLevel.Dying) return OccasionWhy.Injured;
             if (c.Activity == Activity.Sleeping) return OccasionWhy.Asleep;
-            if (Economy.OutsideWork.IsOut(w, c)) return OccasionWhy.Outside; // AI 쪽 열거형 OutsideWork와 이름이 겹친다
+            // AI 쪽 열거형 OutsideWork와 이름이 겹친다. 고를 때(except 없음)는 평소 채집 길에서 제때 돌아올 수 있으면 "오는 중"이다 (24.4 5번).
+            if (Economy.OutsideWork.IsOut(w, c) && (except != null || !ComesBack(w, def, c))) return OccasionWhy.Outside;
             string category = c.Action?.Def?.Category;
             if (category != null && def.UnavailableCategories != null && def.UnavailableCategories.Contains(category)
                 && !(except != null && OccasionProgress.InScene(w, def, except, c))) return OccasionWhy.Category;
             foreach (var r in w.Occasions.All)
                 if (r != except && r.Active && Contains(r.Participants, c.Id)) return OccasionWhy.OtherOccasion;
             return null;
+        }
+
+        /// <summary>
+        /// 고를 때의 "오는 중" (24.4 5번): 평소 채집 길(성주가 맡기지 않은 길)에 나가 있고, 돌아오는 시간이
+        /// 지금부터 모이는 시각 + gather.timeoutMinutes까지 남은 분 안이다. 성주가 맡긴 성 밖 일은 거짓.
+        /// </summary>
+        static bool ComesBack(World w, OccasionDef def, Character c)
+        {
+            int back = ReturnMinutes(w, c);
+            if (back < 0) return false;
+            long left = (long)(GatherDay(w, def) - w.Clock.Day) * SimClock.MinutesPerDay + GatherMinute(w, def) - w.Clock.MinuteOfDay;
+            return back <= left + def.Gather.TimeoutMinutes;
+        }
+
+        /// <summary>모이는 시각(하루 안의 분). when now면 지금.</summary>
+        static int GatherMinute(World w, OccasionDef def) =>
+            def.Gather.When == OccasionWhen.Hour ? def.Gather.Hour * SimClock.MinutesPerHour : w.Clock.MinuteOfDay;
+
+        /// <summary>
+        /// 평소 채집 길에서 돌아오는 시간(분, 올림, 24.4 5번): 남은 걸음 ÷ 생활 걸음 속도. 남은 걸음은 나간 걸음 수,
+        /// 돌아오는 중(짐을 졌거나 불려 오는 중)이면 그 가운데 아직 걷지 않은 몫. 길찾기를 하지 않는다.
+        /// 성 밖에 없으면 0. 성주가 맡긴 성 밖 일(구역 명령·의뢰·탐색·지형 작업)이거나 속도가 없으면 −1(돌아오지 않는다).
+        /// </summary>
+        public static int ReturnMinutes(World w, Character c)
+        {
+            if (c == null || !Economy.OutsideWork.IsOut(w, c)) return 0;
+            var work = w.Outdoor?.WorkOf(c.Id);
+            if (work == null || !work.RoutineTrip || w.Timber?.Worker == c.Id || w.TerrainWork?.Worker == c.Id) return -1;
+            int tiles = work.Returning || work.Recalled ? Math.Max(0, work.OutboundTiles - work.InboundTiles) : work.OutboundTiles;
+            float speed = w.Occasions.WalkBase + c.Stats[StatId.Agi] * w.Occasions.WalkPerAgi;
+            if (speed <= 0f) return -1;
+            return (int)Math.Ceiling(tiles / speed);
+        }
+
+        /// <summary>
+        /// 잡힌 자리의 손님이라 성 밖 일을 새로 잡지 않는가 (24.4 성 밖의 손님): c가 참석자인 Booked·Gathering 자리 가운데
+        /// 모이는 시각까지 남은 분이 gather.noNewOutsideMinutes 이하인 것이 있다(모이는 중이면 늘 참). 결정 단계와 성 밖 채집이 부른다.
+        /// 상태를 바꾸지 않는다.
+        /// </summary>
+        public static bool HoldsOutside(World w, CharacterId who)
+        {
+            if (w?.Occasions == null) return false;
+            var all = w.Occasions.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var r = all[i];
+                if (!r.Open || !Contains(r.Participants, who)) continue;
+                var def = w.Occasions.Def(r.Kind);
+                if (def?.Gather == null) continue;
+                if (MinutesUntilGather(w, def, r) <= def.Gather.NoNewOutsideMinutes) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 자리 행동 중이라 이야기 장면(17.13)에 불리지 않는가 (24.4 이야기 장면은 자리에서 난 일만 끊는다).
+        /// c가 모이는 중이거나 차려진 자리의 자리 행동을 하고 있으면 참이다. 다만 계기 사실(trigger)이 그 식탁에서 난 일이면 거짓:
+        /// 자리가 차려진 뒤 기록됐고, 사실의 사람이 모두 지금 그 식탁에 앉은 손님이다(식탁의 대화). 상태를 바꾸지 않는다.
+        /// </summary>
+        public static bool KeepsFromScene(World w, Character c, LogEntry trigger)
+        {
+            if (w?.Occasions == null || c == null) return false;
+            var all = w.Occasions.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var r = all[i];
+                if (!r.Active) continue;
+                var def = w.Occasions.Def(r.Kind);
+                if (def?.Gather == null || !OccasionProgress.InScene(w, def, r, c)) continue;
+                return !FromTable(r, trigger);
+            }
+            return false;
+        }
+
+        /// <summary>계기 사실이 그 식탁에서 난 일인가: 차려진 뒤의 사실이고, 사람이 있고, 모두 지금 식탁에 앉은 손님이다.</summary>
+        static bool FromTable(OccasionRecord r, LogEntry trigger)
+        {
+            if (trigger == null || r.Status != OccasionStatus.Held || trigger.Tick < r.HeldTick || trigger.Actors.Count == 0) return false;
+            for (int i = 0; i < trigger.Actors.Count; i++)
+                if (!r.AtTable.Contains(trigger.Actors[i])) return false;
+            return true;
+        }
+
+        /// <summary>잡힌 자리가 모이기까지 남은 분. 모이는 중이거나 when now면 0 이하.</summary>
+        internal static long MinutesUntilGather(World w, OccasionDef def, OccasionRecord r)
+        {
+            if (r.Status != OccasionStatus.Booked || def.Gather.When != OccasionWhen.Hour) return 0;
+            return (long)(r.Day - w.Clock.Day) * SimClock.MinutesPerDay + def.Gather.Hour * SimClock.MinutesPerHour - w.Clock.MinuteOfDay;
         }
 
         /// <summary>
