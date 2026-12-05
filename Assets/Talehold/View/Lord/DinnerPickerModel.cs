@@ -184,7 +184,7 @@ namespace Talehold.View.Lord
                     if (c != null && LordReader.PersonReason(w, Def, c) == null) continue;
                     if (dropped == null) dropped = new StringBuilder();
                     else dropped.Insert(0, LordReader.NameSeparator);
-                    dropped.Insert(0, c?.Name ?? "-");
+                    dropped.Insert(0, c?.Name ?? LordReader.Unknown(data));
                     _picked.RemoveAt(i);
                 }
                 if (dropped != null)
@@ -266,22 +266,22 @@ namespace Talehold.View.Lord
             {
                 if (!Present(c)) continue;
                 string why = LordReader.PersonReason(w, Def, c);
-                string sub = why != null ? s.Get(why) : data.Job(c.JobId ?? JobKinds.None)?.Name ?? "";
+                string sub = why != null ? LordReader.Text(data, why) : data.Job(c.JobId ?? JobKinds.None)?.Name ?? "";
                 _candidates.Add(new DinnerCandidate(c.Id, c.Name, sub, why, _picked.Contains(c.Id)));
             }
 
             // 안내 줄: 상한 넘김 > 거절 > 뺀 사람 > 고르기 안내
             GuideBad = FullAlert || _rejectedKey != null;
             Guide = FullAlert ? s.Get("lord.pick.full", Max.ToString())
-                : _rejectedKey != null ? s.Get("lord.pick.rejected", s.Get(_rejectedKey))
+                : _rejectedKey != null ? s.Get("lord.pick.rejected", LordReader.Text(data, _rejectedKey, Min.ToString(), Max.ToString()))
                 : _dropped != null ? s.Get("lord.pick.dropped", _dropped)
                 : s.Get("lord.pick.guide", Min.ToString(), Max.ToString(), _picked.Count.ToString());
 
             // 사실: 누가 · 언제 · 드는 것 · 사이
-            Who = _picked.Count == 0 ? s.Get("lord.pick.who.none") : s.Get("lord.pick.who", LordReader.Names(w, _picked));
+            Who = _picked.Count == 0 ? s.Get("lord.pick.who.none") : LordReader.Names(data, w, _picked);
             var q = Occasions.Quote(w, Def, _picked.Count > 0 ? _picked.Count : Min);
             Quote = q;
-            When = s.Get("lord.pick.when", LordReader.WhenText(data, w, q.Day, q.Hour));
+            When = LordReader.WhenText(data, w, q.Day, q.Hour);
             _cost.Add(new DinnerCostPart(s.Get("lord.pick.cost.attention", q.Attention.ToString()), w.Lord.Attention < q.Attention));
             var eco = w.Economy;
             if (q.Buy > 0)
@@ -297,7 +297,7 @@ namespace Talehold.View.Lord
 
             // 예상: 앙숙 쌍마다 다툼, 일터가 자리의 장소인 직무마다 일터를 비움, 없으면 열린 말
             foreach (var p in _pairs)
-                if (p.Hostile) _expect.Add(s.Get("lord.pick.expect.quarrel", w.Characters.Get(p.A)?.Name ?? "-", w.Characters.Get(p.B)?.Name ?? "-"));
+                if (p.Hostile) _expect.Add(s.Get("lord.pick.expect.quarrel", w.Characters.Get(p.A)?.Name ?? LordReader.Unknown(data), w.Characters.Get(p.B)?.Name ?? LordReader.Unknown(data)));
             var jobs = new List<string>();
             foreach (var id in _picked)
             {
@@ -311,13 +311,13 @@ namespace Talehold.View.Lord
             // [차린다]: Sim 판정 그대로
             SubmitReasonKey = Occasions.Check(w, ToCommand());
             CanSubmit = SubmitReasonKey == null && Sent == null;
-            SubmitReason = SubmitReasonKey == null ? null : s.Get(SubmitReasonKey);
+            SubmitReason = SubmitReasonKey == null ? null : LordReader.Text(data, SubmitReasonKey, Min.ToString(), Max.ToString());
         }
 
         DinnerPairLine Pair(World w, GameData data, CharacterId a, CharacterId b)
         {
             var s = data.Strings;
-            string an = w.Characters.Get(a)?.Name ?? "-", bn = w.Characters.Get(b)?.Name ?? "-";
+            string an = w.Characters.Get(a)?.Name ?? LordReader.Unknown(data), bn = w.Characters.Get(b)?.Name ?? LordReader.Unknown(data);
             string ab = w.Relations.Get(a, b)?.Label, ba = w.Relations.Get(b, a)?.Label;
             string text = ab == null && ba == null ? s.Get("lord.pick.pair.strangers", an, bn)
                 : ab == ba ? s.Get("lord.pick.pair.same", an, bn, LordReader.LabelName(data, ab))
@@ -334,11 +334,11 @@ namespace Talehold.View.Lord
             var sb = new StringBuilder();
             for (int i = 0; i < _cost.Count; i++)
             {
-                if (i > 0) sb.Append(" · ");
+                if (i > 0) sb.Append(data.Strings.Get("lord.pick.cost.sep"));
                 if (_cost[i].Short) sb.Append(shortOpen).Append(_cost[i].Text).Append(shortClose);
                 else sb.Append(_cost[i].Text);
             }
-            return data.Strings.Get("lord.pick.cost", sb.ToString());
+            return sb.ToString();
         }
 
         /// <summary>보낼 명령: 고른 사람을 CharacterId 순으로.</summary>

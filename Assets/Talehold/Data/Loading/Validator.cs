@@ -1511,7 +1511,6 @@ namespace Talehold.Data
                 }
         }
 
-        /// <summary>동기 (04 4.15): ID 중복, 대상 종류, 계기는 사실·기억 중 하나, 기억·바뀜 대상이 있는지.</summary>
         /// <summary>
         /// 성주의 하루 띠 (07 7.17, 24.11 hud.lord): 격자 열 수 1 이상, 비우는 시각 0~23, 여는 자리 종류가 occasions.json에 있다.
         /// 자리 종류가 하나도 없는 데이터(손잡이를 붙이지 않은 시험 데이터)는 종류를 보지 않는다.
@@ -1566,6 +1565,7 @@ namespace Talehold.Data
                 }
         }
 
+        /// <summary>동기 (04 4.15): ID 중복, 대상 종류, 계기는 사실·기억 중 하나, 기억·바뀜 대상이 있는지.</summary>
         static void ValidateMotives(GameData data, List<DataError> errors)
         {
             const string src = "motives.json";

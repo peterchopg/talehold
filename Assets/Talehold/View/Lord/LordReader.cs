@@ -32,7 +32,7 @@ namespace Talehold.View.Lord
     /// </summary>
     public static class LordReader
     {
-        /// <summary>이름을 잇는 기호 (24.12 예문 "가론·미라·브론", Sim 명령 문장과 같다).</summary>
+        /// <summary>이름을 잇는 기호 (24.12 예문 "가론·미라·브론"). Sim 명령 문장(Occasions.NameSeparator)과 같은 기호라야 피드와 띠의 이름 줄이 같다.</summary>
         public const string NameSeparator = "·";
 
         /// <summary>화면이 여는 자리 종류 (balance.json hud.lord.occasion). 손잡이가 붙지 않은 런이면 null.</summary>
@@ -50,6 +50,23 @@ namespace Talehold.View.Lord
             return Occasions.AtDailyLimit(w, def, c.Id, Occasions.GatherDay(w, def)) ? OccasionWhy.DailyLimit : null;
         }
 
+        /// <summary>판·띠에서 쓰는 화면 문구를 먼저 찾는 접두 (07 7.17): Sim 키 앞에 붙인 키가 있으면 그 문구를 쓴다.</summary>
+        public const string ViewPrefix = "lord.pick.";
+
+        /// <summary>
+        /// Sim이 준 키(err.*·occasion.why.*)의 화면 문구 (07 7.17). 판의 좁은 칸·평서체에 맞춘 화면 문구(lord.pick.{키})가 있으면 그것을,
+        /// 없으면 Sim 키의 문구를 쓴다. 키로 갈래를 나누지 않고 문자열 표만 본다.
+        /// </summary>
+        public static string Text(GameData data, string key, params string[] args)
+        {
+            var s = data.Strings;
+            string view = key == null ? null : ViewPrefix + key;
+            return view != null && s.Has(view) ? s.Get(view, args) : s.Get(key, args);
+        }
+
+        /// <summary>찾지 못한 주민의 이름 자리 (lord.pick.unknown).</summary>
+        public static string Unknown(GameData data) => data.Strings.Get("lord.pick.unknown");
+
         /// <summary>"오늘 18시" / "내일 18시" / "3일 18시".</summary>
         public static string WhenText(GameData data, World w, int day, int hour)
         {
@@ -60,14 +77,14 @@ namespace Talehold.View.Lord
             return s.Get("hud.lord.when.day", day.ToString(), h);
         }
 
-        /// <summary>이름을 "·"로 잇는다. 없는 사람은 "-".</summary>
-        public static string Names(World w, IReadOnlyList<CharacterId> ids)
+        /// <summary>이름을 "·"로 잇는다. 없는 사람은 lord.pick.unknown.</summary>
+        public static string Names(GameData data, World w, IReadOnlyList<CharacterId> ids)
         {
             var sb = new StringBuilder();
             for (int i = 0; i < ids.Count; i++)
             {
                 if (i > 0) sb.Append(NameSeparator);
-                sb.Append(w.Characters.Get(ids[i])?.Name ?? "-");
+                sb.Append(w.Characters.Get(ids[i])?.Name ?? Unknown(data));
             }
             return sb.ToString();
         }

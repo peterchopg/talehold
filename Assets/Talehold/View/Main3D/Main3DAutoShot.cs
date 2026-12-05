@@ -806,16 +806,24 @@ namespace Talehold.View.Main3D
             {
                 for (int k = 0; k < 24 * 60 && rec.Status != Talehold.Sim.Lord.OccasionStatus.Held
                                  && rec.Status != Talehold.Sim.Lord.OccasionStatus.Done && rec.Status != Talehold.Sim.Lord.OccasionStatus.Cancelled; k++) world.Tick();
-                for (int k = 0; k <= def.Gather.TalkEveryMinutes && rec.Status == Talehold.Sim.Lord.OccasionStatus.Held; k++) world.Tick(); // 대화가 한 번 오가게
-                Debug.Log($"[lord-shot] 자리 상태 {rec.Status} · {world.Clock.Day}일 {world.Clock.Hour:00}:{world.Clock.Minute:00} · 명단 {string.Join(",", rec.Participants)}");
+                // 다음 식탁의 대화 직전까지만 멈춘 채로 돌린다. 대화 틱은 흘리는 동안 오게 해서 말풍선이 떠 있을 때 찍는다
+                long talkAt = rec.HeldTick;
+                if (def.Gather.TalkEveryMinutes > 0)
+                    while (talkAt <= world.Clock.Tick + 2) talkAt += def.Gather.TalkEveryMinutes;
+                while (world.Clock.Tick < talkAt - 2 && rec.Status == Talehold.Sim.Lord.OccasionStatus.Held) world.Tick();
+                Debug.Log($"[lord-shot] 자리 상태 {rec.Status} · {world.Clock.Day}일 {world.Clock.Hour:00}:{world.Clock.Minute:00} · 명단 {string.Join(",", rec.Participants)} · 다음 대화 틱 {talkAt}");
                 var guest = Lord.LordReader.FirstGuest(rec);
                 lord.OnFocus?.Invoke(rec.Place, guest);
                 cam.SetZoom01(0.12f);
+                yield return new WaitForSecondsRealtime(1.5f); // 카메라가 자리 잡게 멈춘 채로 기다린다
                 runner.SpeedIndex = 0;
-                runner.Paused = false; // 동작과 말풍선이 돌게 잠깐 흘린다
-                yield return new WaitForSecondsRealtime(2.5f);
+                runner.Paused = false; // 대화 틱이 오고 말풍선이 뜨게 흘린다
+                float until = Time.realtimeSinceStartup + 10f;
+                while (world.Clock.Tick < talkAt && Time.realtimeSinceStartup < until) yield return null;
+                yield return new WaitForSecondsRealtime(0.5f);
                 runner.Paused = true;
-                yield return new WaitForSecondsRealtime(0.4f);
+                Debug.Log($"[lord-shot] 찍은 틱 {world.Clock.Tick} (대화 틱 {talkAt}) · 자리 상태 {rec.Status}");
+                yield return new WaitForSecondsRealtime(0.3f);
                 yield return Shot("lord_dinner_seated");
                 if (guest.HasValue)
                 {

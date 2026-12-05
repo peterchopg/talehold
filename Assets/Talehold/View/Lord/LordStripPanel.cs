@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Talehold.Data;
 using Talehold.Sim.Characters;
 using Talehold.Sim.Core;
+using Talehold.Sim.Lord;
 using Talehold.View.Portraits;
 using Talehold.View.Ui;
 using UnityEngine;
@@ -17,10 +18,13 @@ namespace Talehold.View.Lord
     public sealed partial class LordStripPanel : MonoBehaviour
     {
         // 띠 배치 (기준 해상도 픽셀, 07 7.17)
-        const float StripW = 800f, StripH = 100f, StripBottom = 10f;
+        // 띠 폭은 고르기판과 같고, 높이는 왼쪽 명령 메달 판(112)과 같아 위 가장자리가 한 줄에 선다.
+        const float StripW = 860f, StripH = 112f, StripBottom = 10f;
+        /// <summary>칸 머리글(짬·오늘의 자리)의 위치와 높이, 내용이 시작하는 높이. 두 머리글이 같은 줄에 선다.</summary>
+        const float HeadY = 10f, HeadH = 26f, BodyY = 40f, BodyH = 60f;
         const float AttentionX = 18f, AttentionW = 170f, DotSize = 20f, DotGap = 6f;
-        const float EntriesX = 204f, EntriesW = 404f, EntryFace = 34f, EntryOverlap = 12f, EntryRowH = 36f;
-        const float TableX = 622f, TableW = 160f, TableButtonH = 40f;
+        const float EntriesX = 204f, EntriesW = 452f, EntryFace = 30f, EntryOverlap = 10f, EntryRowH = 30f;
+        const float TableX = 672f, TableW = 170f, TableButtonH = 40f;
 
         SimRunner _runner;
         GameData _data;
@@ -63,11 +67,11 @@ namespace Talehold.View.Lord
 
             // 짬
             var attention = UiKit.Rect("Attention", inner);
-            Top(attention, AttentionX, 8f, AttentionW, StripH - 16f);
+            Top(attention, AttentionX, 0f, AttentionW, BodyY + BodyH);
             _attentionLabel = UiKit.Text(attention, "Label", 18, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Top(_attentionLabel.rectTransform, 0f, 2f, AttentionW, 28f);
+            Top(_attentionLabel.rectTransform, 0f, HeadY, AttentionW, HeadH);
             _dotsRow = UiKit.Rect("Dots", attention);
-            Top(_dotsRow, 0f, 40f, AttentionW, DotSize + 4f);
+            Top(_dotsRow, 0f, BodyY + (BodyH - DotSize - 4f) * 0.5f, AttentionW, DotSize + 4f); // 내용 칸 가운데
             HudTip.On(attention, () => _strip.AttentionTip);
 
             Divider(inner, EntriesX - 8f);
@@ -75,23 +79,23 @@ namespace Talehold.View.Lord
 
             // 오늘의 자리
             var entries = UiKit.Rect("Occasions", inner);
-            Top(entries, EntriesX, 4f, EntriesW, StripH - 8f);
-            _entriesHead = UiKit.Text(entries, "Head", 14, UiTheme.InkMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Top(_entriesHead.rectTransform, 0f, 0f, EntriesW, 20f);
+            Top(entries, EntriesX, 0f, EntriesW, BodyY + BodyH);
+            _entriesHead = UiKit.Text(entries, "Head", 18, UiTheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold); // 짬 머리글과 같은 크기·줄
+            Top(_entriesHead.rectTransform, 0f, HeadY, EntriesW, HeadH);
             _entriesHead.text = s.Get("hud.lord.occasions");
             _empty = UiKit.Text(entries, "Empty", 16, UiTheme.InkMuted, TextAnchor.MiddleLeft);
-            Top(_empty.rectTransform, 0f, 26f, EntriesW, EntryRowH);
+            Top(_empty.rectTransform, 0f, BodyY, EntriesW, BodyH);
             for (int i = 0; i < LordStripModel.MaxEntries; i++) _entryRows.Add(BuildEntryRow(entries, i));
 
             // [식탁]
             var table = UiKit.Rect("Table", inner);
-            Top(table, TableX, 8f, TableW, StripH - 16f);
+            Top(table, TableX, HeadY, TableW, BodyY + BodyH - HeadY);
             _table = UiKit.Button(table, "Table", OpenPickerFromStrip, out _tableLabel, 18);
             _tableFace = _table.GetComponent<Image>();
             Top(_table.GetComponent<RectTransform>(), 0f, 0f, TableW, TableButtonH);
             HudTip.On(_table.targetGraphic, () => _strip.TableTip);
-            _tableReason = UiKit.Text(table, "Reason", 14, UiTheme.Bad, TextAnchor.UpperCenter);
-            Top(_tableReason.rectTransform, 0f, TableButtonH + 4f, TableW, StripH - 16f - TableButtonH - 4f);
+            _tableReason = UiKit.Text(table, "Reason", 14, UiTheme.Bad, TextAnchor.UpperCenter, FontStyle.Bold);
+            Top(_tableReason.rectTransform, 0f, TableButtonH + 6f, TableW, BodyY + BodyH - HeadY - TableButtonH - 6f);
             _drawnStrip = 0;
             Refresh();
         }
@@ -101,8 +105,15 @@ namespace Talehold.View.Lord
             var row = new EntryRow();
             row.Button = UiKit.Button(parent, "Occasion " + index, () => Focus(row), out row.Text, 16);
             row.Root = row.Button.GetComponent<RectTransform>();
-            Top(row.Root, 0f, 24f + index * EntryRowH, EntriesW, EntryRowH - 2f);
-            row.Button.GetComponent<Image>().color = new Color(1, 1, 1, 0); // 바탕 없이 줄 전체가 누르는 영역
+            Top(row.Root, 0f, BodyY + index * EntryRowH, EntriesW, EntryRowH - 2f);
+            // 바탕 없이 줄 전체가 누르는 영역. 마우스를 올리면 줄 바탕이 옅게 서서 누를 수 있다는 것이 보인다 (07 7.17)
+            var colors = row.Button.colors;
+            colors.normalColor = new Color(1, 1, 1, 0);
+            colors.highlightedColor = UiTheme.GoldLight;
+            colors.pressedColor = UiTheme.Gold;
+            colors.selectedColor = new Color(1, 1, 1, 0);
+            colors.disabledColor = new Color(1, 1, 1, 0);
+            row.Button.colors = colors;
             for (int f = 0; f < 4; f++)
             {
                 var ring = UiKit.Image(row.Root, "Ring " + f, UiTheme.Circle, UiTheme.BorderLight, false);
@@ -198,6 +209,7 @@ namespace Talehold.View.Lord
                 if (!has) continue;
                 var e = entries[i];
                 int faces = Mathf.Min(e.Guests.Count, row.Faces.Count);
+                bool dim = e.Pending || e.Status == OccasionStatus.Done; // 끝난 자리는 흐리게 (다음 식탁은 단추 아래 줄이 알린다)
                 for (int f = 0; f < row.Faces.Count; f++)
                 {
                     bool show = f < faces;
@@ -206,10 +218,10 @@ namespace Talehold.View.Lord
                     var c = world.Characters.Get(e.Guests[f]);
                     row.Faces[f].sprite = c == null ? null : Face(c);
                     row.Faces[f].enabled = row.Faces[f].sprite != null;
-                    row.Faces[f].color = e.Pending ? new Color(1, 1, 1, 0.6f) : Color.white;
+                    row.Faces[f].color = dim ? new Color(1, 1, 1, 0.6f) : Color.white;
                 }
                 row.Text.text = e.Text;
-                row.Text.color = e.Pending ? UiTheme.InkMuted : UiTheme.Ink;
+                row.Text.color = dim ? UiTheme.InkMuted : UiTheme.Ink;
                 row.Text.rectTransform.Fill(faces * (EntryFace - EntryOverlap) + EntryOverlap + 10f, 0, 4, 0);
                 row.Button.interactable = !e.Pending;
             }
@@ -217,8 +229,11 @@ namespace Talehold.View.Lord
             _tableLabel.text = _strip.TableLabel;
             _table.interactable = _strip.TableEnabled;
             _tableFace.color = _strip.TableEnabled ? UiTheme.Gold : UiTheme.Parchment; // 누를 수 있으면 금색 바탕 (07 7.17)
-            _tableLabel.color = _strip.TableEnabled ? UiTheme.Ink : UiTheme.InkMuted;
-            _tableReason.text = _strip.TableReason ?? "";
+            _tableLabel.color = UiTheme.Ink; // 막힌 단추도 글자는 읽힌다. 막힘은 회색 바탕과 아래 까닭 줄이 알린다
+            // 막혔으면 까닭(붉게), 열 수 있으면 잡을 날·시각(보조 글자)
+            _tableReason.text = _strip.TableReason ?? _strip.TableNext ?? "";
+            _tableReason.color = _strip.TableReason != null ? UiTheme.Bad : UiTheme.InkMuted;
+            _tableReason.fontStyle = _strip.TableReason != null ? FontStyle.Bold : FontStyle.Normal;
         }
 
         void Focus(EntryRow row)

@@ -64,6 +64,8 @@ namespace Talehold.View.Lord
         public string TableReason { get; private set; }
         /// <summary>막힌 까닭의 키 (Occasions.CheckOpen의 거절 키, 보내는 중이면 hud.lord.status.Pending). 열 수 있으면 null.</summary>
         public string TableReasonKey { get; private set; }
+        /// <summary>[식탁]을 열 수 있을 때 단추 아래 한 줄: 잡을 날·시각 ("내일 18시 식탁을 잡는다"). 막혔으면 null.</summary>
+        public string TableNext { get; private set; }
         public string TableLabel { get; private set; }
         public string TableTip { get; private set; }
         /// <summary>마지막으로 만든 내용의 서명.</summary>
@@ -132,7 +134,7 @@ namespace Talehold.View.Lord
             if (def == null)
             {
                 TableEnabled = false;
-                TableReason = TableReasonKey = null;
+                TableReason = TableReasonKey = TableNext = null;
                 TableTip = null;
                 return;
             }
@@ -149,7 +151,7 @@ namespace Talehold.View.Lord
                 var rdef = w.Occasions.Def(r.Kind);
                 string when = LordReader.WhenText(data, w, r.Day, rdef?.Gather.Hour ?? 0);
                 string status = s.Get("hud.lord.status." + r.Status);
-                string names = LordReader.Names(w, r.Participants);
+                string names = LordReader.Names(data, w, r.Participants);
                 _entries.Add(new LordStripEntry(r.Id, r.Place, new List<CharacterId>(r.Participants), LordReader.FirstGuest(r), r.Status,
                     s.Get("hud.lord.entry", when, status), s.Get("hud.lord.entry.tip", names, when, status)));
             }
@@ -160,7 +162,7 @@ namespace Talehold.View.Lord
                 string when = LordReader.WhenText(data, w, Occasions.GatherDay(w, def), def.Gather.Hour);
                 string status = s.Get("hud.lord.status.Pending");
                 _entries.Add(new LordStripEntry(null, null, guests, null, null,
-                    s.Get("hud.lord.entry", when, status), s.Get("hud.lord.entry.tip", LordReader.Names(w, guests), when, status)));
+                    s.Get("hud.lord.entry", when, status), s.Get("hud.lord.entry.tip", LordReader.Names(data, w, guests), when, status)));
             }
 
             // [식탁]: 사람과 상관없는 판정(Occasions.CheckOpen). 보내는 중이면 결과를 기다린다.
@@ -168,6 +170,8 @@ namespace Talehold.View.Lord
             TableEnabled = key == null;
             TableReasonKey = key;
             TableReason = key == null ? null : ReasonText(w, data, def, key);
+            // 열 수 있으면 단추 아래에 잡을 날·시각 (끝난 자리가 남아 있어도 다음 식탁이 언제인지 읽힌다)
+            TableNext = key == null ? s.Get("hud.lord.table.next", LordReader.WhenText(data, w, Occasions.GatherDay(w, def), def.Gather.Hour)) : null;
         }
 
         /// <summary>[식탁]이 막힌 까닭 한 줄 (07 7.17): 단계 밖, 그날 식탁이 이미 잡힘, 그 밖은 거절 키 문구.</summary>
@@ -182,7 +186,7 @@ namespace Talehold.View.Lord
                     if (r.Kind == def.Id && r.Day == day && r.Status != OccasionStatus.Cancelled)
                         return s.Get(day == w.Clock.Day ? "hud.lord.table.booked.today" : "hud.lord.table.booked.tomorrow");
             }
-            return s.Get(key);
+            return LordReader.Text(data, key);
         }
     }
 }

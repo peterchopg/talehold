@@ -70,11 +70,11 @@ namespace Talehold.Tests
             ["err.occasion_place"] = "그날 그 자리는 쓸 수 없습니다.",
             ["lord.pick.guide"] = "{0}~{1}명을 고른다 · 지금 {2}명", ["lord.pick.full"] = "{0}명까지 부를 수 있다",
             ["lord.pick.dropped"] = "{0:은/는} 이제 올 수 없어 뺐다", ["lord.pick.rejected"] = "차리지 못했다: {0}",
-            ["lord.pick.who"] = "누가 · {0}", ["lord.pick.who.none"] = "누가 · 아직 고르지 않았다",
-            ["lord.pick.when"] = "언제 · {0}", ["lord.pick.cost"] = "드는 것 · {0}",
+            ["lord.pick.who.none"] = "위 초상을 눌러 고른다", ["lord.pick.unknown"] = "-",
+            ["lord.pick.cost.sep"] = " · ", ["lord.pick.err.occasion_size"] = "{0}명 이상 골라야 한다",
             ["lord.pick.cost.attention"] = "짬 {0}", ["lord.pick.cost.food"] = "식량 {0}",
-            ["lord.pick.cost.food.buy"] = "식량 {0}(창고 {1} · 시장에서 {2}, 은화 {3})",
-            ["lord.pick.pair.same"] = "{0} ↔ {1}: {2}", ["lord.pick.pair.diff"] = "{0} → {1}: {2} · {1} → {0}: {3}",
+            ["lord.pick.cost.food.buy"] = "식량 {0} (창고 {1} + 시장 {2}, 은화 {3})", ["hud.lord.table.next"] = "{0} 식탁을 잡는다",
+            ["lord.pick.pair.same"] = "{0} ↔ {1}: {2}", ["lord.pick.pair.diff"] = "{0} → {1}: {2}, {1} → {0}: {3}",
             ["lord.pick.pair.strangers"] = "{0} ↔ {1}: 아직 서로 모른다",
             ["lord.pick.expect.quarrel"] = "{0:와/과} {1} 사이에 다툼이 날 수 있다",
             ["lord.pick.expect.away"] = "그 시각 {0:이/가} 일터를 비운다",
@@ -263,6 +263,35 @@ namespace Talehold.Tests
             Assert.IsTrue(errors2.Any(m => m.Contains("doneClearHour")), string.Join("\n", errors2));
         }
 
+        /// <summary>앙숙 라벨(24.11 lord.hostileLabels)은 관계 라벨 정의에 있어야 한다. 고르기판의 앙숙 줄과 다툼 예상이 이 필드를 읽는다.</summary>
+        [Test]
+        public void Validator_HostileLabelUnknown_Error()
+        {
+            List<string> Errors(GameData data)
+            {
+                var errors = new List<DataError>();
+                Validator.Validate(data, errors);
+                return errors.Where(e => e.Source == "balance.json" && e.Message.StartsWith("lord.hostileLabels")).Select(e => e.Message).ToList();
+            }
+
+            GameData WithLabels()
+            {
+                var data = Data();
+                data.Balance.Relations = new RelationsBalance
+                {
+                    Labels = new List<RelationLabelDef> { new RelationLabelDef { Id = "friend" }, new RelationLabelDef { Id = "hostile" }, new RelationLabelDef { Id = "nemesis" } },
+                };
+                return data;
+            }
+
+            CollectionAssert.IsEmpty(Errors(WithLabels()), "라벨이 모두 정의에 있으면 오류가 없다");
+            var bad = WithLabels();
+            bad.Balance.Lord.HostileLabels = new List<string> { "hostile", "frenemy" };
+            var errors2 = Errors(bad);
+            Assert.AreEqual(1, errors2.Count, string.Join("\n", errors2));
+            StringAssert.Contains("'frenemy'", errors2[0]);
+        }
+
         // ---------- 자리 행동의 상황 문장 (12.10 상황 표 4) ----------
 
         [Test]
@@ -346,6 +375,8 @@ namespace Talehold.Tests
             var ok = Strip(LordWorld(Data()), Data());
             Assert.IsTrue(ok.TableEnabled);
             Assert.IsNull(ok.TableReason);
+            Assert.AreEqual("오늘 18시 식탁을 잡는다", ok.TableNext, "열 수 있으면 단추 아래에 잡을 날·시각");
+            Assert.IsNull(m.TableNext);
         }
 
         [Test]
@@ -469,8 +500,8 @@ namespace Talehold.Tests
             Assert.AreEqual("가론 ↔ 미라: 친구", m.Pairs[0].Text);
             Assert.AreEqual("가론 ↔ 브론: 아직 서로 모른다", m.Pairs[1].Text);
             Assert.AreEqual("미라 ↔ 브론: 아직 서로 모른다", m.Pairs[2].Text);
-            Assert.AreEqual("누가 · 가론·미라·브론", m.Who);
-            Assert.AreEqual("언제 · 오늘 18시", m.When);
+            Assert.AreEqual("가론·미라·브론", m.Who, "이름표(누가)는 패널이 따로 굵게 붙인다");
+            Assert.AreEqual("오늘 18시", m.When);
             Assert.AreEqual("2~4명을 고른다 · 지금 3명", m.Guide);
             Assert.IsFalse(m.GuideBad);
         }
@@ -482,10 +513,10 @@ namespace Talehold.Tests
             var w = LordWorld(data);
             Label(w, 1, 2, "friend");
             var m = Picker(w, data, 2, 1);
-            Assert.AreEqual("가론 → 미라: 친구 · 미라 → 가론: 보통 사이", m.Pairs.Single().Text);
+            Assert.AreEqual("가론 → 미라: 친구, 미라 → 가론: 보통 사이", m.Pairs.Single().Text);
             Label(w, 2, 1, "rival");
             Assert.IsTrue(m.Refresh(w, data), "라벨이 바뀌면 다시 만든다");
-            Assert.AreEqual("가론 → 미라: 친구 · 미라 → 가론: 맞수", m.Pairs.Single().Text);
+            Assert.AreEqual("가론 → 미라: 친구, 미라 → 가론: 맞수", m.Pairs.Single().Text);
         }
 
         [Test]
@@ -500,7 +531,7 @@ namespace Talehold.Tests
             Assert.IsTrue(m.Pairs[0].Hostile);
             Assert.IsFalse(m.Pairs[1].Hostile);
             CollectionAssert.AreEqual(new[] { "가론과 미라 사이에 다툼이 날 수 있다" }, m.Expectations, "한 방향만 앙숙이어도(lord.hostileLabels) 다툼 예상");
-            Assert.AreEqual("가론 → 미라: 보통 사이 · 미라 → 가론: 적대", m.Pairs[0].Text, "사실 칸은 라벨 그대로");
+            Assert.AreEqual("가론 → 미라: 보통 사이, 미라 → 가론: 적대", m.Pairs[0].Text, "사실 칸은 라벨 그대로");
         }
 
         [Test]
@@ -583,16 +614,16 @@ namespace Talehold.Tests
             Assert.AreEqual(q.Silver, m.Quote.Silver);
             Assert.AreEqual(2, m.Cost.Count);
             Assert.AreEqual("짬 1", m.Cost[0].Text);
-            Assert.AreEqual("식량 4(창고 1 · 시장에서 3, 은화 9)", m.Cost[1].Text);
+            Assert.AreEqual("식량 4 (창고 1 + 시장 3, 은화 9)", m.Cost[1].Text);
             Assert.IsFalse(m.Cost[1].Short);
-            Assert.AreEqual("드는 것 · 짬 1 · 식량 4(창고 1 · 시장에서 3, 은화 9)", m.CostLine(data, "[", "]"));
+            Assert.AreEqual("짬 1 · 식량 4 (창고 1 + 시장 3, 은화 9)", m.CostLine(data, "[", "]"));
             Assert.IsTrue(m.CanSubmit);
             Assert.IsNull(m.SubmitReason);
 
             Assert.IsTrue(Silver.Burn(w.Economy.Treasury, w.Economy.Treasury.Balance - 8));
             Assert.IsTrue(m.Refresh(w, data), "금고가 바뀌면 다시 만든다");
             Assert.IsTrue(m.Cost[1].Short, "은화 9 > 금고 8");
-            Assert.AreEqual("드는 것 · 짬 1 · [식량 4(창고 1 · 시장에서 3, 은화 9)]", m.CostLine(data, "[", "]"));
+            Assert.AreEqual("짬 1 · [식량 4 (창고 1 + 시장 3, 은화 9)]", m.CostLine(data, "[", "]"));
             Assert.IsFalse(m.CanSubmit);
             Assert.AreEqual(Occasions.Check(w, Dinner(1, 2)), m.SubmitReasonKey, "단추 판정은 Sim 판정 그대로");
             Assert.AreEqual("err.no_silver", m.SubmitReasonKey);
@@ -601,6 +632,7 @@ namespace Talehold.Tests
             var one = Picker(LordWorld(data), data, 1);
             Assert.IsFalse(one.CanSubmit, "한 명이면 인원이 모자란다");
             Assert.AreEqual("err.occasion_size", one.SubmitReasonKey);
+            Assert.AreEqual("2명 이상 골라야 한다", one.SubmitReason, "판의 화면 문구(lord.pick.err.*)가 있으면 그것을 쓴다");
             Assert.AreEqual("식량 2", one.Cost[1].Text, "고른 만큼 셈한다");
         }
 
