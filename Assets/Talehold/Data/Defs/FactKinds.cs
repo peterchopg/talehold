@@ -17,6 +17,7 @@ namespace Talehold.Data
         /// ③ 코드 사실 이름. 시스템(폴더)별로 손으로 적는다.
         /// Log.Record 셋째 인자의 문자열 리터럴은 EditMode 테스트가 소스를 훑어 이 표와 맞춘다(FactKindsTests).
         /// 상수·변수·감싼 함수(Record(w, …, "X"))·열거형으로 오는 이름은 훑기가 못 본다. 여기 손으로 적고, 코드를 바꿀 때 함께 고친다.
+        /// 시험은 코드 → 표 방향만 본다. 코드가 더는 내지 않는 이름이 표에 남아도 실패하지 않는다(1판의 한계).
         /// 전투 쪽(Combat)은 전투 담당 코드에서 읽어 적기만 한다.
         /// </summary>
         public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> CodeBySystem = new SortedDictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)

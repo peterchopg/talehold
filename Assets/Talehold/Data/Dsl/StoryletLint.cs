@@ -274,7 +274,7 @@ namespace Talehold.Data.Dsl
             {
                 bool strong = false;
                 var weak = new List<string>();
-                foreach (var sc in gates) FindBasis(sc.Expr, sc.Self, false, x, y, emotion, bias, ref strong, weak);
+                foreach (var sc in gates) strong |= FindBasis(sc.Expr, sc.Self, x, y, emotion, bias, weak);
                 if (strong) continue;
                 string what = string.Join(", ", texts);
                 if (weak.Count > 0)
@@ -309,47 +309,81 @@ namespace Talehold.Data.Dsl
             return null;
         }
 
-        /// <summary>X가 Y를 향한 근거를 찾는다. 부정(!) 아래는 세지 않는다. 호감 조건이 문턱보다 느슨하면 weak에 남긴다.</summary>
-        static void FindBasis(DslExpr e, string self, bool negated, string x, string y, Dictionary<string, int> emotion, Dictionary<string, float> bias,
-                              ref bool strong, List<string> weak)
+        /// <summary>
+        /// 식 e가 참이려면 X가 Y를 향한 근거가 반드시 있어야 하는지 본다(17.4 N2). &&는 한쪽, ||는 모든 갈래.
+        /// 부정(!) 아래는 세지 않는다. 기억은 맨 항·== true, 동기는 > n·>= n(n > 0)일 때만 근거다.
+        /// 호감 조건이 문턱보다 느슨하면 weak에 남긴다.
+        /// </summary>
+        static bool FindBasis(DslExpr e, string self, string x, string y, Dictionary<string, int> emotion, Dictionary<string, float> bias, List<string> weak)
         {
             switch (e)
             {
-                case DslNot not:
-                    FindBasis(not.Operand, self, !negated, x, y, emotion, bias, ref strong, weak);
-                    return;
+                case DslNot _:
+                    return false;
                 case DslBinary b when b.IsLogical:
-                    FindBasis(b.Left, self, negated, x, y, emotion, bias, ref strong, weak);
-                    FindBasis(b.Right, self, negated, x, y, emotion, bias, ref strong, weak);
-                    return;
+                {
+                    bool left = FindBasis(b.Left, self, x, y, emotion, bias, weak);
+                    bool right = FindBasis(b.Right, self, x, y, emotion, bias, weak);
+                    return b.Op == DslOp.And ? left || right : left && right;
+                }
                 case DslBinary b:
-                    if (negated) return;
+                {
                     double? bound = null;
                     if ((b.Op == DslOp.Le || b.Op == DslOp.Lt) && IsAffinity(b.Left, self, x, y) && b.Right is DslLiteral r && r.Kind == DslKind.Number) bound = r.Number;
                     if ((b.Op == DslOp.Ge || b.Op == DslOp.Gt) && IsAffinity(b.Right, self, x, y) && b.Left is DslLiteral l && l.Kind == DslKind.Number) bound = l.Number;
                     if (bound.HasValue)
                     {
-                        if (bound.Value <= AffinityThreshold) strong = true;
-                        else weak.Add(Print(b, self));
-                        return;
+                        if (bound.Value <= AffinityThreshold) return true;
+                        weak.Add(Print(b, self));
+                        return false;
                     }
                     if (b.Op == DslOp.Eq && b.Left is DslPath lp && b.Right is DslPath rp && lp.Segments.Count == 2 && rp.Segments.Count == 2
                         && lp.Segments[1] == "job" && rp.Segments[1] == "job")
                     {
                         string a = Resolve(lp.Segments[0], self), c = Resolve(rp.Segments[0], self);
-                        if ((a == x && c == y) || (a == y && c == x)) strong = true;
-                        return;
+                        return (a == x && c == y) || (a == y && c == x);
                     }
-                    FindBasis(b.Left, self, negated, x, y, emotion, bias, ref strong, weak); // motive(X, 'M', Y) >= 30 꼴
-                    FindBasis(b.Right, self, negated, x, y, emotion, bias, ref strong, weak);
-                    return;
+                    // memory(X, 'M', Y) == true 꼴 (양쪽 어느 쪽이든)
+                    if (b.Op == DslOp.Eq)
+                    {
+                        if (b.Left is DslCall lm && IsTrue(b.Right)) return IsMemoryBasis(lm, self, x, y, emotion);
+                        if (b.Right is DslCall rm && IsTrue(b.Left)) return IsMemoryBasis(rm, self, x, y, emotion);
+                        return false;
+                    }
+                    // motive(X, 'M', Y) >= n 또는 > n (n > 0), 뒤집은 꼴 n <= motive(...)도 같다
+                    if ((b.Op == DslOp.Ge || b.Op == DslOp.Gt) && b.Left is DslCall gm && IsPositiveNumber(b.Right)) return IsMotiveBasis(gm, self, x, y, bias);
+                    if ((b.Op == DslOp.Le || b.Op == DslOp.Lt) && b.Right is DslCall lmo && IsPositiveNumber(b.Left)) return IsMotiveBasis(lmo, self, x, y, bias);
+                    return false;
+                }
                 case DslCall call:
-                    if (negated || call.Args.Count < 3 || !(call.Args[1] is DslLiteral id) || id.Kind != DslKind.String) return;
-                    if (RoleName(call.Args[0], self) != x || RoleName(call.Args[2], self) != y) return;
-                    if (call.Name == "memory" && emotion.TryGetValue(id.Text, out var emo) && emo < 0) strong = true;
-                    if (call.Name == "motive" && bias.TryGetValue(id.Text, out var tb) && tb < 0f) strong = true;
-                    return;
+                    return IsMemoryBasis(call, self, x, y, emotion);
+                default:
+                    return false;
             }
+        }
+
+        static bool IsTrue(DslExpr e) => e is DslLiteral lit && lit.Kind == DslKind.Bool && lit.Bool;
+
+        static bool IsPositiveNumber(DslExpr e) => e is DslLiteral lit && lit.Kind == DslKind.Number && lit.Number > 0;
+
+        /// <summary>X→Y 꼴의 사람 사이 호출이면 둘째 인자(ID)를 돌려준다.</summary>
+        static string PairCallId(DslCall call, string name, string self, string x, string y)
+        {
+            if (call.Name != name || call.Args.Count < 3 || !(call.Args[1] is DslLiteral id) || id.Kind != DslKind.String) return null;
+            if (RoleName(call.Args[0], self) != x || RoleName(call.Args[2], self) != y) return null;
+            return id.Text;
+        }
+
+        static bool IsMemoryBasis(DslCall call, string self, string x, string y, Dictionary<string, int> emotion)
+        {
+            string id = PairCallId(call, "memory", self, x, y);
+            return id != null && emotion.TryGetValue(id, out var emo) && emo < 0;
+        }
+
+        static bool IsMotiveBasis(DslCall call, string self, string x, string y, Dictionary<string, float> bias)
+        {
+            string id = PairCallId(call, "motive", self, x, y);
+            return id != null && bias.TryGetValue(id, out var tb) && tb < 0f;
         }
 
         static bool IsAffinity(DslExpr e, string self, string x, string y) =>

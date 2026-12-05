@@ -76,14 +76,36 @@ namespace Talehold.Tests
 
         const string TutorialFile = "tutorial.json";
 
+        [Test]
+        public void StoryletPlausibility_BaselineCheck_ComparesCountsPerKey()
+        {
+            StoryletLintViolation V(string msg) => new StoryletLintViolation("F1", "s", "x.json", null, msg);
+            var two = new List<StoryletLintViolation> { V("[F1] 하나"), V("[F1] 둘") };
+            Assert.DoesNotThrow(() => Check(two, new[] { "F1 s", "F1 s" }, "시험"));
+            Assert.Throws<AssertionException>(() => Check(two, new[] { "F1 s" }, "시험"), "같은 열쇠의 두 번째 위반은 새 위반이다");
+            Assert.Throws<AssertionException>(() => Check(two.Take(1).ToList(), new[] { "F1 s", "F1 s" }, "시험"), "기준 목록의 겹친 줄은 낡은 줄이다");
+        }
+
+        /// <summary>열쇠마다 위반 수까지 맞춘다(같은 열쇠의 두 번째 위반, 기준 목록의 겹친 줄도 잡는다).</summary>
         static void Check(List<StoryletLintViolation> found, string[] baseline, string what)
         {
-            var keys = new HashSet<string>(found.Select(v => v.Key), StringComparer.Ordinal);
-            var listed = new HashSet<string>(baseline, StringComparer.Ordinal);
-            var fresh = found.Where(v => !listed.Contains(v.Key)).Select(v => v.Message).ToList();
-            var stale = baseline.Where(k => !keys.Contains(k)).ToList();
+            var listed = baseline.GroupBy(k => k, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+            var fresh = new List<string>();
+            var stale = new List<string>();
+            foreach (var g in found.GroupBy(v => v.Key, StringComparer.Ordinal))
+            {
+                listed.TryGetValue(g.Key, out int allowed);
+                int n = g.Count();
+                if (n > allowed) fresh.AddRange(g.Select(v => v.Message).OrderBy(m => m, StringComparer.Ordinal).Skip(allowed).Select(m => $"{m} (열쇠 '{g.Key}' {n}건, 기준 {allowed}줄)"));
+            }
+            var counts = found.GroupBy(v => v.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+            foreach (var kv in listed)
+            {
+                counts.TryGetValue(kv.Key, out int n);
+                if (n < kv.Value) stale.Add($"{kv.Key} (기준 {kv.Value}줄, 위반 {n}건)");
+            }
             CollectionAssert.IsEmpty(fresh, $"{what}: 기준 목록에 없는 새 위반 (17.4). 스토리렛을 고치거나, 까닭을 적어 기준 목록에 올린다");
-            CollectionAssert.IsEmpty(stale, $"{what}: 기준 목록에 있는데 더는 위반이 아니다. 그 줄을 지운다");
+            CollectionAssert.IsEmpty(stale, $"{what}: 기준 목록의 줄이 위반보다 많다(더는 위반이 아니거나 줄이 겹친다). 그 줄을 지운다");
         }
 
         // ---------- 인라인 세계 ----------
@@ -175,6 +197,17 @@ namespace Talehold.Tests
                 CollectionAssert.DoesNotContain(Rules(Story("based", roles: ("a", filter))), StoryletLint.RuleBasis, filter);
         }
 
+        /// <summary>
+        /// 1판의 N1은 항이 있는지만 본다(17.4): ! 아래, 늘 참인 비교, || 한쪽의 근거 항도 센다. N2와 다르다.
+        /// 이 동작을 바꾸면 17.4의 한계 줄과 함께 이 시험을 고친다.
+        /// </summary>
+        [Test]
+        public void StoryletLint_N1BasisUnderNegationOrOr_StillCounts()
+        {
+            foreach (var filter in new[] { "!memory(self, 'Insulted') && self.stress >= 50", "self.grievance >= 0", "memory(self, 'Insulted') || self.stress > 5" })
+                CollectionAssert.DoesNotContain(Rules(Story("loose", roles: ("a", filter))), StoryletLint.RuleBasis, filter);
+        }
+
         [Test]
         public void StoryletLint_OnFactAndScheduledWithoutBasis_PassN1()
         {
@@ -228,6 +261,37 @@ namespace Talehold.Tests
         {
             foreach (var filter in new[] { "memory(a, 'Comforted', self)", "motive(a, 'worry', self) > 0", "!memory(a, 'Insulted', self)", "relation(a, self).affinity >= 20" })
                 CollectionAssert.Contains(Rules(Attack(filter)), StoryletLint.RuleTargetBasis, filter);
+        }
+
+        [Test]
+        public void StoryletLint_TargetBasisWithWrongComparison_FlagsN2()
+        {
+            foreach (var filter in new[] { "memory(a, 'Insulted', self) == false", "motive(a, 'grudge', self) <= 0", "motive(a, 'grudge', self) >= 0",
+                                           "motive(a, 'grudge', self) < 30", "memory(a, 'Insulted', self) != true" })
+                CollectionAssert.Contains(Rules(Attack(filter)), StoryletLint.RuleTargetBasis, filter);
+        }
+
+        [Test]
+        public void StoryletLint_TargetBasisWithRequiredComparison_PassesN2()
+        {
+            foreach (var filter in new[] { "memory(a, 'Insulted', self) == true", "true == memory(a, 'Insulted', self)", "motive(a, 'grudge', self) > 5",
+                                           "30 <= motive(a, 'grudge', self)" })
+                CollectionAssert.DoesNotContain(Rules(Attack(filter)), StoryletLint.RuleTargetBasis, filter);
+        }
+
+        [Test]
+        public void StoryletLint_TargetBasisOnOneSideOfOr_FlagsN2()
+        {
+            foreach (var filter in new[] { "relation(a, self).affinity <= -20 || self.stress >= 10", "self.stress >= 10 || memory(a, 'Insulted', self)" })
+                CollectionAssert.Contains(Rules(Attack(filter)), StoryletLint.RuleTargetBasis, filter);
+        }
+
+        [Test]
+        public void StoryletLint_TargetBasisOnEveryOrBranch_PassesN2()
+        {
+            foreach (var filter in new[] { "memory(a, 'Insulted', self) || motive(a, 'grudge', self) >= 30",
+                                           "self.stress >= 10 && (relation(a, self).affinity <= -20 || memory(a, 'Insulted', self))" })
+                CollectionAssert.DoesNotContain(Rules(Attack(filter)), StoryletLint.RuleTargetBasis, filter);
         }
 
         [Test]
