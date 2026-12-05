@@ -156,8 +156,13 @@ namespace Talehold.View.Info
 
             r.Kind = WhyKind.Main;
             var (con, conText) = Concession(t.Chosen, chosenId, ctx, s, n);
-            // 양보절만 있고 이유가 문턱 아래뿐이면 가장 큰 양 요인을 이유로 쓴다("잘 시간은 아니지만 잠을 잔다"처럼 끊기지 않게)
-            if (!lead.HasValue && conText != null) lead = Largest(t.Chosen);
+            // 양보절만 있고 이유가 문턱 아래뿐이면 가장 큰 양 요인을 이유로 쓴다("잘 시간은 아니지만 잠을 잔다"처럼 끊기지 않게).
+            // 양 요인이 하나도 없으면 양보절도 버린다: "~지만"이 받칠 이유 없이 매달리지 않게 (12.10 이유 행)
+            if (!lead.HasValue && conText != null)
+            {
+                lead = Largest(t.Chosen);
+                if (!lead.HasValue) conText = null;
+            }
             string why = null;
             if (lead.HasValue)
             {

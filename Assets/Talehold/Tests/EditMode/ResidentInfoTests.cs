@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -108,11 +108,34 @@ namespace Talehold.Tests
             var sb = string.IsNullOrEmpty(dump) ? null : new System.Text.StringBuilder();
             var perAction = new Dictionary<string, int>();
             var seen = new HashSet<string>();
+            var kinds = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+            var unknownWhy = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
             int sentences = 0;
+            void Count(SortedDictionary<string, int> table, string key) { table.TryGetValue(key, out int n); table[key] = n + 1; }
+            // 중립 문장이 나온 갈래 (WhySentence.Matches의 차례대로)
+            string UnknownCause(World world, Talehold.Sim.Characters.Character c)
+            {
+                var ctx = WhySentence.ContextOf(world, _data, c);
+                var t = ctx.Trace;
+                if (t == null) return "기록 없음";
+                if (c.BusyUntilTick == long.MaxValue || Talehold.Sim.AI.DecisionSystem.OutsideDecision(world, c)) return "결정 밖의 일";
+                if (ctx.Bound) return "대화에 묶임";
+                if (t.Chosen.ActionId != ctx.ActionId)
+                {
+                    var cat = _data.Actions.Find(a => a.Id == ctx.ActionId)?.Category;
+                    return "기록의 행동이 다름(지금 행동 범주 " + cat + ")";
+                }
+                if (!System.Nullable.Equals(t.Chosen.Target, ctx.ActionTarget)) return "기록의 대상이 다름";
+                if (t.Tick < ctx.ActionStartTick) return "기록이 행동 시작보다 오래됨";
+                return "알 수 없음";
+            }
             void Look(World world, Talehold.Sim.Characters.Character c, string tag)
             {
                 var info = ResidentInfo.Build(world, _data, c.Id);
                 var why = info.Why;
+                Count(kinds, why.Kind.ToString());
+                string cause = why.Kind == WhyKind.Unknown ? UnknownCause(world, c) : null;
+                if (cause != null) Count(unknownWhy, cause);
                 if (why.Text == null) return;
                 sentences++;
                 StringAssert.DoesNotContain("‹", why.Text, $"{c.Name} {c.Action?.Def.Id}: 이유 문장의 문구 키가 없다");
@@ -133,6 +156,7 @@ namespace Talehold.Tests
                   .Append("\t모든 요인=").Append(F(t?.Chosen.Factors))
                   .Append("\t2위=").Append(t?.RunnerUp == null ? "-" : t.RunnerUp.ActionId + " 차 " + (t.Chosen.Score - t.RunnerUp.Score).ToString("0.0", inv))
                   .Append("\t직무 후보=").Append(t?.BestCompliant == null ? "-" : t.BestCompliant.ActionId + " [" + F(t.BestCompliant.Factors) + "]")
+                  .Append(cause == null ? "" : "\t중립 갈래=" + cause + " (기록 행동 " + (t?.Chosen.ActionId ?? "-") + ")")
                   .Append('\n');
             }
 
@@ -180,9 +204,44 @@ namespace Talehold.Tests
             Assert.Greater(sentences, 100, "본 문장 수");
 
             if (sb == null) return;
-            var head = "# 이유 문장 표본 (12.10). 열: 표본\t날·시각\t주민\t지금 행동\t문장 종류\t가는 중/하는 중\t문장\t쓴 요인\t모든 요인\t2위 행동과 차\t직무 후보(태업)\n"
-                       + "# 같은 행동·같은 문장은 한 번, 행동(종류)마다 10줄까지. 본 문장 " + sentences + "개.\n";
-            File.WriteAllText(dump, head + sb, new System.Text.UTF8Encoding(false));
+            string Table(SortedDictionary<string, int> table) => string.Join(" · ", table.Select(kv => kv.Key + " " + kv.Value));
+            int seenAll = kinds.Values.Sum();
+            kinds.TryGetValue(nameof(WhyKind.Unknown), out int unknownCount);
+            // 표본에 나오지 않은 생활·붕괴 행동: 문구 키만으로 이은 합성 문장을 끝에 붙인다 (문구 검토용)
+            var shown = new HashSet<string>(perAction.Keys.Select(k => k.Contains(":") ? k.Substring(k.IndexOf(':') + 1) : k));
+            var missing = _data.Actions.Where(a => (a.Category == Talehold.Data.ActionCategories.Life || a.Category == Talehold.Data.ActionCategories.Breakdown)
+                                                   && a.Exec != null && !shown.Contains(a.Id)).OrderBy(a => a.Id, System.StringComparer.Ordinal).ToList();
+            var s = _data.Strings;
+            var synth = new System.Text.StringBuilder();
+            foreach (var a in missing)
+            {
+                string place = a.Exec.Place != null && s.Has("why.place." + a.Exec.Place) ? s.Get("why.place." + a.Exec.Place)
+                    : a.Exec.Place != null && s.Has("place." + a.Exec.Place) ? s.Get("place." + a.Exec.Place) : s.Get("why.place.none");
+                // 첫째 고려 요소의 이유 연결형(행동 덮어쓰기 먼저)으로 본문 한 줄을 잇는다
+                string pro = null, label = null;
+                foreach (var con in a.Considerations ?? new List<Talehold.Data.ConsiderationDef>())
+                {
+                    string at = "why.input." + con.Input + "@" + a.Id + ".pro", plain = "why.input." + con.Input + ".pro";
+                    string key = s.Has(at) ? at : s.Has(plain) ? plain : null;
+                    if (key == null) continue;
+                    pro = s.Get(key, "브론", place);
+                    label = "input." + con.Input;
+                    break;
+                }
+                foreach (var form in new[] { "go", "do" })
+                {
+                    string act = s.Get("why.act." + a.Id + "." + form, "브론", place);
+                    string text = pro == null ? s.Get("why.frame.bare", act) : s.Get("why.frame.main", pro, act);
+                    synth.Append("합성\t-\t-\t").Append(a.Id).Append("\t합성\t").Append(form == "go" ? "가는 중" : "하는 중").Append('\t').Append(text)
+                         .Append("\t쓴 요인=").Append(label ?? "").Append("\t대상={0}=브론, 장소={1}=").Append(place).Append('\n');
+                }
+            }
+            var head = "# 이유 문장 표본 (12.10). 열: 표본\t날·시각\t주민\t지금 행동\t문장 종류\t가는 중/하는 중\t문장\t쓴 요인\t모든 요인\t2위 행동과 차\t직무 후보(태업)\t중립 갈래\n"
+                       + "# 같은 행동·같은 문장은 한 번, 행동(종류)마다 10줄까지. 본 문장 " + sentences + "개.\n"
+                       + "# 문장 종류별 수(본 주민·시각 전부 " + seenAll + "번): " + Table(kinds) + "\n"
+                       + "# 중립 문장(Unknown) " + unknownCount + "번 = " + (seenAll > 0 ? (100.0 * unknownCount / seenAll).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "0") + "%. 갈래: " + Table(unknownWhy) + "\n"
+                       + "# 표본에 나오지 않은 행동(" + missing.Count + "개, 끝에 합성 문장): " + string.Join(" ", missing.Select(a => a.Id)) + "\n";
+            File.WriteAllText(dump, head + sb + synth, new System.Text.UTF8Encoding(false));
         }
 
         [Test]
@@ -207,12 +266,12 @@ namespace Talehold.Tests
             Assert.AreEqual(string.Join("\n", info.ActionWhy), closed[at].Detail, "문장 줄 툴팁 = 요인 줄");
             Assert.AreEqual(InfoPanel.LineKind.WhyToggle, closed[at + 1].Kind, "문장 아래 [자세히]");
             Assert.IsFalse(closed[at + 1].Open, "기본으로 접혀 있다");
-            StringAssert.StartsWith("▶ ", closed[at + 1].Text);
+            Assert.AreEqual(_data.Strings.Get("why.detail.closed"), closed[at + 1].Text);
             Assert.IsFalse(closed.Any(l => l.Kind == InfoPanel.LineKind.Reason && info.ActionWhy.Contains(l.Text)), "접혀 있으면 요인 줄이 없다");
 
             var open = InfoPanel.Lines(info, InfoPanel.Tab.Overview, false, none, _data.Strings, whyOpen: true);
             Assert.IsTrue(open[at + 1].Open);
-            StringAssert.StartsWith("▼ ", open[at + 1].Text);
+            Assert.AreEqual(_data.Strings.Get("why.detail.open"), open[at + 1].Text);
             var detail = open.Skip(at + 2).Take(info.ActionWhy.Count).ToList();
             Assert.IsTrue(detail.All(l => l.Kind == InfoPanel.LineKind.Reason), "펼치면 요인 줄이 들여 쓴 이유 줄로");
             CollectionAssert.AreEqual(info.ActionWhy, detail.Select(l => l.Text).ToList());

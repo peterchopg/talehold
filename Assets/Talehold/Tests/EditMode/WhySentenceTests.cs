@@ -125,6 +125,15 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void WhySentence_ConcessionWithoutAnyPositive_DropsConcession()
+        {
+            // 12.10 이유 행: 받칠 양 요인이 하나도 없으면 "~지만"을 매달지 않는다
+            var r = Build(Ctx(T(A("L3_Eat", 40f, F(Fatigue, -6f), F(Hunger, -2f), F("ai.noise", 2f, FactorKind.Noise)))));
+            Assert.AreEqual("밥을 먹는다.", r.Text);
+            Assert.AreEqual(0, r.Used.Count, "쓴 요인이 없다");
+        }
+
+        [Test]
         public void WhySentence_NoiseAndMomentum_NeverLeadWhenOthersPass()
         {
             var r = Build(Ctx(T(A("L3_Eat", 40f, F("ai.noise", 20f, FactorKind.Noise), F("ai.momentum", 15f, FactorKind.Momentum), F(Hunger, 4f)))));

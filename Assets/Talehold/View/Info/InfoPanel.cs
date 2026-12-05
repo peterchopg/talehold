@@ -214,7 +214,7 @@ namespace Talehold.View.Info
                         lines.Add(new Line { Kind = LineKind.Why, Text = sentence.Text, Detail = info.ActionWhyTip });
                         if (info.ActionWhy.Count > 0)
                         {
-                            lines.Add(new Line { Kind = LineKind.WhyToggle, Text = (whyOpen ? "▼ " : "▶ ") + s.Get("why.detail"), Open = whyOpen });
+                            lines.Add(new Line { Kind = LineKind.WhyToggle, Text = s.Get(whyOpen ? "why.detail.open" : "why.detail.closed"), Open = whyOpen });
                             if (whyOpen) foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
                         }
                     }
