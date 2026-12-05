@@ -72,9 +72,12 @@ namespace Talehold.Tests
             // 위 줄의 시드 1·3은 32비트 Mono(mono.exe)로 구해 Unity 실행과 달랐다. Unity EditMode 실행 값으로 고친다 (2026-12-05).
             // 스토리렛 장부(발생 기록·마지막 발생·배역 쿨다운)가 World의 상태가 되어 상태 해시에 든다 (08 8.5, 2026-12-05).
             // 판의 진행은 그대로다(헤드리스 6시드 × 10일 결과가 해시 칸만 다르다). Unity EditMode 실행 값이다.
-            [1] = "c92cb8b0ee8e9e99",
-            [2] = "7288625a47fd6f56",
-            [3] = "23f9a3ba6844132b",
+            // 성주의 짬과 자리 뼈대: 상태 해시 끝에 lord·occasions·reserved-seats·promises 줄이 붙고, 짬이 차는 06:00마다 AttentionRefilled 사실이 남는다 (24.3·24.14 단계 1a, 2026-12-05)
+            // 함께 먹는 자리: 같은 식탁에 앉은 둘의 밥상머리 이야기·마찰 판정이 Social 스트림을 더 뽑는다, 친구 없음 요인은 9일째부터 (05 5.4, 03 3.9, 2026-12-05)
+            // 위 두 줄을 합친 값이다. Unity EditMode 실행 값이다(Unity 밖 빠른 고리 값과 같다).
+            [1] = "d73454bb08be527e",
+            [2] = "ea2f3ddde41a1a1c",
+            [3] = "7830b63b7c88f3f3",
         };
 
         static GameData _data;
