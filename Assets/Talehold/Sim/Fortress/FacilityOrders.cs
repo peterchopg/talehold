@@ -276,10 +276,12 @@ namespace Talehold.Sim.Fortress
         {
             world.Map.Facilities.Finish(site);
             FacilityChange.Apply(world, _data);
-            world.Log.Record(world.Clock.Tick, LogType.Economy, site.IsMove ? "FacilityMoved" : "FacilityBuilt", 3, null,
+            var fact = world.Log.Record(world.Clock.Tick, LogType.Economy, site.IsMove ? "FacilityMoved" : "FacilityBuilt", 3, null,
                 new[] { new CauseCandidate(site.OrderFact, CauseKind.Trigger, 1f) },
                 textKey: site.IsMove ? "log.facility.Moved" : "log.facility.Built",
                 textArgs: new[] { FacilityOrders.PlaceName(_data, site.Def.Id), site.TargetLevel.ToString() });
+            var entry = world.Map.Facilities.Find(site.Def.Id);
+            if (entry != null) entry.LastChangeFact = fact.Id; // 함께 먹는 자리의 원인 (05 5.4)
         }
     }
 

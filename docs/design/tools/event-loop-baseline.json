@@ -94,6 +94,11 @@
   },
   {
    "kind": "수치만 바꾸는 사건",
+   "target": "meal_talk",
+   "reason": "밥상머리 이야기: moodFactor.pleasant_chat, need.social, relation.affinity, relation.trust"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
    "target": "mourning",
    "reason": "애도: stress"
   },

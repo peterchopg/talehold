@@ -1123,6 +1123,19 @@ namespace Talehold.Data
                     errors.Add(new DataError("balance.json", "passive: 잡담·가르침·마찰 확률은 0~1이고 합이 1 이하"));
                 if (pb.TeachSkillGap <= 0 || pb.CollaborationBadPenalty < 0f || pb.CollaborationMin <= 0f || pb.CollaborationMin > 1f || pb.CollaborationMax < 1f)
                     errors.Add(new DataError("balance.json", "passive: teachSkillGap은 양수, collaborationBadPenalty ≥ 0, 0 < collaborationMin ≤ 1 ≤ collaborationMax"));
+                // 함께 먹는 자리 (05 5.4, 2026-12-05)
+                if (!chance(pb.MealTalkChance) || !chance(pb.MealFrictionChance))
+                    errors.Add(new DataError("balance.json", "passive: mealTalkChance·mealFrictionChance는 0~1"));
+                if (pb.MealTalkInteraction != null && data.Interactions.Count > 0)
+                {
+                    var meal = data.Interactions.FirstOrDefault(x => x.Id == pb.MealTalkInteraction);
+                    if (meal == null)
+                        errors.Add(new DataError("balance.json", $"passive.mealTalkInteraction: '{pb.MealTalkInteraction}' 상호작용이 없습니다"));
+                    else if (meal.Selectable)
+                        errors.Add(new DataError("balance.json", $"passive.mealTalkInteraction: '{meal.Id}'는 selectable:false여야 합니다(L7 뽑기 밖)"));
+                }
+                foreach (var act in (pb.MealActivities ?? new List<string>()).Where(a => !ActivityIds.All.Contains(a)))
+                    errors.Add(new DataError("balance.json", $"passive.mealActivities: '{act}'는 Activity가 아닙니다"));
                 var sk = data.Balance.Skills; // 기술 경험치 (03 3.8 구현 규칙)
                 if (sk.XpPerLevelStep <= 0f || sk.MaxLevel <= 0 || sk.InterestFactors == null || sk.InterestFactors.Length < 3 || sk.TeacherMultiplier < 1f)
                     errors.Add(new DataError("balance.json", "skills: xpPerLevelStep·maxLevel은 양수, interestFactors 3개(없음·흥미·열정), teacherMultiplier ≥ 1"));
