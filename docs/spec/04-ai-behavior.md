@@ -533,8 +533,11 @@ margin = Score(bestCompliant) - Score(bestNonCompliant)   // 가정마다 계산
 | S16 | 걱정하기 | 제자리 | 대기 · fidget | 20 |
 | S17 | 다친 데 감싸기 | 제자리 | 휴식 · hurt | 20 |
 | S18 | 성주의 식탁에서 먹기 `S18_SceneDine` | 자리의 막힌 자리(`occasion`) | 식사 · eat | 자리가 정한다 |
+| S19 | 성주 앞에 서기 `S19_SceneAudience` | 자리 장소의 선 자리(`occasion`, 24.6) | 사교 · talk | 자리가 정한다 |
 
 - **자리 행동 S18** (2026-12-05, 24.4·24.5, 결정(PM 2026-12-05, 사용자 승인 전)): 이야기가 아니라 성주의 자리 진행(24.4)이 시킨다. 길이를 두지 않는다(`stay`, `minCommitMinutes` 없음, 4.2 자리 행동의 예외). 실행 장소 `occasion`은 그 사람이 참석자인 `Gathering`·`Held` 자리의 장소 시설이다(`LifeActionSystem.PlaceOf`). 자리는 진행이 막힌 자리(15.3 자리 막기)에서 골라 쥐어 준다. 끝나면(자리 `Done`) `restore`(배고픔 +40)를 채우고 `exec.mealAs`의 식사 방법과 같은 기분 요인을 붙인다(13.7). 재고·지갑은 쓰지 않는다. 식량은 자리를 열 때 냈다(24.5). 검증기는 `restore`를 `timed`와 장소 `occasion`에만 허락한다.
+
+- **자리 행동 S19** (2026-12-06, 24.6, 결정(PM 2026-12-06, 사용자 승인 전)): S18과 같은 자리 행동이다(`stay`, 길이 없음, 활동 `Socializing`). 부름은 선 자리(`gather.furniture` 빈 칸)라 막을 가구가 없다. 실행 장소 `occasion`은 자리 장소의 일터 칸 가운데 `Workplaces[place][주민 ID % 칸 수]`다(`Occasions.StandFor`). 끝날 때 채우는 것은 없다. 효과는 자리의 바탕 효과와 사건이 낸다(24.6).
 
 - 강제 행동 M1~M3(4.6.1)은 점수 경쟁이 없으므로 `actions.json`에 두지 않는다.
 - `target`: 없음(생략) · `resident` · `ally` · `enemy`.

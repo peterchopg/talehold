@@ -107,6 +107,19 @@ namespace Talehold.Data
         public LordBalance Lord { get; set; } = new LordBalance();
         /// <summary>헤드리스 측정 봇의 운영 방침 (08 8.9, 24.11). 게임 규칙이 아니다.</summary>
         public HeadlessBalance Headless { get; set; } = new HeadlessBalance();
+        /// <summary>부름 "듣는다"의 근심 고르기 (24.6, 24.11 listen.*).</summary>
+        public ListenBalance Listen { get; set; } = new ListenBalance();
+    }
+
+    /// <summary>balance.json의 listen 블록 (24.6 근심 고르기, 24.11). 근심 수는 갈래 효과식 revealConcerns(guest, n)의 n이 정한다.</summary>
+    public sealed class ListenBalance
+    {
+        /// <summary>동기 근심의 점수 = 강도 × 이것.</summary>
+        public float MotiveWeight { get; set; } = 0.2f;
+        /// <summary>바라는 직무 근심의 점수.</summary>
+        public float RequestWeight { get; set; } = 8f;
+        /// <summary>근심 기분 요인의 점수 = 기분 값의 절댓값 × 이것.</summary>
+        public float FactorWeight { get; set; } = 3f;
     }
 
     /// <summary>balance.json의 headless 블록 (08 8.9, 24.11).</summary>
@@ -123,6 +136,10 @@ namespace Talehold.Data
         public List<string> Occasions { get; set; } = new List<string>();
         /// <summary>지표 DinnersToFriend의 낯선 쌍 기준: 두 방향 호감 절댓값이 이것 미만 (08 8.9).</summary>
         public float StrangerAffinity { get; set; } = 10f;
+        /// <summary>
+        /// 자리 종류별로 봇이 고르는 갈래 (24.15: 부름은 listen). 없는 종류는 갈래 없이 묻고, optionRequired면 Check가 받는 첫 갈래를 정의 차례로 고른다.
+        /// </summary>
+        public Dictionary<string, string> Options { get; set; } = new Dictionary<string, string>();
     }
 
     /// <summary>balance.json의 lord 블록 (24.11). 기본값은 명세의 처음 값.</summary>
@@ -144,6 +161,8 @@ namespace Talehold.Data
         public int CancelledImportance { get; set; } = 2;
         /// <summary>사실 OccasionHeld의 중요도 (24.12). 피드에 보여야 하므로 2 이상.</summary>
         public int HeldImportance { get; set; } = 3;
+        /// <summary>사실 ConcernHeard의 중요도 (24.12).</summary>
+        public int ConcernImportance { get; set; } = 3;
         /// <summary>
         /// 사이가 나쁜 쌍의 관계 라벨 (24.5 손님 고르기 "다툼이 날 수 있다", 24.15 HostileDinnerSplit). 어느 한 방향이라도 이 라벨이면 사이가 나쁜 쌍이다.
         /// </summary>

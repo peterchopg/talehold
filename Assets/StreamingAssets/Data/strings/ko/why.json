@@ -16,6 +16,8 @@
   "why.situation.scene.bare": "{1}.",
   "why.situation.occasion.dinner": "성주의 식탁에 불려 함께 저녁을 먹는다.",
   "why.situation.occasion.dinner.go": "성주의 식탁에 불려 식당으로 간다.",
+  "why.situation.occasion.audience": "성주에게 불려 성 안에서 이야기를 나눈다.",
+  "why.situation.occasion.audience.go": "성주에게 불려 성으로 간다.",
   "why.situation.ClearingPassage": "지나가는 이에게 길을 비켜 주고 있다.",
   "why.situation.TimberReturn": "벤 나무를 지고 돌아오고 있다.",
   "why.situation.HerbReturn": "캐낸 약초를 들고 돌아오고 있다.",
@@ -133,6 +135,8 @@
   "why.act.S17_SceneHurt.do": "다친 데를 감싼다",
   "why.act.S18_SceneDine.go": "성주의 식탁으로 간다",
   "why.act.S18_SceneDine.do": "성주의 식탁에서 저녁을 먹는다",
+  "why.act.S19_SceneAudience.go": "성주에게 불려 성으로 간다",
+  "why.act.S19_SceneAudience.do": "성주 앞에 서서 이야기를 나눈다",
 
   "why.input.schedule.work.pro": "근무 시간이라",
   "why.input.schedule.work.con": "근무 시간은 아니지만",

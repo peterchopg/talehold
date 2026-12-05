@@ -25,6 +25,9 @@ namespace Talehold.Tests
             "N2 whispers target",
             // N2 오탐(어림): 시샘하는 쪽(rival)이 행위자인데 첫 배역이 master라 master가 rival을 해친 것으로 읽힌다. 풀림: design.target(17.4) 또는 배역 순서를 rival 먼저로.
             "N2 craft_envy rival",
+            // N2 오탐(어림): craft_envy와 같은 꼴. 시샘하는 쪽(rival)이 스스로 기분이 깎이는데 첫 배역이 상 받은 이라 그가 rival을 해친 것으로 읽힌다.
+            // 근거는 rival→상 받은 이 앙금·맞수(24.6 부름 사건). 풀림: design.target(17.4) 또는 배역 순서를 rival 먼저로.
+            "N2 audience_reward_envy rival",
             // N2 오탐(어림): 듣는 이의 생각이 바뀌는 뒷말. 근거는 speaker→subject 앙금(motive grudge)인데 효과의 상대는 subject다. 풀림: design.target·basis(17.4).
             "N2 gossip listener",
             // N2 오탐(어림): 듣는 이가 뒷말에 반발해 speaker를 덜 믿는 반응이다. 풀림: design.target(17.4).
@@ -53,6 +56,8 @@ namespace Talehold.Tests
             "P1 rest_request",
             // P1: 몰래 먹기가 배고픔·체불만 본다. 풀림: 특성(정직하지 않음 등)으로 갈래를 나눈다.
             "P1 sneak_food",
+            // P1: 부름에서 말을 아끼는 반응이 충성(< 30)만 본다(24.6 부름 사건 첫 묶음). 풀림: 특성(과묵·의심 많음 등)으로 갈래를 나눈다.
+            "P1 audience_listen_guarded",
         };
 
         /// <summary>tutorial.json(캠페인 담당)의 위반. 지금은 없다. 생기면 고치지 말고 캠페인 담당에게 넘긴다.</summary>

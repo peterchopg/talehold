@@ -393,6 +393,21 @@ namespace Talehold.Sim.Run
         /// <summary>자리 장소 시설의 레벨이 처음 오른 날 (CanteenGrowDay). 오르지 않았으면 키가 없다(값 −1로 미리 넣는다).</summary>
         public SortedDictionary<string, int> PlaceGrowDay = new SortedDictionary<string, int>(StringComparer.Ordinal);
 
+        // 부름 (24.6, 24.15, 단계 3). LeverMetrics가 채운다.
+        /// <summary>갈래가 있는 자리의 차려진 수, "종류.갈래" 키.</summary>
+        public SortedDictionary<string, int> OptionsHeld = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>인용이 필요한 갈래의 잠김 표본: 날마다 lord.attentionHour:00에 Active 주민마다 잰 수와 인용 후보가 없어 잠긴 수, "종류.갈래" 키.</summary>
+        public SortedDictionary<string, int> CiteChecks = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        public SortedDictionary<string, int> CiteLocked = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>MeritOpenResidents: 날마다 상 갈래(silver &gt; 0)가 하나라도 열린(인용 후보가 있는) Active 주민 수의 합과 잰 날 수.</summary>
+        public int MeritOpenSum, MeritSamples;
+        public double MeritOpenResidents => MeritSamples == 0 ? 0 : MeritOpenSum / (double)MeritSamples;
+        /// <summary>준 상(은화)의 합, 상의 은화 흐름 위반 수(금고 장부의 차려짐 사실 몫 ≠ −준 상 합).</summary>
+        public int RewardSilver, SilverFlowViolations;
+        /// <summary>근심 사실(ConcernHeard) 수와 근심의 출처별 수(기분 요인 ID, 아니면 출처 사실의 종류).</summary>
+        public int ConcernsHeard;
+        public SortedDictionary<string, int> ConcernSources = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
         public double ActionShare(string action)
         {
             long total = ActionMinutes.Values.Sum();
@@ -664,6 +679,10 @@ namespace Talehold.Sim.Run
                 "occ_event_kinds", "occ_event_repeat", "tables_done", "guests_left", "guests_dropped",
                 "d2f_median", "d2f_reached", "d2f_unreached", "hostile_up", "hostile_down", "hostile_same" });
             header.AddRange(lever.Select(c => c.name));
+            // 부름 지표 (24.15, 단계 3, 2026-12-06): 있던 칸 뒤 끝에 붙인다.
+            var audience = AudienceColumns(runs);
+            header.AddRange(new[] { "merit_open_avg", "reward_silver", "silver_flow_violations", "concerns_heard" });
+            header.AddRange(audience.Select(c => c.name));
             sb.Append(string.Join(",", header)).Append('\n');
 
             foreach (var r in runs)
@@ -702,6 +721,8 @@ namespace Talehold.Sim.Run
                     int v = c.dict(r).TryGetValue(c.key, out var x) ? x : c.missing;
                     row.Add(v < 0 ? "" : v.ToString(Inv));
                 }
+                row.AddRange(new[] { r.MeritOpenResidents.ToString("0.###", Inv), r.RewardSilver.ToString(Inv), r.SilverFlowViolations.ToString(Inv), r.ConcernsHeard.ToString(Inv) });
+                foreach (var c in audience) row.Add((c.dict(r).TryGetValue(c.key, out var x) ? x : 0).ToString(Inv));
                 sb.Append(string.Join(",", row)).Append('\n');
             }
             return sb.ToString();
@@ -752,6 +773,17 @@ namespace Talehold.Sim.Run
             sb.Append($"| 친구까지 함께 앉은 식탁 수 (모든 런의 닿은 쌍 {d2f.Count}개, 닿지 못한 쌍 {runs.Sum(r => r.DinnersToFriendUnreached)}개) | {(d2f.Count > 0 ? d2f.Average().ToString("0.###", Inv) : "-")} | {(d2f.Count > 0 ? d2fMedian.ToString("0.###", Inv) : "-")} | {(d2f.Count > 0 ? d2f[0].ToString(Inv) : "-")} | {(d2f.Count > 0 ? d2f[d2f.Count - 1].ToString(Inv) : "-")} |\n");
             int up = runs.Sum(r => r.HostileUp), down = runs.Sum(r => r.HostileDown), same = runs.Sum(r => r.HostileSame), all = up + down + same;
             sb.Append($"| 사이 나쁜 쌍을 앉힌 끝난 식탁 {all}개: 오름 · 내림 · 그대로 | {up} ({(all == 0 ? 0 : (double)up / all).ToString("P0", Inv)}) | {down} ({(all == 0 ? 0 : (double)down / all).ToString("P0", Inv)}) | {same} | |\n");
+            // 부름 (24.15, 단계 3)
+            foreach (var k in runs.SelectMany(r => r.OptionsHeld.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"갈래 {k} 차려짐", r => r.OptionsHeld.TryGetValue(k, out var v) ? v : 0);
+            foreach (var k in runs.SelectMany(r => r.CiteChecks.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"갈래 {k} 잠긴 비율 (인용 후보 없음)", r => r.CiteChecks.TryGetValue(k, out var n) && n > 0 ? (r.CiteLocked.TryGetValue(k, out var l) ? l : 0) / (double)n : 0);
+            row("상 갈래가 열린 주민 (하루 평균, MeritOpenResidents)", r => r.MeritOpenResidents);
+            row("준 상 (은화)", r => r.RewardSilver);
+            row("상의 은화 흐름 위반", r => r.SilverFlowViolations);
+            row("드러난 근심", r => r.ConcernsHeard);
+            foreach (var k in runs.SelectMany(r => r.ConcernSources.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"근심의 출처 {k}", r => r.ConcernSources.TryGetValue(k, out var v) ? v : 0);
         }
 
         /// <summary>
@@ -770,6 +802,21 @@ namespace Talehold.Sim.Run
             foreach (var g in groups)
                 foreach (var k in runs.SelectMany(r => g.dict(r).Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
                     columns.Add((g.prefix + k, g.dict, k, g.missing));
+            return columns;
+        }
+
+        /// <summary>부름 지표의 키별 칸 (24.15, 단계 3): 갈래별 차려진 수, 인용 잠김 표본, 근심 출처. 없으면 0.</summary>
+        static List<(string name, Func<RunMetrics, SortedDictionary<string, int>> dict, string key)> AudienceColumns(IReadOnlyList<RunMetrics> runs)
+        {
+            var groups = new (string prefix, Func<RunMetrics, SortedDictionary<string, int>> dict)[]
+            {
+                ("occ_option_held_", r => r.OptionsHeld), ("occ_cite_checks_", r => r.CiteChecks), ("occ_cite_locked_", r => r.CiteLocked),
+                ("concern_source_", r => r.ConcernSources),
+            };
+            var columns = new List<(string, Func<RunMetrics, SortedDictionary<string, int>>, string)>();
+            foreach (var g in groups)
+                foreach (var k in runs.SelectMany(r => g.dict(r).Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                    columns.Add((g.prefix + k, g.dict, k));
             return columns;
         }
 

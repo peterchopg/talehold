@@ -571,7 +571,8 @@ namespace Talehold.Sim.AI
             {
                 var blocked = Lord.Occasions.SeatFor(world, c, state);
                 if (state != null) state.Seat = blocked == null ? null : new SeatChoice(blocked, Array.Empty<ScoreFactor>());
-                return blocked?.Tile;
+                if (blocked != null) return blocked.Tile;
+                return Lord.Occasions.StandFor(world, c.Id); // 가구 없는 자리(부름, 24.6): 맵 workplaces[장소]의 지점에 선다
             }
             if (place == ConstructionSite.Place) return ConstructionSite.SpotFor(map, c.Id);
             if (exec.OwnStall) // 좌판 서기 (13.6 장터): 오늘 맡은 노점의 상인 자리

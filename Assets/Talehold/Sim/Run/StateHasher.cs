@@ -259,6 +259,7 @@ namespace Talehold.Sim.Run
                   .Append(" place ").Append(r.Place ?? "-").Append(' ').Append(r.Status)
                   .Append(" booked ").Append(r.BookedTick).Append(" day ").Append(r.Day).Append(" held ").Append(r.HeldTick)
                   .Append(" paid ").Append(r.AttentionPaid).Append(',').Append(r.FoodPaid).Append(',').Append(r.DrinkPaid).Append(',').Append(r.SilverPaid)
+                  .Append(r.RewardPaid > 0 ? " reward " + r.RewardPaid.ToString(System.Globalization.CultureInfo.InvariantCulture) : "") // 상 (24.6): 준 자리만 줄이 바뀐다
                   .Append(" furniture ").Append(string.Join(",", r.Furniture)).Append(" fact ").Append(r.CommandFact.Value)
                   .Append(" gather ").Append(r.GatherTick).Append(" heldFact ").Append(r.HeldFact.Value).Append(r.BaseApplied ? " base" : "")
                   .Append(" dropped ").Append(string.Join(",", r.Dropped.Select(p => p.Value)))

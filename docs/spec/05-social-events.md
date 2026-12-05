@@ -632,7 +632,7 @@ duration := '(' 숫자 ('d' | 'h') ')'            기분에만, 기분에는 반
   | `relation({role}, {role}).affinity·trust·respect` | 숫자 | `+=` `-=` | 관계 장부(원인 = 사건 사실) |
   | `fortress.treasury` | 숫자 | `+=` `-=` | 금고(외부 수입·지출이라 Mint·Burn, 금고 장부) |
   | `fortress.food`, `fortress.material` | 숫자 | `+=` `-=` | 창고 재고, 0 아래로 내려가지 않음 |
-- **함수** (`DslEffectCheck`): `addMemory(role, '기억 타입', role?)`(세 번째는 대상 인물), `addTrait(role, '특성')`, `removeTrait(role, '특성')`, `injure(role, 'Light'|'Severe')`(17.11), `makeHero(role)`(03 3.13). 미구현(계획): `addMotive(role, '동기 타입', 강도, role?)`, `resolveMotive(role, '동기 타입', role?)`, `startStorylet`.
+- **함수** (`DslEffectCheck`): `addMemory(role, '기억 타입', role?)`(세 번째는 대상 인물), `addTrait(role, '특성')`, `removeTrait(role, '특성')`, `injure(role, 'Light'|'Severe')`(17.11), `makeHero(role)`(03 3.13), `addMotive(role, '동기 타입', 강도, role?)`(강도는 양수, 04 4.15 `MotiveSystem.Strengthen`, 구현 2026-12-06), `revealConcerns(role, n)`(부름의 근심 n개, n은 1 이상 정수, 24.6, 구현 2026-12-06). 미구현(계획): `resolveMotive(role, '동기 타입', role?)`, `startStorylet`.
 - **기분 효과**: 기분 요인 `event.{출처}`(출처 = 스토리렛 ID, 같은 출처는 겹치지 않고 갱신 — 3.9 중첩 규칙), 값 = ±숫자, 기간 = `d`는 ×24시간. 이름은 문자열 `mood.event.{출처}`가 있으면 그것, 없으면 사건 문구 키를 쓴다.
 - 모든 효과는 원인 사실(보통 그 사건 사실) ID를 받아 적용한다(12.6). 효과 자체는 따로 사실을 남기지 않는다.
 - 위치: 파서·어휘 검사는 `Talehold.Data.Dsl`(`DslParser.ParseEffect`, `DslVocabulary.ForEffects`), 실행은 Sim `Events/Dsl/DslEffects`.
@@ -829,7 +829,7 @@ W6 말풍선 정리 뒤에도 문제가 두 가지 남았다. 같은 자리에�
 | 10 | 대사 선택 | 구체적 조건 우선, 1일 중복 금지. **구현됨** (W4, 5.9) |
 | 11 | 콘텐츠 규칙 검증 (성격 조건, 보이지 않는 사건 금지, 줄기 끝의 영구 효과) | 규칙을 어긴 스토리렛을 검증기가 잡는다. 미구현(계획): 검증기에 세 검사가 없다 |
 | 12 | 기록(폐기된 설계, 지금은 17.13): 장면 (`scene`, M3) | 장면 배역이 장소에 모이고, 끝나야 효과가 적용된다. 경보가 오면 끊기고 `onInterrupt`만 적용된다. 같은 시드 → 같은 장면 |
-| 13 | 동기 함수·효과 (`motive`, `shared`, `addMotive`) + 동기 배수 | 앙금이 있는 쌍의 언쟁 비율이 없는 쌍보다 높다(1,000회). 일부 구현됨: `motive` 조건·동기 배수. `shared`·`addMotive`는 미구현(계획) |
+| 13 | 동기 함수·효과 (`motive`, `shared`, `addMotive`) + 동기 배수 | 앙금이 있는 쌍의 언쟁 비율이 없는 쌍보다 높다(1,000회). 일부 구현됨: `motive` 조건·동기 배수. `addMotive` 효과는 구현(2026-12-06, 24.18 단계 3). `shared`는 미구현(계획) |
 | 14 | 줄기 5개 콘텐츠 | 헤드리스 200시드에서 런당 평균 줄기 2개 이상이 끝까지 가고, 끝난 줄기마다 영구 변화가 있다. 미구현(계획): `arc`를 쓰는 스토리렛이 없다 |
 | 15 | 관계 내력 + 만남의 계기(12 경로 D2) | 같은 작업장 배치로 친구가 된 쌍의 내력에 그 `AssignJob` 사실과 근무 시간이 나온다 |
 | 16 | 사연 대사 (`{shared}`, 조건 어휘) | 헤드리스에서 나온 대사의 40% 이상이 사연 조건 줄이다 |

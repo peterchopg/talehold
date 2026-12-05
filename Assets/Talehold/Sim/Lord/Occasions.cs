@@ -50,6 +50,8 @@ namespace Talehold.Sim.Lord
     {
         public const string CancelledKind = "OccasionCancelled";
         public const string HeldKind = "OccasionHeld";
+        /// <summary>근심을 털어놓음 (24.6 근심 고르기, 24.12).</summary>
+        public const string ConcernKind = "ConcernHeard";
         /// <summary>명령 문장에서 참석자 이름을 잇는 기호 (24.12 예문 "가론·미라·브론").</summary>
         const string NameSeparator = "·";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -58,6 +60,7 @@ namespace Talehold.Sim.Lord
         {
             world.Occasions.SetDefs(data.Occasions);
             world.Occasions.SetWalk(data.Balance.Movement.LifeSpeedBase, data.Balance.Movement.LifeSpeedPerAgi, data.Balance.Haul.CarrySpeed);
+            if (data.Schedule?.Variants != null && data.Schedule.Variants.Count > 0) world.Occasions.SetSchedule(new Schedule(data.Schedule)); // 부름의 gather.slots (24.6)
             world.Commands.Register<HoldOccasionCommand>((w, cmd) => Hold(w, data, cmd));
         }
 
@@ -85,8 +88,10 @@ namespace Talehold.Sim.Lord
             var def = w.Occasions.Def(cmd.Kind);
             if (def == null) return "err.unknown_occasion";
             // 3. 갈래 (단계 2a): 그 종류의 options에 있어야 한다.
+            //    갈래가 필요한 종류(optionRequired, 부름)는 갈래 없이 열 수 없다 (단계 3).
             OccasionOptionDef option = null;
             if (cmd.Option != null && (option = def.Option(cmd.Option)) == null) return "err.unknown_option";
+            if (option == null && def.OptionRequired) return "err.unknown_option";
             // 4. 인원과 겹침
             var given = cmd.Participants;
             var guests = given.Distinct().OrderBy(id => id.Value).ToList();
@@ -101,11 +106,16 @@ namespace Talehold.Sim.Lord
                 if (AtDailyLimit(w, def, id, day)) return "err.occasion_daily_limit";
             // 7. 장소
             if (!PlaceOpen(w, def, day)) return "err.occasion_place";
-            // 8~12. 부를 시각(gather.slots)·대상 시설·인용 사실·약속: 단계 1a의 정의에는 해당 종류가 없어 지나간다.
-            //       facility·cite·promise·subject는 받은 그대로 기록만 한다.
+            // 8. 부를 시각 (24.6 gather.slots): 참석자마다 모이는 시각의 일과 칸이 slots 안이어야 한다.
+            foreach (var id in guests)
+                if (!SlotOpen(w, def, w.Characters.Get(id))) return "err.occasion_time";
+            // 9. 대상 시설(둘러보기, 24.10): 아직 그 종류가 없어 지나간다. facility는 받은 그대로 기록만 한다.
+            // 10. 인용 사실 (24.6): 인용이 필요한 갈래면 cite가 그 갈래로 인용할 수 있는 사실이어야 한다.
+            if (option != null && option.NeedsCite && !IsCitable(w, def, option, guests, cmd.Cite)) return "err.no_cite";
+            // 11·12. 약속(24.7, 단계 5): 아직 없다. promise·subject는 받은 그대로 기록만 한다.
             // 13. 짬
             if (w.Lord.Attention < def.Attention) return "err.no_attention";
-            // 14·15·16. 식량·술(창고 + 시장)과 시장에서 살 몫의 은화. 셈은 Quote 한 곳에만 있다(화면 미리보기와 같다).
+            // 14·15·16. 식량·술(창고 + 시장)과 시장에서 살 몫·상의 은화. 셈은 Quote 한 곳에만 있다(화면 미리보기와 같다).
             var quote = Quote(w, def, guests.Count, option?.Id);
             string cost = CostError(w, quote);
             if (cost != null) return cost;
@@ -130,7 +140,8 @@ namespace Talehold.Sim.Lord
             int drink = (def.Option(option)?.DrinkPerGuest ?? 0) * n;
             int drinkBuy = Math.Max(0, drink - (eco?.Stockpile.Count(ItemIds.Drink) ?? 0));
             if (drinkBuy > 0 && eco != null) silver += (long)eco.Price(w, ItemIds.Drink) * drinkBuy;
-            return new OccasionQuote(def.Attention, food, food - buy, buy, silver, GatherDay(w, def), def.Gather.Hour, drink, drink - drinkBuy, drinkBuy);
+            long reward = (long)(def.Option(option)?.Silver ?? 0) * n; // 상 (24.6): 손님 수 × 갈래의 silver
+            return new OccasionQuote(def.Attention, food, food - buy, buy, silver, GatherDay(w, def), def.Gather.Hour, drink, drink - drinkBuy, drinkBuy, reward);
         }
 
         /// <summary>드는 것을 낼 수 없는 까닭 (24.4 14·15·16번): err.no_food, err.no_drink, err.no_silver, 낼 수 있으면 null.</summary>
@@ -139,7 +150,8 @@ namespace Talehold.Sim.Lord
             var eco = w.Economy;
             if (q.Food > 0 && (eco == null || q.Buy > eco.Market.Stock(ItemIds.Food))) return "err.no_food";
             if (q.Drink > 0 && (eco == null || q.DrinkBuy > eco.Market.Stock(ItemIds.Drink))) return "err.no_drink";
-            if ((q.Buy > 0 || q.DrinkBuy > 0) && eco.Treasury.Balance < q.Silver) return "err.no_silver";
+            if (q.Reward > 0 && eco == null) return "err.no_silver";
+            if ((q.Buy > 0 || q.DrinkBuy > 0 || q.Reward > 0) && eco.Treasury.Balance < q.Silver + q.Reward) return "err.no_silver";
             return null;
         }
 
@@ -310,10 +322,18 @@ namespace Talehold.Sim.Lord
         {
             var g = def.Gather;
             if (!PlaceUsable(w, g.Place)) return false;
-            int furniture = 0;
-            foreach (var p in w.Map.Def.Furniture)
-                if (p.Place == g.Place && p.Type == g.Furniture) furniture++;
-            if (furniture < g.FurnitureCount) return false;
+            if (Standing(def))
+            {
+                // 가구 없는 자리(부름, 24.6): 막을 가구 대신 서는 지점(맵 workplaces[place])이 있어야 한다.
+                if (!HasStandPoint(w, g.Place)) return false;
+            }
+            else
+            {
+                int furniture = 0;
+                foreach (var p in w.Map.Def.Furniture)
+                    if (p.Place == g.Place && p.Type == g.Furniture) furniture++;
+                if (furniture < g.FurnitureCount) return false;
+            }
             int booked = 0;
             foreach (var r in w.Occasions.All)
                 if (r.Place == g.Place && r.Day == day && r.Status != OccasionStatus.Cancelled) booked++;
@@ -328,6 +348,121 @@ namespace Talehold.Sim.Lord
             var facilities = w.Map.Facilities;
             var entry = facilities?.Find(place);
             return entry == null || (entry.Level > 0 && facilities.Pending(place) == null);
+        }
+
+        // ---------- 부름 (24.6, 단계 3) ----------
+
+        /// <summary>가구를 막지 않고 서는 자리인가(gather.furniture가 없다, 부름).</summary>
+        public static bool Standing(OccasionDef def) => def?.Gather != null && string.IsNullOrEmpty(def.Gather.Furniture);
+
+        /// <summary>맵에 그 장소의 서는 지점(workplaces[place])이 있는가.</summary>
+        internal static bool HasStandPoint(World w, string place) =>
+            w.Map != null && place != null && w.Map.Def.Workplaces.TryGetValue(place, out var points) && points.Count > 0;
+
+        /// <summary>
+        /// 선 자리의 서는 칸 (24.6): c가 참석자인 모이는 중·차려진 선 자리의 장소에서 맵 workplaces[place]의 지점 가운데
+        /// CharacterId % 지점 수 번째(일터 지점 고르기와 같은 식). 그런 자리가 없으면 null. 화면이 서는 곳을 그릴 때도 쓴다. 상태를 바꾸지 않는다.
+        /// </summary>
+        public static Tile? StandFor(World w, CharacterId who)
+        {
+            if (w?.Occasions == null || w.Map == null) return null;
+            foreach (var r in w.Occasions.All)
+            {
+                if (!r.Active || !r.AtTable.Contains(who) || !Standing(w.Occasions.Def(r.Kind))) continue;
+                if (!w.Map.Def.Workplaces.TryGetValue(r.Place, out var points) || points.Count == 0) return null;
+                return Tile.From(points[who.Value % points.Count]);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 지금 c를 그 종류 자리에 부를 수 있는 일과 칸인가 (24.4 8번, 24.6 gather.slots). slots가 비었거나 일과표가 없으면 참.
+        /// 모이는 시각(when now면 지금)의 칸을 본다. 화면이 사람마다 부른다. 상태를 바꾸지 않는다.
+        /// </summary>
+        public static bool SlotOpen(World w, OccasionDef def, Character c)
+        {
+            var slots = def?.Gather?.Slots;
+            var schedule = w?.Occasions?.Schedule;
+            if (slots == null || slots.Count == 0 || schedule == null || c == null) return true;
+            return slots.Contains(schedule.SlotAt(c, GatherMinute(w, def)));
+        }
+
+        /// <summary>
+        /// 인용할 수 있는 사실인가 (24.4 10번, 24.6 인용할 사실): 기록에 남아 있고, 첫 관련 캐릭터가 참석자이며, SubType이 갈래의 citeKinds에 들고,
+        /// 오늘을 넣어 citeWindowDays 안에 기록됐고, 같은 인용 묶음의 갈래로 접히지 않은 자리에 아직 인용되지 않았다. 상태를 바꾸지 않는다.
+        /// </summary>
+        public static bool IsCitable(World w, OccasionDef def, OccasionOptionDef option, IReadOnlyList<CharacterId> guests, EntryId cite)
+        {
+            if (option == null || !option.NeedsCite || !cite.IsValid) return false;
+            var e = w.Log.Get(cite);
+            if (e == null || e.Actors.Count == 0 || !Contains(guests, e.Actors[0])) return false;
+            return Fits(w, def, option, e);
+        }
+
+        /// <summary>사람과 상관없는 인용 조건: 종류, 기간, 같은 묶음에 아직 인용되지 않음.</summary>
+        static bool Fits(World w, OccasionDef def, OccasionOptionDef option, LogEntry e)
+        {
+            if (!option.CiteKinds.Contains(e.SubType)) return false;
+            int day = (int)(e.Tick / SimClock.MinutesPerDay) + 1;
+            if (day <= w.Clock.Day - option.CiteWindowDays) return false;
+            string group = option.CiteGroupOrId;
+            foreach (var r in w.Occasions.All)
+            {
+                if (r.Kind != def.Id || r.Status == OccasionStatus.Cancelled || r.Cite != e.Id) continue;
+                if (def.Option(r.Option)?.CiteGroupOrId == group) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// 인용 후보 (24.6, 화면의 갈래 고르기·봇): who가 첫 관련 캐릭터이고 그 갈래로 지금 인용할 수 있는 사실, 최근(사실 ID가 큰 것)부터.
+        /// 갈래가 인용을 요구하지 않으면 빈 목록. 상태를 바꾸지 않는다.
+        /// </summary>
+        public static List<LogEntry> CiteCandidates(World w, OccasionDef def, OccasionOptionDef option, CharacterId who)
+        {
+            var list = new List<LogEntry>();
+            if (option == null || !option.NeedsCite || w?.Log == null) return list;
+            AddCandidates(w, def, option, who, w.Log.Permanent, list);
+            AddCandidates(w, def, option, who, w.Log.Volatile, list);
+            list.Sort((a, b) => b.Id.Value.CompareTo(a.Id.Value));
+            return list;
+        }
+
+        static void AddCandidates(World w, OccasionDef def, OccasionOptionDef option, CharacterId who, IReadOnlyList<LogEntry> entries, List<LogEntry> into)
+        {
+            long from = (long)(w.Clock.Day - option.CiteWindowDays) * SimClock.MinutesPerDay; // 이 틱 전은 기간 밖
+            // 영구 목록은 승격된 사실이 뒤에 붙어 틱 순이 아닐 수 있다: 끝까지 본다.
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var e = entries[i];
+                if (e.Tick < from || e.Actors.Count == 0 || e.Actors[0] != who) continue;
+                if (Fits(w, def, option, e)) into.Add(e);
+            }
+        }
+
+        /// <summary>
+        /// 갈래마다 지금 열 수 있는지 (24.6 잠긴 갈래는 까닭을 보인다, 화면·봇): who 한 사람을 그 종류 자리에 그 갈래로 부를 때의 판정.
+        /// 인용이 필요한 갈래는 가장 최근 인용 후보로 묻는다. 결과는 (갈래 ID, 거절 키 또는 null), 정의 차례. 상태를 바꾸지 않는다.
+        /// </summary>
+        public static List<(string option, string error)> OptionStates(World w, string kind, CharacterId who)
+        {
+            var result = new List<(string, string)>();
+            var def = w?.Occasions?.Def(kind);
+            if (def?.Options == null) return result;
+            foreach (var o in def.Options) result.Add((o.Id, OptionCheck(w, def, o, who)));
+            return result;
+        }
+
+        /// <summary>그 갈래로 who를 부를 때의 거절 키, 받을 수 있으면 null (OptionStates의 한 칸). 인용은 가장 최근 후보.</summary>
+        public static string OptionCheck(World w, OccasionDef def, OccasionOptionDef option, CharacterId who)
+        {
+            EntryId cite = default;
+            if (option.NeedsCite)
+            {
+                var candidates = CiteCandidates(w, def, option, who);
+                if (candidates.Count > 0) cite = candidates[0].Id;
+            }
+            return Check(w, new HoldOccasionCommand(def.Id, new[] { who }, option: option.Id, cite: cite));
         }
 
         static bool Contains(IReadOnlyList<CharacterId> list, CharacterId id)
@@ -473,6 +608,144 @@ namespace Talehold.Sim.Lord
     }
 
     /// <summary>
+    /// 근심 고르기 (24.6 듣는다, 효과식 revealConcerns). 후보: 스트레스 장부의 + 기여, 충성 장부의 − 기여(장부 무게), 동기(강도 × listen.motiveWeight,
+    /// 출처 = 동기를 만든 사실), 바라는 직무(JobRequested 사실, listen.requestWeight), concern 표시가 있고 지금 켜진 음수 기분 요인
+    /// (|값| × listen.factorWeight, 출처 사실 없음). 점수 내림차순, 같으면 출처 사실이 있는 쪽 → 사실 ID가 큰 것 → 기분 요인은 moodFactors.json 차례.
+    /// 같은 출처 사실은 한 번만. 자리의 명령·차려짐 사실은 근심이 아니다. 근심마다 사실 ConcernHeard(원인 = 효과의 원인 사실, 출처 사실이 있으면 Condition).
+    /// </summary>
+    public static class Concerns
+    {
+        /// <summary>근심 후보 하나. Source가 무효면 기분 요인 근심이다(FactorId).</summary>
+        public readonly struct Candidate
+        {
+            public readonly float Score;
+            public readonly EntryId Source;
+            public readonly string FactorId;
+            /// <summary>기분 요인의 moodFactors.json 차례. 사실 근심은 -1.</summary>
+            public readonly int FactorOrder;
+            /// <summary>후보 갈래: ledger·motive·request·factor (지표가 센다).</summary>
+            public readonly string Kind;
+
+            public Candidate(float score, EntryId source, string factorId, int factorOrder, string kind)
+            {
+                Score = score; Source = source; FactorId = factorId; FactorOrder = factorOrder; Kind = kind;
+            }
+        }
+
+        public const string FromLedger = "ledger";
+        public const string FromMotive = "motive";
+        public const string FromRequest = "request";
+        public const string FromFactor = "factor";
+        const string RequestKind = "JobRequested";
+
+        /// <summary>
+        /// c의 근심 후보를 고른 차례로 (최대 n개, n이 0 이하면 전부). 상태를 바꾸지 않는다. exclude의 사실(자리의 명령·차려짐)은 뺀다.
+        /// </summary>
+        public static List<Candidate> Pick(World w, GameData data, Character c, int n, EntryId exclude1 = default, EntryId exclude2 = default)
+        {
+            var all = new List<Candidate>();
+            if (c == null) return all;
+            var b = data.Balance.Listen;
+            long now = w.Clock.Tick;
+            foreach (var item in c.StressTrack.Ledger.Items)
+                if (item.Delta > 0f) all.Add(new Candidate(c.StressTrack.Ledger.Weight(item, now), item.Entry, null, -1, FromLedger));
+            foreach (var item in c.LoyaltyTrack.Ledger.Items)
+                if (item.Delta < 0f) all.Add(new Candidate(c.LoyaltyTrack.Ledger.Weight(item, now), item.Entry, null, -1, FromLedger));
+            foreach (var m in c.Motives.Items)
+                if (m.CauseEntry.IsValid) all.Add(new Candidate(m.Intensity * b.MotiveWeight, m.CauseEntry, null, -1, FromMotive));
+            if (c.RequestedJob != null)
+            {
+                var req = LatestRequest(w, c.Id);
+                if (req.IsValid) all.Add(new Candidate(b.RequestWeight, req, null, -1, FromRequest));
+            }
+            for (int i = 0; i < data.MoodFactors.Count; i++)
+            {
+                var def = data.MoodFactors[i];
+                if (!def.Concern) continue;
+                foreach (var f in c.MoodFactors.Items)
+                {
+                    if (f.DefId != def.Id || f.Value >= 0) continue;
+                    // 출처 사실이 있는 요인이면 그 사실을 Condition 원인으로 담는다 (24.6). 지금 표시한 다섯은 모두 출처가 없다.
+                    all.Add(new Candidate(Math.Abs(f.Value) * b.FactorWeight, f.Source.IsValid ? f.Source : default, def.Id, i, FromFactor));
+                    break; // 쌓이는 요인도 근심은 하나
+                }
+            }
+            all.Sort(Compare);
+            var picked = new List<Candidate>();
+            var seen = new HashSet<long>();
+            foreach (var x in all)
+            {
+                if (n > 0 && picked.Count >= n) break;
+                if (x.Source.IsValid)
+                {
+                    if (x.Source == exclude1 || x.Source == exclude2) continue;
+                    if (x.FactorId == null && w.Log.Get(x.Source) == null) continue; // 지워진 사실은 말할 수 없다
+                    if (!seen.Add(x.Source.Value)) continue;
+                }
+                picked.Add(x);
+            }
+            return picked;
+        }
+
+        static int Compare(Candidate a, Candidate b)
+        {
+            int s = b.Score.CompareTo(a.Score);
+            if (s != 0) return s;
+            bool af = a.FactorId == null, bf = b.FactorId == null; // 출처 사실이 있는 근심(장부·동기·직무)이 먼저
+            if (af != bf) return af ? -1 : 1;
+            if (af) return b.Source.Value.CompareTo(a.Source.Value); // 최근(사실 ID가 큰 것)부터
+            return a.FactorOrder.CompareTo(b.FactorOrder);
+        }
+
+        /// <summary>c가 첫 관련 캐릭터인 가장 최근 JobRequested 사실. 없으면 무효.</summary>
+        static EntryId LatestRequest(World w, CharacterId who)
+        {
+            EntryId best = default;
+            Scan(w.Log.Permanent, who, ref best);
+            Scan(w.Log.Volatile, who, ref best);
+            return best;
+        }
+
+        static void Scan(IReadOnlyList<LogEntry> entries, CharacterId who, ref EntryId best)
+        {
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var e = entries[i];
+                if (e.SubType == RequestKind && e.Actors.Count > 0 && e.Actors[0] == who && e.Id.Value > best.Value) best = e.Id;
+            }
+        }
+
+        /// <summary>
+        /// revealConcerns(role, n) (24.6): c의 근심 n개마다 사실 ConcernHeard를 남긴다. 문구 인자 = [이름, 근심 문장, 기분 요인 ID(사실 근심이면 빈 값)].
+        /// 근심 문장은 출처 사실의 문장, 기분 요인이면 [왜?] 문구 mood.why.{요인 ID}.
+        /// </summary>
+        public static void Reveal(Events.Dsl.EffectScope s, Character c, int n)
+        {
+            if (c == null || n <= 0) return;
+            var w = s.World;
+            var data = s.Data;
+            var r = s.Occasion;
+            var picked = Pick(w, data, c, n, r?.CommandFact ?? default, r?.HeldFact ?? default);
+            foreach (var x in picked)
+            {
+                var causes = new List<CauseCandidate> { new CauseCandidate(s.Cause, CauseKind.Trigger, 1f) };
+                if (x.Source.IsValid && x.Source != s.Cause) causes.Add(new CauseCandidate(x.Source, CauseKind.Condition, 1f));
+                w.Log.Record(w.Clock.Tick, LogType.Outcome, Occasions.ConcernKind, data.Balance.Lord.ConcernImportance, new[] { c.Id }, causes,
+                    textKey: "log.occasion.Concern", textArgs: new[] { c.Name, Sentence(w, data, x), x.FactorId ?? "" });
+            }
+        }
+
+        /// <summary>근심 문장: 출처 사실의 문장, 기분 요인이면 mood.why.{요인 ID}. 문자열 표가 없으면 키 그대로.</summary>
+        public static string Sentence(World w, GameData data, Candidate x)
+        {
+            if (x.FactorId != null) return Occasions.Label(data, "mood.why." + x.FactorId, x.FactorId);
+            var e = w.Log.Get(x.Source);
+            if (e?.TextKey == null) return "";
+            return data.Strings != null && data.Strings.Has(e.TextKey) ? data.Strings.Get(e.TextKey, e.TextArgs ?? Array.Empty<string>()) : e.TextKey;
+        }
+    }
+
+    /// <summary>
     /// 사람이 자리에 올 수 없는 까닭의 문자열 키 (24.4 거절 5번의 여섯 갈래, strings/ko/lord.json).
     /// Occasions.UnavailableReason이 돌려주고, 화면(손님 고르기)이 그대로 문구로 바꾼다.
     /// </summary>
@@ -531,10 +804,16 @@ namespace Talehold.Sim.Lord
         public OccasionQuote(int attention, int food, int fromStock, int buy, long silver, int day, int hour)
             : this(attention, food, fromStock, buy, silver, day, hour, 0, 0, 0) { }
 
+        /// <summary>상 = 손님 수 × 갈래의 silver (24.6, 단계 3). 금고에서 지갑으로 간다. 판정 16번은 Silver + Reward를 본다.</summary>
+        public readonly long Reward;
+
         public OccasionQuote(int attention, int food, int fromStock, int buy, long silver, int day, int hour, int drink, int drinkFromStock, int drinkBuy)
+            : this(attention, food, fromStock, buy, silver, day, hour, drink, drinkFromStock, drinkBuy, 0) { }
+
+        public OccasionQuote(int attention, int food, int fromStock, int buy, long silver, int day, int hour, int drink, int drinkFromStock, int drinkBuy, long reward)
         {
             Attention = attention; Food = food; FromStock = fromStock; Buy = buy; Silver = silver; Day = day; Hour = hour;
-            Drink = drink; DrinkFromStock = drinkFromStock; DrinkBuy = drinkBuy;
+            Drink = drink; DrinkFromStock = drinkFromStock; DrinkBuy = drinkBuy; Reward = reward;
         }
     }
 }
