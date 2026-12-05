@@ -136,6 +136,7 @@ namespace Talehold.Sim.Run
             relations.CreateFirstImpressions(world);
             relations.ApplyStartingTemplates(world);
             relations.InitializeLabels(world);
+            relations.Register(world); // 인연 (05 5.1): 함께 겪은 일의 사실이 기록되는 그 자리에서
             world.Daily.At(0, 0, "memories", w => Characters.MemoryDecay.Run(w, data)); // 기억 감쇠 (03 3.12), 관계 라벨보다 먼저
             world.Daily.At(0, 0, "relations", relations.DailyUpdate);
             world.Log.Recorded += e => Characters.Heroes.ObserveFame(world, data, e); // 명성 출처 (03 3.13)

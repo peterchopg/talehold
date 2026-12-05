@@ -202,7 +202,9 @@ namespace Talehold.Sim.Run
             foreach (var r in world.Relations.All)
             {
                 sb.Append("rel ").Append(r.From.Value).Append(' ').Append(r.To.Value).Append(' ').Append(r.Label ?? "-")
-                  .Append(' ').Append(r.LastInteractionTick).Append('\n');
+                  .Append(' ').Append(r.LastInteractionTick);
+                if (r.HasBond) sb.Append(" bond ").Append(r.BondFactId.Value); // 인연 (05 5.1), 없으면 덤프 그대로
+                sb.Append('\n');
                 Tracked(sb, "aff", r.Affinity);
                 Tracked(sb, "trust", r.Trust);
                 Tracked(sb, "respect", r.Respect);

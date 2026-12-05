@@ -13,6 +13,7 @@ namespace Talehold.Data
         public static void Validate(GameData data, List<DataError> errors)
         {
             if (data.Balance != null) ValidateBalance(data.Balance, errors);
+            ValidateRelationBonds(data, errors);
             ValidateCharacters(data, errors);
             ValidateState(data, errors);
             ValidateSchedule(data, errors);
@@ -29,6 +30,23 @@ namespace Talehold.Data
             ValidateFacilities(data, errors);
             ValidateOccasions(data, errors);
             ValidateStrings(data, errors);
+        }
+
+        // ---------- 관계 인연 (05 5.1) ----------
+
+        /// <summary>bondFacts는 알려진 사실 종류(17.4)여야 하고, requiresBond 라벨이 있으면 비어 있으면 안 된다.</summary>
+        static void ValidateRelationBonds(GameData data, List<DataError> errors)
+        {
+            const string src = "balance.json";
+            var rel = data.Balance?.Relations;
+            if (rel == null) return;
+            var bondFacts = rel.BondFacts ?? new List<string>();
+            var known = FactKinds.Known(data);
+            foreach (var f in bondFacts.Where(f => string.IsNullOrEmpty(f) || !known.Contains(f)))
+                errors.Add(new DataError(src, $"relations.bondFacts: '{f}'는 알려진 사실 종류가 아닙니다 (17.4)"));
+            if (bondFacts.Count == 0)
+                foreach (var l in rel.Labels.Where(l => l.RequiresBond))
+                    errors.Add(new DataError(src, $"relations.labels.{l.Id}: requiresBond인데 relations.bondFacts가 비어 있습니다"));
         }
 
         // ---------- 성주의 자리 (24.4, 24.11) ----------

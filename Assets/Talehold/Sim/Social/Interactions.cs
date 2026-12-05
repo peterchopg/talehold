@@ -310,7 +310,8 @@ namespace Talehold.Sim.Social
             return (RecordOutcome(world, self, target, kind, success, causes), success);
         }
 
-        static bool Failed(LogEntry e) => e.TextKey?.EndsWith(".fail", StringComparison.Ordinal) == true;
+        /// <summary>실패한 상호작용 사실인가 (문장 키가 ".fail"로 끝난다).</summary>
+        internal static bool Failed(LogEntry e) => e.TextKey?.EndsWith(".fail", StringComparison.Ordinal) == true;
 
         bool IsRepair(LogEntry e) => !Failed(e) && _data.Interaction(e.SubType)?.RepairsOnSuccess == true;
 

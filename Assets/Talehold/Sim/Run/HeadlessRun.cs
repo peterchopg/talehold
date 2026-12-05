@@ -313,6 +313,11 @@ namespace Talehold.Sim.Run
         public double[] FriendShareByDay = { -1, -1, -1, -1 };
         /// <summary>끝날 때 단짝(자기→상대)이 있는 주민 비율. 주민이 없으면 −1.</summary>
         public double BestFriendShareEnd = -1;
+        /// <summary>인연 (05 5.1, 08 8.9, 2026-12-06): 끝날 때 인연이 있는 쌍(두 사람을 한 쌍으로) 수, 처음 인연이 된 사실 종류별. 사실 없는 시작 인연은 "-".</summary>
+        public SortedDictionary<string, int> BondPairsByFact = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        public int BondPairs => BondPairsByFact.Values.Sum();
+        /// <summary>끝날 때 인연이 필요한 라벨(단짝)의 문턱은 넘었는데 인연이 없어 그 라벨이 아닌 방향 관계 수 (활동 중인 주민끼리).</summary>
+        public int BondBlocked;
         /// <summary>대사(05 5.9)를 고르지 못해 아이콘만 뜬 상호작용 비율. 대사 표가 모자라면 커진다.</summary>
         public int InteractionCount;
         public int SilentInteractions;
@@ -564,6 +569,7 @@ namespace Talehold.Sim.Run
             }
             m.BattleSecondsAverage = m.Battles == 0 ? 0 : battleSeconds / m.Battles;
             m.BestFriendShareEnd = FriendShares(world, data).best;
+            Bonds(m, world, data);
             lever.Finish(world);
             if (bot is LeverAllBot leverBot) foreach (var pair in leverBot.Skips) m.BotSkips[pair.Key] = pair.Value;
             m.EndDay = world.Clock.Day;
@@ -626,6 +632,32 @@ namespace Talehold.Sim.Run
             return people == 0 ? (-1, -1) : ((double)withFriend / people, (double)withBest / people);
         }
 
+        /// <summary>
+        /// 인연 지표 (05 5.1, 08 8.9, 2026-12-06): 인연이 있는 쌍을 처음 사실 종류별로 세고(From &lt; To 방향만),
+        /// 활동 중인 주민끼리 인연이 필요한 라벨의 문턱을 넘었는데 인연이 없는 방향 관계를 센다. 읽기만 한다.
+        /// </summary>
+        public static void Bonds(RunMetrics m, World world, GameData data)
+        {
+            foreach (var r in world.Relations.All)
+            {
+                if (!r.HasBond || r.From.Value > r.To.Value) continue;
+                string kind = r.BondFactId.IsValid ? world.Log.Get(r.BondFactId)?.SubType ?? "?" : "-";
+                Increment(m.BondPairsByFact, kind);
+            }
+            var rules = new Social.RelationSystem(data);
+            foreach (var c in world.Characters.Present())
+            {
+                if (c.Status != CharacterStatus.Active) continue;
+                foreach (var o in world.Characters.Present())
+                {
+                    if (o == c || o.Status != CharacterStatus.Active) continue;
+                    var r = world.Relations.Get(c.Id, o.Id);
+                    if (r == null || r.HasBond) continue;
+                    if (rules.Evaluate(r, world, ignoreBond: true)?.RequiresBond == true) m.BondBlocked++;
+                }
+            }
+        }
+
         static void Increment64(SortedDictionary<string, long> d, string key) => d[key] = (d.TryGetValue(key, out var v) ? v : 0) + 1;
 
         static bool Ended(RunPhase p) => p == RunPhase.Fallen || p == RunPhase.Ending || p == RunPhase.Chronicle || p == RunPhase.Over;
@@ -664,6 +696,11 @@ namespace Talehold.Sim.Run
                 "occ_event_kinds", "occ_event_repeat", "tables_done", "guests_left", "guests_dropped",
                 "d2f_median", "d2f_reached", "d2f_unreached", "hostile_up", "hostile_down", "hostile_same" });
             header.AddRange(lever.Select(c => c.name));
+            // 인연 (05 5.1, 08 8.9, 2026-12-06): 있던 칸 뒤 끝에 붙인다.
+            var bondKinds = runs.SelectMany(r => r.BondPairsByFact.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
+            header.Add("bond_pairs");
+            header.Add("bond_blocked");
+            header.AddRange(bondKinds.Select(k => "bond_" + k));
             sb.Append(string.Join(",", header)).Append('\n');
 
             foreach (var r in runs)
@@ -702,6 +739,9 @@ namespace Talehold.Sim.Run
                     int v = c.dict(r).TryGetValue(c.key, out var x) ? x : c.missing;
                     row.Add(v < 0 ? "" : v.ToString(Inv));
                 }
+                row.Add(r.BondPairs.ToString(Inv));
+                row.Add(r.BondBlocked.ToString(Inv));
+                row.AddRange(bondKinds.Select(k => (r.BondPairsByFact.TryGetValue(k, out var v) ? v : 0).ToString(Inv)));
                 sb.Append(string.Join(",", row)).Append('\n');
             }
             return sb.ToString();
@@ -853,6 +893,10 @@ namespace Talehold.Sim.Run
                 sb.Append($"| {RunMetrics.FriendDays[idx]}일째 친구 1명 이상인 주민 비율 (그날까지 간 {reached.Count}/{runs.Count}개 런) | {reached.Average().ToString("0.###", Inv)} | {med.ToString("0.###", Inv)} | {reached[0].ToString("0.###", Inv)} | {reached[reached.Count - 1].ToString("0.###", Inv)} |\n");
             }
             if (runs.All(r => r.BestFriendShareEnd >= 0)) Row("끝날 때 단짝이 있는 주민 비율", r => r.BestFriendShareEnd);
+            Row("끝날 때 인연이 있는 쌍 (05 5.1)", r => r.BondPairs);
+            foreach (var k in runs.SelectMany(r => r.BondPairsByFact.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                Row($"인연이 된 사실 {k} (쌍)", r => r.BondPairsByFact.TryGetValue(k, out var v) ? v : 0);
+            Row("문턱은 넘었는데 인연이 없는 방향 관계 (끝날 때)", r => r.BondBlocked);
             for (int i = 0; i < NeedIds.All.Count; i++)
             {
                 int idx = i;

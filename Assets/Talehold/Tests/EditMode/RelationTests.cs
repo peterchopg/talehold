@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -56,6 +57,21 @@ namespace Talehold.Tests
 
         static LogEntry Fact(World w, int importance = 2) => w.Log.Record(w.Clock.Tick, LogType.Interaction, "Chat", importance, null);
 
+        /// <summary>함께 겪은 일로 치는 사실 이름 하나 (relations.bondFacts의 첫째).</summary>
+        static string BondKind => _data.Balance.Relations.BondFacts[0];
+
+        /// <summary>두 사람이 함께 겪은 일의 사실을 남긴다(임시 중요도 2). 구독한 관계 규칙이 인연을 기록한다.</summary>
+        static LogEntry Bond(World w, Relation r, int importance = 2, string textKey = null) =>
+            w.Log.Record(w.Clock.Tick, LogType.Interaction, BondKind, importance, new[] { r.From, r.To }, textKey: textKey);
+
+        /// <summary>호감·신뢰를 단짝 문턱 위로 올린다.</summary>
+        static void OverBestFriendThreshold(World w, Relation r)
+        {
+            var f = Fact(w);
+            r.AddAffinity(f.Id, 75f, w.Clock.Tick);
+            r.AddTrust(f.Id, 65f, w.Clock.Tick); // 10 + 65
+        }
+
         // ---------- 단계 1: 축·장부·라벨 ----------
 
         [Test]
@@ -97,6 +113,8 @@ namespace Talehold.Tests
         public void Label_UpgradesAndStaysWithMargin()
         {
             var (w, sys, ab, _) = Pair();
+            sys.Register(w);
+            Bond(w, ab); // 단짝은 인연이 있어야 한다 (5.1 인연, 2026-12-06)
             var f = Fact(w);
             ab.AddAffinity(f.Id, 72f, 0);
             ab.AddTrust(f.Id, 62f, 0);
@@ -212,6 +230,215 @@ namespace Talehold.Tests
             var touched = new[] { rel.Affinity, rel.Trust, rel.Respect }.SelectMany(t => t.Ledger.Items).Select(x => x.Entry).Distinct().ToList();
             CollectionAssert.Contains(touched, s0.Id, "\"왜 둘이 이런 사이인가\"의 답 = 사연 사실");
             Assert.IsFalse(a.Log.Permanent.Any(e => e.SubType == "LabelChanged"), "시작 라벨은 사실이 아니다");
+        }
+
+        // ---------- 인연: 단짝은 함께 겪은 일이 있어야 한다 (5.1 인연, 11 Q93 ②) ----------
+
+        [Test]
+        public void Bond_ThresholdWithoutBond_StaysFriend()
+        {
+            var (w, sys, ab, _) = Pair();
+            sys.Register(w);
+            OverBestFriendThreshold(w, ab);
+            sys.RefreshLabel(w, ab);
+            Assert.IsFalse(ab.HasBond);
+            Assert.AreEqual("friend", ab.Label, "문턱만 넘고 함께 겪은 일이 없으면 친구에 머문다");
+        }
+
+        [Test]
+        public void Bond_BondAndThreshold_BecomesBestFriend()
+        {
+            var (w, sys, ab, ba) = Pair();
+            sys.Register(w);
+            OverBestFriendThreshold(w, ab);
+            var shared = Bond(w, ab);
+            Assert.IsTrue(ab.HasBond && ba.HasBond, "인연은 두 방향에 같은 값");
+            Assert.AreEqual(shared.Id, ab.BondFactId);
+            Assert.AreEqual(shared.Id, ba.BondFactId);
+            sys.RefreshLabel(w, ab);
+            Assert.AreEqual("best_friend", ab.Label);
+        }
+
+        [Test]
+        public void Bond_BondBeforeThreshold_BecomesBestFriendWhenThresholdCrossed()
+        {
+            var (w, sys, ab, _) = Pair();
+            sys.Register(w);
+            Bond(w, ab);
+            sys.RefreshLabel(w, ab);
+            Assert.IsNull(ab.Label, "인연만으로는 라벨이 생기지 않는다");
+            OverBestFriendThreshold(w, ab);
+            sys.RefreshLabel(w, ab);
+            Assert.AreEqual("best_friend", ab.Label, "인연이 먼저, 문턱이 나중이어도 단짝");
+        }
+
+        [Test]
+        public void Bond_ThresholdBeforeBond_FriendBecomesBestFriendAtNextRefresh()
+        {
+            var (w, sys, ab, _) = Pair();
+            sys.Register(w);
+            OverBestFriendThreshold(w, ab);
+            sys.RefreshLabel(w, ab);
+            Assert.AreEqual("friend", ab.Label);
+            Bond(w, ab);
+            Assert.AreEqual("friend", ab.Label, "인연이 생긴 순간에는 라벨을 바로 바꾸지 않는다");
+            sys.RefreshLabel(w, ab);
+            Assert.AreEqual("best_friend", ab.Label, "다음 라벨 갱신에서 단짝");
+        }
+
+        [Test]
+        public void Bond_ManyDaysLater_StaysAndFactIsKept()
+        {
+            var (w, sys, ab, _) = Pair();
+            sys.Register(w);
+            var shared = Bond(w, ab, importance: 2);
+            Assert.AreEqual(Tier.Permanent, w.Log.Get(shared.Id).Tier, "인연이 된 임시 사실은 그 자리에서 영구로 승격");
+            int days = _data.Balance.Log.VolatileDays + 30; // 임시 보관과 기억 수명(10~27일)을 넘긴다
+            for (int d = 0; d < days; d++)
+            {
+                for (int i = 0; i < SimClock.MinutesPerDay; i++) w.Clock.Advance();
+                w.Log.Prune(w.Clock.Tick);
+                sys.DailyUpdate(w);
+            }
+            Assert.IsTrue(ab.HasBond, "인연은 옅어지지 않는다");
+            Assert.AreEqual(shared.Id, ab.BondFactId);
+            Assert.IsNotNull(w.Log.Get(shared.Id), "인연 사실은 로그에서 지워지지 않는다");
+            OverBestFriendThreshold(w, ab);
+            sys.RefreshLabel(w, ab);
+            Assert.AreEqual("best_friend", ab.Label, "오래전에 함께 겪은 일도 인연이다");
+        }
+
+        [Test]
+        public void Bond_FactWithThreeActors_BondsEveryPair()
+        {
+            var w = new World(1UL, 0, RunPhase.Life, _data.Balance.Log);
+            var p = new[] { Person(w), Person(w), Person(w) };
+            var sys = new RelationSystem(_data);
+            sys.CreateFirstImpressions(w);
+            sys.Register(w);
+            var shared = w.Log.Record(w.Clock.Tick, LogType.Battle, BondKind, 2, new[] { p[2].Id, p[0].Id, p[1].Id });
+            foreach (var a in p)
+                foreach (var b in p)
+                    if (a != b) Assert.AreEqual(shared.Id, w.Relations.Get(a.Id, b.Id).BondFactId, $"{a.Id}→{b.Id}");
+        }
+
+        [Test]
+        public void Bond_FactNotInList_IsNoBond()
+        {
+            var (w, sys, ab, ba) = Pair();
+            sys.Register(w);
+            Assert.IsFalse(_data.Balance.Relations.BondFacts.Contains("Chat"));
+            w.Log.Record(w.Clock.Tick, LogType.Interaction, "Chat", 3, new[] { ab.From, ab.To });
+            Assert.IsFalse(ab.HasBond || ba.HasBond, "목록에 없는 사실은 인연이 아니다");
+        }
+
+        [Test]
+        public void Bond_FailedInteraction_IsNoBond()
+        {
+            var (w, sys, ab, _) = Pair();
+            sys.Register(w);
+            Bond(w, ab, textKey: "log.interaction." + BondKind + ".fail");
+            Assert.IsFalse(ab.HasBond, "거절된 위로·사과는 함께 겪은 일이 아니다");
+        }
+
+        [Test]
+        public void Bond_SecondSharedFact_KeepsFirst()
+        {
+            var (w, sys, ab, ba) = Pair();
+            sys.Register(w);
+            var first = Bond(w, ab);
+            Bond(w, ba);
+            Assert.AreEqual(first.Id, ab.BondFactId, "첫 일이 남는다");
+            Assert.AreEqual(first.Id, ba.BondFactId);
+        }
+
+        [Test]
+        public void Bond_BecomingBestFriend_LabelFactCitesBondFact()
+        {
+            var (w, sys, ab, _) = Pair();
+            sys.Register(w);
+            var shared = Bond(w, ab);
+            for (int i = 0; i < 3 * _data.Balance.Log.VolatileMax; i++) Fact(w); // 임시 링 버퍼를 넘치게 해도
+            OverBestFriendThreshold(w, ab);
+            var became = sys.RefreshLabel(w, ab);
+            Assert.AreEqual("best_friend", ab.Label);
+            var cite = became.Causes.FirstOrDefault(c => c.Entry == shared.Id);
+            Assert.AreEqual(shared.Id, cite.Entry, "[왜?]가 함께 겪은 일을 가리킨다");
+            Assert.AreEqual(CauseKind.Trigger, cite.Kind);
+        }
+
+        [Test]
+        public void Bond_StartingLabelOverThreshold_KeepsLabelWithBackstoryBond()
+        {
+            var w = new World(1UL, 0, RunPhase.Life, _data.Balance.Log);
+            var a = Person(w);
+            var b = Person(w);
+            var sys = new RelationSystem(_data);
+            sys.CreateFirstImpressions(w);
+            var story = w.Log.Record(w.Clock.Tick, LogType.StateChange, RelationSystem.BackstoryKind, 3, new[] { a.Id, b.Id });
+            var ab = w.Relations.Get(a.Id, b.Id);
+            var ba = w.Relations.Get(b.Id, a.Id);
+            ab.Affinity.SetInitial(80f);
+            ab.Trust.SetInitial(80f);
+            sys.InitializeLabels(w);
+            Assert.AreEqual("best_friend", ab.Label, "시작 라벨은 깎지 않는다 (5.2)");
+            Assert.AreEqual(story.Id, ab.BondFactId, "사연 사실이 인연");
+            Assert.AreEqual(story.Id, ba.BondFactId);
+            Assert.IsFalse(w.Log.Permanent.Any(e => e.SubType == "LabelChanged"), "시작 라벨은 사실이 아니다");
+        }
+
+        [Test]
+        public void Bond_SameSeedSameHashAndSaveLoadKeepsIt()
+        {
+            static World Run()
+            {
+                var w = NewRun.Create(_data, 18UL, "first_winter", RunPhase.Life, "demo", new RunOptions { Tutorial = true });
+                var bot = new BasicBot(_data);
+                for (long guard = 0; guard < 2_000_000 && !w.Relations.All.Any(r => r.HasBond) && w.Clock.Day < 12; guard++)
+                {
+                    if (w.Run.Phase == RunPhase.WaveAlert) w.Enqueue(new ConfirmDeploymentCommand());
+                    if (w.Run.Phase == RunPhase.BattleResult) w.Enqueue(new AcknowledgeCommand());
+                    foreach (var d in w.Decisions.Items.Where(d => d.Urgent).ToList())
+                        w.Enqueue(new Talehold.Sim.Events.ChooseDecisionCommand(d.Id, d.Storylet.Decision.DefaultChoice));
+                    bot.BeforeTick(w);
+                    w.Tick();
+                }
+                return w;
+            }
+
+            var a = Run();
+            var b = Run();
+            Assert.IsTrue(a.Relations.All.Any(r => r.HasBond), "런 안에서 인연이 생겼다");
+            StringAssert.Contains(" bond ", StateHasher.Dump(a), "인연은 상태 해시에 든다");
+            Assert.AreEqual(StateHasher.HashText(a), StateHasher.HashText(b), "같은 시드 → 같은 인연·해시");
+
+            var json = SaveSerializer.ToJson(Talehold.Sim.Save.SaveBuilder.Build(a, _data, 1.0));
+            var loaded = Talehold.Sim.Save.SaveBuilder.Load(_data, SaveSerializer.FromJson(json));
+            Assert.AreEqual(StateHasher.HashText(a), StateHasher.HashText(loaded), "저장 → 불러오기 뒤 같은 인연·해시");
+        }
+
+        [Test]
+        public void Validator_BondFactsUnknownKind_IsError()
+        {
+            var errors = ValidateBonds(new[] { "NoSuchFactKind" });
+            Assert.IsTrue(errors.Any(e => e.ToString().Contains("bondFacts") && e.ToString().Contains("NoSuchFactKind")), string.Join("\n", errors));
+        }
+
+        [Test]
+        public void Validator_RequiresBondWithEmptyBondFacts_IsError()
+        {
+            var errors = ValidateBonds(new string[0]);
+            Assert.IsTrue(errors.Any(e => e.ToString().Contains("requiresBond")), string.Join("\n", errors));
+        }
+
+        static List<DataError> ValidateBonds(string[] bondFacts)
+        {
+            var data = new GameData { Balance = new BalanceDef() };
+            data.Balance.Relations.Labels.Add(new RelationLabelDef { Id = "close", Affinity = new float?[] { 70f, null }, RequiresBond = true, Importance = 4 });
+            data.Balance.Relations.BondFacts.AddRange(bondFacts);
+            var errors = new List<DataError>();
+            Validator.Validate(data, errors);
+            return errors;
         }
     }
 }

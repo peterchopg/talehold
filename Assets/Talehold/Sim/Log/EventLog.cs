@@ -127,6 +127,12 @@ namespace Talehold.Sim.Log
             return links;
         }
 
+        /// <summary>
+        /// 나중에 인용할 기록이 가리키는 임시 사실을 지금 영구로 올린다 (12.5: 관계 인연처럼 원인 인용 전에 지워지면 안 되는 것).
+        /// 이미 영구거나 정리된 사실이면 아무것도 하지 않는다.
+        /// </summary>
+        internal void PromoteToPermanent(EntryId id) => Promote(id);
+
         void Promote(EntryId id)
         {
             int i = _volatile.FindIndex(e => e.Id == id);

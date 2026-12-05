@@ -20,6 +20,8 @@ namespace Talehold.Data
         public float?[] Respect { get; set; }
         /// <summary>대상 관련 핵심 기억이 있어야 한다 (원수). 기억 시스템 전까지 항상 거짓.</summary>
         public bool RequiresCoreMemory { get; set; }
+        /// <summary>두 사람의 인연(함께 겪은 일, relations.bondFacts)이 있어야 한다 (단짝, 05 5.1 인연).</summary>
+        public bool RequiresBond { get; set; }
         public int Importance { get; set; }
     }
 
@@ -59,6 +61,8 @@ namespace Talehold.Data
         public FirstImpressionDef FirstImpression { get; set; } = new FirstImpressionDef();
         public List<RelationLabelDef> Labels { get; set; } = new List<RelationLabelDef>();
         public float ExitMargin { get; set; } = 5f;
+        /// <summary>함께 겪은 일로 치는 사실 SubType (05 5.1 인연). 그 사실의 행위자 쌍마다 인연이 생긴다.</summary>
+        public List<string> BondFacts { get; set; } = new List<string>();
         /// <summary>결속도(05 5.6)에 세는 "친구 이상" 라벨.</summary>
         public List<string> CohesionLabels { get; set; } = new List<string>();
         public List<RelationTemplateDef> Templates { get; set; } = new List<RelationTemplateDef>();

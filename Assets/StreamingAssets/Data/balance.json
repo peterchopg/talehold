@@ -161,7 +161,7 @@
     "decayExemptAbsAffinity": 40,
     "firstImpression": { "charismaBase": 10, "charismaPerPoint": 1.5, "noise": 10, "trust": 10, "respectBase": 10, "respectPerSkillLevel": 2 },
     "labels": [
-      { "id": "best_friend", "affinity": [70, null], "trust": [70, null], "importance": 4 },
+      { "id": "best_friend", "affinity": [70, null], "trust": [70, null], "requiresBond": true, "importance": 4 },
       { "id": "friend", "affinity": [40, null], "trust": [40, null], "importance": 3 },
       { "id": "rival", "affinity": [-20, 20], "respect": [50, null], "importance": 3 },
       { "id": "awkward", "affinity": [-20, -5], "importance": 1 },
@@ -169,6 +169,7 @@
       { "id": "hostile", "affinity": [null, -40], "importance": 3 }
     ],
     "exitMargin": 5,
+    "bondFacts": ["Rescue", "Treated", "FoughtTogether", "reconcile", "apologize", "comfort", "help"],
     "cohesionLabels": ["friend", "best_friend"],
     "templates": [
       { "id": "childhood_friends", "aToB": { "affinity": 40, "trust": 30 }, "bToA": { "affinity": 40, "trust": 30 } },

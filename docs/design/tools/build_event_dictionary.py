@@ -947,6 +947,8 @@ for l in B["relations"]["labels"]:
     if l.get("requiresCoreMemory"):
         cond.append("그 사람에 대한 핵심 기억(감정 |≥" + str(B["memory"]["coreEmotion"]) + "|)")
         rg |= {"memory.Abandoned", "memory.FriendDied", "memory.SavedBy", "memory.WitnessedDeath"}
+    if l.get("requiresBond"):  # 인연: 함께 겪은 일의 사실이 한 번이라도 (05 5.1, 11 Q93 ②)
+        cond.append("두 사람의 인연(함께 겪은 일: " + "·".join(B["relations"].get("bondFacts", [])) + ")")
     ev("LB:" + l["id"], f"관계 라벨: {LABEL[l['id']]}", "문턱", "관계", "상호작용 끝·매일 00:00", "나 → 그 사람",
        [" 그리고 ".join(cond) + f" (벗어날 때는 {B['relations']['exitMargin']} 여유)"], "판정 없음 (위에서부터 첫째)",
        [br("라벨 바뀜", "늘", [f"라벨 = {LABEL[l['id']]}", f"'라벨 바뀜' 사실(중요도 {l['importance']})"], {"label." + l["id"], ensure_fact("LabelChanged", "라벨 바뀜")})],

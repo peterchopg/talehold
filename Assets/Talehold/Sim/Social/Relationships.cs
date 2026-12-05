@@ -24,6 +24,10 @@ namespace Talehold.Sim.Social
         public string Label { get; internal set; }
         /// <summary>마지막 상호작용 시각. 감쇠는 이 뒤 N일부터.</summary>
         public long LastInteractionTick { get; internal set; }
+        /// <summary>두 사람의 인연(함께 겪은 일, 05 5.1). 한 번 생기면 런 끝까지 남는다. 두 방향에 같은 값.</summary>
+        public bool HasBond { get; internal set; }
+        /// <summary>처음 인연이 된 사실. 시작 라벨에서 사연 없이 준 인연이면 0 (05 5.2).</summary>
+        public EntryId BondFactId { get; internal set; }
 
         internal Relation(CharacterId from, CharacterId to, float trustGainMultiplier, LogBalance log, long now)
         {
@@ -56,7 +60,7 @@ namespace Talehold.Sim.Social
             }
         }
 
-        public override string ToString() => $"{From}→{To} 호감 {Affinity} 신뢰 {Trust} 존경 {Respect} [{Label ?? "-"}]";
+        public override string ToString() => $"{From}→{To} 호감 {Affinity} 신뢰 {Trust} 존경 {Respect} [{Label ?? "-"}]" + (HasBond ? $" 인연 {BondFactId}" : "");
     }
 
     /// <summary>모든 방향 관계. (From, To) ID 순으로 순회한다 (CLAUDE.md 규칙 4).</summary>
@@ -89,6 +93,11 @@ namespace Talehold.Sim.Social
         readonly RelationsBalance _b;
         readonly Dictionary<string, TraitDef> _traits;
         readonly Dictionary<string, RaceDef> _races;
+        /// <summary>함께 겪은 일로 치는 사실 이름 (relations.bondFacts). 정의에서 다시 만드는 캐시.</summary>
+        readonly HashSet<string> _bondFacts;
+
+        /// <summary>시작 관계 사연 사실의 SubType (5.2). 이 시스템이 직접 남기는 이름이다.</summary>
+        public const string BackstoryKind = "Backstory";
 
         public RelationSystem(GameData data)
         {
@@ -96,6 +105,49 @@ namespace Talehold.Sim.Social
             _b = data.Balance.Relations;
             _traits = data.Traits.ToDictionary(t => t.Id);
             _races = data.Races.ToDictionary(r => r.Id);
+            _bondFacts = new HashSet<string>(_b.BondFacts ?? new List<string>(), StringComparer.Ordinal);
+        }
+
+        /// <summary>사실 기록을 구독해 인연을 남긴다 (5.1 인연). 동기 생김처럼 사실이 기록되는 그 자리에서 (08 8.4 9단계 설명).</summary>
+        public void Register(World world)
+        {
+            world.Log.Recorded += e => ObserveFact(world, e);
+        }
+
+        // ---------- 인연 (5.1) ----------
+
+        /// <summary>
+        /// 사실이 bondFacts에 있으면 행위자 안의 모든 쌍(CharacterId 순)에 인연을 남긴다. 실패한 상호작용은 인연이 아니다.
+        /// 이미 인연이 있는 쌍은 그대로(첫 일이 남는다). 새 인연이 하나라도 생기면 그 사실을 영구로 승격한다(12.5).
+        /// </summary>
+        public void ObserveFact(World world, LogEntry e)
+        {
+            if (_bondFacts.Count == 0 || e.Actors.Count < 2 || !_bondFacts.Contains(e.SubType)) return;
+            if (InteractionSystem.Failed(e)) return;
+            var ids = new List<CharacterId>(e.Actors.Count);
+            foreach (var a in e.Actors)
+                if (!ids.Contains(a)) ids.Add(a);
+            ids.Sort((x, y) => x.Value.CompareTo(y.Value));
+
+            bool any = false;
+            for (int i = 0; i < ids.Count; i++)
+                for (int j = i + 1; j < ids.Count; j++)
+                    any |= SetBond(world, ids[i], ids[j], e.Id);
+            if (any) world.Log.PromoteToPermanent(e.Id);
+        }
+
+        /// <summary>두 방향 관계에 인연을 둔다. 이미 있는 방향은 그대로. 새로 둔 방향이 있으면 참.</summary>
+        static bool SetBond(World world, CharacterId a, CharacterId b, EntryId fact)
+        {
+            bool set = false;
+            foreach (var r in new[] { world.Relations.Get(a, b), world.Relations.Get(b, a) })
+            {
+                if (r == null || r.HasBond) continue;
+                r.HasBond = true;
+                r.BondFactId = fact;
+                set = true;
+            }
+            return set;
         }
 
         // ---------- 첫인상 (5.2) ----------
@@ -168,7 +220,7 @@ namespace Talehold.Sim.Social
                 used.Add(a);
                 used.Add(b);
 
-                var fact = world.Log.Record(now, LogType.StateChange, "Backstory", 3, new[] { a, b },
+                var fact = world.Log.Record(now, LogType.StateChange, BackstoryKind, 3, new[] { a, b },
                     textKey: "log.backstory." + template.Id, textArgs: new[] { world.Characters.Get(a).Name, world.Characters.Get(b).Name });
                 Apply(world.Relations.Get(a, b), template.AToB, fact.Id, now);
                 Apply(world.Relations.Get(b, a), template.BToA, fact.Id, now);
@@ -183,22 +235,41 @@ namespace Talehold.Sim.Social
             if (d.Respect != 0f) r.AddRespect(cause, d.Respect, tick);
         }
 
-        /// <summary>런 생성 때의 라벨. 시작 상태는 변화가 아니라 사실 없이 둔다.</summary>
+        /// <summary>
+        /// 런 생성 때의 라벨. 시작 상태는 변화가 아니라 사실 없이 둔다.
+        /// 인연이 필요한 라벨의 문턱을 시작부터 넘은 쌍은 시작 라벨을 깎지 않고 인연을 준다(5.2):
+        /// 그 쌍의 사연 사실(Backstory)이 있으면 그것, 없으면 사실 ID 없는 인연. 지금 템플릿으로는 생기지 않는다.
+        /// </summary>
         public void InitializeLabels(World world)
         {
-            foreach (var r in world.Relations.All) r.Label = Evaluate(r, world)?.Id;
+            foreach (var r in world.Relations.All)
+            {
+                var label = Evaluate(r, world, ignoreBond: true);
+                if (label != null && label.RequiresBond && !r.HasBond)
+                    SetBond(world, r.From, r.To, StartBondFact(world, r.From, r.To));
+                r.Label = label?.Id;
+            }
+        }
+
+        static EntryId StartBondFact(World world, CharacterId a, CharacterId b)
+        {
+            foreach (var e in world.Log.Permanent)
+                if (e.SubType == BackstoryKind && e.Actors.Contains(a) && e.Actors.Contains(b)) return e.Id;
+            return default;
         }
 
         // ---------- 라벨 (5.1) ----------
 
         /// <summary>위에서부터, 지금 라벨이면 범위를 나오는 여유만큼 넓혀서, 아니면 그대로 맞는지 본다.</summary>
         /// <param name="world">원수 라벨의 핵심 기억 조건을 보려면 필요하다. 없으면 그 라벨은 거짓.</param>
-        public RelationLabelDef Evaluate(Relation r, World world = null)
+        /// <param name="ignoreBond">인연 조건을 보지 않는다 (시작 라벨, 5.2).</param>
+        public RelationLabelDef Evaluate(Relation r, World world = null, bool ignoreBond = false)
         {
             foreach (var l in _b.Labels)
             {
                 float margin = l.Id == r.Label ? _b.ExitMargin : 0f;
                 if (l.RequiresCoreMemory && !(world?.Characters.Get(r.From)?.Memories.HasCoreAbout(r.To) ?? false)) continue; // 상대 관련 핵심 기억 (03 3.12)
+                if (l.RequiresBond && !r.HasBond && !ignoreBond) continue; // 두 사람의 인연 (5.1)
                 if (In(r.Affinity.Value, l.Affinity, margin) && In(r.Trust.Value, l.Trust, margin) && In(r.Respect.Value, l.Respect, margin))
                     return l;
             }
@@ -238,6 +309,9 @@ namespace Talehold.Sim.Social
                 foreach (var (entry, share) in r.Axis(axis).Ledger.TopContributors(3, sign, now))
                     causes.Add(new CauseCandidate(entry, CauseKind.Condition, share / axes.Count));
             }
+            // 인연이 필요한 라벨이 되면 그 인연(함께 겪은 일)이 계기다 (5.1 인연, 12 경로 D)
+            if (next != null && next.RequiresBond && r.BondFactId.IsValid)
+                causes.Add(new CauseCandidate(r.BondFactId, CauseKind.Trigger, 1f));
 
             var from = world.Characters.Get(r.From);
             var to = world.Characters.Get(r.To);
