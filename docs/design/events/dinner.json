@@ -74,7 +74,7 @@
         "ladder": "갈등 3",
         "trigger": "성주의 식탁이 차려질 때 (onOccasion dinner) · 바탕 효과를 건너뜀(replacesBase)",
         "basis": "앙금 가진 쪽: 앙금 ≥ 30, 스트레스 ≥ 30 / 대상: 그에게 앙금 ≥ 30, 그쪽 호감 ≤ −20",
-        "weight": "weight 9 · 배역마다 3일",
+        "weight": "weight 3 · 배역마다 3일",
         "actorTraits": "—",
         "targetTraits": "—",
         "stress": "앙금 가진 쪽 −6 · 대상 +4",
@@ -102,7 +102,7 @@
             "filter": "motive(aggrieved, 'grudge', self) >= 30 && relation(aggrieved, self).affinity <= -20"
           }
         ],
-        "weight": 9,
+        "weight": 3,
         "cooldownDays": 3,
         "cooldownScope": "perRole:aggrieved",
         "effects": [
@@ -140,7 +140,7 @@
         "ladder": "갈등 내림",
         "trigger": "술을 올린 성주의 식탁이 차려질 때 (onOccasion dinner, 갈래 drink)",
         "basis": "먼저: 앙금 ≥ 20, 금주가·독설가 아님 / 상대: 그에게 앙금 ≥ 20, 그쪽 호감 > −40, 금주가 아님",
-        "weight": "weight 12 · 배역마다 3일",
+        "weight": "weight 4 · 배역마다 3일",
         "actorTraits": "독설가는 이 갈래가 아니라 술 오른 말로 간다",
         "targetTraits": "—",
         "stress": "둘 다 −4",
@@ -168,7 +168,7 @@
             "filter": "motive(first, 'grudge', self) >= 20 && relation(first, self).affinity > -40 && !has(self, 'teetotaler')"
           }
         ],
-        "weight": 12,
+        "weight": 4,
         "cooldownDays": 3,
         "cooldownScope": "perRole:first",
         "effects": [
@@ -203,7 +203,7 @@
         "ladder": "갈등 2",
         "trigger": "술을 올린 성주의 식탁이 차려질 때 (onOccasion dinner, 갈래 drink)",
         "basis": "말하는 쪽: 앙금 ≥ 30, 금주가 아님 / 듣는 쪽: 그에게 앙금 ≥ 30, 그리고 호감 ≤ −40 (독설가면 ≤ −20)",
-        "weight": "weight 12 · 배역마다 3일",
+        "weight": "weight 4 · 배역마다 3일",
         "actorTraits": "독설가: 호감 문턱 −20 (말로 하는 갈등의 근거, 17.2 N4)",
         "targetTraits": "—",
         "stress": "말하는 쪽 −5 · 듣는 쪽 +4",
@@ -231,7 +231,7 @@
             "filter": "motive(speaker, 'grudge', self) >= 30 && (relation(speaker, self).affinity <= -40 || (has(speaker, 'sharp_tongue') && relation(speaker, self).affinity <= -20))"
           }
         ],
-        "weight": 12,
+        "weight": 4,
         "cooldownDays": 3,
         "cooldownScope": "perRole:speaker",
         "effects": [

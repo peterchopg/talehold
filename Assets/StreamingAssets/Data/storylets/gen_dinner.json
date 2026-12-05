@@ -45,7 +45,7 @@
         "filter": "motive(aggrieved, 'grudge', self) >= 30 && relation(aggrieved, self).affinity <= -20"
       }
     ],
-    "weight": 9,
+    "weight": 3,
     "cooldownDays": 3,
     "cooldownScope": "perRole:aggrieved",
     "effects": [
@@ -81,7 +81,7 @@
         "filter": "motive(first, 'grudge', self) >= 20 && relation(first, self).affinity > -40 && !has(self, 'teetotaler')"
       }
     ],
-    "weight": 12,
+    "weight": 4,
     "cooldownDays": 3,
     "cooldownScope": "perRole:first",
     "effects": [
@@ -115,7 +115,7 @@
         "filter": "motive(speaker, 'grudge', self) >= 30 && (relation(speaker, self).affinity <= -40 || (has(speaker, 'sharp_tongue') && relation(speaker, self).affinity <= -20))"
       }
     ],
-    "weight": 12,
+    "weight": 4,
     "cooldownDays": 3,
     "cooldownScope": "perRole:speaker",
     "effects": [
