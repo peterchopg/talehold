@@ -119,7 +119,7 @@ python Tools/agent/unity.py smoke --exe 폴더/Talehold.exe --out 결과폴더
 ```
 
 - `build`는 빌드 설정에 켜 둔 장면을 그 순서로 담는다(0번이 `Main3D`). 결과 폴더의 `build-report.txt`에 결과·크기·장면·커밋이 남는다. `Builds/`는 git이 무시한다. `*_DoNotShip` 폴더는 제출물에 넣지 않는다.
-- `smoke`는 게임을 두 번 띄운다. 한 번은 시작 화면(`front_menu.png`), 한 번은 새 판(`build_default`·`smoke_village`·`smoke_resident`·`smoke_info`·`smoke_night`)이다. 그림은 `Main3DAutoShot`이 찍고 게임이 스스로 꺼진다. 그림이 빠졌거나, 로그에 예외가 있거나, 240초 안에 끝나지 않으면 실패다(끝 코드 1).
+- `smoke`는 게임을 두 번 띄운다. 한 번은 시작 화면(`front_menu.png`), 한 번은 새 판(`build_default`·`smoke_village`·`smoke_resident`·`smoke_info`·`smoke_resident_inside`·`smoke_resident_deselect`·`smoke_night`)이다. `smoke_resident_inside`는 건물 안 주민을 고르기만 한 장면(지붕이 걷혀야 한다), `smoke_resident_deselect`는 선택을 푼 직후(닫혀야 한다)다. 주민의 칸·건물·열림은 로그의 `[SmokeShot]` 줄에 남는다. 그림은 `Main3DAutoShot`이 찍고 게임이 스스로 꺼진다. 그림이 빠졌거나, 로그에 예외가 있거나, 240초 안에 끝나지 않으면 실패다(끝 코드 1).
 - **`smoke`는 사용자의 저장을 지킨다.** 띄우기 전에 `Saves`·`profile.json`·`settings.json`·`chronicles`를 복사하고 이름을 바꿔 떼어 둔다(`*.before-smoke`). 끝나면 실행이 만든 것을 결과 폴더로 옮기고, 이름을 되돌리고, 해시로 견준다. 화면 크기 같은 레지스트리 값도 되돌린다. 그래서 게임은 처음 켠 컴퓨터와 같은 상태로 뜬다. `[되돌리지 못함]`이 나오면 아무것도 지우지 말고 사용자에게 알린다.
 - 빌드한 게임을 손으로 띄울 때는 이 보호가 없다(`Talehold.exe -main3dShot 폴더`도 그렇다). 5절처럼 세이브를 먼저 뺀다.
 - 게임이나 Unity 에디터(`Unity.exe`)가 떠 있으면 `smoke`는 돌지 않는다. 같은 저장 폴더를 쓰기 때문이다. 에디터에서 게임을 돌리는 중이 아닌 것을 확인했으면 `--editor-ok`를 붙인다. 창이 화면에 40초쯤 뜬다(1280×720). 사용자가 컴퓨터를 쓰는 중이면 먼저 알린다.
