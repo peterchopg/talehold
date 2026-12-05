@@ -14,7 +14,7 @@ namespace Talehold.Data
     /// <summary>
     /// occasions.json 항목: 성주가 여는 자리 하나의 종류 (24.4, 24.11).
     /// 단계 1a는 1a가 읽는 필드만 두었고, 1b가 모이기(gather.action·timeoutMinutes·durationMinutes·talkEveryMinutes)와 바탕 효과를 더했다.
-    /// 갈래 필드는 단계 2·3이 더한다.
+    /// 단계 2a가 갈래(options: id·drinkPerGuest·baseEffects)를 더했다. 은화·인용·되풀이 필드는 단계 3이 더한다.
     /// </summary>
     public sealed class OccasionDef
     {
@@ -34,9 +34,30 @@ namespace Talehold.Data
         public List<string> BaseEffects { get; set; } = new List<string>();
         /// <summary>검증기가 파싱한 바탕 효과. 검증하지 않은 정의면 Sim이 처음 쓸 때 파싱한다.</summary>
         [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslEffect> ParsedBaseEffects { get; set; } = new List<Dsl.DslEffect>();
+        /// <summary>갈래 (24.11, 단계 2a). 성주가 고른다(HoldOccasion option). 비면 갈래가 없다.</summary>
+        public List<OccasionOptionDef> Options { get; set; } = new List<OccasionOptionDef>();
+
+        /// <summary>갈래 하나. 없으면 null.</summary>
+        public OccasionOptionDef Option(string id)
+        {
+            if (id == null || Options == null) return null;
+            foreach (var o in Options) if (o.Id == id) return o;
+            return null;
+        }
 
         public int MinParticipants => Participants != null && Participants.Length == 2 ? Participants[0] : 0;
         public int MaxParticipants => Participants != null && Participants.Length == 2 ? Participants[1] : 0;
+    }
+
+    /// <summary>자리의 갈래 (24.11, 단계 2a): 식탁의 술 같은 것. 문자열 occasion.{kind}.{option}이 이름이다.</summary>
+    public sealed class OccasionOptionDef
+    {
+        public string Id { get; set; }
+        /// <summary>손님 한 명당 술 (24.5 술 갈래). 기본 0.</summary>
+        public int DrinkPerGuest { get; set; }
+        /// <summary>갈래의 바탕 효과. 종류의 바탕 효과 뒤에 적용한다(출처 occasion.{kind}.{option}, 24.4).</summary>
+        public List<string> BaseEffects { get; set; } = new List<string>();
+        [Newtonsoft.Json.JsonIgnore] public List<Dsl.DslEffect> ParsedBaseEffects { get; set; } = new List<Dsl.DslEffect>();
     }
 
     /// <summary>자리가 모이는 곳과 때 (24.4·24.5).</summary>

@@ -511,8 +511,8 @@ namespace Talehold.Tests
             var full = new HoldOccasionCommand("dinner", second, "canteen", null, bare.Fact, "raise", first[0]);
             Assert.IsNull(Occasions.Check(a, full));
             Assert.IsTrue(Send(a, full).Accepted);
-            // 일곱 인자 모두: 갈래가 없는 종류라 거절되지만 입력 기록에는 남는다.
-            var all = new HoldOccasionCommand("dinner", second, "canteen", "drink", bare.Fact, "raise", first[0]);
+            // 일곱 인자 모두: 없는 갈래라 거절되지만 입력 기록에는 남는다(식탁의 갈래는 drink뿐이다, 단계 2a).
+            var all = new HoldOccasionCommand("dinner", second, "canteen", "wine", bare.Fact, "raise", first[0]);
             Assert.AreEqual("err.unknown_option", Send(a, all).ErrorKey);
 
             var saved = a.Inputs.Items.Where(i => i.Kind == nameof(HoldOccasionCommand)).ToList();

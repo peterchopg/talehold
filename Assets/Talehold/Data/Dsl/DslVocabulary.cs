@@ -232,8 +232,9 @@ namespace Talehold.Data.Dsl
 
         /// <summary>
         /// 스토리렛 조건·filter·priority의 어휘 (05 5.7 스토리렛 엔진 구현 규칙). names는 쓸 수 있는 배역 이름(filter면 self 포함).
+        /// onOccasion이면 지금 자리의 값 occasion.*을 더한다 (24.11, 단계 2a).
         /// </summary>
-        public static DslVocabulary ForStorylets(GameData data, IEnumerable<string> names, bool onFact)
+        public static DslVocabulary ForStorylets(GameData data, IEnumerable<string> names, bool onFact, bool onOccasion = false)
         {
             var skills = new HashSet<string>(data.Skills.Select(s => s.Id));
             var needs = new HashSet<string>(NeedIds.All);
@@ -253,11 +254,15 @@ namespace Talehold.Data.Dsl
                  .Path(n + ".need.{need}", DslKind.Number)
                  .Path(n + ".fatigue", DslKind.Number).Path(n + ".grievance", DslKind.Number).Path(n + ".injured", DslKind.Bool) // 17.8 근거 어휘
                  .Path(n + ".arrears", DslKind.Number).Path(n + ".wallet", DslKind.Number); // 돈의 근거 (17.11, 2026-11-30)
+                v.Path(n + ".recognition", DslKind.Number); // 인정 욕구 = 특성 recognition 합 (24.11)
             }
             v.Path("day", DslKind.Number).Path("hour", DslKind.Number).Path("hoursToWave", DslKind.Number).Path("phase", DslKind.String)
              .Path("fortress.cohesion", DslKind.Number).Path("fortress.mood", DslKind.Number)
              .Path("fortress.support", DslKind.Number).Path("fortress.tension", DslKind.Number);
             if (onFact) v.Path("fact.actor", DslKind.Entity);
+            if (onOccasion) // 지금 자리의 값 (24.11). 단계 2a는 넷만
+                v.Path("occasion.kind", DslKind.String).Path("occasion.option", DslKind.String)
+                 .Path("occasion.size", DslKind.Number).Path("occasion.drink", DslKind.Bool);
             v.Function("relation", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
              .Function("label", DslKind.String, 2, null, DslKind.Entity, DslKind.Entity)
              .Function("hoursWorkedNear", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
@@ -265,7 +270,13 @@ namespace Talehold.Data.Dsl
              .Function("memory", DslKind.Bool, 2, null, DslKind.Entity, DslKind.String, DslKind.Entity)
              .Function("motive", DslKind.Number, 2, null, DslKind.Entity, DslKind.String, DslKind.Entity) // 동기 강도 (04 4.15)
              .Function("resource", DslKind.Number, 1, new[] { "food", "material", "silver" }, DslKind.String)
-             .Function("daysSince", DslKind.Number, 1, null, DslKind.String);
+             .Function("daysSince", DslKind.Number, 1, null, DslKind.String)
+             .Function("daysSinceBetween", DslKind.Number, 3, null, DslKind.Entity, DslKind.Entity, DslKind.String) // 24.11
+             .Function("attended", DslKind.Number, 3, null, DslKind.Entity, DslKind.String, DslKind.Number, DslKind.String) // 24.11
+             .Function("othersAttended", DslKind.Number, 3, null, DslKind.Entity, DslKind.String, DslKind.Number); // 24.11
+            var occasions = new HashSet<string>((data.Occasions ?? new List<OccasionDef>()).Select(o => o.Id));
+            v._functions["attended"].SecondArgValues = occasions;
+            v._functions["othersAttended"].SecondArgValues = occasions;
             v._functions["has"].SecondArgValues = traits;
             v._functions["memory"].SecondArgValues = memories;
             v._functions["motive"].SecondArgValues = new HashSet<string>(data.Motives.Select(m => m.Id));

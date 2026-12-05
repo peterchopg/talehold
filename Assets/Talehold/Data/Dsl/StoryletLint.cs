@@ -63,6 +63,9 @@ namespace Talehold.Data.Dsl
             ["daysSince"] = LintTermClass.Basis,
             ["hoursWorkedNear"] = LintTermClass.Basis,
             ["resource"] = LintTermClass.Basis,
+            ["attended"] = LintTermClass.Basis, // 자리 기록 (24.11, 단계 2a)
+            ["othersAttended"] = LintTermClass.Basis,
+            ["daysSinceBetween"] = LintTermClass.Basis,
             ["has"] = LintTermClass.Modifier,
         };
 
@@ -90,6 +93,7 @@ namespace Talehold.Data.Dsl
             ("race", LintTermClass.Modifier),
             ("age", LintTermClass.Modifier),
             ("stat.{stat}", LintTermClass.Modifier),
+            ("recognition", LintTermClass.Modifier), // 인정 욕구 = 특성 필드 합 (24.11)
         };
 
         /// <summary>배역에 붙지 않는 경로.</summary>
@@ -101,10 +105,17 @@ namespace Talehold.Data.Dsl
             ("phase", LintTermClass.Modifier),
             ("fortress.{field}", LintTermClass.Modifier),
             ("fact.actor", LintTermClass.Structure),
+            ("occasion.{field}", LintTermClass.Modifier), // 지금 자리의 값 (24.11, onOccasion에서만)
         };
 
         /// <summary>05 5.7 "성격이 들어가야 한다"의 성격 어휘 (P1). 가치관을 읽는 스토리렛 어휘는 아직 없다.</summary>
         static readonly HashSet<string> PersonalityFunctions = new HashSet<string>(StringComparer.Ordinal) { "has", "memory", "motive", "relation", "label" };
+
+        /// <summary>
+        /// 성격 어휘로 치는 배역 경로 (P1). .recognition은 가진 특성의 필드 합이라 특성(has)과 같은 성격 어휘다(24.11).
+        /// 결정(PM 2026-12-05, 사용자 승인 전).
+        /// </summary>
+        static readonly HashSet<string> PersonalityRolePaths = new HashSet<string>(StringComparer.Ordinal) { ".recognition" };
 
         public static LintTermClass? ClassifyFunction(string name) => FunctionTable.TryGetValue(name, out var c) ? c : (LintTermClass?)null;
 
@@ -176,6 +187,7 @@ namespace Talehold.Data.Dsl
         {
             string type = s.Trigger?.Type;
             bool hourly = type == StoryletTriggers.Hourly, onFact = type == StoryletTriggers.OnFact;
+            bool onOccasion = type == StoryletTriggers.OnOccasion; // 계기(자리 사실)가 근거인 것으로 본다: N1 통과, N8·P1은 onFact처럼 (24.4)
             string head = $"{file ?? "storylets"} {s.Id}";
             void Add(string rule, string role, string text) => result.Add(new StoryletLintViolation(rule, s.Id, file, role, $"[{rule}] {head}: {text}"));
 
@@ -206,16 +218,17 @@ namespace Talehold.Data.Dsl
                         Add(RuleFactName, null, $"onFact 계기 사실 '{f}'는 알려진 사실 종류가 아니다(FactKinds). 17.4 F1");
             var seenFacts = new HashSet<string>(StringComparer.Ordinal);
             foreach (var sc in scopes)
-                foreach (var call in Calls(sc.Expr).Where(c => c.Name == "daysSince"))
+                foreach (var call in Calls(sc.Expr).Where(c => c.Name == "daysSince" || c.Name == "daysSinceBetween"))
                 {
-                    if (call.Args.Count == 0) continue;
-                    if (!(call.Args[0] is DslLiteral lit) || lit.Kind != DslKind.String)
+                    int at = call.Name == "daysSince" ? 0 : 2; // daysSinceBetween(a, b, 'X')의 X (24.11)
+                    if (call.Args.Count <= at) continue;
+                    if (!(call.Args[at] is DslLiteral lit) || lit.Kind != DslKind.String)
                     {
                         if (seenFacts.Add("?" + Print(call, sc.Self)))
                             Add(RuleFactName, null, $"{Print(call, sc.Self)}({sc.Where})의 사실 이름이 문자열 리터럴이 아니라 확인할 수 없다. 17.4 F1");
                     }
                     else if (!known.Contains(lit.Text) && seenFacts.Add(lit.Text))
-                        Add(RuleFactName, null, $"daysSince('{lit.Text}')의 사실 이름 '{lit.Text}'는 알려진 사실 종류가 아니다(FactKinds). 17.4 F1");
+                        Add(RuleFactName, null, $"{(at == 0 ? "daysSince(" : "daysSinceBetween(…, ")}'{lit.Text}')의 사실 이름 '{lit.Text}'는 알려진 사실 종류가 아니다(FactKinds). 17.4 F1");
                 }
 
             // V1: 표에 없는 어휘
@@ -237,12 +250,13 @@ namespace Talehold.Data.Dsl
             }
 
             // N8: 쿨다운
-            if ((hourly || onFact) && !(s.CooldownDays > 0f) && !s.Once)
-                Add(RuleCooldown, null, $"{(hourly ? "정시" : "onFact")} 스토리렛에 cooldownDays(0보다 큼)도 once도 없다. 17.2 N8");
+            if ((hourly || onFact || onOccasion) && !(s.CooldownDays > 0f) && !s.Once)
+                Add(RuleCooldown, null, $"{(hourly ? "정시" : onFact ? "onFact" : "onOccasion")} 스토리렛에 cooldownDays(0보다 큼)도 once도 없다. 17.2 N8");
 
             // P1: 성격 어휘 (튜토리얼 제외)
-            if ((hourly || onFact) && !s.Tutorial && !terms.Any(t => t.Function != null && PersonalityFunctions.Contains(t.Function)))
-                Add(RulePersonality, null, "배역 filter·priority·조건에 성격 어휘(has·memory·motive·relation·label)가 하나도 없다. 05 5.7 성격이 들어가야 한다");
+            if ((hourly || onFact || onOccasion) && !s.Tutorial
+                && !terms.Any(t => (t.Function != null && PersonalityFunctions.Contains(t.Function)) || (t.Function == null && PersonalityRolePaths.Contains(t.Label))))
+                Add(RulePersonality, null, "배역 filter·priority·조건에 성격 어휘(has·memory·motive·relation·label·.recognition)가 하나도 없다. 05 5.7 성격이 들어가야 한다");
 
             // N2: 대상의 근거
             if (roles.Count > 0) CheckTargets(s, roles, scopes.Where(sc => sc.Gate).ToList(), emotion, bias, Add);
