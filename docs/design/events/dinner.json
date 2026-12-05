@@ -1,0 +1,883 @@
+{
+  "bundle": "dinner",
+  "title": "성주의 식탁 자리 사건",
+  "spec": "24.5",
+  "strings": {
+    "occasion.dinner.drink": "술을 곁들인다",
+    "memory.Overlooked": "불리지 못함"
+  },
+  "events": [
+    {
+      "id": "dinner_overlooked",
+      "name": "나는 불리지 않는다",
+      "status": "있음",
+      "design": {
+        "group": "성주와 질서",
+        "kind": "스토리렛",
+        "ladder": "마음 0",
+        "trigger": "성주의 식탁이 차려질 때 (onOccasion dinner)",
+        "basis": "불리지 않은 사람(from all): 인정 욕구(recognition) ≥ 0.5, 최근 5일 식탁 참석 0, 남들의 참석 합 ≥ 6. 우선: 인정 욕구",
+        "weight": "weight 2 · 배역마다 3일",
+        "actorTraits": "자존심 1 · 명예 0.5 (traits.json recognition)",
+        "targetTraits": "—",
+        "stress": "—",
+        "results": "기분 −6(2일), 충성 −2, 기억 Overlooked(불리지 못함, 감정 −20·강도 40)",
+        "next": "뒤늦게 불린 날(Overlooked를 읽는다)",
+        "lever": "HoldOccasion 식탁 손님 고르기",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "personal",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner"
+        },
+        "roles": [
+          {
+            "name": "overlooked",
+            "from": "all",
+            "filter": "self.recognition >= 0.5 && attended(self, 'dinner', 5) == 0 && othersAttended(self, 'dinner', 5) >= 6",
+            "priority": "self.recognition"
+          }
+        ],
+        "weight": 2,
+        "cooldownDays": 3,
+        "cooldownScope": "perRole:overlooked",
+        "effects": [
+          "overlooked.mood -= 6 (2d)",
+          "overlooked.loyalty -= 2",
+          "addMemory(overlooked, 'Overlooked')"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.dinner_overlooked": "{0:은/는} 이번에도 성주의 식탁에 불리지 않았다. 오늘 저녁 그 자리에는 {1} 같은 이들이 앉았다.",
+        "bubble.story.dinner_overlooked": "나는 또 빠졌군.",
+        "mood.event.dinner_overlooked": "성주의 식탁에 불리지 못했다"
+      },
+      "bubble": {
+        "icon": "talk_dots",
+        "tint": "8C7A62",
+        "lineKey": "bubble.story.dinner_overlooked"
+      }
+    },
+    {
+      "id": "dinner_overturned_table",
+      "name": "엎어진 식탁",
+      "status": "있음",
+      "design": {
+        "group": "관계",
+        "kind": "스토리렛",
+        "ladder": "갈등 3",
+        "trigger": "성주의 식탁이 차려질 때 (onOccasion dinner) · 바탕 효과를 건너뜀(replacesBase)",
+        "basis": "앙금 가진 쪽: 앙금 ≥ 30, 스트레스 ≥ 30 / 대상: 그에게 앙금 ≥ 30, 그쪽 호감 ≤ −20",
+        "weight": "weight 9 · 배역마다 3일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "앙금 가진 쪽 −6 · 대상 +4",
+        "results": "식량 −2, 대상→그 호감 −4, 대상에게 Insulted, 대상 기분 −6(1일), 그 기분 −3(1일), 앙금 가진 쪽이 자리를 뜸(leaveOccasion)",
+        "next": "모욕 곱씹음·시비·화해 근거(Insulted)",
+        "lever": "HoldOccasion 식탁 손님 고르기",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner"
+        },
+        "replacesBase": true,
+        "roles": [
+          {
+            "name": "aggrieved",
+            "filter": "motive(self, 'grudge') >= 30 && self.stress >= 30",
+            "priority": "motive(self, 'grudge')"
+          },
+          {
+            "name": "target",
+            "filter": "motive(aggrieved, 'grudge', self) >= 30 && relation(aggrieved, self).affinity <= -20"
+          }
+        ],
+        "weight": 9,
+        "cooldownDays": 3,
+        "cooldownScope": "perRole:aggrieved",
+        "effects": [
+          "fortress.food -= 2",
+          "relation(target, aggrieved).affinity -= 4",
+          "addMemory(target, 'Insulted', aggrieved)",
+          "aggrieved.stress -= 6",
+          "target.stress += 4",
+          "target.mood -= 6 (1d)",
+          "aggrieved.mood -= 3 (1d)",
+          "leaveOccasion(aggrieved)"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.dinner_overturned_table": "{0:이/가} {1:을/를} 노려보다 성주의 식탁을 엎고 자리를 떴다.",
+        "bubble.story.dinner_overturned_table": "더는 못 앉아 있겠소!",
+        "mood.event.dinner_overturned_table": "식탁이 엎어졌다"
+      },
+      "bubble": {
+        "icon": "talk_burst",
+        "tint": "C8463D",
+        "lineKey": "bubble.story.dinner_overturned_table"
+      }
+    },
+    {
+      "id": "dinner_drink_peace",
+      "name": "술김의 화해",
+      "status": "있음",
+      "design": {
+        "group": "관계",
+        "kind": "스토리렛",
+        "ladder": "갈등 내림",
+        "trigger": "술을 올린 성주의 식탁이 차려질 때 (onOccasion dinner, 갈래 drink)",
+        "basis": "먼저: 앙금 ≥ 20, 금주가·독설가 아님 / 상대: 그에게 앙금 ≥ 20, 그쪽 호감 > −40, 금주가 아님",
+        "weight": "weight 12 · 배역마다 3일",
+        "actorTraits": "독설가는 이 갈래가 아니라 술 오른 말로 간다",
+        "targetTraits": "—",
+        "stress": "둘 다 −4",
+        "results": "서로 Reconciled, 먼저→상대 호감 +10, 상대→먼저 호감 +8",
+        "next": "앙금 덜어짐·화해 뒤 협업",
+        "lever": "HoldOccasion 식탁 손님 고르기 · HoldOccasion 술을 올린다",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner",
+          "option": "drink"
+        },
+        "roles": [
+          {
+            "name": "first",
+            "filter": "motive(self, 'grudge') >= 20 && !has(self, 'teetotaler') && !has(self, 'sharp_tongue')",
+            "priority": "motive(self, 'grudge')"
+          },
+          {
+            "name": "second",
+            "filter": "motive(first, 'grudge', self) >= 20 && relation(first, self).affinity > -40 && !has(self, 'teetotaler')"
+          }
+        ],
+        "weight": 12,
+        "cooldownDays": 3,
+        "cooldownScope": "perRole:first",
+        "effects": [
+          "addMemory(first, 'Reconciled', second)",
+          "addMemory(second, 'Reconciled', first)",
+          "relation(first, second).affinity += 10",
+          "relation(second, first).affinity += 8",
+          "first.stress -= 4",
+          "second.stress -= 4"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.dinner_drink_peace": "술잔이 몇 번 돌자 {0:와/과} {1:이/가} 묵은 앙금을 털어놓고 잔을 부딪쳤다.",
+        "bubble.story.dinner_drink_peace": "그때는… 내가 미안했네."
+      },
+      "bubble": {
+        "icon": "feed_relation",
+        "tint": "4F8C8C",
+        "lineKey": "bubble.story.dinner_drink_peace"
+      }
+    },
+    {
+      "id": "dinner_drink_sharp_words",
+      "name": "술 오른 말",
+      "status": "있음",
+      "design": {
+        "group": "관계",
+        "kind": "스토리렛",
+        "ladder": "갈등 2",
+        "trigger": "술을 올린 성주의 식탁이 차려질 때 (onOccasion dinner, 갈래 drink)",
+        "basis": "말하는 쪽: 앙금 ≥ 30, 금주가 아님 / 듣는 쪽: 그에게 앙금 ≥ 30, 그리고 호감 ≤ −40 (독설가면 ≤ −20)",
+        "weight": "weight 12 · 배역마다 3일",
+        "actorTraits": "독설가: 호감 문턱 −20 (말로 하는 갈등의 근거, 17.2 N4)",
+        "targetTraits": "—",
+        "stress": "말하는 쪽 −5 · 듣는 쪽 +4",
+        "results": "듣는 쪽→말한 쪽 호감 −8, 듣는 쪽에게 Insulted, 듣는 쪽 기분 −6(1일)",
+        "next": "모욕 곱씹음·앙금",
+        "lever": "HoldOccasion 식탁 손님 고르기 · HoldOccasion 술을 올린다",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner",
+          "option": "drink"
+        },
+        "roles": [
+          {
+            "name": "speaker",
+            "filter": "motive(self, 'grudge') >= 30 && !has(self, 'teetotaler')",
+            "priority": "motive(self, 'grudge')"
+          },
+          {
+            "name": "listener",
+            "filter": "motive(speaker, 'grudge', self) >= 30 && (relation(speaker, self).affinity <= -40 || (has(speaker, 'sharp_tongue') && relation(speaker, self).affinity <= -20))"
+          }
+        ],
+        "weight": 12,
+        "cooldownDays": 3,
+        "cooldownScope": "perRole:speaker",
+        "effects": [
+          "relation(listener, speaker).affinity -= 8",
+          "addMemory(listener, 'Insulted', speaker)",
+          "listener.mood -= 6 (1d)",
+          "speaker.stress -= 5",
+          "listener.stress += 4"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.dinner_drink_sharp_words": "술기운이 오른 {0:이/가} {1}에게 참아 온 말을 쏟아냈다.",
+        "bubble.story.dinner_drink_sharp_words": "취했으니 하는 말인데, {1}.",
+        "mood.event.dinner_drink_sharp_words": "술자리에서 날 선 말을 들었다"
+      },
+      "bubble": {
+        "icon": "talk_anger",
+        "tint": "B6413A",
+        "lineKey": "bubble.story.dinner_drink_sharp_words"
+      }
+    },
+    {
+      "id": "dinner_first_call",
+      "name": "뒤늦게 불린 날",
+      "status": "있음",
+      "design": {
+        "group": "성주와 질서",
+        "kind": "스토리렛",
+        "ladder": "마음 내림",
+        "trigger": "성주의 식탁이 차려질 때 (onOccasion dinner)",
+        "basis": "손님: Overlooked 기억. 우선: 인정 욕구",
+        "weight": "weight 5 · 배역마다 5일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "−4",
+        "results": "기분 +8(2일), 충성 +3",
+        "next": "—(사다리 끝 단, 수치만)",
+        "lever": "HoldOccasion 식탁 손님 고르기",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "personal",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner"
+        },
+        "roles": [
+          {
+            "name": "guest",
+            "filter": "memory(self, 'Overlooked')",
+            "priority": "self.recognition"
+          }
+        ],
+        "weight": 5,
+        "cooldownDays": 5,
+        "cooldownScope": "perRole:guest",
+        "effects": [
+          "guest.mood += 8 (2d)",
+          "guest.loyalty += 3",
+          "guest.stress -= 4"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.dinner_first_call": "늘 빠지던 {0:이/가} 마침내 성주의 식탁에 불렸다. 그릇이 비어도 한참을 더 앉아 있었다.",
+        "bubble.story.dinner_first_call": "이번엔 내 자리도 있군.",
+        "mood.event.dinner_first_call": "뒤늦게 성주의 식탁에 불렸다"
+      },
+      "bubble": {
+        "icon": "feed_relation",
+        "tint": "D9A03C",
+        "lineKey": "bubble.story.dinner_first_call"
+      }
+    },
+    {
+      "id": "dinner_shop_talk",
+      "name": "일터 이야기",
+      "status": "있음",
+      "design": {
+        "group": "일·직무",
+        "kind": "스토리렛",
+        "ladder": "돌봄 1",
+        "trigger": "성주의 식탁이 차려질 때 (onOccasion dinner)",
+        "basis": "선배: 직무 있음, 직무 기술 ≥ 2 / 후배: 같은 직무, 함께 일한 시간 ≥ 8, 직무 기술 관심 없음. 우선: 선배에 대한 존경",
+        "weight": "weight 2 · 배역마다 5일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "—",
+        "results": "후배 직무 기술 관심 → 관심, LearnedFrom, 후배→선배 존경 +4, 선배→후배 호감 +3, 후배 기분 +3(1일)",
+        "next": "배움을 청함(LearnedFrom)",
+        "lever": "HoldOccasion 식탁 손님 고르기",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner"
+        },
+        "roles": [
+          {
+            "name": "master",
+            "filter": "self.job != 'none' && self.skill.job >= 2",
+            "priority": "self.skill.job"
+          },
+          {
+            "name": "apprentice",
+            "filter": "self.job == master.job && hoursWorkedNear(master, self) >= 8 && self.skill.job.interest == 'none'",
+            "priority": "relation(self, master).respect"
+          }
+        ],
+        "weight": 2,
+        "cooldownDays": 5,
+        "cooldownScope": "perRole:apprentice",
+        "effects": [
+          "apprentice.skill.job.interest = 'interest'",
+          "addMemory(apprentice, 'LearnedFrom', master)",
+          "relation(apprentice, master).respect += 4",
+          "relation(master, apprentice).affinity += 3",
+          "apprentice.mood += 3 (1d)"
+        ],
+        "log": {
+          "importance": 2
+        }
+      },
+      "strings": {
+        "story.dinner_shop_talk": "{0:이/가} 밥상머리에서 일 요령을 풀어놓자 {1:이/가} 숟가락을 멈추고 귀를 기울였다.",
+        "bubble.story.dinner_shop_talk": "손에 익을 때까진 서두르지 마.",
+        "mood.event.dinner_shop_talk": "밥상에서 일 요령을 배웠다"
+      },
+      "bubble": {
+        "icon": "talk_dots",
+        "tint": "5B7DB1",
+        "lineKey": "bubble.story.dinner_shop_talk"
+      }
+    },
+    {
+      "id": "dinner_third_bridge",
+      "name": "셋째의 중재",
+      "status": "있음",
+      "design": {
+        "group": "관계",
+        "kind": "스토리렛",
+        "ladder": "갈등 내림",
+        "trigger": "성주의 식탁이 차려질 때 (onOccasion dinner) · 앉은 사람 ≥ 3",
+        "basis": "중재자(조건 없음) / 왼쪽·오른쪽: 중재자와 서로 호감 ≥ 30 / 둘 사이 라벨 어색함·적대",
+        "weight": "weight 4 · 전체 2일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "중재자 +3",
+        "results": "둘 사이 호감 +6씩, 중재자에 대한 신뢰 +3씩, 둘에게 Comforted",
+        "next": "화해 근거(Comforted)",
+        "lever": "HoldOccasion 식탁 손님 고르기",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner"
+        },
+        "roles": [
+          {
+            "name": "mediator"
+          },
+          {
+            "name": "left",
+            "filter": "relation(mediator, self).affinity >= 30 && relation(self, mediator).affinity >= 30"
+          },
+          {
+            "name": "right",
+            "filter": "relation(mediator, self).affinity >= 30 && relation(self, mediator).affinity >= 30 && (label(left, self) == 'awkward' || label(left, self) == 'hostile' || label(self, left) == 'awkward' || label(self, left) == 'hostile')"
+          }
+        ],
+        "conditions": [
+          "occasion.size >= 3"
+        ],
+        "weight": 4,
+        "cooldownDays": 2,
+        "cooldownScope": "global",
+        "effects": [
+          "relation(left, right).affinity += 6",
+          "relation(right, left).affinity += 6",
+          "relation(left, mediator).trust += 3",
+          "relation(right, mediator).trust += 3",
+          "addMemory(left, 'Comforted', mediator)",
+          "addMemory(right, 'Comforted', mediator)",
+          "mediator.stress += 3"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.dinner_third_bridge": "{0:이/가} 서먹하게 앉은 {1:와/과} {2} 사이에서 말을 이어 주었다. 둘은 오랜만에 서로 마주 보고 웃었다.",
+        "bubble.story.dinner_third_bridge": "둘 다 내 말 좀 들어 봐."
+      },
+      "bubble": {
+        "icon": "feed_relation",
+        "tint": "4F8C8C",
+        "lineKey": "bubble.story.dinner_third_bridge"
+      }
+    },
+    {
+      "id": "dinner_empty_chair",
+      "name": "빈자리 곁에 앉은 사람",
+      "status": "있음",
+      "design": {
+        "group": "마을의 때",
+        "kind": "스토리렛",
+        "ladder": "돌봄 2",
+        "trigger": "성주의 식탁이 차려질 때 (onOccasion dinner)",
+        "basis": "슬픈 사람: 슬픔 ≥ 20 / 곁: 그쪽 호감 ≥ 0, 아직 그에게 Comforted를 주지 않음",
+        "weight": "weight 4 · 배역마다 1일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "슬픈 사람 −4",
+        "results": "슬픈 사람에게 Comforted, 신뢰 +4, 곁→슬픈 사람 호감 +2, 슬픈 사람 기분 +4(2일)",
+        "next": "먼저 간 친구의 이야기(Comforted) · 슬픔 덜어짐",
+        "lever": "HoldOccasion 식탁 손님 고르기",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner"
+        },
+        "roles": [
+          {
+            "name": "mourner",
+            "filter": "motive(self, 'grief') >= 20",
+            "priority": "motive(self, 'grief')"
+          },
+          {
+            "name": "companion",
+            "filter": "relation(mourner, self).affinity >= 0 && !memory(mourner, 'Comforted', self)",
+            "priority": "relation(mourner, self).affinity"
+          }
+        ],
+        "weight": 4,
+        "cooldownDays": 1,
+        "cooldownScope": "perRole:mourner",
+        "effects": [
+          "addMemory(mourner, 'Comforted', companion)",
+          "mourner.stress -= 4",
+          "relation(mourner, companion).trust += 4",
+          "relation(companion, mourner).affinity += 2",
+          "mourner.mood += 4 (2d)"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.dinner_empty_chair": "{0:은/는} 먼저 간 이의 빈자리를 자꾸 쳐다봤다. {1:이/가} 말없이 그 곁으로 옮겨 앉았다.",
+        "bubble.story.dinner_empty_chair": "거기가 늘 그 사람 자리였는데.",
+        "mood.event.dinner_empty_chair": "슬플 때 누가 곁에 앉아 주었다"
+      },
+      "bubble": {
+        "icon": "talk_dots",
+        "tint": "7E62A8",
+        "lineKey": "bubble.story.dinner_empty_chair"
+      }
+    },
+    {
+      "id": "dinner_friend_remembered",
+      "name": "먼저 간 친구의 이야기",
+      "status": "있음",
+      "design": {
+        "group": "마을의 때",
+        "kind": "스토리렛",
+        "ladder": "돌봄 3",
+        "trigger": "성주의 식탁이 차려질 때 (onOccasion dinner)",
+        "basis": "슬픈 사람: 슬픔 ≥ 10 / 곁: 그에게 Comforted를 준 사람, 그쪽 호감 ≥ 10",
+        "weight": "weight 4 · 배역마다 2일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "슬픈 사람 −3",
+        "results": "서로 호감·신뢰 오름(+7·+5 / +5·+3), 기분 +5·+3(2일)",
+        "next": "—(사다리 끝 단, 수치만)",
+        "lever": "HoldOccasion 식탁 손님 고르기",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner"
+        },
+        "roles": [
+          {
+            "name": "mourner",
+            "filter": "motive(self, 'grief') >= 10"
+          },
+          {
+            "name": "companion",
+            "filter": "memory(mourner, 'Comforted', self) && relation(mourner, self).affinity >= 10",
+            "priority": "relation(mourner, self).trust"
+          }
+        ],
+        "weight": 4,
+        "cooldownDays": 2,
+        "cooldownScope": "perRole:mourner",
+        "effects": [
+          "relation(mourner, companion).affinity += 7",
+          "relation(mourner, companion).trust += 5",
+          "relation(companion, mourner).affinity += 5",
+          "relation(companion, mourner).trust += 3",
+          "mourner.stress -= 3",
+          "mourner.mood += 5 (2d)",
+          "companion.mood += 3 (2d)"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.dinner_friend_remembered": "{0:이/가} 먼저 간 친구 이야기를 꺼냈다. {1:이/가} 그 사람의 버릇을 하나 더 보태자 둘은 울다가 웃었다.",
+        "bubble.story.dinner_friend_remembered": "그 사람, 이런 날엔 꼭 노래를 불렀지.",
+        "mood.event.dinner_friend_remembered": "먼저 간 친구를 함께 기억했다"
+      },
+      "bubble": {
+        "icon": "feed_relation",
+        "tint": "7E62A8",
+        "lineKey": "bubble.story.dinner_friend_remembered"
+      }
+    },
+    {
+      "id": "dinner_hurt_guest",
+      "name": "다친 이의 접시",
+      "status": "있음",
+      "design": {
+        "group": "관계",
+        "kind": "스토리렛",
+        "ladder": "돌봄 2",
+        "trigger": "성주의 식탁이 차려질 때 (onOccasion dinner)",
+        "basis": "다친 사람: 부상 있음 / 걱정하는 사람: 그에 대한 걱정 ≥ 30",
+        "weight": "weight 3 · 배역마다 2일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "다친 사람 −5 · 걱정하는 사람 −3",
+        "results": "다친 사람에게 Comforted, 신뢰 +5, 걱정→다친 사람 호감 +3, 기분 +4(2일)",
+        "next": "걱정 덜어짐(Comforted)",
+        "lever": "HoldOccasion 식탁 손님 고르기",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner"
+        },
+        "roles": [
+          {
+            "name": "hurt",
+            "filter": "self.injured"
+          },
+          {
+            "name": "worrier",
+            "filter": "motive(self, 'worry', hurt) >= 30",
+            "priority": "motive(self, 'worry', hurt)"
+          }
+        ],
+        "weight": 3,
+        "cooldownDays": 2,
+        "cooldownScope": "perRole:hurt",
+        "effects": [
+          "addMemory(hurt, 'Comforted', worrier)",
+          "relation(hurt, worrier).trust += 5",
+          "relation(worrier, hurt).affinity += 3",
+          "hurt.stress -= 5",
+          "worrier.stress -= 3",
+          "hurt.mood += 4 (2d)"
+        ],
+        "log": {
+          "importance": 2
+        }
+      },
+      "strings": {
+        "story.dinner_hurt_guest": "{1:이/가} 다친 {0}의 접시에 고기를 덜어 주고 빵을 뜯어 주었다.",
+        "bubble.story.dinner_hurt_guest": "이쯤은 혼자 먹을 수 있다니까.",
+        "mood.event.dinner_hurt_guest": "다친 몸을 챙겨 주는 손길"
+      },
+      "bubble": {
+        "icon": "feed_relation",
+        "tint": "5B7DB1",
+        "lineKey": "bubble.story.dinner_hurt_guest"
+      }
+    },
+    {
+      "id": "dinner_unpaid_bowl",
+      "name": "밀린 품삯과 따뜻한 밥",
+      "status": "있음",
+      "design": {
+        "group": "돈",
+        "kind": "스토리렛",
+        "ladder": "마음 1",
+        "trigger": "성주의 식탁이 차려질 때 (onOccasion dinner) · 최근 10일 안 급여가 밀리기 시작",
+        "basis": "밀린 사람: 밀린 급여 > 0 / 곁: 그쪽 호감 ≥ 0",
+        "weight": "weight 3 · 배역마다 3일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "—",
+        "results": "충성 −3, 기분 −4(1일), Comforted, 곁에 대한 신뢰 +3",
+        "next": "급여·체불 근거와 이어짐",
+        "lever": "HoldOccasion 식탁 손님 고르기 · 세금·지출(금고)",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner"
+        },
+        "roles": [
+          {
+            "name": "owed",
+            "filter": "self.arrears > 0",
+            "priority": "self.arrears"
+          },
+          {
+            "name": "witness",
+            "filter": "relation(owed, self).affinity >= 0",
+            "priority": "relation(owed, self).affinity"
+          }
+        ],
+        "conditions": [
+          "daysSince('WageArrearsStarted') <= 10"
+        ],
+        "weight": 3,
+        "cooldownDays": 3,
+        "cooldownScope": "perRole:owed",
+        "effects": [
+          "owed.loyalty -= 3",
+          "owed.mood -= 4 (1d)",
+          "addMemory(owed, 'Comforted', witness)",
+          "relation(owed, witness).trust += 3"
+        ],
+        "log": {
+          "importance": 3
+        }
+      },
+      "strings": {
+        "story.dinner_unpaid_bowl": "품삯이 밀린 {0:은/는} 성주의 밥을 받고도 수저가 무거웠다. {1:이/가} 어깨를 두드려 주었다.",
+        "bubble.story.dinner_unpaid_bowl": "밥은 고맙소만, 품삯은 언제요?",
+        "mood.event.dinner_unpaid_bowl": "품삯은 밀렸는데 밥상만 받았다"
+      },
+      "bubble": {
+        "icon": "talk_bolt",
+        "tint": "8C7A62",
+        "lineKey": "bubble.story.dinner_unpaid_bowl"
+      }
+    },
+    {
+      "id": "dinner_war_comrades",
+      "name": "함께 싸운 사람들",
+      "status": "있음",
+      "design": {
+        "group": "전투 여파",
+        "kind": "스토리렛",
+        "ladder": "돌봄 1",
+        "trigger": "성주의 식탁이 차려질 때 (onOccasion dinner) · 최근 3일 안 웨이브를 막음",
+        "basis": "먼저: FoughtTogether / 상대: 그와 FoughtTogether, 그쪽 호감 ≥ −10, 신뢰 < 40",
+        "weight": "weight 2 · 배역마다 5일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "—",
+        "results": "서로 신뢰 +4·존경 +3, 기분 +4(1일)",
+        "next": "—(수치만)",
+        "lever": "HoldOccasion 식탁 손님 고르기 · SaveDeployment",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner"
+        },
+        "roles": [
+          {
+            "name": "first",
+            "filter": "memory(self, 'FoughtTogether')"
+          },
+          {
+            "name": "second",
+            "filter": "memory(first, 'FoughtTogether', self) && relation(first, self).affinity >= -10 && relation(first, self).trust < 40"
+          }
+        ],
+        "conditions": [
+          "daysSince('WaveDefended') <= 3"
+        ],
+        "weight": 2,
+        "cooldownDays": 5,
+        "cooldownScope": "perRole:first",
+        "effects": [
+          "relation(first, second).trust += 4",
+          "relation(second, first).trust += 4",
+          "relation(first, second).respect += 3",
+          "relation(second, first).respect += 3",
+          "first.mood += 4 (1d)",
+          "second.mood += 4 (1d)"
+        ],
+        "log": {
+          "importance": 2
+        }
+      },
+      "strings": {
+        "story.dinner_war_comrades": "{0:와/과} {1:이/가} 지난 싸움에서 서로 등을 맡긴 이야기를 하며 그릇을 맞부딪쳤다.",
+        "bubble.story.dinner_war_comrades": "그날 자네가 아니었으면 나는 끝이었네.",
+        "mood.event.dinner_war_comrades": "함께 싸운 사람과 마주 앉았다"
+      },
+      "bubble": {
+        "icon": "feed_hero",
+        "tint": "D9A03C",
+        "lineKey": "bubble.story.dinner_war_comrades"
+      }
+    },
+    {
+      "id": "dinner_kept_cup",
+      "name": "물로 바꿔 준 잔",
+      "status": "있음",
+      "design": {
+        "group": "관계",
+        "kind": "스토리렛",
+        "ladder": "돌봄 1",
+        "trigger": "술을 올린 성주의 식탁이 차려질 때 (onOccasion dinner, 갈래 drink)",
+        "basis": "금주가: 금주가 특성 / 친구: 그를 친구·단짝으로 봄. 우선: 그에 대한 신뢰",
+        "weight": "weight 3 · 배역마다 4일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "—",
+        "results": "금주가에게 GiftReceived, 친구에 대한 신뢰 +3, 기분 +4(1일)",
+        "next": "은혜 갚기 근거(GiftReceived)",
+        "lever": "HoldOccasion 식탁 손님 고르기 · HoldOccasion 술을 올린다",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner",
+          "option": "drink"
+        },
+        "roles": [
+          {
+            "name": "abstainer",
+            "filter": "has(self, 'teetotaler')"
+          },
+          {
+            "name": "friend",
+            "filter": "label(self, abstainer) == 'friend' || label(self, abstainer) == 'best_friend'",
+            "priority": "relation(self, abstainer).trust"
+          }
+        ],
+        "weight": 3,
+        "cooldownDays": 4,
+        "cooldownScope": "perRole:abstainer",
+        "effects": [
+          "addMemory(abstainer, 'GiftReceived', friend)",
+          "relation(abstainer, friend).trust += 3",
+          "abstainer.mood += 4 (1d)"
+        ],
+        "log": {
+          "importance": 2
+        }
+      },
+      "strings": {
+        "story.dinner_kept_cup": "{1:이/가} 술을 입에 대지 않는 {0}의 잔에 슬그머니 물을 채워 주었다.",
+        "bubble.story.dinner_kept_cup": "역시 자네는 알아주는군.",
+        "mood.event.dinner_kept_cup": "친구가 술 대신 물을 따라 주었다"
+      },
+      "bubble": {
+        "icon": "feed_relation",
+        "tint": "4F8C8C",
+        "lineKey": "bubble.story.dinner_kept_cup"
+      }
+    },
+    {
+      "id": "dinner_abstainer_unease",
+      "name": "잔을 비켜 앉은 사람",
+      "status": "있음",
+      "design": {
+        "group": "관계",
+        "kind": "스토리렛",
+        "ladder": "—",
+        "trigger": "술을 올린 성주의 식탁이 차려질 때 (onOccasion dinner, 갈래 drink)",
+        "basis": "금주가: 금주가 특성",
+        "weight": "weight 2 · 배역마다 4일",
+        "actorTraits": "—",
+        "targetTraits": "—",
+        "stress": "—",
+        "results": "기분 −5(1일), 사교 욕구 −5",
+        "next": "—(가벼운 신호, 수치만)",
+        "lever": "HoldOccasion 식탁 손님 고르기 · HoldOccasion 술을 올린다",
+        "spec": "24.5 자리 사건 첫 묶음 · 결정(PM 2026-12-05, 사용자 승인 전)",
+        "terrain": ""
+      },
+      "storylet": {
+        "category": "relationship",
+        "trigger": {
+          "type": "onOccasion",
+          "occasion": "dinner",
+          "option": "drink"
+        },
+        "roles": [
+          {
+            "name": "abstainer",
+            "filter": "has(self, 'teetotaler')"
+          }
+        ],
+        "weight": 2,
+        "cooldownDays": 4,
+        "cooldownScope": "perRole:abstainer",
+        "effects": [
+          "abstainer.mood -= 5 (1d)",
+          "abstainer.need.social -= 5"
+        ],
+        "log": {
+          "importance": 2
+        }
+      },
+      "strings": {
+        "story.dinner_abstainer_unease": "술잔이 도는 동안 {0:은/는} 빈 잔만 만지작거렸다. 말수가 점점 줄었다.",
+        "bubble.story.dinner_abstainer_unease": "나는 물이면 되네…",
+        "mood.event.dinner_abstainer_unease": "술자리에서 겉돌았다"
+      },
+      "bubble": {
+        "icon": "talk_dots",
+        "tint": "8C7A62",
+        "lineKey": "bubble.story.dinner_abstainer_unease"
+      }
+    }
+  ]
+}

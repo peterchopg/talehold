@@ -761,11 +761,11 @@ namespace Talehold.Tests
         }
 
         // ---------- 식탁 사건 나머지 열 (24.5 표 5~14, 단계 2b) ----------
-        // 실제 storylets/occasions.json의 정의를 인라인 세계에서 돌린다. 상태는 문턱에서 넉넉히 떨어뜨려 처음 값을 손봐도 덜 깨지게 한다.
+        // 실제 storylets/gen_dinner.json(묶음 docs/design/events/dinner.json에서 만든 것, 18.6)의 정의를 인라인 세계에서 돌린다. 상태는 문턱에서 넉넉히 떨어뜨려 처음 값을 손봐도 덜 깨지게 한다.
 
         static List<StoryletDef> RealStorylets(params string[] ids)
         {
-            string path = System.IO.Path.Combine(UnityEngine.Application.streamingAssetsPath, "Data", "storylets", "occasions.json");
+            string path = System.IO.Path.Combine(UnityEngine.Application.streamingAssetsPath, "Data", "storylets", "gen_dinner.json");
             var all = JsonData.LoadFile<List<StoryletDef>>(path);
             return ids.Select(id => all.Single(s => s.Id == id)).ToList();
         }

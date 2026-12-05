@@ -86,7 +86,7 @@ namespace Talehold.Tests
             string dir = Path.Combine(Application.streamingAssetsPath, "Data");
             var result = DataLoader.LoadAll(dir);
             Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
-            var mine = JsonData.LoadFile<List<StoryletDef>>(Path.Combine(dir, "storylets", "occasions.json")).Select(s => s.Id).ToList();
+            var mine = JsonData.LoadFile<List<StoryletDef>>(Path.Combine(dir, "storylets", "gen_dinner.json")).Select(s => s.Id).ToList();
             CollectionAssert.IsNotEmpty(mine);
             var data = result.Data;
             var problems = new List<string>();

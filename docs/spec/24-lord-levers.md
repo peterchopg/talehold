@@ -211,26 +211,26 @@
 | 손님 쌍 상호작용 | **식탁의 대화**(아래). 차려진 동안 손님 쌍마다 정해진 간격으로 능동 상호작용 판정(05 5.3)을 한 번씩 한다. 무슨 일이 날지는 종류 추첨이 정한다 | 결정(PM 2026-12-05, 사용자 승인 전). 앞 초안의 "같은 일터처럼 묶기 + 배수(`pairInteractionFactor`)"를 버렸다 |
 
 - **손님 고르는 화면**은 고른 사람들 사이의 관계 라벨을 **사실로** 보인다("가론↔미라: 앙숙"). 예상(반응)은 사실과 나눠 보인다(07 7.5, 정보 난이도). 앙숙(`hostile`·`nemesis`) 쌍이 있으면 "다툼이 날 수 있다"를 예상 쪽에 보인다.
-- **자리 사건 첫 묶음**: 아래 표. 설계 원본은 사건 엑셀(`docs/design/talehold-events.xlsx` "사건 목록"의 `dinner_*` 14줄, ID는 데이터의 스토리렛 ID와 같다)이고, 사건을 더하거나 바꿀 때는 엑셀을 먼저 고친다(11 Q82의 답 전까지). 단계 2a가 ★ 넷을, 단계 2b가 나머지 열 줄을 `storylets/occasions.json`에 데이터만으로 넣었다(2026-12-06). 수치는 모두 처음 값이다. 결정(PM 2026-12-05, 사용자 승인 전).
+- **자리 사건 첫 묶음**: 아래 표. **원본은 사건 묶음 파일 `docs/design/events/dinner.json`이다**(18.6, 2026-12-06에 옮겼다). 배역·조건·효과·가중치·쿨다운·문구·말풍선은 거기에만 적는다. 게임이 읽는 `storylets/gen_dinner.json`과 `strings/ko/gen_dinner.json`은 도구가 만든다. 이 표는 무슨 일인지와 사슬만 적는다. 단계 2a가 ★ 넷을, 단계 2b가 나머지 열을 넣었다(2026-12-06). 수치는 모두 처음 값이다. 결정(PM 2026-12-05, 사용자 승인 전).
   - 모두 `trigger` `onOccasion`·`dinner`, `category` `relationship`(1·5는 `personal`), 중요도는 따로 적지 않으면 3이다. 문구 `story.{id}`의 `{0}{1}{2}`는 배역 순서다. 말풍선은 사건마다 한 사람 한 줄이다(`balance.json` `bubbles.facts`, 05 5.9).
   - 앞 초안의 "서먹한 침묵"은 따로 사건으로 만들지 않는다. 밥상 이야기(`table_talk`)의 실패가 이미 그 문구를 낸다(24.11). "뜻밖의 고백"은 넣지 않는다.
 
-| # | id · 이름 | 배역(차례대로)과 filter | 조건 | 효과 | 가중치 · 쿨다운 |
-|---|---|---|---|---|---|
-| ★1 | `dinner_overlooked` 나는 불리지 않는다 | `overlooked`(`from: all`): `self.recognition >= 0.5 && attended(self, 'dinner', 5) == 0 && othersAttended(self, 'dinner', 5) >= 6`, 우선 `self.recognition` | — | `overlooked.mood -= 6 (2d)` · `overlooked.loyalty -= 2` · `addMemory(overlooked, 'Overlooked')` | 2 · `perRole:overlooked` 3일 |
-| ★2 | `dinner_overturned_table` 엎어진 식탁 (`replacesBase: true`) | `aggrieved`: `motive(self, 'grudge') >= 30 && self.stress >= 30`, 우선 `motive(self, 'grudge')` → `target`: `motive(aggrieved, 'grudge', self) >= 30 && relation(aggrieved, self).affinity <= -20` | — | `fortress.food -= 2` · `relation(target, aggrieved).affinity -= 4` · `addMemory(target, 'Insulted', aggrieved)` · `aggrieved.stress -= 6` · `target.stress += 4` · `target.mood -= 6 (1d)` · `aggrieved.mood -= 3 (1d)` · `leaveOccasion(aggrieved)` | 3 · `perRole:aggrieved` 3일 |
-| ★3 | `dinner_drink_peace` 술김의 화해 (`option: drink`) | `first`: `motive(self, 'grudge') >= 20 && !has(self, 'teetotaler') && !has(self, 'sharp_tongue')`, 우선 `motive(self, 'grudge')` → `second`: `motive(first, 'grudge', self) >= 20 && relation(first, self).affinity > -40 && !has(self, 'teetotaler')` | — | `addMemory(first, 'Reconciled', second)` · `addMemory(second, 'Reconciled', first)` · `relation(first, second).affinity += 10` · `relation(second, first).affinity += 8` · `first.stress -= 4` · `second.stress -= 4` | 4 · `perRole:first` 3일 |
-| ★4 | `dinner_drink_sharp_words` 술 오른 말 (`option: drink`) | `speaker`: `motive(self, 'grudge') >= 30 && !has(self, 'teetotaler')`, 우선 `motive(self, 'grudge')` → `listener`: `motive(speaker, 'grudge', self) >= 30 && (relation(speaker, self).affinity <= -40 \|\| (has(speaker, 'sharp_tongue') && relation(speaker, self).affinity <= -20))` | — | `relation(listener, speaker).affinity -= 8` · `addMemory(listener, 'Insulted', speaker)` · `listener.mood -= 6 (1d)` · `speaker.stress -= 5` · `listener.stress += 4` | 4 · `perRole:speaker` 3일 |
-| 5 | `dinner_first_call` 뒤늦게 불린 날 | `guest`: `memory(self, 'Overlooked')`, 우선 `self.recognition` | — | `guest.mood += 8 (2d)` · `guest.loyalty += 3` · `guest.stress -= 4` | 5 · `perRole:guest` 5일 |
-| 6 | `dinner_shop_talk` 일터 이야기 (중요도 2) | `master`: `self.job != 'none' && self.skill.job >= 2`, 우선 `self.skill.job` → `apprentice`: `self.job == master.job && hoursWorkedNear(master, self) >= 8 && self.skill.job.interest == 'none'`, 우선 `relation(self, master).respect` | — | `apprentice.skill.job.interest = 'interest'` · `addMemory(apprentice, 'LearnedFrom', master)` · `relation(apprentice, master).respect += 4` · `relation(master, apprentice).affinity += 3` · `apprentice.mood += 3 (1d)` | 2 · `perRole:apprentice` 5일 |
-| 7 | `dinner_third_bridge` 셋째의 중재 | `mediator`(filter 없음) → `left`: `relation(mediator, self).affinity >= 30 && relation(self, mediator).affinity >= 30` → `right`: 같은 조건 그리고 `left`와의 라벨(어느 방향이든)이 `awkward`·`hostile` | `occasion.size >= 3` | 둘 사이 호감 +6씩 · 둘의 중재자 신뢰 +3씩 · 둘에게 `Comforted`(중재자) · `mediator.stress += 3` | 4 · `global` 2일 |
-| 8 | `dinner_empty_chair` 빈자리 곁에 앉은 사람 | `mourner`: `motive(self, 'grief') >= 20`, 우선 그 강도 → `companion`: `relation(mourner, self).affinity >= 0 && !memory(mourner, 'Comforted', self)`, 우선 그 호감 | — | `addMemory(mourner, 'Comforted', companion)` · `mourner.stress -= 4` · `relation(mourner, companion).trust += 4` · `relation(companion, mourner).affinity += 2` · `mourner.mood += 4 (2d)` | 4 · `perRole:mourner` 1일 |
-| 9 | `dinner_friend_remembered` 먼저 간 친구의 이야기 | `mourner`: `motive(self, 'grief') >= 10` → `companion`: `memory(mourner, 'Comforted', self) && relation(mourner, self).affinity >= 10`, 우선 그 신뢰 | — | 서로 호감·신뢰(+7·+5 / +5·+3) · `mourner.stress -= 3` · 기분 +5·+3 (2d) | 4 · `perRole:mourner` 2일 |
-| 10 | `dinner_hurt_guest` 다친 이의 접시 (중요도 2) | `hurt`: `self.injured` → `worrier`: `motive(self, 'worry', hurt) >= 30`, 우선 그 강도 | — | `addMemory(hurt, 'Comforted', worrier)` · `relation(hurt, worrier).trust += 5` · `relation(worrier, hurt).affinity += 3` · `hurt.stress -= 5` · `worrier.stress -= 3` · `hurt.mood += 4 (2d)` | 3 · `perRole:hurt` 2일 |
-| 11 | `dinner_unpaid_bowl` 밀린 품삯과 따뜻한 밥 | `owed`: `self.arrears > 0`, 우선 그 액수 → `witness`: `relation(owed, self).affinity >= 0`, 우선 그 호감 | `daysSince('WageArrearsStarted') <= 10` | `owed.loyalty -= 3` · `owed.mood -= 4 (1d)` · `addMemory(owed, 'Comforted', witness)` · `relation(owed, witness).trust += 3` | 3 · `perRole:owed` 3일 |
-| 12 | `dinner_war_comrades` 함께 싸운 사람들 (중요도 2) | `first`: `memory(self, 'FoughtTogether')` → `second`: `memory(first, 'FoughtTogether', self) && relation(first, self).affinity >= -10 && relation(first, self).trust < 40` | `daysSince('WaveDefended') <= 3` | 서로 신뢰 +4·존경 +3 · 기분 +4 (1d) | 2 · `perRole:first` 5일 |
-| 13 | `dinner_kept_cup` 물로 바꿔 준 잔 (`option: drink`, 중요도 2) | `abstainer`: `has(self, 'teetotaler')` → `friend`: `label(self, abstainer)`가 `friend`·`best_friend`, 우선 `relation(self, abstainer).trust` | — | `addMemory(abstainer, 'GiftReceived', friend)` · `relation(abstainer, friend).trust += 3` · `abstainer.mood += 4 (1d)` | 3 · `perRole:abstainer` 4일 |
-| 14 | `dinner_abstainer_unease` 잔을 비켜 앉은 사람 (`option: drink`, 중요도 2) | `abstainer`: `has(self, 'teetotaler')` | — | `abstainer.mood -= 5 (1d)` · `abstainer.need.social -= 5` | 2 · `perRole:abstainer` 4일 |
+| # | id · 이름 | 무슨 일인가 |
+|---|---|---|
+| ★1 | `dinner_overlooked` 나는 불리지 않는다 | 인정을 바라는 사람이 닷새째 식탁에 못 앉았는데 남들은 여러 번 앉았다. 참석하지 않은 사람이 배역이다 |
+| ★2 | `dinner_overturned_table` 엎어진 식탁 | 앙금과 스트레스가 쌓인 사람이 앙금의 상대와 마주 앉았다. 식탁을 엎고 나간다(`replacesBase`) |
+| ★3 | `dinner_drink_peace` 술김의 화해 (술) | 얕은 앙금의 둘이 술잔을 나누다 푼다. 금주가·독설가는 아니다 |
+| ★4 | `dinner_drink_sharp_words` 술 오른 말 (술) | 깊은 앙금(또는 독설가)이 술기운에 참아 온 말을 쏟는다 |
+| 5 | `dinner_first_call` 뒤늦게 불린 날 | 불리지 못했던 기억을 가진 사람이 마침내 불렸다. 1의 뒤 |
+| 6 | `dinner_shop_talk` 일터 이야기 | 같은 직무의 선배와 후배가 일 이야기를 하다 후배가 그 기술에 관심을 갖는다 |
+| 7 | `dinner_third_bridge` 셋째의 중재 | 서먹하거나 적대하는 둘 사이에 둘 다와 가까운 셋째가 앉았다(손님 셋 이상) |
+| 8 | `dinner_empty_chair` 빈자리 곁에 앉은 사람 | 슬픔에 잠긴 사람 곁에 앉은 이가 말을 건다. 슬픔 사다리의 첫 단 |
+| 9 | `dinner_friend_remembered` 먼저 간 친구의 이야기 | 위로해 준 사람과 다시 앉아 떠난 이의 이야기를 나눈다. 8의 뒤 |
+| 10 | `dinner_hurt_guest` 다친 이의 접시 | 다친 사람과 그를 걱정하던 사람이 한 식탁에 앉았다 |
+| 11 | `dinner_unpaid_bowl` 밀린 품삯과 따뜻한 밥 | 품삯이 밀린 사람이 성주의 밥을 먹는다. 충성은 내리고 곁의 사람과는 가까워진다 |
+| 12 | `dinner_war_comrades` 함께 싸운 사람들 | 웨이브를 막은 지 사흘 안에 함께 싸운 둘이 앉았다 |
+| 13 | `dinner_kept_cup` 물로 바꿔 준 잔 (술) | 술을 멀리하는 사람의 잔을 친구가 물로 바꿔 준다 |
+| 14 | `dinner_abstainer_unease` 잔을 비켜 앉은 사람 (술) | 술을 멀리하는 사람이 술자리에서 겉돈다 |
 
 - **얕은 앙금은 술이 풀고, 깊은 앙금은 술이 터뜨린다.** 3과 4는 같은 식탁에서 호감의 깊이(−40)와 독설가 특성으로 갈린다. 서로 방향이 다르면 둘 다 후보가 되어 가중치로 갈린다. "앙숙 식탁의 결과가 한쪽으로 쏠리지 않는다"(24.15)의 한 축이다.
 - 2는 술 없는 식탁에서 앙금이 터지는 길이다(술이 있어도 후보다. 갈래를 묻지 않는다). 한 사람이 일어나 나가고, 식탁 전체의 "불렸다" 기분이 사라진다(`replacesBase`).
@@ -239,6 +239,7 @@
 - 7은 배역 차례가 중요하다. 중재자가 첫 배역이어야 `mediator.stress += 3`이 납득 검사 N2에 걸리지 않는다.
 - 5·9·12·14는 수치만 남긴다(사다리의 끝 단이거나 가벼운 신호다). 고리 검사의 "수치만 바꾸는 사건" 기준 목록에 들어간다(단계 2b, 2026-12-06에 넣었다).
 - 6의 후배 우선(`relation(self, master).respect`)은 단계 2b에서 더했다. 납득 검사 P1(17.4)은 배역 filter·priority·조건에 성격 어휘(관계·기억·동기·특성)가 하나는 있어야 한다. 6은 직무·기술·함께 일한 시간만 읽어 걸린다. 우선은 후보 차례만 바꾸고 누가 맞는지는 바꾸지 않는다. 결정(PM 2026-12-06, 사용자 승인 전).
+- **앙금 사건의 가중치를 올렸다**(2·3·4: 3·4·4 → 9·12·12. 결정(PM 2026-12-06, 사용자 승인 전)). 단계 2b에서 가벼운 사건 열이 후보에 들자 엎어진 식탁이 런당 0.35 → 0.15번으로 줄었다(`lever_all` `demo` 20시드 × 20일, 2026-12-06). 앙숙을 앉힌 위험이 화면에서 묻힌다. 앙금처럼 무거운 근거가 맞은 식탁에서는 그 사건이 먼저 뽑히게 한다. 셋 사이의 비는 그대로다.
 - 술 갈래의 사건은 3·4·13·14다. 술 자체에는 바탕 효과가 없다(위 "술의 효과").
 - **맞교환**: 저녁 식사 칸은 모두의 식사 시각이다. 식탁 하나를 막으면 식당에서 돌려보내지는 사람이 생길 수 있다(16.7 수요 성장의 `turnedAway`). 식당의 식탁 수는 `facilities.json`·가구 데이터를 따른다. 결정(PM 2026-12-05, 사용자 승인 전):
   - 막힌 자리 때문에 돌려보낸 수도 `turnedAway`에 넣는다. 실제로 돌려보냈다.
@@ -712,7 +713,7 @@
 | `memories.json` | `LordListened`(감정 +15, 강도 30) · `LordRewarded`(+25, 50) · `LordReprimanded`(−30, 60) · `LordSidedWithMe`(+15, 40) · `PromiseKept`(+30, 60) · `PromiseBroken`(−40, 70) | 결정(PM 2026-12-05, 사용자 승인 전) |
 | `actions.json` | `S18_SceneDine`(장면, 길이는 자리가 정한다, 장소는 자리의 막힌 가구, 활동 `Eating`, 배고픔 채움) · `S19_SceneAudience`(장면, 길이는 자리가 정한다, 장소 `keep`, 활동 `Socializing`). 끝에 더한다 | 결정(PM 2026-12-05, 사용자 승인 전) |
 | `storylets/notices.json` | 징후 스토리렛(위기 묶음·일상 묶음·첫 런 안내) | 원안 |
-| `storylets/occasions.json` | 자리 사건 | 원안 |
+| `storylets/gen_{묶음}.json` | 자리 사건. 사건 묶음 파일에서 만든다(18.6). 식탁은 `gen_dinner.json`(2026-12-06, 옛 `storylets/occasions.json`) | 원안 |
 | `interactions.json` | 정의 필드 `occasionOnly`(기본 거짓, 참이면 차려진 자리의 판정에서만 후보, 24.5). 식탁 전용 종류 `table_talk` 하나(아래). 끝에 더한다 | 결정(PM 2026-12-05, 사용자 승인 전) |
 | `moodFactors.json` | 정의 필드 `concern`(기본 거짓, 참이면 "듣는다"의 근심 후보, 24.6). 처음 표시: `no_friends`·`social_low`·`social_critical`·`rough_meal`·`missed_meal` | 결정(PM 2026-12-05, 사용자 승인 전) |
 
@@ -846,7 +847,7 @@
 | `err.no_facility` | "아직 지어지지 않은 시설입니다." |
 | `occasion.why.daily_limit` | "오늘은 이미 불렸다" (사람별 까닭, `Occasions.AtDailyLimit`. 결정(PM 2026-12-05, 사용자 승인 전)) |
 | `hud.lord.*` · `lord.pick.*` | 띠와 손님 고르기판의 화면 문구(07 7.17). `strings/ko/lord_view.json`에 둔다(`hud.lord.attention`만 `lord.json`). 결정(PM 2026-12-05, 사용자 승인 전) |
-| `story.{id}` · `bubble.story.{id}` · `mood.event.{id}` (자리 사건), `occasion.dinner.drink`, `memory.Overlooked` | 자리 사건의 피드 문장·말풍선 대사·기분 요인 이름(05 5.7·5.9의 스토리렛 키와 같은 꼴), 술 갈래 이름 "술을 곁들인다", 기억 이름 "불리지 못함". 단계 2a부터 `strings/ko/occasion_events.json`에 둔다(`hud.lord.attention`의 `lord.json`과 나눈다). 결정(PM 2026-12-05, 사용자 승인 전) |
+| `story.{id}` · `bubble.story.{id}` · `mood.event.{id}` (자리 사건), `occasion.dinner.drink`, `memory.Overlooked` | 자리 사건의 피드 문장·말풍선 대사·기분 요인 이름(05 5.7·5.9의 스토리렛 키와 같은 꼴), 술 갈래 이름 "술을 곁들인다", 기억 이름 "불리지 못함". 단계 2a부터 `strings/ko/occasion_events.json`에 뒀고, 2026-12-06부터는 묶음 파일의 `strings`에 적어 `strings/ko/gen_dinner.json`으로 만든다(18.6. `hud.lord.attention`의 `lord.json`과 나눈다). 결정(PM 2026-12-05, 사용자 승인 전) |
 | `why.situation.occasion.{kind}` · `.go` | 자리 행동 중인 손님의 상황 문장(12.10 상황 표): "성주의 식탁에 불려 함께 저녁을 먹는다." · "성주의 식탁에 불려 식당으로 간다." 결정(PM 2026-12-05, 사용자 승인 전) |
 
 ## 24.14 결정론·저장·해시 (공용 뼈대에 닿는 곳)
