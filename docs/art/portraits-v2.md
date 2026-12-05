@@ -1,14 +1,14 @@
 # 주민 초상 다시 만들기 (v2)
 
 > 2026-12-05 시작. 근거: 11 Q83의 사용자 답(다시 만든다, 지금 그림은 AI 티가 나고 어색하다, 수집형 게임의 스탠딩 일러스트 수준을 바란다). 도구는 사용자의 ChatGPT 유료 플랜 계정이다. 추가 비용은 없다.
-> 상태: **14명 전신과 평온 얼굴을 게임에 넣었다**(2026-12-06, 사용자 승인). 남은 것은 표정(기쁨·슬픔부터)이다.
+> 상태: **14명 전신과 평온 얼굴을 지금 3D 아바타에 맞춰 다시 그려 게임에 넣었다**(2026-12-06, 사용자 지시 "지금 아바타에 맞춰줘"). 남은 것은 표정(기쁨·슬픔부터)이다.
 > **화풍 결정(사용자 2026-12-05)**: 미라 첫 장(차분하게 선 자세, 수수한 마감)이 기준 그림이다. 표정과 자세를 더 크게 준 둘째 장은 쓰지 않는다. 사용자가 14명을 승인했고(2026-12-06), 내려받아 후처리한 뒤 `Assets/Art/Portraits`의 28장을 바꿨다.
 
 ## 지킬 것
 
 - 생성 문구에 게임·작가·작품·회사 이름을 넣지 않는다(09 9.0.4). 화풍은 요소로 적는다.
 - 참고 그림으로는 이 작업에서 승인된 Talehold 그림만 붙인다. 남의 그림을 붙이지 않는다.
-- 직무 소품을 그리지 않는다. 직무는 게임 중에 바뀐다. 옷은 그 사람의 평상복이다.
+- **머리·피부색·옷은 지금 3D 아바타와 같게 그린다**(사용자 2026-12-06). 아바타가 갑옷·활·바구니를 갖춘 인물은 초상도 같다. 손에는 아무것도 들지 않는다. (처음 규칙 "직무 소품을 그리지 않는다, 옷은 평상복"은 이 지시로 바뀌었다.)
 - 만든 그림마다 `docs/art/asset-sources.csv`에 도구·날짜·문구 위치를 적는다.
 - 한 번에 만드는 장수를 사용자에게 먼저 알린다.
 
@@ -65,7 +65,7 @@ Mood: unimpressed, but not hostile.
 
 ### 나머지 12명 (초안, 2026-12-06. 아직 만들지 않았다)
 
-만들 때는 문구 앞에 "in exactly the same art style as the first image"를 붙이고 같은 대화에서 잇는다. 병사·기사도 평상복이다(갑옷·무기 없음). 개인 색은 서로 겹치지 않게 골랐다. 종족 키는 넣을 때 맞춘다(그림은 각자 화면을 채운다).
+만들 때는 문구 앞에 "in exactly the same art style as the first image"를 붙이고 같은 대화에서 잇는다. 병사·기사도 평상복이다(갑옷·무기 없음). 개인 색은 서로 겹치지 않게 골랐다. **기록: 이 절의 인물 문단과 개인 색은 첫 판(2026-12-05~06 새벽)에 쓴 것이다. 지금 그림은 아래 "아바타에 맞춰 다시 그리기"의 방법으로 만들었고, 옷과 색은 아바타 원안을 따른다.** 종족 키는 넣을 때 맞춘다(그림은 각자 화면을 채운다).
 
 | ID | 종족·나이·성별 | 핵심 성격 | 개인 색 |
 |---|---|---|---|
@@ -218,9 +218,25 @@ Mood: patient and caring.
 | 2026-12-06 | 가론·브론·리엘·토르·알버트·피아·세드릭·그룩·엘라·이안·나루 | 각 1 | (확인 대기) | 사용자가 넓히기를 승인했다. 인물 문단 그대로, 앞에 "앞 그림들과 같은 화풍·규칙" 문장을 붙였다. 알버트부터는 "눈을 뜨고 또렷하게"를 더했다 |
 | 2026-12-06 | 하넬 | 2 | 둘째 장 (확인 대기) | 첫 장은 눈이 감겨 보여 얼굴을 잘라 쓰기 어렵다. 눈을 뜬 모습으로 다시 뽑았다 |
 
-지금까지 만든 장수는 16장이다(미라 2, 오스왈드 1, 하넬 2, 나머지 11명 각 1). 고른 14장을 내려받아 `docs/art/concepts/portraits-v2/{id}.png`에 두었다.
+지금까지 만든 장수는 16장이다(미라 2, 오스왈드 1, 하넬 2, 나머지 11명 각 1). 고른 14장을 내려받아 `docs/art/concepts/portraits-v2/{id}.png`에 두었다. 그 뒤 아바타에 맞춰 15장을 더 만들었고(이안 2, 나머지 13명 각 1) 같은 자리의 14장을 바꿨다. 모두 31장이다.
 
 그림은 사용자의 ChatGPT 계정의 한 대화에 모여 있다. 출처는 `asset-sources.csv`에 적었다.
+
+## 아바타에 맞춰 다시 그리기 (2026-12-06)
+
+첫 판은 글로만 인물을 적어 만들어서 머리·옷이 3D 아바타와 달랐다(가론의 옷 색과 상투, 브론의 가죽 앞치마, 세드릭의 갑옷, 이안의 붉은 머리와 보라 옷, 나루의 조끼 등 14명 모두). 사용자가 "지금 아바타에 맞춰줘"라고 했다.
+
+- **참고 그림**: 인물마다 3D 모델을 만들 때 쓴 원안 그림 한 장을 붙였다. `docs/art/concepts/trial2/char_{mira,garon,bron}.png`, `docs/art/concepts/main3d/char_{id}.png`(9명), `docs/art/resident-concepts/{ian,naru}.png`. 모두 Talehold에서 만든 그림이다. 1024px로 줄여 붙였다.
+- **대화**: 첫 판과 같은 대화에서 이었다(기준 그림인 미라 첫 장이 그 대화의 첫 그림이다).
+- **문구**(14명 공통, 인물 이름·다른 게임·작가·작품 이름 없음):
+
+```
+Next character. Redraw the character in the attached reference image as a full-body standing illustration in exactly the same art style as the first image of this conversation (same line quality, same soft colouring and modest finish, same plain flat light warm-grey background). Take from the reference only who the character is: the same hair style and hair colour, the same skin tone, the same face features and age, the same build, and the same outfit with the same colours and details. Do not copy the reference's rendering or its big-head proportions: use the natural illustrated proportions of the first image. Change the pose: a calm, natural standing pose in a slight three-quarter front view with relaxed arms, not the stiff arms-out pose. Eyes open and clearly visible, calm gentle expression. The whole figure is visible from head to toe with some margin, nothing cropped, nothing held in the hands. No text. Portrait 1024x1536.
+```
+
+- 이안의 첫 장은 "Do not copy … proportions" 문장 없이 만들어 머리가 크게 나왔다. 그 문장을 넣은 둘째 장을 골랐다.
+- 자세는 14명 모두 차분하게 선 자세다. 첫 판의 성격별 자세는 쓰지 않았다(아바타와 같은 사람으로 읽히는 것을 먼저 했다).
+- 알려진 한계: 마감이 첫 판보다 조금 더 촘촘하다(참고 그림의 질감이 따라왔다). 표정은 아직 평온 하나다.
 
 ## 후처리
 
@@ -231,5 +247,5 @@ python -I -B docs/art/tools/portrait_check.py Assets/Art/Portraits <확인판.jp
 
 - **배경**: 줄마다 양 끝의 회색을 바탕색으로 잡고, 가장자리에서 이어진 회색과 팔·다리 사이에 갇힌 회색을 지운다. 선이 닫혀 있어 회색 옷은 지워지지 않는다. 가장자리는 한 픽셀 안으로 당긴다.
 - **키**: 720×1536 투명 캔버스에 발을 같은 줄에 맞춘다. 배율은 완만하다(트롤·오크 1.0, 사람·엘프 0.92~0.98, 드워프 0.8, 아이 0.74). 정보창에는 한 사람씩 뜨므로 작은 종족도 읽을 크기를 지킨다. 값은 도구의 `CFG`에 있다.
-- **얼굴**: 배경을 지운 원본에서 머리 높이의 1.55배 정사각을 잘라 512×512 원형 알파로 만든다. 자동 자리가 어긋난 인물(오스왈드·나루·그룩)은 `portrait_faces.txt`에 원본 좌표를 적었다.
-- **알려진 한계**: 테두리 빛을 그린 곳(리엘의 머리카락, 토르의 소매)에 옅은 밝은 선이 남는다. 옛 그림과 머리 색·옷이 달라진 인물이 있다(피아·이안·토르·나루). 3D 모델과 맞는지는 따로 본다.
+- **얼굴**: 배경을 지운 원본에서 머리 높이의 1.55배 정사각을 잘라 512×512 원형 알파로 만든다. 자동 자리가 어긋난 인물(등에 활·방패가 있는 알베르트·세드릭)은 `portrait_faces.txt`에 원본 좌표를 적었다.
+- **알려진 한계**: 테두리 빛을 그린 곳(리엘의 머리카락, 토르의 소매)에 옅은 밝은 선이 남는다. 머리·옷은 3D 아바타 원안에 맞췄다(위 절).
