@@ -280,7 +280,7 @@ namespace Talehold.Data.Dsl
                 if (weak.Count > 0)
                     add(RuleTargetBasis, y, $"배역 {y}에게 부정 효과({what})가 가는데 대상 근거가 문턱보다 약하다: {string.Join(", ", weak.Distinct())} (필요: {Num(AffinityThreshold)} 이하). 17.2 N2");
                 else
-                    add(RuleTargetBasis, y, $"배역 {y}에게 부정 효과({what})가 가는데 {x}가 {y}를 향한 근거(호감 {Num(AffinityThreshold)} 이하·부정 기억·피하는 동기·같은 직무)가 조건·filter에 없다. 17.2 N2");
+                    add(RuleTargetBasis, y, $"배역 {y}에게 부정 효과({what})가 가는데 {x}→{y} 근거(호감 {Num(AffinityThreshold)} 이하·부정 기억·피하는 동기·같은 직무)가 조건·filter에 없다. 17.2 N2");
             }
         }
 
