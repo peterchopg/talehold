@@ -200,8 +200,10 @@ namespace Talehold.Data.Dsl
             foreach (var sc in scopes) Collect(sc.Expr, sc, names, terms);
 
             // F1: 사실 이름
-            if (onFact && !string.IsNullOrEmpty(s.Trigger.Fact) && !known.Contains(s.Trigger.Fact))
-                Add(RuleFactName, null, $"onFact 계기 사실 '{s.Trigger.Fact}'는 알려진 사실 종류가 아니다(FactKinds). 17.4 F1");
+            if (onFact) // fact와 facts의 이름 하나하나 (05 5.7)
+                foreach (var f in s.Trigger.AllFacts.Where(f => !string.IsNullOrEmpty(f)).Distinct(StringComparer.Ordinal))
+                    if (!known.Contains(f))
+                        Add(RuleFactName, null, $"onFact 계기 사실 '{f}'는 알려진 사실 종류가 아니다(FactKinds). 17.4 F1");
             var seenFacts = new HashSet<string>(StringComparer.Ordinal);
             foreach (var sc in scopes)
                 foreach (var call in Calls(sc.Expr).Where(c => c.Name == "daysSince"))

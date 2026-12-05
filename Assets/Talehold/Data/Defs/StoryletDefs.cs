@@ -16,6 +16,22 @@ namespace Talehold.Data
         public string Type { get; set; }
         /// <summary>onFact: 반응할 사실 subType.</summary>
         public string Fact { get; set; }
+        /// <summary>onFact: 반응할 사실 subType 여럿. Fact와 합친 것 가운데 하나면 깬다 (05 5.7, 시설 열림의 kind·kinds와 같은 꼴).</summary>
+        public List<string> Facts { get; set; } = new List<string>();
+        /// <summary>Fact와 Facts를 합친 목록(적힌 차례). 검증기가 빈 이름·중복을 막는다.</summary>
+        [Newtonsoft.Json.JsonIgnore]
+        public IEnumerable<string> AllFacts
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(Fact)) yield return Fact;
+                if (Facts == null) yield break;
+                foreach (var f in Facts) yield return f;
+            }
+        }
+        /// <summary>이 사실 subType이 계기인가.</summary>
+        public bool Matches(string subType) =>
+            subType != null && (Fact == subType || (Facts != null && Facts.Contains(subType)));
         /// <summary>scheduled: 날짜·시각.</summary>
         public int Day { get; set; }
         public int Hour { get; set; }

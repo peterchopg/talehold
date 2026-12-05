@@ -642,7 +642,7 @@ class Motive {
     { "fact": "Stress70", "who": "friendsOfActor", "subjectOf": "actor", "intensity": 25 }
   ],                                       // 일부만. 전체는 motives.json
   "resolve": { "subjectHealthy": true, "subjectStressBelow": 40 },
-  "escalate": [ { "fact": "Death", "becomes": "grief" } ],
+  "escalate": [ { "fact": "Death", "becomes": "grief" } ],   // 일부만. 죽음 사실 셋마다 한 줄 (05 5.7 "죽음의 세 갈래")
   "targetBias": 0.4,
   "actionBonus": { "L8_Help": 15, "L10_Treat": 10, "L13_Visit": 20 },
   "interactionTendency": { "comfort": 2.0, "chat": 1.2 }
@@ -677,8 +677,8 @@ class Motive {
   | 동기 | 계기 | 풀림 | 바뀜·덜어짐 |
   |------|------|------|-------------|
   | `grudge` 앙금 | 모욕당함(`insult` 대상 30) · 화풀이당함(`outburst` 대상 30) · 주먹다짐(`brawl` 서로 40) · 기억 `Abandoned`(50) · **같은 일터 동료의 태업**(`Shirked`, 동료들이 15) | 나→대상 호감 ≥ 10, 대상에 대한 `Reconciled`·`SavedBy` 기억(화해, 05 5.3) | — |
-  | `worry` 걱정 | 친구 이상이 다침(경상 30·중상 50·빈사 70) · **친구 이상이 한계에 다다름**(`Stress70` 25, `Stress90` 20 더) · **친구 이상이 굶는다**(`Broke` 30, 이어지면 `BrokeOngoing` 30, 2026-11-30 18.5 사전·점검 '끝나는 사건') · **친구 이상이 성주에게서 마음이 떠난다**(`LoyaltyBelow30` 15, `LoyaltyBelow20` 15 더 — 탈영 전에 친구가 찾아가 위로할 틈, 17.2 N5·N7) · **친구 이상이 틀어박힘**(`X2_Withdraw` 15, 2026-11-30) | 대상이 다치지 않았고 스트레스 40 미만(정시) | 대상 사망 → 슬픔(강도 승계) |
-  | `grief` 슬픔 | 친구 이상 사망(60) · 친구 이상 탈영(`Deserted` 40, 03 3.17) | 시간(하루 −4) | 위로받음 기억 → −15 |
+  | `worry` 걱정 | 친구 이상이 다침(경상 30·중상 50·빈사 70) · **친구 이상이 한계에 다다름**(`Stress70` 25, `Stress90` 20 더) · **친구 이상이 굶는다**(`Broke` 30, 이어지면 `BrokeOngoing` 30, 2026-11-30 18.5 사전·점검 '끝나는 사건') · **친구 이상이 성주에게서 마음이 떠난다**(`LoyaltyBelow30` 15, `LoyaltyBelow20` 15 더 — 탈영 전에 친구가 찾아가 위로할 틈, 17.2 N5·N7) · **친구 이상이 틀어박힘**(`X2_Withdraw` 15, 2026-11-30) | 대상이 다치지 않았고 스트레스 40 미만(정시) | 대상 사망 → 슬픔(강도 승계. 죽음 사실 셋 모두, 05 5.7 "죽음의 세 갈래") |
+  | `grief` 슬픔 | 친구 이상 사망(60. 죽음 사실 셋 모두, 05 5.7 "죽음의 세 갈래") · 친구 이상 탈영(`Deserted` 40, 03 3.17) | 시간(하루 −4) | 위로받음 기억 → −15 |
   | `shame` 수치 | 기억 `Punished`(40, 대상 없음) · **자기가 화를 터뜨림**(`outburst` 배우 20) | 내가 배우인 `HeroicMoment`·`Rescue` | — |
 - **생김·커짐**: 사실 기록 순간(`EventLog.Recorded`)과 기억이 생기는 순간. 같은 종류·대상이면 강도를 더한다(장부 원인 = 그 사실, 최대 100). 셋을 넘으면 가장 약한 것을 놓는다. 강도가 `formedFactAt` 이상이 되는 첫 순간 `StateChange/MotiveFormed`(중요도 2, 원인 = 계기 사실).
 - **감쇠**: 00:00에 −`decayPerDay`(원인 없음). 0이면 사실 없이 지운다. 핵심 기억 연결 하한(20)은 다음 단계.

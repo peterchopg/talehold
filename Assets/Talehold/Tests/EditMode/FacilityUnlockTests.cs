@@ -140,6 +140,20 @@ namespace Talehold.Tests
             Assert.IsTrue(w.Map.Facilities.Find("shrine").Unlocked);
         }
 
+        /// <summary>사당은 죽음 사실 셋을 합쳐 센다 (23.5, 05 5.7 "죽음의 세 갈래", 2026-12-05).</summary>
+        [Test]
+        public void Shrine_DiedOfWounds_Unlocks()
+        {
+            var w = NewWorld();
+            Relock(w, "shrine");
+            var dead = w.Characters.All.OrderBy(c => c.Id.Value).First();
+            Talehold.Sim.Combat.Aftermath.Kill(w, _data, dead, "DiedOfWounds");
+            var death = w.Log.Permanent.Concat(w.Log.Volatile).Single(e => e.SubType == "DiedOfWounds");
+            RunPastNextCheck(w);
+            Assert.IsTrue(w.Map.Facilities.Find("shrine").Unlocked, "상처로 죽어도 사당이 열린다");
+            Assert.AreEqual(death.Id, Unlocks(w, "shrine").Last().Causes.Single().Entry, "원인 = 그 죽음 사실");
+        }
+
         [Test]
         public void UnlockState_IsInTheStateHash()
         {

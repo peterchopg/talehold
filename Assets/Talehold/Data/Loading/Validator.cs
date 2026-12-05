@@ -214,7 +214,16 @@ namespace Talehold.Data
                 var t = s.Trigger;
                 if (t == null || !StoryletTriggers.All.Contains(t.Type ?? "")) { Err($"trigger.type '{t?.Type}'는 hourly·onFact·scheduled 중 하나"); continue; }
                 bool onFact = t.Type == StoryletTriggers.OnFact;
-                if (onFact && string.IsNullOrEmpty(t.Fact)) Err("onFact에는 trigger.fact가 필요합니다");
+                if (onFact) // fact + facts (05 5.7): 하나 이상, 빈 이름·중복 금지
+                {
+                    var named = new List<string>();
+                    if (t.Fact != null) named.Add(t.Fact);
+                    if (t.Facts != null) named.AddRange(t.Facts);
+                    if (named.Count == 0) Err("onFact에는 trigger.fact나 trigger.facts가 필요합니다");
+                    if (named.Any(string.IsNullOrEmpty)) Err("trigger.fact·facts에 빈 이름이 있습니다");
+                    foreach (var dup in named.Where(f => !string.IsNullOrEmpty(f)).GroupBy(f => f, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key))
+                        Err($"trigger.fact·facts에 '{dup}'가 두 번 있습니다");
+                }
                 if (t.Type == StoryletTriggers.Scheduled && (t.Day < 1 || t.Hour < 0 || t.Hour > 23)) Err("scheduled에는 day(1+)·hour(0~23)가 필요합니다");
                 if (s.Log == null || s.Log.Importance < 1 || s.Log.Importance > 5) Err("log.importance는 1~5");
                 if (s.Weight <= 0f) Err("weight는 양수");

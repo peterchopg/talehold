@@ -40,6 +40,13 @@ namespace Talehold.Tests
 
         string ErrorsOf(DataLoadResult result) => string.Join("\n", result.Errors.Select(e => e.ToString()));
 
+        /// <summary>조건 줄에서 daysSince('kind') >= n의 n. 그 꼴이 없으면 -1.</summary>
+        static int DaysAtLeast(string line, string kind)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(line, @"daysSince\('" + kind + @"'\)\s*>=\s*(\d+)");
+            return m.Success ? int.Parse(m.Groups[1].Value) : -1;
+        }
+
         [Test]
         public void DataIntegrity_StreamingAssetsLoadWithoutErrors()
         {
@@ -49,6 +56,39 @@ namespace Talehold.Tests
             Assert.AreEqual(14, result.Data.Archetypes.Count);
             CollectionAssert.AreEquivalent(result.Data.Races.Select(r => r.Id),
                 result.Data.Archetypes.Select(a => a.Race).Distinct());
+        }
+
+        /// <summary>
+        /// 죽음의 세 갈래 (05 5.7, 2026-12-05): 실제 데이터가 셋을 읽는지. 애도는 셋, 장례는 정찰 실종을 뺀 둘.
+        /// 슬픔·걱정→슬픔·사당·"죽음 뒤 며칠" 조건도 셋을 다 읽는다.
+        /// </summary>
+        [Test]
+        public void DataIntegrity_DeathReactions_ReadAllThreeDeaths()
+        {
+            var result = DataLoader.LoadAll(RealDataDir);
+            Assert.IsTrue(result.IsValid, ErrorsOf(result));
+            var d = result.Data;
+            var three = new[] { "Death", "DiedOfWounds", "ScoutMissing" };
+            CollectionAssert.AreEquivalent(three, d.Storylets.Single(s => s.Id == "mourning").Trigger.AllFacts.ToList(), "애도");
+            CollectionAssert.AreEquivalent(new[] { "Death", "DiedOfWounds" }, d.Storylets.Single(s => s.Id == "funeral").Trigger.AllFacts.ToList(),
+                "장례: 돌아오지 않은 사람은 묻을 수 없다");
+            var grief = d.Motive("grief");
+            foreach (var k in three)
+            {
+                Assert.AreEqual(1, grief.Sources.Count(x => x.Fact == k), $"슬픔 계기 {k}");
+                Assert.AreEqual(grief.Sources.Single(x => x.Fact == "Death").Intensity, grief.Sources.Single(x => x.Fact == k).Intensity, $"{k}: Death와 같은 강도");
+                Assert.AreEqual(1, d.Motive("worry").Escalate.Count(x => x.Fact == k && x.Becomes == "grief"), $"걱정 → 슬픔 {k}");
+                foreach (var id in new[] { "feast_proposal", "bonfire" })
+                {
+                    // 셋이 같은 줄에 같은 꼴(>= n)과 같은 n으로 적혔는지. 그 꼴의 동작은 DeathReactionTests.DaysSince_* 가 본다
+                    var line = d.Storylets.Single(s => s.Id == id).Conditions.SingleOrDefault(c => c.Contains("daysSince('Death')"));
+                    Assert.IsNotNull(line, $"{id}: 죽음 뒤 며칠 조건");
+                    Assert.Greater(DaysAtLeast(line, "Death"), 0, $"{id}: daysSince('Death') >= n 꼴");
+                    Assert.AreEqual(DaysAtLeast(line, "Death"), DaysAtLeast(line, k), $"{id}: {k} 뒤 며칠이 Death와 같은 n");
+                }
+            }
+            var shrine = d.FacilitiesOf("first_winter").Single(f => f.Id == "shrine").Unlock.Single(u => u.Type == UnlockTypes.Fact);
+            CollectionAssert.AreEquivalent(three, shrine.FactKinds.ToList(), "사당 열림");
         }
 
         [Test]

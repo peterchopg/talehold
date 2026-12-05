@@ -195,7 +195,7 @@ st("battle.other", "전투", "전투 상황(적·위험·기세)", "", origin="�
 
 
 FACT_NAMES = {"Shirked": "태업", "Broke": "빈털터리", "WageArrearsStarted": "급여 밀리기 시작", "InjuryLight": "경상",
-              "InjurySevere": "중상", "InjuryDying": "빈사", "Death": "죽음", "DiedOfWounds": "상처로 죽음",
+              "InjurySevere": "중상", "InjuryDying": "빈사", "Death": "죽음", "DiedOfWounds": "상처로 죽음", "ScoutMissing": "정찰 실종",
               "WoundFestering": "상처가 덧남", "Recovered": "나음", "Treated": "치료받음", "WorkedTogetherTrust": "함께 일하며 믿게 됨",
               "SeatTaken": "단골 자리 빼앗김", "ObservedInjury": "부상을 알아챔", "HeroicMoment": "영웅의 순간",
               "Rescue": "구원", "WaveDefended": "웨이브 막음", "WaveFallen": "웨이브 함락", "FoughtTogether": "함께 싸움",
@@ -216,6 +216,12 @@ def ensure_fact(fid, name=None):
 
 def fact_name(fid):
     return STATE.get(fact_key(fid), {}).get("name") or FACT_NAMES.get(fid, fid)
+
+
+def trigger_facts(t):
+    """onFact 계기 사실: fact와 facts를 합친 것(적힌 차례, 겹치면 한 번). 그 가운데 하나면 깬다 (05 5.7)."""
+    out = ([t["fact"]] if t.get("fact") else []) + list(t.get("facts") or [])
+    return list(dict.fromkeys(out))
 
 
 # ---------------------------------------------------------------- 조건 풀이·읽기
@@ -725,9 +731,10 @@ for s in STORYLETS:
              + (f" (결정 사건: 최근 {STY['decisionSoonDays']}일 안 결정 ×{STY['decisionSoonMultiplier']}, {STY['decisionLateDays']}일 없으면 ×{STY['decisionLateMultiplier']})" if s.get("decision") else ""))
         rp |= {"phase", "day"}
     elif t["type"] == "onFact":
-        f = t["fact"]
-        rg.add(ensure_fact(f, INTER_NAME.get(f)))
-        trig = f"사실 '{fact_name(f)}'이 생길 때"
+        fs = trigger_facts(t)
+        for f in fs:
+            rg.add(ensure_fact(f, INTER_NAME.get(f)))
+        trig = "사실 " + "·".join(f"'{fact_name(f)}'" for f in fs) + (" 가운데 하나가" if len(fs) > 1 else "이") + " 생길 때"
         p = "계기가 오면 바로 (확률 없음)"
     else:
         trig = f"{t.get('day')}일 {t.get('hour')}시"
@@ -821,11 +828,14 @@ for m in MOTIVES:
         ev(f"M:{mid}:풀림", f"{MOT[mid]} 풀림", "동기", "마음", "정시·사실·기억이 생길 때", "동기를 가진 사람",
            [" 또는 ".join(cond)], "판정 없음",
            [br("풀림", "늘", [f"{MOT[mid]} 지움, '동기 풀림' 사실"], {mk, ensure_fact("MotiveResolved", "동기 풀림")})], rg, set(), "motives.json")
+    by_next = {}  # 같은 동기로 바뀌는 줄은 한 사건으로 묶는다(계기 사실 가운데 하나, 죽음의 세 갈래 05 5.7)
     for esc in m.get("escalate", []):
-        ev(f"M:{mid}>{esc['becomes']}", f"{MOT[mid]} → {MOT[esc['becomes']]}", "동기", "마음", f"사실 '{fact_name(esc['fact'])}'",
+        by_next.setdefault(esc["becomes"], []).append(esc["fact"])
+    for nxt, fs in by_next.items():
+        ev(f"M:{mid}>{nxt}", f"{MOT[mid]} → {MOT[nxt]}", "동기", "마음", "사실 " + "·".join(f"'{fact_name(f)}'" for f in fs),
            "대상이 죽은 사람", ["대상이 그 사실의 주인공"], "판정 없음",
-           [br("바뀜", "늘", [f"{MOT[mid]}이 {MOT[esc['becomes']]}(으)로"], {mk, "motive." + esc["becomes"]})],
-           {ensure_fact(esc["fact"])}, set(), "motives.json")
+           [br("바뀜", "늘", [f"{MOT[mid]}이 {MOT[nxt]}(으)로"], {mk, "motive." + nxt})],
+           {ensure_fact(f) for f in fs}, set(), "motives.json")
     for r_, v in (m.get("relief") or {}).items():
         ev(f"M:{mid}:덜어짐<{r_}", f"{MOT[mid]} 덜어짐 ← {MEM[r_]}", "동기", "마음", f"기억 '{MEM[r_]}'", "동기를 가진 사람", ["(계기만)"], "판정 없음",
            [br("덜어짐", "늘", [f"{MOT[mid]} −{v}"], {mk})], {"memory." + r_}, set(), "motives.json")
@@ -1075,10 +1085,14 @@ CODE_RULES = [
          prob=f"치료 시간 = 기본 시간 × max({TR['timeMin']}, {TR['timeBase']} − 치유 기술 × {TR['timePerSkill']})",
          branches=[br("치료됨", "늘", [f"'치료받음' 사실, 경상은 {TR['lightTreatedDays']}일 뒤 나음, 중상은 {TR['complicationHours']}시간 뒤 고비 판정 한 번", "치유사 기술 경험"],
                       {"fact.Treated", "injury", "skill.healing"})], reads_gate={"injury"}, reads_prob={"skill.healing"}, source="AI/Treatment"),
-    dict(id="C:death", name="죽음이 남기는 것", kind="코드 규칙", cat="마을의 때", trigger="사실 '죽음'·'상처로 죽음' (Aftermath.Kill)",roles="죽은 사람의 친구들·본 사람들", gate=["친구(라벨) 또는 쓰러짐을 봄"],
+    dict(id="C:scout", name="정찰 실종 (전투 담당)", kind="코드 규칙", cat="전투 여파", trigger="정찰병이 돌아올 때 (Combat/Waves)", roles="정찰병 (Combat 스트림)",
+         gate=["정찰을 나갔음"], prob=f"실종 {B['battle']['aftermath']['scoutMissing'] * 100:g}% (보고 정확도가 높으면 절반, 전투 담당 몫)",
+         branches=[br("돌아오지 않음", "판정", ["'정찰 실종' 사실(죽음의 한 갈래, Aftermath.Kill)"], {"fact.ScoutMissing"})],
+         reads_gate={"battle.other"}, source="Combat/Waves (전투 담당, 읽기만)"),
+    dict(id="C:death", name="죽음이 남기는 것", kind="코드 규칙", cat="마을의 때", trigger="사실 '죽음'·'상처로 죽음'·'정찰 실종' (Aftermath.Kill)",roles="죽은 사람의 친구들·본 사람들", gate=["친구(라벨) 또는 쓰러짐을 봄"],
          prob="판정 없음", branches=[br("기억·기분", "늘", ["친구들: 기억 '친구를 잃음'", f"친구들: 기분 '{MOOD.get(B['memory'].get('friendDiedMoodFactor'), '-')}' (죽은 사람마다 쌓임, 원인 = 죽음)",
                                                           "본 사람: 기억 '죽음을 목격함'(친구면 감정 더 큼)", "친구들의 걱정 → 슬픔(동기 줄)"],
-                                         {"memory.FriendDied", "memory.WitnessedDeath"} | ({"moodFactor." + B["memory"]["friendDiedMoodFactor"]} if B["memory"].get("friendDiedMoodFactor") else set()))], reads_gate={"fact.Death", "fact.DiedOfWounds", "label.friend", "label.best_friend"}, source="Characters/Memories, Combat/Aftermath"),
+                                         {"memory.FriendDied", "memory.WitnessedDeath"} | ({"moodFactor." + B["memory"]["friendDiedMoodFactor"]} if B["memory"].get("friendDiedMoodFactor") else set()))], reads_gate={"fact.Death", "fact.DiedOfWounds", "fact.ScoutMissing", "label.friend", "label.best_friend"}, source="Characters/Memories, Combat/Aftermath"),
     dict(id="C:battle_after", name="전투 여파 (전투 담당)", kind="코드 규칙", cat="전투 여파", trigger="웨이브가 끝날 때", roles="전투에 나선 주민",
          gate=["전투 결과"], prob="전투가 정함 (전투 담당 몫)",
          branches=[br("함께 싸움", "끝까지 선 사람들", ["'함께 싸움' 사실, 서로 기억 '함께 싸움'"], {"fact.FoughtTogether", "memory.FoughtTogether"}),
@@ -1760,15 +1774,21 @@ def req_all(*dnfs):
     return list(dict.fromkeys(alts))
 
 
+def storylet_requirement(s):
+    """스토리렛 하나의 요구(DNF): 계기 사실(fact·facts 가운데 하나) × 배역 필터 × 조건."""
+    t = s["trigger"]
+    parts = [[frozenset({"fact." + f}) for f in trigger_facts(t)]] if t["type"] == "onFact" else []
+    parts += [requirement(r.get("filter")) for r in s.get("roles", [])]
+    parts += [requirement(c) for c in s.get("conditions", [])]
+    return req_all(*parts)
+
+
 def data_requirements():
     """게임 데이터 → 사건 ID별 요구(DNF)와 쿨다운·once·예약·담당 묶음. 손 목록 사건(코드 규칙 등)은 요구가 없다고 본다."""
     req, meta = {}, {}
     for s in STORYLETS:
         t = s["trigger"]
-        parts = [[frozenset({"fact." + t["fact"]})]] if t["type"] == "onFact" else []
-        parts += [requirement(r.get("filter")) for r in s.get("roles", [])]
-        parts += [requirement(c) for c in s.get("conditions", [])]
-        req[s["id"]] = req_all(*parts)
+        req[s["id"]] = storylet_requirement(s)
         meta[s["id"]] = dict(cooldown=s.get("cooldownDays") or 0, once=bool(s.get("once")) or t["type"] == "scheduled",
                              day=t.get("day") if t["type"] == "scheduled" else None,
                              group="캠페인" if s.get("tutorial") or s.get("category") == "campaign" else "생활",
@@ -1784,8 +1804,8 @@ def data_requirements():
         for src in m.get("sources", []):
             k = "fact." + src["fact"] if "fact" in src else "memory." + src["memory"]
             req[f"M:{mid}<{src.get('fact') or src.get('memory')}"] = [frozenset({k})]
-        for esc in m.get("escalate", []):
-            req[f"M:{mid}>{esc['becomes']}"] = [frozenset({"fact." + esc["fact"]})]
+        for esc in m.get("escalate", []):  # 같은 동기로 바뀌는 줄이 여럿이면 그 가운데 하나 (죽음의 세 갈래, 05 5.7)
+            req.setdefault(f"M:{mid}>{esc['becomes']}", []).append(frozenset({"fact." + esc["fact"]}))
         for r_ in (m.get("relief") or {}):
             req[f"M:{mid}:덜어짐<{r_}"] = [frozenset({"memory." + r_})]
     return req, meta
@@ -1798,7 +1818,7 @@ def tutorial_events():
         if not s.get("tutorial"):
             continue
         t = s["trigger"]
-        rg = {"fact." + t["fact"]} if t["type"] == "onFact" else {"day"}
+        rg = {"fact." + f for f in trigger_facts(t)} if t["type"] == "onFact" else {"day"}
         out.append(make_event(s["id"], s["id"], "스토리렛", "캠페인", t["type"], "", [], "",
                               [br("일어남", "판정 없음", [], {"fact." + s["id"]})], rg, set(), "storylets/" + s["_file"]))
     return out
@@ -2045,6 +2065,19 @@ def selftest():
           requirement("motive(self, 'grudge') > 0") == [frozenset({"motive.grudge"})] and requirement("motive(self, 'grudge') < 30") == [frozenset()])
     check("괄호 안 비교와 !(…)", requirement("(memory(self, 'X') || label(self, t) == 'friend') && !(memory(self, 'Y'))")
           == [frozenset({"memory.X"}), frozenset({"label.friend"})])
+
+    # 계기 사실 목록(trigger.facts, 05 5.7): fact·facts 가운데 하나만 만들어지면 일어날 수 있다.
+    evs = [E("maker", {"fact.Made"}), E("f", set(), reads={"fact.Made", "fact.Never"}), E("g", set(), reads={"fact.Never"}),
+           E("h", set(), reads={"fact.Never", "fact.Made"})]
+    req = {"f": storylet_requirement(dict(trigger=dict(type="onFact", facts=["Never", "Made"]), roles=[dict(name="a", filter="true")])),
+           "g": storylet_requirement(dict(trigger=dict(type="onFact", facts=["Never"]))),
+           "h": storylet_requirement(dict(trigger=dict(type="onFact", fact="Never", facts=["Made"])))}
+    meta = {i: dict(cooldown=1, once=False, day=None, group="생활") for i in ("maker", "f", "g", "h")}
+    ps, _ = loop_check(evs, req, meta, {})
+    bad = {p["target"] for p in ps if p["kind"] == "일어날 수 없는 사건"}
+    check("facts 가운데 하나가 만들어지면 일어날 수 있다 (f)", "f" not in bad)
+    check("facts가 하나도 만들어지지 않으면 일어날 수 없다 (g)", "g" in bad)
+    check("fact와 facts를 합쳐 본다 (h)", "h" not in bad)
 
     # 쿨다운 없는 고리: p ↔ q는 둘 다 쿨다운 0. r ↔ s는 s에 쿨다운이 있다. t는 자기 열쇠를 다시 요구한다(자기 고리).
     evs = [E("p", {"memory.P"}, reads={"memory.Q"}), E("q", {"memory.Q"}, reads={"memory.P"}),

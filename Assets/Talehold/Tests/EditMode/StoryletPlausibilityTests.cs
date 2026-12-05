@@ -170,6 +170,17 @@ namespace Talehold.Tests
             Assert.AreEqual("bad", v[0].StoryletId);
         }
 
+        [Test]
+        public void StoryletLint_OnFactTriggerFacts_ChecksEachName()
+        {
+            // trigger.facts의 이름 하나하나도 F1이 본다 (05 5.7, 17.4)
+            var s = Story("many", StoryletTriggers.OnFact, roles: ("a", "self == fact.actor && memory(self, 'Insulted')"));
+            s.Trigger.Facts.AddRange(new[] { "insult", "WaveDefended", "insullt" });
+            var v = Lint(s).Where(x => x.RuleId == StoryletLint.RuleFactName).ToList();
+            Assert.AreEqual(1, v.Count, "알려진 이름은 통과하고 틀린 이름 하나만 걸린다");
+            StringAssert.Contains("'insullt'", v[0].Message);
+        }
+
         // ---------- N1·N4 근거 항 ----------
 
         [Test]

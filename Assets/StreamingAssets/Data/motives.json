@@ -127,6 +127,14 @@
       {
         "fact": "Death",
         "becomes": "grief"
+      },
+      {
+        "fact": "DiedOfWounds",
+        "becomes": "grief"
+      },
+      {
+        "fact": "ScoutMissing",
+        "becomes": "grief"
       }
     ],
     "targetBias": 0.4,
@@ -149,6 +157,18 @@
     "sources": [
       {
         "fact": "Death",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 60
+      },
+      {
+        "fact": "DiedOfWounds",
+        "who": "friendsOfActor",
+        "subjectOf": "actor",
+        "intensity": 60
+      },
+      {
+        "fact": "ScoutMissing",
         "who": "friendsOfActor",
         "subjectOf": "actor",
         "intensity": 60
