@@ -252,7 +252,7 @@
     "cameraStartZoom": 6.5,
     "hair": ["3B2A20", "6B4423", "A0522D", "D9B26F", "1F1F2A", "8A8A8A", "B5462F", "E8D9A8"],
     "activityIcons": { "Working": "일|8C6B45|act_work", "Training": "훈|7C8A99|hud_wave", "Eating": "밥|C08B3E|hud_food", "Resting": "쉼|4F8C8C|act_rest", "Socializing": "♪|5B7DB1|act_note", "Sleeping": "Z|5B5B8C|act_sleep", "Vending": "판|B08A55|act_work", "Shopping": "장|C08B3E|hud_food" },
-    "interactionEmotes": { "chat": "♪|5B7DB1|talk_dots", "deep_talk": "…|7E62A8|talk_pair", "compliment": "★|D9A03C|feed_hero", "comfort": "♥|D95C7A|feed_relation", "reconcile": "♥|D95C7A|feed_relation", "passive_teach": "!|4F8C8C|talk_book", "argue": "!|D08A3C|talk_bolt", "insult": "!|C8463D|talk_anger", "brawl": "!|B6413A|talk_burst", "friction": "…|8C7A62|talk_bolt", "help": "♥|D95C7A|feed_relation", "outburst": "!|C8463D|talk_anger", "apologize": "♥|D95C7A|feed_relation" },
+    "interactionEmotes": { "chat": "♪|5B7DB1|talk_dots", "deep_talk": "…|7E62A8|talk_pair", "compliment": "★|D9A03C|feed_hero", "comfort": "♥|D95C7A|feed_relation", "reconcile": "♥|D95C7A|feed_relation", "passive_teach": "!|4F8C8C|talk_book", "argue": "!|D08A3C|talk_bolt", "insult": "!|C8463D|talk_anger", "brawl": "!|B6413A|talk_burst", "friction": "…|8C7A62|talk_bolt", "meal_talk": "♪|5B7DB1|talk_dots", "help": "♥|D95C7A|feed_relation", "outburst": "!|C8463D|talk_anger", "apologize": "♥|D95C7A|feed_relation" },
     "emoteSeconds": 2.5,
     "props": {
       "wallKinds": ["fence"],
@@ -331,7 +331,7 @@
     "stackWeight": 3,
     "edgeMargin": 0.15,
     "failColor": "B6413A",
-    "icons": { "chat": "talk_dots", "deep_talk": "talk_pair", "compliment": "feed_hero", "comfort": "feed_relation", "reconcile": "feed_relation", "passive_teach": "talk_book", "argue": "talk_bolt", "insult": "talk_anger", "brawl": "talk_burst", "friction": "talk_bolt", "help": "feed_relation", "outburst": "talk_anger", "apologize": "feed_relation" },
+    "icons": { "chat": "talk_dots", "deep_talk": "talk_pair", "compliment": "feed_hero", "comfort": "feed_relation", "reconcile": "feed_relation", "passive_teach": "talk_book", "argue": "talk_bolt", "insult": "talk_anger", "brawl": "talk_burst", "friction": "talk_bolt", "meal_talk": "talk_dots", "help": "feed_relation", "outburst": "talk_anger", "apologize": "feed_relation" },
     "facts": {
       "story.heart_to_heart": { "icon": "talk_dots", "tint": "7E62A8", "lineKey": "bubble.story.heart_to_heart" },
       "story.grudge_flare": { "icon": "talk_anger", "tint": "B6413A", "lineKey": "bubble.story.grudge_flare" },
@@ -404,7 +404,8 @@
     "companySocialMax": 4,
     "companyActivities": [ "Eating", "Resting", "Working" ],
     "companyLabels": [ "friend", "best_friend" ],
-    "companyDistance": 4
+    "companyDistance": 4,
+    "mealTalkInteraction": "meal_talk", "mealTalkChance": 0.6, "mealFrictionChance": 0.1, "mealActivities": [ "Eating" ]
   },
   "log": {
     "volatileDays": 7,

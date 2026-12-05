@@ -197,7 +197,7 @@
   "log.interaction.brawl.fail": "{0:와/과} {1:이/가} 주먹다짐 직전까지 갔다.",
   "log.interaction.passive_teach": "{0:이/가} 일하며 {1}에게 요령을 가르쳤다.",
   "log.interaction.passive_teach.fail": "{0:이/가} {1}에게 요령을 가르치려 했다.",
-  "log.interaction.friction": "{0:와/과} {1:이/가} 일하다 신경전을 벌였다.",
+  "log.interaction.friction": "{0:와/과} {1:이/가} 신경전을 벌였다.",
   "log.interaction.friction.fail": "{0:와/과} {1} 사이에 묘한 긴장이 흘렀다.",
   "log.interaction.reconcile": "{0:와/과} {1:이/가} 화해했다.",
   "log.interaction.reconcile.fail": "{0:이/가} {1}에게 화해를 청했지만 받아들여지지 않았다.",

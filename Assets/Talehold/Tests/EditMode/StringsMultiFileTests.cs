@@ -282,11 +282,11 @@ namespace Talehold.Tests
             var result = DataLoader.LoadAll(RealDataDir);
             Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors.Select(e => e.ToString())));
             Assert.AreNotEqual(GameData.FnvOffset, result.Data.ContentHash);
-            Assert.IsFalse(Directory.Exists(Path.Combine(RealDataDir, "strings", "ko")), "이 작업은 ko.json의 키를 옮기지 않는다");
+            // 새 문자열은 strings/ko/<묶음>.json에 둔다(2026-12-05, 예: strings/ko/social.json). ko.json의 키를 옮기지는 않는다.
             var sources = result.Data.StringSources["ko"];
             Assert.AreEqual(result.Data.Languages["ko"].Keys.Count(), sources.Count);
             var allowed = new[] { "strings/ko.json", OldGrowthDef.FileName, RegionalTerrainsDef.FileName };
-            Assert.IsTrue(sources.Values.All(s => allowed.Contains(s)), string.Join(", ", sources.Values.Distinct()));
+            Assert.IsTrue(sources.Values.All(s => allowed.Contains(s) || s.StartsWith("strings/ko/")), string.Join(", ", sources.Values.Distinct()));
         }
     }
 }
