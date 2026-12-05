@@ -124,6 +124,7 @@ python Tools/agent/unity.py build                  # Builds/Talehold/Talehold.ex
 python Tools/agent/unity.py build --out 폴더 [--dev]
 python Tools/agent/unity.py smoke                  # 그 실행 파일을 띄워 시작 화면과 새 판을 찍는다 (약 40초)
 python Tools/agent/unity.py smoke --exe 폴더/Talehold.exe --out 결과폴더
+python Tools/agent/unity.py smoke --size 1920x1080   # 발표 화면 크기로 찍는다
 ```
 
 - `build`는 빌드 설정에 켜 둔 장면을 그 순서로 담는다(0번이 `Main3D`). 결과 폴더의 `build-report.txt`에 결과·크기·장면·커밋이 남는다. `Builds/`는 git이 무시한다. `*_DoNotShip` 폴더는 제출물에 넣지 않는다.
@@ -131,6 +132,7 @@ python Tools/agent/unity.py smoke --exe 폴더/Talehold.exe --out 결과폴더
 - **`smoke`는 사용자의 저장을 지킨다.** 띄우기 전에 `Saves`·`profile.json`·`settings.json`·`chronicles`를 복사하고 이름을 바꿔 떼어 둔다(`*.before-smoke`). 끝나면 실행이 만든 것을 결과 폴더로 옮기고, 이름을 되돌리고, 해시로 견준다. 화면 크기 같은 레지스트리 값도 되돌린다. 그래서 게임은 처음 켠 컴퓨터와 같은 상태로 뜬다. `[되돌리지 못함]`이 나오면 아무것도 지우지 말고 사용자에게 알린다.
 - 빌드한 게임을 손으로 띄울 때는 이 보호가 없다(`Talehold.exe -main3dShot 폴더`도 그렇다). 5절처럼 세이브를 먼저 뺀다.
 - 게임이나 Unity 에디터(`Unity.exe`)가 떠 있으면 `smoke`는 돌지 않는다. 같은 저장 폴더를 쓰기 때문이다. 에디터에서 게임을 돌리는 중이 아닌 것을 확인했으면 `--editor-ok`를 붙인다. 창이 화면에 40초쯤 뜬다(1280×720). 사용자가 컴퓨터를 쓰는 중이면 먼저 알린다.
+- 그림 크기는 `--size 가로x세로`로 정한다(기본 `1280x720`). 발표 화면은 1920×1080이다. 글자 크기와 농도는 그 크기의 그림으로 판정한다(작은 그림에서는 보통 굵기 글자가 실제보다 옅게 찍힌다). 기본이 아닌 크기는 테두리 없는 창으로 뜬다(테두리 있는 창은 모니터의 작업 영역보다 커지지 못한다). 그림 크기가 `--size`와 다르면 실패다. `--fullscreen`과 함께 쓰지 않는다. 모니터보다 큰 크기는 쓰지 않는다.
 - 긴 캡처 묶음은 `--mode full`, 다른 묶음은 `--mode full --flag=-main3dShotWhy`처럼 넘긴다(묶음 목록은 `Main3DAutoShot.cs`). 긴 묶음은 23장 뒤로 다시 맞추지 않아서 그림이 빠질 수 있다.
 - 캡처로 본 것은 "켜진다, 그려진다"까지다. 조작, 소리, 오래 돌렸을 때는 사람이 본다.
 

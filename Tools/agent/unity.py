@@ -13,6 +13,7 @@
     python Tools/agent/unity.py summary 경로/결과.xml       # 이미 있는 결과 요약
     python Tools/agent/unity.py build                      # Windows 실행 파일 (Builds/Talehold/Talehold.exe)
     python Tools/agent/unity.py smoke                      # 그 실행 파일을 띄워 시작 화면과 새 판을 찍는다
+    python Tools/agent/unity.py smoke --size 1920x1080     # 발표 화면 크기로 찍는다
 
 결과는 기본으로 저장소 밖 임시 폴더에 둔다(--out으로 바꾼다).
 Unity 위치는 환경 변수 TALEHOLD_UNITY로 바꿀 수 있다.
@@ -45,11 +46,33 @@ SHOT_MODES = {
     "smoke": (["-main3dShotSmoke"], ["build_default.png", "smoke_village.png", "smoke_night.png"]),
     "full": ([], ["build_default.png", "build_night.png"]),
 }
+SMOKE_SIZE = "1280x720"  # 실행 확인 창의 기본 크기 (--size로 바꾼다)
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
 def fail(msg: str) -> "NoReturn":  # type: ignore[name-defined]
     print(f"[실행 못 함] {msg}", file=sys.stderr)
     sys.exit(2)
+
+
+def parse_size(text: str) -> tuple[int, int]:
+    """'1920x1080' 꼴을 (가로, 세로)로 읽는다."""
+    parts = text.strip().lower().split("x")
+    if len(parts) != 2 or not all(p.isdigit() and 3 <= len(p) <= 5 for p in parts):
+        fail(f"--size는 가로x세로로 적는다 (예: 1920x1080): {text}")
+    return int(parts[0]), int(parts[1])
+
+
+def png_size(path: str) -> "tuple[int, int] | None":
+    """PNG 머리에서 (가로, 세로)를 읽는다. 읽지 못하면 None."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(24)
+    except OSError:
+        return None
+    if len(head) < 24 or head[:8] != PNG_MAGIC or head[12:16] != b"IHDR":
+        return None
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
 
 
 def editor_version() -> str:
@@ -344,6 +367,9 @@ def cmd_smoke(args: argparse.Namespace) -> int:
     """
     if os.name != "nt":
         fail("smoke는 Windows에서만 돈다")
+    if args.fullscreen and args.size != SMOKE_SIZE:
+        fail("--size와 --fullscreen은 함께 쓰지 않는다")
+    want_size = None if args.fullscreen else parse_size(args.size)
     exe = os.path.abspath(args.exe) if args.exe else os.path.join(ROOT, "Builds", "Talehold", "Talehold.exe")
     if not os.path.isfile(exe):
         fail(f"실행 파일이 없다: {exe}\n  → 먼저 python Tools/agent/unity.py build")
@@ -380,7 +406,12 @@ def cmd_smoke(args: argparse.Namespace) -> int:
     print(f"사용자 상태: 파일 {len(before)}개를 복사해 두었다 → {backup}", flush=True)
 
     modes = ["front", "smoke"] if args.mode == "both" else [args.mode]
-    screen = [] if args.fullscreen else ["-screen-fullscreen", "0", "-screen-width", "1280", "-screen-height", "720"]
+    screen: list[str] = []
+    if want_size:
+        screen = ["-screen-fullscreen", "0", "-screen-width", str(want_size[0]), "-screen-height", str(want_size[1])]
+        if args.size != SMOKE_SIZE:
+            # 테두리 있는 창은 모니터의 작업 영역보다 커질 수 없어 그림이 작게 찍힌다. 테두리 없는 창으로 띄운다.
+            screen.append("-popupwindow")
     runs: list[tuple[str, int | None, float, str]] = []
     set_aside: list[str] = []
     launch_error = ""
@@ -447,8 +478,17 @@ def cmd_smoke(args: argparse.Namespace) -> int:
         if code != 0 or errors or missing:
             ok = False
     print(f"그림 {len(pngs)}장 · {shots}")
+    wrong_size: list[str] = []
     for n in pngs:
-        print(f"  {n} ({os.path.getsize(os.path.join(shots, n)) // 1024}KB)")
+        path = os.path.join(shots, n)
+        size = png_size(path)
+        label = f"{size[0]}x{size[1]}" if size else "크기 모름"
+        print(f"  {n} ({label}, {os.path.getsize(path) // 1024}KB)")
+        if want_size and size != want_size:
+            wrong_size.append(n)
+    if wrong_size:
+        print(f"    크기가 {want_size[0]}x{want_size[1]}이 아닌 그림: {', '.join(wrong_size)}")
+        ok = False
     if os.path.isdir(leftovers):
         print(f"실행이 만든 저장·프로필: {leftovers}")
     if restored:
@@ -498,6 +538,8 @@ def main() -> int:
     k.add_argument("--mode", choices=["both", "front", "smoke", "full"], default="both",
                    help="both = 시작 화면 + 새 판 짧게 (기본) · front · smoke · full = 긴 묶음")
     k.add_argument("--flag", action="append", default=[], help="게임에 더 넘길 인자 (예: --mode full --flag=-main3dShotWhy)")
+    k.add_argument("--size", default=SMOKE_SIZE,
+                   help=f"창 크기 가로x세로 (기본 {SMOKE_SIZE}). 기본이 아니면 테두리 없는 창으로 띄우고, 그림 크기가 다르면 실패다")
     k.add_argument("--fullscreen", action="store_true", help="창 크기를 주지 않는다 (처음 켠 컴퓨터처럼 전체 화면)")
     k.add_argument("--timeout", type=int, default=240, help="한 번 띄울 때 기다리는 초 (기본 240)")
     k.add_argument("--editor-ok", action="store_true", help="Unity 에디터가 떠 있어도 돌린다 (플레이 중이 아닐 때만)")
