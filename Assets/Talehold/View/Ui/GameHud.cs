@@ -33,6 +33,7 @@ namespace Talehold.View.Ui
         Events.DecisionPanel _decisions;
         Jobs.JobBoardPanel _jobs;
         Fortress.FacilityBoardPanel _facilities;
+        Lord.LordStripPanel _lord;
 
         Canvas _canvas;
         float _nextRefresh;
@@ -91,8 +92,10 @@ namespace Talehold.View.Ui
         public System.Func<CharacterId, bool> IsFollowing;
 
         public void Build(SimRunner runner, CharacterMarkers markers, Camera camera, Feed.FeedPanel feed, PortraitPanel portraits,
-            Info.InfoPanel info, Events.DecisionPanel decisions, Jobs.JobBoardPanel jobs, Fortress.FacilityBoardPanel facilities = null)
+            Info.InfoPanel info, Events.DecisionPanel decisions, Jobs.JobBoardPanel jobs, Fortress.FacilityBoardPanel facilities = null,
+            Lord.LordStripPanel lord = null)
         {
+            _lord = lord;
             _runner = runner;
             _data = runner.Data;
             _markers = markers;
@@ -129,6 +132,7 @@ namespace Talehold.View.Ui
             BuildFeed(root);
             if (Estate) BuildFaces(root); else BuildResidents(root); // 장원 1층: 주민 표 대신 얼굴 열(07 7.3 Main3D 1층)
             BuildCommands(root);
+            _lord?.MountStrip(root); // 성주의 하루 띠: 아래 가운데, 관리 창보다 먼저(아래에) 그린다 (07 7.17)
             if (Estate) { BuildEstateCard(root); BuildFacilityCard(root); } else BuildCard(root); // 장원 2층: 오른쪽 아래 선택 카드(07 7.3 Main3D 2층)
             if (Estate) BuildResourceCard(root); else BuildSceneryPanel(root); // 장원 2층: 자원도 같은 틀의 카드(07 7.3)
             BuildTime(root);
@@ -136,6 +140,7 @@ namespace Talehold.View.Ui
             if (Estate) { BuildAlerts(root); AttachTopBarTips(); BuildFoodPanel(root); BuildGuide(root); } // 식량 판(07 7.3 Main3D, 3층), 부관·식량 쪽지(07 7.13)
             _info?.Mount(root); // 정보창도 HUD 판 (07 7.8 W6 UI 3차)
             _jobs?.Mount(root); // 직무 보드도 HUD 판 (07 7.5 W6 UI 3차)
+            _lord?.MountPicker(root); // 식탁 손님 고르기판 (07 7.17)
             _facilities?.Mount(root); // 시설 보드 (16.11 단계 9a)
             _decisions?.Mount(root); // 결정 창·알림함도 HUD 판 (07 7.6 W6 UI 3차), 다른 패널 위에
             HudTooltip.Create(root); // 툴팁은 맨 위
@@ -203,6 +208,7 @@ namespace Talehold.View.Ui
             RefreshToast(world);
             _info?.Draw();
             _jobs?.Refresh();
+            _lord?.Refresh();
             _facilities?.Refresh();
             _decisions?.Refresh();
         }
