@@ -56,6 +56,21 @@ namespace Talehold.Tests
             Assert.IsTrue(entry.Causes.Any(c => w.Log.Get(c.Entry)?.SubType == kind), kind);
 
         [Test]
+        public void OutsideWorkOf_TerrainWorker_IsTerrainWorkButNotOutsideDecision()
+        {
+            // 12.10 상황 문장: 지형 작업의 일꾼은 결정 밖의 일 갈래 TerrainWork. 상호작용 묶임으로 이미 빠지므로 OutsideDecision은 그대로 거짓
+            var w = New("coast");
+            Assert.IsTrue(w.Characters.Present().All(c => Talehold.Sim.AI.DecisionSystem.OutsideWorkOf(w, c) == Talehold.Sim.AI.OutsideWork.None), "일을 맡기기 전");
+            Order(w, TerrainJob.BuildDock);
+            var worker = w.Characters.Get(w.TerrainWork.Worker.Value);
+            long busy = worker.BusyUntilTick;
+            Assert.AreEqual(Talehold.Sim.AI.OutsideWork.TerrainWork, Talehold.Sim.AI.DecisionSystem.OutsideWorkOf(w, worker));
+            Assert.IsFalse(Talehold.Sim.AI.DecisionSystem.OutsideDecision(w, worker));
+            Assert.IsNull(Talehold.Sim.Social.InteractionSystem.BoundPartner(w, worker, out _), "상호작용이 아닌 묶임은 상대가 없다");
+            Assert.AreEqual(busy, worker.BusyUntilTick, "읽기 질의는 상태를 바꾸지 않는다");
+        }
+
+        [Test]
         public void CoastMaterialsWalkToLandingAndOnlyWindAtReturnDelaysTheVoyage()
         {
             var calm = New("coast");

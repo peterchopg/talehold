@@ -15,12 +15,14 @@ namespace Talehold.View.Info
         None,
         /// <summary>전투 결정. 문장 없이 요인 줄을 그대로 보인다 (11 Q92).</summary>
         Battle,
-        /// <summary>기록이 지금 행동의 것이 아니다. 중립 문장 한 줄.</summary>
+        /// <summary>기록이 지금 행동의 것이 아니고 맞는 상황도 없다. 중립 문장 한 줄.</summary>
         Unknown,
         /// <summary>본문 + 덧붙임.</summary>
         Main,
         /// <summary>태업 틀.</summary>
         Shirk,
+        /// <summary>기록이 지금 행동의 것이 아니다. 지금 놓인 상황 한 문장 (12.10 상황 문장). 요인 줄이 없다.</summary>
+        Situation,
     }
 
     /// <summary>문장을 만드는 데 필요한 것만 모은다. Sim 객체 없이 시험할 수 있다.</summary>
@@ -44,6 +46,16 @@ namespace Talehold.View.Info
         public string TargetName;
         /// <summary>{1}: 지금 행동의 장소 이름.</summary>
         public string PlaceName;
+        /// <summary>상호작용에 묶였으면 그 상대 이름 (InteractionSystem.BoundPartner). 아니면 null.</summary>
+        public string PartnerName;
+        /// <summary>묶은 상호작용 사실에서 이 주민이 말을 건 쪽인가.</summary>
+        public bool PartnerSpoke;
+        /// <summary>결정 밖의 일 갈래 (DecisionSystem.OutsideWorkOf).</summary>
+        public OutsideWork Outside;
+        /// <summary>지금 행동이 장면 행동(범주 scene, 17.13)인가.</summary>
+        public bool Scene;
+        /// <summary>장면을 세운 스토리렛의 이름(why.story.{id}). 키가 없으면 null.</summary>
+        public string StoryName;
         /// <summary>요인의 상대 이름(동기 요인의 대상 등). null을 돌려주면 대상 이름을 쓴다.</summary>
         public Func<ScoreFactor, string> SubjectName;
         /// <summary>대비책에 쓰는 요인 라벨. null이면 LabelKey 문구.</summary>
@@ -72,6 +84,13 @@ namespace Talehold.View.Info
         public string Main;
         public string Also;
         public string Text;
+        /// <summary>상황 문장의 갈래(문구 키 why.situation.{갈래}의 끝). 상황 문장이 아니면 null.</summary>
+        public string Situation;
+        /// <summary>
+        /// 첫 문장: 본문(또는 상황·중립 문장) 하나. 덧붙임·망설임은 들지 않는다. 혼자 잘라 써도 뜻이 선다 (12.10).
+        /// HUD 주민 카드(07 7.3)가 쓴다. 문장이 없으면 null.
+        /// </summary>
+        public string First => Main;
         /// <summary>문장에 쓴 요인 (쓴 차례).</summary>
         public readonly List<ScoreFactor> Used = new List<ScoreFactor>();
     }
@@ -102,10 +121,25 @@ namespace Talehold.View.Info
                 string place = LifeActionSystem.PlaceOf(world, action.Def.Exec, c, data);
                 ctx.PlaceName = place != null && s.Has("why.place." + place) ? s.Get("why.place." + place)
                     : place != null && s.Has("place." + place) ? s.Get("place." + place) : s.Get("why.place.none");
+                // 장면 행동 (17.13): 행동의 결정 사실이 그 스토리렛 사실이다. 이름 키가 있으면 쓴다 (12.10 상황 문장)
+                if (action.Def.Category == ActionCategories.Scene)
+                {
+                    ctx.Scene = true;
+                    var story = action.DecisionFact.IsValid ? world.Log.Get(action.DecisionFact) : null;
+                    string nameKey = story?.SubType == null ? null : "why.story." + story.SubType;
+                    ctx.StoryName = nameKey != null && s.Has(nameKey) ? s.Get(nameKey) : null;
+                }
             }
             // 상호작용에 묶인 동안: 말을 건 쪽(행동이 상호작용)은 그 결정의 이유가 맞고, 말을 받은 쪽은 아니다.
             bool talking = c.BusyUntilTick > world.Clock.Tick && action?.Def.Exec?.Kind != ExecKinds.Interact;
+            ctx.Outside = DecisionSystem.OutsideWorkOf(world, c);
             ctx.Bound = talking || DecisionSystem.OutsideDecision(world, c);
+            var partner = Talehold.Sim.Social.InteractionSystem.BoundPartner(world, c, out bool spoke);
+            if (partner.HasValue)
+            {
+                ctx.PartnerName = world.Characters.Get(partner.Value)?.Name;
+                ctx.PartnerSpoke = spoke;
+            }
             ctx.SubjectName = f => f.Kind == FactorKind.Motive && int.TryParse(f.Source, out int id)
                 ? world.Characters.Get(new CharacterId(id))?.Name : null;
             ctx.Label = f => ResidentInfo.FactorLabel(data, f);
@@ -117,9 +151,11 @@ namespace Talehold.View.Info
             var r = new WhyResult();
             var t = ctx.Trace;
             if (t != null && ctx.BattleDecision) { r.Kind = WhyKind.Battle; return r; }
-            if (ctx.ActionId == null) { r.Kind = WhyKind.None; return r; }
+            // 하는 일이 없어도 묶인 상호작용·결정 밖의 일은 상황 문장으로 쓴다
+            if (ctx.ActionId == null && ctx.PartnerName == null && ctx.Outside == OutsideWork.None) { r.Kind = WhyKind.None; return r; }
             if (!Matches(ctx))
             {
+                if (Situation(ctx, s, r)) return r;
                 r.Kind = WhyKind.Unknown;
                 r.Main = r.Text = s.Get("why.frame.unknown");
                 return r;
@@ -183,6 +219,38 @@ namespace Talehold.View.Info
             }
             if (r.Also == null) r.Also = Torn(t, s, n);
             return Done(r);
+        }
+
+        /// <summary>요인 줄([자세히]·툴팁)을 붙이는 문장인가: 지금 행동의 결정 기록으로 만든 문장(본문·태업)과 전투 결정.</summary>
+        public static bool HasDetail(WhyResult r) => r != null && (r.Kind == WhyKind.Main || r.Kind == WhyKind.Shirk || r.Kind == WhyKind.Battle);
+
+        /// <summary>
+        /// 상황 문장 (12.10 상황 표): 묶인 상호작용(받은 쪽·건 쪽) → 결정 밖의 일 갈래 → 장면 행동. 맞는 것이 없으면 false.
+        /// 갈래는 Sim이 주는 값이고 문구는 why.situation.{갈래}를 이어 찾는다. 행동·스토리렛·상호작용 ID로 가르지 않는다.
+        /// </summary>
+        static bool Situation(WhyContext ctx, Strings s, WhyResult r)
+        {
+            string branch = null, text = null;
+            if (ctx.PartnerName != null)
+            {
+                branch = ctx.PartnerSpoke ? "Talking" : "Listening";
+                text = s.Get("why.situation." + branch, ctx.PartnerName);
+            }
+            else if (ctx.Outside != OutsideWork.None)
+            {
+                branch = ctx.Outside.ToString();
+                text = s.Get("why.situation." + branch);
+            }
+            else if (ctx.Scene && ctx.ActionId != null)
+            {
+                branch = ctx.StoryName != null ? "scene" : "scene.bare";
+                text = s.Get("why.situation." + branch, ctx.StoryName ?? "", Act(ctx, s));
+            }
+            if (text == null) return false;
+            r.Kind = WhyKind.Situation;
+            r.Situation = branch;
+            r.Main = r.Text = text;
+            return true;
         }
 
         static WhyResult Done(WhyResult r)

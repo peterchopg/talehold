@@ -526,6 +526,37 @@ namespace Talehold.Sim.Social
                 if (NeedIds.All[i] == need) c.Needs[i] = Math.Max(0f, Math.Min(Character.NeedMax, c.Needs[i] + delta));
         }
 
+        /// <summary>
+        /// 상호작용 묶임의 상대 (읽기용, 12.10 상황 문장). c가 지금 묶여 있으면 c가 든 가장 최근 상호작용 사실을 보고,
+        /// 그 상대도 같은 시각까지 묶여 있으면 상대를 돌려준다. speaker: c가 사실의 첫째 행위자(말을 건 쪽)인가.
+        /// 묶여 있지 않거나 맞는 사실이 없으면(지형 작업처럼 상호작용이 아닌 묶임) null. 상태는 읽기만 한다.
+        /// </summary>
+        public static CharacterId? BoundPartner(World world, Character c, out bool speaker)
+        {
+            speaker = false;
+            if (c == null || c.BusyUntilTick <= world.Clock.Tick) return null;
+            // 두 목록 모두 ID 오름차순이라 뒤에서 처음 만나는 c의 상호작용 사실이 그 목록의 가장 최근 것이다
+            var a = LatestInteraction(world.Log.Volatile, c.Id, world.Clock.Tick);
+            var b = LatestInteraction(world.Log.Permanent, c.Id, world.Clock.Tick);
+            var e = a == null ? b : b == null ? a : a.Id.Value > b.Id.Value ? a : b;
+            if (e == null) return null;
+            var other = e.Actors[0] == c.Id ? e.Actors[1] : e.Actors[0];
+            if (world.Characters.Get(other)?.BusyUntilTick != c.BusyUntilTick) return null;
+            speaker = e.Actors[0] == c.Id;
+            return other;
+        }
+
+        static LogEntry LatestInteraction(IReadOnlyList<LogEntry> list, CharacterId id, long now)
+        {
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                var e = list[i];
+                if (e.Type != LogType.Interaction || e.Tick > now || e.Actors.Count < 2) continue;
+                if (e.Actors[0] == id || e.Actors[1] == id) return e;
+            }
+            return null;
+        }
+
         /// <summary>상호작용 동안 묶는다: 걷기를 멈추고 Socializing. 진행 중이던 행동은 끝내고, 풀리면 다시 고른다.</summary>
         static void Bind(World world, Character c, long until)
         {

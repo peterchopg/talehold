@@ -18,8 +18,10 @@ namespace Talehold.View.Info
     {
         public enum Tab { Overview, Relations, Life }
 
-        /// <summary>Why: 행동 이유 문장(Detail = 툴팁 요인 줄), WhyToggle: 그 아래 접힌 [자세히] (12.10, 07 7.8).</summary>
-        public enum LineKind { Section, Text, Reason, Bar, LifeRow, Cause, AllToggle, Wallet, Stat, Skill, State, Warning, Why, WhyToggle }
+        /// <summary>
+        /// Why: 행동 이유 문장(Detail = 툴팁 요인 줄), WhyToggle: 그 아래 접힌 [자세히], WhyTitle: 전투 결정 요인 줄 위의 작은 제목(누를 수 없다) (12.10, 07 7.8).
+        /// </summary>
+        public enum LineKind { Section, Text, Reason, Bar, LifeRow, Cause, AllToggle, Wallet, Stat, Skill, State, Warning, Why, WhyToggle, WhyTitle }
         public enum CardKind { None, Status, Stat, Skill }
 
         /// <summary>본문 한 줄 (씬 없이 시험한다).</summary>
@@ -173,6 +175,26 @@ namespace Talehold.View.Info
             {
                 case Tab.Overview:
                     Add(LineKind.Section, info.Action);
+                    var sentence = info.Why;
+                    if (sentence != null && sentence.Kind == WhyKind.Battle)
+                    {
+                        // 전투 결정은 문장 없이 지금 줄 아래에 작은 제목과 요인 줄을 펼쳐 둔다 (11 Q92, 07 7.8)
+                        if (info.ActionWhy.Count > 0)
+                        {
+                            Add(LineKind.WhyTitle, s.Get("info.detail.action_why"));
+                            foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
+                        }
+                    }
+                    else if (sentence != null && sentence.Kind != WhyKind.None)
+                    {
+                        // 지금 줄 바로 아래 이유 문장 + 접힌 [자세히] (12.10, 07 7.8). 문장 줄의 툴팁은 요인 줄
+                        lines.Add(new Line { Kind = LineKind.Why, Text = sentence.Text, Detail = info.ActionWhyTip });
+                        if (info.ActionWhy.Count > 0)
+                        {
+                            lines.Add(new Line { Kind = LineKind.WhyToggle, Text = s.Get(whyOpen ? "why.detail.open" : "why.detail.closed"), Open = whyOpen });
+                            if (whyOpen) foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
+                        }
+                    }
                     if (info.Injury != null) Add(LineKind.Warning, info.Injury); // 부상 상태 (07, 04 단계 9b)
                     lines.Add(new Line { Kind = LineKind.Wallet, Text = info.Wallet, Number = info.Silver, Detail = info.Arrears ?? s.Get("info.detail.no_arrears"), Bad = info.Arrears != null });
 
@@ -197,27 +219,6 @@ namespace Talehold.View.Info
                             Value = max > 0 ? level * 100f / max : 0f, Card = CardKind.Skill });
                     }
 
-                    var sentence = info.Why;
-                    if (sentence != null && sentence.Kind == WhyKind.Battle)
-                    {
-                        // 전투 결정은 문장 없이 요인 줄을 펼쳐 둔다 (11 Q92)
-                        if (info.ActionWhy.Count > 0)
-                        {
-                            Add(LineKind.Section, s.Get("info.detail.action_why"));
-                            foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
-                        }
-                    }
-                    else if (sentence != null && sentence.Kind != WhyKind.None)
-                    {
-                        // 이유 문장 + 접힌 [자세히] (12.10, 07 7.8). 문장 줄의 툴팁은 요인 줄
-                        Add(LineKind.Section, s.Get("info.detail.action_why"));
-                        lines.Add(new Line { Kind = LineKind.Why, Text = sentence.Text, Detail = info.ActionWhyTip });
-                        if (info.ActionWhy.Count > 0)
-                        {
-                            lines.Add(new Line { Kind = LineKind.WhyToggle, Text = s.Get(whyOpen ? "why.detail.open" : "why.detail.closed"), Open = whyOpen });
-                            if (whyOpen) foreach (var l in info.ActionWhy) Add(LineKind.Reason, l);
-                        }
-                    }
                     if (info.Concerns.Count > 0) // 마음에 걸리는 것 (07 7.8): 동기·직무 불만, 강도 막대 + 왜
                     {
                         Add(LineKind.Section, s.Get("info.concerns"));
@@ -504,6 +505,9 @@ namespace Talehold.View.Info
                     if (tip != null) HudTip.On(t, () => tip);
                     break;
                 }
+                case LineKind.WhyTitle:
+                    TextRow("Why Title", line.Text, 15, UiTheme.InkMuted, ReasonIndent, FontStyle.Bold);
+                    break;
                 case LineKind.WhyToggle:
                 {
                     var t = TextRow("Why Detail", line.Text, 15, UiTheme.InkMuted, ReasonIndent, FontStyle.Bold);

@@ -18,11 +18,14 @@ namespace Talehold.View.Ui
     /// </summary>
     public sealed partial class GameHud
     {
-        const float CardW = 400f, CardTop = 66f, CardH = 436f;
+        // WhyH: 지금 칸 아래 이유 한 줄(두 줄까지)의 자리. 문장이 없어도 자리를 잡아 아래 칸이 오르내리지 않는다 (07 7.3)
+        const float CardW = 400f, CardTop = 66f, WhyH = 40f, CardH = 436f + WhyH;
 
         RectTransform _eCard, _eConcern, _eRelRow;
         Image _ePortrait, _eNowIcon;
-        Text _eName, _eSub, _eNow, _eWork, _eConcernText, _eFoot, _eFollowLabel;
+        Text _eName, _eSub, _eNow, _eWork, _eWhy, _eConcernText, _eFoot, _eFollowLabel;
+        readonly ResidentCard.WhyCache _eWhyCache = new ResidentCard.WhyCache();
+        string _eWhyRaw; // 지금 _eWhy에 넣은 원문 (참조로 견준다: 캐시는 열쇠가 같으면 같은 문자열을 준다)
         readonly List<(Text label, RectTransform fill, Image img)> _eBars = new List<(Text, RectTransform, Image)>();
         readonly List<(RectTransform root, Image ring, Image face, Text label)> _eRels = new List<(RectTransform, Image, Image, Text)>();
         readonly List<CharacterId> _eRelIds = new List<CharacterId>();
@@ -65,11 +68,16 @@ namespace Talehold.View.Ui
             _eWork.rectTransform.Fill(46, 2, 10, 19);
             HudTip.On(now, WorkTip);
 
+            // 이유 한 줄 (07 7.3, 12.10 첫 문장): 카드 본문과 같은 크기, 두 줄까지 감싸고 넘치면 말줄임
+            _eWhy = UiKit.Text(inner, "Why", 14, UiTheme.Ink, TextAnchor.UpperLeft);
+            _eWhy.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 106), new Vector2(CardW - 44, WhyH - 4));
+            _eWhy.supportRichText = false;
+
             string[] names = { s.Get("hud.card.mood"), s.Get("hud.card.stress"), s.Get("hud.card.loyalty") };
             for (int i = 0; i < 3; i++)
             {
                 int index = i;
-                var row = UiKit.Rect("Bar " + i, inner).Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 112 - i * 26), new Vector2(CardW - 40, 22));
+                var row = UiKit.Rect("Bar " + i, inner).Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - WhyH - 112 - i * 26), new Vector2(CardW - 40, 22));
                 var title = UiKit.Text(row, "Title", 14, UiTheme.InkMuted);
                 title.rectTransform.Place(new Vector2(0, 0.5f), Vector2.zero, new Vector2(74, 22));
                 title.text = names[i];
@@ -82,7 +90,7 @@ namespace Talehold.View.Ui
             }
 
             _eConcern = UiKit.Image(inner, "Concern", UiTheme.PanelPlain, new Color(UiTheme.Bad.r, UiTheme.Bad.g, UiTheme.Bad.b, 0.12f)).rectTransform;
-            _eConcern.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 196), new Vector2(CardW - 36, 40));
+            _eConcern.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - WhyH - 196), new Vector2(CardW - 36, 40));
             UiKit.Image(_eConcern, "Stripe", UiTheme.Bar, UiTheme.Bad).rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(4, 40));
             _eConcernText = UiKit.Text(_eConcern, "Text", 14, UiTheme.Ink);
             _eConcernText.rectTransform.Fill(12, 2, 62, 2);
@@ -91,7 +99,7 @@ namespace Talehold.View.Ui
             why.text = s.Get("hud.card.why");
 
             _eRelRow = UiKit.Rect("Relations", inner);
-            _eRelRow.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - 246), new Vector2(CardW - 40, 36));
+            _eRelRow.Place(new Vector2(0.5f, 1), new Vector2(0, -CardTop - WhyH - 246), new Vector2(CardW - 40, 36));
             for (int i = 0; i < 2; i++)
             {
                 int index = i;
@@ -161,6 +169,14 @@ namespace Talehold.View.Ui
             _eWork.gameObject.SetActive(work.Line != null);
             _eWork.text = work.Line;
 
+            // 이유 한 줄: 열쇠가 바뀔 때만 문장을 새로 만들고, 원문이 바뀔 때만 말줄임을 다시 한다
+            string why = _eWhyCache.Get(world, _data, c);
+            if (!ReferenceEquals(why, _eWhyRaw))
+            {
+                _eWhyRaw = why;
+                _eWhy.text = why == null ? "" : FitLines(_eWhy, why);
+            }
+
             SetCardBar(0, (card.Mood + 100f) / 200f, card.MoodLabel, card.Mood >= 0 ? UiTheme.Good : UiTheme.Bad);
             int st = Bands.Of(hud.StressBands, card.Stress);
             SetCardBar(1, card.Stress / 100f, s.Get("hud.stress." + st), st >= 2 ? UiTheme.Bad : UiTheme.IconMood);
@@ -181,7 +197,7 @@ namespace Talehold.View.Ui
             _eConcern.gameObject.SetActive(hasConcern);
             if (hasConcern) _eConcernText.text = concern;
             float shift = hasConcern ? 0 : 50;
-            _eRelRow.anchoredPosition = new Vector2(0, -CardTop - 246 + shift);
+            _eRelRow.anchoredPosition = new Vector2(0, -CardTop - WhyH - 246 + shift);
 
             _eRelIds.Clear();
             var present = world.Characters.Present().ToList();
@@ -214,6 +230,22 @@ namespace Talehold.View.Ui
             _eFoot.text = s.Get("hud.card.wallet", c.Wallet.Balance.ToString()) + "  ·  " + (low != null ? s.Get("hud.card.need_low", low) : s.Get("hud.card.needs_ok"));
 
             _eCard.sizeDelta = new Vector2(CardW, CardH - shift);
+        }
+
+        /// <summary>글 칸에 다 들어가면 그대로, 넘치면 들어가는 데까지 자르고 말줄임(…)을 붙인다. 원문이 바뀔 때만 부른다.</summary>
+        static string FitLines(Text t, string s)
+        {
+            var settings = t.GetGenerationSettings(t.rectTransform.rect.size);
+            var gen = t.cachedTextGeneratorForLayout;
+            gen.Populate(s, settings);
+            if (gen.characterCountVisible >= s.Length) return s;
+            for (int n = gen.characterCountVisible - 1; n > 0; n--)
+            {
+                string cut = s.Substring(0, n).TrimEnd() + Bubbles.BubbleLayout.Ellipsis;
+                gen.Populate(cut, settings);
+                if (gen.characterCountVisible >= cut.Length) return cut;
+            }
+            return Bubbles.BubbleLayout.Ellipsis;
         }
 
         void SetCardBar(int i, float ratio, string label, Color color)

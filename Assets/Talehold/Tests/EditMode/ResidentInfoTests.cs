@@ -110,6 +110,7 @@ namespace Talehold.Tests
             var seen = new HashSet<string>();
             var kinds = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
             var unknownWhy = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+            var situations = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
             int sentences = 0;
             void Count(SortedDictionary<string, int> table, string key) { table.TryGetValue(key, out int n); table[key] = n + 1; }
             // 중립 문장이 나온 갈래 (WhySentence.Matches의 차례대로)
@@ -134,6 +135,7 @@ namespace Talehold.Tests
                 var info = ResidentInfo.Build(world, _data, c.Id);
                 var why = info.Why;
                 Count(kinds, why.Kind.ToString());
+                if (why.Kind == WhyKind.Situation) Count(situations, why.Situation);
                 string cause = why.Kind == WhyKind.Unknown ? UnknownCause(world, c) : null;
                 if (cause != null) Count(unknownWhy, cause);
                 if (why.Text == null) return;
@@ -157,6 +159,7 @@ namespace Talehold.Tests
                   .Append("\t2위=").Append(t?.RunnerUp == null ? "-" : t.RunnerUp.ActionId + " 차 " + (t.Chosen.Score - t.RunnerUp.Score).ToString("0.0", inv))
                   .Append("\t직무 후보=").Append(t?.BestCompliant == null ? "-" : t.BestCompliant.ActionId + " [" + F(t.BestCompliant.Factors) + "]")
                   .Append(cause == null ? "" : "\t중립 갈래=" + cause + " (기록 행동 " + (t?.Chosen.ActionId ?? "-") + ")")
+                  .Append(why.Situation == null ? "" : "\t상황 갈래=" + why.Situation)
                   .Append('\n');
             }
 
@@ -207,6 +210,8 @@ namespace Talehold.Tests
             string Table(SortedDictionary<string, int> table) => string.Join(" · ", table.Select(kv => kv.Key + " " + kv.Value));
             int seenAll = kinds.Values.Sum();
             kinds.TryGetValue(nameof(WhyKind.Unknown), out int unknownCount);
+            kinds.TryGetValue(nameof(WhyKind.Situation), out int situationCount);
+            string Pct(int n) => seenAll > 0 ? (100.0 * n / seenAll).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "0";
             // 표본에 나오지 않은 생활·붕괴 행동: 문구 키만으로 이은 합성 문장을 끝에 붙인다 (문구 검토용)
             var shown = new HashSet<string>(perAction.Keys.Select(k => k.Contains(":") ? k.Substring(k.IndexOf(':') + 1) : k));
             var missing = _data.Actions.Where(a => (a.Category == Talehold.Data.ActionCategories.Life || a.Category == Talehold.Data.ActionCategories.Breakdown)
@@ -236,10 +241,11 @@ namespace Talehold.Tests
                          .Append("\t쓴 요인=").Append(label ?? "").Append("\t대상={0}=브론, 장소={1}=").Append(place).Append('\n');
                 }
             }
-            var head = "# 이유 문장 표본 (12.10). 열: 표본\t날·시각\t주민\t지금 행동\t문장 종류\t가는 중/하는 중\t문장\t쓴 요인\t모든 요인\t2위 행동과 차\t직무 후보(태업)\t중립 갈래\n"
+            var head = "# 이유 문장 표본 (12.10). 열: 표본\t날·시각\t주민\t지금 행동\t문장 종류\t가는 중/하는 중\t문장\t쓴 요인\t모든 요인\t2위 행동과 차\t직무 후보(태업)\t중립 갈래\t상황 갈래\n"
                        + "# 같은 행동·같은 문장은 한 번, 행동(종류)마다 10줄까지. 본 문장 " + sentences + "개.\n"
                        + "# 문장 종류별 수(본 주민·시각 전부 " + seenAll + "번): " + Table(kinds) + "\n"
-                       + "# 중립 문장(Unknown) " + unknownCount + "번 = " + (seenAll > 0 ? (100.0 * unknownCount / seenAll).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "0") + "%. 갈래: " + Table(unknownWhy) + "\n"
+                       + "# 중립 문장(Unknown) " + unknownCount + "번 = " + Pct(unknownCount) + "%. 갈래: " + Table(unknownWhy) + "\n"
+                       + "# 상황 문장(Situation) " + situationCount + "번 = " + Pct(situationCount) + "%. 갈래: " + Table(situations) + "\n"
                        + "# 표본에 나오지 않은 행동(" + missing.Count + "개, 끝에 합성 문장): " + string.Join(" ", missing.Select(a => a.Id)) + "\n";
             File.WriteAllText(dump, head + sb + synth, new System.Text.UTF8Encoding(false));
         }
@@ -258,9 +264,9 @@ namespace Talehold.Tests
             var none = new HashSet<int>();
             var closed = InfoPanel.Lines(info, InfoPanel.Tab.Overview, false, none, _data.Strings);
             int at = closed.FindIndex(l => l.Kind == InfoPanel.LineKind.Why);
-            Assert.Greater(at, 0, "문장 줄");
+            Assert.AreEqual(1, at, "문장 줄은 지금 줄 바로 아래 (07 7.8 2차)");
             Assert.AreEqual(InfoPanel.LineKind.Section, closed[at - 1].Kind);
-            Assert.AreEqual(_data.Strings.Get("info.detail.action_why"), closed[at - 1].Text, "제목 바로 아래 문장");
+            Assert.AreEqual(info.Action, closed[at - 1].Text, "지금 줄 바로 아래 문장");
             Assert.AreEqual(info.Why.Text, closed[at].Text);
             StringAssert.DoesNotContain("‹", closed[at].Text);
             Assert.AreEqual(string.Join("\n", info.ActionWhy), closed[at].Detail, "문장 줄 툴팁 = 요인 줄");
@@ -279,15 +285,103 @@ namespace Talehold.Tests
             CollectionAssert.AreEqual(info.ActionWhy, detail.Select(l => l.Text).ToList());
             Assert.AreNotEqual(InfoPanel.Signature(InfoPanel.Tab.Overview, closed), InfoPanel.Signature(InfoPanel.Tab.Overview, open), "펼치면 다시 짓는다");
 
-            // 기록이 지금 행동의 것이 아니면 중립 문장만, [자세히]도 요인 줄도 없다 (12.10 기록 확인)
-            var u = _world.Characters.All.Select(x => ResidentInfo.Build(_world, _data, x.Id)).FirstOrDefault(i => i.Why.Kind == WhyKind.Unknown);
-            if (u != null)
+            // 기록이 지금 행동의 것이 아니면 상황·중립 문장만, [자세히]도 요인 줄도 없다 (12.10 기록 확인)
+            foreach (var u in _world.Characters.All.Select(x => ResidentInfo.Build(_world, _data, x.Id)).Where(i => i.Why.Kind == WhyKind.Unknown || i.Why.Kind == WhyKind.Situation))
             {
                 var lines = InfoPanel.Lines(u, InfoPanel.Tab.Overview, false, none, _data.Strings, whyOpen: true);
-                Assert.AreEqual(_data.Strings.Get("why.frame.unknown"), lines.Single(l => l.Kind == InfoPanel.LineKind.Why).Text);
+                Assert.AreEqual(u.Why.Text, lines.Single(l => l.Kind == InfoPanel.LineKind.Why).Text);
+                if (u.Why.Kind == WhyKind.Unknown) Assert.AreEqual(_data.Strings.Get("why.frame.unknown"), u.Why.Text);
                 Assert.IsFalse(lines.Any(l => l.Kind == InfoPanel.LineKind.WhyToggle));
                 Assert.AreEqual(0, u.ActionWhy.Count);
             }
+        }
+
+        [Test]
+        public void ResidentInfo_WhyLine_FollowsNowLine()
+        {
+            // 07 7.8 2차: 지금 → 이유 문장 → [자세히](펼치면 요인 줄) → 부상 경고 → 지갑. 아래쪽 "현재 행동의 이유" 구획은 없다
+            var world = NewRun.Create(_data, 2UL, "first_winter", RunPhase.Life);
+            for (int i = 0; i < 2 * SimClock.MinutesPerDay; i++) world.Tick();
+            var c = world.Characters.All.OrderBy(x => x.Id.Value).FirstOrDefault(x => WhySentence.HasDetail(ResidentInfo.Build(world, _data, x.Id).Why) && ResidentInfo.Build(world, _data, x.Id).Why.Kind != WhyKind.Battle);
+            Assume.That(c, Is.Not.Null, "지금 행동의 기록이 있는 주민이 없다");
+            Talehold.Sim.Combat.Aftermath.Injure(world, _data, c, Talehold.Sim.Characters.InjuryLevel.Light);
+            var info = ResidentInfo.Build(world, _data, c.Id);
+            Assume.That(WhySentence.HasDetail(info.Why), "다친 뒤에도 같은 기록");
+            var none = new HashSet<int>();
+            foreach (bool open in new[] { false, true })
+            {
+                var lines = InfoPanel.Lines(info, InfoPanel.Tab.Overview, false, none, _data.Strings, open);
+                var kinds = lines.Take(3).Select(l => l.Kind).ToList();
+                CollectionAssert.AreEqual(new[] { InfoPanel.LineKind.Section, InfoPanel.LineKind.Why, InfoPanel.LineKind.WhyToggle }, kinds);
+                Assert.AreEqual(info.Action, lines[0].Text);
+                int detail = open ? info.ActionWhy.Count : 0;
+                Assert.IsTrue(lines.Skip(3).Take(detail).All(l => l.Kind == InfoPanel.LineKind.Reason), "펼친 요인 줄은 그 자리에");
+                Assert.AreEqual(InfoPanel.LineKind.Warning, lines[3 + detail].Kind, "그다음 부상 경고");
+                Assert.AreEqual(info.Injury, lines[3 + detail].Text);
+                Assert.AreEqual(InfoPanel.LineKind.Wallet, lines[4 + detail].Kind, "그다음 지갑");
+                Assert.IsFalse(lines.Any(l => l.Text == _data.Strings.Get("info.detail.action_why")), "아래쪽 구획 제목은 없다");
+            }
+        }
+
+        [Test]
+        public void InfoPanel_WhyLine_OrderWithInlineInfo()
+        {
+            // 07 7.8 2차 차례를 실제 데이터 없이 본다: 지금 → 이유 문장 → [자세히](펼치면 요인 줄) → 부상 경고 → 지갑
+            var info = new ResidentInfo();
+            void Set(string name, object value) => typeof(ResidentInfo).GetProperty(name).SetValue(info, value);
+            Set(nameof(ResidentInfo.Action), "지금: 식사");
+            Set(nameof(ResidentInfo.Why), new WhyResult { Kind = WhyKind.Main, Main = "배가 고파서 밥을 먹는다.", Text = "배가 고파서 밥을 먹는다." });
+            Set(nameof(ResidentInfo.ActionWhyTip), "배고픔 +12\n피로 −6");
+            Set(nameof(ResidentInfo.Injury), "가벼운 부상");
+            Set(nameof(ResidentInfo.Wallet), "지갑");
+            info.ActionWhy.Add("배고픔 +12");
+            info.ActionWhy.Add("피로 −6");
+            var s = new Talehold.Data.Text.Strings(new Dictionary<string, string>
+            {
+                ["why.detail.closed"] = "▶ 자세히", ["why.detail.open"] = "▼ 자세히", ["info.detail.action_why"] = "현재 행동의 이유",
+            });
+            var none = new HashSet<int>();
+            foreach (bool open in new[] { false, true })
+            {
+                var lines = InfoPanel.Lines(info, InfoPanel.Tab.Overview, false, none, s, open);
+                var expect = new List<InfoPanel.LineKind> { InfoPanel.LineKind.Section, InfoPanel.LineKind.Why, InfoPanel.LineKind.WhyToggle };
+                if (open) expect.AddRange(Enumerable.Repeat(InfoPanel.LineKind.Reason, info.ActionWhy.Count));
+                expect.Add(InfoPanel.LineKind.Warning);
+                expect.Add(InfoPanel.LineKind.Wallet);
+                CollectionAssert.AreEqual(expect, lines.Take(expect.Count).Select(l => l.Kind).ToList(), open ? "펼침" : "접힘");
+                Assert.AreEqual("지금: 식사", lines[0].Text);
+                Assert.AreEqual(info.Why.Text, lines[1].Text);
+                Assert.AreEqual(info.ActionWhyTip, lines[1].Detail, "문장 줄 툴팁 = 요인 줄");
+                Assert.AreEqual(open ? "▼ 자세히" : "▶ 자세히", lines[2].Text);
+                Assert.IsFalse(lines.Any(l => l.Text == "현재 행동의 이유"), "아래쪽 구획 제목은 없다");
+            }
+        }
+
+        [Test]
+        public void ResidentInfo_BattleDecision_FactorsUnderNowLine()
+        {
+            // 11 Q92: 전투 결정은 문장 없이, 지금 줄 아래에 작은 제목(누를 수 없음)과 요인 줄을 펼쳐 둔다
+            var world = NewRun.Create(_data, 7UL, "first_winter", RunPhase.Life);
+            var c = world.Characters.All.OrderBy(x => x.Id.Value).First();
+            var battle = _data.Actions.First(a => a.Category == Talehold.Data.ActionCategories.Battle);
+            var factors = new[]
+            {
+                new Talehold.Sim.AI.ScoreFactor(Talehold.Sim.AI.FactorKind.Consideration, "input.self.need.hunger", 12f, "hunger"),
+                new Talehold.Sim.AI.ScoreFactor(Talehold.Sim.AI.FactorKind.Consideration, "input.self.fatigue", -6f, "fatigue"),
+            };
+            if (c.Traces == null) c.Traces = new Talehold.Sim.AI.DecisionTraceBuffer(4);
+            c.Traces.Add(new Talehold.Sim.AI.DecisionTrace(world.Clock.Tick, c.Id, new Talehold.Sim.AI.ActionScore(battle.Id, null, 40f, factors), null));
+            var info = ResidentInfo.Build(world, _data, c.Id);
+            Assert.AreEqual(WhyKind.Battle, info.Why.Kind);
+            Assert.Greater(info.ActionWhy.Count, 0);
+            var lines = InfoPanel.Lines(info, InfoPanel.Tab.Overview, false, new HashSet<int>(), _data.Strings);
+            Assert.AreEqual(InfoPanel.LineKind.Section, lines[0].Kind);
+            Assert.AreEqual(info.Action, lines[0].Text);
+            Assert.AreEqual(InfoPanel.LineKind.WhyTitle, lines[1].Kind, "작은 제목");
+            Assert.AreEqual(_data.Strings.Get("info.detail.action_why"), lines[1].Text);
+            CollectionAssert.AreEqual(info.ActionWhy, lines.Skip(2).Take(info.ActionWhy.Count).Select(l => l.Text).ToList(), "요인 줄은 접지 않고 바로 아래");
+            Assert.IsTrue(lines.Skip(2).Take(info.ActionWhy.Count).All(l => l.Kind == InfoPanel.LineKind.Reason));
+            Assert.IsFalse(lines.Any(l => l.Kind == InfoPanel.LineKind.Why || l.Kind == InfoPanel.LineKind.WhyToggle), "문장도 [자세히]도 없다");
         }
 
         [Test]

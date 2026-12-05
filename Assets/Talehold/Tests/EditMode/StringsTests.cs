@@ -152,6 +152,27 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void WhyStrings_SituationKeys_PresentAndMatchSim()
+        {
+            // 12.10 상황 표: 코드가 만드는 why.situation.* 키가 모두 있고(검증기 필수 키), 결정 밖의 일 갈래 이름과 어긋나지 않는다
+            var required = Validator.WhyRequiredKeys(_data).ToList();
+            foreach (var key in Validator.WhySituationKeys)
+            {
+                CollectionAssert.Contains(required, key, "검증기 필수 키");
+                Assert.IsTrue(_data.Strings.Has(key), key);
+                StringAssert.DoesNotContain("‹", _data.Strings.Get(key, "브론", "잔을 든다"), key);
+            }
+            var outside = System.Enum.GetNames(typeof(Talehold.Sim.AI.OutsideWork)).Where(n => n != nameof(Talehold.Sim.AI.OutsideWork.None)).Select(n => "why.situation." + n);
+            CollectionAssert.IsSubsetOf(outside.ToList(), Validator.WhySituationKeys.ToList(), "OutsideWork 갈래마다 문구 키");
+            Assert.AreEqual("브론의 말을 듣고 있다.", _data.Strings.Get("why.situation.Listening", "브론"));
+            Assert.AreEqual("이안과 이야기를 나누고 있다.", _data.Strings.Get("why.situation.Talking", "이안"), "조사 (07 7.12)");
+            Assert.AreEqual("까닭은 아직 알 수 없다.", _data.Strings.Get("why.frame.unknown"));
+            // 장면 행동 서술(필수는 아니다)도 빠진 키 없이 이어진다
+            foreach (var a in _data.Actions.Where(x => x.Category == ActionCategories.Scene))
+                StringAssert.DoesNotContain("‹", _data.Strings.Get("why.situation.scene.bare", "", _data.Strings.Get("why.act." + a.Id + ".do", "브론", "광장")), a.Id);
+        }
+
+        [Test]
         public void WhySentence_WanderRunnerUp_NoTornClause()
         {
             // 12.10 망설임: 어슬렁거리기는 기본 행동이라 .want를 두지 않는다. 2위로 와도 망설임 문장이 붙지 않는다.
