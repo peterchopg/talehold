@@ -111,6 +111,9 @@ namespace Talehold.Tests
 
         static string MealTalk => _data.Balance.Passive.MealTalkInteraction;
 
+        /// <summary>마찰 경계(passive.frictionAffinityAtMost). 사이가 나쁜 쌍의 호감은 이 값에서 끌어와 정한다.</summary>
+        static float FrictionBorder => _data.Balance.Passive.FrictionAffinityAtMost;
+
         /// <summary>확률을 잠시 바꿔 본다 (공유 데이터는 끝나면 되돌린다).</summary>
         static void WithChances(float talk, float friction, Action body)
         {
@@ -247,7 +250,7 @@ namespace Talehold.Tests
             {
                 var s = Make(2, tables: 1);
                 var (a, b) = (s.People[0], s.People[1]);
-                s.World.Relations.Get(b.Id, a.Id).Affinity.SetInitial(-30f);
+                s.World.Relations.Get(b.Id, a.Id).Affinity.SetInitial(FrictionBorder - 20f);
                 Sit(s, a, TableA[0]);
                 Sit(s, b, TableA[1]);
                 var friction = Facts(s.World, InteractionIds.Friction).Single();
@@ -302,7 +305,7 @@ namespace Talehold.Tests
             {
                 var s = Make(4, seed, tables: 1);
                 var p = s.People;
-                s.World.Relations.Get(p[3].Id, p[0].Id).Affinity.SetInitial(-40f);
+                s.World.Relations.Get(p[3].Id, p[0].Id).Affinity.SetInitial(FrictionBorder - 30f);
                 Sit(s, p[0], TableA[0]);
                 Sit(s, p[1], TableA[1]);
                 Sit(s, p[2], TableA[2]);
@@ -313,6 +316,8 @@ namespace Talehold.Tests
             WithChances(0.5f, 0.5f, () =>
             {
                 var first = Run(11UL);
+                Assert.IsTrue(first.Any(x => x.Contains(":" + MealTalk + ":") || x.Contains(":" + InteractionIds.Friction + ":")),
+                    "판정이 실제로 이야기나 마찰을 낸다 (빈 목록끼리 같은 것이 아니다)");
                 CollectionAssert.AreEqual(first, Run(11UL), "같은 시드 → 같은 사실");
             });
         }

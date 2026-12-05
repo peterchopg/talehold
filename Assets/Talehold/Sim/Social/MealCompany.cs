@@ -88,27 +88,21 @@ namespace Talehold.Sim.Social
             long last = world.Interactions.LastTick(a.Id, b.Id, _talk.Id);
             if (last != long.MinValue && world.Clock.Tick - last < (long)(_talk.CooldownHours * SimClock.MinutesPerHour)) talk = 0f;
 
-            float friction = 0f;
-            var self = FrictionStarter(world, a, b);
-            if (self != null)
-            {
-                var other = self == a ? b : a;
-                float grudge = self.Motives.Find("grudge", other.Id)?.Intensity ?? 0f;
-                friction = _b.MealFrictionChance * (1f + _b.FrictionGrudgeWeight * grudge / Math.Max(1f, _data.Balance.Motives.MaxIntensity));
-            }
+            var (lo, hi) = Ordered(a, b);
+            float friction = PassiveInteractionSystem.Friction(world, _data, lo, hi, _b.MealFrictionChance).chance;
             float sum = talk + friction;
             if (sum > 1f) { talk /= sum; friction /= sum; }
             return (talk, friction);
         }
 
-        /// <summary>상대 호감이 frictionAffinityAtMost 이하인 쪽(ID가 작은 쪽 먼저). 없으면 null.</summary>
+        /// <summary>상대 호감이 frictionAffinityAtMost 이하인 쪽(ID가 작은 쪽 먼저). 없으면 null. 일터 마찰과 같은 판정이다.</summary>
         Character FrictionStarter(World world, Character a, Character b)
         {
-            var (lo, hi) = a.Id.Value < b.Id.Value ? (a, b) : (b, a);
-            if (Affinity(world, lo, hi) <= _b.FrictionAffinityAtMost) return lo;
-            if (Affinity(world, hi, lo) <= _b.FrictionAffinityAtMost) return hi;
-            return null;
+            var (lo, hi) = Ordered(a, b);
+            return PassiveInteractionSystem.Friction(world, _data, lo, hi, 0f).self;
         }
+
+        static (Character lo, Character hi) Ordered(Character a, Character b) => a.Id.Value < b.Id.Value ? (a, b) : (b, a);
 
         /// <summary>그 장소 시설의 가장 최근 시설 사실(지음·강화·옮김·수요 성장)이 기록에 남아 있으면 그 ID. 없으면 null.</summary>
         public static EntryId? FacilityFact(World world, string place)
