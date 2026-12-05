@@ -112,6 +112,47 @@ namespace Talehold.Data
                 foreach (var v in th.Stress) yield return "log.threshold.Stress" + v.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
                 foreach (var v in th.LoyaltyBelow) yield return "log.threshold.LoyaltyBelow" + v.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
             }
+            foreach (var key in WhyRequiredKeys(data)) yield return key;
+        }
+
+        /// <summary>
+        /// 코드가 만드는 생활 요인 라벨 가운데 이유 문장(12.10)에 양(+)으로 나오는 것.
+        /// 명령 압력·관성·직무 불만(04 4.9), 밭 점수(13.5.1), 나르기 점수(20.4). 늘 음수인 거리 요인은 뺀다.
+        /// </summary>
+        public static readonly IReadOnlyList<string> WhyCodeLabels = new[]
+        {
+            "ai.order", "ai.momentum",
+            "grievance.misfit", "grievance.uprooted", "grievance.overwork",
+            "farm.cause.preparation", "farm.cause.fallow", "farm.cause.quick", "farm.cause.yield", "farm.cause.dry",
+            "farm.cause.needFood", "farm.cause.ready", "farm.cause.preference",
+            "haul.cause.pile", "haul.cause.needFood", "haul.cause.farmer", "haul.cause.carrying", "haul.cause.site", "haul.cause.builder",
+        };
+
+        /// <summary>
+        /// 이유 문장의 필수 키 (12.10, 12.13 단계 9): 생활·붕괴 범주 행동의 why.act.{id}.go·.do와
+        /// 그 행동들에 붙는 생활 요인의 .pro. 장면·전투 행동은 필수가 아니다(11 Q92).
+        /// </summary>
+        public static IEnumerable<string> WhyRequiredKeys(GameData data)
+        {
+            var life = data.Actions.Where(a => (a.Category == ActionCategories.Life || a.Category == ActionCategories.Breakdown) && a.Exec != null).ToList();
+            var lifeIds = new HashSet<string>(life.Select(a => a.Id));
+            var labels = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var a in life)
+            {
+                yield return "why.act." + a.Id + ".go";
+                yield return "why.act." + a.Id + ".do";
+                if (a.Considerations != null) foreach (var c in a.Considerations) labels.Add("input." + c.Input);
+                foreach (var kv in a.RelationBonus) if (kv.Value != 0f) labels.Add("relation." + kv.Key);
+                foreach (var kv in a.MemoryBonus) if (kv.Value > 0f) labels.Add("memory." + kv.Key);
+                foreach (var kv in a.ValueBonus) if (kv.Value != 0f) labels.Add("value." + kv.Key);
+            }
+            foreach (var t in data.Traits)
+                if (t.ActionMultipliers.Any(kv => lifeIds.Contains(kv.Key) && kv.Value > 1f)) labels.Add("trait." + t.Id);
+            foreach (var l in WhyCodeLabels) labels.Add(l);
+            foreach (var l in labels) yield return "why." + l + ".pro";
+            // 동기: .pro가 없으면 reasonKey를 쓴다 (12.10)
+            foreach (var m in data.Motives.Where(m => m.ActionBonus.Any(kv => lifeIds.Contains(kv.Key) && kv.Value > 0f)))
+                yield return string.IsNullOrEmpty(m.ReasonKey) ? "why.motive." + m.Id + ".pro" : m.ReasonKey;
         }
 
         // ---------- 스토리렛 (05 5.7) ----------
@@ -1769,6 +1810,10 @@ namespace Talehold.Data
                 errors.Add(new DataError(source, "ai의 momentum·noiseAmplitude·nearTieMargin은 0 이상, reevaluateMinutes·traceBufferSize는 양수여야 합니다"));
             else if (ai.SkillInputMax <= 0f || ai.InterestInputs == null || ai.InterestInputs.Length != 3 || ai.InterestInputs.Any(v => v < 0f || v > 1f))
                 errors.Add(new DataError(source, "ai.skillInputMax는 양수, interestInputs는 0~1 값 3개(없음·흥미·열정)여야 합니다"));
+
+            var info = balance.Info; // 이유 문장 (12.10)
+            if (info != null && (info.WhyMin < 0f || info.ConcedeMin < 0f || info.WhyAlsoRatio <= 0f || info.WhyAlsoRatio > 1f || info.WhyStrong <= 0f))
+                errors.Add(new DataError(source, "info: whyMin·concedeMin은 0 이상, whyAlsoRatio는 0 초과 1 이하, whyStrong은 양수여야 합니다"));
 
             var rel = balance.Relations;
             if (rel == null || rel.DecayPerDay < 0f || rel.DecayStartDays < 0f || rel.ExitMargin < 0f || rel.StartingTemplatePairs < 0)
