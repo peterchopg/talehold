@@ -138,6 +138,26 @@
    "reason": "승리의 잔: mood, moodFactor.(사건), relation.trust"
   },
   {
+   "kind": "수치만 바꾸는 사건",
+   "target": "dinner_first_call",
+   "reason": "뒤늦게 불린 날: loyalty, mood, moodFactor.(사건), stress · 사다리(불리지 않는다 → 뒤늦게 불린 날)의 끝 단이라 수치만 남긴다(24.5, 2026-12-06 단계 2b)"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "dinner_friend_remembered",
+   "reason": "먼저 간 친구의 이야기: mood, moodFactor.(사건), relation.affinity, relation.trust, stress · 슬픔 사다리(빈자리 곁 → 먼저 간 친구)의 끝 단이라 수치만 남긴다(24.5, 2026-12-06 단계 2b)"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "dinner_war_comrades",
+   "reason": "함께 싸운 사람들: mood, moodFactor.(사건), relation.respect, relation.trust · 가벼운 신호라 수치만 남긴다(24.5, 2026-12-06 단계 2b)"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "dinner_abstainer_unease",
+   "reason": "잔을 비켜 앉은 사람: mood, moodFactor.(사건), need.social · 가벼운 신호라 수치만 남긴다(24.5, 2026-12-06 단계 2b)"
+  },
+  {
    "kind": "막다른 열쇠",
    "target": "fact.Backstory",
    "reason": "만드는 사건: 시작 사연"
@@ -194,11 +214,6 @@
   },
   {
    "kind": "막다른 열쇠",
-   "target": "fact.WageArrearsStarted",
-   "reason": "만드는 사건: 급여·체불"
-  },
-  {
-   "kind": "막다른 열쇠",
    "target": "fact.WorkedTogetherTrust",
    "reason": "만드는 사건: 함께 일하며 믿게 됨"
   },
@@ -216,16 +231,6 @@
    "kind": "막다른 열쇠",
    "target": "memory.WishDenied",
    "reason": "만드는 사건: 영웅 탄생"
-  },
-  {
-   "kind": "뒤가 없는 사건",
-   "target": "dinner_overlooked",
-   "reason": "나는 불리지 않는다: 남기는 열쇠(memory.Overlooked)를 읽는 사건이 없다 · 단계 2b의 '뒤늦게 불린 날'(dinner_first_call, 24.5 #5)이 이 기억을 읽는다. 그때 이 줄을 지운다 (2026-12-05, 단계 2a)"
-  },
-  {
-   "kind": "막다른 열쇠",
-   "target": "memory.Overlooked",
-   "reason": "만드는 사건: 나는 불리지 않는다 · 단계 2b의 '뒤늦게 불린 날'(dinner_first_call, 24.5 #5)이 이 기억을 읽는다. 그때 이 줄을 지운다 (2026-12-05, 단계 2a)"
   }
  ]
 }

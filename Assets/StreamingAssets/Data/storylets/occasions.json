@@ -54,5 +54,147 @@
     "cooldownScope": "perRole:speaker",
     "effects": [ "relation(listener, speaker).affinity -= 8", "addMemory(listener, 'Insulted', speaker)", "listener.mood -= 6 (1d)", "speaker.stress -= 5", "listener.stress += 4" ],
     "log": { "importance": 3 }
+  },
+  {
+    "id": "dinner_first_call",
+    "category": "personal",
+    "trigger": { "type": "onOccasion", "occasion": "dinner" },
+    "roles": [
+      { "name": "guest", "filter": "memory(self, 'Overlooked')", "priority": "self.recognition" }
+    ],
+    "weight": 5,
+    "cooldownDays": 5,
+    "cooldownScope": "perRole:guest",
+    "effects": [ "guest.mood += 8 (2d)", "guest.loyalty += 3", "guest.stress -= 4" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "dinner_shop_talk",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner" },
+    "roles": [
+      { "name": "master", "filter": "self.job != 'none' && self.skill.job >= 2", "priority": "self.skill.job" },
+      { "name": "apprentice", "filter": "self.job == master.job && hoursWorkedNear(master, self) >= 8 && self.skill.job.interest == 'none'", "priority": "relation(self, master).respect" }
+    ],
+    "weight": 2,
+    "cooldownDays": 5,
+    "cooldownScope": "perRole:apprentice",
+    "effects": [ "apprentice.skill.job.interest = 'interest'", "addMemory(apprentice, 'LearnedFrom', master)", "relation(apprentice, master).respect += 4", "relation(master, apprentice).affinity += 3", "apprentice.mood += 3 (1d)" ],
+    "log": { "importance": 2 }
+  },
+  {
+    "id": "dinner_third_bridge",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner" },
+    "roles": [
+      { "name": "mediator" },
+      { "name": "left", "filter": "relation(mediator, self).affinity >= 30 && relation(self, mediator).affinity >= 30" },
+      { "name": "right", "filter": "relation(mediator, self).affinity >= 30 && relation(self, mediator).affinity >= 30 && (label(left, self) == 'awkward' || label(left, self) == 'hostile' || label(self, left) == 'awkward' || label(self, left) == 'hostile')" }
+    ],
+    "conditions": [ "occasion.size >= 3" ],
+    "weight": 4,
+    "cooldownDays": 2,
+    "cooldownScope": "global",
+    "effects": [ "relation(left, right).affinity += 6", "relation(right, left).affinity += 6", "relation(left, mediator).trust += 3", "relation(right, mediator).trust += 3", "addMemory(left, 'Comforted', mediator)", "addMemory(right, 'Comforted', mediator)", "mediator.stress += 3" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "dinner_empty_chair",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner" },
+    "roles": [
+      { "name": "mourner", "filter": "motive(self, 'grief') >= 20", "priority": "motive(self, 'grief')" },
+      { "name": "companion", "filter": "relation(mourner, self).affinity >= 0 && !memory(mourner, 'Comforted', self)", "priority": "relation(mourner, self).affinity" }
+    ],
+    "weight": 4,
+    "cooldownDays": 1,
+    "cooldownScope": "perRole:mourner",
+    "effects": [ "addMemory(mourner, 'Comforted', companion)", "mourner.stress -= 4", "relation(mourner, companion).trust += 4", "relation(companion, mourner).affinity += 2", "mourner.mood += 4 (2d)" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "dinner_friend_remembered",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner" },
+    "roles": [
+      { "name": "mourner", "filter": "motive(self, 'grief') >= 10" },
+      { "name": "companion", "filter": "memory(mourner, 'Comforted', self) && relation(mourner, self).affinity >= 10", "priority": "relation(mourner, self).trust" }
+    ],
+    "weight": 4,
+    "cooldownDays": 2,
+    "cooldownScope": "perRole:mourner",
+    "effects": [ "relation(mourner, companion).affinity += 7", "relation(mourner, companion).trust += 5", "relation(companion, mourner).affinity += 5", "relation(companion, mourner).trust += 3", "mourner.stress -= 3", "mourner.mood += 5 (2d)", "companion.mood += 3 (2d)" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "dinner_hurt_guest",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner" },
+    "roles": [
+      { "name": "hurt", "filter": "self.injured" },
+      { "name": "worrier", "filter": "motive(self, 'worry', hurt) >= 30", "priority": "motive(self, 'worry', hurt)" }
+    ],
+    "weight": 3,
+    "cooldownDays": 2,
+    "cooldownScope": "perRole:hurt",
+    "effects": [ "addMemory(hurt, 'Comforted', worrier)", "relation(hurt, worrier).trust += 5", "relation(worrier, hurt).affinity += 3", "hurt.stress -= 5", "worrier.stress -= 3", "hurt.mood += 4 (2d)" ],
+    "log": { "importance": 2 }
+  },
+  {
+    "id": "dinner_unpaid_bowl",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner" },
+    "roles": [
+      { "name": "owed", "filter": "self.arrears > 0", "priority": "self.arrears" },
+      { "name": "witness", "filter": "relation(owed, self).affinity >= 0", "priority": "relation(owed, self).affinity" }
+    ],
+    "conditions": [ "daysSince('WageArrearsStarted') <= 10" ],
+    "weight": 3,
+    "cooldownDays": 3,
+    "cooldownScope": "perRole:owed",
+    "effects": [ "owed.loyalty -= 3", "owed.mood -= 4 (1d)", "addMemory(owed, 'Comforted', witness)", "relation(owed, witness).trust += 3" ],
+    "log": { "importance": 3 }
+  },
+  {
+    "id": "dinner_war_comrades",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner" },
+    "roles": [
+      { "name": "first", "filter": "memory(self, 'FoughtTogether')" },
+      { "name": "second", "filter": "memory(first, 'FoughtTogether', self) && relation(first, self).affinity >= -10 && relation(first, self).trust < 40" }
+    ],
+    "conditions": [ "daysSince('WaveDefended') <= 3" ],
+    "weight": 2,
+    "cooldownDays": 5,
+    "cooldownScope": "perRole:first",
+    "effects": [ "relation(first, second).trust += 4", "relation(second, first).trust += 4", "relation(first, second).respect += 3", "relation(second, first).respect += 3", "first.mood += 4 (1d)", "second.mood += 4 (1d)" ],
+    "log": { "importance": 2 }
+  },
+  {
+    "id": "dinner_kept_cup",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner", "option": "drink" },
+    "roles": [
+      { "name": "abstainer", "filter": "has(self, 'teetotaler')" },
+      { "name": "friend", "filter": "label(self, abstainer) == 'friend' || label(self, abstainer) == 'best_friend'", "priority": "relation(self, abstainer).trust" }
+    ],
+    "weight": 3,
+    "cooldownDays": 4,
+    "cooldownScope": "perRole:abstainer",
+    "effects": [ "addMemory(abstainer, 'GiftReceived', friend)", "relation(abstainer, friend).trust += 3", "abstainer.mood += 4 (1d)" ],
+    "log": { "importance": 2 }
+  },
+  {
+    "id": "dinner_abstainer_unease",
+    "category": "relationship",
+    "trigger": { "type": "onOccasion", "occasion": "dinner", "option": "drink" },
+    "roles": [
+      { "name": "abstainer", "filter": "has(self, 'teetotaler')" }
+    ],
+    "weight": 2,
+    "cooldownDays": 4,
+    "cooldownScope": "perRole:abstainer",
+    "effects": [ "abstainer.mood -= 5 (1d)", "abstainer.need.social -= 5" ],
+    "log": { "importance": 2 }
   }
 ]

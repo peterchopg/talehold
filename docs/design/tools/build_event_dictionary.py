@@ -115,7 +115,9 @@ ROLE = {"self": "나", "target": "상대", "host": "주인", "guest": "손님", 
         "listener": "들어주는 사람", "accuser": "따지는 사람", "accused": "지목된 사람", "worker": "일꾼",
         "worrier": "걱정하는 사람", "giver": "건네는 사람", "receiver": "받는 사람", "insulter": "모욕한 사람",
         "victim": "모욕당한 사람", "brawler": "싸운 사람", "ally": "동료", "speaker": "말하는 사람",
-        "overlooked": "불리지 않은 사람", "aggrieved": "앙금 가진 쪽", "first": "먼저", "second": "상대"}
+        "overlooked": "불리지 않은 사람", "aggrieved": "앙금 가진 쪽", "first": "먼저", "second": "상대",
+        "apprentice": "배우는 사람", "mediator": "중재자", "left": "한쪽", "right": "다른 쪽", "companion": "곁에 앉은 사람",
+        "hurt": "다친 사람", "owed": "품삯이 밀린 사람", "witness": "곁에 앉은 사람", "abstainer": "술을 멀리하는 사람", "friend": "친구"}
 COUNT = {"talkable": "말 걸 수 있는 사람 수", "needsHelp": f"{B['ai']['targets']['helpRadius']}칸 안 도움이 필요한 사람 수",
          "patients": "치료받을 사람 수", "healers": "나 말고 치료할 수 있는 사람 수",
          "residentsNear": "가까이에 있는 사람 수", "enemiesInReach": "닿는 적 수",
@@ -698,7 +700,11 @@ ST_NAME = {"prewave_dread": "전날 밤의 불안", "victory_toast": "승리의 
            "found_calling": "천직 발견", "pantry_worry": "곳간 걱정", "quiet_kindness": "조용한 친절",
            "insult_brooding": "모욕 곱씹음", "brawl_punishment": "주먹다짐 처벌", "rest_request": "휴식 요청",
            "dinner_overlooked": "나는 불리지 않는다", "dinner_overturned_table": "엎어진 식탁",
-           "dinner_drink_peace": "술김의 화해", "dinner_drink_sharp_words": "술 오른 말"}
+           "dinner_drink_peace": "술김의 화해", "dinner_drink_sharp_words": "술 오른 말",
+           "dinner_first_call": "뒤늦게 불린 날", "dinner_shop_talk": "일터 이야기", "dinner_third_bridge": "셋째의 중재",
+           "dinner_empty_chair": "빈자리 곁에 앉은 사람", "dinner_friend_remembered": "먼저 간 친구의 이야기",
+           "dinner_hurt_guest": "다친 이의 접시", "dinner_unpaid_bowl": "밀린 품삯과 따뜻한 밥", "dinner_war_comrades": "함께 싸운 사람들",
+           "dinner_kept_cup": "물로 바꿔 준 잔", "dinner_abstainer_unease": "잔을 비켜 앉은 사람"}
 STY = B["storyteller"]
 EFF_RULES = [
     (r"relation\(\s*(\w+)\s*,\s*(\w+)\s*\)\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"{R(m[1])}→{R(m[2])} {AXIS[m[3]]} {m[4][0]}{m[5]}", ["relation." + m[3]])),

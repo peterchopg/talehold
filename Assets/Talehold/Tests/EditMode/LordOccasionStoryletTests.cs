@@ -57,6 +57,19 @@ namespace Talehold.Tests
             { ""id"": ""Overlooked"", ""name"": ""불리지 못함"", ""emotion"": -20, ""strength"": 40 }
         ]";
 
+        const string LifeMemoriesJson = @"[
+            { ""id"": ""Comforted"", ""name"": ""위로받음"", ""emotion"": 20, ""strength"": 40 },
+            { ""id"": ""LearnedFrom"", ""name"": ""배움"", ""emotion"": 20, ""strength"": 50 },
+            { ""id"": ""GiftReceived"", ""name"": ""선물받음"", ""emotion"": 15, ""strength"": 30 },
+            { ""id"": ""FoughtTogether"", ""name"": ""함께 싸움"", ""emotion"": 15, ""strength"": 40 }
+        ]";
+
+        const string MotivesJson = @"[
+            { ""id"": ""grudge"", ""subject"": ""resident"", ""name"": ""앙금"" },
+            { ""id"": ""worry"", ""subject"": ""resident"", ""name"": ""걱정"" },
+            { ""id"": ""grief"", ""subject"": ""resident"", ""name"": ""슬픔"" }
+        ]";
+
         static FurnitureDef Table4 => new FurnitureDef
         {
             Id = "table", Name = "식탁", Activities = { "Eating" },
@@ -68,7 +81,7 @@ namespace Talehold.Tests
         };
 
         /// <summary>정의와 스토리렛(배열 JSON). 검증기를 돌려 파싱하고, 스토리렛·갈래의 검증 오류가 없음을 확인한다.</summary>
-        static GameData Data(string storylets = "[]", bool strict = true)
+        static GameData Data(string storylets = "[]", bool strict = true, List<StoryletDef> real = null)
         {
             var data = new GameData
             {
@@ -81,6 +94,13 @@ namespace Talehold.Tests
                 Memories = JsonData.Parse<List<MemoryDef>>(MemoriesJson),
             };
             data.Storylets.AddRange(JsonData.Parse<List<StoryletDef>>(storylets));
+            if (real != null) // 실제 자리 사건 정의가 읽는 기억·동기·직무 (단계 2b)
+            {
+                data.Storylets.AddRange(real);
+                data.Memories.AddRange(JsonData.Parse<List<MemoryDef>>(LifeMemoriesJson));
+                data.Motives = JsonData.Parse<List<MotiveDef>>(MotivesJson);
+                data.Jobs = new List<JobDef> { new JobDef { Id = "smith", Name = "대장장이", Skill = "craft" } };
+            }
             data.MoodFactors.Add(new MoodFactorDef { Id = "good_meal", Name = "제대로 된 식사", Value = 3, DurationHours = 4 });
             var strings = new Dictionary<string, string>
             {
@@ -738,6 +758,267 @@ namespace Talehold.Tests
             var errors = StoryletErrors(data);
             Assert.IsTrue(errors.Any(e => e.Contains("t_path") && e.Contains("occasion.size")), string.Join("\n", errors));
             Assert.IsFalse(errors.Any(e => e.Contains("t_ok")), string.Join("\n", errors));
+        }
+
+        // ---------- 식탁 사건 나머지 열 (24.5 표 5~14, 단계 2b) ----------
+        // 실제 storylets/occasions.json의 정의를 인라인 세계에서 돌린다. 상태는 문턱에서 넉넉히 떨어뜨려 처음 값을 손봐도 덜 깨지게 한다.
+
+        static List<StoryletDef> RealStorylets(params string[] ids)
+        {
+            string path = System.IO.Path.Combine(UnityEngine.Application.streamingAssetsPath, "Data", "storylets", "occasions.json");
+            var all = JsonData.LoadFile<List<StoryletDef>>(path);
+            return ids.Select(id => all.Single(s => s.Id == id)).ToList();
+        }
+
+        static GameData RealData(params string[] ids) => Data(real: RealStorylets(ids));
+
+        static EntryId Fact(World w, string kind, params int[] actors) => w.Log.Record(w.Clock.Tick, LogType.Outcome, kind, 3, Ids(actors)).Id;
+
+        static void GiveMotive(World w, GameData data, int who, string type, int subject, float intensity)
+        {
+            var cause = Fact(w, "MotiveFormed", who, subject);
+            var track = new TrackedValue(0f, 100f, 8, data.Balance.Log);
+            var m = new Motive(type, new CharacterId(subject), track, w.Clock.Day, cause);
+            track.Change(cause, intensity, w.Clock.Tick);
+            C(w, who).Motives.Add(m);
+        }
+
+        static void GiveMemory(World w, GameData data, int who, string type, int? subject = null)
+        {
+            var def = data.Memories.Single(m => m.Id == type);
+            C(w, who).Memories.Add(w, def, subject.HasValue ? new CharacterId(subject.Value) : (CharacterId?)null, Fact(w, "TestMemory", who), data.Balance.Memory);
+        }
+
+        static Relation Rel(World w, int a, int b) => w.Relations.Get(new CharacterId(a), new CharacterId(b));
+
+        static bool HasMemory(World w, int who, string type, int subject) =>
+            C(w, who).Memories.Items.Any(m => m.Type == type && m.Subject == new CharacterId(subject));
+
+        static void SetJob(World w, int who, int level, InterestLevel interest = InterestLevel.None)
+        {
+            var c = C(w, who);
+            c.JobId = "smith";
+            c.Skills.Add(new SkillState("craft", level) { Interest = interest });
+        }
+
+        static void StockDrink(World w) => w.Economy.Market.Deposit(w, new CharacterId(4), ItemIds.Drink, 4);
+
+        [Test]
+        public void DinnerFirstCall_OverlookedGuest_FiresOnlyWithMemory()
+        {
+            var data = RealData("dinner_first_call");
+            var w = World(data);
+            GiveMemory(w, data, 2, "Overlooked");
+            Dine(w, null, 1, 2);
+            var story = Stories(w).Single();
+            Assert.AreEqual("dinner_first_call", story.SubType);
+            CollectionAssert.AreEqual(Ids(2), story.Actors, "불리지 못한 기억이 있는 손님");
+            Assert.IsTrue(C(w, 2).MoodFactors.Has("event.dinner_first_call"));
+
+            var plain = World(data);
+            Dine(plain, null, 1, 2);
+            CollectionAssert.IsEmpty(Stories(plain), "불리지 못한 기억이 없으면 나지 않는다");
+        }
+
+        [Test]
+        public void DinnerShopTalk_SameJobJunior_LearnsInterest_NotIfAlreadyInterested()
+        {
+            var data = RealData("dinner_shop_talk");
+            var w = World(data);
+            SetJob(w, 1, 3);
+            SetJob(w, 2, 0);
+            w.Interactions.AddWorkedNear(new CharacterId(1), new CharacterId(2), 12);
+            Dine(w, null, 1, 2);
+            var story = Stories(w).Single();
+            Assert.AreEqual("dinner_shop_talk", story.SubType);
+            CollectionAssert.AreEqual(Ids(1, 2), story.Actors, "선배 → 후배");
+            Assert.AreEqual(InterestLevel.Interest, C(w, 2).Skill("craft").Interest, "후배가 직무 기술에 관심을 얻는다");
+            Assert.IsTrue(HasMemory(w, 2, "LearnedFrom", 1));
+
+            var keen = World(data);
+            SetJob(keen, 1, 3);
+            SetJob(keen, 2, 0, InterestLevel.Interest);
+            keen.Interactions.AddWorkedNear(new CharacterId(1), new CharacterId(2), 12);
+            Dine(keen, null, 1, 2);
+            CollectionAssert.IsEmpty(Stories(keen), "이미 관심이 있는 후배에게는 나지 않는다");
+        }
+
+        [Test]
+        public void DinnerThirdBridge_FriendBetweenAwkwardPair_Mediates_NotWithoutRift()
+        {
+            var data = RealData("dinner_third_bridge");
+            World Setup(bool rift)
+            {
+                var w = World(data);
+                foreach (int other in new[] { 2, 3 })
+                {
+                    Rel(w, 1, other).Affinity.SetInitial(45f);
+                    Rel(w, other, 1).Affinity.SetInitial(45f);
+                }
+                if (rift) Rel(w, 2, 3).Label = "awkward";
+                return w;
+            }
+            var a = Setup(true);
+            Dine(a, null, 1, 2, 3);
+            var story = Stories(a).Single();
+            Assert.AreEqual("dinner_third_bridge", story.SubType);
+            CollectionAssert.AreEqual(Ids(1, 2, 3), story.Actors, "중재자가 첫 배역");
+            Assert.AreEqual(6f, Rel(a, 2, 3).Affinity.Value, 0.01f);
+            Assert.AreEqual(6f, Rel(a, 3, 2).Affinity.Value, 0.01f);
+            Assert.IsTrue(HasMemory(a, 2, "Comforted", 1) && HasMemory(a, 3, "Comforted", 1));
+
+            var b = Setup(false);
+            Dine(b, null, 1, 2, 3);
+            CollectionAssert.IsEmpty(Stories(b), "둘 사이가 서먹하지 않으면 중재할 일이 없다");
+        }
+
+        [Test]
+        public void DinnerGriefLadder_EmptyChairThenFriendRemembered()
+        {
+            var data = RealData("dinner_empty_chair", "dinner_friend_remembered");
+            var w = World(data);
+            GiveMotive(w, data, 1, "grief", 4, 50f);
+            Rel(w, 1, 2).Affinity.SetInitial(25f);
+            Dine(w, null, 1, 2);
+            RunTo(w, At(2, 12));
+            Dine(w, null, 1, 2);
+            var stories = Stories(w);
+            Assert.AreEqual(2, stories.Count);
+            Assert.AreEqual("dinner_empty_chair", stories[0].SubType, "첫 단: 곁에 앉아 준다");
+            CollectionAssert.AreEqual(Ids(1, 2), stories[0].Actors);
+            Assert.IsTrue(HasMemory(w, 1, "Comforted", 2));
+            Assert.AreEqual("dinner_friend_remembered", stories[1].SubType, "둘째 단: 위로해 준 사람과 먼저 간 이를 이야기한다");
+            CollectionAssert.AreEqual(Ids(1, 2), stories[1].Actors);
+        }
+
+        [Test]
+        public void DinnerEmptyChair_ShallowGrief_DoesNotFire()
+        {
+            var data = RealData("dinner_empty_chair", "dinner_friend_remembered");
+            var w = World(data);
+            GiveMotive(w, data, 1, "grief", 4, 15f); // 둘째 단의 문턱은 넘지만 첫 단은 아니다
+            Rel(w, 1, 2).Affinity.SetInitial(25f);
+            Dine(w, null, 1, 2);
+            CollectionAssert.IsEmpty(Stories(w), "슬픔이 얕고 위로받은 기억도 없으면 어느 단도 나지 않는다");
+        }
+
+        [Test]
+        public void DinnerHurtGuest_WorriedFriend_Fires_NotWithLightWorry()
+        {
+            var data = RealData("dinner_hurt_guest");
+            World Setup(float worry)
+            {
+                var w = World(data);
+                C(w, 1).Injury = InjuryLevel.Light;
+                GiveMotive(w, data, 2, "worry", 1, worry);
+                return w;
+            }
+            var a = Setup(60f);
+            Dine(a, null, 1, 2);
+            var story = Stories(a).Single();
+            Assert.AreEqual("dinner_hurt_guest", story.SubType);
+            CollectionAssert.AreEqual(Ids(1, 2), story.Actors, "다친 사람 → 걱정하는 사람");
+            Assert.IsTrue(HasMemory(a, 1, "Comforted", 2));
+
+            var b = Setup(10f);
+            Dine(b, null, 1, 2);
+            CollectionAssert.IsEmpty(Stories(b), "걱정이 옅으면 나지 않는다");
+        }
+
+        [Test]
+        public void DinnerUnpaidBowl_RecentArrears_Fires_NotWithoutArrearsFact()
+        {
+            var data = RealData("dinner_unpaid_bowl");
+            World Setup(string startKind)
+            {
+                var w = World(data);
+                var start = Fact(w, startKind, 1);
+                w.Economy.Arrears.Add(new Talehold.Sim.Economy.WageArrears(new CharacterId(1), 10, w.Clock.Day, start));
+                return w;
+            }
+            var a = Setup("WageArrearsStarted");
+            C(a, 1).LoyaltyTrack.SetInitial(50f);
+            float loyalty = C(a, 1).Loyalty;
+            Dine(a, null, 1, 2);
+            var story = Stories(a).Single();
+            Assert.AreEqual("dinner_unpaid_bowl", story.SubType);
+            CollectionAssert.AreEqual(Ids(1, 2), story.Actors);
+            Assert.Less(C(a, 1).Loyalty, loyalty, "밀린 품삯 앞의 밥상은 충성을 깎는다");
+            Assert.IsTrue(HasMemory(a, 1, "Comforted", 2));
+
+            var b = Setup("TestOther");
+            Dine(b, null, 1, 2);
+            CollectionAssert.IsEmpty(Stories(b), "급여가 밀리기 시작한 사실이 최근에 없으면 나지 않는다");
+        }
+
+        [Test]
+        public void DinnerWarComrades_AfterDefense_Fires_NotIfTrustAlreadyHigh()
+        {
+            var data = RealData("dinner_war_comrades");
+            World Setup(float trust)
+            {
+                var w = World(data);
+                GiveMemory(w, data, 1, "FoughtTogether", 2);
+                GiveMemory(w, data, 2, "FoughtTogether", 1);
+                Rel(w, 1, 2).Trust.SetInitial(trust);
+                Rel(w, 2, 1).Trust.SetInitial(trust);
+                Fact(w, "WaveDefended");
+                return w;
+            }
+            var a = Setup(10f);
+            Dine(a, null, 1, 2);
+            var story = Stories(a).Single();
+            Assert.AreEqual("dinner_war_comrades", story.SubType);
+            CollectionAssert.AreEqual(Ids(1, 2), story.Actors);
+            Assert.AreEqual(14f, Rel(a, 1, 2).Trust.Value, 0.01f);
+
+            var b = Setup(60f);
+            Dine(b, null, 1, 2);
+            CollectionAssert.IsEmpty(Stories(b), "이미 깊이 믿는 사이면 나지 않는다");
+        }
+
+        [Test]
+        public void DinnerKeptCup_TeetotalerWithFriend_GetsWater_OnlyAtDrinkTable()
+        {
+            var data = RealData("dinner_kept_cup");
+            World Setup()
+            {
+                var w = World(data);
+                C(w, 1).Traits.Add("teetotaler");
+                Rel(w, 2, 1).Label = "friend";
+                StockDrink(w);
+                return w;
+            }
+            var a = Setup();
+            Dine(a, "drink", 1, 2);
+            var story = Stories(a).Single();
+            Assert.AreEqual("dinner_kept_cup", story.SubType);
+            CollectionAssert.AreEqual(Ids(1, 2), story.Actors, "금주가 → 그를 친구로 보는 사람");
+            Assert.IsTrue(HasMemory(a, 1, "GiftReceived", 2));
+
+            var b = Setup();
+            Dine(b, null, 1, 2);
+            CollectionAssert.IsEmpty(Stories(b), "술 없는 식탁에서는 나지 않는다");
+        }
+
+        [Test]
+        public void DinnerAbstainer_NoFriend_Unease_NotForDrinker()
+        {
+            var data = RealData("dinner_kept_cup", "dinner_abstainer_unease");
+            var a = World(data);
+            C(a, 1).Traits.Add("teetotaler");
+            StockDrink(a);
+            Dine(a, "drink", 1, 2);
+            var story = Stories(a).Single();
+            Assert.AreEqual("dinner_abstainer_unease", story.SubType, "친구가 없으면 물을 따라 줄 사람도 없다");
+            CollectionAssert.AreEqual(Ids(1), story.Actors);
+            Assert.IsTrue(C(a, 1).MoodFactors.Has("event.dinner_abstainer_unease"));
+
+            var b = World(data);
+            Rel(b, 2, 1).Label = "friend";
+            StockDrink(b);
+            Dine(b, "drink", 1, 2);
+            CollectionAssert.IsEmpty(Stories(b), "술을 마시는 사람에게는 금주가 사건이 나지 않는다");
         }
     }
 }
