@@ -29,7 +29,7 @@ namespace Talehold.Sim.Events
             _decisions = decisions ?? new DecisionSystem(data);
             _data = data;
             _b = data.Balance.Storylets;
-            _watched = new HashSet<string>(data.Storylets.Where(s => s.Trigger.Type == StoryletTriggers.OnFact).Select(s => s.Trigger.Fact), StringComparer.Ordinal);
+            _watched = new HashSet<string>(data.Storylets.Where(s => s.Trigger.Type == StoryletTriggers.OnFact).SelectMany(s => s.Trigger.AllFacts), StringComparer.Ordinal); // fact + facts (05 5.7)
         }
 
         /// <summary>틱 단계에 등록하고 사실 기록을 구독한다.</summary>
@@ -129,7 +129,7 @@ namespace Talehold.Sim.Events
                 if (depth >= _b.MaxDepth || fact.Actors.Count == 0) continue; // fact.actor가 없으면 반응하지 않는다
                 foreach (var s in _data.Storylets)
                 {
-                    if (s.Trigger.Type != StoryletTriggers.OnFact || s.Trigger.Fact != fact.SubType) continue;
+                    if (s.Trigger.Type != StoryletTriggers.OnFact || !s.Trigger.Matches(fact.SubType)) continue; // 한 사실은 한 스토리렛을 한 번만
                     ledger.Depth = depth + 1; // 이 안에서 생긴 사실은 한 단계 깊다
                     TryFire(world, s, fact);
                     ledger.Depth = 0;
