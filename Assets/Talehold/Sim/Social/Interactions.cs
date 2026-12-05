@@ -209,8 +209,16 @@ namespace Talehold.Sim.Social
         /// (base + 사교 결핍 × socialDeficit) × 시도자 특성 배수 × 동기 배수, 아니면 0.
         /// </summary>
         public float TendencyWeight(World world, Character self, Character target, InteractionDef x, InteractionContext ctx = null)
+            => TendencyWeight(world, self, target, x, ctx, false);
+
+        /// <summary>
+        /// 시도 경향 가중치. atOccasion이 참이면 차려진 자리의 판정(24.5)이라 occasionOnly 종류도 후보다.
+        /// 거짓이면(L7·찾아가기) occasionOnly 종류는 0.
+        /// </summary>
+        public float TendencyWeight(World world, Character self, Character target, InteractionDef x, InteractionContext ctx, bool atOccasion)
         {
             if (!x.Selectable) return 0f;
+            if (x.OccasionOnly && !atOccasion) return 0f;
             if (x.CalmHours > 0f && InCalmPeriod(world, self, target, x.CalmHours)) return 0f;
             if (x.OffenseRequiredHours > 0f && ApologyCause(world, self, target, x.OffenseRequiredHours) == null) return 0f;
             ctx = ctx ?? new InteractionContext(world, self, target);
@@ -230,10 +238,45 @@ namespace Talehold.Sim.Social
             => Run(world, self, target, kind, new InteractionContext(world, self, target),
                 cause.HasValue ? new[] { new CauseCandidate(cause.Value, CauseKind.Trigger, 1f) } : null);
 
+        /// <summary>
+        /// 차려진 자리의 손님 쌍 판정 (24.5 식탁의 대화, 05 5.3 차려진 자리의 판정). L7 경로(Interact)와 같은 종류 추첨·성공 판정·
+        /// 효과·기록(쿨다운·오늘 횟수)·악화를 쓴다. 다른 점은 넷: 묶지 않는다(BusyUntilTick·이동·활동을 바꾸지 않는다),
+        /// 계기 사실(OccasionHeld)을 원인(Trigger)에 더한다, occasionOnly 종류도 후보다, 대화 가능 조건을 보지 않는다.
+        /// 쌍의 하루 상한은 부르는 쪽이 본다. 고를 종류가 없으면 null.
+        /// </summary>
+        public OccasionTalk InteractAtOccasion(World world, Character self, Character target, EntryId trigger)
+        {
+            var rng = world.Rng[RngStream.Social];
+            var ctx = new InteractionContext(world, self, target);
+            var options = new List<(InteractionDef def, float weight)>();
+            foreach (var x in _data.Interactions)
+            {
+                float w = TendencyWeight(world, self, target, x, ctx, true);
+                if (w > 0f) options.Add((x, w));
+            }
+            if (options.Count == 0) return null;
+            var chosen = Pick(options, rng);
+            var causes = CausesOfChoice(world, self, target, chosen, ctx);
+            if (trigger.IsValid) causes.Add(new CauseCandidate(trigger, CauseKind.Trigger, 1f));
+            var (fact, success, escalated, _) = Settle(world, self, target, chosen, ctx, causes);
+            return new OccasionTalk(chosen, fact, success, escalated);
+        }
+
         long Run(World world, Character self, Character target, InteractionDef kind, InteractionContext ctx, IEnumerable<CauseCandidate> causes)
+        {
+            var (_, _, _, until) = Settle(world, self, target, kind, ctx, causes);
+            Bind(world, self, until);
+            Bind(world, target, until);
+            return until;
+        }
+
+        /// <summary>성공 판정 → 결과 처리 → (조건이 맞으면) 악화. 묶지 않는다. 끝나는 틱(상호작용 시간, 악화면 더한 값)을 돌려준다.</summary>
+        (LogEntry fact, bool success, InteractionDef escalated, long until) Settle(World world, Character self, Character target,
+            InteractionDef kind, InteractionContext ctx, IEnumerable<CauseCandidate> causes)
         {
             var rng = world.Rng[RngStream.Social];
             long now = world.Clock.Tick;
+            InteractionDef escalated = null;
             var fact = Resolve(world, self, target, kind, rng, causes);
             long until = now + kind.DurationMinutes;
 
@@ -255,12 +298,10 @@ namespace Talehold.Sim.Social
                     if (previous != null) escalationCauses.Add(new CauseCandidate(previous.Id, CauseKind.Condition, 1f));
                     Resolve(world, self, target, to, rng, escalationCauses);
                     until += to.DurationMinutes;
+                    escalated = to;
                 }
             }
-
-            Bind(world, self, until);
-            Bind(world, target, until);
-            return until;
+            return (fact.entry, fact.success, escalated, until);
         }
 
         (LogEntry entry, bool success) Resolve(World world, Character self, Character target, InteractionDef kind, Pcg32 rng, IEnumerable<CauseCandidate> causes)
@@ -567,6 +608,20 @@ namespace Talehold.Sim.Social
                 r -= weight;
             }
             return options[options.Count - 1].def;
+        }
+    }
+
+    /// <summary>차려진 자리의 판정 한 번의 결과 (24.5 식탁의 대화). 악화가 났으면 Escalated에 번진 종류(주먹다짐).</summary>
+    public sealed class OccasionTalk
+    {
+        public InteractionDef Kind { get; }
+        public LogEntry Fact { get; }
+        public bool Success { get; }
+        public InteractionDef Escalated { get; }
+
+        public OccasionTalk(InteractionDef kind, LogEntry fact, bool success, InteractionDef escalated)
+        {
+            Kind = kind; Fact = fact; Success = success; Escalated = escalated;
         }
     }
 
