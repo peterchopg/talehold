@@ -121,6 +121,8 @@ namespace Talehold.Data
     {
         /// <summary>짬이 있는 동안 여는 자리 종류의 차례 (occasions.json의 ID). 검증기가 있는지 본다.</summary>
         public List<string> Occasions { get; set; } = new List<string>();
+        /// <summary>지표 DinnersToFriend의 낯선 쌍 기준: 두 방향 호감 절댓값이 이것 미만 (08 8.9).</summary>
+        public float StrangerAffinity { get; set; } = 10f;
     }
 
     /// <summary>balance.json의 lord 블록 (24.11). 기본값은 명세의 처음 값.</summary>

@@ -125,8 +125,12 @@ namespace Talehold.Sim.Lord
         /// <summary>생활 걸음 속도(타일/분) = WalkBase + 민첩 × WalkPerAgi (balance.json movement). 성 밖 손님의 돌아오는 시간(24.4)에 쓴다.</summary>
         public float WalkBase { get; private set; }
         public float WalkPerAgi { get; private set; }
+        /// <summary>짐을 진 걸음의 배율 (balance.json haul.carrySpeed).</summary>
+        public float CarrySpeed { get; private set; } = 1f;
+        /// <summary>올림 전에 빼는 부동소수 오차 여유(분). 규칙 수치가 아니다.</summary>
+        internal const double CeilSlack = 1e-4;
 
-        internal void SetWalk(float lifeSpeedBase, float lifeSpeedPerAgi) { WalkBase = lifeSpeedBase; WalkPerAgi = lifeSpeedPerAgi; }
+        internal void SetWalk(float lifeSpeedBase, float lifeSpeedPerAgi, float carrySpeed) { WalkBase = lifeSpeedBase; WalkPerAgi = lifeSpeedPerAgi; CarrySpeed = carrySpeed; }
 
         public OccasionRecord Find(OccasionId id)
         {

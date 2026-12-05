@@ -442,6 +442,6 @@
     "hostileLabels": ["hostile", "nemesis"]
   },
   "headless": {
-    "leverAll": { "occasions": ["dinner"] }
+    "leverAll": { "occasions": ["dinner"], "strangerAffinity": 10 }
   }
 }

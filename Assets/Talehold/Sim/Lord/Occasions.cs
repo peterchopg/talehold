@@ -57,7 +57,7 @@ namespace Talehold.Sim.Lord
         public static void Register(World world, GameData data)
         {
             world.Occasions.SetDefs(data.Occasions);
-            world.Occasions.SetWalk(data.Balance.Movement.LifeSpeedBase, data.Balance.Movement.LifeSpeedPerAgi);
+            world.Occasions.SetWalk(data.Balance.Movement.LifeSpeedBase, data.Balance.Movement.LifeSpeedPerAgi, data.Balance.Haul.CarrySpeed);
             world.Commands.Register<HoldOccasionCommand>((w, cmd) => Hold(w, data, cmd));
         }
 
@@ -210,7 +210,7 @@ namespace Talehold.Sim.Lord
             def.Gather.When == OccasionWhen.Hour ? def.Gather.Hour * SimClock.MinutesPerHour : w.Clock.MinuteOfDay;
 
         /// <summary>
-        /// 평소 채집 길에서 돌아오는 시간(분, 올림, 24.4 5번): 남은 걸음 ÷ 생활 걸음 속도. 남은 걸음은 나간 걸음 수,
+        /// 평소 채집 길에서 돌아오는 시간(분, 올림, 24.4 5번): 남은 걸음 ÷ 생활 걸음 속도(짐을 지고 돌아오는 중이면 × carrySpeed). 남은 걸음은 나간 걸음 수,
         /// 돌아오는 중(짐을 졌거나 불려 오는 중)이면 그 가운데 아직 걷지 않은 몫. 길찾기를 하지 않는다.
         /// 성 밖에 없으면 0. 성주가 맡긴 성 밖 일(구역 명령·의뢰·탐색·지형 작업)이거나 속도가 없으면 −1(돌아오지 않는다).
         /// </summary>
@@ -220,9 +220,11 @@ namespace Talehold.Sim.Lord
             var work = w.Outdoor?.WorkOf(c.Id);
             if (work == null || !work.RoutineTrip || w.Timber?.Worker == c.Id || w.TerrainWork?.Worker == c.Id) return -1;
             int tiles = work.Returning || work.Recalled ? Math.Max(0, work.OutboundTiles - work.InboundTiles) : work.OutboundTiles;
-            float speed = w.Occasions.WalkBase + c.Stats[StatId.Agi] * w.Occasions.WalkPerAgi;
-            if (speed <= 0f) return -1;
-            return (int)Math.Ceiling(tiles / speed);
+            // 걸음 식은 MovementSystem.SpeedOf와 같다. 짐을 지고 돌아오는 길은 × carrySpeed (Movement의 걸음 예산과 같게).
+            double speed = w.Occasions.WalkBase + c.Stats[StatId.Agi] * w.Occasions.WalkPerAgi;
+            if (work.Returning) speed *= w.Occasions.CarrySpeed;
+            if (speed <= 0) return -1;
+            return (int)Math.Ceiling(tiles / speed - OccasionBook.CeilSlack); // 딱 떨어지는 값이 부동소수 오차로 1분 늘지 않게
         }
 
         /// <summary>

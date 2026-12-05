@@ -176,7 +176,7 @@ namespace Talehold.Sim.Run
                             .Append(work.Load).Append(' ').Append(work.Cause.Value).Append(' ').Append(work.AreaId).Append(' ')
                             .Append(work.Rallying).Append(' ').Append(work.RepeatArea).Append(' ').Append(work.RoutineTrip).Append(' ')
                             .Append(work.ContractTrip).Append(' ').Append(work.DepartedAt).Append(' ')
-                            .Append(work.OutboundTiles).Append(' ').Append(work.InboundTiles).Append('\n');
+                            .Append(work.OutboundTiles).Append(' ').Append(work.InboundTiles).Append(work.Recalled ? " recalled" : "").Append('\n'); // 참일 때만 붙여 앞선 해시를 지킨다
                     foreach (var pile in gathering.LeftAtStump)
                         sb.Append("outdoor stump ").Append(pile.Key).Append(' ').Append(pile.Value).Append('\n');
                     foreach (var fruit in gathering.FruitTrees)

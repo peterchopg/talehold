@@ -208,7 +208,8 @@ namespace Talehold.Sim.Run
                 long key = Key(p.A, p.B);
                 if (!_pairs.TryGetValue(key, out var pc))
                 {
-                    pc = new PairCount { Eligible = Math.Abs(p.AB) < StrangerAffinity && Math.Abs(p.BA) < StrangerAffinity };
+                    float stranger = _data.Balance.Headless.LeverAll.StrangerAffinity; // 낯선 쌍의 기준 (24.15 DinnersToFriend, 08 8.9)
+                    pc = new PairCount { Eligible = Math.Abs(p.AB) < stranger && Math.Abs(p.BA) < stranger };
                     _pairs[key] = pc;
                     _pairOrder.Add(key);
                 }
@@ -217,9 +218,6 @@ namespace Talehold.Sim.Run
                 pc.Shared++;
             }
         }
-
-        /// <summary>낯선 쌍의 기준: 두 방향 호감 절댓값이 이것 미만 (24.15 DinnersToFriend "0 근처"). 측정 정의라 코드 상수로 둔다(08 8.9).</summary>
-        const float StrangerAffinity = 10f;
 
         void OnDone(World w, OccasionRecord r, Watch watch)
         {
