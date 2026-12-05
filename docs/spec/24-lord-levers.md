@@ -96,7 +96,11 @@
 - 상태가 `Active`가 아니다(`Away`·사망·탈영 등).
 - 부상이 `Severe`·`Dying`이다(누워 있다).
 - 자고 있다(활동 `Sleeping`). 깨우지 않는다.
-- 성 밖 일에 묶여 있다. 채집·탐색·지형 작업이 저마다 아는 "성 밖에 있음" 판정을 단계 1a에서 함수 하나(`OutsideWork.IsOut(world, c)`)로 모은다. 그 함수를 부른다.
+- 성 밖 일에 묶여 있고 모이는 때까지 돌아올 수 없다. 채집·탐색·지형 작업이 저마다 아는 "성 밖에 있음" 판정을 단계 1a에서 함수 하나(`OutsideWork.IsOut(world, c)`)로 모은다. 그 함수를 부른다.
+  - **오는 중**: 성주가 맡기지 않은 평소 채집 길(채집꾼 직무가 스스로 나간 길, `GatheringWork.RoutineTrip`)에 나가 있는 사람은 못 오는 사람이 아니다. 돌아오는 시간이 지금부터 그 자리의 모이는 시각 + `gather.timeoutMinutes`까지 남은 시간 안이면 고를 수 있다. 낮 12시에 저녁 손님을 고를 때 성 밖에서 일하는 채집꾼을 부를 수 있어야 손잡이가 산다. 결정(PM 2026-12-05, 사용자 승인 전).
+  - 성주가 맡긴 성 밖 일(구역 채집 명령·납품 의뢰·벌목·약초 탐색·지형 작업)은 그대로 못 오는 까닭이다. 성주의 한 손잡이가 다른 손잡이의 명령을 말없이 끊지 않는다. 결정(PM 2026-12-05, 사용자 승인 전).
+  - **돌아오는 시간** = 남은 걸음 ÷ 생활 걸음 속도(`balance.json` `movement.lifeSpeedBase` + 민첩 × `lifeSpeedPerAgi`, 타일/분), 올림. 남은 걸음은 그 길에서 나간 걸음 수(`OutboundTiles`)이고, 돌아오는 중이면 그 가운데 아직 걷지 않은 몫(`OutboundTiles − InboundTiles`, 0 아래면 0)이다. 길찾기를 다시 하지 않는다(고르는 화면이 사람마다 부른다). 결정(PM 2026-12-05, 사용자 승인 전).
+  - 모이는 동안(자리 진행이 자기 참석자를 볼 때)은 성 밖에 있는 동안 늘 "성 밖" 까닭이다. 잠깐인 까닭이라 빼지 않고 기다린다(아래 "모이는 동안 빠지는 사람").
 - 지금 행동의 범주(`actions.json` `category`)가 자리 종류의 `unavailableCategories`에 든다(처음 값 `breakdown`, 붕괴 중).
 - 다른 자리에 `Gathering`·`Held`로 잡혀 있다. `Booked`는 막지 않는다. 그 자리가 모이기 시작할 때 그 사람이 이 자리에 있으면 24.4 "모이는 동안"의 규칙대로 다시 시도한다.
 
@@ -124,6 +128,12 @@
   - 자리 행동을 시작한 참석자는 다른 행동이 끼어들면(인터럽트·이야기 장면) 빠진다. 자리로 가는 길이 막혀 자리 행동이 저절로 끝났으면 빼지 않고 다시 시도한다. 기본안. 결정(PM 2026-12-05, 사용자 승인 전).
   - 막은 자리 가운데 손님에게 쥐어 줄 자리는 번호 순이되, 다른 사람이 서 있는 칸의 자리는 뒤로 미룬다. 쉬는 사람은 길을 비키지 않아(이동의 길 비키기는 `Idle`인 사람만 움직인다) 그 칸에 닿지 못한다. 기본안. 결정(PM 2026-12-05, 사용자 승인 전).
   - 사람이 빠져 접힌 자리의 `OccasionCancelled`는 계기 사실을 붙이지 않는다(빠짐은 상태 변화라 사실이 없다). 원인은 자리를 잡은 Command다.
+  - **위급 욕구로는 끊기지 않는다**: 자리 행동을 시작한 참석자는 위급 욕구(04 4.13 인터럽트, 욕구가 `criticalNeedBelow` 아래로 새로 떨어짐)로는 자리 행동을 놓지 않는다. 식탁으로 걷다가 배고픔이 위급해져 다른 데로 먹으러 가면 안 된다(자리 행동이 끝나면 배고픔을 채운다). 새 빈사 환자(치료)와 이야기 장면은 그대로 끊는다. 실측(2026-12-05, 기본 봇 + 매일 12시 식탁, 4시드 × 7일): 손님이 빠진 6번 가운데 4번이 식당으로 걷던 중 인터럽트로 먹기·나르기·잠으로 바뀐 것이었다. 결정(PM 2026-12-05, 사용자 승인 전).
+- **성 밖의 손님** (결정(PM 2026-12-05, 사용자 승인 전)): 잡힌 자리(`Booked`·`Gathering`)의 손님은 모이는 시각에 맞춰 돌아온다. 시각은 그 자리의 차리는 날과 `gather.hour`(`when` `now`면 지금)다.
+  - 모이는 시각 `gather.noNewOutsideMinutes`(처음 값 360) 전부터는 성 밖 일을 새로 잡지 않는다. 결정 단계는 그 손님에게서 성 밖으로 나가는 직무 행동(직무 정의 `searchesTimber`인 사람의 작업장 일, 04 L1)을 후보에서 뺀다. 후보가 아니므로 태업으로 치지 않는다. 성 밖 채집의 근무 시작(13 "성밖 채집 근무와 구역 지정")도 그 손님은 시작하지 않는다.
+  - 평소 채집 길에 나가 있는 손님은, 모이는 시각까지 남은 분이 돌아오는 시간(위 5번) + `gather.returnMarginMinutes`(처음 값 30) 이하가 되는 틱에 불러들인다(틱 4단계 끝, 자리 진행). 짐을 지고 돌아오는 중이면 그대로 둔다(이미 오고 있다). 나가는 길이거나 일하던 중이면 일을 놓고(진행은 사라지고 나무·바위·열매는 그대로) 짐 없이 내려놓는 곳(창고)으로 걷는다. 닿으면 성 밖 일이 끝난다. 놓을 때 사실 `OutdoorGatherInterrupted`를 남기고 원인은 자리를 잡은 명령 사실(`Command`)이다.
+  - 처음 값의 근거(2026-12-05 실측, `first_winter`, 기본 봇 4시드 × 7일): 평소 채집 길 하나가 평균 256~280분, 가장 길면 411분이고, 돌아오는 걸음은 많아야 149칸이다. 낮 12시 뒤에 새로 나간 길은 18시 전에 돌아오지 못하므로 6시간 전부터 새 길을 막는다.
+  - 성주가 맡긴 성 밖 일(위 5번)은 불러들이지 않는다.
 - **기다림 한도**: `gather.timeoutMinutes` 안에 다 모이지 못하면, 모인 사람이 최소 인원 이상이면 그대로 차린다. 아니면 접는다.
 - **접기**: `Booked`·`Gathering` 자리를 접으면 짬과 식량·술을 창고로 돌려준다. 시장에서 산 몫도 창고로 간다(은화로 돌려주지 않는다). 장면 행동 중인 참석자는 그 행동을 끝낸다. 사실 `OccasionCancelled`를 남긴다.
 - **장소가 바뀌면**: `Booked`·`Gathering` 동안 장소 시설이 승급·이동해 가구 번호가 바뀌면(15 15.3 `Rebuild`) 같은 규칙(24.5 장소)으로 가구를 다시 고른다. 고를 가구가 없으면 접는다(계기 = 그 시설 사실).
@@ -549,7 +559,8 @@
   { "id": "dinner", "labelKey": "occasion.dinner", "participants": [2, 4], "attention": 1, "dailyPerPerson": 1,
     "unavailableCategories": ["breakdown"],
     "gather": { "when": "hour", "hour": 18, "place": "canteen", "furniture": "table", "furnitureCount": 1, "perDay": 1,
-                "action": "S18_SceneDine", "timeoutMinutes": 90, "durationMinutes": 70, "talkEveryMinutes": 20 },
+                "action": "S18_SceneDine", "timeoutMinutes": 90, "durationMinutes": 70, "talkEveryMinutes": 20,
+                "noNewOutsideMinutes": 360, "returnMarginMinutes": 30 },
     "cost": { "foodPerGuest": 2 },
     "baseEffects": [ "guest.mood += 6 (1d)" ],
     "options": [ { "id": "drink", "drinkPerGuest": 1, "baseEffects": [] } ] },
@@ -582,6 +593,7 @@
 
 - 위 값(손님당 식량 2, 은화 20·50, 기분·충성 크기, 기간, 창, 하루 자리 수, 부를 수 있는 칸, 막는 가구 수 1, 대화 간격 20분)은 모두 결정(PM 2026-12-05, 사용자 승인 전)이다. 원안이 정한 것은 인원 범위, 짬 1, 하루 1번, 은화가 단계 둘이라는 것이다.
 - `gather.talkEveryMinutes`는 식탁의 대화(24.5)의 간격이다. 없으면 그 자리에서 대화 판정을 하지 않는다(부름). 앞 초안의 `pairInteractionFactor`는 지웠다.
+- `gather.noNewOutsideMinutes`·`gather.returnMarginMinutes`(분, 0 이상, 없으면 0)는 성 밖의 손님 규칙(24.4)이다. 처음 값 360·30은 결정(PM 2026-12-05, 사용자 승인 전). 0이면 모이기 시작부터만 새 길을 막고, 남은 분이 돌아오는 시간 이하일 때 불러들인다.
 - 손님당 식량 2는 "조금 나은 끼니"를 보통 끼니의 두 배로 본 값이다. 끼니와 식량의 환산(13.7 식사)을 단계 1b에서 확인하고 맞춘다.
 - 큰 식탁(`feast`, 24.5)은 단계 9에서 더한다.
 - 은화 20·50은 금고 규모(시작 `economy.json` `startTreasury`)와 하루 급여에 견줘 단계 3에서 다시 본다(24.15 손볼 손잡이).
@@ -589,7 +601,7 @@
 - **단계 1a의 파일**(2026-12-05): 1a가 실제로 읽는 필드만 둔다. `dinner` 하나에 `id`·`labelKey`·`participants`·`attention`·`dailyPerPerson`·`unavailableCategories`·`gather`(`when`·`hour`·`place`·`furniture`·`furnitureCount`·`perDay`)·`cost.foodPerGuest`. `gather.action`·`timeoutMinutes`·`durationMinutes`·`talkEveryMinutes`·`baseEffects`·`options`는 그 필드를 읽는 단계(1b·2)가 더한다. 정의에 갈래가 없으면 빈 값이 아닌 `option`은 `err.unknown_option`이다. 결정(PM 2026-12-05, 사용자 승인 전).
 - **단계 2a의 파일**(2026-12-05): `dinner`에 `options: [{ "id": "drink", "drinkPerGuest": 1, "baseEffects": [] }]`를 더했다. 갈래 필드는 `id`·`drinkPerGuest`(손님당 술, 기본 0)·`baseEffects`(기본 빈 목록)만 읽는다. `optionRequired`·은화·인용·되풀이 필드는 부름 단계(3)가 더한다. 갈래 이름은 문자열 `occasion.{kind}.{option}`이다. 결정(PM 2026-12-05, 사용자 승인 전).
 
-검증기가 확인할 것: 인원 범위(1 ≤ 최소 ≤ 최대 ≤ 막는 가구들의 자리 수 합), `gather.place`가 시설 ID, `gather.furniture`가 그 시설 Lv1 가구에 `gather.furnitureCount`개 이상 있음, `gather.talkEveryMinutes` ≥ 1(있으면), `gather.action`이 `actions.json`의 `scene` 범주이고 그 `exec.place`가 `occasion`(2026-12-05 검토 반영), `gather.slots`가 `schedule.json`의 칸 이름, `unavailableCategories`가 `actions.json`의 범주, 효과식 파싱(배역 `guest`·`victim`만, 갈래의 바탕 효과도), 갈래의 `drinkPerGuest` ≥ 0과 문자열 `occasion.{kind}.{option}`(단계 2a), `citeKinds`가 비지 않고 알려진 `SubType`(24.6), 같은 `citeGroup` 안의 `citeKinds`가 같음, 갈래 ID 중복, 문자열 키.
+검증기가 확인할 것: 인원 범위(1 ≤ 최소 ≤ 최대 ≤ 막는 가구들의 자리 수 합), `gather.place`가 시설 ID, `gather.furniture`가 그 시설 Lv1 가구에 `gather.furnitureCount`개 이상 있음, `gather.talkEveryMinutes` ≥ 1(있으면), `gather.noNewOutsideMinutes`·`gather.returnMarginMinutes` ≥ 0, `gather.action`이 `actions.json`의 `scene` 범주이고 그 `exec.place`가 `occasion`(2026-12-05 검토 반영), `gather.slots`가 `schedule.json`의 칸 이름, `unavailableCategories`가 `actions.json`의 범주, 효과식 파싱(배역 `guest`·`victim`만, 갈래의 바탕 효과도), 갈래의 `drinkPerGuest` ≥ 0과 문자열 `occasion.{kind}.{option}`(단계 2a), `citeKinds`가 비지 않고 알려진 `SubType`(24.6), 같은 `citeGroup` 안의 `citeKinds`가 같음, 갈래 ID 중복, 문자열 키.
 
 ### `promises.json` (새 파일)
 
