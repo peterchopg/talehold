@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Assets/Talehold/View 가운데 Unity에 기대지 않는 파일(View 모델)만 링크로 컴파일한다.
+    어셈블리 이름은 asmdef와 같다(Talehold.View). 들어오는 파일은 View 전체의 일부다.
+    넣을 파일 목록은 fast.py가 만든 view-models.props(산출물 폴더)에서 읽는다. 목록을 손으로 고치지 않는다.
+    UnityShim을 참조하지 않는다. Unity 형식을 쓰는 파일이 잘못 들어오면 여기서 컴파일 오류가 난다.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Talehold.View</AssemblyName>
+    <RootNamespace>Talehold.View</RootNamespace>
+    <FastloopViewModelsProps Condition="'$(FastloopViewModelsProps)' == ''">$(FastloopOut)view-models.props</FastloopViewModelsProps>
+  </PropertyGroup>
+
+  <Import Project="$(FastloopViewModelsProps)" Condition="Exists('$(FastloopViewModelsProps)')" />
+
+  <ItemGroup>
+    <Compile Include="@(FastloopViewModel)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Talehold.Data\Talehold.Data.csproj" />
+    <ProjectReference Include="..\Talehold.Sim\Talehold.Sim.csproj" />
+  </ItemGroup>
+
+  <Target Name="FastloopRequireViewModels" BeforeTargets="CoreCompile" Condition="!Exists('$(FastloopViewModelsProps)')">
+    <Error Text="View 모델 목록이 없다: $(FastloopViewModelsProps). python Tools/agent/fast.py test 로 돌린다." />
+  </Target>
+</Project>
