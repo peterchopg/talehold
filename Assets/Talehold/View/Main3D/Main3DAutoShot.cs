@@ -107,6 +107,12 @@ namespace Talehold.View.Main3D
                 Application.Quit();
                 yield break;
             }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-main3dShotLord") >= 0)
+            {
+                yield return LordShots(boot, cam);
+                Application.Quit();
+                yield break;
+            }
             // 야외 시설(09 9.0.12 가구): 훈련소·시장·밭의 가구 가운데를 낮에 가까이(멈춘 채)
             runner.Paused = true;
             foreach (var place in new[] { "training_ground", "market", "farm" })
@@ -740,6 +746,95 @@ namespace Talehold.View.Main3D
             if (n == 0)
                 foreach (var c in world.Characters.Present())
                     Debug.Log($"[SleepShot] 못 찾음: {world.Clock.Day}일 {world.Clock.Hour}시 {c.Name} 클립 {boot.Residents.ClipOf(c.Id)} 행동 {c.Action?.Def?.Id}");
+        }
+
+        /// <summary>
+        /// 성주의 하루 띠와 식탁 손님 고르기 (`-main3dShotLord`, 07 7.17): 띠 → 고르기판(셋, 앙숙 쌍이 있으면 그 쌍부터) →
+        /// 하나만 고른 판(막힌 [차린다]) → 차린 뒤 잡힌 띠 → 18시 차려진 식탁(장소로 가서 첫 손님을 고른다) → 손님 정보창 → 밤의 고르기판(자는 사람).
+        /// </summary>
+        IEnumerator LordShots(Main3DBootstrap boot, Main3DCamera cam)
+        {
+            var runner = boot.Runner;
+            var world = runner.World;
+            var lord = boot.LordPanel;
+            var def = Lord.LordReader.Def(world, runner.Data);
+            runner.Paused = true;
+            var home = cam.Target;
+            float homeZoom = cam.Zoom01;
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("lord_strip");
+            if (def == null || lord == null) { Debug.Log("[lord-shot] 자리 종류가 없어 띠만 찍었다"); yield break; }
+
+            // 손님 셋: 앙숙 쌍이 있으면 그 쌍부터, 나머지는 ID 순
+            lord.OpenPicker();
+            var free = new System.Collections.Generic.List<CharacterId>();
+            foreach (var c in lord.Picker.Candidates) if (c.Available) free.Add(c.Id);
+            var picks = new System.Collections.Generic.List<CharacterId>();
+            for (int i = 0; i < free.Count && picks.Count == 0; i++)
+                for (int j = i + 1; j < free.Count; j++)
+                    if (Talehold.Sim.Lord.Occasions.HostilePair(world, free[i], free[j])) { picks.Add(free[i]); picks.Add(free[j]); break; }
+            bool hostile = picks.Count > 0;
+            foreach (var id in free) { if (picks.Count >= 3) break; if (!picks.Contains(id)) picks.Add(id); }
+            foreach (var id in picks) lord.PickForShot(id);
+            Debug.Log($"[lord-shot] 고른 손님 {string.Join(",", picks)} · 앙숙 쌍 {(hostile ? "있음" : "없음")} · 고를 수 있는 사람 {free.Count}");
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Shot("lord_picker");
+
+            // 하나만 고른 판: [차린다]가 막히고 곁에 까닭이 보인다
+            lord.ClosePicker();
+            lord.OpenPicker();
+            if (picks.Count > 0) lord.PickForShot(picks[0]);
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Shot("lord_picker_reject");
+
+            // 셋을 다시 골라 차린다: 판이 닫히고, 틱 하나 뒤 띠의 자리가 "잡힘"이 된다
+            lord.ClosePicker();
+            lord.OpenPicker();
+            foreach (var id in picks) lord.PickForShot(id);
+            lord.SubmitForShot();
+            world.Tick();
+            lord.Refresh();
+            var last = world.Commands.History.Count > 0 ? world.Commands.History[world.Commands.History.Count - 1] : default;
+            Debug.Log($"[lord-shot] 차림 결과 {(last.Command == null ? "-" : last.Result.Accepted ? "받음" : last.Result.ErrorKey)}");
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Shot("lord_strip_booked");
+
+            // 18시: 모이고 차려진다. 띠의 자리를 누른 것과 같은 길로 장소에 가서 첫 손님을 고른다(지붕은 15.2 규칙이 연다)
+            Talehold.Sim.Lord.OccasionRecord rec = null;
+            foreach (var r in world.Occasions.All) if (r.Kind == def.Id) rec = r;
+            if (rec != null)
+            {
+                for (int k = 0; k < 24 * 60 && rec.Status != Talehold.Sim.Lord.OccasionStatus.Held
+                                 && rec.Status != Talehold.Sim.Lord.OccasionStatus.Done && rec.Status != Talehold.Sim.Lord.OccasionStatus.Cancelled; k++) world.Tick();
+                for (int k = 0; k <= def.Gather.TalkEveryMinutes && rec.Status == Talehold.Sim.Lord.OccasionStatus.Held; k++) world.Tick(); // 대화가 한 번 오가게
+                Debug.Log($"[lord-shot] 자리 상태 {rec.Status} · {world.Clock.Day}일 {world.Clock.Hour:00}:{world.Clock.Minute:00} · 명단 {string.Join(",", rec.Participants)}");
+                var guest = Lord.LordReader.FirstGuest(rec);
+                lord.OnFocus?.Invoke(rec.Place, guest);
+                cam.SetZoom01(0.12f);
+                runner.SpeedIndex = 0;
+                runner.Paused = false; // 동작과 말풍선이 돌게 잠깐 흘린다
+                yield return new WaitForSecondsRealtime(2.5f);
+                runner.Paused = true;
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Shot("lord_dinner_seated");
+                if (guest.HasValue)
+                {
+                    boot.Info.Show(guest.Value, Talehold.View.Info.InfoPanel.Tab.Overview);
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Shot("lord_dinner_info");
+                    boot.Info.Close();
+                }
+            }
+
+            // 밤: 자는 사람은 흐리게, 직무 자리에 까닭
+            int toNight = ((23 * 60 + 30) - world.Clock.MinuteOfDay + 24 * 60) % (24 * 60);
+            for (int k = 0; k < toNight; k++) world.Tick();
+            boot.SelectForShot(null);
+            cam.Target = home; cam.SetZoom01(homeZoom);
+            lord.OpenPicker();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("lord_picker_unavailable");
+            lord.ClosePicker();
         }
 
         IEnumerator WhyShots(Main3DBootstrap boot, Main3DCamera cam)
