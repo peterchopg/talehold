@@ -95,6 +95,7 @@ namespace Talehold.Sim.AI
         readonly Social.InteractionSystem _interactions;
         readonly float _approach;
         readonly GameData _data;
+        readonly Social.MealCompany _meals;
 
         public LifeActionSystem(GameData data, Social.InteractionSystem interactions = null)
         {
@@ -103,6 +104,7 @@ namespace Talehold.Sim.AI
             _moodFactors = data.MoodFactors;
             _interactions = interactions ?? new Social.InteractionSystem(data);
             _approach = data.Balance.Interactions.ApproachDistance;
+            _meals = new Social.MealCompany(data, _interactions);
         }
 
         public void Tick(World world)
@@ -194,6 +196,8 @@ namespace Talehold.Sim.AI
                     a.PerformStartTick = now;
                     a.NextReevalTick = ActionState.FirstReeval(a.Def, now, _reevaluateMinutes);
                     c.Activity = ParseActivity(exec.Activity);
+                    // 함께 먹는 자리 (05 5.4, 2026-12-05): 같은 가구에서 먼저 먹고 있던 사람과 밥상머리 이야기
+                    if (a.Seat?.Seat is Seat seated) _meals.OnSeated(world, c, seated);
                 }
                 if (!a.Performing) continue;
 

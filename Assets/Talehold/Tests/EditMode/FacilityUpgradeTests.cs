@@ -134,6 +134,7 @@ namespace Talehold.Tests
 
             var built = Facts(w).Last(e => e.SubType == "FacilityBuilt");
             Assert.AreEqual(Facts(w).Last(e => e.SubType == "FacilityOrdered").Id, built.Causes[0].Entry, "완공의 원인 = 주문 사실");
+            Assert.AreEqual(built.Id, w.Map.Facilities.Find("smithy").LastChangeFact, "완공 사실이 그 시설의 마지막 변화 (05 5.4 함께 먹는 자리의 원인)");
 
             // 정원이 2로 늘어 두 번째 대장장이를 받고, 둘이 모루 두 개를 함께 쓴다 (새 자리).
             Assert.AreEqual(2, w.Map.Facilities.JobCapacity(_data, "smith"));

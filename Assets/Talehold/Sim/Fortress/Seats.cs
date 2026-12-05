@@ -53,6 +53,9 @@ namespace Talehold.Sim.Fortress
         readonly List<Seat> _seats = new List<Seat>();
         public IReadOnlyList<Seat> All => _seats;
 
+        /// <summary>단골 자리 마찰 사실의 종류 (15.3). 관계 내력에 남도록 Interaction이지만 상호작용 정의는 없다(헤드리스는 따로 센다, 08 8.9).</summary>
+        public const string SeatTakenKind = "SeatTaken";
+
         public SeatMap(MapDef map, IReadOnlyList<FurnitureDef> furniture) => Build(map, furniture);
 
         /// <summary>
@@ -246,7 +249,7 @@ namespace Talehold.Sim.Fortress
                     var r = world.Relations.Get(c.Id, s.Occupant.Value);
                     if (r == null || (r.Label != null && b.FriendLabels.Contains(r.Label))) break;
                     var other = world.Characters.Get(s.Occupant.Value);
-                    var fact = world.Log.Record(now, LogType.Interaction, "SeatTaken", 1, new[] { c.Id, s.Occupant.Value },
+                    var fact = world.Log.Record(now, LogType.Interaction, SeatTakenKind, 1, new[] { c.Id, s.Occupant.Value },
                         textKey: "log.seat.SeatTaken", textArgs: new[] { c.Name, other?.Name ?? "" });
                     r.AddAffinity(fact.Id, b.FrictionAffinity, now);
                     break;

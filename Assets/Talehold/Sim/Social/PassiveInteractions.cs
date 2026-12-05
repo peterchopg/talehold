@@ -248,14 +248,7 @@ namespace Talehold.Sim.Social
                 teach = Math.Max(0f, _b.TeachChance * (1f + _b.TeachRespectWeight * respect / 100f));
             }
 
-            float friction = 0f;
-            var self = FrictionStarter(world, a, b);
-            if (self != null)
-            {
-                var other = self == a ? b : a;
-                float grudge = self.Motives.Find("grudge", other.Id)?.Intensity ?? 0f;
-                friction = _b.FrictionChance * (1f + _b.FrictionGrudgeWeight * grudge / Math.Max(1f, _data.Balance.Motives.MaxIntensity));
-            }
+            float friction = Friction(world, _data, a, b, _b.FrictionChance).chance;
 
             float sum = chat + teach + friction;
             if (sum > 1f) { chat /= sum; teach /= sum; friction /= sum; }
@@ -272,11 +265,22 @@ namespace Talehold.Sim.Social
         }
 
         /// <summary>상대 호감이 frictionAffinityAtMost 이하인 쪽(ID 순으로 먼저). 없으면 null.</summary>
-        Character FrictionStarter(World world, Character a, Character b)
+        Character FrictionStarter(World world, Character a, Character b) => Friction(world, _data, a, b, 0f).self;
+
+        /// <summary>
+        /// 마찰을 거는 쪽과 확률 (05 5.4). 일터의 정시 판정과 함께 먹는 자리가 같이 쓴다.
+        /// 거는 쪽 = 상대 호감이 frictionAffinityAtMost 이하인 쪽, a를 먼저 본다(부르는 쪽이 ID 순으로 준다).
+        /// 확률 = baseChance × (1 + frictionGrudgeWeight × 거는 쪽→상대 앙금 강도/최대 강도). 근거가 없으면 (null, 0).
+        /// </summary>
+        internal static (Character self, float chance) Friction(World world, GameData data, Character a, Character b, float baseChance)
         {
-            if (Affinity(world, a, b) <= _b.FrictionAffinityAtMost) return a;
-            if (Affinity(world, b, a) <= _b.FrictionAffinityAtMost) return b;
-            return null;
+            var p = data.Balance.Passive;
+            Character self = Affinity(world, a, b) <= p.FrictionAffinityAtMost ? a
+                : Affinity(world, b, a) <= p.FrictionAffinityAtMost ? b : null;
+            if (self == null) return (null, 0f);
+            var other = self == a ? b : a;
+            float grudge = self.Motives.Find("grudge", other.Id)?.Intensity ?? 0f;
+            return (self, baseChance * (1f + p.FrictionGrudgeWeight * grudge / Math.Max(1f, data.Balance.Motives.MaxIntensity)));
         }
 
         /// <summary>

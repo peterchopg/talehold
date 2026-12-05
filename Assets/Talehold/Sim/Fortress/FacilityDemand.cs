@@ -98,7 +98,8 @@ namespace Talehold.Sim.Fortress
                 int take = System.Math.Min(streak.Count, _data.Balance.Log.MaxCausesStored);
                 var causes = new List<CauseCandidate>();
                 for (int i = streak.Count - take; i < streak.Count; i++) causes.Add(new CauseCandidate(streak[i], CauseKind.Trigger, 1f / take));
-                world.Log.Record(now, LogType.Economy, subType, 2, null, causes, textKey: textKey, textArgs: new[] { name, target.ToString() });
+                var fact = world.Log.Record(now, LogType.Economy, subType, 2, null, causes, textKey: textKey, textArgs: new[] { name, target.ToString() });
+                if (step > 0) e.LastChangeFact = fact.Id; // 함께 먹는 자리의 원인 (05 5.4)
             }
             e.BusyDays = 0; e.BusyFacts.Clear();
             e.QuietDays = 0; e.QuietFacts.Clear();
