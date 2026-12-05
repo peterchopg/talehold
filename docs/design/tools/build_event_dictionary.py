@@ -196,7 +196,7 @@ FACT_NAMES = {"Shirked": "태업", "Broke": "빈털터리", "WageArrearsStarted"
               "SeatTaken": "단골 자리 빼앗김", "ObservedInjury": "부상을 알아챔", "HeroicMoment": "영웅의 순간",
               "Rescue": "구원", "WaveDefended": "웨이브 막음", "WaveFallen": "웨이브 함락", "FoughtTogether": "함께 싸움",
               "Backstory": "시작 사연", "Deserted": "탈영해 떠남", "PermanentInjury": "영구 부상", "SocialContext": "대화의 계기(앞선 대화·관계)", "Stress70": "스트레스 70", "Stress90": "스트레스 90", "insult": "모욕", "outburst": "폭발",
-              "brawl": "주먹다짐", "argue": "언쟁"}
+              "brawl": "주먹다짐", "argue": "언쟁", "HeroBorn": "영웅 탄생", "BrokeOngoing": "빈털터리 이어짐"}
 
 
 def fact_key(fid):
@@ -575,6 +575,9 @@ def inter_effects(effs):
 
 
 SOC = B["interactions"]
+# offenseRequiredHours가 찾는 잘못: 잘못으로 치는 표시가 있는 상호작용 (Sim/Social/Interactions.cs IsOffense)
+OFFENSE_FACTS = tuple(x["id"] for x in INTERACTIONS
+                      if x.get("offendsOnSuccess") or x.get("bothOffendOnSuccess") or x.get("bothOffendOnFailure"))
 for x in INTERACTIONS:
     xid = x["id"]
     name = INTER_NAME[xid]
@@ -657,7 +660,7 @@ for x in INTERACTIONS:
         gate.append(f"같은 쌍 {x['cooldownHours']}시간에 한 번, 하루 쌍 상한 {SOC['dailyPairCap']}")
     if x.get("offenseRequiredHours"):
         gate.append(f"내가 상대에게 {x['offenseRequiredHours']}시간 안에 잘못한 사실(모욕·폭발·주먹다짐·언쟁 실패)")
-        rg |= {ensure_fact(f, INTER_NAME[f]) for f in ("insult", "outburst", "brawl", "argue")}
+        rg |= {ensure_fact(f, INTER_NAME[f]) for f in OFFENSE_FACTS}
     trig = "사교 행동(L7)에서 상대를 정할 때" if x.get("selectable", True) else TRIG_INTER.get(xid, "다른 사건에서")
     ev(xid, name, "상호작용", "관계", trig, "나 → 상대(대상 선택기)", gate or ["(계기만)"], p, branches, rg, rp,
        "interactions.json", flags=flags)
@@ -679,7 +682,8 @@ EFF_RULES = [
     (r"(\w+)\.(stress|loyalty|mood|fame)\s*([+-]=)\s*([\d.]+)(?:\s*\((\w+)\))?", lambda m: (f"{R(m[1])} {PROP.get(m[2], m[2])} {m[3][0]}{m[4]}" + (f" ({m[5]})" if m[5] else ""), ["moodFactor.(사건)" if m[2] == "mood" else m[2]] + (["mood"] if m[2] == "mood" else []))),
     (r"addMemory\(\s*(\w+)\s*,\s*'(\w+)'\s*(?:,\s*(\w+))?\)", lambda m: (f"{R(m[1])} 기억 '{MEM[m[2]]}'" + (f"({R(m[3])})" if m[3] else ""), ["memory." + m[2]])),
     (r"fortress\.(\w+)\s*([+-]=)\s*([\d.]+)", lambda m: (f"요새 {m[1]} {m[2][0]}{m[3]}", ["fortress." + m[1]])),
-    (r"makeHero\(\s*(\w+)\s*\)", lambda m: (f"{R(m[1])}에게 영웅 칭호", ["hero"])),
+    # 칭호를 주면 코드가 'HeroBorn' 사실을 남긴다(Sim/Characters/Heroes.cs MakeHero).
+    (r"makeHero\(\s*(\w+)\s*\)", lambda m: (f"{R(m[1])}에게 영웅 칭호, '영웅 탄생' 사실", ["hero", ensure_fact("HeroBorn")])),
     (r"injure\(\s*(\w+)\s*,\s*'(\w+)'\s*\)", lambda m: (f"{R(m[1])} {'경상' if m[2] == 'Light' else '중상'} (원인 = 이 사건)", ["injury", "fact.Injury" + m[2]])),
 ]
 st("moodFactor.(사건)", "기분 요인", "사건이 붙인 기분(이름 없음)", "값·기간", screen="정보창 기분 요인")
@@ -984,7 +988,8 @@ CODE_RULES = [
                       {("moodFactor." + m["moodFactor"]) if m.get("moodFactor") else "fortress.food", "need.hunger"}) for m in E["mealMethods"]],
          reads_gate={"policy.ration", "wallet", "fortress.food", "market.price", "job"}, source="Economy/EconomyState, economy.json mealMethods"),
     dict(id="C:broke", name="빈털터리", kind="코드 규칙", cat="돈", trigger="정시", roles="나", gate=["배고픔 그리고 먹을 방법이 하나도 없음, 하루 한 번"],
-         prob="판정 없음", branches=[br("사실", "늘", ["'빈털터리' 사실, 원인 = 밀린 급여 → 없으면 지금 직무 배치 명령"], {"fact.Broke"})],
+         prob="판정 없음", branches=[br("사실", "늘", ["'빈털터리' 사실, 원인 = 밀린 급여 → 없으면 지금 직무 배치 명령",
+                                                     "이어지면 며칠마다 '빈털터리 이어짐'(BrokeOngoing) 사실, 원인 = 시작 사실"], {"fact.Broke", "fact.BrokeOngoing"})],
          reads_gate={"need.hunger", "wallet", "fortress.food", "policy.ration", "arrears", "job"}, source="Economy/BrokeWatch"),
     dict(id="C:payroll", name="급여·체불", kind="코드 규칙", cat="돈", trigger=f"매일 {E['payHour']}시", roles="고용 직무 주민",
          gate=["금고 은화가 오늘 급여보다 모자람"], prob="판정 없음 (금고가 정함)",
@@ -1052,10 +1057,11 @@ CODE_RULES = [
          branches=[br("알아챔", "늘", ["'부상을 알아챔' 사실 → 안부 대사가 달라짐"], {"fact.ObservedInjury"})], reads_gate={"injury", "place"}, source="Social/Interactions"),
     dict(id="C:injury", name="부상 경과", kind="코드 규칙", cat="몸", trigger="정시", roles="다친 사람 (Combat 스트림, ID 순)", gate=["부상 있음"],
          prob=f"빈사: 쓰러진 뒤 치료 시작까지 시한 / 중상 미치료: 매일 {TR['severeUntreatedDailyDeath'] * 100:g}% 사망 판정 / 치료된 중상: 고비 max({TR['severeTreatedDeathMin'] * 100:g}%, {TR['severeTreatedDeathBase'] * 100:g}% − 치유 기술 × {TR['severeTreatedDeathPerSkill'] * 100:g}%p)",
-         branches=[br("빈사 → 죽음", "치료 시작이 시한을 넘김", ["'상처로 죽음'·'죽음' 사실"], {"fact.DiedOfWounds", "fact.Death", "injury"}),
-                   br("중상 미치료 → 죽음", f"{TR['severeUntreatedDailyDeath'] * 100:g}%/일 고정", ["'상처로 죽음' 사실"], {"fact.DiedOfWounds", "fact.Death", "injury"}),
+         # 사실 종류는 Sim/Combat/Aftermath.cs InjurySystem을 따른다: 빈사 시한 → "Death", 중상(미치료·고비) → "DiedOfWounds" 하나만.
+         branches=[br("빈사 → 죽음", "치료 시작이 시한을 넘김", ["'죽음' 사실"], {"fact.Death", "injury"}),
+                   br("중상 미치료 → 죽음", f"{TR['severeUntreatedDailyDeath'] * 100:g}%/일 고정", ["'상처로 죽음' 사실('죽음' 사실은 남지 않는다)"], {"fact.DiedOfWounds", "injury"}),
                    br("중상 미치료 → 덧남", "나머지", [f"'상처가 덧남' 사실, {TR['severeUntreatedDays']}일 버티면 경상"], {"fact.WoundFestering", "injury"}),
-                   br("치료된 중상 → 고비 사망", "치유 기술이 정함", ["'상처로 죽음'"], {"fact.DiedOfWounds", "fact.Death"}),
+                   br("치료된 중상 → 고비 사망", "치유 기술이 정함", ["'상처로 죽음'"], {"fact.DiedOfWounds"}),
                    br("영구 부상", f"중상 24시간 미치료 {TR.get('permanentSevereUntreated', 0) * 100:g}% · 빈사에서 살아남 {TR.get('permanentDyingSurvived', 0) * 100:g}%",
                       ["특성 " + " 또는 ".join(f"'{t['name']}'({STAT[t['permanentInjury']['stat']]} −{TR.get('permanentStatDropMin', 1)}~{TR.get('permanentStatDropMax', 3)})" for t in TRAITS if t.get("permanentInjury")), "'영구 부상' 사실(원인 = 부상)"],
                       {"fact.PermanentInjury"} | {"trait." + t["id"] for t in TRAITS if t.get("permanentInjury")} | {"stat." + t["permanentInjury"]["stat"] for t in TRAITS if t.get("permanentInjury")}),
@@ -1065,10 +1071,10 @@ CODE_RULES = [
          prob=f"치료 시간 = 기본 시간 × max({TR['timeMin']}, {TR['timeBase']} − 치유 기술 × {TR['timePerSkill']})",
          branches=[br("치료됨", "늘", [f"'치료받음' 사실, 경상은 {TR['lightTreatedDays']}일 뒤 나음, 중상은 {TR['complicationHours']}시간 뒤 고비 판정 한 번", "치유사 기술 경험"],
                       {"fact.Treated", "injury", "skill.healing"})], reads_gate={"injury"}, reads_prob={"skill.healing"}, source="AI/Treatment"),
-    dict(id="C:death", name="죽음이 남기는 것", kind="코드 규칙", cat="마을의 때", trigger="사실 '죽음'", roles="죽은 사람의 친구들·본 사람들", gate=["친구(라벨) 또는 쓰러짐을 봄"],
+    dict(id="C:death", name="죽음이 남기는 것", kind="코드 규칙", cat="마을의 때", trigger="사실 '죽음'·'상처로 죽음' (Aftermath.Kill)",roles="죽은 사람의 친구들·본 사람들", gate=["친구(라벨) 또는 쓰러짐을 봄"],
          prob="판정 없음", branches=[br("기억·기분", "늘", ["친구들: 기억 '친구를 잃음'", f"친구들: 기분 '{MOOD.get(B['memory'].get('friendDiedMoodFactor'), '-')}' (죽은 사람마다 쌓임, 원인 = 죽음)",
                                                           "본 사람: 기억 '죽음을 목격함'(친구면 감정 더 큼)", "친구들의 걱정 → 슬픔(동기 줄)"],
-                                         {"memory.FriendDied", "memory.WitnessedDeath"} | ({"moodFactor." + B["memory"]["friendDiedMoodFactor"]} if B["memory"].get("friendDiedMoodFactor") else set()))], reads_gate={"fact.Death", "label.friend", "label.best_friend"}, source="Characters/Memories, Combat/Aftermath"),
+                                         {"memory.FriendDied", "memory.WitnessedDeath"} | ({"moodFactor." + B["memory"]["friendDiedMoodFactor"]} if B["memory"].get("friendDiedMoodFactor") else set()))], reads_gate={"fact.Death", "fact.DiedOfWounds", "label.friend", "label.best_friend"}, source="Characters/Memories, Combat/Aftermath"),
     dict(id="C:battle_after", name="전투 여파 (전투 담당)", kind="코드 규칙", cat="전투 여파", trigger="웨이브가 끝날 때", roles="전투에 나선 주민",
          gate=["전투 결과"], prob="전투가 정함 (전투 담당 몫)",
          branches=[br("함께 싸움", "끝까지 선 사람들", ["'함께 싸움' 사실, 서로 기억 '함께 싸움'"], {"fact.FoughtTogether", "memory.FoughtTogether"}),
