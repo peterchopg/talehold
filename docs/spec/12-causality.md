@@ -338,13 +338,15 @@ score = importance × 2
 | 1 | 상호작용에 묶였고, 묶은 상호작용 사실(05 5.3)에서 **말을 받은 쪽** | `InteractionSystem.BoundPartner`(읽기 질의): 이 주민이 든 가장 최근 상호작용 사실 가운데 상대도 같은 시각까지 묶인 것. 사실의 첫째 행위자가 말을 건 쪽 | `why.situation.Listening` | `{0}의 말을 듣고 있다.` |
 | 2 | 같은 사실에서 **말을 건 쪽**(자기가 건 상호작용인데 기록이 맞지 않는 때 포함) | 같은 질의 | `why.situation.Talking` | `{0:와/과} 이야기를 나누고 있다.` |
 | 3 | 결정 밖의 일 | `DecisionSystem.OutsideWorkOf`(읽기 질의)가 돌려주는 갈래 `OutsideWork` | `why.situation.{갈래}` | `ClearingPassage`(길 치우기 = 지나가는 사람에게 비켜 서기, `Movement`) 지나가는 이에게 길을 비켜 주고 있다. · `TimberReturn` 벤 나무를 지고 돌아오고 있다. · `HerbReturn`(같은 탐색의 약초 갈래) 캐낸 약초를 들고 돌아오고 있다. · `OutdoorTask` 성주가 맡긴 성 밖 일을 하고 있다. · `OutdoorReturn` 성 밖에서 거둔 것을 지고 돌아오고 있다. · `TerrainWork` 성주가 맡긴 땅 일을 하고 있다. |
-| 4 | 장면 행동(범주 `scene`, 17.13) | 행동의 결정 사실(= 그 스토리렛 사실)의 `SubType`으로 이름 키 `why.story.{스토리렛ID}`(선택) | 이름이 있으면 `why.situation.scene`, 없으면 `why.situation.scene.bare` | `{0} 일로 {1}.` / `{1}.` (`{0}` 사건 이름, `{1}` 행동 서술 `why.act.{행동ID}.go`·`.do`, 없으면 `why.fallback.act`) |
-| 5 | 그 밖(불러온 직후 기록 없음 등) | — | `why.frame.unknown` | `까닭은 아직 알 수 없다.` |
+| 4 | 자리 행동(범주 `scene`, 24.4): 행동의 결정 사실이 어느 자리 기록의 명령 사실이다 | `World.Occasions`에서 `CommandFact`가 그 결정 사실인 자리의 종류 | 가는 중이면 `why.situation.occasion.{종류}.go`, 자리에 닿았으면 `why.situation.occasion.{종류}`. 키가 없으면 5로 | `성주의 식탁에 불려 식당으로 간다.` / `성주의 식탁에 불려 함께 저녁을 먹는다.` 결정(PM 2026-12-05, 사용자 승인 전) |
+| 5 | 장면 행동(범주 `scene`, 17.13) | 행동의 결정 사실(= 그 스토리렛 사실)의 `SubType`으로 이름 키 `why.story.{스토리렛ID}`(선택) | 이름이 있으면 `why.situation.scene`, 없으면 `why.situation.scene.bare` | `{0} 일로 {1}.` / `{1}.` (`{0}` 사건 이름, `{1}` 행동 서술 `why.act.{행동ID}.go`·`.do`, 없으면 `why.fallback.act`) |
+| 6 | 그 밖(불러온 직후 기록 없음 등) | — | `why.frame.unknown` | `까닭은 아직 알 수 없다.` |
 
 - `{0}`은 상대·사건의 이름이다. 조사는 07 7.12 자리표시자를 쓴다.
 - 코드는 행동·스토리렛·상호작용 ID로 가르지 않는다. 갈래는 Sim이 주는 열거형이고, 문구는 키를 이어 붙여 찾는다.
 - 읽기 질의는 상태·해시·저장·난수에 닿지 않는다. `OutsideDecision`(위 기록 확인의 성 밖 일·길 치우기·벌목 귀환)은 `OutsideWorkOf`가 `ClearingPassage`·`TimberReturn`·`HerbReturn`·`OutdoorTask`·`OutdoorReturn`일 때다. 지형 작업(19.8)은 `OutsideDecision`에 넣지 않는다. 상호작용 묶임(`BusyUntilTick`)으로 이미 기록 확인에서 빠지기 때문이다(이 규칙은 여기에만 적는다).
-- 차례 3(결정 밖의 일)을 4(장면)보다 먼저 보는 까닭: 결정 밖의 일은 결정 시스템을 거치지 않고 지금 몸이 하는 일을 정한다. 그래서 장면 행동이 남아 있어도 몸이 비켜 서거나 짐을 지고 오는 중이면 그것을 쓴다. 두 갈래가 겹칠 수 없다는 보장은 없다(확인하지 않음). 결정(PM 2026-12-05, 사용자 승인 전)
+- 자리 행동(차례 4)은 종류 ID로 가르지 않는다. 키를 `why.situation.occasion.` + 자리 기록의 종류로 이어 붙여 찾는다. 키가 없는 종류는 장면 줄(차례 5)로 간다. 필수 키는 아니다.
+- 차례 3(결정 밖의 일)을 4·5(자리·장면)보다 먼저 보는 까닭: 결정 밖의 일은 결정 시스템을 거치지 않고 지금 몸이 하는 일을 정한다. 그래서 장면 행동이 남아 있어도 몸이 비켜 서거나 짐을 지고 오는 중이면 그것을 쓴다. 두 갈래가 겹칠 수 없다는 보장은 없다(확인하지 않음). 결정(PM 2026-12-05, 사용자 승인 전)
 - 스토리렛 이름 키(`why.story.*`)는 아직 하나도 없다(2026-12-05). 그래서 장면은 지금 늘 `why.situation.scene.bare`로 행동 서술만 쓴다. 이름 키는 사건 문구 작업에서 짓는다: 미구현(계획). 장면 행동의 `why.act.S*.go`·`.do`는 2026-12-05에 더했다(필수 키는 아니다).
 
 **문구 키** (`strings/ko/why.json`):
@@ -360,7 +362,7 @@ score = importance × 2
 | `why.frame.*` | 틀: `main` `bare` `concede` `also.fallback` `torn` `shirk` `shirk.bare` `unknown` | `why.frame.main` "{0} {1}." |
 | `why.fallback.*` | 대비책: `pro` `act` `act.go` | "{0} 때문에" |
 | `why.detail.closed` / `.open` | 정보창의 접힌·펼친 [자세히] 줄(07 7.8) | "▶ 자세히" / "▼ 자세히" |
-| `why.situation.*` | 상황 문장(위 상황 표): `Listening` `Talking` `scene` `scene.bare`와 `OutsideWork` 갈래 이름 | "{0}의 말을 듣고 있다." |
+| `why.situation.*` | 상황 문장(위 상황 표): `Listening` `Talking` `scene` `scene.bare`와 `OutsideWork` 갈래 이름, 자리 행동 `occasion.{종류}`·`.go`(필수 아님) | "{0}의 말을 듣고 있다." |
 | `why.story.{스토리렛ID}` | 장면 문장의 사건 이름(선택) | — (아직 없음) |
 
 - 요인 키는 요인의 `LabelKey`를 그대로 쓴다(`input.*`, `trait.{id}`, `relation.*`, `memory.*`, `motive.*`, `ai.order`, `ai.momentum`, `grievance.*`, `farm.cause.*`, `haul.cause.*`). 코드는 특성·행동 ID로 가르지 않는다.
