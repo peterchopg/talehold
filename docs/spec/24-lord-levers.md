@@ -402,7 +402,7 @@
 | `stress_high` 지쳐 가는 사람 | "오스왈드가 요즘 날이 서 있다." | `onFact Stress70` | `subject.stress < 65` | 부름(`listen`) · 식탁 | 2 |
 | `job_wish` 다른 일을 바라는 사람 | "미라가 요리를 하고 싶어 한다." | `onFact JobRequested` | `subject.job`이 바라던 직무다, 또는 바람이 사라졌다 | 부름 약속(`job_request`) | 없음 |
 
-- `friendless`의 `{no_friends 요인의 fromDay}`는 `moodFactors.json`의 `no_friends` `fromDay` 값을 따른다. 그 값은 "친구 없음" 진단 뒤에 바뀔 수 있다. 결정(PM 2026-12-05, 사용자 승인 전).
+- `friendless`의 `{no_friends 요인의 fromDay}`는 `moodFactors.json`의 `no_friends` `fromDay` 값을 따른다. 지금은 9다("친구 없음" 진단과 함께 먹는 자리(05 5.4) 뒤 4에서 바꿨다, 03 3.9). 결정(PM 2026-12-05, 사용자 승인 전).
 - `maxOpen` 열의 값은 결정(PM 2026-12-05, 사용자 승인 전)이다.
 
 - 위기·일상 묶음을 쓰려면 조건 어휘 여섯을 더한다(24.11): `friends(a)`, `sameWorkplace(a, b)`, `daysSinceBetween(a, b, '사실 종류')`, `.injuryHoursLeft`, `.treated`, `market('품목')`.
