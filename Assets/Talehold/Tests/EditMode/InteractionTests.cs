@@ -299,7 +299,6 @@ namespace Talehold.Tests
             Assert.AreEqual(50f, p[1].Need(NeedIds.Social));
         }
 
-        /// <summary>실제 데이터의 결과 효과를 그대로 쓰고 성공 여부만 정한 상호작용.</summary>
         [Test]
         public void BoundPartner_DuringInteraction_NamesOtherAndWhoSpoke()
         {
@@ -317,6 +316,7 @@ namespace Talehold.Tests
             Assert.IsNull(InteractionSystem.BoundPartner(world, p[1], out _), "묶임이 풀리면 없다");
         }
 
+        /// <summary>실제 데이터의 결과 효과를 그대로 쓰고 성공 여부만 정한 상호작용.</summary>
         static InteractionDef Forced(string id, bool success)
         {
             var real = Kind(id);

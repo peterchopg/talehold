@@ -324,6 +324,40 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void InfoPanel_WhyLine_OrderWithInlineInfo()
+        {
+            // 07 7.8 2차 차례를 실제 데이터 없이 본다: 지금 → 이유 문장 → [자세히](펼치면 요인 줄) → 부상 경고 → 지갑
+            var info = new ResidentInfo();
+            void Set(string name, object value) => typeof(ResidentInfo).GetProperty(name).SetValue(info, value);
+            Set(nameof(ResidentInfo.Action), "지금: 식사");
+            Set(nameof(ResidentInfo.Why), new WhyResult { Kind = WhyKind.Main, Main = "배가 고파서 밥을 먹는다.", Text = "배가 고파서 밥을 먹는다." });
+            Set(nameof(ResidentInfo.ActionWhyTip), "배고픔 +12\n피로 −6");
+            Set(nameof(ResidentInfo.Injury), "가벼운 부상");
+            Set(nameof(ResidentInfo.Wallet), "지갑");
+            info.ActionWhy.Add("배고픔 +12");
+            info.ActionWhy.Add("피로 −6");
+            var s = new Talehold.Data.Text.Strings(new Dictionary<string, string>
+            {
+                ["why.detail.closed"] = "▶ 자세히", ["why.detail.open"] = "▼ 자세히", ["info.detail.action_why"] = "현재 행동의 이유",
+            });
+            var none = new HashSet<int>();
+            foreach (bool open in new[] { false, true })
+            {
+                var lines = InfoPanel.Lines(info, InfoPanel.Tab.Overview, false, none, s, open);
+                var expect = new List<InfoPanel.LineKind> { InfoPanel.LineKind.Section, InfoPanel.LineKind.Why, InfoPanel.LineKind.WhyToggle };
+                if (open) expect.AddRange(Enumerable.Repeat(InfoPanel.LineKind.Reason, info.ActionWhy.Count));
+                expect.Add(InfoPanel.LineKind.Warning);
+                expect.Add(InfoPanel.LineKind.Wallet);
+                CollectionAssert.AreEqual(expect, lines.Take(expect.Count).Select(l => l.Kind).ToList(), open ? "펼침" : "접힘");
+                Assert.AreEqual("지금: 식사", lines[0].Text);
+                Assert.AreEqual(info.Why.Text, lines[1].Text);
+                Assert.AreEqual(info.ActionWhyTip, lines[1].Detail, "문장 줄 툴팁 = 요인 줄");
+                Assert.AreEqual(open ? "▼ 자세히" : "▶ 자세히", lines[2].Text);
+                Assert.IsFalse(lines.Any(l => l.Text == "현재 행동의 이유"), "아래쪽 구획 제목은 없다");
+            }
+        }
+
+        [Test]
         public void ResidentInfo_BattleDecision_FactorsUnderNowLine()
         {
             // 11 Q92: 전투 결정은 문장 없이, 지금 줄 아래에 작은 제목(누를 수 없음)과 요인 줄을 펼쳐 둔다

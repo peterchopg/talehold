@@ -153,6 +153,12 @@ namespace Talehold.Tests
             string first = live.Get(w, _data, c);
             Assert.AreSame(first, live.Get(w, _data, c));
             Assert.AreEqual(1, live.Builds);
+
+            // 새 판(같은 시드라 열쇠가 같다)이나 불러온 세계로 바뀌면 다시 만든다
+            var again = NewRun.Create(_data, 41UL, "first_winter", RunPhase.Life);
+            for (int i = 0; i < 600; i++) again.Tick();
+            live.Get(again, _data, again.Characters.Get(c.Id));
+            Assert.AreEqual(2, live.Builds, "세계가 바뀌면 열쇠가 같아도 다시 만든다");
         }
     }
 }

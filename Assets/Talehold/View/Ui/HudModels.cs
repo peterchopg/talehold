@@ -251,6 +251,8 @@ namespace Talehold.View.Ui
         {
             WhyKey _key;
             bool _has;
+            World _world;  // 새 판·불러오기 뒤에는 열쇠가 우연히 같아도 다시 만든다
+            GameData _data;
 
             public string Text { get; private set; }
             /// <summary>문장을 새로 만든 횟수 (시험용).</summary>
@@ -267,6 +269,12 @@ namespace Talehold.View.Ui
 
             public string Get(World world, GameData data, Character c)
             {
+                if (!ReferenceEquals(world, _world) || !ReferenceEquals(data, _data))
+                {
+                    Reset();
+                    _world = world;
+                    _data = data;
+                }
                 if (!NeedsBuild(WhyKey.Of(world, c))) return Text;
                 Builds++;
                 Text = c.Injury == InjuryLevel.Dying ? null // 쓰러져 결정하지 않는다 (04 단계 9b)
