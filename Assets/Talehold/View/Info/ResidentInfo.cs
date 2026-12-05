@@ -65,7 +65,15 @@ namespace Talehold.View.Info
         public string Action { get; private set; }
         /// <summary>부상 상태 한 줄 (07, 04 단계 9b). 다치지 않았으면 null.</summary>
         public string Injury { get; private set; }
+        /// <summary>
+        /// 행동 [왜?]의 요인 줄 (07 7.8): 상위 요인·2위 차·(억제). 정보창에서는 접힌 [자세히]와 문장 툴팁에 쓴다.
+        /// 기록이 지금 행동의 것이 아니면 비어 있다 (12.10 기록 확인).
+        /// </summary>
         public List<string> ActionWhy { get; } = new List<string>();
+        /// <summary>지금 행동의 이유 문장 (12.10 한 줄 요약). 하는 일이 없으면 Kind = None.</summary>
+        public WhyResult Why { get; private set; }
+        /// <summary>문장 줄의 툴팁: 요인 줄을 줄바꿈으로 이은 것. 요인 줄이 없으면 null.</summary>
+        public string ActionWhyTip { get; private set; }
         public List<string> MoodFactors { get; } = new List<string>();
         /// <summary>
         /// 마음에 걸리는 것 (07 7.8, 04 4.15): 동기 최대 3개(강도 막대)와 직무 불만 항목(04 4.9).
@@ -220,8 +228,12 @@ namespace Talehold.View.Info
             var s = data.Strings;
             var b = data.Balance.Info;
             info.Injury = InjuryStatus(world, data, c);
+            info.Why = new WhyResult { Kind = WhyKind.None };
             if (c.Injury == InjuryLevel.Dying) { info.Action = s.Get("info.action", s.Get("hud.card.down")); return; } // 쓰러져 결정하지 않는다
             info.Action = c.Action == null ? s.Get("info.action.none") : s.Get("info.action", NowName(world, data, c));
+            info.Why = WhySentence.Build(WhySentence.ContextOf(world, data, c), s, WhyNumbers.From(data)); // 이유 문장 (12.10)
+            // 기록이 지금 행동의 것이 아니면 지난 결정의 요인 줄도 보이지 않는다 (12.10 기록 확인)
+            if (info.Why.Kind == WhyKind.None || info.Why.Kind == WhyKind.Unknown) return;
             var t = c.Traces?.Latest;
             if (t == null) return;
             foreach (var f in t.Chosen.Factors.OrderByDescending(f => Math.Abs(f.Delta)).Take(b.WhyFactors))
@@ -231,6 +243,7 @@ namespace Talehold.View.Info
             var suppress = t.Chosen.Factors.Where(f => f.Delta < 0f).OrderBy(f => f.Delta).Take(b.SuppressFactors).ToList();
             if (suppress.Count > 0)
                 info.ActionWhy.Add(s.Get("info.suppress", string.Join(" · ", suppress.Select(f => s.Get("info.factor", FactorLabel(data, f), Signed(f.Delta))))));
+            if (info.ActionWhy.Count > 0) info.ActionWhyTip = string.Join("\n", info.ActionWhy);
         }
 
         static void BuildRelations(ResidentInfo info, World world, GameData data, Character c)
@@ -404,7 +417,7 @@ namespace Talehold.View.Info
         }
 
         /// <summary>특성 요인은 특성 이름, 그 밖은 labelKey 문구.</summary>
-        static string FactorLabel(GameData data, ScoreFactor f)
+        internal static string FactorLabel(GameData data, ScoreFactor f)
         {
             if (f.Kind == FactorKind.Trait)
             {
