@@ -39,6 +39,12 @@ python Tools/agent/check_rules.py --all      # 저장소 전체
 
 Claude Code에서는 훅이 편집 직후와 커밋 직전에 같은 검사를 자동으로 돌린다(`.claude/settings.json`).
 
+사건 데이터(스토리렛·상호작용·동기·기억)를 바꿨으면 사건 고리 검사도 돌린다(몇 초, 엑셀을 건드리지 않는다. 17.7):
+
+```bash
+python docs/design/tools/build_event_dictionary.py --check [--json 경로] [--measure docs/design/event-measure.json]
+```
+
 ## 2. EditMode 테스트
 
 ```bash
