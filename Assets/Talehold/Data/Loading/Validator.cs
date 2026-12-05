@@ -1043,6 +1043,7 @@ namespace Talehold.Data
                 foreach (var l in hostileLabels.Where(l => data.Balance.Relations.Labels.All(x => x.Id != l)))
                     errors.Add(new DataError("balance.json", $"lord.hostileLabels: 관계 라벨 '{l}'가 없습니다"));
             ValidateHudLord(data, errors);
+            ValidateLeverAll(data, errors);
             ValidateRelationMoods(data, errors);
             ValidateEnemies(data, errors);
             ValidateCampaigns(data, errors);
@@ -1567,6 +1568,16 @@ namespace Talehold.Data
                 errors.Add(new DataError("balance.json", $"hud.lord.doneClearHour는 0~23이어야 합니다 ({lord.DoneClearHour})"));
             if (data.Occasions != null && data.Occasions.Count > 0 && data.Occasions.All(o => o.Id != lord.Occasion))
                 errors.Add(new DataError("balance.json", $"hud.lord.occasion: 자리 종류 '{lord.Occasion}'가 없습니다"));
+        }
+
+        /// <summary>헤드리스 봇 lever_all의 차례 목록 (08 8.9, 24.11 headless.leverAll.occasions): 종류가 occasions.json에 있어야 한다.</summary>
+        static void ValidateLeverAll(GameData data, List<DataError> errors)
+        {
+            var order = data.Balance?.Headless?.LeverAll?.Occasions;
+            if (order == null) return;
+            foreach (var kind in order)
+                if (data.Occasions == null || data.Occasions.All(o => o.Id != kind))
+                    errors.Add(new DataError("balance.json", $"headless.leverAll.occasions: 자리 종류 '{kind}'가 없습니다"));
         }
 
         /// <summary>관계 기분 요인과 관계별 사교 회복 (03 3.9, 05 5.3): 라벨이 있어야 하고 범위가 맞아야 한다.</summary>
