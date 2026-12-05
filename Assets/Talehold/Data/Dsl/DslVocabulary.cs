@@ -34,6 +34,12 @@ namespace Talehold.Data.Dsl
         readonly Dictionary<string, FunctionRule> _functions = new Dictionary<string, FunctionRule>();
         readonly Dictionary<string, Func<string, bool>> _placeholders = new Dictionary<string, Func<string, bool>>();
 
+        /// <summary>등록한 경로 패턴(예: self.skill.{skill}). 검사기 1판의 근거 항 표가 어휘를 다 덮는지 시험이 본다(17.4).</summary>
+        public IEnumerable<string> PathPatterns => _paths.Select(p => string.Join(".", p.Segments));
+
+        /// <summary>등록한 함수 이름.</summary>
+        public IEnumerable<string> FunctionNames => _functions.Keys;
+
         public DslVocabulary Path(string pattern, DslKind kind)
         {
             _paths.Add(new PathRule { Segments = pattern.Split('.'), Kind = kind });
