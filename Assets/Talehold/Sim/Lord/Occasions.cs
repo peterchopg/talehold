@@ -286,13 +286,20 @@ namespace Talehold.Sim.Lord
 
         /// <summary>
         /// c가 앉을 막힌 자리를 쥔다 (04 S18 실행 장소 occasion, 24.5 모이기): c가 참석자인 모이는 중·차려진 자리가 막은 자리 가운데
-        /// c가 이미 쥔 자리, 아니면 빈 자리(번호 순). 없으면 null.
+        /// c가 이미 쥔 자리, 아니면 빈 자리(번호 순). 빈 자리 가운데 다른 사람이 서 있는 칸은 뒤로 미룬다
+        /// (쉬는 사람은 길을 비키지 않아 그 칸에 닿지 못한다, 15.3). 없으면 null.
         /// </summary>
         public static Seat SeatFor(World w, Character c, ActionState holder)
         {
             if (w?.Occasions == null || w.Map == null || c == null) return null;
             foreach (var r in w.Occasions.All)
-                if (r.Active && r.AtTable.Contains(c.Id)) return w.Map.Seats.ReserveBlocked(r.Id, c, holder);
+                if (r.Active && r.AtTable.Contains(c.Id))
+                {
+                    var standing = new HashSet<Tile>();
+                    foreach (var o in w.Characters.All)
+                        if (o.Id != c.Id) standing.Add(o.Position);
+                    return w.Map.Seats.ReserveBlocked(r.Id, c, holder, standing.Contains);
+                }
             return null;
         }
 

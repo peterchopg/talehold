@@ -668,6 +668,25 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Dinner_SeatTileStoodOn_GuestPicksClearSeat()
+        {
+            // 쉬는 사람은 길을 비키지 않는다. 막은 자리 가운데 아무도 서 있지 않은 자리를 먼저 쥐어, 손님이 자리에 닿는다.
+            var w = DinnerWorld(DinnerData(), people: 3);
+            var r = Open(w, 1, 2);
+            RunTo(w, At(1, 18) - 1);
+            var first = w.Map.Seats.All.First(s => s.ReservedFor == null);
+            var rester = C(w, 3);
+            rester.Position = first.Tile;
+            rester.Activity = Activity.Resting;
+            RunTo(w, At(1, 18) + 1);
+            RunUntil(w, () => r.Status != Talehold.Sim.Lord.OccasionStatus.Gathering);
+            Assert.AreEqual(Talehold.Sim.Lord.OccasionStatus.Held, r.Status);
+            Assert.Less(r.HeldTick, At(1, 18) + 90, "기다림 한도 전에 모두 닿았다");
+            foreach (var id in Ids(1, 2))
+                Assert.AreNotEqual(first.Tile, w.Map.Seats.Of(id).Tile, "사람이 선 칸의 자리는 쥐지 않는다");
+        }
+
+        [Test]
         public void Dinner_CanteenRebuilt_RepicksTable()
         {
             var w = DinnerWorld(DinnerData());

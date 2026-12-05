@@ -138,23 +138,28 @@ namespace Talehold.Sim.Fortress
             return n;
         }
 
-        /// <summary>그 자리가 막은 자리 가운데 who가 쥘 수 있는 자리: who가 이미 쥔 자리가 먼저, 아니면 빈 자리(번호 순). 없으면 null.</summary>
-        internal Seat BlockedSeatFor(OccasionId occasion, CharacterId who)
+        /// <summary>
+        /// 그 자리가 막은 자리 가운데 who가 쥘 수 있는 자리: who가 이미 쥔 자리가 먼저, 아니면 빈 자리(번호 순). 없으면 null.
+        /// standingOn이 있으면 빈 자리 가운데 그 칸에 아무도 서 있지 않은 자리를 먼저 고른다(쉬는 사람이 선 칸에는 닿지 못한다, 24.4).
+        /// </summary>
+        internal Seat BlockedSeatFor(OccasionId occasion, CharacterId who, Predicate<Tile> standingOn = null)
         {
-            Seat free = null;
+            Seat free = null, clear = null;
             foreach (var s in _seats)
             {
                 if (s.ReservedFor != occasion || !s.Allows(who)) continue;
                 if (s.Occupant == who) return s;
-                if (free == null && !s.Occupant.HasValue) free = s;
+                if (s.Occupant.HasValue) continue;
+                if (free == null) free = s;
+                if (clear == null && standingOn != null && !standingOn(s.Tile)) clear = s;
             }
-            return free;
+            return clear ?? free;
         }
 
         /// <summary>그 자리가 막은 자리 가운데 c가 쥘 수 있는 자리(BlockedSeatFor)를 쥔다 (04 S18). 없으면 null.</summary>
-        internal Seat ReserveBlocked(OccasionId occasion, Character c, ActionState holder)
+        internal Seat ReserveBlocked(OccasionId occasion, Character c, ActionState holder, Predicate<Tile> standingOn = null)
         {
-            var seat = BlockedSeatFor(occasion, c.Id);
+            var seat = BlockedSeatFor(occasion, c.Id, standingOn);
             if (seat == null) return null;
             Release(c.Id);
             seat.Occupant = c.Id;
