@@ -865,8 +865,8 @@ namespace Talehold.View.Main3D
             lord.Refresh();
             cam.Target = home; cam.SetZoom01(homeZoom);
 
-            // 부를 수 있는 주민 가운데 인용 후보가 없는 사람과 있는 사람 (ID 순)
-            CharacterId? plain = null, cited = null;
+            // 부를 수 있는 주민 가운데 인용 후보가 없는 사람과 있는 사람 (ID 순). 후보 없는 사람은 성 안에 있는 사람이 먼저다(성 밖에서 오는 길은 길다).
+            CharacterId? plain = null, plainOutside = null, cited = null;
             string citedOption = null;
             foreach (var c in world.Characters.Present())
             {
@@ -874,10 +874,16 @@ namespace Talehold.View.Main3D
                 string with = null;
                 foreach (var o in def.Options)
                     if (o.NeedsCite && Talehold.Sim.Lord.Occasions.CiteCandidates(world, def, o, c.Id).Count > 0) { with = o.Id; break; }
-                if (with == null) { if (plain == null) plain = c.Id; }
+                if (with == null)
+                {
+                    bool outside = world.Outdoor?.WorkOf(c.Id) != null;
+                    if (outside) { if (plainOutside == null) plainOutside = c.Id; }
+                    else if (plain == null) plain = c.Id;
+                }
                 else if (cited == null) { cited = c.Id; citedOption = with; }
             }
             Debug.Log($"[aud-shot] {world.Clock.Day}일 {world.Clock.Hour:00}:{world.Clock.Minute:00} · 후보 없는 주민 {plain?.Value.ToString() ?? "-"} · 후보 있는 주민 {cited?.Value.ToString() ?? "-"} ({citedOption ?? "-"}) · 짬 {world.Lord.Attention}");
+            plain = plain ?? plainOutside;
             var who = plain ?? cited;
             if (!who.HasValue) { Debug.Log("[aud-shot] 부를 수 있는 주민이 없다"); yield break; }
 
@@ -927,6 +933,11 @@ namespace Talehold.View.Main3D
             for (int k = 0; k < 300 && rec.Status != Talehold.Sim.Lord.OccasionStatus.Held && rec.Status != Talehold.Sim.Lord.OccasionStatus.Cancelled; k++) world.Tick();
             var standAt = Talehold.Sim.Lord.Occasions.StandFor(world, who.Value);
             Debug.Log($"[aud-shot] 자리 상태 {rec.Status} · {world.Clock.Hour:00}:{world.Clock.Minute:00} · 서는 칸 {standAt?.ToString() ?? "-"} · 주민 칸 {world.Characters.Get(who.Value)?.Position}");
+            if (rec.Status == Talehold.Sim.Lord.OccasionStatus.Cancelled)
+            {
+                var gone = world.Characters.Get(who.Value);
+                Debug.Log($"[aud-shot] 접혔다 · 남은 참석자 {rec.Participants.Count} · 주민의 지금 행동 {gone?.Action?.Def.Id ?? "-"} · 묶임 {gone?.BusyUntilTick} · 틱 {world.Clock.Tick}");
+            }
             lord.OnFocus?.Invoke(rec.Place, who);
             if (standAt.HasValue) cam.Target = World3D.World3dPlan.ToWorld(standAt.Value.X, standAt.Value.Y);
             cam.SetZoom01(0.12f);
