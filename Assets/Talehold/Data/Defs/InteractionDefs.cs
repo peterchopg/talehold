@@ -89,6 +89,11 @@ namespace Talehold.Data
         public float CooldownHours { get; set; }
         /// <summary>false면 직접 고르지 않는다(주먹다짐: 악화로만).</summary>
         public bool Selectable { get; set; } = true;
+        /// <summary>
+        /// true면 차려진 자리의 손님 쌍 판정(24.5 식탁의 대화, InteractAtOccasion)에서만 후보다. L7 추첨·찾아가기에서는 후보가 아니다.
+        /// Selectable과 다른 필드다: 둘 다 켠 정의(occasionOnly + selectable false)는 검증기 오류.
+        /// </summary>
+        public bool OccasionOnly { get; set; }
         /// <summary>시도자·대상의 동작 (09 9.18.3). View만 읽는다.</summary>
         public string Motion { get; set; }
         public string TargetMotion { get; set; }
@@ -171,6 +176,15 @@ namespace Talehold.Data
         /// <summary>자기→상대 라벨이 이 중 하나인 상대만 센다.</summary>
         public List<string> CompanyLabels { get; set; } = new List<string>();
         public float CompanyDistance { get; set; } = 4f;
+        // 함께 먹는 자리 (05 5.4, 2026-12-05): 같은 가구의 자리에서 먹는 두 사람.
+        /// <summary>밥상머리 이야기 상호작용 ID (interactions.json, selectable:false). 없으면 함께 먹는 자리를 판정하지 않는다.</summary>
+        public string MealTalkInteraction { get; set; }
+        /// <summary>이야기 = 이 값 × (1 + chatAffinityWeight × 평균 호감/100).</summary>
+        public float MealTalkChance { get; set; }
+        /// <summary>마찰 = 이 값 × 앙금 계수. 한쪽 호감이 frictionAffinityAtMost 이하일 때만.</summary>
+        public float MealFrictionChance { get; set; }
+        /// <summary>먹는 중으로 치는 Activity 이름.</summary>
+        public List<string> MealActivities { get; set; } = new List<string>();
     }
 
     /// <summary>balance.json의 interactions 블록.</summary>

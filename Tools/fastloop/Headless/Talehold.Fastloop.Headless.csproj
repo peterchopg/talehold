@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Unity HeadlessRunner의 dotnet 판. fast.py headless가 빌드해 부른다.
+    - netstandard2.1: Unity의 64비트 Mono로 돌린다(unity_mono_host.py). Unity 헤드리스와 같은 지표. 기본.
+    - net10.0: dotnet(CoreCLR)으로 돌린다. Mono가 없을 때. 실수 끝자리 차이로 지표가 Unity와 갈린다.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
+    <AssemblyName>Talehold.Fastloop.Headless</AssemblyName>
+    <RootNamespace>Talehold.Fastloop</RootNamespace>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Talehold.Data\Talehold.Data.csproj" />
+    <ProjectReference Include="..\Talehold.Sim\Talehold.Sim.csproj" />
+  </ItemGroup>
+</Project>

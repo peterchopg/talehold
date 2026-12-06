@@ -95,6 +95,7 @@ namespace Talehold.Sim.AI
         readonly Social.InteractionSystem _interactions;
         readonly float _approach;
         readonly GameData _data;
+        readonly Social.MealCompany _meals;
 
         public LifeActionSystem(GameData data, Social.InteractionSystem interactions = null)
         {
@@ -103,6 +104,7 @@ namespace Talehold.Sim.AI
             _moodFactors = data.MoodFactors;
             _interactions = interactions ?? new Social.InteractionSystem(data);
             _approach = data.Balance.Interactions.ApproachDistance;
+            _meals = new Social.MealCompany(data, _interactions);
         }
 
         public void Tick(World world)
@@ -194,6 +196,8 @@ namespace Talehold.Sim.AI
                     a.PerformStartTick = now;
                     a.NextReevalTick = ActionState.FirstReeval(a.Def, now, _reevaluateMinutes);
                     c.Activity = ParseActivity(exec.Activity);
+                    // 함께 먹는 자리 (05 5.4, 2026-12-05): 같은 가구에서 먼저 먹고 있던 사람과 밥상머리 이야기
+                    if (a.Seat?.Seat is Seat seated) _meals.OnSeated(world, c, seated);
                 }
                 if (!a.Performing) continue;
 
@@ -563,6 +567,13 @@ namespace Talehold.Sim.AI
                 place = subject == null ? null : data.Job(subject.JobId ?? JobKinds.None)?.Workplace;
             }
             if (place == null) return null;
+            if (exec.Place == ExecPlaces.Occasion) // 성주의 자리 행동 (04 S18): 그 자리가 막은 자리에 앉는다 (15.3 자리 막기)
+            {
+                var blocked = Lord.Occasions.SeatFor(world, c, state);
+                if (state != null) state.Seat = blocked == null ? null : new SeatChoice(blocked, Array.Empty<ScoreFactor>());
+                if (blocked != null) return blocked.Tile;
+                return Lord.Occasions.StandTarget(world, c); // 가구 없는 자리(부름, 24.6): 맵 workplaces[장소]의 지점, 차 있으면 붙은 칸에 선다 (24.4)
+            }
             if (place == ConstructionSite.Place) return ConstructionSite.SpotFor(map, c.Id);
             if (exec.OwnStall) // 좌판 서기 (13.6 장터): 오늘 맡은 노점의 상인 자리
             {
@@ -614,6 +625,7 @@ namespace Talehold.Sim.AI
             if (exec == null || exec.Kind == ExecKinds.Wander || exec.Kind == ExecKinds.Interact || exec.Kind == ExecKinds.Treat) return null;
             string place = exec.Place ?? ExecPlaces.Here;
             if (place == ExecPlaces.Here) return null;
+            if (place == ExecPlaces.Occasion) return Lord.Occasions.PlaceFor(world, c.Id); // 성주의 자리 장소 (04 S18, 24.4)
             if (place == ExecPlaces.Workplace)
             {
                 var job = data.Job(c.JobId ?? JobKinds.None);

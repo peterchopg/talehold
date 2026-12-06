@@ -10,6 +10,9 @@ using Talehold.Sim.Economy;
 
 namespace Talehold.Sim.AI
 {
+    /// <summary>결정 밖의 일 갈래 (12.10 상황 문장). 문구 키는 why.situation.{이름}이라 이름을 바꾸지 않는다.</summary>
+    public enum OutsideWork { None, ClearingPassage, TimberReturn, HerbReturn, OutdoorTask, OutdoorReturn, TerrainWork }
+
     /// <summary>
     /// 틱 5단계(의사결정, 08 8.4). 생활 단계에서 결정 시점이 된 주민만 CharacterId 순으로 고른다 (04 4.2, 4.13 결정 시스템).
     /// 결정 시점: 행동 없음 · 완료 · 재평가 시각 · 인터럽트(욕구가 위급으로 떨어짐).
@@ -68,8 +71,11 @@ namespace Talehold.Sim.AI
                     c.BusyUntilTick = -1;
                     if (c.Action != null && !c.Action.Completed) { c.Action.Completed = true; c.Activity = Activity.Idle; }
                 }
-                bool interrupt = NewlyCritical(c) | Treatment.NewEmergency(world, _data, c); // 새 빈사 환자 (04 단계 9b)
+                bool critical = NewlyCritical(c);
+                bool interrupt = Treatment.NewEmergency(world, _data, c); // 새 빈사 환자 (04 단계 9b)
                 var a = c.Action;
+                // 성주의 자리 행동(실행 장소 occasion)은 위급 욕구로는 끊지 않는다. 위급 표시는 위에서 갱신했다 (04 4.2, 24.4).
+                if (critical && !(a != null && !a.Completed && a.Def.Exec?.Place == ExecPlaces.Occasion)) interrupt = true;
 
                 StartReason reason;
                 if (a == null) reason = StartReason.Initial;
@@ -97,6 +103,7 @@ namespace Talehold.Sim.AI
             List<GrievanceItem> grievances = null;
             List<ScoreFactor> workFactors = null;
             bool workCandidate = false;
+            ActionScore bestWork = null; // 태업이면 결정 기록의 BestCompliant (04 4.11, 12.10 태업 문장)
             List<ScoreFactor> WorkFactors()
             {
                 if (workFactors != null) return workFactors;
@@ -104,12 +111,21 @@ namespace Talehold.Sim.AI
                 workFactors = OrderFactors(c, grievances);
                 return workFactors;
             }
+            void NoteWork(ActionScore s)
+            {
+                workCandidate = true;
+                if (bestWork == null || s.Score > bestWork.Score || (s.Score == bestWork.Score && string.CompareOrdinal(s.ActionId, bestWork.ActionId) < 0))
+                    bestWork = s;
+            }
             foreach (var def in _candidates)
             {
                 if (!DslEvaluator.AllTrue(def.ParsedGate, gates)) continue;
                 if (!workSlot && world.Outdoor?.Contract?.Status == TimberContractStatus.Accepted &&
                     world.Outdoor.Contract.Worker == c.Id && def.Exec.Place == ExecPlaces.Workplace &&
                     def.Exec.Activity == nameof(Activity.Working)) continue;
+                // 성주의 자리에 잡힌 손님은 모이는 시각이 가까우면 성 밖 직무에 나서지 않는다. 후보가 아니라 태업이 아니다 (04 4.2, 24.4 성 밖의 손님).
+                if (def.Exec.Place == ExecPlaces.Workplace && def.Exec.Activity == nameof(Activity.Working) &&
+                    _data.Job(c.JobId ?? JobKinds.None)?.SearchesTimber == true && Lord.Occasions.HoldsOutside(world, c.Id)) continue;
                 if (def.Exec.FarmTask != null)
                 {
                     if (world.Farm == null || !Enum.TryParse(def.Exec.FarmTask, out FarmWork work)) continue;
@@ -121,8 +137,9 @@ namespace Talehold.Sim.AI
                         farmFactors.AddRange(WorkFactors()); // 밭 작업도 직무다 (04 4.9)
                         var farmMotive = MotiveEffects.ActionBonus(_data, c, def, null);
                         if (farmMotive != null) farmFactors.AddRange(farmMotive);
-                        scores.Add(_scorer.Score(def, c, inputs, ai, def == current, farmFactors, farmTask: task));
-                        workCandidate = true;
+                        var farmScore = _scorer.Score(def, c, inputs, ai, def == current, farmFactors, farmTask: task);
+                        scores.Add(farmScore);
+                        NoteWork(farmScore);
                     }
                     continue;
                 }
@@ -136,8 +153,11 @@ namespace Talehold.Sim.AI
                     bool haulIsJob = world.Farm?.IsFarmer(c) == true
                         || _data.Job(c.JobId ?? JobKinds.None)?.Hauls == true // 잡역 (13.4)
                         || (world.Haul.IsBuilder(c) && (haul.Value.From != null && haul.Value.From == HaulSystem.StoreOf(world)?.facility || c.Carrying?.Item == ItemIds.Material)); // 인부의 자재 나르기 (20.4 3단계)
-                    if (workSlot && haulIsJob) { hf.AddRange(WorkFactors()); workCandidate = true; }
-                    scores.Add(_scorer.Score(def, c, inputs, ai, def == current, hf));
+                    bool haulWork = workSlot && haulIsJob;
+                    if (haulWork) hf.AddRange(WorkFactors());
+                    var haulScore = _scorer.Score(def, c, inputs, ai, def == current, hf);
+                    scores.Add(haulScore);
+                    if (haulWork) NoteWork(haulScore);
                     continue;
                 }
                 if (world.Farm?.IsFarmer(c) == true && def.Exec.Place == ExecPlaces.Workplace && def.Exec.Activity == nameof(Activity.Working))
@@ -156,8 +176,9 @@ namespace Talehold.Sim.AI
                     bool work = workSlot && IsWork(def);
                     var plain = MotiveEffects.ActionBonus(_data, c, def, null); // 동기 가산 (04 4.15 단계 11)
                     if (work) { plain ??= new List<ScoreFactor>(); plain.AddRange(WorkFactors()); }
-                    scores.Add(_scorer.Score(def, c, inputs, ai, def == current, plain));
-                    workCandidate |= work;
+                    var plainScore = _scorer.Score(def, c, inputs, ai, def == current, plain);
+                    scores.Add(plainScore);
+                    if (work) NoteWork(plainScore);
                     continue;
                 }
                 // 대상 행동: 선택기로 대상을 고르고, 대상 입력을 끼우고, 관계 가산을 더한다 (04 4.8, 4.6 단계 9a).
@@ -178,7 +199,10 @@ namespace Talehold.Sim.AI
 
             var def0 = _candidates.First(d => d.Id == chosen.ActionId);
             if (workSlot && workCandidate && !IsWork(def0) && !def0.ShirkExempt && !_data.Balance.Grievance.ExemptActivities.Contains(def0.Exec.Activity))
+            {
+                trace.BestCompliant = bestWork; // 직무 후보 중 최고 점수: 불만 요인이 여기 붙어 있다 (04 4.11). 기록은 해시·저장에 들지 않는다
                 Shirk(world, c, trace, def0, grievances ?? Grievance.Items(world, c, _data), chosen);
+            }
             if (def0 == current && Nullable.Equals(chosen.FarmTask, c.Action.FarmTask))
             {
                 c.Action.NextReevalTick = now + _b.ReevaluateMinutes;
@@ -202,6 +226,31 @@ namespace Talehold.Sim.AI
                 state.DecisionFact = fact.Id;
             }
             return trace;
+        }
+
+        /// <summary>
+        /// 결정 밖의 일에 묶였는가 (읽기용, 12.10 기록 확인): 길 치우기, 벌목 귀환, 성주가 맡긴 성 밖 일(계약·탐색).
+        /// 이 동안 하는 일은 최근 결정 기록의 이유로 설명되지 않는다. 채집꾼의 평소 채집 길(직무 L1을 고른 결과)은 묶임이 아니다.
+        /// 상호작용 묶임(BusyUntilTick)은 따로 본다.
+        /// </summary>
+        public static bool OutsideDecision(World world, Character c)
+        {
+            var kind = OutsideWorkOf(world, c);
+            return kind != OutsideWork.None && kind != OutsideWork.TerrainWork;
+        }
+
+        /// <summary>
+        /// 결정 밖의 일 갈래 (읽기용, 12.10 상황 문장). 차례: 길 치우기 → 벌목 귀환 → 성주가 맡긴 성 밖 일(돌아오는 중이면 귀환) → 지형 작업(19.8).
+        /// 지형 작업은 상호작용 묶임(BusyUntilTick)으로 이미 결정 밖이라 OutsideDecision에는 들지 않는다. 상태는 읽기만 한다.
+        /// </summary>
+        public static OutsideWork OutsideWorkOf(World world, Character c)
+        {
+            if (c.Move.ClearingPassage) return OutsideWork.ClearingPassage;
+            if (world.Timber?.IsReturning(c.Id) == true) return world.Timber.SearchingHerbs ? OutsideWork.HerbReturn : OutsideWork.TimberReturn;
+            var outdoor = world.Outdoor?.WorkOf(c.Id);
+            if (outdoor != null && !outdoor.RoutineTrip) return outdoor.Returning ? OutsideWork.OutdoorReturn : OutsideWork.OutdoorTask;
+            if (world.TerrainWork?.Worker == c.Id) return OutsideWork.TerrainWork;
+            return OutsideWork.None;
         }
 
         /// <summary>직무 행동: 실행 장소가 직무의 작업장 (L1, 농부의 밭 작업).</summary>

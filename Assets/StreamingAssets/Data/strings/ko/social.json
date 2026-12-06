@@ -1,0 +1,4 @@
+{
+  "log.interaction.meal_talk": "{0:와/과} {1:이/가} 밥상머리에서 이야기를 나눴다.",
+  "log.interaction.meal_talk.fail": "{0:와/과} {1} 사이에 말없이 숟가락 소리만 났다."
+}

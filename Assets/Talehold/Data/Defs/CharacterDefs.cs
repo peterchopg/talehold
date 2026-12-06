@@ -76,6 +76,8 @@ namespace Talehold.Data
         public Dictionary<string, float> NeedDecay { get; set; } = new Dictionary<string, float>();
         /// <summary>첫인상 궁합 (05 5.2). 상대 특성 ID → 보정.</summary>
         public Dictionary<string, int> Compat { get; set; } = new Dictionary<string, int>();
+        /// <summary>인정 욕구 (24.11, 단계 2a). 스토리렛 경로 .recognition = 가진 특성의 합. 0 이상(검증기).</summary>
+        public float Recognition { get; set; }
     }
 
     /// <summary>archetypes.json 항목 (03 3.4).</summary>

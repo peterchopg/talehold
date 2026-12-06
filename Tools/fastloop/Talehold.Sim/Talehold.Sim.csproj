@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Assets/Talehold/Sim/Talehold.Sim.asmdef 와 같다: Talehold.Data만 참조, 엔진 참조 없음. Newtonsoft는 직접 쓰지 않는다. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Talehold.Sim</AssemblyName>
+    <RootNamespace>Talehold.Sim</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(TaleholdRoot)Assets\Talehold\Sim\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Talehold.Data\Talehold.Data.csproj" />
+  </ItemGroup>
+</Project>

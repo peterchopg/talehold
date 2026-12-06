@@ -144,15 +144,15 @@ void Update() {
 | # | 단계 | 내용 |
 |---|------|------|
 | 1 | Command 적용 | 큐에 들어온 순서대로. 검증 실패는 거절 사유 기록 |
-| 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보. 00:00에 시설 수요 성장 판정(16.7), 06:00에 시설 열림 판정(23.5, 시설 ID 순, 런을 만들 때도 한 번, 2026-12-01), 동기 강도 감쇠(04 4.15), 빌린 돈 기한 검사(13.7, 미구현(계획)). 16:00 좌판 주인 정하기(13.6 시장, 2026-11-27). 18:00 급여 지급(장면 `payday`는 그 사실을 따라가는 연출, 13.8) |
+| 2 | 시계 진행 + 시각 처리 | 02 2.4의 00:00 / 06:00 / 18:00 / 경보. 00:00에 시설 수요 성장 판정(16.7), 06:00에 시설 열림 판정(23.5, 시설 ID 순, 런을 만들 때도 한 번, 2026-12-01), 동기 강도 감쇠(04 4.15), 빌린 돈 기한 검사(13.7, 미구현(계획)). 16:00 좌판 주인 정하기(13.6 시장, 2026-11-27). 18:00 급여 지급(장면 `payday`는 그 사실을 따라가는 연출, 13.8). 06:00 시설 열림 판정 뒤 짬 차기와 `AttentionRefilled`(24.3). 18:00 급여 뒤 성주의 식탁 모이기 시작과 자리 막기(24.5) |
 | 3 | 상태 감쇠 | 욕구·피로·체력 회복·기분 요인 만료·스트레스 (03 3.9) |
-| 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소(이야기 장면 행동 S1~S17도 보통 행동처럼 여기서 진행, 17.13. 옛 **장면 진행**(모임·차례·끝나면 효과)은 기록(폐기)), 끝난 행동의 결과 처리(생산, 상호작용 결과 — 빌려주기·갚기 포함(빌려주기·갚기는 미구현(계획), 13.7), 치료), 단골 자리 사용 횟수(15.3), 끝에 **사건으로 생기는 시설**(16.5 묘지, 미구현(계획), 16.14 단계 11)과 시설 완공과 맵 바꾸기(16.9) 이후 성 밖 벌목·채석의 채집 및 반납 확정(13.5), 지형 환경 전환 및 명령 작업(19.5) |
+| 4 | 행동 진행 | 놓아야 할 자리 놓기(15.3), 진행 중 행동의 남은 시간 감소(이야기 장면 행동 S1~S17도 보통 행동처럼 여기서 진행, 17.13. 옛 **장면 진행**(모임·차례·끝나면 효과)은 기록(폐기)), 끝난 행동의 결과 처리(생산, 상호작용 결과 — 빌려주기·갚기 포함(빌려주기·갚기는 미구현(계획), 13.7), 치료), 단골 자리 사용 횟수(15.3), 끝에 **사건으로 생기는 시설**(16.5 묘지, 미구현(계획), 16.14 단계 11)과 시설 완공과 맵 바꾸기(16.9) 이후 성 밖 벌목·채석의 채집 및 반납 확정(13.5), 지형 환경 전환 및 명령 작업(19.5). 자리에 닿아 먹기 시작한 틱의 함께 먹는 자리 판정(05 5.4, 2026-12-05). 맨 끝에 성주의 자리 진행(24.4: 모이기·도착·차려짐·식탁의 대화·기다림 한도·끝, `OccasionId` 순. 옛 장면 진행을 되살린 것이 아니다) |
 | 5 | 의사결정 | 결정 시점이 된 캐릭터만(04 4.2), `CharacterId` 순 |
 | 6 | 이동 | 경로 진행 |
 | 7 | 정시 처리 (분 = 0일 때만) | 수동 상호작용(05 5.4, 이웃 일터·상비 분대 훈련 포함), 요새 지표(05 5.6), 동기 풀림 판정(04 4.15), 스토리렛 `hourly` 판정(05 5.7), 결정 기한 만료 |
 | 8 | 임계값 검사 | 12.7 경로 D (라벨 변화, 빈털터리, 밀린 급여 등) |
-| 9 | `onFact` 처리 | 런의 첫 틱에는 먼저 시작 시각 이하로 잡힌 `scheduled` 스토리렛을 발생시킨다(7단계는 정시에만 돌아 시작 시각을 잡지 못한다, 07 7.13 1일 06시 환영). 이 틱에 기록된 사실에 걸린 스토리렛. 그 안에서 생긴 사실은 같은 단계에서 이어 처리하되 **깊이 3까지**. 동기 생김(`sources`)은 단계가 아니라 사실이 기록되는 그 자리에서 한다(기억과 같은 시점, 04 4.15) |
-| 10 | 상태 전환 검사 | 함락·경보·전투 시작 (02 2.3) |
+| 9 | `onFact` 처리 | 런의 첫 틱에는 먼저 시작 시각 이하로 잡힌 `scheduled` 스토리렛을 발생시킨다(7단계는 정시에만 돌아 시작 시각을 잡지 못한다, 07 7.13 1일 06시 환영). 이 틱에 기록된 사실에 걸린 스토리렛. 그 안에서 생긴 사실은 같은 단계에서 이어 처리하되 **깊이 3까지**. 동기 생김(`sources`)은 단계가 아니라 사실이 기록되는 그 자리에서 한다(기억과 같은 시점, 04 4.15). 이 틱에 차려진 자리(`OccasionHeld`)의 바탕 효과(24.4). 자리 사건 처리도 여기서 한다: 자리마다 한 번, `OccasionId` 순으로 자리 사건 고르기 → 바탕 효과 → 자리 사건 발생(24.4 자리 사건 엔진의 규칙, 단계 2a) |
+| 10 | 상태 전환 검사 | 함락·경보·전투 시작 (02 2.3). `WaveAlert`로 바뀔 때 잡힌 자리 접기, `BattleResult` → `Life`일 때 전투 뒤 짬(둘 다 `RunState.TransitionTo`의 걸이, `BattleResult` → `Life`는 1단계 확인 Command에서 일어난다, 24.3·24.4) |
 | 11 | 이벤트 발행 | 이 틱에 기록된 사실을 `EventBus`로 View에 한꺼번에 보낸다 |
 
 - 전투 스텝의 순서는 06 6.6. `Battle` 단계에서 `Tick()` 한 번은 전투 1스텝이고, 20스텝마다 위 표의 생활 틱을 한 번 돈다(02 2.8, 06 6.5 구현 규칙).
@@ -176,7 +176,7 @@ void Update() {
 |--------|---------|
 | `AI` | 근소한 차이 비례 선택(04 4.3), 노이즈 |
 | `Social` | 첫인상, 상호작용 종류·성공(빌려주기 포함 — 빌려주기는 미구현(계획)), 구경꾼, 대사 |
-| `Events` | 스토리렛 배역·추첨, 스토리텔러, 장비 품질 |
+| `Events` | 스토리렛 배역·추첨, 스토리텔러, 장비 품질, 자리 사건 고르기(24.4: 후보가 있는 자리마다 한 번. 자리 사건의 배역 묶기는 난수를 쓰지 않는다) |
 | `Combat` | 명중, 부상 판정, 정찰, 웨이브 구성 |
 | `Generation` | 런 생성, 합류 주민 변이, 지갑 |
 
@@ -186,7 +186,12 @@ void Update() {
 - 정렬은 항상 ID 기준. LINQ `OrderBy`는 안정 정렬이라 써도 되지만 키가 같을 때의 보조 키(ID)를 반드시 준다.
 - `float`는 써도 된다. 같은 머신·같은 빌드에서 같은 결과면 된다. 플랫폼 간 완전 일치는 목표로 하지 않는다.
 - **상태 해시**: `StateHasher`(`Sim/Run`)가 아래 정규 덤프의 UTF-8 바이트로 FNV-1a 64비트 해시를 낸다. 결정론 테스트와 디버그 패널이 쓴다.
-  - 저장(8.8)은 입력 기록 방식이라 상태 DTO가 없다. 그래서 Sim이 자기 상태를 **정해진 순서의 텍스트**(정규 덤프)로 쓰고 그 UTF-8 바이트를 해시한다(`Sim/Run/StateHasher`). 실수는 비트 그대로(16진) 써서 반올림 차이를 숨기지 않는다. 담는 것: 시계·단계·디버그 표시, `Rng` 스트림 상태, ID 발급기, 캐릭터 전체(`GenderId`·상태·위치·이동·행동·기분 요인·추적 값과 장부), 로그의 모든 사실(원인 포함). 저장의 상태 해시도 이 값이다.
+  - 저장(8.8)은 입력 기록 방식이라 상태 DTO가 없다. 그래서 Sim이 자기 상태를 **정해진 순서의 텍스트**(정규 덤프)로 쓰고 그 UTF-8 바이트를 해시한다(`Sim/Run/StateHasher`). 실수는 비트 그대로(16진) 써서 반올림 차이를 숨기지 않는다. 담는 것: 시계·단계·디버그 표시, `Rng` 스트림 상태, ID 발급기, 캐릭터 전체(`GenderId`·상태·위치·이동·행동·기분 요인·추적 값과 장부), 로그의 모든 사실(원인 포함). 저장의 상태 해시도 이 값이다. 덤프 끝에 성주의 짬·자리 기록·막힌 자리·약속 장부를 머리줄과 함께 덧붙인다(비어도 머리줄은 쓴다, 24.14).
+  - **런 상태는 `World` 아래에 둔다.** 틱을 넘어 살아남는 상태를 시스템 객체의 필드에 두면 해시가 보지 못해 결정론 지킴이(골든 시드, 불러온 뒤 해시 비교)가 그 차이를 놓친다. 시스템 객체에는 정의에서 다시 만들 수 있는 캐시만 둔다.
+  - **스토리렛 장부**(`World.StoryletLedger`, 5.7): 처리 대기 중인 계기 사실, 스토리렛별 마지막 발생 시각, 배역별 쿨다운, 한 번이라도 발생한 스토리렛, 전투 중 미뤄 둔 이야기 장면은 `World`의 상태이고 상태 해시에 든다. 결정(PM 2026-12-05, 사용자 승인 전).
+    - 덤프에는 **덧붙이기만** 한다. 기존 줄의 순서와 형식은 그대로 두고 덤프의 맨 끝에 `storylet …` 줄을 더한다(그 뒤에 성주의 줄이 붙는다, 24.14). 장부가 비어 있으면 덤프가 이 변경 전과 같다("없으면 덤프 그대로" 관례).
+    - 집합과 사전은 ID 순으로 정렬해 쓴다(발생 기록·마지막 발생은 스토리렛 ID 순, 배역 쿨다운은 스토리렛 ID 다음 캐릭터 ID 순). 대기 사실과 대기 장면은 처리할 순서(들어온 순서) 그대로 쓴다. 장면의 배역은 배역 이름 순이다.
+    - 해시에 든 내용이 늘었으므로 **이 변경 전에 만든 저장은 불러오지 못한다**(재실행 뒤 상태 해시가 저장 때와 다르다, 8.8). 저장 DTO와 `version`은 바꾸지 않는다. 저장은 입력 기록이라 장부를 파일에 쓰지 않고, 불러오기는 해시 불일치로 이미 막힌다.
 - 같은 시드 + 같은 Command 기록 → 같은 상태 해시. 이를 테스트로 보장한다(8.12).
 
 ## 8.6 데이터 정의
@@ -194,12 +199,13 @@ void Update() {
 ### 로딩
 1. `StreamingAssets/Data/`의 파일을 정해진 순서로 읽는다. 순서는 `DataLoader.LoadOrder`가 정한다 — 코드가 정본이다(데이터 해시가 읽는 순서에 기댄다, 8.8). 목록의 `abilities.json`·`titles.json`은 파일과 로더가 없다(미구현(계획)). `view3d.json`은 `DataLoader`가 읽지 않는다(View 전용).
 2. `DataLoader`가 파일마다 `JsonData`로 정의 객체로 바꾼다(`MissingMemberHandling.Error`).
+   - **문자열**(`strings`)은 한 언어를 여러 파일로 나눌 수 있다 (결정(PM 2026-12-05, 사용자 승인 전)). 읽는 순서는 언어 이름의 서수 순, 언어마다 `strings/<언어>.json`을 먼저, 그다음 `strings/<언어>/*.json`을 파일 이름의 서수 순으로 읽고 하위 폴더는 읽지 않는다. 같은 언어에서 키가 겹치면 읽기 오류(키와 두 파일을 적는다)다. 같은 파일 안에서 겹쳐도 읽기 오류다(키와 그 파일을 적는다). 읽은 파일은 데이터 해시(8.8)에 읽는 순서대로 들어간다(경로는 `strings/ko/log.json`처럼 `/`로 쓴다). 자세한 규칙은 07 7.12.
 3. **검증기**가 전체를 한 번에 검사하고 오류를 **모아서** 보여준다: 없는 ID 참조, 상반 특성 불일치, 잘못된 DSL 식, 범위 밖 수치, 중복 ID.
 4. 오류가 하나라도 있으면 런을 시작하지 않는다(개발 빌드는 오류 목록 화면, 릴리스 빌드는 "데이터 오류" 화면).
 
 ### ID
 - 정의 데이터는 문자열 ID(`"coward"`)를 쓴다. 로드할 때 정의 종류별로 정수 핸들(`TraitRef`, `ActionRef` 같은 `readonly struct`)로 바꿔 Sim은 핸들만 쓴다.
-- 런 안의 개체는 타입별 정수 ID: `CharacterId`, `EntryId`(로그), `MemoryId`, `EnemyId`, `LotId`. 생성 순서대로 1부터 증가하고 재사용하지 않는다.
+- 런 안의 개체는 타입별 정수 ID: `CharacterId`, `EntryId`(로그), `MemoryId`, `EnemyId`, `LotId`. 생성 순서대로 1부터 증가하고 재사용하지 않는다. 성주의 자리 `OccasionId`와 약속 `PromiseId`도 같다(24.14).
 - 저장 파일에는 정의를 **문자열 ID**로 쓴다(데이터 순서가 바뀌어도 저장이 깨지지 않게).
 
 ### 정식 ID 표
@@ -226,7 +232,7 @@ void Update() {
 | 재화 | `silver` 은화 · `food` 식량 · `material` 자재 · `meal` 끼니 · `drink` 술 · `gear` 장비 |
 | 무기 | `unarmed` 맨손 · `pitchfork` 쇠스랑 · `kitchen_knife` 부엌칼 · `axe` 도끼 · `sword` 검 · `spear` 창 · `bow` 활 · `crossbow` 석궁 · `staff` 지팡이 |
 | 방어구·장신구 | `no_armor` · `leather` 가죽 · `chain` 사슬 · `plate` 판금 · `charm` 부적 · `ring` 반지 · `keepsake` 기념품 |
-| 행동 | `L1_FarmTill` · `L1_FarmPlant` · `L1_FarmWater` · `L1_FarmHarvest`(농부의 밭 작업, 13.5.1) · `L1_Work` · `L2_Train` · `L3_Eat` · `L4_Sleep` · `L5_Rest` · `L6_Drink` · `L7_Socialize` · `L8_Help` · `L9_GetTreatment` · `L10_Treat` · `L11_Wander` · `L12_Pray` · `L13_Visit` · `L14_Practice` · `L15_Mourn` · `L16_Haul` · `L17_Vend` · `L18_Shop`(13.6 시장, 2026-11-27) · `X1_Binge` · `X2_Withdraw` · `X3_Outburst` · `X4_Desert` · `X5_Vent` · `B1_Hold` · `B2_Engage` · `B3_Ability` · `B4_Rescue` · `B5_TreatAlly` · `B6_Retreat` · `B7_Flee` · `B8_Charge` · `B9_Freeze` · `B10_MoveZone` · `S1_SceneTalk` · `S2_SceneListen` · `S3_SceneComfort` · `S4_SceneToast` · `S5_SceneRaiseCup` · `S6_SceneSing` · `S7_SceneSingAlong` · `S8_SceneConfront` · `S9_SceneRetort` · `S10_SceneSneakEat` · `S11_SceneEatGift` · `S12_SceneHandOver` · `S13_SceneBrood` · `S14_SceneShaken` · `S15_SceneMourn` · `S16_SceneWorry` · `S17_SceneHurt`(이야기 장면, 17.13) · `M1_Muster` · `M2_Evacuate` |
+| 행동 | `L1_FarmTill` · `L1_FarmPlant` · `L1_FarmWater` · `L1_FarmHarvest`(농부의 밭 작업, 13.5.1) · `L1_Work` · `L2_Train` · `L3_Eat` · `L4_Sleep` · `L5_Rest` · `L6_Drink` · `L7_Socialize` · `L8_Help` · `L9_GetTreatment` · `L10_Treat` · `L11_Wander` · `L12_Pray` · `L13_Visit` · `L14_Practice` · `L15_Mourn` · `L16_Haul` · `L17_Vend` · `L18_Shop`(13.6 시장, 2026-11-27) · `X1_Binge` · `X2_Withdraw` · `X3_Outburst` · `X4_Desert` · `X5_Vent` · `B1_Hold` · `B2_Engage` · `B3_Ability` · `B4_Rescue` · `B5_TreatAlly` · `B6_Retreat` · `B7_Flee` · `B8_Charge` · `B9_Freeze` · `B10_MoveZone` · `S1_SceneTalk` · `S2_SceneListen` · `S3_SceneComfort` · `S4_SceneToast` · `S5_SceneRaiseCup` · `S6_SceneSing` · `S7_SceneSingAlong` · `S8_SceneConfront` · `S9_SceneRetort` · `S10_SceneSneakEat` · `S11_SceneEatGift` · `S12_SceneHandOver` · `S13_SceneBrood` · `S14_SceneShaken` · `S15_SceneMourn` · `S16_SceneWorry` · `S17_SceneHurt`(이야기 장면, 17.13) · `S18_SceneDine`(성주의 식탁 자리 행동, 24.5) · `S19_SceneAudience`(부름 자리 행동, 24.6) · `M1_Muster` · `M2_Evacuate` |
 | 상호작용 | `chat` 잡담 · `deep_talk` 깊은 대화 · `compliment` 칭찬 · `comfort` 위로 · `argue` 언쟁 · `insult` 모욕 · `brawl` 주먹다짐 · `help` 돕기 · `outburst` 폭발 · `passive_teach` 가르침 · `friction` 마찰 · `reconcile` 화해 · `apologize` 사과 · 미구현(계획): `teach` · `drinking` 술자리 · `joke` 농담 · `gift` 선물 |
 | 기억 타입 | `SavedBy` · `Saved` · `FoughtTogether` · `Abandoned` · `WitnessedDeath` · `FriendDied` · `Taught` · `LearnedFrom` · `Insulted` · `Fought` · `Reconciled` · `Comforted` · `GiftReceived` · `Punished` · `WishGranted` · `WishDenied` |
 | 관계 라벨 | `best_friend` 단짝 · `friend` 친구 · `rival` 맞수 · `awkward` 어색함 · `hostile` 적대 · `nemesis` 숙적 · 특수: `mentor` 사제 · `comrade` 전우 · `benefactor` 은인 |
@@ -238,6 +244,7 @@ void Update() {
 | 지역 작업터 | `landing` 바닷가 나루 · `gallery` 열린 갱도 · `far_bank` 강 건너 둔치 · `timber` 벌목터 · `stone` 채석터 |
 | 정책 | `ration` 배급 · 미구현(계획): `public_works` 공영 일터(13.9, 11 Q62) · `tax_rate` 소득세율 · `relief` 구호 · `work_hours` 노동 시간 · `drinking` 음주 · `curfew` 통금 |
 | 사실 타입 (`LogType`) | 12.3의 목록 |
+| 자리 종류 | `dinner` 식탁 (24.5) · 미구현(계획): `audience` 부름 · `inspection` 둘러보기 · `feast` 큰 식탁 |
 
 ### 규칙
 - 게임 규칙은 가능한 한 JSON 데이터로 정의한다: 특성, 행동과 고려 곡선, 상호작용, 스토리렛, 대사, 적, 웨이브, 캠페인, 정책, 경제.
@@ -274,6 +281,7 @@ void Update() {
 - **불러오기**: 버전·데이터 해시 확인 → `NewRun.Create`(같은 설정) → `World.Ticks`가 저장의 `ticks`가 될 때까지, 각 틱 전에 `at`이 그 틱인 입력을 기록 순서대로 넣고 `Tick()` → 상태 해시 비교. 실패하면 `err.save_*` 문구로 알리고 새 런을 시작한다.
 - **View**(`SaveService`): `persistentDataPath/Saves/run.json`, 임시 파일에 쓴 뒤 이름 바꾸기. `SimRunner`가 자동 저장 시점(02 2.9)과 종료 시 저장을 한다. 메인 메뉴 전까지는 `SimRunner.resume`(기본 켬)이 켜져 있고 저장이 있으면 시작할 때 이어한다. `Chronicle` 확인(→ `Over`) 때 저장을 지운다.
 - 상태 해시(8.5)는 지금처럼 정규 덤프를 쓴다(저장이 상태 DTO가 아니므로).
+- **성주의 자리**(24.14, 2026-12-05 단계 1a): 입력 종류 `HoldOccasion`. `args`는 종류, 참석자 수 n, 참석자 n개(넣은 순서), 시설, 갈래, 인용 사실 ID, 약속 종류, 다른 주민 순이다. 없는 인자는 빈 문자열. 이 입력 종류가 생겨 `version`을 5에서 6으로 올렸다.
 
 ## 8.9 헤드리스 검증 (창발 측정기)
 
@@ -292,6 +300,7 @@ void Update() {
 | `basic` (기본) | **모든 밸런스 목표의 기준** | 아래 규칙 |
 | `planner` (설계, 미구현(계획), 10 W9) | "잘 설계한 요새는 버틴다"의 기준 (13.10 균형 원칙, 13.13) | `basic` 규칙 + 생업 ≥ 고용 유지, 상인 방문마다 남는 식량·자재 판매, 특산 주문 품목의 생산자를 방문 3일 전에 배치, 세율 20% |
 | `builder` (공사) | 공사 자재 나르기 측정 (20.4 3단계) | `basic` 규칙 + 둘째 날 06:01 대장간 강화 주문, 인부가 없으면 무직(없으면 ID가 가장 큰 비농부·비병사) 한 명을 인부로. 지표: 공사 완공, 주문 → 완공 시간, 자재 기다린 분 |
+| `lever_all` (늘 다 씀) | 성주의 손잡이가 결과를 바꾸는지 (24.15) | `basic` 규칙 + 생활 단계의 짬이 찬 뒤(`lord.attentionHour`:01)에 자리를 연다. 규칙·손님 돌림·술 갈래는 24.15 봇 표. 여는 차례는 `balance.json` `headless.leverAll.occasions`(처음 값 `["dinner"]`, 정의에 없는 종류는 검증기 오류). 헤드리스 전용이다 |
 
 `basic` 봇 규칙 (매일 06:00과 경보 때 판단, 위에서부터):
 1. **식량**: 농부 1인 하루 산출 추정치로 필요한 농부 수 = ceil(인구 × 3 / 추정치). 시장 식량이 하루치(인구 × 3) 미만이면 한 명 더(W6: 추정치는 기술 5·결근 없음 기준이라 실제 산출이 모자라 시장이 자주 비었다). 모자라면 무직 → 채집꾼 → 생업 직무 순으로 농업이 가장 높은 주민을 농부로.
@@ -305,7 +314,7 @@ void Update() {
 9. **정책**: 기본값 유지.
 
 ### v1 (W3)
-- 러너 핵심(`Sim/Run/HeadlessRun`)은 순수 C#이라 EditMode 테스트에서도 돈다. 에디터 진입점은 `Talehold.Tools.HeadlessRunner.Run`(배치모드) · 메뉴 `Talehold/Headless Run`. 인자 `-seeds N`(기본 20, 시드 1~N) · `-days D`(기본 90) · `-bot idle|basic|builder` · `-out 폴더`.
+- 러너 핵심(`Sim/Run/HeadlessRun`)은 순수 C#이라 EditMode 테스트에서도 돈다. 에디터 진입점은 `Talehold.Tools.HeadlessRunner.Run`(배치모드) · 메뉴 `Talehold/Headless Run`. 인자 `-seeds N`(기본 20, 시드 1~N) · `-days D`(기본 90) · `-bot idle|basic|builder|lever_all` · `-out 폴더`.
 - 런은 생활 단계로 바로 시작한다(프롤로그 확인 생략).
 - 봇: `basic`은 규칙에 필요한 Command가 생길 때마다 해당 규칙을 켠다. 경제 2차부터 규칙 1(식량: 농부 수)·2(군인: 병사 2명)가 `AssignJob`으로 동작한다. 농부 1인 하루 산출 추정치 = 시간당 산출 × 기본 일과의 근무 시간 × 기술 5의 계수(1.0). 규칙 0(2026-12-01, 23.4; 2026-12-02 단계 8): 06:00에 공사 줄이 비어 있으면 짓는 순서(아래)에서 열렸고 아직 없는 첫 시설을 견본 자리에 짓는다. 인부가 없으면 무직 → 채집꾼 가운데 한 명을 인부로 둔다. 그 시설이 자재만 모자라면 모자란 만큼 비축 구매를 하고 그날은 짓지 않는다. 은화·선행 시설·자리 때문에 못 지으면 다음 시설을 본다. 자재가 모자란데 채집꾼이 없으면 한 명을 채집꾼으로 두고, 규칙 1은 마지막 채집꾼을 농부로 돌리지 않는다. 짓는 순서는 농장 → 훈련장 → 의무실 → 대장간 → 창고 → 선술집 → 목공소 → 사당 → 병영 → 무기고(창고는 자재를 나르게 해 공사를 늦추므로 뒤로).
 - 경제 지표(경제 2차): 첫 급여 체불일, 빈털터리(지갑 < 끼니 가격) 주민 수의 하루 평균(매일 00:00 표본), 은화 보존 위반 일수, 70일 식량(시장 + 창고, 70일 이상 돌릴 때), 마지막 금고, 식사 방법별 횟수.
@@ -342,7 +351,39 @@ void Update() {
 | 첫 7일 세 조건 만족률 | 처음 몇 분에 이야기가 굴러가는가 (90% 이상) | 02 2.5 |
 | 빌려주기 건수·갚은 비율 (빌려주기 미구현(계획)) | 돈이 관계를 만드는가 | 13.13 |
 | 식탁 이웃 다양성 (서로 다른 쌍 수) | 자리·갈래 강화가 만남을 바꾸는가 | 15.3, 16.5 |
+| 4·10·20·30일째(그날 23:59) 친구가 1명 이상인 주민 비율, 끝날 때 단짝이 있는 주민 비율 (2026-12-05. 그날까지 가지 못한 런은 빈칸) | 친구가 생기는 속도 | 05 5.4 함께 먹는 자리, 5.11 단계 17 |
 | 두 봇의 첫 체불일 (`basic`·`planner`, `planner`는 미구현(계획)) | 설계로 버틸 수 있는가 | 13.13 |
+
+- 상호작용 수(2026-12-05)는 `interactions.json`에 있는 종류만 센다. 단골 자리 마찰 `SeatTaken`(15.3)은 관계 내력에 남도록 사실 종류가 `Interaction`이지만 상호작용으로 세지 않고 따로 센다(`seat_taken`). `runs.csv`의 새 칸은 있던 칸 뒤 끝에 붙는다.
+- 친구 지표의 기준(2026-12-05): "친구 이상"은 `balance.seats.friendLabels`를 읽는다. 재는 날(4·10·20·30일째)과 단짝 라벨 ID `best_friend`(05 5.1 관계 라벨)는 측정 전용이라 코드 상수(`RunMetrics.FriendDays`, `HeadlessRun.BestFriendLabel`)로 둔다. 게임 규칙에는 쓰지 않는다. 라벨 ID를 바꾸면 이 상수도 함께 고친다.
+- 친구 없음(24.15 `FriendlessDay10`·`FriendlessEnd`)은 새 칸을 만들지 않는다. 친구 없음 = 1 − `friend_share_d10`(10일째), 1 − 런이 끝난 날에 가장 가까운 `friend_share_d*`로 읽는다.
+
+### 성주의 손잡이 지표 (24장 단계 1c, 2026-12-05)
+
+뜻과 판정 기준은 24.15다. 여기에는 `runs.csv` 칸 이름과 세는 법만 적는다. 모든 봇에서 잰다(`basic`은 자리를 열지 않아 대부분 0). 칸은 있던 칸 뒤 끝에 붙는다. 지표는 세계를 읽기만 한다(상태 해시에 닿지 않는다). 세는 법은 결정(PM 2026-12-05, 사용자 승인 전).
+
+| 칸 | 24.15 지표 | 세는 법 |
+|----|-----------|---------|
+| `occ_sent` · `occ_accepted` · `occ_reject_{키}` | (진단) | 처리된 `HoldOccasion` 명령 수, 그 가운데 받은 수, 처리기가 거절한 키별 수(`Commands.History`) |
+| `occ_bot_skip_{키}` | (진단) | `lever_all`이 `Occasions.Check` 거절이나 손님 모자람(`below_min`)으로 보내지 않은 수 |
+| `attention_spent` · `attention_refunded` · `attention_per_day` | `AttentionSpentPerDay` | 받은 자리의 짬 합, 접혀 돌려받은 짬 합, (쓴 짬 − 돌려받은 짬) / 돈 날 수 |
+| `occ_held_{종류}` · `occ_cancelled_{종류}` | `OccasionsByKind` | 차려진 자리 수, 접힌 자리 수 |
+| `occ_fold_{까닭}` | (진단) | 접힘의 까닭: `wave_alert`(경보), `place_changed`(장소 가구가 바뀜, 계기 = 시설 사실), `place_unusable`(모이기 시작 때 장소를 못 씀), `below_min`(빠진 사람 때문에 최소 인원 미만), `timeout`(기다림 한도에 모인 사람이 최소 인원 미만) |
+| `occ_absent_{drop\|late}:{까닭}` | (진단) | 명단에서 빠진 손님(`drop`)의 까닭(24.4 5번 `occasion.why.*`), 기다림 한도로 접힌 자리에서 끝내 오지 못한 손님(`late`)의 마지막 상태(까닭 키, `on_way` 자리로 가는 중, `not_started` 자리 행동을 아직 시작하지 못함) |
+| `occ_event_{스토리렛 ID}` · `occ_event_kinds` · `occ_event_repeat` | `OccasionEventKinds` · `OccasionEventRepeat` | 자리 사건(트리거 `onOccasion`)이 난 수, 가짓수, (난 수 − 가짓수) / 난 수 |
+| `table_talk_{종류}[.fail]` · `table_talk_hostile_{종류}[.fail]` | `TableTalkByKind` | 원인에 `OccasionHeld`가 있는 상호작용 사실, 그리고 그 사실이 계기인 악화(주먹다짐 등)의 종류별 수. 실패는 `.fail`. `hostile`은 그 쌍이 차려지기 직전에 사이가 나쁜 쌍(`Occasions.HostilePair`)이었던 것만 |
+| `tables_done` · `guests_left` · `guests_dropped` · `occ_left_{행동 ID}` | (진단) | 끝까지 간 식탁 수, 차려진 뒤 자리를 뜬 손님 수(`Left`), 모이는 동안 빠진 손님 수(`Dropped`), 자리를 뜬 틱에 그 손님이 하던 행동별 수(끝난 행동이면 `-`. 행동 ID는 칸 이름으로만 쓴다) |
+| `d2f_median` · `d2f_reached` · `d2f_unreached` | `DinnersToFriend` | 쌍마다 첫 식탁이 차려지기 직전의 두 방향 호감 절댓값이 모두 `balance.json` `headless.leverAll.strangerAffinity`(처음 값 10) 미만이면 센다. 함께 차려진 식탁마다 1을 더하고, 끝날 때(또는 다음 식탁이 차려질 때, 런 끝)에 한쪽이라도 친구 이상 라벨이면 그때까지의 수로 닿는다. 닿지 못한 쌍은 따로 센다 |
+| `hostile_up` · `hostile_down` · `hostile_same` | `HostileDinnerSplit` | 차려지기 직전에 사이가 나쁜 쌍이 있던 식탁 가운데 끝(`Done`)까지 간 것. 그 쌍들의 두 방향 호감 합을 차려지기 직전과 끝에서 견준다 |
+| `place_grow_day_{시설}` | `CanteenGrowDay` | 자리 장소 시설(정의의 `gather.place`)의 레벨이 런 시작보다 처음 오른 날. 오르지 않았으면 빈칸 |
+| `merit_open_avg` | `MeritOpenResidents` | (2026-12-06, 단계 3) 생활 단계의 날마다 `lord.attentionHour`:00에 `Active` 주민마다 상 갈래(`silver` > 0)의 인용 후보(`Occasions.CiteCandidates`)가 하나라도 있는 주민 수를 센다. 표본 평균. 인용이 필요한 갈래가 없으면 표본을 남기지 않는다 |
+| `occ_cite_checks_{종류.갈래}` · `occ_cite_locked_{종류.갈래}` | (진단, 잠긴 갈래 비율) | 위 표본에서 인용이 필요한 갈래마다 본 수, 그 가운데 후보가 없어 잠긴 수 |
+| `occ_option_held_{종류.갈래}` | (진단) | 갈래가 있는 자리의 갈래별 차려진 수(갈래 없는 자리는 `occ_held_{종류}`에만 센다) |
+| `reward_silver` · `silver_flow_violations` | 은화 흐름 보존 | 상으로 옮긴 은화 합(`RewardPaid` × 참석자 수), 차려진 자리마다 금고 장부의 그 `OccasionHeld` 몫이 −(`RewardPaid` × 참석자 수)와 다른 수 |
+| `concerns_heard` · `concern_source_{출처}` | (진단) | `ConcernHeard` 사실 수, 출처별 수(기분 요인 근심이면 요인 ID, 아니면 근거 사실의 종류) |
+
+- "차려지기 직전"은 자리가 잡히거나 모이는 동안 마지막으로 잰 틱의 값이다(차려진 틱의 첫 대화가 값을 바꾸기 전). 손님이 이미 자리에 있으면 모이기 시작한 틱에 바로 차려질 수 있어서 잡힌 동안에도 잰다.
+- `lever_all`의 여는 시각(2026-12-05 구현): 06:01에는 주민 대부분이 자고 있어(24.4 5번 `asleep`) 손님이 최소 인원에 못 미친다. 그래서 그날 차릴 수 있는 동안(`GatherDay`가 오늘) 매 정시 :01에 다시 본다. `Check` 거절은 그날 다시 묻지 않는다. 결정(PM 2026-12-05, 사용자 승인 전, 구현자 기본안).
 
 - (기록, 2026-11 계획) 중간발표 때 이 통계를 "창발 가설 검증" 근거로 쓸 수 있다.
 

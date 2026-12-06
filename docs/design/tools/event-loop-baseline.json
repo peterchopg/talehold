@@ -1,0 +1,271 @@
+{
+ "설명": "사건 고리 검사(build_event_dictionary.py --check, 명세 17.7)의 기준 목록. 지금 데이터의 알려진 문제다. 여기 없는 문제가 나오거나, 여기 있는 줄이 더는 문제가 아니면 끝 코드 1이다. 데이터를 고쳐 문제가 풀리면 그 줄을 지운다. tutorial.json·캠페인 장면(캠페인 담당)의 것은 넣지 않는다(검사가 따로 묶어 보여 준다). 같은 (kind, target)이면 같은 줄로 본다.",
+ "기준": "2026-12-05, feat/event-loop-check",
+ "items": [
+  {
+   "kind": "런 안에 오지 않는 예약",
+   "target": "first_frost@demo",
+   "reason": "첫서리: 61일 예약, 캠페인 'demo'는 20일"
+  },
+  {
+   "kind": "런 안에 오지 않는 예약",
+   "target": "first_frost@proto_fronts",
+   "reason": "첫서리: 61일 예약, 캠페인 'proto_fronts'는 3일"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "apprentice",
+   "reason": "배움을 청함: interest, mood, moodFactor.(사건), relation.affinity, relation.respect"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "bonfire",
+   "reason": "모닥불 저녁: mood, moodFactor.(사건), relation.trust"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "chat",
+   "reason": "잡담: moodFactor.pleasant_chat, need.social, relation.affinity, relation.trust"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "compliment",
+   "reason": "칭찬: moodFactor.complimented, need.social, relation.affinity"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "craft_envy",
+   "reason": "시샘: relation.affinity, relation.respect, stress"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "craft_pride",
+   "reason": "솜씨 자랑: mood, moodFactor.(사건), relation.respect"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "deep_talk",
+   "reason": "깊은 대화: moodFactor.awkward_talk, need.social, relation.affinity, relation.trust"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "feast_proposal",
+   "reason": "잔치 제안: fortress.food, loyalty, mood, moodFactor.(사건), moodFactor.decision_disliked, moodFactor.decision_liked"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "first_frost",
+   "reason": "첫서리: mood, moodFactor.(사건), stress"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "found_calling",
+   "reason": "천직 발견: interest, mood, moodFactor.(사건)"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "friction",
+   "reason": "마찰: relation.affinity"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "friendship_toast",
+   "reason": "우정 축배: mood, moodFactor.(사건), relation.trust"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "gossip",
+   "reason": "뒷말: relation.affinity, relation.trust, stress"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "gossip_defended",
+   "reason": "편 들기: relation.trust, stress"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "grudge_flare",
+   "reason": "시비: relation.affinity, stress"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "insult_brooding",
+   "reason": "모욕 곱씹음: relation.trust, stress"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "meal_talk",
+   "reason": "밥상머리 이야기: moodFactor.pleasant_chat, need.social, relation.affinity, relation.trust"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "mourning",
+   "reason": "애도: stress"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "nightmare",
+   "reason": "악몽: mood, moodFactor.(사건), need.sleep"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "pantry_worry",
+   "reason": "곳간 걱정: stress"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "quiet_kindness",
+   "reason": "조용한 친절: need.hunger, relation.affinity, relation.trust"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "rest_request",
+   "reason": "휴식 요청: loyalty, moodFactor.decision_disliked, moodFactor.decision_liked, need.recreation, stress"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "sneak_food",
+   "reason": "몰래 먹기: fortress.food, loyalty, need.hunger, stress"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "table_talk",
+   "reason": "밥상 이야기: need.social, relation.affinity, relation.trust"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "victory_toast",
+   "reason": "승리의 잔: mood, moodFactor.(사건), relation.trust"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "dinner_first_call",
+   "reason": "뒤늦게 불린 날: loyalty, mood, moodFactor.(사건), stress · 사다리(불리지 않는다 → 뒤늦게 불린 날)의 끝 단이라 수치만 남긴다(24.5, 2026-12-06 단계 2b)"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "dinner_friend_remembered",
+   "reason": "먼저 간 친구의 이야기: mood, moodFactor.(사건), relation.affinity, relation.trust, stress · 슬픔 사다리(빈자리 곁 → 먼저 간 친구)의 끝 단이라 수치만 남긴다(24.5, 2026-12-06 단계 2b)"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "dinner_war_comrades",
+   "reason": "함께 싸운 사람들: mood, moodFactor.(사건), relation.respect, relation.trust · 가벼운 신호라 수치만 남긴다(24.5, 2026-12-06 단계 2b)"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "dinner_abstainer_unease",
+   "reason": "잔을 비켜 앉은 사람: mood, moodFactor.(사건), need.social · 가벼운 신호라 수치만 남긴다(24.5, 2026-12-06 단계 2b)"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.Backstory",
+   "reason": "만드는 사건: 시작 사연"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.FoughtTogether",
+   "reason": "만드는 사건: 전투 여파 (전투 담당)"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.LabelChanged",
+   "reason": "만드는 사건: 관계 라벨: 단짝, 관계 라벨: 맞수, 관계 라벨: 숙적, 관계 라벨: 어색함, 관계 라벨: 적대, 관계 라벨: 친구"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.MotiveFormed",
+   "reason": "만드는 사건: 걱정 생김 ← LoyaltyBelow20, 걱정 생김 ← LoyaltyBelow30, 걱정 생김 ← 경상, 걱정 생김 ← 빈사, 걱정 생김 ← 빈털터리, 걱정 생김 ← 빈털터리 이어짐, 걱정 생김 ← 스트레스 70, 걱정 생김 ← 스트레스 90, 걱정 생김 ← 중상, 걱정 생김 ← 틀어"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.MotiveResolved",
+   "reason": "만드는 사건: 걱정 풀림, 수치 풀림, 앙금 풀림"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.ObservedInjury",
+   "reason": "만드는 사건: 부상을 알아챔"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.PermanentInjury",
+   "reason": "만드는 사건: 부상 경과"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.Recovered",
+   "reason": "만드는 사건: 부상 경과"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.SeatTaken",
+   "reason": "만드는 사건: 단골 자리 빼앗김"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.TraitChanged",
+   "reason": "만드는 사건: 특성 변화: 극복한 자, 특성 변화: 냉소, 특성 변화: 전쟁 트라우마, 특성 변화: 치유"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.Treated",
+   "reason": "만드는 사건: 치료 마침"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.WorkedTogetherTrust",
+   "reason": "만드는 사건: 함께 일하며 믿게 됨"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.WoundFestering",
+   "reason": "만드는 사건: 부상 경과"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "memory.Taught",
+   "reason": "만드는 사건: 가르침"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "memory.WishDenied",
+   "reason": "만드는 사건: 영웅 탄생"
+  },
+  {
+   "kind": "뒤가 없는 사건",
+   "target": "audience_listen_terse",
+   "reason": "한마디만 꺼내다: 남기는 열쇠(fact.ConcernHeard, memory.LordListened)를 읽는 사건이 없다 · 근심은 성주가 읽고 손잡이로 답하는 정보다(24.6). 부름 바탕 효과와 같은 열쇠라 단계 4 징후·단계 6 되짚기가 읽을 때 지운다(2026-12-06 단계 3)"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "audience_listen_guarded",
+   "reason": "겉도는 말: mood, moodFactor.(사건) · 충성이 낮아 속내를 꺼내지 않는 것이 결과다(24.6 replacesBase, 2026-12-06 단계 3)"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "audience_reprimand_shrink",
+   "reason": "꾸중에 움츠러들다: mood, moodFactor.(사건), need.social, stress · 사교 욕구가 떨어져 외로움 근심(social_low)으로 이어진다. 열쇠가 아니라 상태로 잇는다(24.6, 2026-12-06 단계 3)"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "audience_reprimand_sting",
+   "reason": "꾸중이 가시가 되다: loyalty, mood, moodFactor.(사건), stress · 충성이 내려 LoyaltyBelow 문턱·떠날 마음의 근거가 된다(24.6, 2026-12-06 단계 3)"
+  },
+  {
+   "kind": "수치만 바꾸는 사건",
+   "target": "audience_reward_envy",
+   "reason": "맞수의 시샘: mood, moodFactor.(사건), relation.affinity, stress · 호감이 내려 앙금·언쟁의 근거가 된다(24.6, 2026-12-06 단계 3)"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "fact.ConcernHeard",
+   "reason": "만드는 사건: 한마디만 꺼내다 · 부름 바탕 효과도 만든다. 성주가 읽는 정보다(24.6). 징후(단계 4)·되짚기(단계 6)가 읽을 때 지운다(2026-12-06 단계 3)"
+  },
+  {
+   "kind": "막다른 열쇠",
+   "target": "memory.LordListened",
+   "reason": "만드는 사건: 한마디만 꺼내다 · 부름 바탕 효과도 만든다. 기억의 감정이 기분을 움직인다. 약속(단계 5)이 읽을 수 있다(2026-12-06 단계 3)"
+  }
+ ]
+}

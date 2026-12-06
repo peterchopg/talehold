@@ -64,8 +64,10 @@ namespace Talehold.Data
         /// <summary>캠페인 (02 2.6).</summary>
         public List<CampaignDef> Campaigns { get; set; } = new List<CampaignDef>();
         public CampaignDef Campaign(string id) => ById(Campaigns, id, x => x.Id);
-        /// <summary>언어별 문자열 표 (07 7.12). 키 = strings/ 폴더의 파일 이름(ko).</summary>
+        /// <summary>언어별 문자열 표 (07 7.12). 키 = 언어 이름(ko). strings/ko.json과 strings/ko/*.json을 합친 표다.</summary>
         public Dictionary<string, Talehold.Data.Text.Strings> Languages { get; set; } = new Dictionary<string, Talehold.Data.Text.Strings>();
+        /// <summary>문자열 키가 든 파일 (07 7.12): 언어 → 키 → 출처(예: strings/ko/log.json). 검증기가 오류의 출처로 쓴다.</summary>
+        public Dictionary<string, Dictionary<string, string>> StringSources { get; } = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
         public const string DefaultLanguage = "ko";
         /// <summary>지금 언어의 문자열 표. 없으면 빈 표(모든 키가 ‹키›로 나온다).</summary>
         public Talehold.Data.Text.Strings Strings => Languages.TryGetValue(DefaultLanguage, out var s) ? s : _empty;
@@ -103,6 +105,9 @@ namespace Talehold.Data
         public List<DecorRuleDef> Decor { get; set; } = new List<DecorRuleDef>();
         /// <summary>정책 (13.9).</summary>
         public List<PolicyDef> Policies { get; set; } = new List<PolicyDef>();
+        /// <summary>성주가 여는 자리의 종류 (24.4, 24.11). 파일 순서 그대로.</summary>
+        public List<OccasionDef> Occasions { get; set; } = new List<OccasionDef>();
+        public OccasionDef Occasion(string id) => ById(Occasions, id, x => x.Id);
         /// <summary>가구 (15.3).</summary>
         public List<FurnitureDef> Furniture { get; set; } = new List<FurnitureDef>();
         public FurnitureDef FurnitureType(string id) => ById(Furniture, id, x => x.Id);
@@ -149,7 +154,7 @@ namespace Talehold.Data
         {
             "balance.json", "schedule.json", "races.json", "ages.json", "skills.json", "traits.json",
             "moodFactors.json", "memories.json", "motives.json", "weapons.json", "tools.json", "abilities.json", "jobs.json",
-            "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json",
+            "facilities.json", "policies.json", "economy.json", "actions.json", "interactions.json", "occasions.json",
             "traitRules.json", "archetypes.json", "titles.json", "heroes.json", "enemies.json", "motions.json", "furniture.json", "decor.json",
             PlacementOverride.FileName, "maps", "campaigns", "storylets", "lines", "strings", "anchors", OldGrowthDef.FileName,
             RegionalTerrainsDef.FileName,
@@ -198,8 +203,9 @@ namespace Talehold.Data
             ["policies.json"] = new Loader(false, (path, data) => data.Policies = JsonData.LoadFile<List<PolicyDef>>(path)),
             ["economy.json"] = new Loader(true, (path, data) => data.Economy = JsonData.LoadFile<EconomyDef>(path)),
             ["interactions.json"] = new Loader(true, (path, data) => data.Interactions = JsonData.LoadFile<List<InteractionDef>>(path)),
-            ["strings"] = new Loader(false, (path, data) => data.Languages[Path.GetFileNameWithoutExtension(path)] =
-                new Talehold.Data.Text.Strings(JsonData.LoadFile<Dictionary<string, string>>(path))),
+            ["occasions.json"] = new Loader(false, (path, data) => data.Occasions = JsonData.LoadFile<List<OccasionDef>>(path)),
+            // strings/<언어>.json. strings/<언어>/*.json은 LoadAll이 언어 이름을 넘겨 같은 방식으로 읽는다.
+            ["strings"] = new Loader(false, (path, data) => LoadStrings(path, data, Path.GetFileNameWithoutExtension(path), "strings/" + Path.GetFileName(path))),
             ["lines"] = new Loader(false, (path, data) => data.LineSets.AddRange(JsonData.LoadFile<List<LineSetDef>>(path))),
             ["traitRules.json"] = new Loader(false, (path, data) => data.TraitRules = JsonData.LoadFile<List<TraitRuleDef>>(path)),
             ["actions.json"] = new Loader(true, (path, data) => data.Actions = JsonData.LoadFile<List<ActionDef>>(path)),
@@ -211,6 +217,84 @@ namespace Talehold.Data
             ["storylets"] = new Loader(false, (path, data) => data.Storylets.AddRange(JsonData.LoadFile<List<StoryletDef>>(path))),
             ["campaigns"] = new Loader(false, (path, data) => data.Campaigns.Add(JsonData.LoadFile<CampaignDef>(path))),
         };
+
+        /// <summary>
+        /// 한 문자열 파일을 그 언어의 표에 합친다 (07 7.12). 같은 언어에서 키가 겹치면 읽기 오류다(뒤의 것이 이기지 않는다).
+        /// 오류가 나면 이 파일의 키는 하나도 합치지 않는다.
+        /// </summary>
+        static void LoadStrings(string path, GameData data, string language, string source)
+        {
+            var inFile = DuplicateTopLevelKeys(path);
+            if (inFile.Count > 0)
+                throw new InvalidDataException("문자열 키가 겹칩니다: " +
+                    string.Join(", ", inFile.Select(key => $"'{key}'({source} 한 파일 안에서 두 번 이상)")));
+            var file = JsonData.LoadFile<Dictionary<string, string>>(path);
+            data.StringSources.TryGetValue(language, out var sources);
+            var table = data.Languages.TryGetValue(language, out var original) ?
+                original.Keys.ToDictionary(key => key, original.Raw, StringComparer.Ordinal) :
+                new Dictionary<string, string>(StringComparer.Ordinal);
+            var duplicates = new List<string>();
+            foreach (var entry in file.OrderBy(p => p.Key, StringComparer.Ordinal))
+            {
+                if (table.ContainsKey(entry.Key))
+                    duplicates.Add($"'{entry.Key}'({(sources != null && sources.TryGetValue(entry.Key, out var first) ? first : "?")}와 {source})");
+                else table.Add(entry.Key, entry.Value);
+            }
+            if (duplicates.Count > 0)
+                throw new InvalidDataException("문자열 키가 겹칩니다: " + string.Join(", ", duplicates));
+            if (sources == null) data.StringSources[language] = sources = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var key in file.Keys) sources[key] = source;
+            data.Languages[language] = new Talehold.Data.Text.Strings(table);
+        }
+
+        /// <summary>
+        /// 한 파일의 최상위 객체에서 두 번 이상 나온 속성 이름을 서수 순으로 돌려준다. JSON 파서는 같은 이름이면 뒤의 것을
+        /// 조용히 취하므로 읽기 전에 따로 센다. 깊이가 다른 이름은 세지 않는다. 깨진 JSON·빈 파일·객체가 아닌 최상위는
+        /// 여기서 판단하지 않고(빈 목록), 이어지는 읽기가 그 파일을 가리키는 오류를 낸다.
+        /// </summary>
+        static List<string> DuplicateTopLevelKeys(string path)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var duplicates = new SortedSet<string>(StringComparer.Ordinal);
+            try
+            {
+                using (var reader = new Newtonsoft.Json.JsonTextReader(new StringReader(File.ReadAllText(path))))
+                {
+                    while (reader.Read())
+                    {
+                        if (reader.TokenType == Newtonsoft.Json.JsonToken.PropertyName && reader.Depth == 1 &&
+                            !seen.Add((string)reader.Value))
+                            duplicates.Add((string)reader.Value);
+                    }
+                }
+            }
+            catch (Newtonsoft.Json.JsonException)
+            {
+                duplicates.Clear();
+            }
+            return duplicates.ToList();
+        }
+
+        /// <summary>
+        /// strings/ 아래 읽을 파일을 순서대로 돌려준다 (07 7.12): 언어 이름의 서수 순, 언어마다 &lt;언어&gt;.json 먼저
+        /// 그다음 &lt;언어&gt;/ 폴더의 *.json을 파일 이름 서수 순으로. 하위 폴더 안은 보지 않는다.
+        /// </summary>
+        static List<(string Language, string Path, string Source)> StringFiles(string stringsDirectory)
+        {
+            var top = Directory.GetFiles(stringsDirectory, "*.json").ToDictionary(f => Path.GetFileNameWithoutExtension(f), StringComparer.Ordinal);
+            var folders = Directory.GetDirectories(stringsDirectory).ToDictionary(d => Path.GetFileName(d), StringComparer.Ordinal);
+            var result = new List<(string, string, string)>();
+            foreach (var language in top.Keys.Concat(folders.Keys).Distinct(StringComparer.Ordinal).OrderBy(l => l, StringComparer.Ordinal))
+            {
+                if (top.TryGetValue(language, out var file))
+                    result.Add((language, file, "strings/" + Path.GetFileName(file)));
+                if (!folders.TryGetValue(language, out var folder)) continue;
+                var inner = Directory.GetFiles(folder, "*.json");
+                Array.Sort(inner, StringComparer.Ordinal);
+                foreach (var f in inner) result.Add((language, f, "strings/" + language + "/" + Path.GetFileName(f)));
+            }
+            return result;
+        }
 
         static MapDef LoadMap(string path)
         {
@@ -238,7 +322,7 @@ namespace Talehold.Data
                 config.Strings == null || config.Strings.Any(p => p.Value == null))
                 throw new InvalidDataException("고목림의 맵·캠페인·시작 시설·식량 원천·기본 배치를 확인하십시오");
 
-            MergeTerrainStrings(data, config.Strings);
+            MergeTerrainStrings(data, config.Strings, OldGrowthDef.FileName);
             data.OldGrowth = config;
         }
 
@@ -265,7 +349,7 @@ namespace Talehold.Data
                 string content = Newtonsoft.Json.JsonConvert.SerializeObject(work);
                 data.TerrainWorkHash = Fnv(GameData.FnvOffset, System.Text.Encoding.UTF8.GetBytes(content)).ToString("x16");
             }
-            MergeTerrainStrings(data, config.Strings);
+            MergeTerrainStrings(data, config.Strings, RegionalTerrainsDef.FileName);
             data.Terrains = config;
         }
 
@@ -288,7 +372,7 @@ namespace Talehold.Data
         static bool ValidCycle(TerrainConditionDef cycle) =>
             cycle != null && cycle.FromMinute >= 0 && cycle.FromMinute < 24 * 60 && cycle.Duration > 0 && cycle.Duration < 24 * 60;
 
-        static void MergeTerrainStrings(GameData data, Dictionary<string, Dictionary<string, string>> strings)
+        static void MergeTerrainStrings(GameData data, Dictionary<string, Dictionary<string, string>> strings, string source)
         {
             foreach (var entry in strings.OrderBy(p => p.Key, StringComparer.Ordinal))
             {
@@ -299,6 +383,9 @@ namespace Talehold.Data
                 {
                     if (text.Value == null || !table.TryAdd(text.Key, text.Value))
                         throw new InvalidDataException($"지형의 문자열 '{text.Key}'가 비었거나 기존 키와 겹칩니다");
+                    if (!data.StringSources.TryGetValue(entry.Key, out var sources))
+                        data.StringSources[entry.Key] = sources = new Dictionary<string, string>(StringComparer.Ordinal);
+                    sources[text.Key] = source;
                 }
                 data.Languages[entry.Key] = new Talehold.Data.Text.Strings(table);
             }
@@ -340,6 +427,14 @@ namespace Talehold.Data
                         continue;
                     }
                     Run(loader, path, name, data, errors);
+                    continue;
+                }
+
+                if (name == "strings")
+                {
+                    if (!Directory.Exists(path)) continue;
+                    foreach (var (language, file, source) in StringFiles(path))
+                        Run(new Loader(false, (p, d) => LoadStrings(p, d, language, source)), file, source, data, errors);
                     continue;
                 }
 

@@ -29,6 +29,11 @@ namespace Talehold.Sim.Fortress
             /// <summary>오늘 자리가 없어 후보에서 빠진 주민 (같은 사람은 한 번).</summary>
             internal HashSet<int> TurnedAwayToday { get; } = new HashSet<int>();
             public int TurnedAwayCount => TurnedAwayToday.Count;
+            /// <summary>
+            /// 가장 최근의 지음·강화·옮김(FacilityBuilt·FacilityMoved)·수요 성장(FacilityGrew) 사실 (05 5.4 함께 먹는 자리의 원인).
+            /// 원인 링크에만 쓰므로 상태 해시에 넣지 않는다(저장은 입력 재생이라 불러오면 다시 채워진다, 08 8.8).
+            /// </summary>
+            public EntryId LastChangeFact { get; internal set; }
 
             internal Entry(FacilityDef def, int level)
             {

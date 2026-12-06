@@ -67,6 +67,7 @@ namespace Talehold.Tests
             var busy = Facts(w).Where(e => e.SubType == "FacilityBusy").Select(e => e.Id).ToList();
             Assert.AreEqual(canteen.Def.Demand.GrowDays, grew.Causes.Count, "원인 = 연속된 붐빈 날 사실");
             Assert.IsTrue(grew.Causes.All(x => busy.Contains(x.Entry)));
+            Assert.AreEqual(grew.Id, canteen.LastChangeFact, "커진 사실이 그 시설의 마지막 변화 (05 5.4 함께 먹는 자리의 원인)");
         }
 
         [Test]

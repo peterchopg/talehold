@@ -37,10 +37,15 @@ namespace Talehold.Sim.Social
         /// <summary>
         /// 지금 일하는 중(Working 수행 중, 또는 직무 행동 exec.place workplace·activity Working 중)인 주민의 작업장 ID. 아니면 null.
         /// 일감 사이나 작업장으로 걷는 중도 일하는 중이다 (05 5.4, 2026-11-25 같은 일터로 인정).
+        /// 성 밖 채집 근무(13 "성밖 채집 근무와 구역 지정") 중인 주민은 그 근무의 구역 ID가 일하는 곳이다: 직무 행동이 시작 즉시
+        /// OutdoorGathering에 넘겨져 끝난 상태가 되므로, 근무가 이어지는 동안(가는 길·작업·귀환)을 일하는 중으로 본다.
+        /// 같은 구역으로 나간 사람끼리만 같은 일터다. 구역 없이 나간 단독 채집은 null (05 5.4 구현 2026-12-05).
         /// </summary>
-        public string WorkplaceOf(Character c)
+        public string WorkplaceOf(World world, Character c)
         {
             if (c.Status != CharacterStatus.Active) return null;
+            var outdoor = world.Outdoor?.WorkOf(c.Id);
+            if (outdoor != null) return outdoor.AreaId;
             bool performing = c.Activity == Activity.Working && !c.Move.Moving;
             var a = c.Action;
             bool onDuty = a != null && !a.Completed && a.Def.Exec != null
@@ -54,7 +59,7 @@ namespace Talehold.Sim.Social
             if (world.Run.Phase != RunPhase.Life) return;
             var rng = world.Rng[RngStream.Social];
             var workers = world.Characters.Present()
-                .Select(c => (c, place: WorkplaceOf(c)))
+                .Select(c => (c, place: WorkplaceOf(world, c)))
                 .Where(x => x.place != null)
                 .OrderBy(x => x.c.Id.Value)
                 .ToList();
@@ -130,11 +135,11 @@ namespace Talehold.Sim.Social
         /// </summary>
         internal (int friends, int acquaintances) CompanyCount(World world, Character c)
         {
-            if (!InCompanyActivity(c)) return (0, 0);
+            if (!InCompanyActivity(world, c)) return (0, 0);
             int friends = 0, acquaintances = 0;
             foreach (var o in world.Characters.Present())
             {
-                if (o == c || !InCompanyActivity(o) || !SamePlace(world, c, o)) continue;
+                if (o == c || !InCompanyActivity(world, o) || !SamePlace(world, c, o)) continue;
                 var rel = world.Relations.Get(c.Id, o.Id);
                 if (rel == null) continue;
                 if (rel.Label != null && _b.CompanyLabels.Contains(rel.Label)) friends++;
@@ -144,10 +149,10 @@ namespace Talehold.Sim.Social
         }
 
         /// <summary>걷지 않고 곁 활동 중이거나, 직무 행동 중(일감 사이를 걷는 중 포함)이면 곁 판정에 든다.</summary>
-        bool InCompanyActivity(Character c)
+        bool InCompanyActivity(World world, Character c)
         {
             if (c.Status != CharacterStatus.Active) return false;
-            if (_companyActivities.Contains(Activity.Working) && WorkplaceOf(c) != null) return true;
+            if (_companyActivities.Contains(Activity.Working) && WorkplaceOf(world, c) != null) return true;
             return !c.Move.Moving && _companyActivities.Contains(c.Activity);
         }
 
@@ -164,17 +169,18 @@ namespace Talehold.Sim.Social
         /// <summary>
         /// 걷지 않는 주민의 공간: 지금 행동의 장소(04 exec.place를 푼 시설 ID, 직무 행동이면 작업장).
         /// 행동이 없는데 일하는 중이면 직무의 작업장. 걷는 중이거나 장소 없는 행동(제자리)이면 null.
+        /// 성 밖 채집 근무 중이면 시설 공간이 없으므로 null(칸 거리로 판정. 같은 구역이라도 멀리 떨어진 채집꾼끼리는 곁이 아니다).
         /// </summary>
         internal string SpaceOf(World world, Character c)
         {
-            if (c.Move.Moving) return null;
+            if (c.Move.Moving || world.Outdoor?.WorkOf(c.Id) != null) return null;
             var a = c.Action;
             if (a != null && !a.Completed && a.Def.Exec != null)
             {
                 string place = AI.LifeActionSystem.PlaceOf(world, a.Def.Exec, c, _data);
                 return place == ExecPlaces.SubjectWorkplace ? null : place;
             }
-            return WorkplaceOf(c);
+            return WorkplaceOf(world, c);
         }
 
         static int NeedIndex(string need)
@@ -242,14 +248,7 @@ namespace Talehold.Sim.Social
                 teach = Math.Max(0f, _b.TeachChance * (1f + _b.TeachRespectWeight * respect / 100f));
             }
 
-            float friction = 0f;
-            var self = FrictionStarter(world, a, b);
-            if (self != null)
-            {
-                var other = self == a ? b : a;
-                float grudge = self.Motives.Find("grudge", other.Id)?.Intensity ?? 0f;
-                friction = _b.FrictionChance * (1f + _b.FrictionGrudgeWeight * grudge / Math.Max(1f, _data.Balance.Motives.MaxIntensity));
-            }
+            float friction = Friction(world, _data, a, b, _b.FrictionChance).chance;
 
             float sum = chat + teach + friction;
             if (sum > 1f) { chat /= sum; teach /= sum; friction /= sum; }
@@ -266,11 +265,22 @@ namespace Talehold.Sim.Social
         }
 
         /// <summary>상대 호감이 frictionAffinityAtMost 이하인 쪽(ID 순으로 먼저). 없으면 null.</summary>
-        Character FrictionStarter(World world, Character a, Character b)
+        Character FrictionStarter(World world, Character a, Character b) => Friction(world, _data, a, b, 0f).self;
+
+        /// <summary>
+        /// 마찰을 거는 쪽과 확률 (05 5.4). 일터의 정시 판정과 함께 먹는 자리가 같이 쓴다.
+        /// 거는 쪽 = 상대 호감이 frictionAffinityAtMost 이하인 쪽, a를 먼저 본다(부르는 쪽이 ID 순으로 준다).
+        /// 확률 = baseChance × (1 + frictionGrudgeWeight × 거는 쪽→상대 앙금 강도/최대 강도). 근거가 없으면 (null, 0).
+        /// </summary>
+        internal static (Character self, float chance) Friction(World world, GameData data, Character a, Character b, float baseChance)
         {
-            if (Affinity(world, a, b) <= _b.FrictionAffinityAtMost) return a;
-            if (Affinity(world, b, a) <= _b.FrictionAffinityAtMost) return b;
-            return null;
+            var p = data.Balance.Passive;
+            Character self = Affinity(world, a, b) <= p.FrictionAffinityAtMost ? a
+                : Affinity(world, b, a) <= p.FrictionAffinityAtMost ? b : null;
+            if (self == null) return (null, 0f);
+            var other = self == a ? b : a;
+            float grudge = self.Motives.Find("grudge", other.Id)?.Intensity ?? 0f;
+            return (self, baseChance * (1f + p.FrictionGrudgeWeight * grudge / Math.Max(1f, data.Balance.Motives.MaxIntensity)));
         }
 
         /// <summary>
@@ -311,12 +321,12 @@ namespace Talehold.Sim.Social
         /// </summary>
         public float CollaborationFactor(World world, Character c)
         {
-            string place = WorkplaceOf(c);
+            string place = WorkplaceOf(world, c);
             if (place == null) return 1f;
             float sum = 0f;
             foreach (var o in world.Characters.Present())
             {
-                if (o.Id == c.Id || WorkplaceOf(o) != place) continue;
+                if (o.Id == c.Id || WorkplaceOf(world, o) != place) continue;
                 sum += CollaborationShare(world, c, o);
             }
             return Math.Max(_b.CollaborationMin, Math.Min(_b.CollaborationMax, 1f + sum));

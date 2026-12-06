@@ -194,5 +194,95 @@ namespace Talehold.View.Ui
             }
             return card;
         }
+
+        /// <summary>
+        /// 카드의 이유 한 줄 (07 7.3, 12.10): 이유 문장의 첫 문장만(덧붙임·망설임 없음).
+        /// 문장이 없으면(하는 일 없음·빈사·전투 결정) null.
+        /// </summary>
+        public static string WhyLine(Info.WhyResult r) =>
+            r == null || r.Kind == Info.WhyKind.None || r.Kind == Info.WhyKind.Battle ? null : r.First;
+
+        /// <summary>
+        /// 이유 한 줄을 다시 만들지 정하는 열쇠 (07 7.3): 고른 주민·결정 기록 시각·지금 행동(ID·시작 시각)·가는 중/하는 중·
+        /// 묶임(상호작용이 풀리는 시각)·결정 밖의 일 갈래·빈사. 값으로만 견주고 할당하지 않는다.
+        /// </summary>
+        public readonly struct WhyKey : System.IEquatable<WhyKey>
+        {
+            public readonly CharacterId Id;
+            public readonly long TraceTick;
+            public readonly string ActionId;
+            public readonly long ActionStart;
+            public readonly bool Moving;
+            public readonly long BoundUntil;
+            public readonly Sim.AI.OutsideWork Outside;
+            public readonly bool Dying;
+
+            public WhyKey(CharacterId id, long traceTick, string actionId, long actionStart, bool moving, long boundUntil, Sim.AI.OutsideWork outside, bool dying)
+            {
+                Id = id;
+                TraceTick = traceTick;
+                ActionId = actionId;
+                ActionStart = actionStart;
+                Moving = moving;
+                BoundUntil = boundUntil;
+                Outside = outside;
+                Dying = dying;
+            }
+
+            public static WhyKey Of(World world, Character c)
+            {
+                var a = c.Action;
+                return new WhyKey(c.Id, c.Traces?.Latest?.Tick ?? -1, a?.Def.Id, a?.StartTick ?? -1, a != null && !a.Performing,
+                    c.BusyUntilTick > world.Clock.Tick ? c.BusyUntilTick : -1, Sim.AI.DecisionSystem.OutsideWorkOf(world, c), c.Injury == InjuryLevel.Dying);
+            }
+
+            public bool Equals(WhyKey o) => Id.Equals(o.Id) && TraceTick == o.TraceTick && string.Equals(ActionId, o.ActionId)
+                                            && ActionStart == o.ActionStart && Moving == o.Moving && BoundUntil == o.BoundUntil
+                                            && Outside == o.Outside && Dying == o.Dying;
+            public override bool Equals(object obj) => obj is WhyKey o && Equals(o);
+            public override int GetHashCode() => Id.GetHashCode() ^ TraceTick.GetHashCode() ^ ActionStart.GetHashCode();
+        }
+
+        /// <summary>
+        /// 카드의 이유 한 줄 캐시 (07 7.3). 카드는 0.2초마다 다시 그리지만 문장은 열쇠가 바뀔 때만 새로 만든다.
+        /// 같은 열쇠면 같은 문자열 객체를 돌려준다(그리는 쪽이 참조로 견주고 말줄임을 다시 하지 않게).
+        /// </summary>
+        public sealed class WhyCache
+        {
+            WhyKey _key;
+            bool _has;
+            World _world;  // 새 판·불러오기 뒤에는 열쇠가 우연히 같아도 다시 만든다
+            GameData _data;
+
+            public string Text { get; private set; }
+            /// <summary>문장을 새로 만든 횟수 (시험용).</summary>
+            public int Builds { get; private set; }
+
+            /// <summary>열쇠가 지난번과 다르면 true를 돌려주고 열쇠를 기억한다.</summary>
+            public bool NeedsBuild(in WhyKey key)
+            {
+                if (_has && key.Equals(_key)) return false;
+                _has = true;
+                _key = key;
+                return true;
+            }
+
+            public string Get(World world, GameData data, Character c)
+            {
+                if (!ReferenceEquals(world, _world) || !ReferenceEquals(data, _data))
+                {
+                    Reset();
+                    _world = world;
+                    _data = data;
+                }
+                if (!NeedsBuild(WhyKey.Of(world, c))) return Text;
+                Builds++;
+                Text = c.Injury == InjuryLevel.Dying ? null // 쓰러져 결정하지 않는다 (04 단계 9b)
+                    : WhyLine(Info.WhySentence.Build(Info.WhySentence.ContextOf(world, data, c), data.Strings, Info.WhyNumbers.From(data)));
+                return Text;
+            }
+
+            public void Reset() => _has = false;
+        }
     }
 }

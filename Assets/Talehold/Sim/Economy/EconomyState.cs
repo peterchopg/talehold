@@ -26,6 +26,18 @@ namespace Talehold.Sim.Economy
             else _goods[item] = Count(item) + quantity;
         }
 
+        /// <summary>
+        /// 원인 사실을 받는 창고 변화 (12.6, 24.12): 자리의 식량 차감·돌려받기 등. 사실이 없으면 바꿀 수 없다.
+        /// 줄이는 양이 재고보다 많으면 예외(호출하는 쪽이 먼저 확인한다).
+        /// </summary>
+        internal void Change(string item, int amount, EntryId fact)
+        {
+            if (!fact.IsValid) throw new ArgumentException("창고 변동에는 원인 사실이 필요합니다", nameof(fact));
+            if (string.IsNullOrEmpty(item)) throw new ArgumentException("품목이 필요합니다", nameof(item));
+            if (Count(item) + amount < 0) throw new InvalidOperationException($"창고의 {item}이(가) 모자랍니다");
+            Receive(item, amount);
+        }
+
         internal void ChangeForTerrainWork(string item, int amount, EntryId fact)
         {
             if (!fact.IsValid) throw new ArgumentException("지형 자원 변동에는 원인 사실이 필요합니다", nameof(fact));

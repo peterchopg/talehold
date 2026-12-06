@@ -75,3 +75,10 @@ unity_test.log
 # 시험용 외부 모델 (크기가 커서 저장소에 넣지 않는다, docs/art/comparison.md)
 /Assets/Talehold/Proto/Interior3D/Models/
 /Assets/Talehold/Proto/Interior3D/Models.meta
+
+# 빠른 고리(Tools/fastloop): 프로젝트·솔루션 파일은 커밋한다. 빌드 산출물은 저장소 밖 임시 폴더에 생기지만 혹시 모를 흔적은 막는다.
+!/Tools/fastloop/**/*.csproj
+!/Tools/fastloop/*.sln
+/Tools/fastloop/**/bin/
+/Tools/fastloop/**/obj/
+/Tools/fastloop/**/TestResults/

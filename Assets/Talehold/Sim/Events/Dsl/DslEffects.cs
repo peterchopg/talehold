@@ -18,8 +18,11 @@ namespace Talehold.Sim.Events.Dsl
         public EntryId Cause { get; }
         /// <summary>기분 요인 event.{Source}의 출처(스토리렛 ID).</summary>
         public string Source { get; }
+        /// <summary>자리 사건(24.4)이면 그 자리. leaveOccasion이 읽는다. 아니면 null.</summary>
+        public Lord.OccasionRecord Occasion { get; }
 
-        public EffectScope(World world, GameData data, IReadOnlyDictionary<string, Character> roles, EntryId cause, string source)
+        public EffectScope(World world, GameData data, IReadOnlyDictionary<string, Character> roles, EntryId cause, string source,
+            Lord.OccasionRecord occasion = null)
         {
             if (!cause.IsValid) throw new ArgumentException("효과에는 원인 사실이 필요합니다 (12.6)", nameof(cause));
             World = world;
@@ -27,6 +30,7 @@ namespace Talehold.Sim.Events.Dsl
             Roles = roles;
             Cause = cause;
             Source = source;
+            Occasion = occasion;
         }
     }
 
@@ -107,9 +111,20 @@ namespace Talehold.Sim.Events.Dsl
         {
             var c = Role(s, call.Args[0]);
             if (call.Name == "makeHero") { Heroes.MakeHero(s.World, c, s.Cause); return; }
+            if (call.Name == DslEffectCheck.LeaveOccasion) { LeaveOccasion(s, c); return; }
+            if (call.Name == DslEffectCheck.RevealConcerns) // 근심 고르기 (24.6): 둘째 인자는 정수
+            {
+                Lord.Concerns.Reveal(s, c, (int)((DslLiteral)call.Args[1]).Number);
+                return;
+            }
             string id = ((DslLiteral)call.Args[1]).Text;
             switch (call.Name)
             {
+                case DslEffectCheck.AddMotive: // addMotive(배역, '동기', 강도, 대상 배역?) (05 5.7)
+                    var motive = s.Data.Motives.Find(m => m.Id == id) ?? throw new InvalidOperationException($"동기 '{id}'가 없습니다");
+                    CharacterId? about = call.Args.Count > 3 ? Role(s, call.Args[3]).Id : (CharacterId?)null;
+                    new MotiveSystem(s.Data).Strengthen(s.World, c, motive, about, (float)((DslLiteral)call.Args[2]).Number, s.Cause);
+                    break;
                 case "addMemory":
                     var def = s.Data.Memory(id) ?? throw new InvalidOperationException($"기억 '{id}'가 없습니다");
                     CharacterId? subject = call.Args.Count > 2 ? Role(s, call.Args[2]).Id : (CharacterId?)null;
@@ -128,6 +143,18 @@ namespace Talehold.Sim.Events.Dsl
                 default:
                     throw new InvalidOperationException($"효과 함수 '{call.Name}'가 없습니다");
             }
+        }
+
+        /// <summary>
+        /// 자리를 뜬다 (24.4 자리 사건 엔진의 규칙): 주먹다짐 때와 같은 길. 자리 행동을 끝내고(먹지 못함) 명단에는 남긴다.
+        /// 받은 바탕 효과는 되돌리지 않는다. 자리 사건 밖이면 검증기가 막는다.
+        /// </summary>
+        static void LeaveOccasion(EffectScope s, Character c)
+        {
+            var r = s.Occasion ?? throw new InvalidOperationException("leaveOccasion은 자리 사건에서만 씁니다 (24.4)");
+            var def = s.World.Occasions.Def(r.Kind);
+            if (def != null) Lord.OccasionProgress.EndScene(s.World, s.Data, def, r, c, fed: false);
+            r.Leave(c.Id);
         }
 
         static void Fortress(EffectScope s, string what, float delta)

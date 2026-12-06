@@ -60,6 +60,7 @@ namespace Talehold.View.Main3D
         DecisionPanel _decisions;
         Jobs.JobBoardPanel _jobs;
         Fortress.FacilityBoardPanel _facilities;
+        Lord.LordStripPanel _lord;
         Ui.GameHud _hud;
         Main3DCamera _cam;
         Main3DMap _map;
@@ -74,7 +75,7 @@ namespace Talehold.View.Main3D
         Transform _hoverRing;
         RectInt? _hoverArea;
         readonly HashSet<string> _open = new HashSet<string>();
-        readonly HashSet<string> _wantOpen = new HashSet<string>();
+        readonly OpenBuildingsModel _openModel = new OpenBuildingsModel();
         /// <summary>자동 캡처용: 이 화면 점에 마우스가 있는 것처럼 강조한다(null이면 실제 마우스).</summary>
         public Vector2? HoverOverride;
         bool _mapDirty, _built;
@@ -90,6 +91,8 @@ namespace Talehold.View.Main3D
         public InfoPanel Info => _info;
         /// <summary>직무 보드 (확인 캡처용).</summary>
         public Jobs.JobBoardPanel JobsBoard => _jobs;
+        /// <summary>성주의 하루 띠와 손님 고르기판 (07 7.17, 확인 캡처용).</summary>
+        public Lord.LordStripPanel LordPanel => _lord;
 
         void Start()
         {
@@ -237,8 +240,10 @@ namespace Talehold.View.Main3D
             _facilities.PlacementPreview = ghost.Show;
             world.Events.Subscribe(OnSimEvents);
 
+            _lord = Make<Lord.LordStripPanel>("Lord"); _lord.Build(_runner); // 성주의 하루 띠 (07 7.17)
+            _lord.OnFocus = FocusOccasion;
             _hud = Make<Ui.GameHud>("HUD");
-            _hud.Build(_runner, _markers, null, _feed, _portraits, _info, _decisions, _jobs, _facilities); // 화면 오버레이
+            _hud.Build(_runner, _markers, null, _feed, _portraits, _info, _decisions, _jobs, _facilities, _lord); // 화면 오버레이
             _hud.OnToggleFollow = ToggleFollow;
             _hud.FacilityArea = place => _map.AreaOf(place);
             _hud.OnFacilitySelection = place => ShowFrame(place == null ? null : _map.AreaOf(place));
@@ -346,32 +351,69 @@ namespace Talehold.View.Main3D
             _cam.Apply();
             _overlay.Refresh(_cam, _markers.Selected);
             _escBusyLastFrame = _info.Open.HasValue || _jobs.IsOpen || _facilities.IsOpen || _deploy.IsOpen
-                || _hud.SelectedFacility != null || _pause.CardOpen;
+                || _hud.SelectedFacility != null || _pause.CardOpen || _lord.PickerOpen;
         }
 
         /// <summary>
-        /// 열린 건물(15.2 3D 보기 규칙): 고른 시설 · 시점 고정한 주민이 들어가 있는 건물 · 가까이(확대 interiorZoom 이하)
-        /// 화면 가운데 칸이 안에 있는 건물. 상태가 바뀐 건물만 전환한다.
+        /// 열린 건물(15.2 3D 보기 규칙): 판정은 <see cref="OpenBuildingsModel"/>이 한다(배치 편집 · 고른 시설 · 시점 고정한 주민의 건물 ·
+        /// 고른 주민의 건물과 나간 뒤 여유 · 가까이에서 화면 가운데 칸의 건물). 여기서는 입력을 모으고 상태가 바뀐 건물만 전환한다.
         /// </summary>
         void UpdateOpenBuildings()
         {
-            _wantOpen.Clear();
-            if (_placement != null && _placement.Active) _wantOpen.UnionWith(_map.InteriorPlaces); // 배치 편집: 모든 건물을 연다
-            if (_hud.SelectedFacility != null) _wantOpen.Add(_hud.SelectedFacility);
-            if (_following.HasValue)
+            bool editing = _placement != null && _placement.Active;
+            var input = new OpenBuildingsInput
             {
-                var c = _runner.World.Characters.Get(_following.Value);
-                if (c != null) { var p = _map.PlaceAt(c.Position); if (p != null) _wantOpen.Add(p); }
-            }
-            if (_cam.Zoom01 <= _cfg.interiorZoom)
-            {
-                var p = _map.PlaceAt(World3D.World3dPlan.ToTile(_cam.Target));
-                if (p != null) _wantOpen.Add(p);
-            }
-            foreach (var p in _open) if (!_wantOpen.Contains(p)) _map.SetOpen(p, false);
-            foreach (var p in _wantOpen) if (!_open.Contains(p)) _map.SetOpen(p, true);
+                Editing = editing,
+                AllPlaces = editing ? _map.InteriorPlaces : null,
+                SelectedFacility = _hud.SelectedFacility,
+                FollowedPlace = _following.HasValue ? PlaceOf(_following.Value) : null,
+                Selected = _markers.Selected,
+                SelectedPlace = _markers.Selected.HasValue ? PlaceOf(_markers.Selected.Value) : null,
+                Zoom01 = _cam.Zoom01,
+                InteriorZoom = _cfg.interiorZoom,
+                CenterPlace = _map.PlaceAt(World3D.World3dPlan.ToTile(_cam.Target)),
+                DeltaSeconds = Time.unscaledDeltaTime,
+                LingerSeconds = _cfg.openLingerSeconds,
+            };
+            var want = _openModel.Update(input);
+            foreach (var p in _open) if (!want.Contains(p)) _map.SetOpen(p, false);
+            foreach (var p in want) if (!_open.Contains(p)) _map.SetOpen(p, true);
             _open.Clear();
-            _open.UnionWith(_wantOpen);
+            _open.UnionWith(want);
+        }
+
+        /// <summary>그 주민이 든 건물(칸 기준, 15.2). 없으면 null.</summary>
+        string PlaceOf(CharacterId id)
+        {
+            var c = _runner.World.Characters.Get(id);
+            return c != null ? _map.PlaceAt(c.Position) : null;
+        }
+
+        /// <summary>자동 캡처용: 실제 클릭과 같은 길로 주민을 고른다(시설·자원 선택은 풀고, 시점 고정은 하지 않는다).</summary>
+        public void SelectForShot(CharacterId? id)
+        {
+            _markers.Selected = id;
+            _hud.SelectFacility(null);
+            _hud.SelectScenery(null);
+        }
+
+        /// <summary>
+        /// 띠의 자리를 눌렀다 (07 7.17): 카메라가 그 자리의 장소 시설 가운데로 가고 첫 손님을 고른다.
+        /// 고른 주민이 건물 안이면 열린 건물 규칙(15.2)이 지붕을 연다.
+        /// </summary>
+        void FocusOccasion(string place, CharacterId? guest)
+        {
+            _following = null;
+            var center = place == null ? null : FacilityCenter(place);
+            if (center.HasValue) _cam.Target = center.Value;
+            if (guest.HasValue) SelectForShot(guest);
+        }
+
+        /// <summary>자동 캡처 기록용: 그 주민이 든 건물과 지금 열린 건물인지.</summary>
+        public (string place, bool open) PlaceAndOpenOf(CharacterId id)
+        {
+            var p = PlaceOf(id);
+            return (p, p != null && _open.Contains(p));
         }
 
         GameObject MakeFlat(string name, Material mat)

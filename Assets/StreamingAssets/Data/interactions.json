@@ -82,6 +82,10 @@
     "success": [ { "who": "both", "axis": "affinity", "delta": -2 } ]
   },
   {
+    "id": "meal_talk", "motion": "talk", "targetMotion": "talk", "name": "밥상머리 이야기", "importance": 1, "durationMinutes": 1, "cooldownHours": 3, "selectable": false,
+    "success": [ { "who": "both", "axis": "affinity", "delta": 3 }, { "who": "both", "axis": "trust", "delta": 1, "traitMultipliers": { "kind": 1.5, "cold": 0.5, "cynic": 0.5 } }, { "who": "both", "moodFactor": "pleasant_chat" } ]
+  },
+  {
     "calmsOnSuccess": true, "repairsOnSuccess": true, "targetSpeaksOnFailure": true,
     "id": "reconcile", "motion": "console", "targetMotion": "console", "name": "화해", "importance": 3, "durationMinutes": 30, "cooldownHours": 6,
     "condition": "(relation(self, target).affinity <= -20 || motive(self, 'grudge', target) > 0) && (memory(self, 'FoughtTogether', target) || memory(self, 'SavedBy', target) || memory(self, 'Comforted', target) || hoursWorkedNear(self, target) >= 16)",
@@ -102,5 +106,13 @@
     "seekBias": 0.1,
     "success": [ { "who": "targetToSelf", "axis": "affinity", "delta": 15 }, { "who": "selfToTarget", "axis": "affinity", "delta": 5 }, { "who": "both", "memory": "Reconciled" } ],
     "failure": [ { "who": "self", "stress": 3 }, { "who": "targetToSelf", "axis": "respect", "delta": -2 }, { "who": "self", "need": "social", "delta": -5 }, { "who": "selfToTarget", "axis": "affinity", "delta": -2, "traitMultipliers": { "proud": 1.5, "kind": 0.5, "humble": 0.5 } } ]
+  },
+  {
+    "occasionOnly": true,
+    "id": "table_talk", "motion": "talk", "targetMotion": "talk", "name": "밥상 이야기", "importance": 2, "durationMinutes": 10, "cooldownHours": 12,
+    "tendency": { "base": 12 },
+    "successChance": 0.8,
+    "success": [ { "who": "both", "axis": "affinity", "delta": 6 }, { "who": "both", "axis": "trust", "delta": 3 } ],
+    "failure": [ { "who": "both", "axis": "affinity", "delta": -2 } ]
   }
 ]

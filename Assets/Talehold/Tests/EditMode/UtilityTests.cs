@@ -225,7 +225,7 @@ namespace Talehold.Tests
                     "L1_Work", "L2_Train", "L3_Eat", "L4_Sleep", "L5_Rest", "L6_Drink", "L7_Socialize", "L8_Help", "L9_GetTreatment",
                     "L10_Treat", "L11_Wander", "L12_Pray", "L13_Visit", "L14_Practice", "L15_Mourn", "L16_Haul", "L17_Vend", "L18_Shop", "X1_Binge", "X2_Withdraw", "X3_Outburst", "X4_Desert", "X5_Vent", "B1_Hold", "B2_Engage",
                     "B3_Ability", "B4_Rescue", "B5_TreatAlly", "B6_Retreat", "B7_Flee", "B8_Charge", "B9_Freeze", "B10_MoveZone",
-                    "S1_SceneTalk", "S2_SceneListen", "S3_SceneComfort", "S4_SceneToast", "S5_SceneRaiseCup", "S6_SceneSing", "S7_SceneSingAlong", "S8_SceneConfront", "S9_SceneRetort", "S10_SceneSneakEat", "S11_SceneEatGift", "S12_SceneHandOver", "S13_SceneBrood", "S14_SceneShaken", "S15_SceneMourn", "S16_SceneWorry", "S17_SceneHurt",
+                    "S1_SceneTalk", "S2_SceneListen", "S3_SceneComfort", "S4_SceneToast", "S5_SceneRaiseCup", "S6_SceneSing", "S7_SceneSingAlong", "S8_SceneConfront", "S9_SceneRetort", "S10_SceneSneakEat", "S11_SceneEatGift", "S12_SceneHandOver", "S13_SceneBrood", "S14_SceneShaken", "S15_SceneMourn", "S16_SceneWorry", "S17_SceneHurt", "S18_SceneDine", "S19_SceneAudience",
                 },
                 _data.Actions.Select(a => a.Id), "08 8.6 정식 행동 ID (M1·M2 제외), 농부의 밭 작업 L1_Farm*(13.5.1)이 맨 앞");
             Assert.AreEqual(25f, Action("B4_Rescue").RelationBonus["affinity"]);

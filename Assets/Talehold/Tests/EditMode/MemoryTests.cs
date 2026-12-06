@@ -32,9 +32,9 @@ namespace Talehold.Tests
         static MemoryBalance B => _data.Balance.Memory;
 
         [Test]
-        public void DataHasSixteenTypesWithNames()
+        public void DataHasTwentyOneTypesWithNames()
         {
-            Assert.AreEqual(16, _data.Memories.Count);
+            Assert.AreEqual(21, _data.Memories.Count, "03 3.12 표: MVP 16 + Overlooked(24.5, 단계 2a) + 부름 4종(24.6, 단계 3)");
             foreach (var m in _data.Memories) Assert.IsTrue(_data.Strings.Has("memory." + m.Id), m.Id);
             CollectionAssert.Contains(Validator.RequiredStringKeys(_data).ToList(), "memory.SavedBy");
         }

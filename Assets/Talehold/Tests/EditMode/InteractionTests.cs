@@ -299,6 +299,23 @@ namespace Talehold.Tests
             Assert.AreEqual(50f, p[1].Need(NeedIds.Social));
         }
 
+        [Test]
+        public void BoundPartner_DuringInteraction_NamesOtherAndWhoSpoke()
+        {
+            // 12.10 상황 문장의 읽기 질의: 묶은 상호작용 사실의 상대와 말을 건 쪽. 묶임이 풀리면 없다.
+            var (world, p, sys) = Group(3);
+            Assert.IsNull(InteractionSystem.BoundPartner(world, p[0], out _), "묶이기 전");
+            long until = sys.InteractAs(world, p[0], p[1], Forced("chat", success: true), null);
+            Assert.AreEqual(p[1].Id, InteractionSystem.BoundPartner(world, p[0], out bool speaker0));
+            Assert.IsTrue(speaker0, "사실의 첫째 행위자가 말을 건 쪽");
+            Assert.AreEqual(p[0].Id, InteractionSystem.BoundPartner(world, p[1], out bool speaker1));
+            Assert.IsFalse(speaker1, "말을 받은 쪽");
+            Assert.IsNull(InteractionSystem.BoundPartner(world, p[2], out _), "끼지 않은 사람");
+            Assert.AreEqual(until, p[1].BusyUntilTick, "읽기 질의는 상태를 바꾸지 않는다");
+            while (world.Clock.Tick < until) world.Clock.Advance();
+            Assert.IsNull(InteractionSystem.BoundPartner(world, p[1], out _), "묶임이 풀리면 없다");
+        }
+
         /// <summary>실제 데이터의 결과 효과를 그대로 쓰고 성공 여부만 정한 상호작용.</summary>
         static InteractionDef Forced(string id, bool success)
         {

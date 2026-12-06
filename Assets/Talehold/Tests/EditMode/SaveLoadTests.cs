@@ -134,6 +134,8 @@ namespace Talehold.Tests
                 new OrderOutdoorGatherCommand(new Tile(30, 63)),
                 new SetGatherAreaCommand("west"), new PostTimberContractCommand("west", 7, 5), new CancelTimberContractCommand(),
                 new OrderTerrainWorkCommand(TerrainJob.BuildDock),
+                new Talehold.Sim.Lord.HoldOccasionCommand("dinner", new[] { new CharacterId(4), new CharacterId(2) }),
+                new Talehold.Sim.Lord.HoldOccasionCommand("audience", new[] { new CharacterId(3) }, "canteen", "drink", new EntryId(17), "raise", new CharacterId(5)),
             };
             var battle = new BattleCommand[]
             {

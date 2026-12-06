@@ -90,6 +90,8 @@ namespace Talehold.Sim.Economy
         internal bool RoutineTrip { get; set; }
         internal bool Rallying { get; set; }
         internal bool RepeatArea { get; set; }
+        /// <summary>성주의 자리에 불려 짐 없이 내려놓는 곳으로 돌아오는 중 (24.4 성 밖의 손님). 닿으면 일이 끝난다.</summary>
+        internal bool Recalled { get; set; }
         internal long DepartedAt { get; set; }
         internal int OutboundTiles { get; set; }
         internal int InboundTiles { get; set; }
@@ -106,7 +108,7 @@ namespace Talehold.Sim.Economy
         GatheringWork First => Active.FirstOrDefault(job => job.ContractTrip) ?? Active.FirstOrDefault();
         public GatheringWork WorkOf(CharacterId id) => _active.TryGetValue(id.Value, out var work) ? work : null;
         public GatheringWork WorkAt(Tile tile) => Active.FirstOrDefault(job => !job.Returning && job.Resource == tile);
-        internal bool Reserved(Tile tile) => Active.Any(job => !job.Returning && (job.Resource == tile || job.Stand == tile));
+        internal bool Reserved(Tile tile) => Active.Any(job => !job.Returning && !job.Recalled && (job.Resource == tile || job.Stand == tile));
         GatheringWork Begin(Character c)
         {
             var work = new GatheringWork { Worker = c.Id };
@@ -182,10 +184,31 @@ namespace Talehold.Sim.Economy
             RegisterAreaPreference(world);
         }
 
-        internal bool CanRedirect(CharacterId id) => WorkOf(id) is { RoutineTrip: true, Returning: false, Progress: 0 };
+        internal bool CanRedirect(CharacterId id) => WorkOf(id) is { RoutineTrip: true, Returning: false, Recalled: false, Progress: 0 };
+
+        /// <summary>
+        /// 평소 채집 길에서 불러들인다 (24.4 성 밖의 손님): 짐 없이 나가 있거나 일하던 길이면 일을 놓고(진행은 사라진다)
+        /// 내려놓는 곳으로 걷는다. 사실 OutdoorGatherInterrupted(원인 = command, Command). 짐을 지고 돌아오는 길·이미 불린 길·
+        /// 성주가 맡긴 길은 그대로 둔다. 불러들였으면 참.
+        /// </summary>
+        internal bool Recall(World w, Character c, EntryId command)
+        {
+            var work = c == null ? null : WorkOf(c.Id);
+            if (work == null || !work.RoutineTrip || work.Returning || work.Recalled) return false;
+            var home = Dropoff(w);
+            if (!home.HasValue) return false;
+            work.Recalled = true;
+            work.Progress = 0;
+            work.Cause = command;
+            Record(w, work, c, "OutdoorGatherInterrupted", CauseKind.Command);
+            if (!MovementSystem.StartMove(w, c, home.Value)) c.Move.Clear();
+            return true;
+        }
         internal void ReleaseForOrder(CharacterId id) => _active.Remove(id.Value);
 
         public bool IsReturning(CharacterId id) => WorkOf(id)?.Returning == true;
+        /// <summary>성주의 자리에 불려 돌아오는 중 (24.4 성 밖의 손님). 막혀도 갈 곳을 놓지 않는다.</summary>
+        internal bool IsRecalled(CharacterId id) => WorkOf(id)?.Recalled == true;
         public bool IsWorking(Character c) => WorkOf(c.Id)?.IsWorking(c) == true;
         public static bool IsExterior(FortressMap map, Tile t) => map.Grid.InBounds(t) && !map.IsInside(t) &&
             !map.Def.GatePassage.Any(g => Tile.From(g) == t);
@@ -193,7 +216,7 @@ namespace Talehold.Sim.Economy
         bool Eligible(Character c) => c != null && c.Status == CharacterStatus.Active && c.Injury != InjuryLevel.Dying &&
             _data.Job(c.JobId ?? JobKinds.None)?.SearchesTimber == true;
 
-        bool Available(World w, Character c) => Eligible(c) && WorkOf(c.Id) == null && w.Timber?.Worker != c.Id && w.TerrainWork?.Worker != c.Id && c.Carrying == null &&
+        bool Available(World w, Character c) => Eligible(c) && !OutsideWork.IsOut(w, c) && c.Carrying == null &&
             c.BusyUntilTick <= w.Clock.Tick;
 
         public const string MarketOrderArea = "market";
@@ -460,6 +483,7 @@ namespace Talehold.Sim.Economy
         internal void StartShift(World w, Character c)
         {
             if (!Available(w, c) || w.Run.Phase != RunPhase.Life || !Dropoff(w).HasValue) return;
+            if (Lord.Occasions.HoldsOutside(w, c.Id)) return; // 성주의 자리에 잡힌 손님은 새로 나가지 않는다 (24.4 성 밖의 손님)
             if (TryStartContractTrip(w, c)) return;
             if (Contract?.Status == TimberContractStatus.Accepted && Contract.Worker == c.Id) return;
             if (w.Timber?.TryChooseHerbs(w, c) == true) return;
@@ -634,7 +658,7 @@ namespace Talehold.Sim.Economy
                 InterruptArea(w, work, c);
                 return;
             }
-            if (work.Rallying || work.Returning)
+            if (work.Rallying || work.Returning || work.Recalled)
             {
                 var home = work.ContractTrip ? ContractDropoff(w) : Dropoff(w);
                 if (!home.HasValue)
@@ -645,6 +669,7 @@ namespace Talehold.Sim.Economy
                 if (AtDropoff(w, work, c, home.Value))
                 {
                     if (work.Returning) DeliverAreaLoad(w, work, c, home.Value);
+                    else if (work.Recalled) _active.Remove(work.Worker.Value); // 불려 온 손님: 일을 놓았다는 사실은 불러들일 때 남겼다
                     else Depart(w, work, c);
                 }
                 else if ((!c.Move.Moving || c.Move.Destination != home.Value) && !MovementSystem.StartMove(w, c, home.Value))
@@ -703,7 +728,7 @@ namespace Talehold.Sim.Economy
         bool AtDropoff(World w, GatheringWork work, Character c, Tile home)
         {
             if (!c.Move.Moving && c.Position == home) return true;
-            if (work.Returning && c.Move.Progress == 0 && w.Map.IsInside(c.Position) &&
+            if ((work.Returning || work.Recalled) && c.Move.Progress == 0 && w.Map.IsInside(c.Position) &&
                 Math.Abs(c.Position.X - home.X) + Math.Abs(c.Position.Y - home.Y) == 1 &&
                 w.Map.Grid.CanMove(c.Position, home) && Active.Any(other => other != work && other.Returning))
             {
@@ -711,7 +736,7 @@ namespace Talehold.Sim.Economy
                 return true;
             }
             // Handover at the store entrance if the tile itself is in use. Never credit a load across a wall.
-            if (!work.Returning || c.Move.Destination != home || c.Move.NextTile != home ||
+            if (!(work.Returning || work.Recalled) || c.Move.Destination != home || c.Move.NextTile != home ||
                 c.Move.Waiting < _data.Balance.Movement.BlockedGiveUpTicks || !w.Map.IsInside(c.Position) ||
                 Math.Abs(c.Position.X - home.X) + Math.Abs(c.Position.Y - home.Y) != 1 ||
                 !w.Map.Grid.CanMove(c.Position, home)) return false;
@@ -804,7 +829,7 @@ namespace Talehold.Sim.Economy
         {
             var work = WorkOf(who);
             if (work?.AreaId == null || work.Rallying) return;
-            if (work.Returning) work.InboundTiles++;
+            if (work.Returning || work.Recalled) work.InboundTiles++;
             else work.OutboundTiles++;
         }
 

@@ -176,7 +176,7 @@ namespace Talehold.Sim.Run
                             .Append(work.Load).Append(' ').Append(work.Cause.Value).Append(' ').Append(work.AreaId).Append(' ')
                             .Append(work.Rallying).Append(' ').Append(work.RepeatArea).Append(' ').Append(work.RoutineTrip).Append(' ')
                             .Append(work.ContractTrip).Append(' ').Append(work.DepartedAt).Append(' ')
-                            .Append(work.OutboundTiles).Append(' ').Append(work.InboundTiles).Append('\n');
+                            .Append(work.OutboundTiles).Append(' ').Append(work.InboundTiles).Append(work.Recalled ? " recalled" : "").Append('\n'); // 참일 때만 붙여 앞선 해시를 지킨다
                     foreach (var pile in gathering.LeftAtStump)
                         sb.Append("outdoor stump ").Append(pile.Key).Append(' ').Append(pile.Value).Append('\n');
                     foreach (var fruit in gathering.FruitTrees)
@@ -236,7 +236,41 @@ namespace Talehold.Sim.Run
             foreach (var r in world.Reports.Values)
                 sb.Append("report ").Append(r.Wave).Append(' ').Append(r.Scout.Value).Append(' ').Append(r.MainApproach).Append(' ').Append(r.Size).Append('\n');
             if (world.DamagedFacilities.Count > 0) sb.Append("damaged ").Append(string.Join(",", world.DamagedFacilities)).Append('\n'); // 없으면 덤프가 그대로
+            world.StoryletLedger.AppendHash(sb); // 스토리렛 장부 (05 5.7, 08 8.5), 맨 끝에 덧붙임. 비어 있으면 덤프 그대로
+            AppendLord(sb, world); // 성주의 짬·자리 기록·막은 자리·약속 장부 머리 (24.14), 맨 끝에 덧붙임
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// 24.14 해시: 짬과 ID 순번, 자리 기록 전부(OccasionId 순), 막은 자리, 약속 장부 머리.
+        /// 단계 1a에는 막은 자리와 약속이 없어 머리만 쓴다(단계 1b·4에서 채운다).
+        /// </summary>
+        static void AppendLord(StringBuilder sb, World world)
+        {
+            sb.Append("lord attention ").Append(world.Lord.Attention)
+              .Append(" occasions ").Append(world.Ids.Occasions.Last).Append(" promises ").Append(world.Ids.Promises.Last).Append('\n');
+            sb.Append("occasions\n");
+            foreach (var r in world.Occasions.All)
+            {
+                sb.Append("occasion ").Append(r.Id.Value).Append(' ').Append(r.Kind).Append(' ').Append(r.Option ?? "-")
+                  .Append(" guests ").Append(string.Join(",", r.Participants.Select(p => p.Value)))
+                  .Append(" facility ").Append(r.Facility ?? "-").Append(" cite ").Append(r.Cite.Value)
+                  .Append(" promise ").Append(r.Promise ?? "-").Append(" subject ").Append(r.Subject?.Value ?? 0)
+                  .Append(" place ").Append(r.Place ?? "-").Append(' ').Append(r.Status)
+                  .Append(" booked ").Append(r.BookedTick).Append(" day ").Append(r.Day).Append(" held ").Append(r.HeldTick)
+                  .Append(" paid ").Append(r.AttentionPaid).Append(',').Append(r.FoodPaid).Append(',').Append(r.DrinkPaid).Append(',').Append(r.SilverPaid)
+                  .Append(r.RewardPaid > 0 ? " reward " + r.RewardPaid.ToString(System.Globalization.CultureInfo.InvariantCulture) : "") // 상 (24.6): 준 자리만 줄이 바뀐다
+                  .Append(" furniture ").Append(string.Join(",", r.Furniture)).Append(" fact ").Append(r.CommandFact.Value)
+                  .Append(" gather ").Append(r.GatherTick).Append(" heldFact ").Append(r.HeldFact.Value).Append(r.BaseApplied ? " base" : "")
+                  .Append(" dropped ").Append(string.Join(",", r.Dropped.Select(p => p.Value)))
+                  .Append(" left ").Append(string.Join(",", r.Left.Select(p => p.Value))).Append('\n'); // 단계 1b 진행 (24.4)
+            }
+            sb.Append("reserved-seats\n");
+            if (world.Map != null)
+                foreach (var s in world.Map.Seats.All) // 막힌 자리: 자리 번호·가구 번호·OccasionId, 자리 번호 순 (15.3, 24.14)
+                    if (s.ReservedFor.HasValue)
+                        sb.Append("seat ").Append(s.Index).Append(' ').Append(s.FurnitureIndex).Append(' ').Append(s.ReservedFor.Value.Value).Append('\n');
+            sb.Append("promises kept 0 broken 0\n");
         }
 
         static void Character(StringBuilder sb, Character c)

@@ -25,7 +25,7 @@
     "needDecay": { "social": 0.5 }
   },
   {
-    "id": "proud", "name": "자존심", "opposite": "humble", "tags": ["social"],
+    "id": "proud", "name": "자존심", "opposite": "humble", "tags": ["social"], "recognition": 1,
     "description": "모욕에 민감하고 칭찬에 약하다. 하찮은 일을 싫어한다.",
     "compat": { "sharp_tongue": -15 },
     "actionMultipliers": { "L14_Practice": 1.3 }
@@ -56,7 +56,7 @@
     "actionMultipliers": { "L6_Drink": 0.0, "X1_Binge": 0.0 }
   },
   {
-    "id": "honorable", "name": "명예 중시", "tags": ["combat"],
+    "id": "honorable", "name": "명예 중시", "tags": ["combat"], "recognition": 0.5,
     "description": "비겁한 명령을 싫어하고 위험 앞에서 물러서지 않는다.",
     "actionMultipliers": { "B7_Flee": 0.7, "B8_Charge": 1.2 }
   },

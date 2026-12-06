@@ -228,7 +228,8 @@ namespace Talehold.Sim.Run
                 case "idle": return new IdleBot();
                 case "basic": return new BasicBot(data);
                 case "builder": return new BuilderBot(data);
-                default: throw new ArgumentException($"알 수 없는 봇 '{name}' (idle, basic, builder)", nameof(name));
+                case LeverAllBot.BotName: return new LeverAllBot(data);
+                default: throw new ArgumentException($"알 수 없는 봇 '{name}' (idle, basic, builder, lever_all)", nameof(name));
             }
         }
     }
@@ -302,8 +303,16 @@ namespace Talehold.Sim.Run
         public double DecisionsPerFourDays => Days == 0 ? 0 : DecisionsOpened * 4.0 / Days;
         public SortedDictionary<string, int> Decisions = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public int ThresholdFacts;
-        /// <summary>상호작용 종류별 횟수 (05 5.3).</summary>
+        /// <summary>상호작용 종류별 횟수 (05 5.3). interactions.json에 있는 종류만 센다 (08 8.9, 2026-12-05).</summary>
         public SortedDictionary<string, int> Interactions = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>단골 자리 마찰 사실 수 (15.3). 사실 종류는 Interaction이지만 상호작용으로 세지 않는다 (08 8.9, 2026-12-05).</summary>
+        public int SeatTaken;
+        /// <summary>친구 비율을 재는 날 (08 8.9, 2026-12-05): 그날 23:59에 잰다.</summary>
+        public static readonly int[] FriendDays = { 4, 10, 20, 30 };
+        /// <summary>FriendDays마다 친구(자기→상대 친구 이상)가 1명 이상인 주민 비율. 그날까지 가지 못했으면 −1.</summary>
+        public double[] FriendShareByDay = { -1, -1, -1, -1 };
+        /// <summary>끝날 때 단짝(자기→상대)이 있는 주민 비율. 주민이 없으면 −1.</summary>
+        public double BestFriendShareEnd = -1;
         /// <summary>대사(05 5.9)를 고르지 못해 아이콘만 뜬 상호작용 비율. 대사 표가 모자라면 커진다.</summary>
         public int InteractionCount;
         public int SilentInteractions;
@@ -339,6 +348,66 @@ namespace Talehold.Sim.Run
 
         public double ImportantPerDay => Days == 0 ? 0 : (double)ImportantFacts / Days;
 
+        // 성주의 손잡이 (24.15, 08 8.9 "성주의 손잡이 지표", 단계 1c). LeverMetrics가 채운다.
+        /// <summary>처리된 HoldOccasion 명령 수와 받은 수, 처리기가 거절한 키별 수.</summary>
+        public int OccasionsSent, OccasionsAccepted;
+        public SortedDictionary<string, int> OccasionRejects = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>봇이 Check 거절·손님 모자람으로 보내지 않은 수 (lever_all만).</summary>
+        public SortedDictionary<string, int> BotSkips = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>받은 자리의 짬 합, 접혀 돌려받은 짬 합, 돈 날 수(시계 기준).</summary>
+        public int AttentionSpent, AttentionRefunded;
+        public double DaysRun;
+        public double AttentionSpentPerDay => DaysRun <= 0 ? 0 : (AttentionSpent - AttentionRefunded) / DaysRun;
+        /// <summary>종류별 차려진 수·접힌 수 (OccasionsByKind).</summary>
+        public SortedDictionary<string, int> OccasionsHeld = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        public SortedDictionary<string, int> OccasionsCancelled = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>접힘의 까닭별 수 (wave_alert·place_changed·place_unusable·below_min·timeout).</summary>
+        public SortedDictionary<string, int> FoldReasons = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>빠진 손님(drop:까닭)·기다림 한도로 접힌 자리에서 오지 못한 손님(late:상태)의 수.</summary>
+        public SortedDictionary<string, int> AbsentReasons = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>자리 사건(onOccasion 스토리렛) ID별 수.</summary>
+        public SortedDictionary<string, int> OccasionEvents = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        public int OccasionEventTotal => OccasionEvents.Values.Sum();
+        public double OccasionEventRepeat => OccasionEventTotal == 0 ? 0 : (OccasionEventTotal - OccasionEvents.Count) / (double)OccasionEventTotal;
+        /// <summary>식탁의 대화(원인에 OccasionHeld)와 그 악화의 종류별 수. 실패는 "종류.fail". Hostile은 차려지기 직전 사이가 나쁜 쌍이었던 것만.</summary>
+        public SortedDictionary<string, int> TableTalk = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        public SortedDictionary<string, int> TableTalkHostile = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>끝까지 간 식탁, 차려진 뒤 자리를 뜬 손님, 모이는 동안 빠진 손님.</summary>
+        public int TablesDone, GuestsLeft, GuestsDropped;
+        /// <summary>차려진 뒤 자리를 뜬 손님이 그 틱에 하던 행동 ID별 수 (끝난 행동이면 "-"). 측정용 열쇠로만 쓴다.</summary>
+        public SortedDictionary<string, int> LeftActions = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>DinnersToFriend: 닿은 쌍마다 함께 앉은 식탁 수, 닿지 못한 쌍 수.</summary>
+        public List<int> DinnersToFriend = new List<int>();
+        public int DinnersToFriendUnreached;
+        public double DinnersToFriendMedian
+        {
+            get
+            {
+                if (DinnersToFriend.Count == 0) return -1;
+                var v = DinnersToFriend.OrderBy(x => x).ToList();
+                return v.Count % 2 == 1 ? v[v.Count / 2] : (v[v.Count / 2 - 1] + v[v.Count / 2]) / 2.0;
+            }
+        }
+        /// <summary>HostileDinnerSplit: 사이가 나쁜 쌍을 앉힌 끝난 식탁에서 두 방향 호감 합이 오른·내린·그대로인 수.</summary>
+        public int HostileUp, HostileDown, HostileSame;
+        /// <summary>자리 장소 시설의 레벨이 처음 오른 날 (CanteenGrowDay). 오르지 않았으면 키가 없다(값 −1로 미리 넣는다).</summary>
+        public SortedDictionary<string, int> PlaceGrowDay = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
+        // 부름 (24.6, 24.15, 단계 3). LeverMetrics가 채운다.
+        /// <summary>갈래가 있는 자리의 차려진 수, "종류.갈래" 키.</summary>
+        public SortedDictionary<string, int> OptionsHeld = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>인용이 필요한 갈래의 잠김 표본: 날마다 lord.attentionHour:00에 Active 주민마다 잰 수와 인용 후보가 없어 잠긴 수, "종류.갈래" 키.</summary>
+        public SortedDictionary<string, int> CiteChecks = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        public SortedDictionary<string, int> CiteLocked = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>MeritOpenResidents: 날마다 상 갈래(silver &gt; 0)가 하나라도 열린(인용 후보가 있는) Active 주민 수의 합과 잰 날 수.</summary>
+        public int MeritOpenSum, MeritSamples;
+        public double MeritOpenResidents => MeritSamples == 0 ? 0 : MeritOpenSum / (double)MeritSamples;
+        /// <summary>준 상(은화)의 합, 상의 은화 흐름 위반 수(금고 장부의 차려짐 사실 몫 ≠ −준 상 합).</summary>
+        public int RewardSilver, SilverFlowViolations;
+        /// <summary>근심 사실(ConcernHeard) 수와 근심의 출처별 수(기분 요인 ID, 아니면 출처 사실의 종류).</summary>
+        public int ConcernsHeard;
+        public SortedDictionary<string, int> ConcernSources = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
         public double ActionShare(string action)
         {
             long total = ActionMinutes.Values.Sum();
@@ -363,12 +432,14 @@ namespace Talehold.Sim.Run
         {
             var world = NewRun.Create(data, seed, mapId, RunPhase.Life, campaignId);
             var m = new RunMetrics { Seed = seed, Days = days, Bot = bot.Name, Residents = world.Characters.All.Count, Campaign = campaignId ?? "-" };
+            var lever = new LeverMetrics(data, world, m); // 성주의 손잡이 지표 (24.15, 단계 1c). 읽기만 한다.
 
             world.Events.Subscribe(batch =>
             {
                 foreach (var e in batch.OfType<FactRecorded>().Select(f => f.Entry))
                 {
                     onFact?.Invoke(e);
+                    lever.OnFact(world, e);
                     Increment(m.FactsByType, e.Type.ToString());
                     if (e.Importance >= 3) m.ImportantFacts++;
                     if (e.Type == LogType.Storylet && e.Importance >= 3) m.StoryletEvents++;
@@ -404,12 +475,7 @@ namespace Talehold.Sim.Run
                     if (e.SubType == "DiedOfWounds") m.WoundDeaths++;
                     if (e.SubType == "WoundFestering") m.WoundFestering++;
                     if (e.Type == LogType.StateChange && e.SubType.StartsWith("Injury", StringComparison.Ordinal)) m.Injuries++;
-                    if (e.Type == LogType.Interaction)
-                    {
-                        Increment(m.Interactions, e.SubType);
-                        m.InteractionCount++;
-                        if (e.LineId == null) m.SilentInteractions++;
-                    }
+                    CountInteraction(m, data, e);
                 }
             });
 
@@ -432,6 +498,7 @@ namespace Talehold.Sim.Run
                 if (world.Run.Phase == RunPhase.BattleResult) world.Enqueue(new AcknowledgeCommand());
                 bot.BeforeTick(world);
                 world.Tick();
+                lever.AfterTick(world);
 
                 var battle = world.Battle;
                 if (battle != null && battle.Over && battle != lastBattle)
@@ -445,6 +512,8 @@ namespace Talehold.Sim.Run
                 var queue = world.Map?.Facilities?.Queue;
                 if (queue != null && queue.Count > 0 && queue[0].WaitingMaterial) m.MaterialWaitMinutes++;
                 lastClock = world.Clock.Tick;
+
+                SampleFriends(m, world, data);
 
                 if (world.Clock.Minute == 0 && world.Metrics.ComputedTick == world.Clock.Tick)
                 {
@@ -509,10 +578,67 @@ namespace Talehold.Sim.Run
                 foreach (var pair in world.Economy.Consumed) m.MealsByMethod["consumed_" + pair.Key] = pair.Value;
             }
             m.BattleSecondsAverage = m.Battles == 0 ? 0 : battleSeconds / m.Battles;
+            m.BestFriendShareEnd = FriendShares(world, data).best;
+            lever.Finish(world);
+            if (bot is LeverAllBot leverBot) foreach (var pair in leverBot.Skips) m.BotSkips[pair.Key] = pair.Value;
             m.EndDay = world.Clock.Day;
             m.FinalPhase = world.Run.Phase.ToString();
             m.StateHash = StateHasher.HashText(world);
             return m;
+        }
+
+        /// <summary>
+        /// 상호작용 수 (08 8.9, 2026-12-05): interactions.json에 있는 종류만 상호작용으로 센다.
+        /// 단골 자리 마찰(SeatTaken)은 사실 종류가 Interaction이어도 따로 센다.
+        /// </summary>
+        public static void CountInteraction(RunMetrics m, GameData data, LogEntry e)
+        {
+            if (e.Type != LogType.Interaction) return;
+            if (data.Interaction(e.SubType) != null)
+            {
+                Increment(m.Interactions, e.SubType);
+                m.InteractionCount++;
+                if (e.LineId == null) m.SilentInteractions++;
+            }
+            else if (e.SubType == Fortress.SeatMap.SeatTakenKind) m.SeatTaken++;
+        }
+
+        /// <summary>날별 친구 비율 (08 8.9, 2026-12-05): FriendDays의 그날 23:59 틱이면 잰다.</summary>
+        public static void SampleFriends(RunMetrics m, World world, GameData data)
+        {
+            if (world.Clock.MinuteOfDay != SimClock.MinutesPerDay - 1) return;
+            int at = Array.IndexOf(RunMetrics.FriendDays, world.Clock.Day);
+            if (at >= 0) m.FriendShareByDay[at] = FriendShares(world, data).friend;
+        }
+
+        /// <summary>단짝 라벨 ID (지표의 운영 기준, 05 5.1 관계 라벨).</summary>
+        public const string BestFriendLabel = "best_friend";
+
+        /// <summary>
+        /// 친구 지표 (08 8.9, 2026-12-05): 활동 중인 주민 가운데 자기→상대 라벨이 친구 이상(seats.friendLabels)인 상대가 요새에 1명 이상인 비율,
+        /// 단짝인 상대가 1명 이상인 비율. 주민이 없으면 (−1, −1). no_friends 기분 요인과 같이 지금 요새에 있는 상대만 센다.
+        /// </summary>
+        public static (double friend, double best) FriendShares(World world, GameData data)
+        {
+            var labels = data.Balance.Seats.FriendLabels;
+            int people = 0, withFriend = 0, withBest = 0;
+            foreach (var c in world.Characters.Present())
+            {
+                if (c.Status != CharacterStatus.Active) continue;
+                people++;
+                bool friend = false, best = false;
+                foreach (var o in world.Characters.Present())
+                {
+                    if (o == c) continue;
+                    string label = world.Relations.Get(c.Id, o.Id)?.Label;
+                    if (label == null) continue;
+                    if (labels.Contains(label)) friend = true;
+                    if (label == BestFriendLabel) best = true;
+                }
+                if (friend) withFriend++;
+                if (best) withBest++;
+            }
+            return people == 0 ? (-1, -1) : ((double)withFriend / people, (double)withBest / people);
         }
 
         static void Increment64(SortedDictionary<string, long> d, string key) => d[key] = (d.TryGetValue(key, out var v) ? v : 0) + 1;
@@ -543,6 +669,20 @@ namespace Talehold.Sim.Run
             header.AddRange(facts.Select(f => "facts_" + f));
             header.AddRange(decisions.Select(d => "decision_" + d));
             header.AddRange(meals.Select(x => "meals_" + x));
+            // 2026-12-05 (08 8.9): 있던 칸 뒤 끝에 붙인다. 그날까지 가지 못한 런은 빈칸.
+            header.Add("seat_taken");
+            header.AddRange(RunMetrics.FriendDays.Select(d => "friend_share_d" + d.ToString(Inv)));
+            header.Add("best_friend_share_end");
+            // 성주의 손잡이 지표 (08 8.9, 24.15, 단계 1c): 있던 칸 뒤 끝에 붙인다.
+            var lever = LeverColumns(runs);
+            header.AddRange(new[] { "occ_sent", "occ_accepted", "attention_spent", "attention_refunded", "attention_per_day",
+                "occ_event_kinds", "occ_event_repeat", "tables_done", "guests_left", "guests_dropped",
+                "d2f_median", "d2f_reached", "d2f_unreached", "hostile_up", "hostile_down", "hostile_same" });
+            header.AddRange(lever.Select(c => c.name));
+            // 부름 지표 (24.15, 단계 3, 2026-12-06): 있던 칸 뒤 끝에 붙인다.
+            var audience = AudienceColumns(runs);
+            header.AddRange(new[] { "merit_open_avg", "reward_silver", "silver_flow_violations", "concerns_heard" });
+            header.AddRange(audience.Select(c => c.name));
             sb.Append(string.Join(",", header)).Append('\n');
 
             foreach (var r in runs)
@@ -565,10 +705,123 @@ namespace Talehold.Sim.Run
                 row.AddRange(facts.Select(f => (r.FactsByType.TryGetValue(f, out var v) ? v : 0).ToString(Inv)));
                 row.AddRange(decisions.Select(d => (r.Decisions.TryGetValue(d, out var v) ? v : 0).ToString(Inv)));
                 row.AddRange(meals.Select(x => (r.MealsByMethod.TryGetValue(x, out var v) ? v : 0).ToString(Inv)));
+                row.Add(r.SeatTaken.ToString(Inv));
+                row.AddRange(r.FriendShareByDay.Select(Share));
+                row.Add(Share(r.BestFriendShareEnd));
+                row.AddRange(new[]
+                {
+                    r.OccasionsSent.ToString(Inv), r.OccasionsAccepted.ToString(Inv), r.AttentionSpent.ToString(Inv), r.AttentionRefunded.ToString(Inv),
+                    r.AttentionSpentPerDay.ToString("0.###", Inv), r.OccasionEvents.Count.ToString(Inv), r.OccasionEventRepeat.ToString("0.###", Inv),
+                    r.TablesDone.ToString(Inv), r.GuestsLeft.ToString(Inv), r.GuestsDropped.ToString(Inv),
+                    Share(r.DinnersToFriendMedian), r.DinnersToFriend.Count.ToString(Inv), r.DinnersToFriendUnreached.ToString(Inv),
+                    r.HostileUp.ToString(Inv), r.HostileDown.ToString(Inv), r.HostileSame.ToString(Inv),
+                });
+                foreach (var c in lever)
+                {
+                    int v = c.dict(r).TryGetValue(c.key, out var x) ? x : c.missing;
+                    row.Add(v < 0 ? "" : v.ToString(Inv));
+                }
+                row.AddRange(new[] { r.MeritOpenResidents.ToString("0.###", Inv), r.RewardSilver.ToString(Inv), r.SilverFlowViolations.ToString(Inv), r.ConcernsHeard.ToString(Inv) });
+                foreach (var c in audience) row.Add((c.dict(r).TryGetValue(c.key, out var x) ? x : 0).ToString(Inv));
                 sb.Append(string.Join(",", row)).Append('\n');
             }
             return sb.ToString();
         }
+
+        /// <summary>
+        /// summary.md의 성주의 손잡이 줄 (24.15, 08 8.9). 같은 표에 이어 쓴다. 장소의 첫 성장일은 모든 봇에서, 나머지는 자리 명령이 하나라도 있을 때만.
+        /// </summary>
+        static void LeverSummary(StringBuilder sb, IReadOnlyList<RunMetrics> runs, Action<string, Func<RunMetrics, double>> row)
+        {
+            foreach (var place in runs.SelectMany(r => r.PlaceGrowDay.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+            {
+                var grew = runs.Select(r => r.PlaceGrowDay.TryGetValue(place, out var d) ? d : -1).Where(d => d >= 0).OrderBy(d => d).ToList();
+                sb.Append($"| 자리 장소 {place}가 처음 커진 날 (커진 {grew.Count}/{runs.Count}개 런) | {(grew.Count > 0 ? grew.Average().ToString("0.#", Inv) : "-")} | | {(grew.Count > 0 ? grew[0].ToString(Inv) : "-")} | {(grew.Count > 0 ? grew[grew.Count - 1].ToString(Inv) : "-")} |\n");
+            }
+            if (runs.All(r => r.OccasionsSent == 0 && r.BotSkips.Count == 0)) return;
+            row("자리 명령 보냄", r => r.OccasionsSent);
+            row("자리 명령 받음", r => r.OccasionsAccepted);
+            foreach (var k in runs.SelectMany(r => r.OccasionRejects.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"자리 명령 거절 {k}", r => r.OccasionRejects.TryGetValue(k, out var v) ? v : 0);
+            foreach (var k in runs.SelectMany(r => r.BotSkips.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"봇이 보내지 않음 {k}", r => r.BotSkips.TryGetValue(k, out var v) ? v : 0);
+            row("하루에 쓴 짬 (쓴 − 돌려받은)", r => r.AttentionSpentPerDay);
+            foreach (var k in runs.SelectMany(r => r.OccasionsHeld.Keys.Concat(r.OccasionsCancelled.Keys)).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+            {
+                row($"자리 {k} 차려짐", r => r.OccasionsHeld.TryGetValue(k, out var v) ? v : 0);
+                row($"자리 {k} 접힘", r => r.OccasionsCancelled.TryGetValue(k, out var v) ? v : 0);
+            }
+            foreach (var k in runs.SelectMany(r => r.FoldReasons.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"접힘 까닭 {k}", r => r.FoldReasons.TryGetValue(k, out var v) ? v : 0);
+            foreach (var k in runs.SelectMany(r => r.AbsentReasons.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"빠지거나 못 온 손님 {k}", r => r.AbsentReasons.TryGetValue(k, out var v) ? v : 0);
+            row("끝까지 간 식탁", r => r.TablesDone);
+            row("차려진 뒤 자리를 뜬 손님", r => r.GuestsLeft);
+            foreach (var k in runs.SelectMany(r => r.LeftActions.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"자리를 뜬 손님이 하던 행동 {k}", r => r.LeftActions.TryGetValue(k, out var v) ? v : 0);
+            row("모이는 동안 빠진 손님", r => r.GuestsDropped);
+            foreach (var k in runs.SelectMany(r => r.OccasionEvents.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"자리 사건 {k}", r => r.OccasionEvents.TryGetValue(k, out var v) ? v : 0);
+            row("자리 사건 가짓수", r => r.OccasionEvents.Count);
+            row("자리 사건 반복률", r => r.OccasionEventRepeat);
+            foreach (var k in runs.SelectMany(r => r.TableTalk.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"식탁의 대화 {k} (런 합)", r => r.TableTalk.TryGetValue(k, out var v) ? v : 0);
+            foreach (var k in runs.SelectMany(r => r.TableTalkHostile.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"식탁의 대화 {k} 가운데 사이 나쁜 쌍", r => r.TableTalkHostile.TryGetValue(k, out var v) ? v : 0);
+            var d2f = runs.SelectMany(r => r.DinnersToFriend).OrderBy(x => x).ToList();
+            double d2fMedian = d2f.Count == 0 ? -1 : d2f.Count % 2 == 1 ? d2f[d2f.Count / 2] : (d2f[d2f.Count / 2 - 1] + d2f[d2f.Count / 2]) / 2.0;
+            sb.Append($"| 친구까지 함께 앉은 식탁 수 (모든 런의 닿은 쌍 {d2f.Count}개, 닿지 못한 쌍 {runs.Sum(r => r.DinnersToFriendUnreached)}개) | {(d2f.Count > 0 ? d2f.Average().ToString("0.###", Inv) : "-")} | {(d2f.Count > 0 ? d2fMedian.ToString("0.###", Inv) : "-")} | {(d2f.Count > 0 ? d2f[0].ToString(Inv) : "-")} | {(d2f.Count > 0 ? d2f[d2f.Count - 1].ToString(Inv) : "-")} |\n");
+            int up = runs.Sum(r => r.HostileUp), down = runs.Sum(r => r.HostileDown), same = runs.Sum(r => r.HostileSame), all = up + down + same;
+            sb.Append($"| 사이 나쁜 쌍을 앉힌 끝난 식탁 {all}개: 오름 · 내림 · 그대로 | {up} ({(all == 0 ? 0 : (double)up / all).ToString("P0", Inv)}) | {down} ({(all == 0 ? 0 : (double)down / all).ToString("P0", Inv)}) | {same} | |\n");
+            // 부름 (24.15, 단계 3)
+            foreach (var k in runs.SelectMany(r => r.OptionsHeld.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"갈래 {k} 차려짐", r => r.OptionsHeld.TryGetValue(k, out var v) ? v : 0);
+            foreach (var k in runs.SelectMany(r => r.CiteChecks.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"갈래 {k} 잠긴 비율 (인용 후보 없음)", r => r.CiteChecks.TryGetValue(k, out var n) && n > 0 ? (r.CiteLocked.TryGetValue(k, out var l) ? l : 0) / (double)n : 0);
+            row("상 갈래가 열린 주민 (하루 평균, MeritOpenResidents)", r => r.MeritOpenResidents);
+            row("준 상 (은화)", r => r.RewardSilver);
+            row("상의 은화 흐름 위반", r => r.SilverFlowViolations);
+            row("드러난 근심", r => r.ConcernsHeard);
+            foreach (var k in runs.SelectMany(r => r.ConcernSources.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                row($"근심의 출처 {k}", r => r.ConcernSources.TryGetValue(k, out var v) ? v : 0);
+        }
+
+        /// <summary>
+        /// 성주의 손잡이 지표의 키별 칸 (08 8.9): 칸 이름, 읽을 사전, 키, 없을 때 값(−1이면 빈칸). 모든 런에 나온 키의 합집합(서수 순).
+        /// </summary>
+        static List<(string name, Func<RunMetrics, SortedDictionary<string, int>> dict, string key, int missing)> LeverColumns(IReadOnlyList<RunMetrics> runs)
+        {
+            var groups = new (string prefix, Func<RunMetrics, SortedDictionary<string, int>> dict, int missing)[]
+            {
+                ("occ_reject_", r => r.OccasionRejects, 0), ("occ_bot_skip_", r => r.BotSkips, 0),
+                ("occ_held_", r => r.OccasionsHeld, 0), ("occ_cancelled_", r => r.OccasionsCancelled, 0),
+                ("occ_fold_", r => r.FoldReasons, 0), ("occ_absent_", r => r.AbsentReasons, 0), ("occ_left_", r => r.LeftActions, 0),("occ_event_", r => r.OccasionEvents, 0),
+                ("table_talk_", r => r.TableTalk, 0), ("table_talk_hostile_", r => r.TableTalkHostile, 0), ("place_grow_day_", r => r.PlaceGrowDay, -1),
+            };
+            var columns = new List<(string, Func<RunMetrics, SortedDictionary<string, int>>, string, int)>();
+            foreach (var g in groups)
+                foreach (var k in runs.SelectMany(r => g.dict(r).Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                    columns.Add((g.prefix + k, g.dict, k, g.missing));
+            return columns;
+        }
+
+        /// <summary>부름 지표의 키별 칸 (24.15, 단계 3): 갈래별 차려진 수, 인용 잠김 표본, 근심 출처. 없으면 0.</summary>
+        static List<(string name, Func<RunMetrics, SortedDictionary<string, int>> dict, string key)> AudienceColumns(IReadOnlyList<RunMetrics> runs)
+        {
+            var groups = new (string prefix, Func<RunMetrics, SortedDictionary<string, int>> dict)[]
+            {
+                ("occ_option_held_", r => r.OptionsHeld), ("occ_cite_checks_", r => r.CiteChecks), ("occ_cite_locked_", r => r.CiteLocked),
+                ("concern_source_", r => r.ConcernSources),
+            };
+            var columns = new List<(string, Func<RunMetrics, SortedDictionary<string, int>>, string)>();
+            foreach (var g in groups)
+                foreach (var k in runs.SelectMany(r => g.dict(r).Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+                    columns.Add((g.prefix + k, g.dict, k));
+            return columns;
+        }
+
+        /// <summary>비율 칸: 음수(재지 못함)는 빈칸.</summary>
+        static string Share(double v) => v < 0 ? "" : v.ToString("0.###", Inv);
 
         /// <summary>summary.md: 지표별 평균·중앙값·최소·최대.</summary>
         public static string Summary(IReadOnlyList<RunMetrics> runs)
@@ -636,6 +889,17 @@ namespace Talehold.Sim.Run
             Row("종족 긴장도 (정시 평균)", r => r.RaceTensionAverage);
             foreach (var k in runs.SelectMany(r => r.Interactions.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
                 Row($"상호작용 {k} (런 합)", r => r.Interactions.TryGetValue(k, out var v) ? v : 0);
+            Row("단골 자리 마찰 SeatTaken (런 합, 상호작용 아님)", r => r.SeatTaken);
+            // 날별 친구 비율 (08 8.9, 2026-12-05): 그날까지 간 런만으로 잰다.
+            for (int i = 0; i < RunMetrics.FriendDays.Length; i++)
+            {
+                int idx = i;
+                var reached = runs.Where(r => r.FriendShareByDay[idx] >= 0).Select(r => r.FriendShareByDay[idx]).OrderBy(x => x).ToList();
+                if (reached.Count == 0) continue;
+                double med = reached.Count % 2 == 1 ? reached[reached.Count / 2] : (reached[reached.Count / 2 - 1] + reached[reached.Count / 2]) / 2;
+                sb.Append($"| {RunMetrics.FriendDays[idx]}일째 친구 1명 이상인 주민 비율 (그날까지 간 {reached.Count}/{runs.Count}개 런) | {reached.Average().ToString("0.###", Inv)} | {med.ToString("0.###", Inv)} | {reached[0].ToString("0.###", Inv)} | {reached[reached.Count - 1].ToString("0.###", Inv)} |\n");
+            }
+            if (runs.All(r => r.BestFriendShareEnd >= 0)) Row("끝날 때 단짝이 있는 주민 비율", r => r.BestFriendShareEnd);
             for (int i = 0; i < NeedIds.All.Count; i++)
             {
                 int idx = i;
@@ -653,6 +917,8 @@ namespace Talehold.Sim.Run
             if (runs.All(r => r.FoodDay70 >= 0)) Row("70일 식량", r => r.FoodDay70);
             foreach (var x in runs.SelectMany(r => r.MealsByMethod.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal))
                 Row($"식사 {x} (런 합)", r => r.MealsByMethod.TryGetValue(x, out var v) ? v : 0);
+
+            LeverSummary(sb, runs, Row);
 
             sb.Append("\n## 행동별 시간 비율\n\n| 행동 | 평균 | 최소 | 최대 |\n|------|------|------|------|\n");
             foreach (var a in runs.SelectMany(r => r.ActionMinutes.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal))

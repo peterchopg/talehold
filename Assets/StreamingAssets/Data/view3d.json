@@ -702,6 +702,7 @@
   "interiorWallHeight": 0.55,
   "interiorWallThickness": 0.32,
   "interiorZoom": 0.3,
+  "openLingerSeconds": 1.5,
   "clips": [
     {
       "key": "idle",

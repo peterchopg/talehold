@@ -67,6 +67,14 @@ namespace Talehold.Data
         public int LifeImportance { get; set; } = 3;
         /// <summary>인생 기록 줄을 펼쳤을 때 "남긴 것"(값 변화·이어진 사실) 최대 줄 수 (07 7.8 인생 기록).</summary>
         public int WhyEffects { get; set; } = 4;
+        /// <summary>이유 문장 (12.10): 이유로 쓰는 양 요인의 최소 delta, 태업 불만의 최소 |delta|.</summary>
+        public float WhyMin { get; set; } = 3f;
+        /// <summary>이유 문장 (12.10): 양보절로 쓰는 음 요인의 최소 |delta|.</summary>
+        public float ConcedeMin { get; set; } = 5f;
+        /// <summary>이유 문장 (12.10): 둘째 이유가 첫째의 이 비율 이상이면 덧붙임 문장.</summary>
+        public float WhyAlsoRatio { get; set; } = 0.5f;
+        /// <summary>이유 문장 (12.10): |delta|가 이 값 이상이면 .strong 꼴을 먼저 찾는다.</summary>
+        public float WhyStrong { get; set; } = 15f;
     }
 
     /// <summary>초상화 목록 (07 7.3 구현 규칙, 03 3.9 감정 표시).</summary>
@@ -102,6 +110,8 @@ namespace Talehold.Data
         public int GroupMinutes { get; set; } = 60;
         /// <summary>묶지 않는 사실 종류(LogType 이름): 한 줄 한 줄이 장면인 것 (17.14).</summary>
         public System.Collections.Generic.List<string> Ungrouped { get; set; } = new System.Collections.Generic.List<string>();
+        /// <summary>묶지 않는 사실 세부 종류(SubType): 같은 문구 키라도 줄마다 내용이 다른 것 (부름의 근심 ConcernHeard, 24.6).</summary>
+        public System.Collections.Generic.List<string> UngroupedSubTypes { get; set; } = new System.Collections.Generic.List<string>();
     }
 
     /// <summary>시작 화면 시간 (22.11): 타이틀·오프닝 한 장·프롤로그 주민 소개(초).</summary>

@@ -28,11 +28,19 @@ namespace Talehold.Data.Dsl
             public IReadOnlyCollection<string> SecondArgValues;
             /// <summary>결과에 붙일 수 있는 필드 → 종류 (relation(a, b).affinity). null이면 필드 없음.</summary>
             public IReadOnlyDictionary<string, DslKind> Members;
+            /// <summary>함수마다 더 보는 인자 규칙(리터럴일 때만). 문제를 problems에 더한다. null이면 없음.</summary>
+            public Action<DslCall, List<string>> ExtraCheck;
         }
 
         readonly List<PathRule> _paths = new List<PathRule>();
         readonly Dictionary<string, FunctionRule> _functions = new Dictionary<string, FunctionRule>();
         readonly Dictionary<string, Func<string, bool>> _placeholders = new Dictionary<string, Func<string, bool>>();
+
+        /// <summary>등록한 경로 패턴(예: self.skill.{skill}). 검사기 1판의 근거 항 표가 어휘를 다 덮는지 시험이 본다(17.4).</summary>
+        public IEnumerable<string> PathPatterns => _paths.Select(p => string.Join(".", p.Segments));
+
+        /// <summary>등록한 함수 이름.</summary>
+        public IEnumerable<string> FunctionNames => _functions.Keys;
 
         public DslVocabulary Path(string pattern, DslKind kind)
         {
@@ -150,6 +158,7 @@ namespace Talehold.Data.Dsl
             if (fn.SecondArgValues != null && call.Args.Count > 1 && call.Args[1] is DslLiteral lit2 && lit2.Kind == DslKind.String
                 && !fn.SecondArgValues.Contains(lit2.Text))
                 problems.Add($"{call.Name}: '{lit2.Text}'는 없는 ID입니다");
+            fn.ExtraCheck?.Invoke(call, problems);
             if (fn.Members != null)
             {
                 if (call.Member == null) { problems.Add($"{call.Name}에는 필드가 필요합니다 ({string.Join(", ", fn.Members.Keys)})"); return DslKind.Unknown; }
@@ -226,8 +235,9 @@ namespace Talehold.Data.Dsl
 
         /// <summary>
         /// 스토리렛 조건·filter·priority의 어휘 (05 5.7 스토리렛 엔진 구현 규칙). names는 쓸 수 있는 배역 이름(filter면 self 포함).
+        /// onOccasion이면 지금 자리의 값 occasion.*을 더한다 (24.11, 단계 2a).
         /// </summary>
-        public static DslVocabulary ForStorylets(GameData data, IEnumerable<string> names, bool onFact)
+        public static DslVocabulary ForStorylets(GameData data, IEnumerable<string> names, bool onFact, bool onOccasion = false)
         {
             var skills = new HashSet<string>(data.Skills.Select(s => s.Id));
             var needs = new HashSet<string>(NeedIds.All);
@@ -247,11 +257,16 @@ namespace Talehold.Data.Dsl
                  .Path(n + ".need.{need}", DslKind.Number)
                  .Path(n + ".fatigue", DslKind.Number).Path(n + ".grievance", DslKind.Number).Path(n + ".injured", DslKind.Bool) // 17.8 근거 어휘
                  .Path(n + ".arrears", DslKind.Number).Path(n + ".wallet", DslKind.Number); // 돈의 근거 (17.11, 2026-11-30)
+                v.Path(n + ".recognition", DslKind.Number); // 인정 욕구 = 특성 recognition 합 (24.11)
             }
             v.Path("day", DslKind.Number).Path("hour", DslKind.Number).Path("hoursToWave", DslKind.Number).Path("phase", DslKind.String)
              .Path("fortress.cohesion", DslKind.Number).Path("fortress.mood", DslKind.Number)
              .Path("fortress.support", DslKind.Number).Path("fortress.tension", DslKind.Number);
             if (onFact) v.Path("fact.actor", DslKind.Entity);
+            if (onOccasion) // 지금 자리의 값 (24.11). 단계 2a의 넷에 단계 3이 silver(한 사람에게 준 상)를 더했다
+                v.Path("occasion.kind", DslKind.String).Path("occasion.option", DslKind.String)
+                 .Path("occasion.size", DslKind.Number).Path("occasion.drink", DslKind.Bool)
+                 .Path("occasion.silver", DslKind.Number);
             v.Function("relation", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
              .Function("label", DslKind.String, 2, null, DslKind.Entity, DslKind.Entity)
              .Function("hoursWorkedNear", DslKind.Number, 2, null, DslKind.Entity, DslKind.Entity)
@@ -259,7 +274,16 @@ namespace Talehold.Data.Dsl
              .Function("memory", DslKind.Bool, 2, null, DslKind.Entity, DslKind.String, DslKind.Entity)
              .Function("motive", DslKind.Number, 2, null, DslKind.Entity, DslKind.String, DslKind.Entity) // 동기 강도 (04 4.15)
              .Function("resource", DslKind.Number, 1, new[] { "food", "material", "silver" }, DslKind.String)
-             .Function("daysSince", DslKind.Number, 1, null, DslKind.String);
+             .Function("daysSince", DslKind.Number, 1, null, DslKind.String)
+             .Function("daysSinceBetween", DslKind.Number, 3, null, DslKind.Entity, DslKind.Entity, DslKind.String) // 24.11
+             .Function("attended", DslKind.Number, 3, null, DslKind.Entity, DslKind.String, DslKind.Number, DslKind.String) // 24.11
+             .Function("othersAttended", DslKind.Number, 3, null, DslKind.Entity, DslKind.String, DslKind.Number); // 24.11
+            var occasions = new HashSet<string>((data.Occasions ?? new List<OccasionDef>()).Select(o => o.Id));
+            v._functions["attended"].SecondArgValues = occasions;
+            v._functions["othersAttended"].SecondArgValues = occasions;
+            var attendedCheck = AttendedArgsCheck(data);
+            v._functions["attended"].ExtraCheck = attendedCheck;
+            v._functions["othersAttended"].ExtraCheck = attendedCheck;
             v._functions["has"].SecondArgValues = traits;
             v._functions["memory"].SecondArgValues = memories;
             v._functions["motive"].SecondArgValues = new HashSet<string>(data.Motives.Select(m => m.Id));
@@ -268,6 +292,24 @@ namespace Talehold.Data.Dsl
                 ["affinity"] = DslKind.Number, ["trust"] = DslKind.Number, ["respect"] = DslKind.Number,
             };
             return v;
+        }
+
+        /// <summary>
+        /// attended·othersAttended의 인자 규칙 (24.11): 일수(셋째)가 숫자 리터럴이면 0보다 커야 한다.
+        /// 갈래(넷째)가 문자열 리터럴이면 그 종류(둘째, 리터럴일 때)의 갈래에 있어야 한다. 종류가 리터럴이 아니면 어느 종류의 갈래에든 있어야 한다.
+        /// </summary>
+        static Action<DslCall, List<string>> AttendedArgsCheck(GameData data)
+        {
+            var kinds = data.Occasions ?? new List<OccasionDef>();
+            return (call, problems) =>
+            {
+                if (call.Args.Count > 2 && call.Args[2] is DslLiteral days && days.Kind == DslKind.Number && days.Number <= 0)
+                    problems.Add($"{call.Name}: 일수는 0보다 커야 하는데 {days.Number}입니다");
+                if (call.Args.Count <= 3 || !(call.Args[3] is DslLiteral opt) || opt.Kind != DslKind.String) return;
+                var kind = call.Args[1] is DslLiteral k && k.Kind == DslKind.String ? kinds.FirstOrDefault(o => o.Id == k.Text) : null;
+                bool known = kind != null ? kind.Option(opt.Text) != null : kinds.Any(o => o.Option(opt.Text) != null);
+                if (!known) problems.Add($"{call.Name}: 갈래 '{opt.Text}'는 {(kind != null ? $"자리 '{kind.Id}'에 " : "")}없습니다");
+            };
         }
 
         /// <summary>숫자 식인지 검사한다(priority).</summary>

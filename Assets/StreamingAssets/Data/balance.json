@@ -196,7 +196,11 @@
     "suppressFactors": 2,
     "whyContributors": 3,
     "lifeImportance": 3,
-    "whyEffects": 4
+    "whyEffects": 4,
+    "whyMin": 3,
+    "concedeMin": 5,
+    "whyAlsoRatio": 0.5,
+    "whyStrong": 15
   },
   "world3d": {
     "enabled": true, "unitsPerTexel": 0.03125, "scales": [2, 3, 4], "defaultScale": 3, "pitch": 30, "yaw": 45, "panSpeed": 10, "background": "2E3B2A",
@@ -252,7 +256,7 @@
     "cameraStartZoom": 6.5,
     "hair": ["3B2A20", "6B4423", "A0522D", "D9B26F", "1F1F2A", "8A8A8A", "B5462F", "E8D9A8"],
     "activityIcons": { "Working": "일|8C6B45|act_work", "Training": "훈|7C8A99|hud_wave", "Eating": "밥|C08B3E|hud_food", "Resting": "쉼|4F8C8C|act_rest", "Socializing": "♪|5B7DB1|act_note", "Sleeping": "Z|5B5B8C|act_sleep", "Vending": "판|B08A55|act_work", "Shopping": "장|C08B3E|hud_food" },
-    "interactionEmotes": { "chat": "♪|5B7DB1|talk_dots", "deep_talk": "…|7E62A8|talk_pair", "compliment": "★|D9A03C|feed_hero", "comfort": "♥|D95C7A|feed_relation", "reconcile": "♥|D95C7A|feed_relation", "passive_teach": "!|4F8C8C|talk_book", "argue": "!|D08A3C|talk_bolt", "insult": "!|C8463D|talk_anger", "brawl": "!|B6413A|talk_burst", "friction": "…|8C7A62|talk_bolt", "help": "♥|D95C7A|feed_relation", "outburst": "!|C8463D|talk_anger", "apologize": "♥|D95C7A|feed_relation" },
+    "interactionEmotes": { "chat": "♪|5B7DB1|talk_dots", "deep_talk": "…|7E62A8|talk_pair", "compliment": "★|D9A03C|feed_hero", "comfort": "♥|D95C7A|feed_relation", "reconcile": "♥|D95C7A|feed_relation", "passive_teach": "!|4F8C8C|talk_book", "argue": "!|D08A3C|talk_bolt", "insult": "!|C8463D|talk_anger", "brawl": "!|B6413A|talk_burst", "friction": "…|8C7A62|talk_bolt", "meal_talk": "♪|5B7DB1|talk_dots", "table_talk": "♪|5B7DB1|talk_dots", "help": "♥|D95C7A|feed_relation", "outburst": "!|C8463D|talk_anger", "apologize": "♥|D95C7A|feed_relation" },
     "emoteSeconds": 2.5,
     "props": {
       "wallKinds": ["fence"],
@@ -290,7 +294,8 @@
     "toastSeconds": 7,
     "noticeSeconds": 4,
     "materialLow": 25,
-    "noticeSubTypes": ["FacilityBuilt", "FacilityMoved"]
+    "noticeSubTypes": ["FacilityBuilt", "FacilityMoved"],
+    "lord": { "pickerColumns": 8, "occasion": "dinner", "summon": "audience", "citeRows": 4, "doneClearHour": 6 }
   },
   "portraits": {
     "angerHours": 6,
@@ -318,7 +323,8 @@
     "maxItems": 30,
     "highlightImportance": 3,
     "groupMinutes": 60,
-    "ungrouped": ["Storylet", "Battle", "Death", "Hero"]
+    "ungrouped": ["Storylet", "Battle", "Death", "Hero"],
+    "ungroupedSubTypes": ["ConcernHeard"]
   },
   "bubbles": {
     "maxVisible": 4,
@@ -331,7 +337,7 @@
     "stackWeight": 3,
     "edgeMargin": 0.15,
     "failColor": "B6413A",
-    "icons": { "chat": "talk_dots", "deep_talk": "talk_pair", "compliment": "feed_hero", "comfort": "feed_relation", "reconcile": "feed_relation", "passive_teach": "talk_book", "argue": "talk_bolt", "insult": "talk_anger", "brawl": "talk_burst", "friction": "talk_bolt", "help": "feed_relation", "outburst": "talk_anger", "apologize": "feed_relation" },
+    "icons": { "chat": "talk_dots", "deep_talk": "talk_pair", "compliment": "feed_hero", "comfort": "feed_relation", "reconcile": "feed_relation", "passive_teach": "talk_book", "argue": "talk_bolt", "insult": "talk_anger", "brawl": "talk_burst", "friction": "talk_bolt", "meal_talk": "talk_dots", "table_talk": "talk_dots", "help": "feed_relation", "outburst": "talk_anger", "apologize": "feed_relation" },
     "facts": {
       "story.heart_to_heart": { "icon": "talk_dots", "tint": "7E62A8", "lineKey": "bubble.story.heart_to_heart" },
       "story.grudge_flare": { "icon": "talk_anger", "tint": "B6413A", "lineKey": "bubble.story.grudge_flare" },
@@ -357,6 +363,26 @@
       "story.found_calling": { "icon": "feed_hero", "tint": "D9A03C", "lineKey": "bubble.story.found_calling" },
       "story.rest_request": { "icon": "act_rest", "tint": "8C7A62", "lineKey": "bubble.story.rest_request" },
       "story.feast_proposal": { "icon": "feed_hero", "tint": "D9A03C", "lineKey": "bubble.story.feast_proposal" },
+      "story.dinner_overlooked": { "icon": "talk_dots", "tint": "8C7A62", "lineKey": "bubble.story.dinner_overlooked" },
+      "story.dinner_overturned_table": { "icon": "talk_burst", "tint": "C8463D", "lineKey": "bubble.story.dinner_overturned_table" },
+      "story.dinner_drink_peace": { "icon": "feed_relation", "tint": "4F8C8C", "lineKey": "bubble.story.dinner_drink_peace" },
+      "story.dinner_drink_sharp_words": { "icon": "talk_anger", "tint": "B6413A", "lineKey": "bubble.story.dinner_drink_sharp_words" },
+      "story.dinner_first_call": { "icon": "feed_relation", "tint": "D9A03C", "lineKey": "bubble.story.dinner_first_call" },
+      "story.dinner_shop_talk": { "icon": "talk_dots", "tint": "5B7DB1", "lineKey": "bubble.story.dinner_shop_talk" },
+      "story.dinner_third_bridge": { "icon": "feed_relation", "tint": "4F8C8C", "lineKey": "bubble.story.dinner_third_bridge" },
+      "story.dinner_empty_chair": { "icon": "talk_dots", "tint": "7E62A8", "lineKey": "bubble.story.dinner_empty_chair" },
+      "story.dinner_friend_remembered": { "icon": "feed_relation", "tint": "7E62A8", "lineKey": "bubble.story.dinner_friend_remembered" },
+      "story.dinner_hurt_guest": { "icon": "feed_relation", "tint": "5B7DB1", "lineKey": "bubble.story.dinner_hurt_guest" },
+      "story.dinner_unpaid_bowl": { "icon": "talk_bolt", "tint": "8C7A62", "lineKey": "bubble.story.dinner_unpaid_bowl" },
+      "story.dinner_war_comrades": { "icon": "feed_hero", "tint": "D9A03C", "lineKey": "bubble.story.dinner_war_comrades" },
+      "story.dinner_kept_cup": { "icon": "feed_relation", "tint": "4F8C8C", "lineKey": "bubble.story.dinner_kept_cup" },
+      "story.dinner_abstainer_unease": { "icon": "talk_dots", "tint": "8C7A62", "lineKey": "bubble.story.dinner_abstainer_unease" },
+      "story.audience_reward_envy": { "icon": "talk_dots", "tint": "8C7A62", "lineKey": "bubble.story.audience_reward_envy", "speaker": 1 },
+      "story.audience_reprimand_mend": { "icon": "talk_dots", "tint": "5B7DB1", "lineKey": "bubble.story.audience_reprimand_mend" },
+      "story.audience_reprimand_sting": { "icon": "talk_anger", "tint": "B6413A", "lineKey": "bubble.story.audience_reprimand_sting" },
+      "story.audience_reprimand_shrink": { "icon": "talk_dots", "tint": "5B7DB1", "lineKey": "bubble.story.audience_reprimand_shrink" },
+      "story.audience_listen_terse": { "icon": "talk_dots", "tint": "7E62A8", "lineKey": "bubble.story.audience_listen_terse" },
+      "story.audience_listen_guarded": { "icon": "talk_dots", "tint": "8C7A62", "lineKey": "bubble.story.audience_listen_guarded" },
       "Shirked": { "icon": "talk_bolt", "tint": "8C7A62", "lineKey": "bubble.shirked" },
       "log.action.Vented": { "icon": "talk_burst", "tint": "C8463D", "lineKey": "bubble.vented" },
       "log.motive.formed.grudge": { "icon": "talk_anger", "tint": "B6413A", "lineKey": "bubble.motive.grudge" },
@@ -404,7 +430,8 @@
     "companySocialMax": 4,
     "companyActivities": [ "Eating", "Resting", "Working" ],
     "companyLabels": [ "friend", "best_friend" ],
-    "companyDistance": 4
+    "companyDistance": 4,
+    "mealTalkInteraction": "meal_talk", "mealTalkChance": 0.6, "mealFrictionChance": 0.1, "mealActivities": [ "Eating" ]
   },
   "log": {
     "volatileDays": 7,
@@ -419,5 +446,21 @@
     "ledgerSizes": { "motive": 8, "relation": 12, "loyalty": 12, "fame": 12, "stress": 8, "raceAttitude": 6, "interest": 6, "treasury": 12 },
     "thresholds": { "stress": [70, 90], "loyaltyBelow": [30, 20], "hysteresis": 5, "importance": 3 },
     "phaseImportance": 3
-  }
+  },
+  "lord": {
+    "attentionMax": 6,
+    "attentionStart": 2,
+    "attentionPerDay": 2,
+    "attentionHour": 6,
+    "attentionAfterWave": 1,
+    "refilledImportance": 1,
+    "cancelledImportance": 2,
+    "heldImportance": 3,
+    "concernImportance": 3,
+    "hostileLabels": ["hostile", "nemesis"]
+  },
+  "headless": {
+    "leverAll": { "occasions": ["dinner", "audience"], "options": { "audience": ["reward", "listen"] }, "strangerAffinity": 10 }
+  },
+  "listen": { "motiveWeight": 0.2, "requestWeight": 8, "factorWeight": 3 }
 }

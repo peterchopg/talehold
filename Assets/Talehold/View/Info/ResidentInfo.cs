@@ -65,7 +65,15 @@ namespace Talehold.View.Info
         public string Action { get; private set; }
         /// <summary>부상 상태 한 줄 (07, 04 단계 9b). 다치지 않았으면 null.</summary>
         public string Injury { get; private set; }
+        /// <summary>
+        /// 행동 [왜?]의 요인 줄 (07 7.8): 상위 요인·2위 차·(억제). 정보창에서는 접힌 [자세히]와 문장 툴팁에 쓴다.
+        /// 기록이 지금 행동의 것이 아니면 비어 있다 (12.10 기록 확인).
+        /// </summary>
         public List<string> ActionWhy { get; } = new List<string>();
+        /// <summary>지금 행동의 이유 문장 (12.10 한 줄 요약). 하는 일이 없으면 Kind = None.</summary>
+        public WhyResult Why { get; private set; }
+        /// <summary>문장 줄의 툴팁: 요인 줄을 줄바꿈으로 이은 것. 요인 줄이 없으면 null.</summary>
+        public string ActionWhyTip { get; private set; }
         public List<string> MoodFactors { get; } = new List<string>();
         /// <summary>
         /// 마음에 걸리는 것 (07 7.8, 04 4.15): 동기 최대 3개(강도 막대)와 직무 불만 항목(04 4.9).
@@ -119,8 +127,7 @@ namespace Talehold.View.Info
             info.Fatigue = c.Fatigue;
             foreach (var f in c.MoodFactors.Items)
             {
-                var def = data.MoodFactors.Find(d => d.Id == f.DefId);
-                string line = s.Get("info.mood_factor", def?.Name ?? f.DefId, Signed(f.Value));
+                string line = s.Get("info.mood_factor", MoodFactorName(data, f.DefId), Signed(f.Value));
                 if (f.Source.IsValid) line += " " + s.Get("info.source", FactText(world, data, f.Source));
                 else if (s.Has("mood.why." + f.DefId)) line += " " + s.Get("info.source", s.Get("mood.why." + f.DefId)); // 사실이 아닌 조건 요인의 이유 (07 7.8)
                 info.MoodFactors.Add(line);
@@ -220,8 +227,12 @@ namespace Talehold.View.Info
             var s = data.Strings;
             var b = data.Balance.Info;
             info.Injury = InjuryStatus(world, data, c);
+            info.Why = new WhyResult { Kind = WhyKind.None };
             if (c.Injury == InjuryLevel.Dying) { info.Action = s.Get("info.action", s.Get("hud.card.down")); return; } // 쓰러져 결정하지 않는다
             info.Action = c.Action == null ? s.Get("info.action.none") : s.Get("info.action", NowName(world, data, c));
+            info.Why = WhySentence.Build(WhySentence.ContextOf(world, data, c), s, WhyNumbers.From(data)); // 이유 문장 (12.10)
+            // 기록이 지금 행동의 것이 아니면(상황·중립 문장) 지난 결정의 요인 줄도 보이지 않는다 (12.10 기록 확인)
+            if (!WhySentence.HasDetail(info.Why)) return;
             var t = c.Traces?.Latest;
             if (t == null) return;
             foreach (var f in t.Chosen.Factors.OrderByDescending(f => Math.Abs(f.Delta)).Take(b.WhyFactors))
@@ -231,6 +242,7 @@ namespace Talehold.View.Info
             var suppress = t.Chosen.Factors.Where(f => f.Delta < 0f).OrderBy(f => f.Delta).Take(b.SuppressFactors).ToList();
             if (suppress.Count > 0)
                 info.ActionWhy.Add(s.Get("info.suppress", string.Join(" · ", suppress.Select(f => s.Get("info.factor", FactorLabel(data, f), Signed(f.Delta))))));
+            if (info.ActionWhy.Count > 0) info.ActionWhyTip = string.Join("\n", info.ActionWhy);
         }
 
         static void BuildRelations(ResidentInfo info, World world, GameData data, Character c)
@@ -404,7 +416,7 @@ namespace Talehold.View.Info
         }
 
         /// <summary>특성 요인은 특성 이름, 그 밖은 labelKey 문구.</summary>
-        static string FactorLabel(GameData data, ScoreFactor f)
+        internal static string FactorLabel(GameData data, ScoreFactor f)
         {
             if (f.Kind == FactorKind.Trait)
             {
@@ -412,6 +424,18 @@ namespace Talehold.View.Info
                 if (trait != null) return trait.Name;
             }
             return data.Strings.Get(f.LabelKey);
+        }
+
+        /// <summary>
+        /// 기분 요인의 이름. 데이터 정의(mood_factors)에 있으면 그 이름, 사건·자리가 붙인 요인("event.{출처}")은
+        /// 정의가 없으므로 붙일 때 쓴 문자열 키 "mood.{요인 ID}"를 읽는다. 둘 다 없으면 ID를 그대로 보인다.
+        /// </summary>
+        public static string MoodFactorName(GameData data, string defId)
+        {
+            for (int i = 0; i < data.MoodFactors.Count; i++)
+                if (data.MoodFactors[i].Id == defId) return data.MoodFactors[i].Name;
+            string key = "mood." + defId;
+            return data.Strings.Has(key) ? data.Strings.Get(key) : defId;
         }
 
         static string Signed(float v) => v.ToString("+0.0;-0.0;0");

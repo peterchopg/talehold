@@ -79,9 +79,13 @@ namespace Talehold.Sim.Social
 
         // ---------- 대화 가능 · 대상 선택 ----------
 
-        /// <summary>Active, 걷지 않음, 인터럽트 가능한 활동, 다른 상호작용 중이 아님 (5.3 구현 규칙).</summary>
+        /// <summary>
+        /// Active, 걷지 않음, 인터럽트 가능한 활동, 다른 상호작용 중이 아님 (5.3 구현 규칙), 성주의 자리 행동(실행 장소 occasion) 중이 아님
+        /// (24.4 자리 행동: 부름의 자리 행동은 Socializing이라 말을 걸면 묶임이 풀릴 때 자리 행동이 끝나 명단에서 빠졌다).
+        /// </summary>
         public bool IsTalkable(World world, Character c) =>
-            c.Status == CharacterStatus.Active && !c.Move.Moving && _interruptible.Contains(c.Activity) && c.BusyUntilTick <= world.Clock.Tick;
+            c.Status == CharacterStatus.Active && !c.Move.Moving && _interruptible.Contains(c.Activity) && c.BusyUntilTick <= world.Clock.Tick
+            && !(c.Action is { Completed: false } a && a.Def.Exec?.Place == ExecPlaces.Occasion);
 
         /// <summary>정해진 상호작용의 대상 (04 4.6 단계 9a): Active이고 다른 상호작용에 묶여 있지 않다. 활동은 묻지 않는다.</summary>
         public bool IsAvailable(World world, Character c) => c.Status == CharacterStatus.Active && c.BusyUntilTick <= world.Clock.Tick;
@@ -209,8 +213,16 @@ namespace Talehold.Sim.Social
         /// (base + 사교 결핍 × socialDeficit) × 시도자 특성 배수 × 동기 배수, 아니면 0.
         /// </summary>
         public float TendencyWeight(World world, Character self, Character target, InteractionDef x, InteractionContext ctx = null)
+            => TendencyWeight(world, self, target, x, ctx, false);
+
+        /// <summary>
+        /// 시도 경향 가중치. atOccasion이 참이면 차려진 자리의 판정(24.5)이라 occasionOnly 종류도 후보다.
+        /// 거짓이면(L7·찾아가기) occasionOnly 종류는 0.
+        /// </summary>
+        public float TendencyWeight(World world, Character self, Character target, InteractionDef x, InteractionContext ctx, bool atOccasion)
         {
             if (!x.Selectable) return 0f;
+            if (x.OccasionOnly && !atOccasion) return 0f;
             if (x.CalmHours > 0f && InCalmPeriod(world, self, target, x.CalmHours)) return 0f;
             if (x.OffenseRequiredHours > 0f && ApologyCause(world, self, target, x.OffenseRequiredHours) == null) return 0f;
             ctx = ctx ?? new InteractionContext(world, self, target);
@@ -230,10 +242,45 @@ namespace Talehold.Sim.Social
             => Run(world, self, target, kind, new InteractionContext(world, self, target),
                 cause.HasValue ? new[] { new CauseCandidate(cause.Value, CauseKind.Trigger, 1f) } : null);
 
+        /// <summary>
+        /// 차려진 자리의 손님 쌍 판정 (24.5 식탁의 대화, 05 5.3 차려진 자리의 판정). L7 경로(Interact)와 같은 종류 추첨·성공 판정·
+        /// 효과·기록(쿨다운·오늘 횟수)·악화를 쓴다. 다른 점은 넷: 묶지 않는다(BusyUntilTick·이동·활동을 바꾸지 않는다),
+        /// 계기 사실(OccasionHeld)을 원인(Trigger)에 더한다, occasionOnly 종류도 후보다, 대화 가능 조건을 보지 않는다.
+        /// 쌍의 하루 상한은 부르는 쪽이 본다. 고를 종류가 없으면 null.
+        /// </summary>
+        public OccasionTalk InteractAtOccasion(World world, Character self, Character target, EntryId trigger)
+        {
+            var rng = world.Rng[RngStream.Social];
+            var ctx = new InteractionContext(world, self, target);
+            var options = new List<(InteractionDef def, float weight)>();
+            foreach (var x in _data.Interactions)
+            {
+                float w = TendencyWeight(world, self, target, x, ctx, true);
+                if (w > 0f) options.Add((x, w));
+            }
+            if (options.Count == 0) return null;
+            var chosen = Pick(options, rng);
+            var causes = CausesOfChoice(world, self, target, chosen, ctx);
+            if (trigger.IsValid) causes.Add(new CauseCandidate(trigger, CauseKind.Trigger, 1f));
+            var (fact, success, escalated, _) = Settle(world, self, target, chosen, ctx, causes);
+            return new OccasionTalk(chosen, fact, success, escalated);
+        }
+
         long Run(World world, Character self, Character target, InteractionDef kind, InteractionContext ctx, IEnumerable<CauseCandidate> causes)
+        {
+            var (_, _, _, until) = Settle(world, self, target, kind, ctx, causes);
+            Bind(world, self, until);
+            Bind(world, target, until);
+            return until;
+        }
+
+        /// <summary>성공 판정 → 결과 처리 → (조건이 맞으면) 악화. 묶지 않는다. 끝나는 틱(상호작용 시간, 악화면 더한 값)을 돌려준다.</summary>
+        (LogEntry fact, bool success, InteractionDef escalated, long until) Settle(World world, Character self, Character target,
+            InteractionDef kind, InteractionContext ctx, IEnumerable<CauseCandidate> causes)
         {
             var rng = world.Rng[RngStream.Social];
             long now = world.Clock.Tick;
+            InteractionDef escalated = null;
             var fact = Resolve(world, self, target, kind, rng, causes);
             long until = now + kind.DurationMinutes;
 
@@ -255,12 +302,10 @@ namespace Talehold.Sim.Social
                     if (previous != null) escalationCauses.Add(new CauseCandidate(previous.Id, CauseKind.Condition, 1f));
                     Resolve(world, self, target, to, rng, escalationCauses);
                     until += to.DurationMinutes;
+                    escalated = to;
                 }
             }
-
-            Bind(world, self, until);
-            Bind(world, target, until);
-            return until;
+            return (fact.entry, fact.success, escalated, until);
         }
 
         (LogEntry entry, bool success) Resolve(World world, Character self, Character target, InteractionDef kind, Pcg32 rng, IEnumerable<CauseCandidate> causes)
@@ -526,6 +571,37 @@ namespace Talehold.Sim.Social
                 if (NeedIds.All[i] == need) c.Needs[i] = Math.Max(0f, Math.Min(Character.NeedMax, c.Needs[i] + delta));
         }
 
+        /// <summary>
+        /// 상호작용 묶임의 상대 (읽기용, 12.10 상황 문장). c가 지금 묶여 있으면 c가 든 가장 최근 상호작용 사실을 보고,
+        /// 그 상대도 같은 시각까지 묶여 있으면 상대를 돌려준다. speaker: c가 사실의 첫째 행위자(말을 건 쪽)인가.
+        /// 묶여 있지 않거나 맞는 사실이 없으면(지형 작업처럼 상호작용이 아닌 묶임) null. 상태는 읽기만 한다.
+        /// </summary>
+        public static CharacterId? BoundPartner(World world, Character c, out bool speaker)
+        {
+            speaker = false;
+            if (c == null || c.BusyUntilTick <= world.Clock.Tick) return null;
+            // 두 목록 모두 ID 오름차순이라 뒤에서 처음 만나는 c의 상호작용 사실이 그 목록의 가장 최근 것이다
+            var a = LatestInteraction(world.Log.Volatile, c.Id, world.Clock.Tick);
+            var b = LatestInteraction(world.Log.Permanent, c.Id, world.Clock.Tick);
+            var e = a == null ? b : b == null ? a : a.Id.Value > b.Id.Value ? a : b;
+            if (e == null) return null;
+            var other = e.Actors[0] == c.Id ? e.Actors[1] : e.Actors[0];
+            if (world.Characters.Get(other)?.BusyUntilTick != c.BusyUntilTick) return null;
+            speaker = e.Actors[0] == c.Id;
+            return other;
+        }
+
+        static LogEntry LatestInteraction(IReadOnlyList<LogEntry> list, CharacterId id, long now)
+        {
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                var e = list[i];
+                if (e.Type != LogType.Interaction || e.Tick > now || e.Actors.Count < 2) continue;
+                if (e.Actors[0] == id || e.Actors[1] == id) return e;
+            }
+            return null;
+        }
+
         /// <summary>상호작용 동안 묶는다: 걷기를 멈추고 Socializing. 진행 중이던 행동은 끝내고, 풀리면 다시 고른다.</summary>
         static void Bind(World world, Character c, long until)
         {
@@ -567,6 +643,20 @@ namespace Talehold.Sim.Social
                 r -= weight;
             }
             return options[options.Count - 1].def;
+        }
+    }
+
+    /// <summary>차려진 자리의 판정 한 번의 결과 (24.5 식탁의 대화). 악화가 났으면 Escalated에 번진 종류(주먹다짐).</summary>
+    public sealed class OccasionTalk
+    {
+        public InteractionDef Kind { get; }
+        public LogEntry Fact { get; }
+        public bool Success { get; }
+        public InteractionDef Escalated { get; }
+
+        public OccasionTalk(InteractionDef kind, LogEntry fact, bool success, InteractionDef escalated)
+        {
+            Kind = kind; Fact = fact; Success = success; Escalated = escalated;
         }
     }
 
