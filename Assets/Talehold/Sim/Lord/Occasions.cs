@@ -381,6 +381,35 @@ namespace Talehold.Sim.Lord
         }
 
         /// <summary>
+        /// 선 자리에서 c가 갈 칸 (24.4 서는 칸이 차 있으면): 서는 칸(StandFor)이 비었으면 그 칸. 서는 칸은 그 장소 일꾼의 일터 지점이기도 해서
+        /// 다른 사람이 서 있거나 그리로 가는 중이면(LifeActionSystem.WorkpointClaimed, 일하는 사람은 길을 비키지 않는다), 또는 막혀서 다시 시도를
+        /// 미룬 칸이면, 서는 칸에 붙은 칸에 선다: c가 이미 붙은 칸에 있으면 그 칸, 아니면 이웃 순서(WalkableGrid.Directions)로 처음 비고 걸을 수 있는 칸.
+        /// 붙은 칸도 모두 차 있으면 서는 칸. 그런 자리가 없으면 null. 결정·행동 시작 때만 부른다. 상태를 바꾸지 않는다.
+        /// </summary>
+        internal static Tile? StandTarget(World w, Character c)
+        {
+            if (c == null || !(StandFor(w, c.Id) is Tile stand)) return null;
+            long now = w.Clock.Tick;
+            if (!c.Move.RetryLater(stand, now) && !LifeActionSystem.WorkpointClaimed(w, stand, c.Id)) return stand;
+            var grid = w.Map.Grid;
+            if (Beside(grid, stand, c.Position) && !LifeActionSystem.WorkpointClaimed(w, c.Position, c.Id)) return c.Position;
+            for (int dir = 0; dir < WalkableGrid.Directions.Count; dir++)
+            {
+                var d = WalkableGrid.Directions[dir];
+                var t = new Tile(stand.X + d.X, stand.Y + d.Y);
+                if (Beside(grid, stand, t) && grid.IsWalkable(t) && !c.Move.RetryLater(t, now) && !LifeActionSystem.WorkpointClaimed(w, t, c.Id)) return t;
+            }
+            return stand;
+        }
+
+        /// <summary>선 자리에 닿았는가 (24.4·24.6): 서는 칸이거나, 서는 칸에서 한 걸음에 닿는 붙은 칸(StandTarget이 고르는 칸)이다.</summary>
+        internal static bool AtStand(World w, Character c) =>
+            c != null && StandFor(w, c.Id) is Tile stand && (c.Position == stand || Beside(w.Map.Grid, stand, c.Position));
+
+        /// <summary>at이 stand에 붙은 칸이고 그 사이를 한 걸음에 오갈 수 있다(벽·막힌 모서리가 없다).</summary>
+        static bool Beside(WalkableGrid grid, Tile stand, Tile at) => grid != null && at != stand && grid.CanMove(stand, at);
+
+        /// <summary>
         /// 지금 c를 그 종류 자리에 부를 수 있는 일과 칸인가 (24.4 8번, 24.6 gather.slots). slots가 비었거나 일과표가 없으면 참.
         /// 모이는 시각(when now면 지금)의 칸을 본다. 화면이 사람마다 부른다. 상태를 바꾸지 않는다.
         /// </summary>
@@ -536,8 +565,10 @@ namespace Talehold.Sim.Lord
             string label = Label(data, def?.LabelKey, r.Kind);
             var causes = new List<CauseCandidate> { new CauseCandidate(r.CommandFact, CauseKind.Command, 1f) };
             if (trigger.IsValid) causes.Add(new CauseCandidate(trigger, CauseKind.Trigger, 1f));
+            // 문구는 돌려주는 것에 맞춘다: 식량·술을 내지 않은 자리(부름)는 짬만 돌려받는다.
+            string textKey = r.FoodPaid > 0 || r.DrinkPaid > 0 ? "log.occasion.Cancelled" : "log.occasion.CancelledAttentionOnly";
             var fact = w.Log.Record(w.Clock.Tick, LogType.Outcome, CancelledKind, data.Balance.Lord.CancelledImportance, r.Participants.ToArray(),
-                causes, textKey: "log.occasion.Cancelled", textArgs: label);
+                causes, textKey: textKey, textArgs: label);
             // 모이는 중이었으면 자리 행동을 끝내고(먹지 않은 채) 막은 자리를 푼다 (24.4 접기).
             if (r.Status == OccasionStatus.Gathering && def != null)
                 foreach (var id in r.AtTable.ToArray())

@@ -4,6 +4,7 @@
   "log.lord.AttentionRefilled": "짬이 {0} 찼다.",
   "log.command.HoldOccasion.dinner": "성주가 {0:을/를} 저녁 식탁에 불렀다. (짬 −{1}, 식량 −{2})",
   "log.occasion.Cancelled": "{0} 자리를 접었다. 짬과 식량을 돌려받았다.",
+  "log.occasion.CancelledAttentionOnly": "{0} 자리를 접었다. 짬을 돌려받았다.",
   "log.occasion.dinner.held": "{0:이/가} 성주의 식탁에 둘러앉았다.",
   "mood.event.occasion.dinner": "성주의 식탁에 불렸다",
   "action.scene.dine": "성주의 식탁에서 먹기",

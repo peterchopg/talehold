@@ -103,7 +103,7 @@ namespace Talehold.Tests
                 ["occasion.audience"] = "부름", ["occasion.audience.listen"] = "듣는다", ["occasion.audience.reward"] = "상",
                 ["occasion.audience.reward_generous"] = "후한 상", ["occasion.audience.reprimand"] = "꾸짖음",
                 ["log.command.HoldOccasion.audience"] = "성주가 {0:을/를} 불렀다.", ["log.occasion.audience.held"] = "{0:이/가} 성주 앞에 섰다.",
-                ["log.occasion.Cancelled"] = "{0} 자리를 접었다.", ["log.occasion.Concern"] = "{0}의 근심: {1}",
+                ["log.occasion.Cancelled"] = "{0} 자리를 접었다.", ["log.occasion.CancelledAttentionOnly"] = "{0} 자리를 접었다.", ["log.occasion.Concern"] = "{0}의 근심: {1}",
                 ["mood.why.no_friends"] = "친구가 아직 없다", ["log.test.insult"] = "{0}에게 모욕을 들었다",
                 ["mood.event.occasion.audience.reprimand.victim"] = "성주가 내 편을 들어 주었다",
             };
@@ -211,6 +211,52 @@ namespace Talehold.Tests
         }
 
         [Test]
+        public void Audience_StandTileOccupied_StandsBesideAndHolds()
+        {
+            // 서는 칸(맵 workplaces.keep)은 그 장소 일꾼의 일터 지점이기도 하다. 일하는 사람은 길을 비키지 않는다 (24.4 서는 칸이 차 있으면).
+            var w = World(Data());
+            var worker = C(w, 2);
+            worker.Position = KeepTile;
+            worker.Activity = Activity.Working;
+            var r = Audience(w, "listen", 1);
+            Assert.AreEqual(OccasionStatus.Held, r.Status, "서는 칸이 차 있어도 접히지 않고 차려진다");
+            var at = C(w, 1).Position;
+            Assert.AreNotEqual(KeepTile, at);
+            Assert.LessOrEqual(System.Math.Max(System.Math.Abs(at.X - KeepTile.X), System.Math.Abs(at.Y - KeepTile.Y)), 1, "서는 칸에 붙은 칸에 선다");
+            Assert.AreEqual(KeepTile, worker.Position, "일꾼은 그대로");
+        }
+
+        [Test]
+        public void Audience_StandTileTakenWhileWalking_HoldsBeside()
+        {
+            // 손님이 서는 칸으로 걷는 사이 다른 사람이 그 칸에 섰다: 막혀 멈춘 붙은 칸에서 다시 시작하면 닿은 것으로 친다.
+            var w = World(Data());
+            Assert.IsTrue(Call(w, "listen", 1).Accepted);
+            var r = w.Occasions.All.Last();
+            var worker = C(w, 2);
+            worker.Position = KeepTile;
+            worker.Activity = Activity.Working;
+            RunTo(w, w.Clock.Tick + 125);
+            Assert.IsTrue(r.HeldFact.IsValid, "기다림 한도 안에 차려진다");
+            Assert.AreNotEqual(OccasionStatus.Cancelled, r.Status);
+        }
+
+        [Test]
+        public void Audience_GuestInScene_NotTalkable()
+        {
+            // 부름의 자리 행동은 Socializing이라 끼어들 수 있는 활동이다. 자리 행동 중인 손님에게는 말을 걸지 않는다 (24.4 자리 행동).
+            var data = Data();
+            var w = World(data);
+            var r = Audience(w, "listen", 1);
+            Assert.AreEqual(OccasionStatus.Held, r.Status);
+            Assert.AreEqual(Activity.Socializing, C(w, 1).Activity);
+            var inter = new InteractionSystem(data);
+            Assert.IsFalse(inter.IsTalkable(w, C(w, 1)), "자리 행동 중인 손님");
+            C(w, 3).Activity = Activity.Socializing;
+            Assert.IsTrue(inter.IsTalkable(w, C(w, 3)), "자리에 없는 사람은 그대로");
+        }
+
+        [Test]
         public void Audience_OutsideSlots_RejectsTime()
         {
             var w = World(Data(), hour: 3); // 0~6시는 sleep 칸
@@ -239,6 +285,8 @@ namespace Talehold.Tests
             Assert.AreEqual(OccasionStatus.Cancelled, r.Status, "기다림 한도에 아무도 오지 않으면 접는다");
             Assert.AreEqual(before, w.Lord.Attention, "짬을 돌려준다");
             Assert.IsFalse(r.HeldFact.IsValid);
+            var cancel = Facts(w).Single(e => e.SubType == Occasions.CancelledKind);
+            Assert.AreEqual("log.occasion.CancelledAttentionOnly", cancel.TextKey, "식량을 내지 않은 부름은 짬만 돌려받았다고 쓴다");
         }
 
         [Test]

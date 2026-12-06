@@ -79,9 +79,13 @@ namespace Talehold.Sim.Social
 
         // ---------- 대화 가능 · 대상 선택 ----------
 
-        /// <summary>Active, 걷지 않음, 인터럽트 가능한 활동, 다른 상호작용 중이 아님 (5.3 구현 규칙).</summary>
+        /// <summary>
+        /// Active, 걷지 않음, 인터럽트 가능한 활동, 다른 상호작용 중이 아님 (5.3 구현 규칙), 성주의 자리 행동(실행 장소 occasion) 중이 아님
+        /// (24.4 자리 행동: 부름의 자리 행동은 Socializing이라 말을 걸면 묶임이 풀릴 때 자리 행동이 끝나 명단에서 빠졌다).
+        /// </summary>
         public bool IsTalkable(World world, Character c) =>
-            c.Status == CharacterStatus.Active && !c.Move.Moving && _interruptible.Contains(c.Activity) && c.BusyUntilTick <= world.Clock.Tick;
+            c.Status == CharacterStatus.Active && !c.Move.Moving && _interruptible.Contains(c.Activity) && c.BusyUntilTick <= world.Clock.Tick
+            && !(c.Action is { Completed: false } a && a.Def.Exec?.Place == ExecPlaces.Occasion);
 
         /// <summary>정해진 상호작용의 대상 (04 4.6 단계 9a): Active이고 다른 상호작용에 묶여 있지 않다. 활동은 묻지 않는다.</summary>
         public bool IsAvailable(World world, Character c) => c.Status == CharacterStatus.Active && c.BusyUntilTick <= world.Clock.Tick;

@@ -387,7 +387,7 @@ namespace Talehold.Sim.Lord
         internal static bool Arrived(World w, OccasionDef def, OccasionRecord r, Character c)
         {
             if (!InScene(w, def, r, c) || !c.Action.Performing) return false;
-            if (Occasions.Standing(def)) return Occasions.StandFor(w, c.Id) is Tile stand && c.Position == stand; // 선 자리 (24.6)
+            if (Occasions.Standing(def)) return Occasions.AtStand(w, c); // 선 자리 (24.6): 서는 칸, 차 있으면 붙은 칸 (24.4)
             var seat = w.Map.Seats.Of(c.Id);
             return seat != null && seat.ReservedFor == r.Id && c.Position == seat.Tile;
         }

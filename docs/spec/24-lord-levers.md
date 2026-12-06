@@ -299,6 +299,8 @@
   - 까닭(2026-12-06 확인): 이 규칙이 없으면 앞 부름이 `Held`인 동안 다음 부름이 열리고, 서는 칸이 `Workplaces[keep][ID % 칸 수]`라 `keep` 지점이 하나뿐인 맵(`first_winter`)에서는 두 손님이 한 칸에 선다.
 - **서는 곳이 화면에 보여야 한다**: 단계 3을 시작할 때 성의 `workplaces.keep` 지점에 선 주민이 화면에 보이는지(지붕에 가리지 않는지) 확인한다. 보이지 않으면 성 앞 칸(성 밖의 걸을 수 있는 칸)에서 차린다. 결정(PM 2026-12-05, 사용자 승인 전).
   - **구현 2026-12-06(Sim)**: 부름은 선 자리다(`gather.furniture` 빈 칸 = 가구를 막지 않는다). 서는 칸은 `map.Workplaces[gather.place][주민 ID % 칸 수]`(`Occasions.StandFor`)이고, 그 장소에 일터 칸이 하나도 없으면 `err.occasion_place`로 거절한다(칸 7). 화면에서 보이는지는 아직 보지 않았다(View 단계 7). 보이지 않으면 맵의 `workplaces.keep` 지점을 성 앞 칸으로 옮기는 것으로 푼다(코드는 그대로).
+- **서는 칸이 차 있으면**: 서는 칸은 그 장소 일꾼(`keep`이면 인부·잡역)의 일터 지점이기도 하다. 다른 사람이 그 칸에 서 있거나 그리로 가는 중이면(일하는 사람은 길을 비키지 않는다) 손님은 서는 칸에 붙은 칸(한 걸음에 오가는 이웃 칸, `WalkableGrid.Directions` 순서로 처음 빈 칸)에 서고, 그 칸에 닿아도 도착으로 친다(`Occasions.StandTarget`·`AtStand`). 서는 칸을 차지한 사람은 내쫓지 않는다. 자리 행동 중인 손님에게는 다른 주민이 말을 걸지 않는다(05 5.3 대화 가능 조건, 부름의 자리 행동 활동은 `Socializing`이다). 결정(PM 판단 필요, 2026-12-06 기본안).
+  - 까닭(2026-12-06 재현): 이 규칙 전에는 손님이 서는 칸 옆에서 막혀 걷기를 포기하고 그 자리에서 자리 행동을 하며 기다리다 기다림 한도(120분)에 접혔다. 서 있는 동안 말을 걸리면 묶임이 풀릴 때 자리 행동이 끝나 명단에서 빠져 한도 전에 접혔다.
 
 부를 때 **갈래**를 고른다. 성주가 스스로 당기는 손잡이라서 "게임이 내민 선택지"가 아니다. 갈래도 데이터다. 잠긴 갈래는 잠긴 까닭을 보인다.
 
@@ -752,7 +754,7 @@
 | 자리를 엶 | `Command` / `HoldOccasion` | 3 | 참석자(둘러보기는 없음) | 없음(경로 A 뿌리). 열린 징후를 보고 썼으면 그 징후 사실(`Trigger`) | `log.command.HoldOccasion.{kind}` | 원안 / 중요도는 결정 |
 | 모자란 식량·술을 삼 | `Economy` / `StockpileBought` | 지금과 같다 | 없음 | 명령 사실(`Command`) | 지금과 같다 | 결정(PM 2026-12-05, 사용자 승인 전) |
 | 차려짐 | `Outcome` / `OccasionHeld` | 3 | 참석자(`CharacterId` 순) | 명령 사실(`Command`). 인용 사실(`Trigger`, 상·꾸짖음) | `log.occasion.{kind}.held` | 원안(사실·참석자) / 종류·중요도는 결정(PM 2026-12-05, 사용자 승인 전) |
-| 접힘 | `Outcome` / `OccasionCancelled` | 2 | 참석자 | 명령 사실(`Command`) + 접은 계기(경보면 `Phase` 사실, 빠진 사람이면 그 상태 사실, 장소면 그 시설 사실)(`Trigger`) | `log.occasion.Cancelled` | 결정(PM 2026-12-05, 사용자 승인 전) |
+| 접힘 | `Outcome` / `OccasionCancelled` | 2 | 참석자 | 명령 사실(`Command`) + 접은 계기(경보면 `Phase` 사실, 빠진 사람이면 그 상태 사실, 장소면 그 시설 사실)(`Trigger`) | `log.occasion.Cancelled`, 식량·술을 내지 않은 자리는 `log.occasion.CancelledAttentionOnly` | 결정(PM 2026-12-05, 사용자 승인 전) |
 | 자리 사건 | `Storylet` / 스토리렛 ID | 데이터 | 배역 | `OccasionHeld`(`Trigger`) + 조건 출처(`Condition`, 경로 E) | `story.{id}` | 원안 |
 | 근심을 털어놓음 | `Outcome` / `ConcernHeard` | 3 | 손님 | `OccasionHeld`(`Trigger`) + 근심의 출처 사실(`Condition`). 근심이 기분 요인이면 출처 사실이 없어 `OccasionHeld`뿐이고, 문구 인자에 요인 ID를 담는다(24.6). 구현 2026-12-06: 문구 인자는 [손님 이름, 근심 문장, 요인 ID 또는 빈 문자열]. 근심 문장은 출처 사실의 렌더된 문장이거나 `mood.why.{요인 ID}`다 | `log.occasion.Concern`("{0}의 근심: {1}") | 결정(PM 2026-12-05, 사용자 승인 전) |
 | 식탁의 대화 | `Interaction` / 상호작용 ID(`table_talk` 포함) | 지금과 같다(종류의 `importance`) | 쌍(건 쪽 먼저) | 05 5.3 규칙(조건의 출처) + 만남의 계기 `OccasionHeld`(경로 D2, `Trigger`) | 지금과 같다(`log.interaction.{id}`) | 원안(계기) / 판정의 길은 결정(PM 2026-12-05, 사용자 승인 전) |
@@ -825,6 +827,7 @@
 | `log.command.HoldOccasion.audience` | "성주가 {0}을(를) 성으로 불렀다. (짬 −{1})" |
 | `log.occasion.{kind}.held` | "{0}이(가) 성주의 식탁에 둘러앉았다." · "{0}이(가) 성에 들어 성주 앞에 섰다." |
 | `log.occasion.Cancelled` | "{0} 자리를 접었다. 짬과 식량을 돌려받았다." |
+| `log.occasion.CancelledAttentionOnly` | "{0} 자리를 접었다. 짬을 돌려받았다." (식량·술을 내지 않은 자리, 부름. `OccasionCancelled`의 문구를 돌려주는 것으로 가른다. 구현 2026-12-06) |
 | `action.scene.dine` | "성주의 식탁에서 먹기" (`S18_SceneDine`의 행동 이름, 04 4.6. 구현 2026-12-05) |
 | `occasion.why.not_active` | "지금 마을에 없다" (사람별로 올 수 없는 까닭 `Occasions.UnavailableReason`. 이 줄부터 여섯 줄이 24.4 "올 수 없는 사람"의 여섯 갈래를 차례대로 맡는다. 구현 2026-12-05) |
 | `occasion.why.injured` | "다쳐서 누워 있다" |
